@@ -32,6 +32,7 @@ Acceptance:
 
 - Minted by ganda task wave run 20261128T223459Z-6b848e
 - Implement: bumped the five TimeWarp pins and set the package version to 4.0.0-beta.19. Contracts beta.35 still depends on Mediator 15.0.0-beta.10, already pinned. No new diagnostic in the library build.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-29T01:18:40Z
 
 ## Results
 

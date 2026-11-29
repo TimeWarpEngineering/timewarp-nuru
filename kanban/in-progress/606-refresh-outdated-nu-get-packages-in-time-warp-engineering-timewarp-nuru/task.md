@@ -15,6 +15,43 @@ Edit Directory.Packages.props in this repo only.
 
 Version: set <Version> in source/Directory.Build.props from 4.0.0-beta.18 to 4.0.0-beta.19 in this pull request. The prerelease suffix is -beta.N, never +beta.N. The wave releases it after merge.
 
+## Goal (implementer restatement)
+
+Bring the five stale TimeWarp pins in `Directory.Packages.props` up to the versions nuget.org already has, and set this repo's package version to `4.0.0-beta.19` so the wave can release that refresh after merge.
+
+Acceptance:
+- `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` are `3.0.0-beta.12`.
+- `TimeWarp.Terminal` is `2.0.0-beta.3`.
+- `TimeWarp.Build.Tasks` is `2.0.1-beta.2`.
+- `TimeWarp.Contracts` is `2.0.0-beta.35`.
+- `source/Directory.Build.props` `<Version>` is `4.0.0-beta.19` (the suffix is `-beta.N`).
+- The task 570 proof pin `TimeWarp.Nuru` stays on the published `4.0.0-beta.18` package. Beta.19 is not on nuget.org until the wave releases it.
+- Any new diagnostic from the bumps is fixed in code. No suppression and no severity downgrade.
+
 ## Session
 
 - Minted by ganda task wave run 20261128T223459Z-6b848e
+- Implement: bumped the five TimeWarp pins and set the package version to 4.0.0-beta.19. Contracts beta.35 still depends on Mediator 15.0.0-beta.10, already pinned. No new diagnostic in the library build.
+
+## Results
+
+`Directory.Packages.props` now pins TimeWarp.Amuru and TimeWarp.Amuru.Tools at 3.0.0-beta.12, TimeWarp.Terminal at 2.0.0-beta.3, TimeWarp.Build.Tasks at 2.0.1-beta.2, and TimeWarp.Contracts at 2.0.0-beta.35. `source/Directory.Build.props` `<Version>` is 4.0.0-beta.19. The task 570 proof pin stays on the published TimeWarp.Nuru 4.0.0-beta.18 package, because beta.19 is not on nuget.org until the wave releases it. The Unreleased changelog records the dependency move. The library build brought no new warnings, so no source change and no suppression.
+
+`search-01-fts-sanitizer.cs` and `mcphost-01-tools.cs` are in the CI multi-mode assembly, which turns analyzers off and suppresses CS0436. A standalone `dotnet run --file` of each fails the same way on the previous pins (CS0436 between the runfile's generated Mediator and TimeWarp.Nuru.Search; CA2016 on `Console.Out.WriteLineAsync`). CI runs those files. The recorded runfiles are the ones that execute standalone against the bumped packages.
+
+### How to validate
+
+- `./bin/dev build` — passed (0 warnings, 0 errors; packed TimeWarp.Nuru 4.0.0-beta.19).
+- `dotnet run --file tests/timewarp-nuru-tests/routing/routing-36-problem-errors.cs` — passed (8/8). Covers TimeWarp.Nuru, which references Amuru, Terminal, and Contracts.
+- `dotnet run --file tests/timewarp-nuru-tests/routing/routing-33b-json-args-stdin-and-defaults.cs` — passed (4/4). The runfile references TimeWarp.Amuru.
+- `dotnet run --file tests/timewarp-nuru-tests/devcli/check-version-08-prerelease-distance.cs` — passed (14/14). Compiles the DevCli content against TimeWarp.Amuru.Tools.
+- `ganda repo audit` — passed (43 passed, 0 failed, 1 warning: `vscode-window-icon`, pre-existing).
+
+Smoke:
+
+```bash
+grep -E 'Include="TimeWarp\.(Amuru|Amuru\.Tools|Terminal|Build\.Tasks|Contracts)"' Directory.Packages.props
+grep '<Version>' source/Directory.Build.props
+```
+
+Expect: Amuru and Amuru.Tools `3.0.0-beta.12`, Terminal `2.0.0-beta.3`, Build.Tasks `2.0.1-beta.2`, Contracts `2.0.0-beta.35`, and `<Version>4.0.0-beta.19</Version>`.

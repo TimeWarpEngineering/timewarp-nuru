@@ -30,10 +30,10 @@ This repo already sets top-level `defaults.run.shell: pwsh`. Leave that in place
 
 ## Checklist
 
-- [ ] Swap the `changes`, `green-key`, and `stage` `fromJSON` label lists to `["self-hosted", "linux"]`
-- [ ] Update comments that still name `twe-001` / `wslc` as the self-hosted target
-- [ ] Confirm fork PRs and `CI_HOSTED_ONLY` still stay on `ubuntu-latest`
-- [ ] Leave the pwsh default, hosted-only jobs, and runner labels alone
+- [x] Swap the `changes`, `green-key`, and `stage` `fromJSON` label lists to `["self-hosted", "linux"]`
+- [x] Update comments that still name `twe-001` / `wslc` as the self-hosted target
+- [x] Confirm fork PRs and `CI_HOSTED_ONLY` still stay on `ubuntu-latest`
+- [x] Leave the pwsh default, hosted-only jobs, and runner labels alone
 
 ## Notes
 
@@ -42,7 +42,36 @@ This repo already sets top-level `defaults.run.shell: pwsh`. Leave that in place
 - Companion boards: timewarp-kiini (the `test` job still uses `["self-hosted", "twe-001"]`) and timewarp-architecture (same `["self-hosted", "twe-001", "wslc"]` list); timewarp-infrastructure task 006 (drop the old labels once no workflow asks for them).
 - Earlier routing: task 539 put same-repo CI onto `["self-hosted", "twe-001", "wslc"]`. This task only changes the label list.
 
+## Goal (implementer restatement)
+
+Same-repo `changes`, `green-key`, and `stage` still request the machine labels `twe-001` and `wslc`. Those three jobs should request the capability label `linux` so they land on the runners that already carry it. The `CI_HOSTED_ONLY` switch, the same-repo `push` and `pull_request` guards, and the `ubuntu-latest` fallback stay, so a fork pull request and a hosted-only run still use GitHub-hosted runners. `ci` and `release` stay on `ubuntu-latest`. Comments that still name `twe-001` or `wslc` as the label these jobs ask for are rewritten to `linux`. The PowerShell default and runner registration stay as they are.
+
+Acceptance:
+
+- The three `fromJSON` lists are `["self-hosted", "linux"]`, and every other token in those `runs-on` expressions is unchanged.
+- A fork pull request still resolves to `ubuntu-latest`, and `CI_HOSTED_ONLY=true` still sends every run there.
+- `ci` and `release` remain `ubuntu-latest`.
+- Comments that name `twe-001` or `wslc` as the self-hosted target name `linux` instead.
+- `defaults.run.shell: pwsh` is unchanged, and this task does not register or relabel runners.
+
 ## Session
 
 - Created: 1660317 (2026-11-30)
 - Filed by Msingi, weekly runner-label check (2026-11-30)
+- 2026-12-01 implement: retargeted the three jobs to `["self-hosted", "linux"]`. Boy-scout: `package-pin-currency` had the task 570 proof on TimeWarp.Nuru 4.0.0-beta.18 after 4.0.0-beta.19 reached nuget.org. The pin, proof comments, and Unreleased changelog line now name 4.0.0-beta.19. `proof/capture.sh` printed `8 PASS` and `0 FAIL`, and the capture files did not change. `ganda repo audit --fix` wrote the ignored `.vscode/settings.json` for `vscode-window-icon`.
+
+## Results
+
+Same-repo `changes`, `green-key`, and `stage` request `["self-hosted", "linux"]`. Each `runs-on` expression still checks `vars.CI_HOSTED_ONLY`, the same-repo `push` or `pull_request` guard, and falls back to `ubuntu-latest`. `ci` and `release` stay on `ubuntu-latest`. `defaults.run.shell` stays `pwsh`.
+
+Comments that named `twe-001` or `wslc` as the label those jobs ask for now name `linux`: the green-key job, the stage runner comment, the stage NuGet-cache comment, and the setup-dotnet `nuget-cache` input. The test-multi comment still says the wslc image bakes zsh. That names the container image, not the runs-on label.
+
+### How to validate
+
+Smoke: On a same-repo pull request, open the workflow run and read the runner for `changes` and each `stage` leg. On a master push, also read `green-key`. Compare a fork pull request, or a run with `CI_HOSTED_ONLY=true`.
+
+Expect: Same-repo `changes`, `green-key`, and `stage` land on a `twe-runner-01-*` runner that carries `linux`. A fork pull request and a `CI_HOSTED_ONLY=true` run use `ubuntu-latest`. `ci` and `release` stay on `ubuntu-latest`.
+
+- `./bin/dev build` — passed, 0 warnings, 0 errors
+- `dotnet run --file tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` — 14 passed (standalone runfile)
+- `ganda repo audit` — passed after the pin bump: `ganda repo audit --fix` reported 44 passed, 0 failed, 0 warnings. The first run failed `package-pin-currency` (TimeWarp.Nuru 4.0.0-beta.18 behind 4.0.0-beta.19) and warned `vscode-window-icon`.

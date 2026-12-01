@@ -3,7 +3,7 @@ description: .NET SDK with the NuGet global-packages cache. Shared by the workfl
 
 inputs:
   nuget-cache:
-    description: Restore and save the NuGet global-packages folder through the Actions cache. The wslc runners pass false (task 539).
+    description: Restore and save the NuGet global-packages folder through the Actions cache. The self-hosted linux runners pass false (task 539).
     required: false
     default: 'true'
 

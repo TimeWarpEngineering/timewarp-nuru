@@ -71,7 +71,7 @@ jobs:
     runs-on: >-
       ${{ vars.CI_HOSTED_ONLY != 'true' &&
       github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
-      fromJSON('["self-hosted", "twe-001", "wslc"]') || 'ubuntu-latest' }}
+      fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
       # read: the classify step looks up green-key markers (task 540). It does not upload.
@@ -116,8 +116,8 @@ jobs:
     # this job on a push, so a push waits for the decision before it builds.
     # That wait is the whole job. The last step logs green-key-seconds so a
     # minutes tally can subtract it on every push, hit or miss.
-    # A push uses the wslc stage runners: a key hashed on ubuntu-latest would
-    # never match a wslc stage. This job does not run for a pull request, so the
+    # A push uses the self-hosted linux stage runners: a key hashed on ubuntu-latest
+    # would never match a linux stage. This job does not run for a pull request, so the
     # runner expression has no pull_request clause. continue-on-error: a failure
     # here must not fail the workflow run. An empty green_key_run means full,
     # so a failed observe still builds. dev release lists only successful runs.
@@ -126,7 +126,7 @@ jobs:
     runs-on: >-
       ${{ vars.CI_HOSTED_ONLY != 'true' &&
       github.event_name == 'push' &&
-      fromJSON('["self-hosted", "twe-001", "wslc"]') || 'ubuntu-latest' }}
+      fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
       actions: read
@@ -187,9 +187,9 @@ jobs:
       !(github.event_name == 'workflow_dispatch' && inputs.mode != 'merge') &&
       (needs['green-key'].result == 'success' || needs['green-key'].result == 'failure' || needs['green-key'].result == 'skipped') &&
       (needs.changes.outputs.green_key_run || needs['green-key'].outputs.green_key_run || 'full') != 'skip' }}
-    # Runner (task 539). A push to this repo, or a pull request whose head
-    # branch lives in this repo, runs on the wslc container runners on TWE-001
-    # (labels self-hosted, twe-001, wslc; org runner group 3, which allows this
+    # Runner (task 539, labels retargeted in task 607). A push to this repo, or a
+    # pull request whose head branch lives in this repo, runs on the org self-hosted
+    # runners (labels self-hosted, linux; org runner group 3, which allows this
     # public repo: timewarp-infrastructure 004). Everything else stays on ubuntu-latest:
     # fork pull requests (untrusted code; this repo is public) and
     # workflow_dispatch merge mode. A fork PR runs its own copy of this file and
@@ -201,7 +201,7 @@ jobs:
       ${{ vars.CI_HOSTED_ONLY != 'true' &&
       (github.event_name == 'push' ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) &&
-      fromJSON('["self-hosted", "twe-001", "wslc"]') || 'ubuntu-latest' }}
+      fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
     strategy:
@@ -224,7 +224,7 @@ jobs:
       - name: Setup .NET
         uses: ./.github/actions/setup-dotnet
         with:
-          # The wslc runners keep NuGet packages on a per-instance volume shared
+          # The self-hosted linux runners keep NuGet packages on a per-instance volume shared
           # with other repos' jobs (task 539). Saving that to this repo's
           # Actions cache would carry their packages, so only hosted runners
           # use the cache.

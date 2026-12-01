@@ -58,7 +58,7 @@ Acceptance:
 
 - Created: 1660317 (2026-11-30)
 - Filed by Msingi, weekly runner-label check (2026-11-30)
-- 2026-12-01 implement: retargeted the three jobs to `["self-hosted", "linux"]`. Boy-scout: `package-pin-currency` had the task 570 proof on TimeWarp.Nuru 4.0.0-beta.18 after 4.0.0-beta.19 reached nuget.org. The pin, proof comments, and Unreleased changelog line now name 4.0.0-beta.19. `proof/capture.sh` printed `8 PASS` and `0 FAIL`, and the capture files did not change. `ganda repo audit --fix` wrote the ignored `.vscode/settings.json` for `vscode-window-icon`.
+- 2026-12-01 implement: retargeted the three jobs to `["self-hosted", "linux"]`. Boy-scout: `package-pin-currency` had the task 570 proof on TimeWarp.Nuru 4.0.0-beta.18 after 4.0.0-beta.19 reached nuget.org. The pin, proof comments, and Unreleased changelog line now name 4.0.0-beta.19. `proof/capture.sh` printed `8 PASS` and `0 FAIL`, and the capture files did not change. `ganda repo audit --fix` wrote the ignored `.vscode/settings.json` for `vscode-window-icon`. The commit then made TimeWarp.Jaribu 1.0.0-beta.18 stale against 1.0.0-beta.20; `--fix` bumped that pin.
 
 ## Results
 
@@ -73,5 +73,5 @@ Smoke: On a same-repo pull request, open the workflow run and read the runner fo
 Expect: Same-repo `changes`, `green-key`, and `stage` land on a `twe-runner-01-*` runner that carries `linux`. A fork pull request and a `CI_HOSTED_ONLY=true` run use `ubuntu-latest`. `ci` and `release` stay on `ubuntu-latest`.
 
 - `./bin/dev build` — passed, 0 warnings, 0 errors
-- `dotnet run --file tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` — 14 passed (standalone runfile)
-- `ganda repo audit` — passed after the pin bump: `ganda repo audit --fix` reported 44 passed, 0 failed, 0 warnings. The first run failed `package-pin-currency` (TimeWarp.Nuru 4.0.0-beta.18 behind 4.0.0-beta.19) and warned `vscode-window-icon`.
+- `dotnet run --file tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` — 14 passed (standalone runfile; rerun after the Jaribu bump also 14 passed)
+- `ganda repo audit` — passed after the pin bumps: `ganda repo audit --fix` reported 44 passed, 0 failed, 0 warnings. The first run failed `package-pin-currency` (TimeWarp.Nuru 4.0.0-beta.18 behind 4.0.0-beta.19) and warned `vscode-window-icon`. The commit attest then failed the same check for TimeWarp.Jaribu 1.0.0-beta.18 behind 1.0.0-beta.20; `--fix` bumped it and passed again (44 passed, 0 failed, 0 warnings).

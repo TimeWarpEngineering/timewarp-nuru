@@ -132,6 +132,7 @@ Expect: no TWA0023 and no TW0007 from any `timewarp.nuru.devcli/.../content/any/
 ## Session
 
 - Created: 95ce3a9f-d888-48b9-a1bb-852cef4f4e01 (2026-12-04)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-sonnet-5-5), session e70ff591-c27d-425d-bd4a-40a3b97e31aa, max-turns 500, Blocked — 2026-12-04T23:58:20Z
 
 ## Notes
 
@@ -140,3 +141,13 @@ Expect: no TWA0023 and no TW0007 from any `timewarp.nuru.devcli/.../content/any/
 - The error counts come from the 787 walk's Blocked report, not from a run in this
   repo. The first checklist step reproduces them here.
 - why: Steven 2026-12-04 launched ganda 787; its walk reported the fix belongs here.
+
+## Blocked
+
+2026-12-04: Steven decides the repo pin. Option 1: narrow task 609 to the DevCli content (done and pushed in 0f1a4d13) and split the TimeWarp.SourceGenerators 1.0.0-beta.21 pin move into its own task. Option 2: allow this repo an .editorconfig opt-out for TWA0023, TWA0053 and TWA0054, the rules beta.17 left off. Beta.21 turns them on and the repo build fails with about 20,000 errors in timewarp-nuru-analyzers alone; about 30,000 comment lines are affected repo-wide.
+
+## Parked
+
+2026-12-04 at implement: Steven decides the repo pin. Option 1: narrow task 609 to the DevCli content (done and pushed in 0f1a4d13) and split the TimeWarp.SourceGenerators 1.0.0-beta.21 pin move into its own task. Option 2: allow this repo an .editorconfig opt-out for TWA0023, TWA0053 and TWA0054, the rules beta.17 left off. Beta.21 turns them on and the repo build fails with about 20,000 errors in timewarp-nuru-analyzers alone; about 30,000 comment lines are affected repo-wide.
+
+No failing command output.

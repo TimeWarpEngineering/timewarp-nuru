@@ -43,10 +43,10 @@ internal interface IDevBenchmark
   string Unit { get; }
 
   /// <summary>
-  /// Builds the benchmark from <paramref name="tree"/> and returns the side that takes samples.
+  /// Builds the benchmark from <paramref name="devBenchmarkTree"/> and returns the side that takes samples.
   /// Throw <see cref="InvalidOperationException"/> with a full message when the tree cannot be built.
   /// </summary>
-  ValueTask<IDevBenchmarkSide> PrepareAsync(DevBenchmarkTree tree, CancellationToken cancellationToken);
+  ValueTask<IDevBenchmarkSide> PrepareAsync(DevBenchmarkTree devBenchmarkTree, CancellationToken cancellationToken);
 }
 
 /// <summary>

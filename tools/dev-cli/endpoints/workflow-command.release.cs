@@ -121,7 +121,7 @@ public sealed partial class WorkflowCommand
         AttestationStepResult attestationResult = await RunAttestationPolicyStepAsync(
           repoRoot,
           cliAttestationMode,
-          AttestationConfigResolver.DefaultReleaseMode).ConfigureAwait(false);
+          AttestationConfigResolver.DefaultReleaseAttestationMode).ConfigureAwait(false);
 
         if (attestationResult.ShouldAbort)
         {
@@ -150,7 +150,7 @@ public sealed partial class WorkflowCommand
         {
           // 536: name the real cause. A job token without packages: read makes
           // check-version refuse, and that is not "version already released".
-          AbortPipeline(CheckVersionAbort.FormatAbortReason(checkVersionHandler.Outcome, checkVersionHandler.GitHubPackagesFailure));
+          AbortPipeline(CheckVersionAbort.FormatAbortReason(checkVersionHandler.LastCheckVersionOutcome, checkVersionHandler.GitHubPackageFeedUnreadableException));
           return WorkflowStageSpan.Result.Stop(WorkflowStageSpan.PipelineAbort);
         }
 

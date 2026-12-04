@@ -56,38 +56,38 @@ internal sealed class BenchmarkBaseCheckout : IAsyncDisposable
         $"--base '{gitRef}' does not name a commit in {repoRoot}. Pass a branch, tag or SHA; fetch a remote ref first."
       );
 
-    DirectoryInfo container = Directory.CreateTempSubdirectory("dev-benchmark-base-");
-    string root = Path.Combine(container.FullName, "tree");
-    string noHooks = Path.Combine(container.FullName, "no-hooks");
+    DirectoryInfo containerDirectoryInfo = Directory.CreateTempSubdirectory("dev-benchmark-base-");
+    string root = Path.Combine(containerDirectoryInfo.FullName, "tree");
+    string noHooks = Path.Combine(containerDirectoryInfo.FullName, "no-hooks");
 
-    CommandOutput add = await Shell.Builder("git")
+    CommandOutput addCommandOutput = await Shell.Builder("git")
       .WithArguments("-c", $"core.hooksPath={noHooks}", "worktree", "add", "--detach", root, commit)
       .WithWorkingDirectory(repoRoot)
       .WithNoValidation()
       .CaptureAsync(cancellationToken)
       .ConfigureAwait(false);
 
-    if (add.ExitCode != 0)
+    if (addCommandOutput.ExitCode != 0)
     {
-      DeleteDirectory(container.FullName);
-      throw new InvalidOperationException($"git worktree add for base {commit} failed: {add.Stderr.Trim()}");
+      DeleteDirectory(containerDirectoryInfo.FullName);
+      throw new InvalidOperationException($"git worktree add for base {commit} failed: {addCommandOutput.Stderr.Trim()}");
     }
 
-    return new BenchmarkBaseCheckout(repoRoot, container.FullName, root, commit);
+    return new BenchmarkBaseCheckout(repoRoot, containerDirectoryInfo.FullName, root, commit);
   }
 
   /// <summary>The full SHA <paramref name="gitRef"/> names, or null when it names no commit.</summary>
   public static async Task<string?> ResolveCommitAsync(string repoRoot, string gitRef, CancellationToken cancellationToken)
   {
-    CommandOutput result = await Shell.Builder("git")
+    CommandOutput revParseCommandOutput = await Shell.Builder("git")
       .WithArguments("rev-parse", "--verify", "--quiet", "--end-of-options", $"{gitRef}^{{commit}}")
       .WithWorkingDirectory(repoRoot)
       .WithNoValidation()
       .CaptureAsync(cancellationToken)
       .ConfigureAwait(false);
 
-    string sha = result.Stdout.Trim();
-    return result.ExitCode == 0 && sha.Length > 0 ? sha : null;
+    string sha = revParseCommandOutput.Stdout.Trim();
+    return revParseCommandOutput.ExitCode == 0 && sha.Length > 0 ? sha : null;
   }
 
   /// <summary>The working tree's HEAD commit and whether it has uncommitted changes.</summary>
@@ -97,14 +97,14 @@ internal sealed class BenchmarkBaseCheckout : IAsyncDisposable
     string commit = await ResolveCommitAsync(repoRoot, "HEAD", cancellationToken).ConfigureAwait(false)
       ?? throw new InvalidOperationException($"Could not resolve HEAD in {repoRoot}.");
 
-    CommandOutput status = await Shell.Builder("git")
+    CommandOutput statusCommandOutput = await Shell.Builder("git")
       .WithArguments("status", "--porcelain")
       .WithWorkingDirectory(repoRoot)
       .WithNoValidation()
       .CaptureAsync(cancellationToken)
       .ConfigureAwait(false);
 
-    return new DevBenchmarkRevision("HEAD", commit, Dirty: status.ExitCode != 0 || status.Stdout.Trim().Length > 0);
+    return new DevBenchmarkRevision("HEAD", commit, Dirty: statusCommandOutput.ExitCode != 0 || statusCommandOutput.Stdout.Trim().Length > 0);
   }
 
   /// <summary>Removes the worktree and its temp directory. Never throws.</summary>

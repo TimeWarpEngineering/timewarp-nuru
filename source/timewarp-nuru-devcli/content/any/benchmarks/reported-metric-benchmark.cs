@@ -19,8 +19,6 @@
 
 namespace DevCli;
 
-using System.Globalization;
-
 /// <summary>Builds a program from each tree and reads one <c>key=value</c> metric per run.</summary>
 internal sealed class ReportedMetricBenchmark : IDevBenchmark
 {
@@ -83,7 +81,7 @@ internal sealed class ReportedMetricBenchmark : IDevBenchmark
       throw new InvalidOperationException($"{Name}: {ProgramPath} does not exist in the {tree.Label} tree ({tree.Root}).");
     }
 
-    CommandOutput build = await DotNet.Build(program)
+    CommandOutput buildCommandOutput = await DotNet.Build(program)
       .WithConfiguration("Release")
       .WithOutput(tree.OutputDirectory)
       .WithProperty("GeneratePackageOnBuild", "false")
@@ -92,11 +90,11 @@ internal sealed class ReportedMetricBenchmark : IDevBenchmark
       .CaptureAsync(cancellationToken)
       .ConfigureAwait(false);
 
-    if (build.ExitCode != 0)
+    if (buildCommandOutput.ExitCode != 0)
     {
       throw new InvalidOperationException
       (
-        $"{Name}: dotnet build failed in the {tree.Label} tree (exit {build.ExitCode}).\n{build.Stdout}\n{build.Stderr}".TrimEnd()
+        $"{Name}: dotnet build failed in the {tree.Label} tree (exit {buildCommandOutput.ExitCode}).\n{buildCommandOutput.Stdout}\n{buildCommandOutput.Stderr}".TrimEnd()
       );
     }
 
@@ -120,7 +118,7 @@ internal sealed class ReportedMetricBenchmark : IDevBenchmark
       string trimmed = line.Trim();
       if (trimmed.StartsWith(prefix, StringComparison.Ordinal))
       {
-        return double.TryParse(trimmed[prefix.Length..], NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+        return double.TryParse(trimmed[prefix.Length..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double value)
           ? value
           : null;
       }
@@ -129,23 +127,23 @@ internal sealed class ReportedMetricBenchmark : IDevBenchmark
     return null;
   }
 
-  private sealed class Side(ReportedMetricBenchmark benchmark, string assembly) : IDevBenchmarkSide
+  private sealed class Side(ReportedMetricBenchmark reportedMetricBenchmark, string assembly) : IDevBenchmarkSide
   {
     public async ValueTask<double> MeasureAsync(CancellationToken cancellationToken)
     {
-      CommandOutput result = await DotNet.Builder()
-        .WithArguments([assembly, .. benchmark.Arguments])
+      CommandOutput measureCommandOutput = await DotNet.Builder()
+        .WithArguments([assembly, .. reportedMetricBenchmark.Arguments])
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      if (result.ExitCode != 0)
+      if (measureCommandOutput.ExitCode != 0)
       {
-        throw new InvalidOperationException($"{benchmark.Name}: {assembly} exited {result.ExitCode}. {result.Stderr.Trim()}");
+        throw new InvalidOperationException($"{reportedMetricBenchmark.Name}: {assembly} exited {measureCommandOutput.ExitCode}. {measureCommandOutput.Stderr.Trim()}");
       }
 
-      return ParseMetric(result.Stdout, benchmark.MetricKey)
-        ?? throw new InvalidOperationException($"{benchmark.Name}: no '{benchmark.MetricKey}=<number>' line in the output of {assembly}.");
+      return ParseMetric(measureCommandOutput.Stdout, reportedMetricBenchmark.MetricKey)
+        ?? throw new InvalidOperationException($"{reportedMetricBenchmark.Name}: no '{reportedMetricBenchmark.MetricKey}=<number>' line in the output of {assembly}.");
     }
   }
 }

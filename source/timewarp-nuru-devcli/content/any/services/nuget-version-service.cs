@@ -33,7 +33,7 @@
 // TimeWarp.Mediator and this repo publish to nuget.org only, TimeWarp.Taratibu
 // and TimeWarp.Zana to GitHub Packages only, TimeWarp.Ganda and
 // TimeWarp.Flexbox to both. Task 536 read both feeds for every repo, and the
-// Mediator v15.0.0-beta.3 release (2026-10-31) failed because its CI had no
+// Mediator v15.0.0-beta.3 release failed because its CI had no
 // packages: read token for a feed it never publishes to. Steven's direction
 // that day: a repo must not depend on a feed it does not publish to. So
 // LookupAsync takes the PackageFeeds the caller resolved from
@@ -65,7 +65,7 @@
 // PackageFeedUnreadableException. LookupAsync keeps it on the result instead
 // of throwing, because a version found on nuget.org is published regardless;
 // the gates refuse only when the version is on no other declared feed. A
-// nuget.org failure still throws HttpRequestException (470-007). The service
+// nuget.org failure still throws HttpRequestException. The service
 // index is read once per service instance, and its answer (base address or
 // failure) is reused for every package.
 // Partial files: .github-packages (credential, service index, requests) and
@@ -74,19 +74,16 @@
 
 namespace DevCli;
 
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
 internal sealed partial class NuGetVersionService : IDisposable
 {
-  private readonly HttpMessageHandler Handler;
+  private readonly HttpMessageHandler ClientHttpMessageHandler;
   private readonly HttpClient HttpClient;
 
   private readonly Func<CancellationToken, Task<GitHubPackagesCredential?>> GitHubCredentialProvider;
   private bool GitHubCredentialResolved;
-  private GitHubPackagesCredential? GitHubCredential;
-  private Uri? GitHubPackagesBaseAddress;
-  private PackageFeedUnreadableException? GitHubPackagesIndexFailure;
+  private GitHubPackagesCredential? ResolvedGitHubPackagesCredential;
+  private Uri? GitHubPackagesBaseAddressUri;
+  private PackageFeedUnreadableException? GitHubPackagesIndexPackageFeedUnreadableException;
 
   public const int MaxPackageIdLength = 100;
 
@@ -117,8 +114,8 @@ internal sealed partial class NuGetVersionService : IDisposable
   /// HttpMessageHandler (NURU051). Test runfiles compile this file into their own
   /// assembly, so internal is visible there.
   /// </summary>
-  internal NuGetVersionService(HttpMessageHandler handler)
-    : this(handler, _ => Task.FromResult<GitHubPackagesCredential?>(null))
+  internal NuGetVersionService(HttpMessageHandler httpMessageHandler)
+    : this(httpMessageHandler, _ => Task.FromResult<GitHubPackagesCredential?>(null))
   {
   }
 
@@ -129,14 +126,14 @@ internal sealed partial class NuGetVersionService : IDisposable
   /// </summary>
   internal NuGetVersionService
   (
-    HttpMessageHandler handler,
+    HttpMessageHandler httpMessageHandler,
     Func<CancellationToken, Task<GitHubPackagesCredential?>> gitHubCredentialProvider
   )
   {
-    ArgumentNullException.ThrowIfNull(handler);
+    ArgumentNullException.ThrowIfNull(httpMessageHandler);
     ArgumentNullException.ThrowIfNull(gitHubCredentialProvider);
-    Handler = handler;
-    HttpClient = new HttpClient(handler, disposeHandler: false);
+    ClientHttpMessageHandler = httpMessageHandler;
+    HttpClient = new HttpClient(httpMessageHandler, disposeHandler: false);
     GitHubCredentialProvider = gitHubCredentialProvider;
   }
 
@@ -158,14 +155,14 @@ internal sealed partial class NuGetVersionService : IDisposable
   /// feed's <c>PackageBaseAddress/3.0.0</c> resource. Throws
   /// <see cref="ArgumentException"/> when the id fails <see cref="IsValidPackageId"/>.
   /// </summary>
-  public static Uri GetIndexUrl(Uri packageBaseAddress, string packageId)
+  public static Uri GetIndexUrl(Uri packageBaseAddressUri, string packageId)
   {
-    ArgumentNullException.ThrowIfNull(packageBaseAddress);
+    ArgumentNullException.ThrowIfNull(packageBaseAddressUri);
     ArgumentNullException.ThrowIfNull(packageId);
 
     ThrowIfInvalidPackageId(packageId);
 
-    return new Uri($"{packageBaseAddress.AbsoluteUri.TrimEnd('/')}/{GetIdSegment(packageId)}/index.json");
+    return new Uri($"{packageBaseAddressUri.AbsoluteUri.TrimEnd('/')}/{GetIdSegment(packageId)}/index.json");
   }
 
   private static void ThrowIfInvalidPackageId(string packageId)
@@ -226,50 +223,50 @@ internal sealed partial class NuGetVersionService : IDisposable
     CancellationToken cancellationToken
   )
   {
-    Uri url = GetIndexUrl(packageId);
-    using HttpResponseMessage response = await SendAsync(url, packageId, cancellationToken).ConfigureAwait(false);
+    Uri indexUri = GetIndexUrl(packageId);
+    using HttpResponseMessage httpResponseMessage = await SendAsync(indexUri, packageId, cancellationToken).ConfigureAwait(false);
 
     // 404 is the flat container's "no such package" — the only status that
     // legitimately means "nothing published". Anything else is unknown state
     // and must fail closed: callers treat [] as "safe to release".
-    if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+    if (httpResponseMessage.StatusCode == System.Net.HttpStatusCode.NotFound)
     {
       return [];
     }
 
-    if (!response.IsSuccessStatusCode)
+    if (!httpResponseMessage.IsSuccessStatusCode)
     {
       throw new HttpRequestException
       (
-        $"NuGet version lookup for '{packageId}' failed with HTTP {(int)response.StatusCode} ({response.StatusCode}) from {url}.",
+        $"NuGet version lookup for '{packageId}' failed with HTTP {(int)httpResponseMessage.StatusCode} ({httpResponseMessage.StatusCode}) from {indexUri}.",
         inner: null,
-        response.StatusCode
+        httpResponseMessage.StatusCode
       );
     }
 
-    Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+    Stream stream = await httpResponseMessage.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
     await using (stream.ConfigureAwait(false))
     {
-      NuGetVersionIndex? index;
+      NuGetVersionIndex? nuGetVersionIndex;
       try
       {
-        index = await JsonSerializer
+        nuGetVersionIndex = await System.Text.Json.JsonSerializer
           .DeserializeAsync(stream, DevCliJsonContext.Default.NuGetVersionIndex, cancellationToken)
           .ConfigureAwait(false);
       }
-      catch (JsonException ex)
+      catch (System.Text.Json.JsonException jsonException)
       {
         // A non-JSON 200 (captive portal, proxy error page) is a failed lookup,
         // not "never published"; surface it through the same fail-closed path.
-        throw new HttpRequestException($"NuGet version lookup for '{packageId}' returned HTTP 200 with a non-JSON body from {url}: {ex.Message}", ex, response.StatusCode);
+        throw new HttpRequestException($"NuGet version lookup for '{packageId}' returned HTTP 200 with a non-JSON body from {indexUri}: {jsonException.Message}", jsonException, httpResponseMessage.StatusCode);
       }
 
       // A 200 with no index object, or an index with no versions, is a malformed
       // response, not "never published": the flat container answers 404 for an
       // unknown id and never returns an empty versions array for a known one.
-      if (index?.Versions is not { Count: > 0 } versions)
+      if (nuGetVersionIndex?.Versions is not { Count: > 0 } versions)
       {
-        throw new HttpRequestException($"NuGet version lookup for '{packageId}' returned HTTP 200 with no versions index from {url}.", inner: null, response.StatusCode);
+        throw new HttpRequestException($"NuGet version lookup for '{packageId}' returned HTTP 200 with no versions index from {indexUri}.", inner: null, httpResponseMessage.StatusCode);
       }
 
       return versions;
@@ -282,55 +279,55 @@ internal sealed partial class NuGetVersionService : IDisposable
   /// cancelled) into <see cref="HttpRequestException"/> so every lookup failure
   /// reaches the callers' fail-closed catch. Caller cancellation propagates as is.
   /// </summary>
-  private async Task<HttpResponseMessage> SendAsync(Uri url, string packageId, CancellationToken cancellationToken)
+  private async Task<HttpResponseMessage> SendAsync(Uri requestUri, string packageId, CancellationToken cancellationToken)
   {
     try
     {
-      return await HttpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
+      return await HttpClient.GetAsync(requestUri, cancellationToken).ConfigureAwait(false);
     }
-    catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+    catch (OperationCanceledException operationCanceledException) when (!cancellationToken.IsCancellationRequested)
     {
-      throw new HttpRequestException($"NuGet version lookup for '{packageId}' timed out requesting {url}.", ex, System.Net.HttpStatusCode.RequestTimeout);
+      throw new HttpRequestException($"NuGet version lookup for '{packageId}' timed out requesting {requestUri}.", operationCanceledException, System.Net.HttpStatusCode.RequestTimeout);
     }
   }
 
   /// <summary>
-  /// Reads <paramref name="packageId"/> from the declared <paramref name="feeds"/> only.
+  /// Reads <paramref name="packageId"/> from the declared <paramref name="packageFeeds"/> only.
   /// A nuget.org failure throws <see cref="HttpRequestException"/>, as
   /// <see cref="GetPackageVersionsAsync"/> does. A GitHub Packages failure is returned
-  /// on the result, never thrown. When <paramref name="feeds"/> lacks
+  /// on the result, never thrown. When <paramref name="packageFeeds"/> lacks
   /// <see cref="PackageFeeds.GitHubPackages"/>, GitHub Packages is not contacted and no
   /// credential is resolved. Throws <see cref="ArgumentException"/> when
-  /// <paramref name="feeds"/> names no feed.
+  /// <paramref name="packageFeeds"/> names no feed.
   /// </summary>
-  public async Task<PackageFeedLookup> LookupAsync(string packageId, PackageFeeds feeds, CancellationToken cancellationToken)
+  public async Task<PackageFeedLookup> LookupAsync(string packageId, PackageFeeds packageFeeds, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(packageId);
 
-    if ((feeds & PackageFeeds.Both) == PackageFeeds.None || (feeds & ~PackageFeeds.Both) != PackageFeeds.None)
+    if ((packageFeeds & PackageFeeds.Both) == PackageFeeds.None || (packageFeeds & ~PackageFeeds.Both) != PackageFeeds.None)
     {
-      throw new ArgumentException($"'{feeds}' is not a feed set; declare {PackageFeeds.NuGetOrg}, {PackageFeeds.GitHubPackages} or both.", nameof(feeds));
+      throw new ArgumentException($"'{packageFeeds}' is not a feed set; declare {PackageFeeds.NuGetOrg}, {PackageFeeds.GitHubPackages} or both.", nameof(packageFeeds));
     }
 
     ThrowIfInvalidPackageId(packageId);
 
-    IReadOnlyList<string> nuGetOrgVersions = feeds.HasFlag(PackageFeeds.NuGetOrg)
+    IReadOnlyList<string> nuGetOrgVersions = packageFeeds.HasFlag(PackageFeeds.NuGetOrg)
       ? await GetPackageVersionsAsync(packageId, cancellationToken).ConfigureAwait(false)
       : [];
 
-    if (!feeds.HasFlag(PackageFeeds.GitHubPackages))
+    if (!packageFeeds.HasFlag(PackageFeeds.GitHubPackages))
     {
-      return new PackageFeedLookup(packageId, feeds, nuGetOrgVersions, [], gitHubPackagesFailure: null);
+      return new PackageFeedLookup(packageId, packageFeeds, nuGetOrgVersions, [], gitHubPackageFeedUnreadableException: null);
     }
 
     try
     {
       IReadOnlyList<string> gitHubPackagesVersions = await GetGitHubPackagesVersionsAsync(packageId, cancellationToken).ConfigureAwait(false);
-      return new PackageFeedLookup(packageId, feeds, nuGetOrgVersions, gitHubPackagesVersions, gitHubPackagesFailure: null);
+      return new PackageFeedLookup(packageId, packageFeeds, nuGetOrgVersions, gitHubPackagesVersions, gitHubPackageFeedUnreadableException: null);
     }
-    catch (PackageFeedUnreadableException ex)
+    catch (PackageFeedUnreadableException packageFeedUnreadableException)
     {
-      return new PackageFeedLookup(packageId, feeds, nuGetOrgVersions, [], ex);
+      return new PackageFeedLookup(packageId, packageFeeds, nuGetOrgVersions, [], packageFeedUnreadableException);
     }
   }
 
@@ -350,32 +347,32 @@ internal sealed partial class NuGetVersionService : IDisposable
     // Reject before any credential lookup or request.
     ThrowIfInvalidPackageId(packageId);
 
-    GitHubPackagesCredential credential = await GetGitHubCredentialAsync(cancellationToken).ConfigureAwait(false);
-    Uri baseAddress = await GetGitHubPackagesBaseAddressAsync(credential, cancellationToken).ConfigureAwait(false);
-    Uri url = GetIndexUrl(baseAddress, packageId);
+    GitHubPackagesCredential gitHubPackagesCredential = await GetGitHubCredentialAsync(cancellationToken).ConfigureAwait(false);
+    Uri baseAddressUri = await GetGitHubPackagesBaseAddressAsync(gitHubPackagesCredential, cancellationToken).ConfigureAwait(false);
+    Uri indexUri = GetIndexUrl(baseAddressUri, packageId);
 
-    using HttpResponseMessage response = await SendGitHubPackagesAsync(url, credential, cancellationToken).ConfigureAwait(false);
+    using HttpResponseMessage httpResponseMessage = await SendGitHubPackagesAsync(indexUri, gitHubPackagesCredential, cancellationToken).ConfigureAwait(false);
 
-    if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+    if (httpResponseMessage.StatusCode == System.Net.HttpStatusCode.NotFound)
     {
       return [];
     }
 
-    if (!response.IsSuccessStatusCode)
+    if (!httpResponseMessage.IsSuccessStatusCode)
     {
       throw new PackageFeedUnreadableException
       (
-        $"GitHub Packages answered HTTP {(int)response.StatusCode} ({response.StatusCode}) for {url} using the {credential.Source} token.",
-        inner: null,
-        response.StatusCode
+        $"GitHub Packages answered HTTP {(int)httpResponseMessage.StatusCode} ({httpResponseMessage.StatusCode}) for {indexUri} using the {gitHubPackagesCredential.Source} token.",
+        innerException: null,
+        httpResponseMessage.StatusCode
       );
     }
 
-    NuGetVersionIndex? index = await ReadGitHubPackagesJsonAsync(response, url, DevCliJsonContext.Default.NuGetVersionIndex, cancellationToken).ConfigureAwait(false);
+    NuGetVersionIndex? nuGetVersionIndex = await ReadGitHubPackagesJsonAsync(httpResponseMessage, indexUri, DevCliJsonContext.Default.NuGetVersionIndex, cancellationToken).ConfigureAwait(false);
 
-    if (index?.Versions is not { Count: > 0 } versions)
+    if (nuGetVersionIndex?.Versions is not { Count: > 0 } versions)
     {
-      throw new PackageFeedUnreadableException($"GitHub Packages returned HTTP 200 with no versions index from {url}.", inner: null, response.StatusCode);
+      throw new PackageFeedUnreadableException($"GitHub Packages returned HTTP 200 with no versions index from {indexUri}.", innerException: null, httpResponseMessage.StatusCode);
     }
 
     return versions;
@@ -384,28 +381,28 @@ internal sealed partial class NuGetVersionService : IDisposable
   public void Dispose()
   {
     HttpClient.Dispose();
-    Handler.Dispose();
+    ClientHttpMessageHandler.Dispose();
   }
 }
 
 internal sealed class NuGetVersionIndex
 {
-  [JsonPropertyName("versions")]
+  [System.Text.Json.Serialization.JsonPropertyName("versions")]
   public IReadOnlyList<string> Versions { get; init; } = [];
 }
 
 /// <summary>A NuGet V3 service index; only the resources list is read.</summary>
 internal sealed class NuGetServiceIndex
 {
-  [JsonPropertyName("resources")]
+  [System.Text.Json.Serialization.JsonPropertyName("resources")]
   public IReadOnlyList<NuGetServiceIndexResource>? Resources { get; init; }
 }
 
 internal sealed class NuGetServiceIndexResource
 {
-  [JsonPropertyName("@id")]
+  [System.Text.Json.Serialization.JsonPropertyName("@id")]
   public string? Id { get; init; }
 
-  [JsonPropertyName("@type")]
+  [System.Text.Json.Serialization.JsonPropertyName("@type")]
   public string? Type { get; init; }
 }

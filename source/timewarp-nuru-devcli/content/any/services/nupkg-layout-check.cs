@@ -12,7 +12,7 @@
 // None items under build/ and analyzers/ in timewarp-nuru.csproj — the
 // nupkg-layout-02-csproj-gate-parity test diffs those two sets. Do NOT parse
 // the csproj on the release path; keep this array hand-maintained and
-// fail-closed (461).
+// fail-closed.
 #endregion
 #region Design
 // Pure-ish: opens the zip read-only, compares entry names ordinally against a
@@ -21,11 +21,6 @@
 #endregion
 
 namespace DevCli;
-
-using System.IO.Compression;
-using System.Reflection.Metadata;
-using System.Reflection.PortableExecutable;
-using System.Text.RegularExpressions;
 
 /// <summary>
 /// Build configuration facts read from an assembly's metadata.
@@ -39,9 +34,9 @@ internal static class NupkgLayoutCheck
 {
   private const int DisableOptimizationsFlag = 0x100;
 
-  private static readonly Regex TfmSegmentPattern = new(
+  private static readonly System.Text.RegularExpressions.Regex TfmSegmentRegex = new(
     @"^net\d+(\.\d+)*$",
-    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
 
   /// <summary>
   /// Critical payload the TimeWarp.Nuru nupkg must contain (kanban 461 / 462).
@@ -81,11 +76,11 @@ internal static class NupkgLayoutCheck
     ArgumentException.ThrowIfNullOrWhiteSpace(nupkgPath);
     ArgumentNullException.ThrowIfNull(requiredEntries);
 
-    using ZipArchive zip = ZipFile.OpenRead(nupkgPath);
+    using System.IO.Compression.ZipArchive zipArchive = System.IO.Compression.ZipFile.OpenRead(nupkgPath);
     HashSet<string> entries = [with(StringComparer.Ordinal)];
-    foreach (ZipArchiveEntry entry in zip.Entries)
+    foreach (System.IO.Compression.ZipArchiveEntry zipArchiveEntry in zipArchive.Entries)
     {
-      entries.Add(entry.FullName);
+      entries.Add(zipArchiveEntry.FullName);
     }
 
     List<string> missing = [];
@@ -111,18 +106,18 @@ internal static class NupkgLayoutCheck
     ArgumentException.ThrowIfNullOrWhiteSpace(nupkgPath);
     ArgumentException.ThrowIfNullOrWhiteSpace(entryName);
 
-    using ZipArchive zip = ZipFile.OpenRead(nupkgPath);
-    ZipArchiveEntry entry = zip.GetEntry(entryName)
+    using System.IO.Compression.ZipArchive zipArchive = System.IO.Compression.ZipFile.OpenRead(nupkgPath);
+    System.IO.Compression.ZipArchiveEntry zipArchiveEntry = zipArchive.GetEntry(entryName)
       ?? throw new FileNotFoundException($"Entry '{entryName}' not found in {nupkgPath}.");
 
-    using MemoryStream buffer = new();
-    using (Stream entryStream = entry.Open())
+    using MemoryStream memoryStream = new();
+    using (Stream entryStream = zipArchiveEntry.Open())
     {
-      entryStream.CopyTo(buffer);
+      entryStream.CopyTo(memoryStream);
     }
 
-    buffer.Position = 0;
-    return ReadAssemblyBuildInfo(buffer);
+    memoryStream.Position = 0;
+    return ReadAssemblyBuildInfo(memoryStream);
   }
 
   /// <summary>
@@ -132,39 +127,39 @@ internal static class NupkgLayoutCheck
   {
     ArgumentNullException.ThrowIfNull(assemblyStream);
 
-    using PEReader peReader = new(assemblyStream, PEStreamOptions.LeaveOpen);
-    MetadataReader reader = peReader.GetMetadataReader();
+    using System.Reflection.PortableExecutable.PEReader peReader = new(assemblyStream, System.Reflection.PortableExecutable.PEStreamOptions.LeaveOpen);
+    System.Reflection.Metadata.MetadataReader metadataReader = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(peReader);
     string configuration = string.Empty;
     int debuggableFlags = 0;
 
-    foreach (CustomAttributeHandle handle in reader.GetAssemblyDefinition().GetCustomAttributes())
+    foreach (System.Reflection.Metadata.CustomAttributeHandle customAttributeHandle in metadataReader.GetAssemblyDefinition().GetCustomAttributes())
     {
-      CustomAttribute attribute = reader.GetCustomAttribute(handle);
-      string? typeName = GetAttributeTypeName(reader, attribute);
+      System.Reflection.Metadata.CustomAttribute customAttribute = metadataReader.GetCustomAttribute(customAttributeHandle);
+      string? typeName = GetAttributeTypeName(metadataReader, customAttribute);
       if (typeName is null)
       {
         continue;
       }
 
-      BlobReader blob = reader.GetBlobReader(attribute.Value);
+      System.Reflection.Metadata.BlobReader blobReader = metadataReader.GetBlobReader(customAttribute.Value);
       if (typeName == "System.Reflection.AssemblyConfigurationAttribute")
       {
-        blob.ReadUInt16(); // prolog
-        configuration = blob.ReadSerializedString() ?? string.Empty;
+        blobReader.ReadUInt16(); // prolog
+        configuration = blobReader.ReadSerializedString() ?? string.Empty;
       }
       else if (typeName == "System.Diagnostics.DebuggableAttribute")
       {
-        blob.ReadUInt16(); // prolog
-        if (blob.RemainingBytes >= 6)
+        blobReader.ReadUInt16(); // prolog
+        if (blobReader.RemainingBytes >= 6)
         {
           // DebuggableAttribute(DebuggingModes) -- Int32 flags.
-          debuggableFlags = blob.ReadInt32();
+          debuggableFlags = blobReader.ReadInt32();
         }
         else
         {
           // Legacy DebuggableAttribute(bool isJITTrackingEnabled, bool isJITOptimizerDisabled).
-          bool tracking = blob.ReadBoolean();
-          bool optimizerDisabled = blob.ReadBoolean();
+          bool tracking = blobReader.ReadBoolean();
+          bool optimizerDisabled = blobReader.ReadBoolean();
           debuggableFlags = (tracking ? 1 : 0) | (optimizerDisabled ? DisableOptimizationsFlag : 0);
         }
       }
@@ -173,32 +168,32 @@ internal static class NupkgLayoutCheck
     return new AssemblyBuildInfo(configuration, debuggableFlags, (debuggableFlags & DisableOptimizationsFlag) == 0);
   }
 
-  private static string? GetAttributeTypeName(MetadataReader reader, CustomAttribute attribute)
+  private static string? GetAttributeTypeName(System.Reflection.Metadata.MetadataReader metadataReader, System.Reflection.Metadata.CustomAttribute customAttribute)
   {
-    EntityHandle parent;
-    if (attribute.Constructor.Kind == HandleKind.MemberReference)
+    System.Reflection.Metadata.EntityHandle parentEntityHandle;
+    if (customAttribute.Constructor.Kind == System.Reflection.Metadata.HandleKind.MemberReference)
     {
-      parent = reader.GetMemberReference((MemberReferenceHandle)attribute.Constructor).Parent;
+      parentEntityHandle = metadataReader.GetMemberReference((System.Reflection.Metadata.MemberReferenceHandle)customAttribute.Constructor).Parent;
     }
-    else if (attribute.Constructor.Kind == HandleKind.MethodDefinition)
+    else if (customAttribute.Constructor.Kind == System.Reflection.Metadata.HandleKind.MethodDefinition)
     {
-      parent = reader.GetMethodDefinition((MethodDefinitionHandle)attribute.Constructor).GetDeclaringType();
+      parentEntityHandle = metadataReader.GetMethodDefinition((System.Reflection.Metadata.MethodDefinitionHandle)customAttribute.Constructor).GetDeclaringType();
     }
     else
     {
       return null;
     }
 
-    if (parent.Kind == HandleKind.TypeReference)
+    if (parentEntityHandle.Kind == System.Reflection.Metadata.HandleKind.TypeReference)
     {
-      TypeReference typeRef = reader.GetTypeReference((TypeReferenceHandle)parent);
-      return $"{reader.GetString(typeRef.Namespace)}.{reader.GetString(typeRef.Name)}";
+      System.Reflection.Metadata.TypeReference typeReference = metadataReader.GetTypeReference((System.Reflection.Metadata.TypeReferenceHandle)parentEntityHandle);
+      return $"{metadataReader.GetString(typeReference.Namespace)}.{metadataReader.GetString(typeReference.Name)}";
     }
 
-    if (parent.Kind == HandleKind.TypeDefinition)
+    if (parentEntityHandle.Kind == System.Reflection.Metadata.HandleKind.TypeDefinition)
     {
-      TypeDefinition typeDef = reader.GetTypeDefinition((TypeDefinitionHandle)parent);
-      return $"{reader.GetString(typeDef.Namespace)}.{reader.GetString(typeDef.Name)}";
+      System.Reflection.Metadata.TypeDefinition typeDefinition = metadataReader.GetTypeDefinition((System.Reflection.Metadata.TypeDefinitionHandle)parentEntityHandle);
+      return $"{metadataReader.GetString(typeDefinition.Namespace)}.{metadataReader.GetString(typeDefinition.Name)}";
     }
 
     return null;
@@ -233,5 +228,5 @@ internal static class NupkgLayoutCheck
 
   private static bool PackagePathNamesFile(string lastSegment) =>
     lastSegment.Contains('.', StringComparison.Ordinal)
-    && !TfmSegmentPattern.IsMatch(lastSegment);
+    && !TfmSegmentRegex.IsMatch(lastSegment);
 }

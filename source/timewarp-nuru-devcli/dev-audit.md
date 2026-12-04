@@ -65,8 +65,8 @@ DevCli's tree stamp in the same partial class:
 ```csharp
 internal static partial class DevAuditChecks
 {
-  static partial void ConfigurePassCache(ref IDevAuditPassCache? passCache) =>
-    passCache = DevAuditTreeStamp.Create();
+  static partial void ConfigurePassCache(ref IDevAuditPassCache? devAuditPassCache) =>
+    devAuditPassCache = DevAuditTreeStamp.Create();
 }
 ```
 
@@ -92,13 +92,13 @@ Another command can run some of the checks without the route, for example a CI s
 runs only the dependency check because its build step already compiled everything:
 
 ```csharp
-DevAuditContext context = new(repoRoot, Verbose: verbose);
+DevAuditContext devAuditContext = new(repoRoot, Verbose: verbose);
 DevAuditSummary summary = await DevAuditRunner.RunAsync(
-  DevAuditChecks.Named("deps-check"), context, terminal, passCache: null, cancellationToken);
+  DevAuditChecks.Named("deps-check"), devAuditContext, terminal, devAuditPassCache: null, cancellationToken);
 ```
 
 `Named` keeps registry order and throws `ArgumentException` on a name no check has. With
-`passCache: null` the run neither skips nor records, so a later full `dev audit` still runs
+`devAuditPassCache: null` the run neither skips nor records, so a later full `dev audit` still runs
 every check.
 
 **Why a partial method:** DevCli is source-only, so `DevAuditChecks` compiles into your dev

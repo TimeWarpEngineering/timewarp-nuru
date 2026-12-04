@@ -15,11 +15,9 @@
 
 namespace DevCli;
 
-using System.Xml.Linq;
-
 internal static class PropsVersionReader
 {
-  private static readonly XNamespace MsBuildNamespace = "http://schemas.microsoft.com/developer/msbuild/2003";
+  private static readonly System.Xml.Linq.XNamespace MsBuildXNamespace = "http://schemas.microsoft.com/developer/msbuild/2003";
 
   /// <summary>
   /// Returns the trimmed <c>&lt;Version&gt;</c> from <c>{repoRoot}/source/Directory.Build.props</c>,
@@ -57,12 +55,12 @@ internal static class PropsVersionReader
   {
     ArgumentNullException.ThrowIfNull(xml);
 
-    XElement? root = XDocument.Parse(xml.TrimStart('\uFEFF')).Root;
+    System.Xml.Linq.XElement? rootXElement = System.Xml.Linq.XDocument.Parse(xml.TrimStart('\uFEFF')).Root;
 
-    XElement? versionElement = root?.Descendants(MsBuildNamespace + "Version").FirstOrDefault()
-      ?? root?.Descendants("Version").FirstOrDefault();
+    System.Xml.Linq.XElement? versionXElement = rootXElement?.Descendants(MsBuildXNamespace + "Version").FirstOrDefault()
+      ?? rootXElement?.Descendants("Version").FirstOrDefault();
 
-    string? version = versionElement?.Value.Trim();
+    string? version = versionXElement?.Value.Trim();
     return string.IsNullOrEmpty(version) ? null : version;
   }
 }

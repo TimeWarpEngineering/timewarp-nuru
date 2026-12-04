@@ -33,8 +33,8 @@ public class ArtifactSelectionTests
 
     PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([artifact]);
 
-    outcome.Status.ShouldBe(PackagesArtifactStatus.Found);
-    outcome.Artifact.ShouldBe(artifact);
+    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
+    outcome.RunArtifact.ShouldBe(artifact);
     outcome.ExpiredNames.ShouldBeEmpty();
 
     await Task.CompletedTask;
@@ -46,8 +46,8 @@ public class ArtifactSelectionTests
 
     PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([unrelated]);
 
-    outcome.Status.ShouldBe(PackagesArtifactStatus.NoneMatching);
-    outcome.Artifact.ShouldBeNull();
+    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.NoneMatching);
+    outcome.RunArtifact.ShouldBeNull();
     outcome.ExpiredNames.ShouldBeEmpty();
 
     await Task.CompletedTask;
@@ -57,8 +57,8 @@ public class ArtifactSelectionTests
   {
     PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([]);
 
-    outcome.Status.ShouldBe(PackagesArtifactStatus.NoneMatching);
-    outcome.Artifact.ShouldBeNull();
+    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.NoneMatching);
+    outcome.RunArtifact.ShouldBeNull();
 
     await Task.CompletedTask;
   }
@@ -69,8 +69,8 @@ public class ArtifactSelectionTests
 
     PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([expired]);
 
-    outcome.Status.ShouldBe(PackagesArtifactStatus.Expired);
-    outcome.Artifact.ShouldBeNull();
+    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Expired);
+    outcome.RunArtifact.ShouldBeNull();
     outcome.ExpiredNames.ShouldBe(["Packages-40"]);
 
     await Task.CompletedTask;
@@ -83,8 +83,8 @@ public class ArtifactSelectionTests
 
     PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([expired, live]);
 
-    outcome.Status.ShouldBe(PackagesArtifactStatus.Found);
-    outcome.Artifact.ShouldBe(live);
+    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
+    outcome.RunArtifact.ShouldBe(live);
     outcome.ExpiredNames.ShouldBeEmpty();
 
     await Task.CompletedTask;
@@ -97,8 +97,8 @@ public class ArtifactSelectionTests
 
     PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([lower, higher]);
 
-    outcome.Status.ShouldBe(PackagesArtifactStatus.Found);
-    outcome.Artifact.ShouldBe(higher);
+    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
+    outcome.RunArtifact.ShouldBe(higher);
 
     await Task.CompletedTask;
   }
@@ -110,8 +110,8 @@ public class ArtifactSelectionTests
 
     PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([unrelated, live]);
 
-    outcome.Status.ShouldBe(PackagesArtifactStatus.Found);
-    outcome.Artifact.ShouldBe(live);
+    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
+    outcome.RunArtifact.ShouldBe(live);
 
     await Task.CompletedTask;
   }
@@ -122,7 +122,7 @@ public class ArtifactSelectionTests
 
     PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([lowercasePrefix]);
 
-    outcome.Status.ShouldBe(PackagesArtifactStatus.NoneMatching);
+    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.NoneMatching);
 
     await Task.CompletedTask;
   }

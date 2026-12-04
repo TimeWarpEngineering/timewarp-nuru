@@ -13,8 +13,6 @@
 
 namespace DevCli;
 
-using TimeWarp.Terminal;
-
 /// <summary>
 /// Helpers for Windows in-place executable replacement used by self-install.
 /// </summary>
@@ -39,14 +37,14 @@ internal static class WindowsExeReplace
       File.Delete(oldExe);
       return !File.Exists(oldExe);
     }
-    catch (IOException ex)
+    catch (IOException ioException)
     {
-      terminal?.WriteLine($"WARNING: Could not delete {oldExe}: {ex.Message}");
+      terminal?.WriteLine($"WARNING: Could not delete {oldExe}: {ioException.Message}");
       return false;
     }
-    catch (UnauthorizedAccessException ex)
+    catch (UnauthorizedAccessException unauthorizedAccessException)
     {
-      terminal?.WriteLine($"WARNING: Could not delete {oldExe}: {ex.Message}");
+      terminal?.WriteLine($"WARNING: Could not delete {oldExe}: {unauthorizedAccessException.Message}");
       return false;
     }
   }

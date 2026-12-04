@@ -19,8 +19,6 @@
 
 namespace DevCli;
 
-using System.Globalization;
-
 /// <summary>Sample counts and the noise floor for one <c>dev benchmark run</c>.</summary>
 internal sealed record DevBenchmarkRunOptions
 (
@@ -41,51 +39,51 @@ internal static class DevBenchmarkRunner
 {
   public static async Task<BenchmarkComparison> RunAsync
   (
-    IDevBenchmark benchmark,
-    DevBenchmarkTree baseTree,
-    DevBenchmarkTree headTree,
-    DevBenchmarkRunOptions options,
+    IDevBenchmark devBenchmark,
+    DevBenchmarkTree baseDevBenchmarkTree,
+    DevBenchmarkTree headDevBenchmarkTree,
+    DevBenchmarkRunOptions devBenchmarkRunOptions,
     Action<string> progress,
     CancellationToken cancellationToken
   )
   {
-    ArgumentNullException.ThrowIfNull(benchmark);
-    ArgumentNullException.ThrowIfNull(baseTree);
-    ArgumentNullException.ThrowIfNull(headTree);
-    ArgumentNullException.ThrowIfNull(options);
+    ArgumentNullException.ThrowIfNull(devBenchmark);
+    ArgumentNullException.ThrowIfNull(baseDevBenchmarkTree);
+    ArgumentNullException.ThrowIfNull(headDevBenchmarkTree);
+    ArgumentNullException.ThrowIfNull(devBenchmarkRunOptions);
     ArgumentNullException.ThrowIfNull(progress);
-    if (options.Samples < 1)
+    if (devBenchmarkRunOptions.Samples < 1)
     {
-      throw new ArgumentException("Take at least one sample per side.", nameof(options));
+      throw new ArgumentException("Take at least one sample per side.", nameof(devBenchmarkRunOptions));
     }
 
-    if (options.Warmup < 0)
+    if (devBenchmarkRunOptions.Warmup < 0)
     {
-      throw new ArgumentException("Warmup cannot be negative.", nameof(options));
+      throw new ArgumentException("Warmup cannot be negative.", nameof(devBenchmarkRunOptions));
     }
 
-    progress($"Preparing {benchmark.Name} at base ({baseTree.Root})...");
-    IDevBenchmarkSide baseSide = await benchmark.PrepareAsync(baseTree, cancellationToken).ConfigureAwait(false);
-    progress($"Preparing {benchmark.Name} at head ({headTree.Root})...");
-    IDevBenchmarkSide headSide = await benchmark.PrepareAsync(headTree, cancellationToken).ConfigureAwait(false);
+    progress($"Preparing {devBenchmark.Name} at base ({baseDevBenchmarkTree.Root})...");
+    IDevBenchmarkSide baseDevBenchmarkSide = await devBenchmark.PrepareAsync(baseDevBenchmarkTree, cancellationToken).ConfigureAwait(false);
+    progress($"Preparing {devBenchmark.Name} at head ({headDevBenchmarkTree.Root})...");
+    IDevBenchmarkSide headDevBenchmarkSide = await devBenchmark.PrepareAsync(headDevBenchmarkTree, cancellationToken).ConfigureAwait(false);
 
-    if (options.Warmup > 0)
+    if (devBenchmarkRunOptions.Warmup > 0)
     {
-      progress(string.Create(CultureInfo.InvariantCulture, $"Warmup: {options.Warmup} round(s), discarded"));
-      await MeasureRoundsAsync(baseSide, headSide, options.Warmup, cancellationToken).ConfigureAwait(false);
+      progress(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Warmup: {devBenchmarkRunOptions.Warmup} round(s), discarded"));
+      await MeasureRoundsAsync(baseDevBenchmarkSide, headDevBenchmarkSide, devBenchmarkRunOptions.Warmup, cancellationToken).ConfigureAwait(false);
     }
 
-    progress(string.Create(CultureInfo.InvariantCulture, $"Measuring: {options.Samples} interleaved round(s)"));
-    (List<double> baseSamples, List<double> headSamples) = await MeasureRoundsAsync(baseSide, headSide, options.Samples, cancellationToken)
+    progress(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Measuring: {devBenchmarkRunOptions.Samples} interleaved round(s)"));
+    (List<double> baseSamples, List<double> headSamples) = await MeasureRoundsAsync(baseDevBenchmarkSide, headDevBenchmarkSide, devBenchmarkRunOptions.Samples, cancellationToken)
       .ConfigureAwait(false);
 
-    return BenchmarkComparison.Compare(baseSamples, headSamples, options.NoiseFloor);
+    return BenchmarkComparison.Compare(baseSamples, headSamples, devBenchmarkRunOptions.NoiseFloor);
   }
 
   private static async Task<(List<double> Base, List<double> Head)> MeasureRoundsAsync
   (
-    IDevBenchmarkSide baseSide,
-    IDevBenchmarkSide headSide,
+    IDevBenchmarkSide baseDevBenchmarkSide,
+    IDevBenchmarkSide headDevBenchmarkSide,
     int rounds,
     CancellationToken cancellationToken
   )
@@ -96,13 +94,13 @@ internal static class DevBenchmarkRunner
     {
       if (round % 2 == 0)
       {
-        baseSamples.Add(await baseSide.MeasureAsync(cancellationToken).ConfigureAwait(false));
-        headSamples.Add(await headSide.MeasureAsync(cancellationToken).ConfigureAwait(false));
+        baseSamples.Add(await baseDevBenchmarkSide.MeasureAsync(cancellationToken).ConfigureAwait(false));
+        headSamples.Add(await headDevBenchmarkSide.MeasureAsync(cancellationToken).ConfigureAwait(false));
       }
       else
       {
-        headSamples.Add(await headSide.MeasureAsync(cancellationToken).ConfigureAwait(false));
-        baseSamples.Add(await baseSide.MeasureAsync(cancellationToken).ConfigureAwait(false));
+        headSamples.Add(await headDevBenchmarkSide.MeasureAsync(cancellationToken).ConfigureAwait(false));
+        baseSamples.Add(await baseDevBenchmarkSide.MeasureAsync(cancellationToken).ConfigureAwait(false));
       }
     }
 

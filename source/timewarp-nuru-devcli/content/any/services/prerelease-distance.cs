@@ -26,8 +26,6 @@
 
 namespace DevCli;
 
-using System.Globalization;
-
 /// <summary>
 /// Prerelease-increment distance between a source version and the latest
 /// published version. See the Design region for which shapes return a distance.
@@ -243,7 +241,7 @@ internal static class PrereleaseDistance
       return true;
     }
 
-    return int.TryParse(trimmed, NumberStyles.None, CultureInfo.InvariantCulture, out number);
+    return int.TryParse(trimmed, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out number);
   }
 
   private static bool IsAsciiDigits(string identifier)

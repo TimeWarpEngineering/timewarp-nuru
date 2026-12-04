@@ -71,23 +71,21 @@
 
 namespace DevCli;
 
-using System.Text.Json.Serialization;
-
 /// <summary>
 /// One row of <c>gh run list --json databaseId,event,headSha,createdAt</c>.
 /// </summary>
 internal sealed class CiRunSummary
 {
-  [JsonPropertyName("databaseId")]
+  [System.Text.Json.Serialization.JsonPropertyName("databaseId")]
   public long DatabaseId { get; init; }
 
-  [JsonPropertyName("event")]
+  [System.Text.Json.Serialization.JsonPropertyName("event")]
   public string Event { get; init; } = "";
 
-  [JsonPropertyName("headSha")]
+  [System.Text.Json.Serialization.JsonPropertyName("headSha")]
   public string HeadSha { get; init; } = "";
 
-  [JsonPropertyName("createdAt")]
+  [System.Text.Json.Serialization.JsonPropertyName("createdAt")]
   public string CreatedAt { get; init; } = "";
 }
 
@@ -96,13 +94,13 @@ internal sealed class CiRunSummary
 /// </summary>
 internal sealed class RunArtifact
 {
-  [JsonPropertyName("id")]
+  [System.Text.Json.Serialization.JsonPropertyName("id")]
   public long Id { get; init; }
 
-  [JsonPropertyName("name")]
+  [System.Text.Json.Serialization.JsonPropertyName("name")]
   public string Name { get; init; } = "";
 
-  [JsonPropertyName("expired")]
+  [System.Text.Json.Serialization.JsonPropertyName("expired")]
   public bool Expired { get; init; }
 }
 
@@ -111,7 +109,7 @@ internal sealed class RunArtifact
 /// </summary>
 internal sealed class RunArtifactListResponse
 {
-  [JsonPropertyName("artifacts")]
+  [System.Text.Json.Serialization.JsonPropertyName("artifacts")]
   public IReadOnlyList<RunArtifact> Artifacts { get; init; } = [];
 }
 
@@ -126,12 +124,12 @@ internal enum PackagesArtifactStatus
 }
 
 /// <summary>
-/// Result of <see cref="CiRunPromotion.SelectPackagesArtifact"/>. <c>Artifact</c>
-/// is set only when Status is Found; <c>ExpiredNames</c> is set only when Status
+/// Result of <see cref="CiRunPromotion.SelectPackagesArtifact"/>. <c>RunArtifact</c>
+/// is set only when PackagesArtifactStatus is Found; <c>ExpiredNames</c> is set only when PackagesArtifactStatus
 /// is Expired (the names of every matching-but-expired artifact, for the abort
 /// message).
 /// </summary>
-internal sealed record PackagesArtifactOutcome(PackagesArtifactStatus Status, RunArtifact? Artifact, IReadOnlyList<string> ExpiredNames);
+internal sealed record PackagesArtifactOutcome(PackagesArtifactStatus PackagesArtifactStatus, RunArtifact? RunArtifact, IReadOnlyList<string> ExpiredNames);
 
 /// <summary>
 /// Result of <see cref="CiRunPromotion.VerifyPackageSet"/>. <see cref="IsMatch"/>
@@ -193,34 +191,34 @@ internal static class CiRunPromotion
 
     if (live.Count > 0)
     {
-      RunArtifact best = live.OrderByDescending(artifact => artifact.Id).First();
-      return new PackagesArtifactOutcome(PackagesArtifactStatus.Found, best, []);
+      RunArtifact bestRunArtifact = live.OrderByDescending(artifact => artifact.Id).First();
+      return new PackagesArtifactOutcome(PackagesArtifactStatus.Found, bestRunArtifact, []);
     }
 
     return new PackagesArtifactOutcome(PackagesArtifactStatus.Expired, null, [.. matching.Select(artifact => artifact.Name)]);
   }
 
   /// <summary>
-  /// Returns <see langword="null"/> when <paramref name="run"/> has a live
+  /// Returns <see langword="null"/> when <paramref name="ciRunSummary"/> has a live
   /// "Packages-*" artifact in <paramref name="artifacts"/> (the release event can
   /// promote it); otherwise the skip line
   /// <c>skipped run {id} ({event}, {reason})</c> naming why it cannot.
   /// </summary>
-  public static string? DescribeUnreleasableRun(CiRunSummary run, IReadOnlyList<RunArtifact> artifacts)
+  public static string? DescribeUnreleasableRun(CiRunSummary ciRunSummary, IReadOnlyList<RunArtifact> artifacts)
   {
-    ArgumentNullException.ThrowIfNull(run);
+    ArgumentNullException.ThrowIfNull(ciRunSummary);
     ArgumentNullException.ThrowIfNull(artifacts);
 
-    PackagesArtifactOutcome outcome = SelectPackagesArtifact(artifacts);
+    PackagesArtifactOutcome packagesArtifactOutcome = SelectPackagesArtifact(artifacts);
 
-    string? reason = outcome.Status switch
+    string? reason = packagesArtifactOutcome.PackagesArtifactStatus switch
     {
       PackagesArtifactStatus.Found => null,
-      PackagesArtifactStatus.Expired => $"Packages-* artifact expired: {string.Join(", ", outcome.ExpiredNames)}",
+      PackagesArtifactStatus.Expired => $"Packages-* artifact expired: {string.Join(", ", packagesArtifactOutcome.ExpiredNames)}",
       _ => "no Packages-* artifact"
     };
 
-    return reason is null ? null : $"skipped run {run.DatabaseId} ({run.Event}, {reason})";
+    return reason is null ? null : $"skipped run {ciRunSummary.DatabaseId} ({ciRunSummary.Event}, {reason})";
   }
 
   /// <summary>
@@ -241,9 +239,9 @@ internal static class CiRunPromotion
     HashSet<string> expectedSet = [with(StringComparer.Ordinal)];
 
     List<string> missing = [];
-    foreach (PackableProject project in projects)
+    foreach (PackableProject packableProject in projects)
     {
-      string expectedFileName = $"{project.PackageId}.{version}.nupkg";
+      string expectedFileName = $"{packableProject.PackageId}.{version}.nupkg";
       expectedSet.Add(expectedFileName);
 
       if (!actualSet.Contains(expectedFileName))

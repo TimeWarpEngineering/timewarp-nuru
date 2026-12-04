@@ -10,7 +10,7 @@
 //   internal static partial class DevAuditChecks
 //   {
 //     static partial void AddRepoChecks(List<IDevAuditCheck> checks) => checks.Add(new MyCheck());
-//     static partial void ConfigurePassCache(ref IDevAuditPassCache? passCache) => passCache = DevAuditTreeStamp.Create();
+//     static partial void ConfigurePassCache(ref IDevAuditPassCache? devAuditPassCache) => devAuditPassCache = DevAuditTreeStamp.Create();
 //   }
 //
 // A repo without checks writes nothing and the calls compile away. A repo that skips
@@ -78,9 +78,9 @@ internal static partial class DevAuditChecks
   /// </summary>
   public static IDevAuditPassCache? PassCache()
   {
-    IDevAuditPassCache? passCache = null;
-    ConfigurePassCache(ref passCache);
-    return passCache;
+    IDevAuditPassCache? devAuditPassCache = null;
+    ConfigurePassCache(ref devAuditPassCache);
+    return devAuditPassCache;
   }
 
   /// <summary>Implemented by the repo's own tools/dev-cli to add its checks in run order.</summary>
@@ -88,7 +88,7 @@ internal static partial class DevAuditChecks
 
   /// <summary>
   /// Implemented by the repo's own tools/dev-cli to turn on a pass cache, usually
-  /// <c>passCache = DevAuditTreeStamp.Create();</c>.
+  /// <c>devAuditPassCache = DevAuditTreeStamp.Create();</c>.
   /// </summary>
-  static partial void ConfigurePassCache(ref IDevAuditPassCache? passCache);
+  static partial void ConfigurePassCache(ref IDevAuditPassCache? devAuditPassCache);
 }

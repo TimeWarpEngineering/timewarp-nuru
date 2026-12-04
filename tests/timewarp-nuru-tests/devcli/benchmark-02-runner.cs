@@ -68,9 +68,9 @@ public class DevBenchmarkRunnerTests
       "base", "head", "head", "base",
       "base", "head", "head", "base", "base", "head", "head", "base"
     ]);
-    comparison.Base.Samples.ShouldBe(4);
-    comparison.Head.Samples.ShouldBe(4);
-    comparison.Verdict.ShouldBe(BenchmarkVerdict.Win);
+    comparison.BaseBenchmarkSideStatistics.Samples.ShouldBe(4);
+    comparison.HeadBenchmarkSideStatistics.Samples.ShouldBe(4);
+    comparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Win);
     progress.ShouldContain(line => line.Contains("Preparing fake at base", StringComparison.Ordinal));
     progress.ShouldContain(line => line.Contains("Measuring: 4 interleaved round(s)", StringComparison.Ordinal));
   }
@@ -85,9 +85,9 @@ public class DevBenchmarkRunnerTests
       benchmark, BaseTree, HeadTree, new DevBenchmarkRunOptions(Samples: 3, Warmup: 2), _ => { }, CancellationToken.None
     );
 
-    comparison.Base.Median.ShouldBe(10);
-    comparison.Head.Median.ShouldBe(10);
-    comparison.Verdict.ShouldBe(BenchmarkVerdict.Noise);
+    comparison.BaseBenchmarkSideStatistics.Median.ShouldBe(10);
+    comparison.HeadBenchmarkSideStatistics.Median.ShouldBe(10);
+    comparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Noise);
   }
 
   public static async Task A_prepare_failure_stops_the_run_before_any_sample()

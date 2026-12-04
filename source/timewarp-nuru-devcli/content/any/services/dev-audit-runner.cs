@@ -23,10 +23,6 @@
 
 namespace DevCli;
 
-using System.Diagnostics;
-using System.Globalization;
-using TimeWarp.Terminal;
-
 /// <summary>Counts from one <c>dev audit</c> run.</summary>
 /// <param name="Passed">Checks that passed.</param>
 /// <param name="Failed">Checks that failed.</param>
@@ -46,21 +42,21 @@ internal static class DevAuditRunner
   public const string SkippedLine = "dev audit: these inputs already passed";
 
   /// <summary>
-  /// Runs <paramref name="checks"/> in order with <paramref name="context"/>. With a
-  /// <paramref name="passCache"/>, skips the run when these inputs already passed (unless
+  /// Runs <paramref name="checks"/> in order with <paramref name="devAuditContext"/>. With a
+  /// <paramref name="devAuditPassCache"/>, skips the run when these inputs already passed (unless
   /// <see cref="DevAuditContext.Force"/>) and records a pass when every check passes.
   /// </summary>
   public static async Task<DevAuditSummary> RunAsync
   (
     IReadOnlyList<IDevAuditCheck> checks,
-    DevAuditContext context,
+    DevAuditContext devAuditContext,
     ITerminal terminal,
-    IDevAuditPassCache? passCache,
+    IDevAuditPassCache? devAuditPassCache,
     CancellationToken cancellationToken
   )
   {
     ArgumentNullException.ThrowIfNull(checks);
-    ArgumentNullException.ThrowIfNull(context);
+    ArgumentNullException.ThrowIfNull(devAuditContext);
     ArgumentNullException.ThrowIfNull(terminal);
 
     if (checks.Count == 0)
@@ -69,10 +65,10 @@ internal static class DevAuditRunner
       return new DevAuditSummary(0, 0);
     }
 
-    string? key = passCache is null
+    string? key = devAuditPassCache is null
       ? null
-      : await KeyAsync(passCache, context, terminal, cancellationToken).ConfigureAwait(false);
-    if (key is not null && !context.Force && passCache!.HasPass(context, key))
+      : await KeyAsync(devAuditPassCache, devAuditContext, terminal, cancellationToken).ConfigureAwait(false);
+    if (key is not null && !devAuditContext.Force && devAuditPassCache!.HasPass(devAuditContext, key))
     {
       string shortKey = key.Length > 12 ? key[..12] : key;
       terminal.WriteLine($"{SkippedLine} ({shortKey}); nothing run. --force runs every check.".Green());
@@ -81,20 +77,20 @@ internal static class DevAuditRunner
 
     int passed = 0;
     int failed = 0;
-    foreach (IDevAuditCheck check in checks)
+    foreach (IDevAuditCheck devAuditCheck in checks)
     {
-      long start = Stopwatch.GetTimestamp();
-      DevAuditCheckResult result = await RunOneAsync(check, context, cancellationToken).ConfigureAwait(false);
-      TimeSpan elapsed = Stopwatch.GetElapsedTime(start);
+      long start = System.Diagnostics.Stopwatch.GetTimestamp();
+      DevAuditCheckResult devAuditCheckResult = await RunOneAsync(devAuditCheck, devAuditContext, cancellationToken).ConfigureAwait(false);
+      TimeSpan elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(start);
 
-      string line = $"{(result.Passed ? "PASS" : "FAIL")} {check.Name} ({FormatElapsed(elapsed)})";
-      terminal.WriteLine(result.Passed ? line.Green() : line.Red());
-      if (!string.IsNullOrEmpty(result.Message))
+      string line = $"{(devAuditCheckResult.Passed ? "PASS" : "FAIL")} {devAuditCheck.Name} ({FormatElapsed(elapsed)})";
+      terminal.WriteLine(devAuditCheckResult.Passed ? line.Green() : line.Red());
+      if (!string.IsNullOrEmpty(devAuditCheckResult.Message))
       {
-        terminal.WriteLine(result.Message);
+        terminal.WriteLine(devAuditCheckResult.Message);
       }
 
-      if (result.Passed)
+      if (devAuditCheckResult.Passed)
       {
         passed++;
       }
@@ -106,7 +102,7 @@ internal static class DevAuditRunner
 
     if (failed == 0 && key is not null)
     {
-      passCache!.RecordPass(context, key);
+      devAuditPassCache!.RecordPass(devAuditContext, key);
     }
 
     string summary = $"dev audit: {passed} passed, {failed} failed";
@@ -116,24 +112,24 @@ internal static class DevAuditRunner
 
   public static string FormatElapsed(TimeSpan elapsed) =>
     elapsed.TotalSeconds < 1
-      ? string.Create(CultureInfo.InvariantCulture, $"{elapsed.TotalMilliseconds:0}ms")
-      : string.Create(CultureInfo.InvariantCulture, $"{elapsed.TotalSeconds:0.0}s");
+      ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{elapsed.TotalMilliseconds:0}ms")
+      : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{elapsed.TotalSeconds:0.0}s");
 
   private static async Task<string?> KeyAsync
   (
-    IDevAuditPassCache passCache,
-    DevAuditContext context,
+    IDevAuditPassCache devAuditPassCache,
+    DevAuditContext devAuditContext,
     ITerminal terminal,
     CancellationToken cancellationToken
   )
   {
     try
     {
-      return await passCache.KeyAsync(context, cancellationToken).ConfigureAwait(false);
+      return await devAuditPassCache.KeyAsync(devAuditContext, cancellationToken).ConfigureAwait(false);
     }
     catch (Exception exception) when (exception is not OperationCanceledException)
     {
-      if (context.Verbose)
+      if (devAuditContext.Verbose)
       {
         terminal.WriteLine($"dev audit: pass cache unavailable, running every check ({exception.GetType().Name}: {exception.Message})");
       }
@@ -144,14 +140,14 @@ internal static class DevAuditRunner
 
   private static async Task<DevAuditCheckResult> RunOneAsync
   (
-    IDevAuditCheck check,
-    DevAuditContext context,
+    IDevAuditCheck devAuditCheck,
+    DevAuditContext devAuditContext,
     CancellationToken cancellationToken
   )
   {
     try
     {
-      return await check.RunAsync(context, cancellationToken).ConfigureAwait(false);
+      return await devAuditCheck.RunAsync(devAuditContext, cancellationToken).ConfigureAwait(false);
     }
     catch (Exception exception) when (exception is not OperationCanceledException)
     {

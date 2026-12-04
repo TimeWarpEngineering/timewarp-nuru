@@ -23,11 +23,11 @@ internal interface IDevAuditPassCache
   /// A key for the current inputs, or <see langword="null"/> when they cannot be named
   /// (then the run goes ahead and nothing is recorded).
   /// </summary>
-  ValueTask<string?> KeyAsync(DevAuditContext context, CancellationToken cancellationToken);
+  ValueTask<string?> KeyAsync(DevAuditContext devAuditContext, CancellationToken cancellationToken);
 
   /// <summary>True when a pass was recorded for <paramref name="key"/>.</summary>
-  bool HasPass(DevAuditContext context, string key);
+  bool HasPass(DevAuditContext devAuditContext, string key);
 
   /// <summary>Records a pass for <paramref name="key"/>. The runner calls this only after every check passed.</summary>
-  void RecordPass(DevAuditContext context, string key);
+  void RecordPass(DevAuditContext devAuditContext, string key);
 }

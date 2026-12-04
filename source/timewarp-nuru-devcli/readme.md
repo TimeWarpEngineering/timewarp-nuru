@@ -39,7 +39,7 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `AttestationVerifyRunner` (`AttestationVerifyOutcome`) | The process half of the attestation verify (kanban task 592): fetches `refs/notes/ganda-audit`, reads the note for a commit's tree, runs `AttestationVerifier.Evaluate` and the openssl signature check. `dev workflow` verifies `HEAD`; `dev release` verifies the release target |
 | `ReleaseAttestationGuard` (`ReleaseAttestationGuardVerdict`) | Pure verdict for the `dev release` target-attestation guard: release-mode `attestation.mode` (unset or typo → require), then pass / warn / refuse / skipped with the refusal block and remedy — no process execution |
 | `AttestationConfig` | Config model for the attestation verify step's `mode` (`"off"`\|`"warn"`\|`"require"`; blank uses a context-sensitive default) |
-| `AttestationConfigResolver` (`AttestationMode`, `AttestationModeResolution`) | Pure resolver for `attestation.mode`: blank/absent → `(null, null)`; `"off"`/`"warn"`/`"require"` (case-insensitive) → enum; unrecognized non-blank → `(null, trimmed)` so callers can warn about a typo. `EffectiveMode(resolution, whenUnset)` applies context defaults (`DefaultPrMode` = Warn, `DefaultReleaseMode` = Require). Typos never silently become Off |
+| `AttestationConfigResolver` (`AttestationMode`, `AttestationModeResolution`) | Pure resolver for `attestation.mode`: blank/absent → `(null, null)`; `"off"`/`"warn"`/`"require"` (case-insensitive) → enum; unrecognized non-blank → `(null, trimmed)` so callers can warn about a typo. `EffectiveMode(resolution, whenUnset)` applies context defaults (`DefaultPrAttestationMode` = Warn, `DefaultReleaseAttestationMode` = Require). Typos never silently become Off |
 | `PullRequestBuildClassifier` (`PullRequestBuildDecision`) | The fleet pull request build decision (kanban task 595). `DecideAsync(repoRoot, ct)` reads the GitHub event, runs `git diff --name-only base...head`, applies the non-build rule plus the repo's `pullRequestBuild` additions, and returns build or skip with the line to print. See [Pull request build decision](#pull-request-build-decision) |
 | `PullRequestBuildConfig` | Config model for `pullRequestBuild` in `.timewarp/dev.jsonc`: `buildPaths` and `nonBuildPaths` |
 | `IDevAuditCheck` / `DevAuditCheckResult` | One repo-specific `dev audit` check: `Name`, `RunAsync(DevAuditContext, CancellationToken)`, and `Pass(message?)` or `Fail(message)` |
@@ -379,6 +379,13 @@ The source files will be automatically included in your project's compilation vi
   packages (`<PackageReference Include="TimeWarp.Amuru" />` and
   `<PackageReference Include="TimeWarp.Amuru.Tools" />`)
 - TimeWarp.Terminal (for ITerminal)
+- Global usings in the consuming project. The content files have no file-level `using`
+  directives (TimeWarp.SourceGenerators TW0007), so the consumer's `global-usings.cs` (or
+  `<Using Include>` items) must import `System`, `System.Collections.Generic`,
+  `System.Diagnostics`, `System.IO`, `System.Linq`, `System.Net.Http`, `System.Threading`,
+  `System.Threading.Tasks`, `Microsoft.Extensions.DependencyInjection`, `TimeWarp.Amuru`,
+  `TimeWarp.Mediator`, `TimeWarp.Nuru`, `TimeWarp.Terminal`, and `DevCli`. Types from any
+  other namespace are fully qualified in the content.
 
 ## Usage
 
@@ -403,6 +410,32 @@ await app.RunAsync(args);
 
 ## Migration Notes
 
+### Next release after 4.0.0-beta.19: content compiles under TimeWarp.SourceGenerators 1.0.0-beta.21
+
+The shipped files raise no TWA0023 (type-stem identifiers) and no TW0007 (file-level usings)
+under TimeWarp.SourceGenerators 1.0.0-beta.21. Identifiers now end with their type name, so a
+repo that calls DevCli members by the old names updates them. The ones a repo is most likely
+to touch:
+
+- `IDevAuditCheck.RunAsync`, `IDevAuditPassCache` methods, and `DevAuditRunner.RunAsync`: the
+  `context` parameter is `devAuditContext`; `passCache` is `devAuditPassCache`. The partial
+  `DevAuditChecks.ConfigurePassCache` declares `devAuditPassCache`, so a repo's implementing
+  part uses that name.
+- `IDevBenchmark.PrepareAsync`: the `tree` parameter is `devBenchmarkTree`.
+- `BenchmarkComparison.Base`/`Head`/`Verdict` are `BaseBenchmarkSideStatistics`,
+  `HeadBenchmarkSideStatistics`, `ComparisonBenchmarkVerdict`. `DevBenchmarkResult.Base`/
+  `Head`/`Comparison` are `BaseDevBenchmarkRevision`, `HeadDevBenchmarkRevision`,
+  `ResultBenchmarkComparison`. The JSON output is unchanged.
+- `AttestationConfigResolver.DefaultPrMode`/`DefaultReleaseMode` are
+  `DefaultPrAttestationMode`/`DefaultReleaseAttestationMode`. `AttestationVerifyOutcome.Status`
+  and `AttestationEvaluation.Status` are `AttestationVerificationStatus`.
+- `RepoConfig.Attestation`/`PullRequestBuild` are `AttestationConfig`/`PullRequestBuildConfig`.
+  The `.timewarp/dev.jsonc` keys are unchanged.
+- `PackageFeedLookup.Feeds`/`GitHubPackagesFailure` are `PackageFeeds`/
+  `GitHubPackageFeedUnreadableException`.
+
+The consumer must also supply the global usings listed under [Requirements](#requirements).
+
 ### 4.0.0-beta.17+: shared `dev benchmark` contract (kanban task 578)
 
 DevCli now owns `benchmark list` and `benchmark run`. A dev CLI with its own
@@ -417,7 +450,7 @@ baselines.
 `RunAsync(DevAuditContext context, CancellationToken cancellationToken)`. Add the parameter to
 each check; read `context.RepoRoot`, `context.Verbose` and `context.Force` where a check needs
 them. `DevAuditRunner.RunAsync` takes the context and a pass cache:
-`RunAsync(checks, context, terminal, passCache, ct)`.
+`RunAsync(checks, devAuditContext, terminal, devAuditPassCache, ct)`.
 
 A dev CLI with its own `audit` command for `--force`, `--verbose` or a pass stamp can drop it:
 the shared route has both options, `ConfigurePassCache` with `DevAuditTreeStamp.Create()`
@@ -559,11 +592,11 @@ explicitly; blank is require-only on release.
 #### Pipeline shape by mode
 
 - **PR/merge mode**: Step 1 ("Attestation"), before Clean (`1/5..5/5`). Shared policy helper
-  applies the table above (`DefaultPrMode` = Warn). In `warn`, the advisory repeats once more
+  applies the table above (`DefaultPrAttestationMode` = Warn). In `warn`, the advisory repeats once more
   immediately before the `SUCCEEDED` banner so it survives scrollback. In `off`, one line
   `Attestation skipped (mode=off).` and no verify.
 - **Release mode**: same policy helper in the Step 1/6 gate block after the ancestor-of-master
-  check (`DefaultReleaseMode` = Require). **Honors** `attestation.mode` (no longer an
+  check (`DefaultReleaseAttestationMode` = Require). **Honors** `attestation.mode` (no longer an
   unconditional hard gate). The runner never signs; when mode is `require` (including the
   unset default), a missing or invalid attestation aborts with "pull master locally so ganda
   can attest."

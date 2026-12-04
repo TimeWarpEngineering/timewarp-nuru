@@ -334,7 +334,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           attestationResult = await RunAttestationPolicyStepAsync(
             repoRoot,
             cliAttestationMode,
-            AttestationConfigResolver.DefaultPrMode).ConfigureAwait(false);
+            AttestationConfigResolver.DefaultPrAttestationMode).ConfigureAwait(false);
           WriteStepDuration(step, label);
 
           if (attestationResult.ShouldAbort)

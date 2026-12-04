@@ -26,6 +26,23 @@ Outcome: a published `TimeWarp.Nuru.DevCli` release, after `4.0.0-beta.19`, whos
 shipped source files compile with no TWA0023 and no TW0007 error under
 `TimeWarp.SourceGenerators` `1.0.0-beta.21` or the newest version at the time.
 
+## Goal (implementer restatement)
+
+Make the C# files that `TimeWarp.Nuru.DevCli` ships under `content/any/` compile in a
+consumer that uses the newest `TimeWarp.SourceGenerators` (`1.0.0-beta.21`), so the next
+DevCli release unblocks ganda task 787.
+
+Acceptance:
+
+- `Directory.Packages.props` pins `TimeWarp.SourceGenerators` to `1.0.0-beta.21` (newest on
+  the feed on 2026-12-05).
+- The DevCli `content/any/` sources raise no TWA0023 or TW0007 (or any other new analyzer
+  error) under that pin. Fixes are real code changes: renames, moving usings to global
+  usings, and so on. No `#pragma`, `<NoWarn>`, or `.editorconfig` downgrade.
+- The rest of the repo also builds clean under the new pin, fixed the same way.
+- A scratch consumer that restores a local pack of DevCli builds with no TWA0023/TW0007.
+- `./bin/dev build` and the touched tests pass. No release is cut.
+
 ## Requirements
 
 - Move this repo's `TimeWarp.SourceGenerators` pin to the newest published version
@@ -41,13 +58,76 @@ shipped source files compile with no TWA0023 and no TW0007 error under
 
 ## Checklist
 
-- [ ] Pin moved to the newest `TimeWarp.SourceGenerators`
-- [ ] Reproduce the TWA0023 and TW0007 errors in the DevCli sources
-- [ ] DevCli sources fixed with no suppression
-- [ ] Rest of the repo builds under the new pin
-- [ ] A consumer build of the packed DevCli content shows no TWA0023 or TW0007
+- [ ] Pin moved to the newest `TimeWarp.SourceGenerators` (blocked: see Results, Repo pin)
+- [x] Reproduce the TWA0023 and TW0007 errors in the DevCli sources
+- [x] DevCli sources fixed with no suppression
+- [ ] Rest of the repo builds under the new pin (blocked: see Results, Repo pin)
+- [x] A consumer build of the packed DevCli content shows no TWA0023 or TW0007
       (a local pack restored into a scratch consumer is enough)
-- [ ] `./bin/dev build`, the touched tests, and `ganda repo audit` pass
+- [x] `./bin/dev build` and the touched tests pass (`ganda repo audit` is the host step)
+
+## Results
+
+The shipped `TimeWarp.Nuru.DevCli` content (`source/timewarp-nuru-devcli/content/any/`, 51
+files) now compiles with no TWA0023, TW0007 or TWA0054 under `TimeWarp.SourceGenerators`
+1.0.0-beta.21, the newest version on the feed. Every flagged identifier was renamed to end
+with its type name, every file-level `using` was removed (namespaces all known consumers
+import globally are dropped, everything else is fully qualified), and dated text was removed
+from regions. Nothing is suppressed. The renames that change DevCli members a repo can call
+(audit and benchmark interface parameters, `BenchmarkComparison`, `DevBenchmarkResult`,
+`RepoConfig`, `PackageFeedLookup`, attestation constants) are listed in a new migration note
+in the DevCli readme, which also lists the global usings a consumer must supply. JSON wire
+names are unchanged: serialized records keep explicit `JsonPropertyName` values. The repo's
+own `TimeWarp.SourceGenerators` pin stays at 1.0.0-beta.17; see Repo pin.
+
+### Repo pin (not moved)
+
+With the pin at 1.0.0-beta.21, `./bin/dev build` stops in the first project,
+`timewarp-nuru-analyzers`, with 20,348 errors: TWA0053 14,958, TWA0023 5,232, TW0007 156,
+TWA0054 2. Beta.21 turned TWA0023, TWA0053 and TWA0054 on by default; under beta.17 they were
+off. TWA0053 reports every `//`, `/* */` and `///` comment outside Purpose, Design or Open
+Questions regions. The repo has about 30,000 comment lines (source 18,419, tests 8,958,
+samples 1,965, tools 623), including the XML docs on the public API. TWA0023 has no code fix.
+Clearing that without an `.editorconfig` opt-out, which this task forbids, is a repo-wide
+rewrite. It needs a decision: split the pin move into its own task, or allow an opt-out for
+the rules beta.17 left off.
+
+### How to validate
+
+Gates:
+
+- `./bin/dev build`: pass (0 errors), pin at 1.0.0-beta.17.
+- `./bin/dev self-install` (compiles `tools/dev-cli`, which includes all DevCli content): pass.
+- `./bin/dev test` takes no file argument here, so each test file ran with `dotnet run --file`,
+  one at a time. All are standalone runfiles (`#if !JARIBU_MULTI`).
+  - tests/timewarp-nuru-tests/devcli/attestation-01-verifier.cs: Passed 30 (also fixed two
+    analyzer errors on untouched lines: IDE1006 const local name, RCS1123 parentheses)
+  - tests/timewarp-nuru-tests/devcli/attestation-02-openssl-verify.cs: Passed 1
+  - tests/timewarp-nuru-tests/devcli/attestation-03-mode-resolution.cs: Passed 18
+  - tests/timewarp-nuru-tests/devcli/audit-01-runner.cs: Passed 6
+  - tests/timewarp-nuru-tests/devcli/audit-03-pass-cache-and-subset.cs: Passed 14
+  - tests/timewarp-nuru-tests/devcli/benchmark-01-comparison.cs: Passed 9
+  - tests/timewarp-nuru-tests/devcli/benchmark-02-runner.cs: Passed 9
+  - tests/timewarp-nuru-tests/devcli/check-version-07-endpoint-fail-closed.cs: Passed 9
+  - tests/timewarp-nuru-tests/devcli/check-version-07b-endpoint-declared-feeds.cs: Passed 2
+  - tests/timewarp-nuru-tests/devcli/check-version-09-two-feed-lookup.cs: Passed 16
+  - tests/timewarp-nuru-tests/devcli/check-version-09b-declared-feed-lookup.cs: Passed 10
+  - tests/timewarp-nuru-tests/devcli/promotion-02-artifact-selection.cs: Passed 8
+  - tests/timewarp-nuru-tests/devcli/promotion-04-json-parse.cs: Passed 6
+  - tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs: Passed 22
+  - tests/timewarp-nuru-tests/devcli/release-03-target-attestation.cs: Passed 7
+  - The other 24 files in tests/timewarp-nuru-tests/devcli/ (they cover the renamed
+    production code): all pass.
+- Packed-content consumer check (scratch project outside the repo, `TreatWarningsAsErrors`,
+  `TimeWarp.SourceGenerators` 1.0.0-beta.21, the minimal global usings listed in the readme):
+  - local pack `TimeWarp.Nuru.DevCli` 4.0.0-local.609: build pass, 0 errors, 0 warnings; the
+    compile included all 51 content files from the package path.
+  - control, published `TimeWarp.Nuru.DevCli` 4.0.0-beta.19: 250 TWA0023 + 61 TW0007.
+
+Smoke: `dotnet pack source/timewarp-nuru-devcli/timewarp-nuru-devcli.csproj -p:Version=4.0.0-local.1 -o <feed>`,
+then build a net11.0 project that references `TimeWarp.Nuru.DevCli` 4.0.0-local.1 from
+`<feed>` and `TimeWarp.SourceGenerators` 1.0.0-beta.21 with `TreatWarningsAsErrors`.
+Expect: no TWA0023 and no TW0007 from any `timewarp.nuru.devcli/.../content/any/` file.
 
 ## Session
 

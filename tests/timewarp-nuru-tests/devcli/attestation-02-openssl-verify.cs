@@ -96,7 +96,7 @@ public class AttestationOpenSslVerifyTests
 
       AttestationEvaluation evaluation = AttestationVerifier.Evaluate(noteJson, FakeTree, keyOverride);
 
-      evaluation.Status.ShouldBe(AttestationVerificationStatus.ReadyToVerify);
+      evaluation.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ReadyToVerify);
       evaluation.CanonicalBytes.ShouldNotBeNull();
       evaluation.SignatureBytes.ShouldNotBeNull();
       evaluation.PublicKeyPem.ShouldNotBeNull();

@@ -36,7 +36,7 @@ public class TwoFeedLookupTests
 
     lookup.Check("1.1.0").ShouldBe(PackagePublishVerdict.Published);
     lookup.GitHubPackagesVersions.Count.ShouldBe(0);
-    lookup.GitHubPackagesFailure.ShouldBeNull();
+    lookup.GitHubPackageFeedUnreadableException.ShouldBeNull();
   }
 
   public static async Task Found_on_github_packages_only_is_published()
@@ -76,7 +76,7 @@ public class TwoFeedLookupTests
     PackageFeedLookup lookup = await service.LookupAsync("TimeWarp.Nuru", PackageFeeds.Both, CancellationToken.None);
 
     lookup.Check("1.0.0").ShouldBe(PackagePublishVerdict.NotPublished);
-    lookup.GitHubPackagesFailure.ShouldBeNull();
+    lookup.GitHubPackageFeedUnreadableException.ShouldBeNull();
     lookup.LatestVersion.ShouldBeNull();
   }
 
@@ -89,8 +89,8 @@ public class TwoFeedLookupTests
     PackageFeedLookup lookup = await service.LookupAsync("TimeWarp.Taratibu", PackageFeeds.Both, CancellationToken.None);
 
     lookup.Check("1.0.0").ShouldBe(PackagePublishVerdict.Unknown);
-    lookup.GitHubPackagesFailure.ShouldNotBeNull();
-    lookup.GitHubPackagesFailure!.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    lookup.GitHubPackageFeedUnreadableException.ShouldNotBeNull();
+    lookup.GitHubPackageFeedUnreadableException!.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
     string refusal = string.Join("\n", lookup.FormatUnknownRefusal("1.0.0"));
     refusal.ShouldContain("HTTP 401 Unauthorized");
@@ -109,8 +109,8 @@ public class TwoFeedLookupTests
     PackageFeedLookup lookup = await service.LookupAsync("TimeWarp.Taratibu", PackageFeeds.Both, CancellationToken.None);
 
     lookup.Check("1.0.0").ShouldBe(PackagePublishVerdict.Unknown);
-    lookup.GitHubPackagesFailure!.StatusDisplay.ShouldBe("HTTP 403 Forbidden");
-    lookup.GitHubPackagesFailure.Message.ShouldContain("using the GITHUB_TOKEN token");
+    lookup.GitHubPackageFeedUnreadableException!.StatusDisplay.ShouldBe("HTTP 403 Forbidden");
+    lookup.GitHubPackageFeedUnreadableException.Message.ShouldContain("using the GITHUB_TOKEN token");
   }
 
   public static async Task No_token_is_unknown_without_a_request()
@@ -121,8 +121,8 @@ public class TwoFeedLookupTests
     PackageFeedLookup lookup = await service.LookupAsync("TimeWarp.Taratibu", PackageFeeds.Both, CancellationToken.None);
 
     lookup.Check("1.0.0").ShouldBe(PackagePublishVerdict.Unknown);
-    lookup.GitHubPackagesFailure!.Message.ShouldContain("no GitHub token");
-    lookup.GitHubPackagesFailure.StatusDisplay.ShouldBe("no HTTP response");
+    lookup.GitHubPackageFeedUnreadableException!.Message.ShouldContain("no GitHub token");
+    lookup.GitHubPackageFeedUnreadableException.StatusDisplay.ShouldBe("no HTTP response");
     feeds.GitHubRequestCount.ShouldBe(0);
   }
 
@@ -171,7 +171,7 @@ public class TwoFeedLookupTests
     PackageFeedLookup lookup = await service.LookupAsync("TimeWarp.Taratibu", PackageFeeds.Both, CancellationToken.None);
 
     lookup.Check("1.0.0").ShouldBe(PackagePublishVerdict.Unknown);
-    lookup.GitHubPackagesFailure!.Message.ShouldContain("unreachable");
+    lookup.GitHubPackageFeedUnreadableException!.Message.ShouldContain("unreachable");
   }
 
   public static async Task Github_packages_5xx_and_malformed_answers_are_unknown()
@@ -202,7 +202,7 @@ public class TwoFeedLookupTests
     PackageFeedLookup lookup = await service.LookupAsync("TimeWarp.Taratibu", PackageFeeds.Both, CancellationToken.None);
 
     lookup.Check("1.0.0").ShouldBe(PackagePublishVerdict.Unknown);
-    lookup.GitHubPackagesFailure!.Message.ShouldContain(NuGetVersionService.PackageBaseAddressResourceType);
+    lookup.GitHubPackageFeedUnreadableException!.Message.ShouldContain(NuGetVersionService.PackageBaseAddressResourceType);
   }
 
   public static async Task Flat_container_url_comes_from_the_service_index_with_basic_auth()
@@ -251,7 +251,7 @@ public class TwoFeedLookupTests
 
   public static async Task Abort_reason_names_the_feed_not_already_released()
   {
-    PackageFeedUnreadableException failure = new("forbidden", inner: null, HttpStatusCode.Forbidden);
+    PackageFeedUnreadableException failure = new("forbidden", innerException: null, HttpStatusCode.Forbidden);
 
     string reason = CheckVersionAbort.FormatAbortReason(CheckVersionOutcome.GitHubPackagesUnreadable, failure);
 

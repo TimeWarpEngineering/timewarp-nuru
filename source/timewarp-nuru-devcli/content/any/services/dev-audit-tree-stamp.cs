@@ -19,12 +19,9 @@
 
 namespace DevCli;
 
-using System.Security.Cryptography;
-using System.Text;
-
 /// <summary>
 /// A <see cref="IDevAuditPassCache"/> keyed by the committed tree and the .NET SDK version.
-/// Turn it on with <c>passCache = DevAuditTreeStamp.Create();</c> in <c>ConfigurePassCache</c>.
+/// Turn it on with <c>devAuditPassCache = DevAuditTreeStamp.Create();</c> in <c>ConfigurePassCache</c>.
 /// </summary>
 internal sealed class DevAuditTreeStamp : IDevAuditPassCache
 {
@@ -56,32 +53,32 @@ internal sealed class DevAuditTreeStamp : IDevAuditPassCache
   {
     ArgumentNullException.ThrowIfNull(context);
 
-    CommandOutput status = await GitAsync(
+    CommandOutput statusCommandOutput = await GitAsync(
       context.RepoRoot,
       ["-c", "core.quotepath=false", "status", "--porcelain", "--untracked-files=all"],
       cancellationToken).ConfigureAwait(false);
-    if (!status.Success || !OnlyIgnoredChanges(status.Stdout))
+    if (!statusCommandOutput.Success || !OnlyIgnoredChanges(statusCommandOutput.Stdout))
     {
       return null;
     }
 
-    CommandOutput tree = await GitAsync(context.RepoRoot, ["ls-tree", "HEAD"], cancellationToken).ConfigureAwait(false);
-    if (!tree.Success || string.IsNullOrWhiteSpace(tree.Stdout))
+    CommandOutput treeCommandOutput = await GitAsync(context.RepoRoot, ["ls-tree", "HEAD"], cancellationToken).ConfigureAwait(false);
+    if (!treeCommandOutput.Success || string.IsNullOrWhiteSpace(treeCommandOutput.Stdout))
     {
       return null;
     }
 
-    CommandOutput sdk = await DotNet.WithVersion()
+    CommandOutput sdkCommandOutput = await DotNet.WithVersion()
       .WithWorkingDirectory(context.RepoRoot)
       .WithNoValidation()
       .CaptureAsync(cancellationToken)
       .ConfigureAwait(false);
-    if (!sdk.Success)
+    if (!sdkCommandOutput.Success)
     {
       return null;
     }
 
-    return Compute(tree.Stdout, sdk.Stdout.Trim());
+    return Compute(treeCommandOutput.Stdout, sdkCommandOutput.Stdout.Trim());
   }
 
   /// <inheritdoc />
@@ -112,8 +109,8 @@ internal sealed class DevAuditTreeStamp : IDevAuditPassCache
     ArgumentNullException.ThrowIfNull(rootTreeListing);
     ArgumentNullException.ThrowIfNull(sdkVersion);
 
-    StringBuilder builder = new();
-    builder.Append("dev-audit-inputs\nsdk=").Append(sdkVersion).Append('\n');
+    System.Text.StringBuilder stringBuilder = new();
+    stringBuilder.Append("dev-audit-inputs\nsdk=").Append(sdkVersion).Append('\n');
     foreach (string raw in rootTreeListing.Split('\n', StringSplitOptions.RemoveEmptyEntries))
     {
       string line = raw.TrimEnd('\r');
@@ -123,10 +120,10 @@ internal sealed class DevAuditTreeStamp : IDevAuditPassCache
         continue;
       }
 
-      builder.Append(line).Append('\n');
+      stringBuilder.Append(line).Append('\n');
     }
 
-    byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString()));
+    byte[] hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(stringBuilder.ToString()));
     return Convert.ToHexStringLower(hash);
   }
 

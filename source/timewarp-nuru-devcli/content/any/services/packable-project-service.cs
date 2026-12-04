@@ -62,10 +62,6 @@
 
 namespace DevCli;
 
-using System.Runtime.ExceptionServices;
-using System.Text.Json;
-using TimeWarp.Terminal;
-
 internal sealed class PackableProjectService : IPackableProjectService
 {
   private readonly ITerminal Terminal;
@@ -153,7 +149,7 @@ internal sealed class PackableProjectService : IPackableProjectService
 
     PackableProject?[] slots = new PackableProject?[projectPaths.Count];
     Exception?[] errors = new Exception?[projectPaths.Count];
-    ParallelOptions options = new()
+    ParallelOptions parallelOptions = new()
     {
       MaxDegreeOfParallelism = degree,
       CancellationToken = cancellationToken
@@ -162,14 +158,14 @@ internal sealed class PackableProjectService : IPackableProjectService
     await Parallel.ForEachAsync
     (
       Enumerable.Range(0, projectPaths.Count),
-      options,
+      parallelOptions,
       async (index, iterationToken) =>
       {
         try
         {
           string projectPath = projectPaths[index];
-          CommandOutput output = await evaluate(projectPath, iterationToken).ConfigureAwait(false);
-          slots[index] = ToPackableProject(projectPath, output);
+          CommandOutput commandOutput = await evaluate(projectPath, iterationToken).ConfigureAwait(false);
+          slots[index] = ToPackableProject(projectPath, commandOutput);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -181,17 +177,17 @@ internal sealed class PackableProjectService : IPackableProjectService
     ).ConfigureAwait(false);
 
     List<Exception> failures = [];
-    foreach (Exception? error in errors)
+    foreach (Exception? evaluationException in errors)
     {
-      if (error is not null)
+      if (evaluationException is not null)
       {
-        failures.Add(error);
+        failures.Add(evaluationException);
       }
     }
 
     if (failures.Count == 1)
     {
-      ExceptionDispatchInfo.Capture(failures[0]).Throw();
+      System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failures[0]).Throw();
     }
 
     if (failures.Count > 1)
@@ -205,11 +201,11 @@ internal sealed class PackableProjectService : IPackableProjectService
     }
 
     List<PackableProject> packableProjects = [];
-    foreach (PackableProject? slot in slots)
+    foreach (PackableProject? packableProject in slots)
     {
-      if (slot is not null)
+      if (packableProject is not null)
       {
-        packableProjects.Add(slot);
+        packableProjects.Add(packableProject);
       }
     }
 
@@ -226,14 +222,14 @@ internal sealed class PackableProjectService : IPackableProjectService
       .CaptureAsync(cancellationToken);
   }
 
-  private static PackableProject? ToPackableProject(string projectPath, CommandOutput output)
+  private static PackableProject? ToPackableProject(string projectPath, CommandOutput commandOutput)
   {
-    if (output.ExitCode != 0)
+    if (commandOutput.ExitCode != 0)
     {
-      throw new InvalidOperationException($"Failed to evaluate MSBuild properties for '{projectPath}' (exit code {output.ExitCode}): {output.Stderr}");
+      throw new InvalidOperationException($"Failed to evaluate MSBuild properties for '{projectPath}' (exit code {commandOutput.ExitCode}): {commandOutput.Stderr}");
     }
 
-    if (!TryParseGetPropertyOutput(output.Stdout, out bool isPackable, out string? packageId))
+    if (!TryParseGetPropertyOutput(commandOutput.Stdout, out bool isPackable, out string? packageId))
     {
       throw new InvalidOperationException($"Failed to parse MSBuild -getProperty output for '{projectPath}' (exit code 0 but Properties JSON was missing or unparseable).");
     }
@@ -263,14 +259,14 @@ internal sealed class PackableProjectService : IPackableProjectService
 
     Dictionary<string, string> firstProjectPathByPackageId = [with(StringComparer.Ordinal)];
 
-    foreach (PackableProject project in projects)
+    foreach (PackableProject packableProject in projects)
     {
-      if (firstProjectPathByPackageId.TryGetValue(project.PackageId, out string? firstProjectPath))
+      if (firstProjectPathByPackageId.TryGetValue(packableProject.PackageId, out string? firstProjectPath))
       {
-        throw new InvalidOperationException($"Duplicate PackageId '{project.PackageId}' derived from both '{firstProjectPath}' and '{project.ProjectPath}' — packable projects must have unique PackageIds.");
+        throw new InvalidOperationException($"Duplicate PackageId '{packableProject.PackageId}' derived from both '{firstProjectPath}' and '{packableProject.ProjectPath}' — packable projects must have unique PackageIds.");
       }
 
-      firstProjectPathByPackageId[project.PackageId] = project.ProjectPath;
+      firstProjectPathByPackageId[packableProject.PackageId] = packableProject.ProjectPath;
     }
 
     return [.. projects.OrderBy(p => p.PackageId, StringComparer.Ordinal)];
@@ -348,26 +344,26 @@ internal sealed class PackableProjectService : IPackableProjectService
 
     string json = stdout[braceIndex..];
 
-    MsBuildEvaluationOutput? parsed;
+    MsBuildEvaluationOutput? msBuildEvaluationOutput;
     try
     {
-      parsed = JsonSerializer.Deserialize(json, DevCliJsonContext.Default.MsBuildEvaluationOutput);
+      msBuildEvaluationOutput = System.Text.Json.JsonSerializer.Deserialize(json, DevCliJsonContext.Default.MsBuildEvaluationOutput);
     }
-    catch (JsonException)
+    catch (System.Text.Json.JsonException)
     {
       return false;
     }
 
-    if (parsed?.Properties is null)
+    if (msBuildEvaluationOutput?.Properties is null)
     {
       return false;
     }
 
-    isPackable = parsed.Properties.TryGetValue("IsPackable", out string? isPackableRaw)
+    isPackable = msBuildEvaluationOutput.Properties.TryGetValue("IsPackable", out string? isPackableRaw)
       && bool.TryParse(isPackableRaw, out bool parsedIsPackable)
       && parsedIsPackable;
 
-    packageId = parsed.Properties.TryGetValue("PackageId", out string? packageIdRaw)
+    packageId = msBuildEvaluationOutput.Properties.TryGetValue("PackageId", out string? packageIdRaw)
       ? packageIdRaw
       : null;
 

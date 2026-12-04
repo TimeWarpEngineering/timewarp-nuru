@@ -18,10 +18,12 @@ internal sealed class RepoConfig
   /// <summary>
   /// Configuration for the ganda-audit attestation verify step (kanban task 458-010).
   /// </summary>
-  public AttestationConfig? Attestation { get; set; }
+  [System.Text.Json.Serialization.JsonPropertyName("Attestation")]
+  public AttestationConfig? AttestationConfig { get; set; }
 
   /// <summary>
   /// Repo additions to the pull request build rule (kanban task 595). See <see cref="PullRequestBuildClassifier"/>.
   /// </summary>
-  public PullRequestBuildConfig? PullRequestBuild { get; init; }
+  [System.Text.Json.Serialization.JsonPropertyName("PullRequestBuild")]
+  public PullRequestBuildConfig? PullRequestBuildConfig { get; init; }
 }

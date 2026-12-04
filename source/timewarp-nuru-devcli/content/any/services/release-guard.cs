@@ -68,7 +68,7 @@
 // An exhausted list (the caller's bounded walk, ReleaseTargetWalkLimit) is
 // today's refusal unchanged. Only the kanban/ prefix is exempt. workflow.yml
 // path filters list more paths (documentation/, skills/, ...), but kanban/
-// is the only observed case and reading the filters is out of scope (543).
+// is the only observed case and reading the filters is out of scope.
 // A commit with no changed paths (empty commit) changes nothing outside
 // kanban/, so it is skipped too. SuccessfulRunId is set only for a run with a
 // live Packages-* artifact (kanban task 568, CiRunPromotion
@@ -208,11 +208,11 @@ internal static class ReleaseGuard
     return GuardVerdict.Fail($"tag {tag} already exists {where} — resume from that commit via break-glass, or bump the version.");
   }
 
-  public static GuardVerdict CheckPublishState(PublishState state, string version)
+  public static GuardVerdict CheckPublishState(PublishState publishState, string version)
   {
     ArgumentNullException.ThrowIfNull(version);
 
-    switch (state)
+    switch (publishState)
     {
       case PublishState.None:
         return GuardVerdict.Pass();
@@ -224,7 +224,7 @@ internal static class ReleaseGuard
         return GuardVerdict.Fail($"version {version} is partially published but was never tagged — resume via break-glass from the ORIGINAL commit, or bump the version.");
 
       default:
-        throw new InvalidOperationException($"Unknown publish state '{state}'.");
+        throw new InvalidOperationException($"Unknown publish state '{publishState}'.");
     }
   }
 
@@ -248,19 +248,19 @@ internal static class ReleaseGuard
 
     for (int index = 0; index < commitsNewestFirst.Count; index++)
     {
-      ReleaseTargetCommit commit = commitsNewestFirst[index];
+      ReleaseTargetCommit releaseTargetCommit = commitsNewestFirst[index];
 
-      if (commit.SuccessfulRunId is long runId)
+      if (releaseTargetCommit.SuccessfulRunId is long runId)
       {
-        return ReleaseTargetVerdict.Target(commit.Sha, runId, index);
+        return ReleaseTargetVerdict.Target(releaseTargetCommit.Sha, runId, index);
       }
 
-      string? shippingPath = FindShippingPath(commit.ChangedPaths);
+      string? shippingPath = FindShippingPath(releaseTargetCommit.ChangedPaths);
       if (shippingPath is not null)
       {
-        int otherPaths = commit.ChangedPaths.Count(path => !path.StartsWith(NonShippingPathPrefix, StringComparison.Ordinal)) - 1;
+        int otherPaths = releaseTargetCommit.ChangedPaths.Count(path => !path.StartsWith(NonShippingPathPrefix, StringComparison.Ordinal)) - 1;
         string more = otherPaths > 0 ? $" (and {otherPaths} more)" : "";
-        return ReleaseTargetVerdict.Fail($"{noRunReason} Commit {commit.Sha} changes {shippingPath}{more}, outside {NonShippingPathPrefix}, so no earlier green run can stand in for it.");
+        return ReleaseTargetVerdict.Fail($"{noRunReason} Commit {releaseTargetCommit.Sha} changes {shippingPath}{more}, outside {NonShippingPathPrefix}, so no earlier green run can stand in for it.");
       }
     }
 
@@ -299,12 +299,12 @@ internal static class ReleaseGuard
     ArgumentNullException.ThrowIfNull(tag);
     ArgumentNullException.ThrowIfNull(version);
 
-    GhReleaseCreateBuilder releaseCreate = Gh.Release().Create(tag)
+    GhReleaseCreateBuilder ghReleaseCreateBuilder = Gh.Release().Create(tag)
       .WithTitle(tag)
       .WithGenerateNotes()
       .WithVerifyTag();
 
-    return IsPrerelease(version) ? releaseCreate.WithPrerelease() : releaseCreate;
+    return IsPrerelease(version) ? ghReleaseCreateBuilder.WithPrerelease() : ghReleaseCreateBuilder;
   }
 
   public static string FormatReleaseCreateCommand(IReadOnlyList<string> arguments)

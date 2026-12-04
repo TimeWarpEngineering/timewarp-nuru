@@ -38,7 +38,7 @@ namespace DevCli;
 /// note fields parsed far enough to cite (null when no note was parsed).
 /// </summary>
 internal sealed record AttestationVerifyOutcome(
-  AttestationVerificationStatus Status,
+  AttestationVerificationStatus AttestationVerificationStatus,
   string? Tree,
   string? CheckSet,
   string? Ts,
@@ -69,7 +69,7 @@ internal static class AttestationVerifyRunner
 
     // (a) Best-effort forced fetch of the notes ref. Exit 128 with "couldn't find
     // remote ref" means origin has never been attested: RefMissing below, not a failure.
-    CommandOutput fetchResult = await Shell.Builder("git")
+    CommandOutput fetchCommandOutput = await Shell.Builder("git")
       .WithArguments("fetch", "origin", $"+{AttestationVerifier.NotesRef}:{AttestationVerifier.NotesRef}")
       .WithWorkingDirectory(repoRoot)
       .WithEnvironmentVariable("LC_ALL", "C")
@@ -78,26 +78,26 @@ internal static class AttestationVerifyRunner
       .CaptureAsync(cancellationToken)
       .ConfigureAwait(false);
 
-    bool remoteNotesRefMissing = fetchResult.ExitCode == 128
-      && fetchResult.Stderr.Contains("couldn't find remote ref", StringComparison.OrdinalIgnoreCase);
+    bool remoteNotesRefMissing = fetchCommandOutput.ExitCode == 128
+      && fetchCommandOutput.Stderr.Contains("couldn't find remote ref", StringComparison.OrdinalIgnoreCase);
 
     // (b) The note is keyed by tree, not commit.
-    CommandOutput treeResult = await Shell.Builder("git")
+    CommandOutput treeCommandOutput = await Shell.Builder("git")
       .WithArguments("rev-parse", $"{commitish}^{{tree}}")
       .WithWorkingDirectory(repoRoot)
       .WithNoValidation()
       .CaptureAsync(cancellationToken)
       .ConfigureAwait(false);
 
-    if (treeResult.ExitCode != 0)
+    if (treeCommandOutput.ExitCode != 0)
     {
-      throw new InvalidOperationException($"Could not resolve the tree of {commitish} for attestation verify: {treeResult.Stderr.Trim()}");
+      throw new InvalidOperationException($"Could not resolve the tree of {commitish} for attestation verify: {treeCommandOutput.Stderr.Trim()}");
     }
 
-    string treeSha = treeResult.Stdout.Trim();
+    string treeSha = treeCommandOutput.Stdout.Trim();
 
     // (c) Read the note for this tree.
-    CommandOutput noteResult = await Shell.Builder("git")
+    CommandOutput noteCommandOutput = await Shell.Builder("git")
       .WithArguments("notes", $"--ref={AttestationVerifier.NotesRefShort}", "show", treeSha)
       .WithWorkingDirectory(repoRoot)
       .WithEnvironmentVariable("LC_ALL", "C")
@@ -106,45 +106,45 @@ internal static class AttestationVerifyRunner
       .CaptureAsync(cancellationToken)
       .ConfigureAwait(false);
 
-    string? noteJson = noteResult.ExitCode == 0 ? noteResult.Stdout.Trim() : null;
+    string? noteJson = noteCommandOutput.ExitCode == 0 ? noteCommandOutput.Stdout.Trim() : null;
 
     if (string.IsNullOrWhiteSpace(noteJson))
     {
-      bool noLocalNote = noteResult.ExitCode == 1
-        && noteResult.Stderr.Contains("no note found", StringComparison.OrdinalIgnoreCase);
+      bool noLocalNote = noteCommandOutput.ExitCode == 1
+        && noteCommandOutput.Stderr.Contains("no note found", StringComparison.OrdinalIgnoreCase);
 
       // RefMissing only when BOTH the remote ref and a local note are absent.
-      AttestationVerificationStatus status = remoteNotesRefMissing && noLocalNote
+      AttestationVerificationStatus attestationVerificationStatus = remoteNotesRefMissing && noLocalNote
         ? AttestationVerificationStatus.RefMissing
         : AttestationVerificationStatus.NoNote;
 
-      return new AttestationVerifyOutcome(status, treeSha, null, null, null);
+      return new AttestationVerifyOutcome(attestationVerificationStatus, treeSha, null, null, null);
     }
 
     // (d) Pure evaluation: parse, schema/field checks, key lookup, tree match.
-    AttestationEvaluation evaluation = AttestationVerifier.Evaluate(noteJson, treeSha, keyOverride);
+    AttestationEvaluation attestationEvaluation = AttestationVerifier.Evaluate(noteJson, treeSha, keyOverride);
 
-    if (evaluation.Status != AttestationVerificationStatus.ReadyToVerify)
+    if (attestationEvaluation.AttestationVerificationStatus != AttestationVerificationStatus.ReadyToVerify)
     {
-      return new AttestationVerifyOutcome(evaluation.Status, treeSha, evaluation.Note?.CheckSet, evaluation.Note?.Ts, evaluation.Detail, evaluation.Note?.KeyId);
+      return new AttestationVerifyOutcome(attestationEvaluation.AttestationVerificationStatus, treeSha, attestationEvaluation.AttestationNoteDto?.CheckSet, attestationEvaluation.AttestationNoteDto?.Ts, attestationEvaluation.Detail, attestationEvaluation.AttestationNoteDto?.KeyId);
     }
 
     // (e) Ed25519 verify via openssl.
-    DirectoryInfo tempDir = Directory.CreateTempSubdirectory("dev-attest-");
+    DirectoryInfo tempDirectoryInfo = Directory.CreateTempSubdirectory("dev-attest-");
     try
     {
-      string payloadPath = Path.Combine(tempDir.FullName, "payload.bin");
-      string sigPath = Path.Combine(tempDir.FullName, "sig.bin");
-      string pemPath = Path.Combine(tempDir.FullName, "pub.pem");
+      string payloadPath = Path.Combine(tempDirectoryInfo.FullName, "payload.bin");
+      string sigPath = Path.Combine(tempDirectoryInfo.FullName, "sig.bin");
+      string pemPath = Path.Combine(tempDirectoryInfo.FullName, "pub.pem");
 
-      await File.WriteAllBytesAsync(payloadPath, evaluation.CanonicalBytes!, cancellationToken).ConfigureAwait(false);
-      await File.WriteAllBytesAsync(sigPath, evaluation.SignatureBytes!, cancellationToken).ConfigureAwait(false);
-      await File.WriteAllTextAsync(pemPath, evaluation.PublicKeyPem, cancellationToken).ConfigureAwait(false);
+      await File.WriteAllBytesAsync(payloadPath, attestationEvaluation.CanonicalBytes!, cancellationToken).ConfigureAwait(false);
+      await File.WriteAllBytesAsync(sigPath, attestationEvaluation.SignatureBytes!, cancellationToken).ConfigureAwait(false);
+      await File.WriteAllTextAsync(pemPath, attestationEvaluation.PublicKeyPem, cancellationToken).ConfigureAwait(false);
 
-      CommandOutput verifyResult;
+      CommandOutput verifyCommandOutput;
       try
       {
-        verifyResult = await Shell.Builder("openssl")
+        verifyCommandOutput = await Shell.Builder("openssl")
           .WithArguments("pkeyutl", "-verify", "-pubin", "-inkey", pemPath, "-rawin", "-in", payloadPath, "-sigfile", sigPath)
           .WithNoValidation()
           .CaptureAsync(cancellationToken)
@@ -155,50 +155,50 @@ internal static class AttestationVerifyRunner
         return new AttestationVerifyOutcome(
           AttestationVerificationStatus.VerifierUnavailable,
           treeSha,
-          evaluation.Note!.CheckSet,
-          evaluation.Note.Ts,
+          attestationEvaluation.AttestationNoteDto!.CheckSet,
+          attestationEvaluation.AttestationNoteDto.Ts,
           "openssl could not be launched",
-          evaluation.Note.KeyId);
+          attestationEvaluation.AttestationNoteDto.KeyId);
       }
 
-      AttestationVerificationStatus finalStatus = verifyResult.ExitCode == 0
+      AttestationVerificationStatus finalAttestationVerificationStatus = verifyCommandOutput.ExitCode == 0
         ? AttestationVerificationStatus.Valid
         : AttestationVerificationStatus.BadSignature;
 
       return new AttestationVerifyOutcome(
-        finalStatus,
+        finalAttestationVerificationStatus,
         treeSha,
-        evaluation.Note!.CheckSet,
-        evaluation.Note.Ts,
-        finalStatus == AttestationVerificationStatus.BadSignature ? verifyResult.Stderr.Trim() : null,
-        evaluation.Note.KeyId);
+        attestationEvaluation.AttestationNoteDto!.CheckSet,
+        attestationEvaluation.AttestationNoteDto.Ts,
+        finalAttestationVerificationStatus == AttestationVerificationStatus.BadSignature ? verifyCommandOutput.Stderr.Trim() : null,
+        attestationEvaluation.AttestationNoteDto.KeyId);
     }
     finally
     {
-      tempDir.Delete(recursive: true);
+      tempDirectoryInfo.Delete(recursive: true);
     }
   }
 
   /// <summary>
-  /// The one-line operator message for <paramref name="outcome"/>, used by the
+  /// The one-line operator message for <paramref name="attestationVerifyOutcome"/>, used by the
   /// `dev workflow` PR/merge and release policy steps (task 458-010 guidance text).
   /// </summary>
-  public static string Describe(AttestationVerifyOutcome outcome)
+  public static string Describe(AttestationVerifyOutcome attestationVerifyOutcome)
   {
-    ArgumentNullException.ThrowIfNull(outcome);
+    ArgumentNullException.ThrowIfNull(attestationVerifyOutcome);
 
-    string shortTree = ShortSha(outcome.Tree);
+    string shortTree = ShortSha(attestationVerifyOutcome.Tree);
 
-    return outcome.Status switch
+    return attestationVerifyOutcome.AttestationVerificationStatus switch
     {
       AttestationVerificationStatus.Valid =>
-        $"Attestation valid: check_set {ShortSha(outcome.CheckSet)} ts {outcome.Ts}",
+        $"Attestation valid: check_set {ShortSha(attestationVerifyOutcome.CheckSet)} ts {attestationVerifyOutcome.Ts}",
 
       AttestationVerificationStatus.NoNote or AttestationVerificationStatus.RefMissing =>
         $"tree {shortTree} is unattested — pull master locally so ganda can attest (ganda repo attest)",
 
       AttestationVerificationStatus.UnknownKey =>
-        $"tree {shortTree} attestation uses an unrecognized key_id — update TimeWarp.Nuru.DevCli ({outcome.Detail})",
+        $"tree {shortTree} attestation uses an unrecognized key_id — update TimeWarp.Nuru.DevCli ({attestationVerifyOutcome.Detail})",
 
       AttestationVerificationStatus.VerifierUnavailable =>
         "openssl not found — install openssl",
@@ -207,9 +207,9 @@ internal static class AttestationVerifyRunner
         $"tree {shortTree} attestation invalid (possible tampering) — re-attest via ganda",
 
       AttestationVerificationStatus.ParseFailure =>
-        $"tree {shortTree} attestation note could not be parsed ({outcome.Detail})",
+        $"tree {shortTree} attestation note could not be parsed ({attestationVerifyOutcome.Detail})",
 
-      _ => $"tree {shortTree} attestation verification returned unexpected status '{outcome.Status}'"
+      _ => $"tree {shortTree} attestation verification returned unexpected status '{attestationVerifyOutcome.AttestationVerificationStatus}'"
     };
   }
 

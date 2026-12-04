@@ -9,8 +9,6 @@
 
 namespace DevCli;
 
-using System.Text.Json;
-
 /// <summary>
 /// Reads per-repo configuration from <c>.timewarp/dev.jsonc</c>.
 /// </summary>
@@ -20,11 +18,11 @@ internal sealed class RepoConfigService : IRepoConfigService
 
   // A context instance owns the .jsonc options, so its generated RepoConfig
   // property is a JsonTypeInfo<RepoConfig> that carries them.
-  private static readonly DevCliJsonContext JsonContext = new(
-    new JsonSerializerOptions
+  private static readonly DevCliJsonContext DevCliJsonContext = new(
+    new System.Text.Json.JsonSerializerOptions
     {
       PropertyNameCaseInsensitive = true,
-      ReadCommentHandling = JsonCommentHandling.Skip,
+      ReadCommentHandling = System.Text.Json.JsonCommentHandling.Skip,
       AllowTrailingCommas = true
     });
 
@@ -60,8 +58,8 @@ internal sealed class RepoConfigService : IRepoConfigService
     // resolver; the generic Deserialize<T>(string, options) overload is
     // RequiresUnreferencedCode (IL2026/IL3050). Not options.GetTypeInfo(typeof(T)):
     // on net11 that trips CA2263 in consumers, and GetTypeInfo<T>() is net11-only.
-    RepoConfig? config = JsonSerializer.Deserialize(json, JsonContext.RepoConfig);
+    RepoConfig? repoConfig = System.Text.Json.JsonSerializer.Deserialize(json, DevCliJsonContext.RepoConfig);
 
-    return config ?? new RepoConfig();
+    return repoConfig ?? new RepoConfig();
   }
 }

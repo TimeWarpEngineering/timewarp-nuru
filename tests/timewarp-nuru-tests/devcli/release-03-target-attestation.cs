@@ -39,12 +39,12 @@ public class ReleaseTargetAttestationTests
     await fixture.AttestAsync(tree);
 
     AttestationVerifyOutcome outcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, target, fixture.KeyOverride);
-    outcome.Status.ShouldBe(AttestationVerificationStatus.Valid);
+    outcome.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.Valid);
     outcome.Tree.ShouldBe(tree);
     outcome.KeyId.ShouldBe(ThrowawayKeyId);
 
     ReleaseAttestationGuardVerdict verdict = ReleaseAttestationGuard.Check(AttestationMode.Require, target, target, outcome);
-    verdict.Kind.ShouldBe(ReleaseAttestationGuardKind.Pass);
+    verdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Pass);
     verdict.Lines.Count.ShouldBe(1);
     verdict.Lines[0].ShouldBe($"✓ target tree {tree[..12]} attested (key_id={ThrowawayKeyId})");
   }
@@ -56,10 +56,10 @@ public class ReleaseTargetAttestationTests
     string tree = await fixture.TreeOfAsync(target);
 
     AttestationVerifyOutcome outcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, target, fixture.KeyOverride);
-    outcome.Status.ShouldBe(AttestationVerificationStatus.NoNote);
+    outcome.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.NoNote);
 
     ReleaseAttestationGuardVerdict verdict = ReleaseAttestationGuard.Check(AttestationMode.Require, target, target, outcome);
-    verdict.Kind.ShouldBe(ReleaseAttestationGuardKind.Refuse);
+    verdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Refuse);
 
     string block = string.Join('\n', verdict.Lines);
     block.ShouldContain($"release target {target[..12]} is not attested (NoNote)");
@@ -80,15 +80,15 @@ public class ReleaseTargetAttestationTests
     AttestationVerifyOutcome outcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, target, fixture.KeyOverride);
 
     ReleaseAttestationGuardVerdict verdict = ReleaseAttestationGuard.Check(AttestationMode.Warn, target, target, outcome);
-    verdict.Kind.ShouldBe(ReleaseAttestationGuardKind.Warn);
+    verdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Warn);
     verdict.Lines[0].ShouldContain("attestation.mode=warn, continuing");
     string.Join('\n', verdict.Lines).ShouldContain("ganda repo attest");
   }
 
   public static async Task Off_mode_is_skipped_without_an_outcome()
   {
-    ReleaseAttestationGuardVerdict verdict = ReleaseAttestationGuard.Check(AttestationMode.Off, "abc123", "abc123", outcome: null);
-    verdict.Kind.ShouldBe(ReleaseAttestationGuardKind.Skipped);
+    ReleaseAttestationGuardVerdict verdict = ReleaseAttestationGuard.Check(AttestationMode.Off, "abc123", "abc123", attestationVerifyOutcome: null);
+    verdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Skipped);
     verdict.Lines.ShouldBe(["attestation skipped (attestation.mode=off)"]);
 
     await Task.CompletedTask;
@@ -105,14 +105,14 @@ public class ReleaseTargetAttestationTests
     await fixture.AttestAsync(headTree);
 
     AttestationVerifyOutcome headOutcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, head, fixture.KeyOverride);
-    headOutcome.Status.ShouldBe(AttestationVerificationStatus.Valid);
+    headOutcome.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.Valid);
 
     AttestationVerifyOutcome targetOutcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, target, fixture.KeyOverride);
-    targetOutcome.Status.ShouldBe(AttestationVerificationStatus.NoNote);
+    targetOutcome.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.NoNote);
     targetOutcome.Tree.ShouldBe(targetTree);
 
     ReleaseAttestationGuardVerdict verdict = ReleaseAttestationGuard.Check(AttestationMode.Require, target, head, targetOutcome);
-    verdict.Kind.ShouldBe(ReleaseAttestationGuardKind.Refuse);
+    verdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Refuse);
 
     string block = string.Join('\n', verdict.Lines);
     block.ShouldContain($"git switch -c attest-{target[..12]} {target}");
@@ -127,7 +127,7 @@ public class ReleaseTargetAttestationTests
     AttestationVerifyOutcome outcome = new(AttestationVerificationStatus.UnknownKey, "1234567890abcdef", null, null, "key_id 'tw-audit-9' is not in the known-key registry", "tw-audit-9");
 
     ReleaseAttestationGuardVerdict verdict = ReleaseAttestationGuard.Check(AttestationMode.Require, "aaaa", "aaaa", outcome);
-    verdict.Kind.ShouldBe(ReleaseAttestationGuardKind.Refuse);
+    verdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Refuse);
 
     string block = string.Join('\n', verdict.Lines);
     block.ShouldContain("status: UnknownKey");

@@ -153,9 +153,9 @@ public class CheckVersionEndpointFailClosedTests
       terminal.OutputContains("already released").ShouldBeFalse();
       terminal.OutputContains("safe to release").ShouldBeFalse();
       Environment.ExitCode.ShouldBe(1);
-      handler.Outcome.ShouldBe(CheckVersionOutcome.GitHubPackagesUnreadable);
+      handler.LastCheckVersionOutcome.ShouldBe(CheckVersionOutcome.GitHubPackagesUnreadable);
 
-      string abortReason = CheckVersionAbort.FormatAbortReason(handler.Outcome, handler.GitHubPackagesFailure);
+      string abortReason = CheckVersionAbort.FormatAbortReason(handler.LastCheckVersionOutcome, handler.GitHubPackageFeedUnreadableException);
       abortReason.ShouldContain("HTTP 403 Forbidden");
       abortReason.ShouldNotContain("already released");
     }
@@ -178,7 +178,7 @@ public class CheckVersionEndpointFailClosedTests
         terminal.OutputContains("was already released").ShouldBeTrue();
         terminal.OutputContains("safe to release").ShouldBeFalse();
         Environment.ExitCode.ShouldBe(1);
-        handler.Outcome.ShouldBe(CheckVersionOutcome.AlreadyReleased);
+        handler.LastCheckVersionOutcome.ShouldBe(CheckVersionOutcome.AlreadyReleased);
       }
     );
   }

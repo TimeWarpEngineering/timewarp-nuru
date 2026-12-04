@@ -40,8 +40,6 @@
 
 namespace DevCli;
 
-using System.Text.Json;
-
 /// <summary>
 /// Outcome of <see cref="PullRequestBuildClassifier.DecideAsync(string, CancellationToken)"/>.
 /// </summary>
@@ -89,12 +87,12 @@ internal static class PullRequestBuildClassifier
       return NotPullRequest(eventName);
     }
 
-    PullRequestBuildConfig? config;
+    PullRequestBuildConfig? pullRequestBuildConfig;
     try
     {
-      config = await ReadConfigAsync(repoRoot, cancellationToken).ConfigureAwait(false);
+      pullRequestBuildConfig = await ReadConfigAsync(repoRoot, cancellationToken).ConfigureAwait(false);
     }
-    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
     {
       return Build($"{ConfigFileName} could not be read ({exception.Message}). Full build.");
     }
@@ -103,7 +101,7 @@ internal static class PullRequestBuildClassifier
       repoRoot,
       eventName,
       Environment.GetEnvironmentVariable("GITHUB_EVENT_PATH"),
-      config,
+      pullRequestBuildConfig,
       cancellationToken).ConfigureAwait(false);
   }
 
@@ -114,7 +112,7 @@ internal static class PullRequestBuildClassifier
     string repoRoot,
     string? eventName,
     string? eventPath,
-    PullRequestBuildConfig? config,
+    PullRequestBuildConfig? pullRequestBuildConfig,
     CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(repoRoot);
@@ -123,7 +121,7 @@ internal static class PullRequestBuildClassifier
       return NotPullRequest(eventName);
     }
 
-    string? invalid = FindInvalidEntry(config);
+    string? invalid = FindInvalidEntry(pullRequestBuildConfig);
     if (invalid is not null)
     {
       return Build($"{ConfigFileName} pullRequestBuild entry '{invalid}' is not a path, 'dir/**', or 'dir/'. Full build.");
@@ -156,7 +154,7 @@ internal static class PullRequestBuildClassifier
       return Build($"git diff --name-only {baseSha}...{headSha} failed. Full build.");
     }
 
-    string? buildPath = FirstBuildPath(changed, config);
+    string? buildPath = FirstBuildPath(changed, pullRequestBuildConfig);
     if (buildPath is not null)
     {
       return new PullRequestBuildDecision(true, $"Build path changed: {buildPath}. Full build.", changed);
@@ -174,10 +172,10 @@ internal static class PullRequestBuildClassifier
   /// True when any path is outside the non-build allowlist plus the repo's additions.
   /// An empty list does not require a build.
   /// </summary>
-  public static bool RequiresBuild(IEnumerable<string> relativePaths, PullRequestBuildConfig? config)
+  public static bool RequiresBuild(IEnumerable<string> relativePaths, PullRequestBuildConfig? pullRequestBuildConfig)
   {
     ArgumentNullException.ThrowIfNull(relativePaths);
-    return FirstBuildPath(relativePaths, config) is not null;
+    return FirstBuildPath(relativePaths, pullRequestBuildConfig) is not null;
   }
 
   /// <summary>
@@ -194,18 +192,18 @@ internal static class PullRequestBuildClassifier
 
     try
     {
-      using JsonDocument document = JsonDocument.Parse(json);
-      JsonElement root = document.RootElement;
-      if (root.ValueKind != JsonValueKind.Object
-        || !root.TryGetProperty("pull_request", out JsonElement pullRequest)
-        || pullRequest.ValueKind != JsonValueKind.Object)
+      using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(json);
+      System.Text.Json.JsonElement root = jsonDocument.RootElement;
+      if (root.ValueKind != System.Text.Json.JsonValueKind.Object
+        || !root.TryGetProperty("pull_request", out System.Text.Json.JsonElement pullRequest)
+        || pullRequest.ValueKind != System.Text.Json.JsonValueKind.Object)
       {
         return false;
       }
 
       return TrySha(pullRequest, "base", out baseSha) && TrySha(pullRequest, "head", out headSha);
     }
-    catch (JsonException)
+    catch (System.Text.Json.JsonException)
     {
       baseSha = "";
       headSha = "";
@@ -230,10 +228,10 @@ internal static class PullRequestBuildClassifier
       return null;
     }
 
-    CommandOutput result;
+    CommandOutput commandOutput;
     try
     {
-      result = await Shell.Builder("git")
+      commandOutput = await Shell.Builder("git")
         .WithArguments("diff", "--name-only", baseSha + "..." + headSha)
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
@@ -245,12 +243,12 @@ internal static class PullRequestBuildClassifier
       return null;
     }
 
-    if (result.ExitCode != 0)
+    if (commandOutput.ExitCode != 0)
     {
       return null;
     }
 
-    string text = result.Stdout
+    string text = commandOutput.Stdout
       .Replace("\r\n", "\n", StringComparison.Ordinal)
       .Replace('\r', '\n');
     List<string> paths = [];
@@ -285,14 +283,14 @@ internal static class PullRequestBuildClassifier
     }
 
     string json = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
-    return RepoConfigService.Parse(json).PullRequestBuild;
+    return RepoConfigService.Parse(json).PullRequestBuildConfig;
   }
 
-  private static string? FirstBuildPath(IEnumerable<string> relativePaths, PullRequestBuildConfig? config)
+  private static string? FirstBuildPath(IEnumerable<string> relativePaths, PullRequestBuildConfig? pullRequestBuildConfig)
   {
     foreach (string raw in relativePaths)
     {
-      if (!IsNonBuildPath(raw, config))
+      if (!IsNonBuildPath(raw, pullRequestBuildConfig))
       {
         return raw;
       }
@@ -301,7 +299,7 @@ internal static class PullRequestBuildClassifier
     return null;
   }
 
-  private static bool IsNonBuildPath(string? raw, PullRequestBuildConfig? config)
+  private static bool IsNonBuildPath(string? raw, PullRequestBuildConfig? pullRequestBuildConfig)
   {
     string? path = Normalize(raw);
     if (path is null)
@@ -322,7 +320,7 @@ internal static class PullRequestBuildClassifier
       }
     }
 
-    if (MatchesAny(path, config?.BuildPaths))
+    if (MatchesAny(path, pullRequestBuildConfig?.BuildPaths))
     {
       return false;
     }
@@ -341,7 +339,7 @@ internal static class PullRequestBuildClassifier
       return false;
     }
 
-    if (MatchesAny(path, config?.NonBuildPaths))
+    if (MatchesAny(path, pullRequestBuildConfig?.NonBuildPaths))
     {
       return true;
     }
@@ -422,14 +420,14 @@ internal static class PullRequestBuildClassifier
     return root;
   }
 
-  private static string? FindInvalidEntry(PullRequestBuildConfig? config)
+  private static string? FindInvalidEntry(PullRequestBuildConfig? pullRequestBuildConfig)
   {
-    if (config is null)
+    if (pullRequestBuildConfig is null)
     {
       return null;
     }
 
-    return FirstInvalidEntry(config.BuildPaths) ?? FirstInvalidEntry(config.NonBuildPaths);
+    return FirstInvalidEntry(pullRequestBuildConfig.BuildPaths) ?? FirstInvalidEntry(pullRequestBuildConfig.NonBuildPaths);
   }
 
   private static string? FirstInvalidEntry(IReadOnlyList<string>? entries)
@@ -450,13 +448,13 @@ internal static class PullRequestBuildClassifier
     return null;
   }
 
-  private static bool TrySha(JsonElement pullRequest, string side, out string sha)
+  private static bool TrySha(System.Text.Json.JsonElement pullRequest, string side, out string sha)
   {
     sha = "";
-    if (!pullRequest.TryGetProperty(side, out JsonElement element)
-      || element.ValueKind != JsonValueKind.Object
-      || !element.TryGetProperty("sha", out JsonElement shaElement)
-      || shaElement.ValueKind != JsonValueKind.String)
+    if (!pullRequest.TryGetProperty(side, out System.Text.Json.JsonElement element)
+      || element.ValueKind != System.Text.Json.JsonValueKind.Object
+      || !element.TryGetProperty("sha", out System.Text.Json.JsonElement shaElement)
+      || shaElement.ValueKind != System.Text.Json.JsonValueKind.String)
     {
       return false;
     }

@@ -159,9 +159,9 @@ public class PullRequestBuildClassifierTests
         }
       }
       """);
-    config.PullRequestBuild.ShouldNotBeNull();
-    config.PullRequestBuild.BuildPaths.ShouldBe(["readme.md"]);
-    config.PullRequestBuild.NonBuildPaths.ShouldBe(["skills/**"]);
+    config.PullRequestBuildConfig.ShouldNotBeNull();
+    config.PullRequestBuildConfig.BuildPaths.ShouldBe(["readme.md"]);
+    config.PullRequestBuildConfig.NonBuildPaths.ShouldBe(["skills/**"]);
     await Task.CompletedTask;
   }
 

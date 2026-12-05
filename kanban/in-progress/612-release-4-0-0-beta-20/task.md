@@ -42,6 +42,13 @@ master after the merge.
 
 - Created: 554d38fc-a47b-4fcf-91e3-0c6eb8a20878 (2026-12-05)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session badbb9a8-cbb3-4f5c-9f9c-ae064b5a7794, max-turns 500, Done — 2026-12-05T02:35:15Z
+- Review oracle: grok, general, effort 1, session 092341d4-fdab-4084-aeb0-685360ec983b, turn cap 80, round 1 — 2026-12-05. Open finding M1.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 092341d4-fdab-4084-aeb0-685360ec983b, max-turns 80, artifacts general.md, merged.md — 2026-12-05T02:39:20Z
+
+## Review
+
+- Round 1: Blocked — open M1
+- Fix pass (implement-fix-2): M1 fixed — merged `origin/master` into the branch, kept the folder card, removed the flat card.
 
 ## Notes
 
@@ -51,6 +58,8 @@ constants). The DevCli migration notes list them, with the global usings a consu
 supply.
 
 why: Steven 2026-12-05 "cut the DevCli release"
+
+Review round 1 (effort 1, general) is under `review/round-1/merged.md`. One open bug: the branch does not merge with `master` (rename/delete on the flat kanban card). The version bump itself matches the walk scope. No disposition yet.
 
 ## Results
 
@@ -68,9 +77,17 @@ Gates:
   file covers that value. CI runs the full suite on the PR.
 - `./bin/dev deps check`: not run; no package reference changed.
 
+Fix pass (review round 1 M1): merged `origin/master` (`8231a440`) into the branch and resolved
+the rename/delete on the kanban card by keeping `kanban/in-progress/612-release-4-0-0-beta-20/task.md`
+and removing the flat `kanban/in-progress/612-release-4-0-0-beta-20.md`. No product file changed.
+- `git merge-tree --write-tree --name-only HEAD origin/master`: exit 0, no conflict.
+- `./bin/dev build`: succeeded, 0 warnings, 0 errors.
+
 ### How to validate
 
 - Smoke: `grep -n '<Version>' source/Directory.Build.props`
 - Expect: `<Version>4.0.0-beta.20</Version>`
 - Smoke: `./bin/dev build`
 - Expect: build succeeds with 0 warnings and 0 errors; packed artifacts carry 4.0.0-beta.20.
+- Smoke: `git fetch origin master && git merge-tree --write-tree --name-only HEAD origin/master`
+- Expect: exit 0, no `CONFLICT` line; `kanban/in-progress/612-release-4-0-0-beta-20.md` does not exist and `kanban/in-progress/612-release-4-0-0-beta-20/task.md` does.

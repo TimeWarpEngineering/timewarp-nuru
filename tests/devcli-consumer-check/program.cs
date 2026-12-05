@@ -4,7 +4,7 @@
 // build compiles that content as a net11 consumer would. It is built, not run.
 #endregion
 
-NuruApp app = NuruApp.CreateBuilder()
+NuruApp nuruApp = NuruApp.CreateBuilder()
   .WithName("devcli-consumer-check")
   .ConfigureServices(services =>
   {
@@ -16,4 +16,4 @@ NuruApp app = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .Build();
 
-return await app.RunAsync(args);
+return await nuruApp.RunAsync(args);

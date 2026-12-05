@@ -98,14 +98,32 @@ code: about 260 file-level `using` lines (TW0007) moved to each project's `globa
 them ambiguous (`ParameterSyntax`, MSBuild `Task` and `TaskItem`). The new TWA0055 rule
 (an override must call its base method) flagged the 16 forwarding overrides in
 `NuruConsoleRouter`. They take the analyzer's own `[OmitsBaseCall(reason)]` attribute,
-because calling the base `TextWriter` method would write the text a second time. No release
-is cut.
+because calling the base `TextWriter` method would write the text a second time. The CI
+DevCli consumer check (`tests/devcli-consumer-check`) now builds under beta.21: its entry point
+uses `nuruApp` (TWA0023), and it sets `RepositoryRoot` to its own folder. The analyzer reports
+TWA0038, TWA0053 and TWA0054 only on files the project owns, and a file under the NuGet package
+root or outside both `ProjectDir` and `RepositoryRoot` is not owned. That is why a real consumer
+sees no TWA0053 on package content. Moving `RepositoryRoot` puts the repo-path content outside
+both roots, so the check matches a consumer with nothing suppressed. No release is cut.
 
 ### Review disposition
 
 Round 1 (general, effort 3) raised M1 (bug): caller-facing docs still used pre-beta.21 names. The fix pass updated those docs. Round 2 (general, effort 1) re-read that delta against the shipped members and found M1 fixed, with no new findings. Disposition: clean. Final counts: bug 1 fixed, 0 open, 0 wontfix; suggestion 0; nit 0. Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ### How to validate
+
+CI fix pass (red `samples` check, run 47460289800; `tests/devcli-consumer-check` only):
+
+- Cause, from the decompiled beta.21 analyzer: `CommentRegionAnalyzer` (TWA0053 and TWA0054)
+  and `FileLengthAnalyzer` (TWA0038) return early when `SourceFileOwnership.IsOwned` is false.
+  A file is not owned when it sits under `build_property.NuGetPackageRoot` (package content), or
+  outside both `ProjectDir` and `RepositoryRoot`. `TypeStemIdentifierAnalyzer` (TWA0023) and
+  TW0007 do not check ownership. Before the fix the check failed with 821 TWA0053 and 1 TWA0023.
+- `dotnet build` in `tests/devcli-consumer-check`: pass, 0 warnings, 0 errors.
+- Negative check: a `using System.Text;` added to a content file
+  (`services/repo-config.cs`) gave TW0007 errors in that build. Reverted.
+- `./bin/dev build`: pass, 0 errors.
+- `./bin/dev verify-samples` (the rest of the `samples` stage): 68/68 samples built.
 
 Audit fix pass (`source-file-line-cap`: the DevCli readme was 861 lines against an 821
 baseline): the Migration Notes section moved unchanged to

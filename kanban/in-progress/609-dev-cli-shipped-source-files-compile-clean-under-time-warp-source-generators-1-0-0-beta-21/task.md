@@ -84,8 +84,9 @@ That was done in 0f1a4d13: flagged identifiers were renamed to end with their ty
 every file-level `using` was removed, and dated text was taken out of regions. The renames
 that change DevCli members a repo can call (audit and benchmark interface parameters,
 `BenchmarkComparison`, `DevBenchmarkResult`, `RepoConfig`, `PackageFeedLookup`, attestation
-constants) are listed in a migration note in the DevCli readme, which also lists the global
-usings a consumer must supply; that note also covers `PackageFeedsResolution`,
+constants) are listed in a migration note in `source/timewarp-nuru-devcli/migration-notes.md`
+(the DevCli readme's Migration Notes section moved there to keep the readme under the
+500-line cap), and the readme lists the global usings a consumer must supply; that note also covers `PackageFeedsResolution`,
 `PackageFeedsResolver`, the `check-version` handler, `PackagesArtifactOutcome` and
 `ReleaseAttestationGuardVerdict`. The older readme snippets, `dev-audit.md` and the unreleased
 changelog entry use the new names. JSON wire names are unchanged. For the rest of the repo,
@@ -105,6 +106,14 @@ is cut.
 Round 1 (general, effort 3) raised M1 (bug): caller-facing docs still used pre-beta.21 names. The fix pass updated those docs. Round 2 (general, effort 1) re-read that delta against the shipped members and found M1 fixed, with no new findings. Disposition: clean. Final counts: bug 1 fixed, 0 open, 0 wontfix; suggestion 0; nit 0. Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ### How to validate
+
+Audit fix pass (`source-file-line-cap`: the DevCli readme was 861 lines against an 821
+baseline): the Migration Notes section moved unchanged to
+`source/timewarp-nuru-devcli/migration-notes.md` (421 lines, headings up one level, links to
+readme sections now point at `readme.md#...`). The readme keeps a two-line pointer and is 447
+lines, under the 500-line cap, so its entry is removed from `.timewarp/line-cap-baseline.json`.
+
+- `./bin/dev build`: pass, 0 warnings, 0 errors. Markdown only, so no test file covers it.
 
 Review round 1 fix pass (M1, docs only: `source/timewarp-nuru-devcli/readme.md`,
 `source/timewarp-nuru-devcli/dev-audit.md`, `changelog.md`):

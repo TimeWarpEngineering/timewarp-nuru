@@ -1,0 +1,75 @@
+# Release 4.0.0-beta.20
+
+## Goal (implementer restatement)
+
+Prepare the 4.0.0-beta.20 version bump PR so the launcher can cut the release from master
+after merge. The walk changes only `<Version>` in `source/Directory.Build.props` from
+4.0.0-beta.19 to 4.0.0-beta.20. Shipped work (609, 607) is already on master.
+
+Acceptance:
+- `source/Directory.Build.props` `<Version>` reads 4.0.0-beta.20; no other product file changes.
+- `./bin/dev build` passes.
+- The walk does not run `dev release`, tag, or touch the proof pin in `Directory.Packages.props`
+  (beta.20 is not on nuget.org until the release runs).
+
+## Description
+
+Cut TimeWarp.Nuru 4.0.0-beta.20 from master. timewarp-ganda task 787 waits for this
+release: `TimeWarp.Nuru.DevCli` 4.0.0-beta.19 does not compile in a consumer that uses
+`TimeWarp.SourceGenerators` 1.0.0-beta.21.
+
+Ships:
+- 609 the DevCli shipped source files compile clean under `TimeWarp.SourceGenerators`
+  1.0.0-beta.21 (no TWA0023, TW0007 or TWA0054), and this repo's pin moves to that version
+- 607 CI: the `changes`, `green-key` and `stage` jobs run on a different runner
+
+## Walk scope
+
+The walk does one thing: change `<Version>` to `4.0.0-beta.20` in
+`source/Directory.Build.props`, and nothing else. Make no hand commits on the branch after
+the bump commit. The walk does not run `dev release`; the launcher cuts the release from
+master after the merge.
+
+## Checklist
+
+- [x] Bump `<Version>` to 4.0.0-beta.20 in `source/Directory.Build.props`
+- [ ] PR merged, master CI green
+- [ ] `dev release --dry-run` then `dev release`
+- [ ] release:published run green; all packages on nuget.org
+- [ ] `skills/tw-nuru-verify/scripts/nuru-consumer-check.sh --version 4.0.0-beta.20`; summary pasted on the release
+
+## Session
+
+- Created: 554d38fc-a47b-4fcf-91e3-0c6eb8a20878 (2026-12-05)
+
+## Notes
+
+Consumer change: 609 renamed DevCli members a consuming repo can call (audit and benchmark
+interface parameters, `RepoConfig` and `PackageFeedLookup` properties, the attestation mode
+constants). The DevCli migration notes list them, with the global usings a consumer must
+supply.
+
+why: Steven 2026-12-05 "cut the DevCli release"
+
+## Results
+
+Bumps the TimeWarp.Nuru package version to 4.0.0-beta.20 in `source/Directory.Build.props`.
+This release ships 609 (the DevCli shipped source files compile clean under
+`TimeWarp.SourceGenerators` 1.0.0-beta.21, which timewarp-ganda task 787 waits for) and 607
+(CI `changes`, `green-key` and `stage` jobs moved runners); both are already merged on master.
+No other product file changes. The published-package proof pin (`TimeWarp.Nuru` 4.0.0-beta.19
+in `Directory.Packages.props`) stays until beta.20 is on nuget.org. The launcher runs
+`dev release` from master after merge.
+
+Gates:
+- `./bin/dev build`: succeeded, 0 warnings, 0 errors.
+- Tests: none run on this pass. The change edits only the package `<Version>` property; no test
+  file covers that value. CI runs the full suite on the PR.
+- `./bin/dev deps check`: not run; no package reference changed.
+
+### How to validate
+
+- Smoke: `grep -n '<Version>' source/Directory.Build.props`
+- Expect: `<Version>4.0.0-beta.20</Version>`
+- Smoke: `./bin/dev build`
+- Expect: build succeeds with 0 warnings and 0 errors; packed artifacts carry 4.0.0-beta.20.

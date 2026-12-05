@@ -38,8 +38,9 @@ Acceptance:
   the feed on 2026-12-05).
 - The DevCli `content/any/` sources raise no TWA0023 or TW0007 (or any other new analyzer
   error) under that pin. Fixes are real code changes: renames, moving usings to global
-  usings, and so on. No `#pragma`, `<NoWarn>`, or `.editorconfig` downgrade.
-- The rest of the repo also builds clean under the new pin, fixed the same way.
+  usings, and so on. No `#pragma`, `<NoWarn>`, or `.editorconfig` downgrade for these files.
+- The rest of the repo builds under the new pin. TWA0023, TWA0053 and TWA0054 are turned off
+  for the repo in `.editorconfig` (see Resume note). Every other diagnostic is fixed in code.
 - A scratch consumer that restores a local pack of DevCli builds with no TWA0023/TW0007.
 - `./bin/dev build` and the touched tests pass. No release is cut.
 
@@ -48,9 +49,14 @@ Acceptance:
 - Move this repo's `TimeWarp.SourceGenerators` pin to the newest published version
   (`1.0.0-beta.21` or later) so the errors show here.
 - Fix the diagnostics in the DevCli sources. Do not suppress them: no `#pragma`,
-  `<NoWarn>`, or `.editorconfig` downgrade. Other analyzer ids the new version raises
-  in this repo (ganda also saw TWA0053 and TWA0054 in its own code) are fixed the
-  same way.
+  `<NoWarn>`, or `.editorconfig` downgrade.
+- For the rest of the repo, one `.editorconfig` opt-out is allowed: TWA0023, TWA0053 and
+  TWA0054, the three rules beta.21 turned on. The opt-out carries a comment that names
+  task 610, which removes it. Every other diagnostic the new version raises (TW0007 and
+  any other id) is fixed in code.
+- The opt-out must not hide errors in the shipped `content/any/` files. A consumer compiles
+  them with its own settings, so the packed-content consumer check stays the proof: no
+  TWA0023, TW0007 or TWA0054 with nothing suppressed.
 - The shipped `content/any/` files are the ones that must be clean. Check the packed
   files, not only the project that builds them.
 - Publishing the DevCli release waits for Steven's explicit go-ahead. The walk stops
@@ -58,10 +64,13 @@ Acceptance:
 
 ## Checklist
 
-- [ ] Pin moved to the newest `TimeWarp.SourceGenerators` (blocked: see Results, Repo pin)
+- [ ] Pin moved to the newest `TimeWarp.SourceGenerators`
+- [ ] `.editorconfig` opt-out for TWA0023, TWA0053 and TWA0054 added, naming task 610
 - [x] Reproduce the TWA0023 and TW0007 errors in the DevCli sources
 - [x] DevCli sources fixed with no suppression
-- [ ] Rest of the repo builds under the new pin (blocked: see Results, Repo pin)
+- [ ] Rest of the repo builds under the new pin (TW0007 and other ids fixed in code)
+- [ ] Packed-content consumer check run again after the pin move
+- [ ] Results section updated: the Repo pin part no longer says not moved
 - [x] A consumer build of the packed DevCli content shows no TWA0023 or TW0007
       (a local pack restored into a scratch consumer is enough)
 - [x] `./bin/dev build` and the touched tests pass (`ganda repo audit` is the host step)
@@ -128,6 +137,17 @@ Smoke: `dotnet pack source/timewarp-nuru-devcli/timewarp-nuru-devcli.csproj -p:V
 then build a net11.0 project that references `TimeWarp.Nuru.DevCli` 4.0.0-local.1 from
 `<feed>` and `TimeWarp.SourceGenerators` 1.0.0-beta.21 with `TreatWarningsAsErrors`.
 Expect: no TWA0023 and no TW0007 from any `timewarp.nuru.devcli/.../content/any/` file.
+
+## Resume note
+
+2026-12-05: Steven chose option 2. Move the pin to `1.0.0-beta.21` and add an `.editorconfig`
+opt-out for TWA0023, TWA0053 and TWA0054 only, so this task ships and stops blocking
+timewarp-ganda 787. Task 610 removes the opt-out and fixes the repo. The DevCli content work
+in 0f1a4d13 stands; do not redo it. The Blocked and Parked sections below are answered by
+this note.
+
+why: Steven 2026-12-05 "2 for now and create a task to go to 1 but at least we won't be
+blocking others."
 
 ## Session
 

@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Nuru.Search.Endpoints;
 
-using TimeWarp.Mediator;
-
 [NuruRoute("clear", Description = "Clear the search index")]
 public sealed class IndexClearCommand : IndexGroup, ICommand<Unit>
 {

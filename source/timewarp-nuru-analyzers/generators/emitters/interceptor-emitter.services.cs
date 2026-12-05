@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 internal static partial class InterceptorEmitter
 {
   /// <summary>

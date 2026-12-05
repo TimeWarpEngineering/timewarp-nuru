@@ -4,10 +4,6 @@
 
 namespace TimeWarp.Nuru.Mcp.Tools;
 
-using System.Globalization;
-using System.Reflection;
-using System.Text;
-
 /// <summary>
 /// MCP tool that provides TimeWarp.Nuru version information including version number,
 /// git commit hash, and build date from assembly metadata.

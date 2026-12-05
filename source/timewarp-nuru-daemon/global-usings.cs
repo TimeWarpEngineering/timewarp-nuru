@@ -17,4 +17,5 @@ global using System.Threading;
 global using System.Threading.Tasks;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Nuru;
+global using TimeWarp.Nuru.Daemon;
 global using TimeWarp.Terminal;

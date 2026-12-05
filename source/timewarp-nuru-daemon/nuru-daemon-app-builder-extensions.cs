@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Nuru;
 
-using TimeWarp.Nuru.Daemon;
-
 /// <summary>
 /// Builder extension that makes an app a served app: a built-in <c>serve</c> route and route forwarding.
 /// </summary>

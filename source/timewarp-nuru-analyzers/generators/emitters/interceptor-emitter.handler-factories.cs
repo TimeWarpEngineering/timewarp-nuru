@@ -24,8 +24,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 internal static partial class InterceptorEmitter
 {
   private const string HandlerFactoryHelper = "__UseHandlerFactory";

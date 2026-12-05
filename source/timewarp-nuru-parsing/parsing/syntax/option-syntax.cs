@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru;
 
-using System.Text;
-
 /// <summary>
 /// An option segment that represents a command line option.
 /// Examples: --verbose, -v, --config {mode}, --force?

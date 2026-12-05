@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru;
 
-using System.Text;
-
 /// <summary>
 /// A parameter segment that captures a value from command line arguments.
 /// Examples: {name}, {count:int}, {file?}, {*args}, {**args}, {value}*

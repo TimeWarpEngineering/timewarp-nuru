@@ -5,8 +5,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits code to build configuration from various sources.
 /// Creates the configuration loading code for AddConfiguration() DSL method.

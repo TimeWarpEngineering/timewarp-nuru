@@ -27,8 +27,8 @@
     <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.3" />
     <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.20" />
     <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.2" />
-    <!-- Held at beta.11: beta.13+ ships TWA0038 (500-line cap); task 581 splits the long files, then bumps. TWA0004 (#region Purpose) is clean since task 580. -->
-    <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.17" />
+    <!-- beta.21 turns TWA0023, TWA0053 and TWA0054 on; .editorconfig turns them off until task 610 fixes the repo. -->
+    <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.21" />
     <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.35" />
     <!-- TimeWarp.Contracts 2.0.0-beta.35 depends on TimeWarp.Mediator 15.0.0-beta.10, so the two move together (task 566). -->
     <PackageVersion Include="TimeWarp.Mediator" Version="15.0.0-beta.10" />

@@ -5,8 +5,6 @@
 #if !ANALYZER_BUILD
 namespace TimeWarp.Nuru;
 
-using Microsoft.Extensions.Logging;
-
 /// <summary>
 /// High-performance logger message definitions using LoggerMessage.Define
 /// to avoid allocations when logging is disabled.

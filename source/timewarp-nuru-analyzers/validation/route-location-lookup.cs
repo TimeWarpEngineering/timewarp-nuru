@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru.Validation;
 
-using TimeWarp.Nuru.Generators;
-
 /// <summary>
 /// Resolves the source location of a route's pattern string for diagnostics.
 /// </summary>

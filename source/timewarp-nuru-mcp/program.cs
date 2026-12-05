@@ -2,10 +2,6 @@
 // Entry point of the Nuru MCP server: configures stderr logging, stdio transport, and registers the tools.
 #endregion
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
 
 // Configure all logs to go to stderr (stdout is used for the MCP protocol messages).

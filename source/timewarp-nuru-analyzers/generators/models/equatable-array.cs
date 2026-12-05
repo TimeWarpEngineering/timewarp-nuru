@@ -5,9 +5,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Collections;
-using System.Runtime.CompilerServices;
-
 /// <summary>
 /// An immutable array wrapper with value (sequence) equality, so records that contain it
 /// participate correctly in incremental-generator caching. Plain <see cref="ImmutableArray{T}"/>

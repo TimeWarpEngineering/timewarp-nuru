@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits code to build and serialize a CapabilitiesResponse DTO for AI agents.
 /// Creates the cached GetCapabilities method that builds the catalog once and the PrintCapabilities

@@ -8,8 +8,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits the complete generated interceptor source file.
 /// This is the main entry point for the emission phase.

@@ -4,10 +4,6 @@
 
 namespace TimeWarp.Nuru.Mcp.Tools;
 
-using System.ComponentModel;
-using System.Text;
-using TimeWarp.Nuru;
-
 internal sealed class GenerateHandlerTool
 {
   [McpServerTool]

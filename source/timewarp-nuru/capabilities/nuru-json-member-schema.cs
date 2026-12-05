@@ -20,11 +20,6 @@
 
 namespace TimeWarp.Nuru;
 
-using System.Buffers;
-using System.Text.Json.Nodes;
-using System.Text.Json.Schema;
-using System.Text.Json.Serialization.Metadata;
-
 /// <summary>
 /// Builds the JSON Schema a catalog publishes for a member that binds as one JSON value.
 /// </summary>

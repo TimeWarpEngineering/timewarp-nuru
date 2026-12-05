@@ -5,8 +5,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits code to display version information.
 /// Creates the PrintVersion method that displays the application version.

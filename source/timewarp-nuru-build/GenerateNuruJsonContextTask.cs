@@ -17,18 +17,6 @@
 
 namespace TimeWarp.Nuru.Build;
 
-using Microsoft.Build.Framework;
-using Microsoft.Build.Utilities;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Text;
-using System.Threading;
-using TimeWarp.Nuru.Generators;
-
 /// <summary>
 /// MSBuild task that generates a JsonSerializerContext with [JsonSerializable] attributes
 /// for user-defined return types discovered from both delegate routes and [NuruRoute] classes.
@@ -39,7 +27,7 @@ using TimeWarp.Nuru.Generators;
 /// - EndpointExtractor for [NuruRoute] endpoint classes
 /// This ensures consistent extraction logic and complete coverage of all route types.
 /// </remarks>
-public partial class GenerateNuruJsonContextTask : Task
+public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Task
 {
   /// <summary>
   /// Source files to analyze for routes.
@@ -188,7 +176,7 @@ public partial class GenerateNuruJsonContextTask : Task
 
     File.WriteAllText(outputFile, content);
 
-    GeneratedFiles = [new TaskItem(outputFile)];
+    GeneratedFiles = [new Microsoft.Build.Utilities.TaskItem(outputFile)];
     Log.LogMessage(MessageImportance.Normal,
       $"TimeWarp.Nuru.Build: Generated {outputFile} with {jsonTypes.Count} type(s): {string.Join(", ", jsonTypes)}");
 

@@ -17,6 +17,8 @@ namespace TimeWarp.Nuru;
 #pragma warning disable CA2213 // The wrapped writer belongs to the process console, not to the router.
 internal sealed class NuruConsoleRouter : TextWriter
 {
+  private const string ForwardsToTarget = "Forwards to the routed writer; the base TextWriter would write the text again.";
+
   private static readonly Lock InstallLock = new();
 
   private readonly TextWriter Fallback;
@@ -73,36 +75,52 @@ internal sealed class NuruConsoleRouter : TextWriter
 
   private static bool IsRouted(TextWriter writer) => writer is NuruConsoleRouter || RoutedWriters.TryGetValue(writer, out _);
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override void Write(char value) => Target.Write(value);
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override void Write(string? value) => Target.Write(value);
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override void Write(char[] buffer, int index, int count) => Target.Write(buffer, index, count);
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override void Write(ReadOnlySpan<char> buffer) => Target.Write(buffer);
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override void WriteLine() => Target.WriteLine();
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override void WriteLine(string? value) => Target.WriteLine(value);
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override void WriteLine(ReadOnlySpan<char> buffer) => Target.WriteLine(buffer);
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override Task WriteAsync(char value) => Target.WriteAsync(value);
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override Task WriteAsync(string? value) => Target.WriteAsync(value);
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override Task WriteAsync(char[] buffer, int index, int count) => Target.WriteAsync(buffer, index, count);
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override Task WriteAsync(ReadOnlyMemory<char> buffer, CancellationToken cancellationToken = default) => Target.WriteAsync(buffer, cancellationToken);
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override Task WriteLineAsync() => Target.WriteLineAsync();
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override Task WriteLineAsync(string? value) => Target.WriteLineAsync(value);
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override Task WriteLineAsync(ReadOnlyMemory<char> buffer, CancellationToken cancellationToken = default) => Target.WriteLineAsync(buffer, cancellationToken);
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override void Flush() => Target.Flush();
 
+  [TimeWarp.SourceGenerators.OmitsBaseCall(ForwardsToTarget)]
   public override Task FlushAsync() => Target.FlushAsync();
 }
 #pragma warning restore CA2213

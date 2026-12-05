@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Design-time representation of a complete route definition.
 /// This type exists only during compilation for use by the source generator.

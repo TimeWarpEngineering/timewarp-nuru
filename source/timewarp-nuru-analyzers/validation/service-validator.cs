@@ -8,8 +8,6 @@
 
 namespace TimeWarp.Nuru.Validation;
 
-using TimeWarp.Nuru.Generators;
-
 /// <summary>
 /// Validates service registrations for source-generated DI compatibility.
 /// Skips all validation when UseMicrosoftDependencyInjection is enabled.

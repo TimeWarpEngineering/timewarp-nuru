@@ -14,8 +14,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits code to check for updates from GitHub releases.
 /// Creates the CheckForUpdatesAsync method and supporting helpers.

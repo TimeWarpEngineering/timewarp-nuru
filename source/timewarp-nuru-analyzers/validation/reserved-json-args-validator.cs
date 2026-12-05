@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru.Validation;
 
-using TimeWarp.Nuru.Generators;
-
 /// <summary>
 /// Reports NURU_R005 when a user option's long form is <c>json-args</c>.
 /// </summary>

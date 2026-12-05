@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Nuru.Search.Endpoints;
 
-using TimeWarp.Mediator;
-
 // The handler writes the human listing itself and returns Unit: a non-Unit return value would be
 // serialized by the generated invoker and appended to stdout after the listing (482-009 / S-1).
 [NuruRoute("", Description = "Search indexed CLI endpoints")]

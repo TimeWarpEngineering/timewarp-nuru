@@ -22,8 +22,6 @@
 
 namespace TimeWarp.Nuru.Validation;
 
-using TimeWarp.Nuru.Generators;
-
 /// <summary>
 /// Reports NURU_S010 for a fluent route constraint with no built-in, enum, or custom converter.
 /// </summary>

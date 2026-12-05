@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using Microsoft.CodeAnalysis.Operations;
-
 internal static partial class ServiceExtractor
 {
   /// <summary>

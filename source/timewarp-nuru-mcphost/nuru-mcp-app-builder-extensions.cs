@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Nuru;
 
-using TimeWarp.Nuru.McpHost;
-
 /// <summary>
 /// Builder extension that adds the built-in <c>mcp</c> route.
 /// </summary>

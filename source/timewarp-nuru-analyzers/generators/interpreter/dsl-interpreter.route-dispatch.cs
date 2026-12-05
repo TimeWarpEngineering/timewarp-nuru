@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using Microsoft.CodeAnalysis.Text;
-
 public sealed partial class DslInterpreter
 {
   /// <summary>

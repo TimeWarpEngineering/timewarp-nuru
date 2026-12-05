@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Nuru;
 
-using TimeWarp.Foundation.Types;
-
 /// <summary>
 /// Builds the <see cref="SharedProblemDetails"/> Nuru renders through an app's
 /// <c>IResponseRenderer&lt;SharedProblemDetails&gt;</c> for a bind failure or an escaped exception.

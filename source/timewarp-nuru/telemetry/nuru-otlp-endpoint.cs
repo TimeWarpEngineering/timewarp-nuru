@@ -1,7 +1,5 @@
 namespace TimeWarp.Nuru;
 
-using OpenTelemetry.Exporter;
-
 #region Purpose
 // Pick the OTLP export URL and protocol for one signal (traces, metrics, logs).
 // Generated UseTelemetry() setup calls Configure inside each AddOtlpExporter delegate.

@@ -5,8 +5,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Extracts completion-relevant data from route definitions.
 /// Used by both REPL and shell completion emitters.

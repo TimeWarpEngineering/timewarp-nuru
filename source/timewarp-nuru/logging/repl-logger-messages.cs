@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru;
 
-using Microsoft.Extensions.Logging;
-
 /// <summary>
 /// High-performance logger message definitions for REPL operations using LoggerMessage.Define
 /// to avoid allocations when logging is disabled.

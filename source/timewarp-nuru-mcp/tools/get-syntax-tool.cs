@@ -4,11 +4,6 @@
 
 namespace TimeWarp.Nuru.Mcp.Tools;
 
-using System.ComponentModel;
-using System.Globalization;
-using System.Reflection;
-using System.Text;
-
 internal sealed class GetSyntaxTool
 {
   private const string ResourceName = "TimeWarp.Nuru.Mcp.SyntaxExamples.cs";

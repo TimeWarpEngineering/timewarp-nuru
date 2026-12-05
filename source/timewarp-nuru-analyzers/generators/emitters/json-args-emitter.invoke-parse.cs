@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 internal static partial class JsonArgsEmitter
 {
   private static void EmitInvoke(

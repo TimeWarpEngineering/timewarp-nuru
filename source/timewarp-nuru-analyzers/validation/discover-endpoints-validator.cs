@@ -15,8 +15,6 @@
 
 namespace TimeWarp.Nuru.Validation;
 
-using TimeWarp.Nuru.Generators;
-
 /// <summary>
 /// Reports NURU_A003 when an app discovers all endpoints and the compilation builds apps in
 /// more than one source file.

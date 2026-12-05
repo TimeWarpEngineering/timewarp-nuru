@@ -4,9 +4,6 @@
 
 namespace TimeWarp.Nuru.Mcp.Services;
 
-using System.Collections.Concurrent;
-using System.Diagnostics.CodeAnalysis;
-
 /// <summary>
 /// Shared service for fetching content from GitHub with multi-tier caching.
 /// </summary>

@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru.Mcp.Tools;
 
-using TimeWarp.Nuru.Mcp.Services;
-
 /// <summary>
 /// MCP tool that provides TimeWarp.Nuru code examples from GitHub with caching.
 /// </summary>

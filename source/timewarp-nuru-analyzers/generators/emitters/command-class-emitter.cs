@@ -6,8 +6,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits generated command classes for delegate routes.
 /// Each delegate route gets a command class that:

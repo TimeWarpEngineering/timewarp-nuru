@@ -27,7 +27,11 @@ Outcome: the three rules are on at their beta.21 default severity across the rep
 - Remove the opt-out for TWA0023, TWA0053 and TWA0054 that task 609 added to `.editorconfig`.
 - Fix the code. Do not suppress.
 - The shipped DevCli content under `source/timewarp-nuru-devcli/content/any/` is already
-  clean (task 609). Keep it clean.
+  clean of TWA0023, TW0007 and TWA0054 (task 609). Keep it clean. It still has 821 comments
+  that raise TWA0053 when compiled from the repo path. Fix those too.
+- `tests/devcli-consumer-check` sets `DiscoverEditorConfigFiles=false`, so the repo
+  `.editorconfig` does not reach it. If task 609 gave that project its own TWA0053
+  exemption, remove it here.
 - TWA0023 renames change public names in `TimeWarp.Nuru` packages. List each renamed public
   member in the release notes or readme of its package. A breaking change to a stable package
   stops at the pull request.

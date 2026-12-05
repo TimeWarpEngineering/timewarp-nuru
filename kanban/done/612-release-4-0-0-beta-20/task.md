@@ -33,10 +33,10 @@ master after the merge.
 ## Checklist
 
 - [x] Bump `<Version>` to 4.0.0-beta.20 in `source/Directory.Build.props`
-- [ ] PR merged, master CI green
-- [ ] `dev release --dry-run` then `dev release`
-- [ ] release:published run green; all packages on nuget.org
-- [ ] `skills/tw-nuru-verify/scripts/nuru-consumer-check.sh --version 4.0.0-beta.20`; summary pasted on the release
+- [x] PR merged, master CI green
+- [x] `dev release --dry-run` then `dev release`
+- [x] release:published run green; all packages on nuget.org
+- [x] `skills/tw-nuru-verify/scripts/nuru-consumer-check.sh --version 4.0.0-beta.20`; summary pasted on the release
 
 ## Session
 
@@ -100,3 +100,11 @@ and removing the flat `kanban/in-progress/612-release-4-0-0-beta-20.md`. No prod
 - Counts (round 2 ledger): bug 0 open, 1 fixed, 0 wontfix; suggestion 0; nit 0.
 - Disposition: clean (`review/disposition.md`). M1, the rename/delete on the flat kanban card, is fixed in `a8194def`. Round 2 raised no new findings. The goal restatement matches the walk scope.
 - Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
+## Release result
+
+2026-12-05: `v4.0.0-beta.20` tagged at c3ddf49 (master CI run 47470464466). Publish run
+47471489440 pushed six packages to nuget.org. The consumer check passed 40 of 40 and its
+summary is on the GitHub Release. Its first two runs failed one step,
+`dotnet tool install TimeWarp.Nuru.Search`, because the nuget.org registration index listed
+that package a few minutes after the flat-container index did.

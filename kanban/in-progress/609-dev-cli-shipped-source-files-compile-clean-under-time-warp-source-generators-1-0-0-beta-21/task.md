@@ -172,6 +172,29 @@ this note.
 why: Steven 2026-12-05 "2 for now and create a task to go to 1 but at least we won't be
 blocking others."
 
+## CI fix note
+
+2026-12-05: PR #444 is red on the `samples` check (run 47460289800). The step that builds
+`tests/devcli-consumer-check` fails with two kinds of error under the beta.21 pin:
+
+- TWA0023 at `tests/devcli-consumer-check/program.cs(7,9)`: identifier `app` must end with
+  `NuruApp`. Fix by renaming.
+- TWA0053 on 821 comments in `source/timewarp-nuru-devcli/content/any/` (for example
+  `services/windows-exe-replace.cs`, `services/repo-config.cs`). That project sets
+  `DiscoverEditorConfigFiles=false`, so the repo opt-out does not reach it, and it compiles
+  the content from the repo path, not from a package.
+
+The scratch check in Results found TWA0053 does not fire on package content in a real
+consumer. First confirm why (what makes the analyzer skip package content). Then make
+`tests/devcli-consumer-check` match what a consumer sees: prefer reproducing that same
+condition; if that is not practical, add TWA0053 alone to that project's `NoWarn` with a
+comment that says why and names task 610. Do not suppress TWA0023, TW0007 or TWA0054 there.
+Run `dotnet build` in `tests/devcli-consumer-check` before finishing, and run every other
+command the `samples` stage in `.github/workflows/workflow.yml` runs.
+
+why: Steven 2026-12-05 chose the opt-out for now; this extends it to the one check the
+repo `.editorconfig` cannot reach.
+
 ## Session
 
 - Created: 95ce3a9f-d888-48b9-a1bb-852cef4f4e01 (2026-12-04)

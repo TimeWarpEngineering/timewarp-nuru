@@ -202,6 +202,6 @@ blocking others."
 
 ## Parked
 
-2026-12-04 at implement: Steven decides the repo pin. Option 1: narrow task 609 to the DevCli content (done and pushed in 0f1a4d13) and split the TimeWarp.SourceGenerators 1.0.0-beta.21 pin move into its own task. Option 2: allow this repo an .editorconfig opt-out for TWA0023, TWA0053 and TWA0054, the rules beta.17 left off. Beta.21 turns them on and the repo build fails with about 20,000 errors in timewarp-nuru-analyzers alone; about 30,000 comment lines are affected repo-wide.
+2026-12-05 at merge: PR #444 CI is red; refusing merge. check 'samples' (run 47460289800) concluded failure.
 
 No failing command output.

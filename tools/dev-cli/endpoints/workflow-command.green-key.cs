@@ -27,7 +27,7 @@ public sealed partial class WorkflowCommand
       AttestationStepResult attestation = await RunAttestationPolicyStepAsync(
         repoRoot,
         cliAttestationMode: null,
-        AttestationConfigResolver.DefaultPrMode).ConfigureAwait(false);
+        AttestationConfigResolver.DefaultPrAttestationMode).ConfigureAwait(false);
       if (attestation.ShouldAbort)
       {
         AbortPipeline("attestation required (mode=require) and not valid");

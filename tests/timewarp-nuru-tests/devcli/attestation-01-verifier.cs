@@ -258,16 +258,16 @@ public class AttestationVerifierTests
   public static async Task Evaluate_null_note_json_yields_NoNote()
   {
     AttestationEvaluation result = AttestationVerifier.Evaluate(null, Tree);
-    result.Status.ShouldBe(AttestationVerificationStatus.NoNote);
-    result.Note.ShouldBeNull();
+    result.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.NoNote);
+    result.AttestationNoteDto.ShouldBeNull();
 
     await Task.CompletedTask;
   }
 
   public static async Task Evaluate_blank_note_json_yields_NoNote()
   {
-    AttestationVerifier.Evaluate("", Tree).Status.ShouldBe(AttestationVerificationStatus.NoNote);
-    AttestationVerifier.Evaluate("   ", Tree).Status.ShouldBe(AttestationVerificationStatus.NoNote);
+    AttestationVerifier.Evaluate("", Tree).AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.NoNote);
+    AttestationVerifier.Evaluate("   ", Tree).AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.NoNote);
 
     await Task.CompletedTask;
   }
@@ -277,8 +277,8 @@ public class AttestationVerifierTests
   public static async Task Evaluate_malformed_json_yields_ParseFailure()
   {
     AttestationEvaluation result = AttestationVerifier.Evaluate("{not valid json", Tree);
-    result.Status.ShouldBe(AttestationVerificationStatus.ParseFailure);
-    result.Note.ShouldBeNull();
+    result.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ParseFailure);
+    result.AttestationNoteDto.ShouldBeNull();
 
     await Task.CompletedTask;
   }
@@ -286,7 +286,7 @@ public class AttestationVerifierTests
   public static async Task Evaluate_unsupported_schema_version_yields_ParseFailure()
   {
     string json = ValidNoteJson(v: 2);
-    AttestationVerifier.Evaluate(json, Tree).Status.ShouldBe(AttestationVerificationStatus.ParseFailure);
+    AttestationVerifier.Evaluate(json, Tree).AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ParseFailure);
 
     await Task.CompletedTask;
   }
@@ -294,7 +294,7 @@ public class AttestationVerifierTests
   public static async Task Evaluate_unsupported_algorithm_yields_ParseFailure()
   {
     string json = ValidNoteJson(alg: "rsa");
-    AttestationVerifier.Evaluate(json, Tree).Status.ShouldBe(AttestationVerificationStatus.ParseFailure);
+    AttestationVerifier.Evaluate(json, Tree).AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ParseFailure);
 
     await Task.CompletedTask;
   }
@@ -302,7 +302,7 @@ public class AttestationVerifierTests
   public static async Task Evaluate_missing_sig_field_yields_ParseFailure()
   {
     string json = $$"""{"v":1,"alg":"ed25519","tree":"{{Tree}}","check_set":"{{CheckSet}}","ts":"{{Ts}}","key_id":"tw-audit-1"}""";
-    AttestationVerifier.Evaluate(json, Tree).Status.ShouldBe(AttestationVerificationStatus.ParseFailure);
+    AttestationVerifier.Evaluate(json, Tree).AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ParseFailure);
 
     await Task.CompletedTask;
   }
@@ -310,7 +310,7 @@ public class AttestationVerifierTests
   public static async Task Evaluate_sig_containing_a_padding_character_yields_ParseFailure()
   {
     string json = ValidNoteJson(sig: "abc=");
-    AttestationVerifier.Evaluate(json, Tree).Status.ShouldBe(AttestationVerificationStatus.ParseFailure);
+    AttestationVerifier.Evaluate(json, Tree).AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ParseFailure);
 
     await Task.CompletedTask;
   }
@@ -319,7 +319,7 @@ public class AttestationVerifierTests
   {
     string shortSig = EncodeUnpaddedBase64Url(new byte[63]);
     string json = ValidNoteJson(sig: shortSig);
-    AttestationVerifier.Evaluate(json, Tree).Status.ShouldBe(AttestationVerificationStatus.ParseFailure);
+    AttestationVerifier.Evaluate(json, Tree).AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ParseFailure);
 
     await Task.CompletedTask;
   }
@@ -337,7 +337,7 @@ public class AttestationVerifierTests
 
     AttestationEvaluation result = AttestationVerifier.Evaluate(json, Tree);
 
-    result.Status.ShouldBe(AttestationVerificationStatus.ParseFailure);
+    result.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ParseFailure);
     result.Detail.ShouldNotBeNull();
     result.Detail.ShouldContain("sig");
 
@@ -351,7 +351,7 @@ public class AttestationVerifierTests
 
     AttestationEvaluation result = AttestationVerifier.Evaluate(json, Tree);
 
-    result.Status.ShouldBe(AttestationVerificationStatus.ParseFailure);
+    result.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ParseFailure);
     result.Detail.ShouldNotBeNull();
     result.Detail.ShouldContain("sig");
 
@@ -365,7 +365,7 @@ public class AttestationVerifierTests
     string json = ValidNoteJson(keyId: "tw-audit-999");
     AttestationEvaluation result = AttestationVerifier.Evaluate(json, Tree);
 
-    result.Status.ShouldBe(AttestationVerificationStatus.UnknownKey);
+    result.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.UnknownKey);
     result.Detail.ShouldNotBeNull();
     result.Detail.ShouldContain("tw-audit-999");
 
@@ -382,7 +382,7 @@ public class AttestationVerifierTests
     string json = ValidNoteJson(tree: OtherTree, keyId: "tw-audit-1");
     AttestationEvaluation result = AttestationVerifier.Evaluate(json, Tree);
 
-    result.Status.ShouldBe(AttestationVerificationStatus.TreeMismatch);
+    result.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.TreeMismatch);
 
     await Task.CompletedTask;
   }
@@ -391,19 +391,19 @@ public class AttestationVerifierTests
 
   public static async Task Evaluate_ready_to_verify_with_key_override()
   {
-    const string throwawayKeyId = "tw-test-1";
+    const string ThrowawayKeyId = "tw-test-1";
     // 32 arbitrary bytes standing in for a public key — Evaluate only
     // needs 32 bytes of hex to synthesize a PEM; it never verifies the
     // signature itself (that is the caller's openssl step).
     string throwawayHex = Convert.ToHexString([.. Enumerable.Range(0, 32).Select(i => (byte)i)]).ToLowerInvariant();
-    Dictionary<string, string> keyOverride = new(StringComparer.Ordinal) { [throwawayKeyId] = throwawayHex };
+    Dictionary<string, string> keyOverride = new(StringComparer.Ordinal) { [ThrowawayKeyId] = throwawayHex };
 
-    string json = ValidNoteJson(tree: Tree, keyId: throwawayKeyId);
+    string json = ValidNoteJson(tree: Tree, keyId: ThrowawayKeyId);
 
     AttestationEvaluation result = AttestationVerifier.Evaluate(json, Tree, keyOverride);
 
-    result.Status.ShouldBe(AttestationVerificationStatus.ReadyToVerify);
-    result.Note.ShouldNotBeNull();
+    result.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ReadyToVerify);
+    result.AttestationNoteDto.ShouldNotBeNull();
     result.CanonicalBytes.ShouldNotBeNull();
     result.SignatureBytes.ShouldNotBeNull();
     result.SignatureBytes!.Length.ShouldBe(64);
@@ -411,7 +411,7 @@ public class AttestationVerifierTests
     result.PublicKeyPem.ShouldContain("BEGIN PUBLIC KEY");
 
     // Rebuilding canonical bytes independently must match what Evaluate derived.
-    byte[] expectedCanonical = AttestationVerifier.BuildCanonicalBytes(Tree, CheckSet, Ts, throwawayKeyId);
+    byte[] expectedCanonical = AttestationVerifier.BuildCanonicalBytes(Tree, CheckSet, Ts, ThrowawayKeyId);
     result.CanonicalBytes.ShouldBe(expectedCanonical);
 
     await Task.CompletedTask;
@@ -422,7 +422,7 @@ public class AttestationVerifierTests
     // Same note, no override — resolves against the production registry
     // (data only: a public hex, never a signing operation).
     string json = ValidNoteJson(tree: Tree, keyId: "tw-audit-1");
-    AttestationVerifier.Evaluate(json, Tree).Status.ShouldBe(AttestationVerificationStatus.ReadyToVerify);
+    AttestationVerifier.Evaluate(json, Tree).AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ReadyToVerify);
 
     await Task.CompletedTask;
   }
@@ -451,7 +451,7 @@ public class AttestationVerifierTests
     byte[] bytes = new byte[64];
     for (int i = 0; i < bytes.Length; i++)
     {
-      bytes[i] = (byte)(i * 4 + 1);
+      bytes[i] = (byte)((i * 4) + 1);
     }
 
     return bytes;

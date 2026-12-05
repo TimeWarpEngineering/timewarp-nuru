@@ -4,118 +4,116 @@
 
 namespace DevCli;
 
-using System.Text.Json;
-
 internal sealed partial class NuGetVersionService
 {
   private async Task<GitHubPackagesCredential> GetGitHubCredentialAsync(CancellationToken cancellationToken)
   {
     if (!GitHubCredentialResolved)
     {
-      GitHubCredential = await GitHubCredentialProvider(cancellationToken).ConfigureAwait(false);
+      ResolvedGitHubPackagesCredential = await GitHubCredentialProvider(cancellationToken).ConfigureAwait(false);
       GitHubCredentialResolved = true;
     }
 
-    return GitHubCredential ?? throw new PackageFeedUnreadableException
+    return ResolvedGitHubPackagesCredential ?? throw new PackageFeedUnreadableException
     (
       $"no GitHub token: {GitHubPackagesCredential.GitHubTokenVariable} and {GitHubPackagesCredential.GhTokenVariable} are unset and '{GitHubPackagesCredential.GhAuthTokenSource}' returned none.",
-      inner: null,
-      statusCode: null
+      innerException: null,
+      httpStatusCode: null
     );
   }
 
-  private async Task<Uri> GetGitHubPackagesBaseAddressAsync(GitHubPackagesCredential credential, CancellationToken cancellationToken)
+  private async Task<Uri> GetGitHubPackagesBaseAddressAsync(GitHubPackagesCredential gitHubPackagesCredential, CancellationToken cancellationToken)
   {
-    if (GitHubPackagesBaseAddress is not null)
+    if (GitHubPackagesBaseAddressUri is not null)
     {
-      return GitHubPackagesBaseAddress;
+      return GitHubPackagesBaseAddressUri;
     }
 
-    if (GitHubPackagesIndexFailure is not null)
+    if (GitHubPackagesIndexPackageFeedUnreadableException is not null)
     {
-      throw GitHubPackagesIndexFailure;
+      throw GitHubPackagesIndexPackageFeedUnreadableException;
     }
 
     try
     {
-      GitHubPackagesBaseAddress = await ReadGitHubPackagesBaseAddressAsync(credential, cancellationToken).ConfigureAwait(false);
-      return GitHubPackagesBaseAddress;
+      GitHubPackagesBaseAddressUri = await ReadGitHubPackagesBaseAddressAsync(gitHubPackagesCredential, cancellationToken).ConfigureAwait(false);
+      return GitHubPackagesBaseAddressUri;
     }
-    catch (PackageFeedUnreadableException ex)
+    catch (PackageFeedUnreadableException packageFeedUnreadableException)
     {
-      GitHubPackagesIndexFailure = ex;
+      GitHubPackagesIndexPackageFeedUnreadableException = packageFeedUnreadableException;
       throw;
     }
   }
 
-  private async Task<Uri> ReadGitHubPackagesBaseAddressAsync(GitHubPackagesCredential credential, CancellationToken cancellationToken)
+  private async Task<Uri> ReadGitHubPackagesBaseAddressAsync(GitHubPackagesCredential gitHubPackagesCredential, CancellationToken cancellationToken)
   {
-    Uri indexUrl = new(GitHubPackagesServiceIndexUrl);
-    using HttpResponseMessage response = await SendGitHubPackagesAsync(indexUrl, credential, cancellationToken).ConfigureAwait(false);
+    Uri indexUri = new(GitHubPackagesServiceIndexUrl);
+    using HttpResponseMessage httpResponseMessage = await SendGitHubPackagesAsync(indexUri, gitHubPackagesCredential, cancellationToken).ConfigureAwait(false);
 
-    if (!response.IsSuccessStatusCode)
+    if (!httpResponseMessage.IsSuccessStatusCode)
     {
       throw new PackageFeedUnreadableException
       (
-        $"GitHub Packages answered HTTP {(int)response.StatusCode} ({response.StatusCode}) for its service index {indexUrl} using the {credential.Source} token.",
-        inner: null,
-        response.StatusCode
+        $"GitHub Packages answered HTTP {(int)httpResponseMessage.StatusCode} ({httpResponseMessage.StatusCode}) for its service index {indexUri} using the {gitHubPackagesCredential.Source} token.",
+        innerException: null,
+        httpResponseMessage.StatusCode
       );
     }
 
-    NuGetServiceIndex? serviceIndex = await ReadGitHubPackagesJsonAsync(response, indexUrl, DevCliJsonContext.Default.NuGetServiceIndex, cancellationToken).ConfigureAwait(false);
+    NuGetServiceIndex? nuGetServiceIndex = await ReadGitHubPackagesJsonAsync(httpResponseMessage, indexUri, DevCliJsonContext.Default.NuGetServiceIndex, cancellationToken).ConfigureAwait(false);
 
-    foreach (NuGetServiceIndexResource resource in serviceIndex?.Resources ?? [])
+    foreach (NuGetServiceIndexResource nuGetServiceIndexResource in nuGetServiceIndex?.Resources ?? [])
     {
-      if (string.Equals(resource.Type, PackageBaseAddressResourceType, StringComparison.Ordinal) &&
-          Uri.TryCreate(resource.Id, UriKind.Absolute, out Uri? baseAddress) &&
-          baseAddress.Scheme == Uri.UriSchemeHttps)
+      if (string.Equals(nuGetServiceIndexResource.Type, PackageBaseAddressResourceType, StringComparison.Ordinal) &&
+          Uri.TryCreate(nuGetServiceIndexResource.Id, UriKind.Absolute, out Uri? baseAddressUri) &&
+          baseAddressUri.Scheme == Uri.UriSchemeHttps)
       {
-        return baseAddress;
+        return baseAddressUri;
       }
     }
 
-    throw new PackageFeedUnreadableException($"GitHub Packages service index {indexUrl} has no https {PackageBaseAddressResourceType} resource.", inner: null, response.StatusCode);
+    throw new PackageFeedUnreadableException($"GitHub Packages service index {indexUri} has no https {PackageBaseAddressResourceType} resource.", innerException: null, httpResponseMessage.StatusCode);
   }
 
-  private async Task<HttpResponseMessage> SendGitHubPackagesAsync(Uri url, GitHubPackagesCredential credential, CancellationToken cancellationToken)
+  private async Task<HttpResponseMessage> SendGitHubPackagesAsync(Uri requestUri, GitHubPackagesCredential gitHubPackagesCredential, CancellationToken cancellationToken)
   {
-    using HttpRequestMessage request = new(HttpMethod.Get, url);
-    string basic = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"DevCli:{credential.Token}"));
-    request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", basic);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, requestUri);
+    string basic = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"DevCli:{gitHubPackagesCredential.Token}"));
+    httpRequestMessage.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", basic);
 
     try
     {
-      return await HttpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+      return await HttpClient.SendAsync(httpRequestMessage, cancellationToken).ConfigureAwait(false);
     }
-    catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+    catch (OperationCanceledException operationCanceledException) when (!cancellationToken.IsCancellationRequested)
     {
-      throw new PackageFeedUnreadableException($"GitHub Packages request timed out for {url}.", ex, System.Net.HttpStatusCode.RequestTimeout);
+      throw new PackageFeedUnreadableException($"GitHub Packages request timed out for {requestUri}.", operationCanceledException, System.Net.HttpStatusCode.RequestTimeout);
     }
-    catch (HttpRequestException ex)
+    catch (HttpRequestException httpRequestException)
     {
-      throw new PackageFeedUnreadableException($"GitHub Packages is unreachable at {url}: {ex.Message}", ex, ex.StatusCode);
+      throw new PackageFeedUnreadableException($"GitHub Packages is unreachable at {requestUri}: {httpRequestException.Message}", httpRequestException, httpRequestException.StatusCode);
     }
   }
 
   private static async Task<T?> ReadGitHubPackagesJsonAsync<T>
   (
-    HttpResponseMessage response,
-    Uri url,
-    System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> typeInfo,
+    HttpResponseMessage httpResponseMessage,
+    Uri requestUri,
+    System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> jsonTypeInfo,
     CancellationToken cancellationToken
   )
   {
-    Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+    Stream stream = await httpResponseMessage.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
     await using (stream.ConfigureAwait(false))
     {
       try
       {
-        return await JsonSerializer.DeserializeAsync(stream, typeInfo, cancellationToken).ConfigureAwait(false);
+        return await System.Text.Json.JsonSerializer.DeserializeAsync(stream, jsonTypeInfo, cancellationToken).ConfigureAwait(false);
       }
-      catch (JsonException ex)
+      catch (System.Text.Json.JsonException jsonException)
       {
-        throw new PackageFeedUnreadableException($"GitHub Packages returned HTTP {(int)response.StatusCode} with a non-JSON body from {url}: {ex.Message}", ex, response.StatusCode);
+        throw new PackageFeedUnreadableException($"GitHub Packages returned HTTP {(int)httpResponseMessage.StatusCode} with a non-JSON body from {requestUri}: {jsonException.Message}", jsonException, httpResponseMessage.StatusCode);
       }
     }
   }

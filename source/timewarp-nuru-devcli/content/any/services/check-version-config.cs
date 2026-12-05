@@ -54,10 +54,10 @@ internal enum PackageFeeds
 
 /// <summary>
 /// Result of <see cref="PackageFeedsResolver.Resolve"/>: <see cref="Error"/> is
-/// non-null when the value is invalid, and then <see cref="Feeds"/> is
+/// non-null when the value is invalid, and then <see cref="PackageFeedsResolution.ResolvedPackageFeeds"/> is
 /// <see cref="PackageFeeds.None"/>.
 /// </summary>
-internal readonly record struct PackageFeedsResolution(PackageFeeds Feeds, string? Error);
+internal readonly record struct PackageFeedsResolution(PackageFeeds ResolvedPackageFeeds, string? Error);
 
 /// <summary>
 /// Pure resolver for <c>checkVersionConfig.feeds</c>. No I/O.
@@ -69,18 +69,18 @@ internal static class PackageFeedsResolver
   public const string GitHubPackagesName = "github-packages";
 
   /// <summary>The feed set when <c>feeds</c> is absent.</summary>
-  public const PackageFeeds DefaultFeeds = PackageFeeds.NuGetOrg;
+  public const PackageFeeds DefaultPackageFeeds = PackageFeeds.NuGetOrg;
 
   /// <summary>
   /// Resolve a raw <c>checkVersionConfig.feeds</c> value. <see langword="null"/> →
-  /// <see cref="DefaultFeeds"/>. Known names, comma-separated → their union. A value
+  /// <see cref="DefaultPackageFeeds"/>. Known names, comma-separated → their union. A value
   /// with no names, or with an unknown name → an error naming the valid values.
   /// </summary>
   public static PackageFeedsResolution Resolve(string? rawFeeds)
   {
     if (rawFeeds is null)
     {
-      return new PackageFeedsResolution(DefaultFeeds, null);
+      return new PackageFeedsResolution(DefaultPackageFeeds, null);
     }
 
     string[] names = rawFeeds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -90,18 +90,18 @@ internal static class PackageFeedsResolver
       return new PackageFeedsResolution(PackageFeeds.None, $"checkVersionConfig.feeds in .timewarp/dev.jsonc names no feed. Valid feeds: {NuGetOrgName}, {GitHubPackagesName} (comma-separated); delete the key for the default ({NuGetOrgName}).");
     }
 
-    PackageFeeds feeds = PackageFeeds.None;
+    PackageFeeds packageFeeds = PackageFeeds.None;
     List<string> unknown = [];
 
     foreach (string name in names)
     {
       if (string.Equals(name, NuGetOrgName, StringComparison.OrdinalIgnoreCase))
       {
-        feeds |= PackageFeeds.NuGetOrg;
+        packageFeeds |= PackageFeeds.NuGetOrg;
       }
       else if (string.Equals(name, GitHubPackagesName, StringComparison.OrdinalIgnoreCase))
       {
-        feeds |= PackageFeeds.GitHubPackages;
+        packageFeeds |= PackageFeeds.GitHubPackages;
       }
       else
       {
@@ -114,6 +114,6 @@ internal static class PackageFeedsResolver
       return new PackageFeedsResolution(PackageFeeds.None, $"checkVersionConfig.feeds in .timewarp/dev.jsonc has unknown feed(s): {string.Join(", ", unknown.Select(n => $"'{n}'"))}. Valid feeds: {NuGetOrgName}, {GitHubPackagesName} (comma-separated).");
     }
 
-    return new PackageFeedsResolution(feeds, null);
+    return new PackageFeedsResolution(packageFeeds, null);
   }
 }

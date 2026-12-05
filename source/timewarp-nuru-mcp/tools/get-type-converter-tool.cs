@@ -4,9 +4,6 @@
 
 namespace TimeWarp.Nuru.Mcp.Tools;
 
-using System.ComponentModel;
-using TimeWarp.Nuru.Mcp.Services;
-
 /// <summary>
 /// MCP tool that provides information about custom type converters in TimeWarp.Nuru.
 /// Requires internet access to fetch documentation from GitHub.

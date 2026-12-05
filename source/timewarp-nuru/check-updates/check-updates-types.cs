@@ -13,10 +13,6 @@
 
 namespace TimeWarp.Nuru;
 
-using System.Diagnostics.CodeAnalysis;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
 /// <summary>
 /// GitHub release information for check-updates functionality.
 /// </summary>

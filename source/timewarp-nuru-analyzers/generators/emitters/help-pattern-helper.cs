@@ -5,8 +5,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Shared helper for building route pattern display strings for help text.
 /// </summary>

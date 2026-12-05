@@ -47,9 +47,9 @@ public class BenchmarkComparisonTests
 
     comparison.Ratio.ShouldBe(1);
     comparison.NoiseBand.ShouldBe(BenchmarkComparison.DefaultNoiseFloor);
-    comparison.Verdict.ShouldBe(BenchmarkVerdict.Noise);
-    comparison.Base.Samples.ShouldBe(5);
-    comparison.Head.Median.ShouldBe(10);
+    comparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Noise);
+    comparison.BaseBenchmarkSideStatistics.Samples.ShouldBe(5);
+    comparison.HeadBenchmarkSideStatistics.Median.ShouldBe(10);
 
     await Task.CompletedTask;
   }
@@ -59,8 +59,8 @@ public class BenchmarkComparisonTests
     BenchmarkComparison comparison = BenchmarkComparison.Compare([10, 10, 10], [9, 9, 9]);
 
     comparison.Ratio.ShouldBe(0.9, 1e-12);
-    comparison.Verdict.ShouldBe(BenchmarkVerdict.Win);
-    BenchmarkComparison.Format(comparison.Verdict).ShouldBe("win");
+    comparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Win);
+    BenchmarkComparison.Format(comparison.ComparisonBenchmarkVerdict).ShouldBe("win");
 
     await Task.CompletedTask;
   }
@@ -70,8 +70,8 @@ public class BenchmarkComparisonTests
     BenchmarkComparison comparison = BenchmarkComparison.Compare([10, 10, 10], [11, 11, 11]);
 
     comparison.Ratio.ShouldBe(1.1, 1e-12);
-    comparison.Verdict.ShouldBe(BenchmarkVerdict.Regression);
-    BenchmarkComparison.Format(comparison.Verdict).ShouldBe("regression");
+    comparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Regression);
+    BenchmarkComparison.Format(comparison.ComparisonBenchmarkVerdict).ShouldBe("regression");
 
     await Task.CompletedTask;
   }
@@ -93,7 +93,7 @@ public class BenchmarkComparisonTests
     // A 10% slowdown sits inside that wide band, so it is noise, not a regression.
     BenchmarkComparison slower = BenchmarkComparison.Compare(samples, [88, 99, 110, 121, 132]);
     slower.Ratio.ShouldBe(1.1, 1e-12);
-    slower.Verdict.ShouldBe(BenchmarkVerdict.Noise);
+    slower.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Noise);
 
     await Task.CompletedTask;
   }
@@ -111,9 +111,9 @@ public class BenchmarkComparisonTests
 
   public static async Task Noise_floor_is_configurable()
   {
-    BenchmarkComparison.Compare([10, 10, 10], [10.3, 10.3, 10.3], noiseFloor: 0.02).Verdict
+    BenchmarkComparison.Compare([10, 10, 10], [10.3, 10.3, 10.3], noiseFloor: 0.02).ComparisonBenchmarkVerdict
       .ShouldBe(BenchmarkVerdict.Regression);
-    BenchmarkComparison.Compare([10, 10, 10], [10.3, 10.3, 10.3], noiseFloor: 0.05).Verdict
+    BenchmarkComparison.Compare([10, 10, 10], [10.3, 10.3, 10.3], noiseFloor: 0.05).ComparisonBenchmarkVerdict
       .ShouldBe(BenchmarkVerdict.Noise);
 
     await Task.CompletedTask;

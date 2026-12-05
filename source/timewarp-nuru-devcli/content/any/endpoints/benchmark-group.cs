@@ -9,8 +9,6 @@
 
 namespace DevCli;
 
-using TimeWarp.Nuru;
-
 /// <summary>Route prefix for <c>dev benchmark list</c> and <c>dev benchmark run</c>.</summary>
 [NuruRouteGroup("benchmark")]
 internal abstract class BenchmarkGroup;

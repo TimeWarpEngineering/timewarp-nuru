@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Nuru.Search.Endpoints;
 
-using TimeWarp.Mediator;
-
 [NuruRoute("list", Description = "List all indexed CLIs")]
 public sealed class IndexListQuery : IndexGroup, IQuery<Unit>
 {

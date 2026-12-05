@@ -50,11 +50,11 @@ internal readonly record struct BenchmarkSideStatistics(double Median, double Ma
 /// <summary>The comparison of a head side against a base side.</summary>
 internal sealed record BenchmarkComparison
 (
-  BenchmarkSideStatistics Base,
-  BenchmarkSideStatistics Head,
+  BenchmarkSideStatistics BaseBenchmarkSideStatistics,
+  BenchmarkSideStatistics HeadBenchmarkSideStatistics,
   double Ratio,
   double NoiseBand,
-  BenchmarkVerdict Verdict
+  BenchmarkVerdict ComparisonBenchmarkVerdict
 )
 {
   /// <summary>The default lower bound of the noise band: 2%.</summary>
@@ -86,21 +86,21 @@ internal sealed record BenchmarkComparison
       throw new ArgumentException("The noise floor must be at least 0 and below 1.", nameof(noiseFloor));
     }
 
-    BenchmarkSideStatistics baseStatistics = Summarize(baseSamples, nameof(baseSamples));
-    BenchmarkSideStatistics headStatistics = Summarize(headSamples, nameof(headSamples));
-    if (baseStatistics.Median == 0)
+    BenchmarkSideStatistics baseBenchmarkSideStatistics = Summarize(baseSamples, nameof(baseSamples));
+    BenchmarkSideStatistics headBenchmarkSideStatistics = Summarize(headSamples, nameof(headSamples));
+    if (baseBenchmarkSideStatistics.Median == 0)
     {
       throw new InvalidOperationException("The base median is 0, so head/base has no ratio. Measure a cost that is above zero.");
     }
 
-    double ratio = headStatistics.Median / baseStatistics.Median;
+    double ratio = headBenchmarkSideStatistics.Median / baseBenchmarkSideStatistics.Median;
     double standardError = MedianStandardErrorFactor * Math.Sqrt
     (
-      (Square(baseStatistics.RelativeSpread) / baseStatistics.Samples) +
-      (Square(headStatistics.RelativeSpread) / headStatistics.Samples)
+      (Square(baseBenchmarkSideStatistics.RelativeSpread) / baseBenchmarkSideStatistics.Samples) +
+      (Square(headBenchmarkSideStatistics.RelativeSpread) / headBenchmarkSideStatistics.Samples)
     );
     double noiseBand = Math.Max(noiseFloor, StandardErrors * standardError);
-    return new BenchmarkComparison(baseStatistics, headStatistics, ratio, noiseBand, Classify(ratio, noiseBand));
+    return new BenchmarkComparison(baseBenchmarkSideStatistics, headBenchmarkSideStatistics, ratio, noiseBand, Classify(ratio, noiseBand));
   }
 
   /// <summary>Win below 1 - band, regression above 1 + band, noise otherwise.</summary>
@@ -115,12 +115,12 @@ internal sealed record BenchmarkComparison
   }
 
   /// <summary>The verdict as the contract spells it: <c>win</c>, <c>noise</c>, or <c>regression</c>.</summary>
-  public static string Format(BenchmarkVerdict verdict) => verdict switch
+  public static string Format(BenchmarkVerdict benchmarkVerdict) => benchmarkVerdict switch
   {
     BenchmarkVerdict.Win => "win",
     BenchmarkVerdict.Noise => "noise",
     BenchmarkVerdict.Regression => "regression",
-    _ => throw new ArgumentOutOfRangeException(nameof(verdict), verdict, null)
+    _ => throw new ArgumentOutOfRangeException(nameof(benchmarkVerdict), benchmarkVerdict, null)
   };
 
   /// <summary>The median of <paramref name="values"/>; the mean of the middle two for an even count.</summary>

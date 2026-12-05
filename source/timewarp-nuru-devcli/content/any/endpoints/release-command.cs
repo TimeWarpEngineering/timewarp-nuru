@@ -79,10 +79,6 @@
 
 namespace DevCli;
 
-using TimeWarp.Mediator;
-using TimeWarp.Nuru;
-using TimeWarp.Terminal;
-
 [NuruRoute("release", Description = "Cut a release: tag + GitHub Release from source/Directory.Build.props")]
 internal sealed partial class ReleaseCommand : ICommand<Unit>
 {
@@ -93,20 +89,20 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
   {
     private readonly ITerminal Terminal;
     private readonly NuGetVersionService NuGetVersionService;
-    private readonly IRepoConfigService ConfigService;
+    private readonly IRepoConfigService RepoConfigService;
     private readonly IPackableProjectService PackableProjectService;
 
     public Handler
     (
       ITerminal terminal,
       NuGetVersionService nuGetVersionService,
-      IRepoConfigService configService,
+      IRepoConfigService repoConfigService,
       IPackableProjectService packableProjectService
     )
     {
       Terminal = terminal;
       NuGetVersionService = nuGetVersionService;
-      ConfigService = configService;
+      RepoConfigService = repoConfigService;
       PackableProjectService = packableProjectService;
     }
 
@@ -129,20 +125,20 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
 
       // Feed set (kanban task 564): resolved here, before any network call, so a
       // typo in checkVersionConfig.feeds fails fast. Step 7 reads only these feeds.
-      RepoConfig config = await ConfigService.GetConfigAsync(cancellationToken).ConfigureAwait(false);
-      PackageFeedsResolution feedsResolution = PackageFeedsResolver.Resolve(config.CheckVersionConfig?.Feeds);
-      if (feedsResolution.Error is not null)
+      RepoConfig repoConfig = await RepoConfigService.GetConfigAsync(cancellationToken).ConfigureAwait(false);
+      PackageFeedsResolution packageFeedsResolution = PackageFeedsResolver.Resolve(repoConfig.CheckVersionConfig?.Feeds);
+      if (packageFeedsResolution.Error is not null)
       {
-        Terminal.WriteErrorLine($"Error: {feedsResolution.Error}");
+        Terminal.WriteErrorLine($"Error: {packageFeedsResolution.Error}");
         Environment.ExitCode = 1;
         return Unit.Value;
       }
 
       // --- Step 2: gh available/authed ------------------------------------
-      CommandOutput ghAuthResult;
+      CommandOutput ghAuthCommandOutput;
       try
       {
-        ghAuthResult = await Gh.Auth().Status()
+        ghAuthCommandOutput = await Gh.Auth().Status()
           .WithNoValidation()
           .CaptureAsync(cancellationToken)
           .ConfigureAwait(false);
@@ -154,9 +150,9 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      if (ghAuthResult.ExitCode != 0)
+      if (ghAuthCommandOutput.ExitCode != 0)
       {
-        Terminal.WriteErrorLine($"Error: gh is not authenticated — run 'gh auth login'.\n{ghAuthResult.Stderr.Trim()}");
+        Terminal.WriteErrorLine($"Error: gh is not authenticated — run 'gh auth login'.\n{ghAuthCommandOutput.Stderr.Trim()}");
         Environment.ExitCode = 1;
         return Unit.Value;
       }
@@ -164,16 +160,16 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
       Terminal.WriteLine("✓ gh authenticated".Green());
 
       // --- Step 3: working tree clean --------------------------------------
-      CommandOutput statusResult = await Shell.Builder("git")
+      CommandOutput statusCommandOutput = await Shell.Builder("git")
         .WithArguments("status", "--porcelain")
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      GuardVerdict treeVerdict = ReleaseGuard.CheckWorkingTree(statusResult.Stdout);
-      if (!treeVerdict.Ok)
+      GuardVerdict treeGuardVerdict = ReleaseGuard.CheckWorkingTree(statusCommandOutput.Stdout);
+      if (!treeGuardVerdict.Ok)
       {
-        Terminal.WriteErrorLine($"Error: {treeVerdict.Reason}");
+        Terminal.WriteErrorLine($"Error: {treeGuardVerdict.Reason}");
         Environment.ExitCode = 1;
         return Unit.Value;
       }
@@ -181,18 +177,18 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
       Terminal.WriteLine("✓ working tree clean".Green());
 
       // --- Step 4: on master -------------------------------------------------
-      CommandOutput branchResult = await Shell.Builder("git")
+      CommandOutput branchCommandOutput = await Shell.Builder("git")
         .WithArguments("rev-parse", "--abbrev-ref", "HEAD")
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      string? currentBranch = branchResult.ExitCode == 0 ? branchResult.Stdout.Trim() : null;
+      string? currentBranch = branchCommandOutput.ExitCode == 0 ? branchCommandOutput.Stdout.Trim() : null;
 
-      GuardVerdict branchVerdict = ReleaseGuard.CheckBranch(currentBranch);
-      if (!branchVerdict.Ok)
+      GuardVerdict branchGuardVerdict = ReleaseGuard.CheckBranch(currentBranch);
+      if (!branchGuardVerdict.Ok)
       {
-        Terminal.WriteErrorLine($"Error: {branchVerdict.Reason}");
+        Terminal.WriteErrorLine($"Error: {branchGuardVerdict.Reason}");
         Environment.ExitCode = 1;
         return Unit.Value;
       }
@@ -200,65 +196,65 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
       Terminal.WriteLine("✓ on master".Green());
 
       // --- Step 5: synced with origin/master, then headSha --------------------
-      CommandOutput fetchResult = await Shell.Builder("git")
+      CommandOutput fetchCommandOutput = await Shell.Builder("git")
         .WithArguments("fetch", "origin", "master")
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      if (fetchResult.ExitCode != 0)
+      if (fetchCommandOutput.ExitCode != 0)
       {
-        Terminal.WriteErrorLine($"Error: git fetch origin master failed.\n{fetchResult.Stderr.Trim()}");
+        Terminal.WriteErrorLine($"Error: git fetch origin master failed.\n{fetchCommandOutput.Stderr.Trim()}");
         Environment.ExitCode = 1;
         return Unit.Value;
       }
 
-      CommandOutput aheadResult = await Shell.Builder("git")
+      CommandOutput aheadCommandOutput = await Shell.Builder("git")
         .WithArguments("rev-list", "--count", "origin/master..HEAD")
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      CommandOutput behindResult = await Shell.Builder("git")
+      CommandOutput behindCommandOutput = await Shell.Builder("git")
         .WithArguments("rev-list", "--count", "HEAD..origin/master")
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      if (aheadResult.ExitCode != 0 || behindResult.ExitCode != 0 ||
-          !int.TryParse(aheadResult.Stdout.Trim(), out int aheadCount) ||
-          !int.TryParse(behindResult.Stdout.Trim(), out int behindCount))
+      if (aheadCommandOutput.ExitCode != 0 || behindCommandOutput.ExitCode != 0 ||
+          !int.TryParse(aheadCommandOutput.Stdout.Trim(), out int aheadCount) ||
+          !int.TryParse(behindCommandOutput.Stdout.Trim(), out int behindCount))
       {
-        string detail = aheadResult.ExitCode != 0 ? aheadResult.Stderr.Trim() : behindResult.Stderr.Trim();
+        string detail = aheadCommandOutput.ExitCode != 0 ? aheadCommandOutput.Stderr.Trim() : behindCommandOutput.Stderr.Trim();
         Terminal.WriteErrorLine($"Error: could not determine sync status with origin/master.\n{detail}");
         Environment.ExitCode = 1;
         return Unit.Value;
       }
 
-      GuardVerdict syncVerdict = ReleaseGuard.CheckSync(aheadCount, behindCount);
-      if (!syncVerdict.Ok)
+      GuardVerdict syncGuardVerdict = ReleaseGuard.CheckSync(aheadCount, behindCount);
+      if (!syncGuardVerdict.Ok)
       {
-        Terminal.WriteErrorLine($"Error: {syncVerdict.Reason}");
+        Terminal.WriteErrorLine($"Error: {syncGuardVerdict.Reason}");
         Environment.ExitCode = 1;
         return Unit.Value;
       }
 
       Terminal.WriteLine("✓ in sync with origin/master".Green());
 
-      CommandOutput headShaResult = await Shell.Builder("git")
+      CommandOutput headShaCommandOutput = await Shell.Builder("git")
         .WithArguments("rev-parse", "HEAD")
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      if (headShaResult.ExitCode != 0)
+      if (headShaCommandOutput.ExitCode != 0)
       {
-        Terminal.WriteErrorLine($"Error: could not resolve HEAD commit.\n{headShaResult.Stderr.Trim()}");
+        Terminal.WriteErrorLine($"Error: could not resolve HEAD commit.\n{headShaCommandOutput.Stderr.Trim()}");
         Environment.ExitCode = 1;
         return Unit.Value;
       }
 
-      string headSha = headShaResult.Stdout.Trim();
+      string headSha = headShaCommandOutput.Stdout.Trim();
 
       // --- Step 6: tag v{Version} absent local AND remote --------------------
       if (!await CheckTagAvailableAsync(tag, cancellationToken).ConfigureAwait(false))
@@ -268,44 +264,44 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
       }
 
       // --- Step 7: check-version 3-state gate ---------------------------------
-      if (!await CheckNotYetPublishedAsync(config, repoRoot, version, feedsResolution, cancellationToken).ConfigureAwait(false))
+      if (!await CheckNotYetPublishedAsync(repoConfig, repoRoot, version, packageFeedsResolution, cancellationToken).ConfigureAwait(false))
       {
         Environment.ExitCode = 1;
         return Unit.Value;
       }
 
       // --- Step 8: release target — newest green commit, kanban-only after it --
-      ReleaseTargetVerdict? targetVerdict = await LocateReleaseTargetAsync(headSha, cancellationToken).ConfigureAwait(false);
-      if (targetVerdict is null)
+      ReleaseTargetVerdict? releaseTargetVerdict = await LocateReleaseTargetAsync(headSha, cancellationToken).ConfigureAwait(false);
+      if (releaseTargetVerdict is null)
       {
         Environment.ExitCode = 1;
         return Unit.Value;
       }
 
-      if (!targetVerdict.Ok)
+      if (!releaseTargetVerdict.Ok)
       {
-        Terminal.WriteErrorLine($"Error: {targetVerdict.Reason}");
+        Terminal.WriteErrorLine($"Error: {releaseTargetVerdict.Reason}");
         Environment.ExitCode = 1;
         return Unit.Value;
       }
 
-      string targetSha = targetVerdict.TargetSha!;
+      string targetSha = releaseTargetVerdict.TargetSha!;
 
-      if (targetVerdict.SkippedCommitCount == 0)
+      if (releaseTargetVerdict.SkippedCommitCount == 0)
       {
-        Terminal.WriteLine($"✓ successful CI run found ({targetVerdict.RunId})".Green());
+        Terminal.WriteLine($"✓ successful CI run found ({releaseTargetVerdict.RunId})".Green());
       }
       else
       {
-        CommandOutput targetPropsResult = await Shell.Builder("git")
+        CommandOutput targetPropsCommandOutput = await Shell.Builder("git")
           .WithArguments("show", $"{targetSha}:source/Directory.Build.props")
           .WithNoValidation()
           .CaptureAsync(cancellationToken)
           .ConfigureAwait(false);
 
-        if (targetPropsResult.ExitCode != 0)
+        if (targetPropsCommandOutput.ExitCode != 0)
         {
-          Terminal.WriteErrorLine($"Error: git show {ShortSha(targetSha)}:source/Directory.Build.props failed.\n{targetPropsResult.Stderr.Trim()}");
+          Terminal.WriteErrorLine($"Error: git show {ShortSha(targetSha)}:source/Directory.Build.props failed.\n{targetPropsCommandOutput.Stderr.Trim()}");
           Environment.ExitCode = 1;
           return Unit.Value;
         }
@@ -313,26 +309,26 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
         string? targetVersion = null;
         try
         {
-          targetVersion = PropsVersionReader.Parse(targetPropsResult.Stdout);
+          targetVersion = PropsVersionReader.Parse(targetPropsCommandOutput.Stdout);
         }
         catch (System.Xml.XmlException)
         {
           // Unparseable props at the target: CheckTargetVersion refuses it as unreadable.
         }
 
-        GuardVerdict targetVersionVerdict = ReleaseGuard.CheckTargetVersion(version, targetVersion, targetSha);
-        if (!targetVersionVerdict.Ok)
+        GuardVerdict targetVersionGuardVerdict = ReleaseGuard.CheckTargetVersion(version, targetVersion, targetSha);
+        if (!targetVersionGuardVerdict.Ok)
         {
-          Terminal.WriteErrorLine($"Error: {targetVersionVerdict.Reason}");
+          Terminal.WriteErrorLine($"Error: {targetVersionGuardVerdict.Reason}");
           Environment.ExitCode = 1;
           return Unit.Value;
         }
 
-        Terminal.WriteLine($"✓ HEAD is {targetVerdict.SkippedCommitCount} kanban-only commit(s) past {ShortSha(targetSha)} (CI run {targetVerdict.RunId})".Green());
+        Terminal.WriteLine($"✓ HEAD is {releaseTargetVerdict.SkippedCommitCount} kanban-only commit(s) past {ShortSha(targetSha)} (CI run {releaseTargetVerdict.RunId})".Green());
       }
 
       // --- Step 9: release target tree attested --------------------------------
-      if (!await CheckTargetAttestedAsync(config, repoRoot, targetSha, headSha, cancellationToken).ConfigureAwait(false))
+      if (!await CheckTargetAttestedAsync(repoConfig, repoRoot, targetSha, headSha, cancellationToken).ConfigureAwait(false))
       {
         Environment.ExitCode = 1;
         return Unit.Value;
@@ -341,8 +337,8 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
       // --- Step 10: --dry-run stops here --------------------------------------
       string tagCommand = $"git tag -a {tag} -m \"Release {tag}\" {targetSha}";
       string pushCommand = $"git push origin {tag}";
-      GhReleaseCreateBuilder releaseCreate = ReleaseGuard.BuildReleaseCreate(tag, version);
-      string releaseCommand = ReleaseGuard.FormatReleaseCreateCommand(releaseCreate.ToArguments());
+      GhReleaseCreateBuilder ghReleaseCreateBuilder = ReleaseGuard.BuildReleaseCreate(tag, version);
+      string releaseCommand = ReleaseGuard.FormatReleaseCreateCommand(ghReleaseCreateBuilder.ToArguments());
 
       if (command.DryRun)
       {
@@ -360,7 +356,7 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
       }
 
       // --- Step 11: execute — tag, push, gh release create --------------------
-      await ExecuteReleaseAsync(tag, targetSha, releaseCreate, releaseCommand, cancellationToken).ConfigureAwait(false);
+      await ExecuteReleaseAsync(tag, targetSha, ghReleaseCreateBuilder, releaseCommand, cancellationToken).ConfigureAwait(false);
       return Unit.Value;
     }
   }

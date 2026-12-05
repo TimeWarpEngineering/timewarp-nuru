@@ -18,8 +18,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits OpenTelemetry infrastructure code when telemetry is enabled.
 /// </summary>

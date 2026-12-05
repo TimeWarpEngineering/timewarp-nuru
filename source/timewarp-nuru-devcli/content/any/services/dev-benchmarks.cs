@@ -35,14 +35,14 @@ internal static partial class DevBenchmarks
   public static IDevBenchmark? Find(IReadOnlyList<IDevBenchmark> benchmarks, string name)
   {
     ArgumentNullException.ThrowIfNull(benchmarks);
-    return benchmarks.FirstOrDefault(benchmark => string.Equals(benchmark.Name, name, StringComparison.OrdinalIgnoreCase));
+    return benchmarks.FirstOrDefault(devBenchmark => string.Equals(devBenchmark.Name, name, StringComparison.OrdinalIgnoreCase));
   }
 
   /// <summary>One <c>dev benchmark list</c> line: the name, a tab, the unit in brackets, the description.</summary>
-  public static string FormatListLine(IDevBenchmark benchmark)
+  public static string FormatListLine(IDevBenchmark devBenchmark)
   {
-    ArgumentNullException.ThrowIfNull(benchmark);
-    return $"{benchmark.Name}\t[{benchmark.Unit}] {benchmark.Description}";
+    ArgumentNullException.ThrowIfNull(devBenchmark);
+    return $"{devBenchmark.Name}\t[{devBenchmark.Unit}] {devBenchmark.Description}";
   }
 
   /// <summary>Implemented by the repo's own tools/dev-cli to add its benchmarks in list order.</summary>

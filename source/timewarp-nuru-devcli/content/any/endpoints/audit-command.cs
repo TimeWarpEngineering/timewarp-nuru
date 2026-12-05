@@ -16,10 +16,6 @@
 
 namespace DevCli;
 
-using TimeWarp.Mediator;
-using TimeWarp.Nuru;
-using TimeWarp.Terminal;
-
 /// <summary>
 /// Run this repo's fast pre-test audit checks.
 /// </summary>
@@ -45,14 +41,14 @@ internal sealed class AuditCommand : ICommand<Unit>
     {
       ArgumentNullException.ThrowIfNull(command);
 
-      DevAuditContext context = new(Git.FindRoot() ?? Environment.CurrentDirectory, command.Force, command.Verbose);
-      DevAuditSummary summary = await DevAuditRunner
-        .RunAsync(DevAuditChecks.All(), context, Terminal, DevAuditChecks.PassCache(), cancellationToken)
+      DevAuditContext devAuditContext = new(Git.FindRoot() ?? Environment.CurrentDirectory, command.Force, command.Verbose);
+      DevAuditSummary devAuditSummary = await DevAuditRunner
+        .RunAsync(DevAuditChecks.All(), devAuditContext, Terminal, DevAuditChecks.PassCache(), cancellationToken)
         .ConfigureAwait(false);
 
-      if (summary.ExitCode != 0)
+      if (devAuditSummary.ExitCode != 0)
       {
-        Environment.ExitCode = summary.ExitCode;
+        Environment.ExitCode = devAuditSummary.ExitCode;
       }
 
       return Unit.Value;

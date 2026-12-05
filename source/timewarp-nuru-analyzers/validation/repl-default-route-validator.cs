@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Nuru.Validation;
 
-using TimeWarp.Nuru.Generators;
-
 /// <summary>
 /// Reports NURU_R004 when an app enables REPL <c>AutoStartWhenEmpty</c> and also
 /// registers a top-level default route.

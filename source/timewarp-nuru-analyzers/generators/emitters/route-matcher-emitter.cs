@@ -69,8 +69,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits pattern matching code for a single route.
 /// Generates C# list patterns and conditional logic for route matching.

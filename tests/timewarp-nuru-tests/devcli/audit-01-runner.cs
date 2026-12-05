@@ -32,7 +32,7 @@ public class DevAuditRunnerTests
   {
     using TestTerminal terminal = new();
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync([], Context, terminal, passCache: null, CancellationToken.None);
+    DevAuditSummary summary = await DevAuditRunner.RunAsync([], Context, terminal, devAuditPassCache: null, CancellationToken.None);
 
     summary.ExitCode.ShouldBe(0);
     summary.Passed.ShouldBe(0);
@@ -57,7 +57,7 @@ public class DevAuditRunnerTests
       new FakeAuditCheck("second-check", DevAuditCheckResult.Pass())
     ];
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync(checks, Context, terminal, passCache: null, CancellationToken.None);
+    DevAuditSummary summary = await DevAuditRunner.RunAsync(checks, Context, terminal, devAuditPassCache: null, CancellationToken.None);
 
     summary.ExitCode.ShouldBe(0);
     summary.Passed.ShouldBe(2);
@@ -78,7 +78,7 @@ public class DevAuditRunnerTests
       after
     ];
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync(checks, Context, terminal, passCache: null, CancellationToken.None);
+    DevAuditSummary summary = await DevAuditRunner.RunAsync(checks, Context, terminal, devAuditPassCache: null, CancellationToken.None);
 
     summary.ExitCode.ShouldBe(1);
     summary.Passed.ShouldBe(1);
@@ -96,7 +96,7 @@ public class DevAuditRunnerTests
     using TestTerminal terminal = new();
     IDevAuditCheck[] checks = [new ThrowingAuditCheck()];
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync(checks, Context, terminal, passCache: null, CancellationToken.None);
+    DevAuditSummary summary = await DevAuditRunner.RunAsync(checks, Context, terminal, devAuditPassCache: null, CancellationToken.None);
 
     summary.ExitCode.ShouldBe(1);
     terminal.OutputContains("FAIL throwing-check (").ShouldBeTrue();

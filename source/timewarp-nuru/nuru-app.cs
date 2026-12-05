@@ -18,10 +18,6 @@
 
 namespace TimeWarp.Nuru;
 
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Trace;
-using TimeWarp.Foundation.Types;
-
 public partial class NuruApp
 {
   private readonly ITerminal OwnTerminal;

@@ -12,9 +12,6 @@
 
 namespace TimeWarp.Nuru;
 
-using System.Diagnostics;
-using System.Diagnostics.Metrics;
-
 /// <summary>
 /// Pipeline behavior that automatically instruments all commands with OpenTelemetry.
 /// This is the recommended pattern - telemetry is applied consistently without

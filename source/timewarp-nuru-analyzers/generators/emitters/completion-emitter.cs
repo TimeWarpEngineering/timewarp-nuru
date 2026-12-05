@@ -5,8 +5,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits code to support shell completion functionality.
 /// Creates the GeneratedShellCompletionProvider for the __complete callback protocol.

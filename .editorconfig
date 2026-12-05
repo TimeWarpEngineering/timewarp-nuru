@@ -428,6 +428,13 @@ dotnet_diagnostic.globalusingsanalyzer0003.severity = warning
 # TWA002: Move XML documentation to markdown file
 dotnet_diagnostic.TWA002.severity = silent
 
+# TimeWarp.SourceGenerators 1.0.0-beta.21 turned TWA0023, TWA0053 and TWA0054 on by default
+# (beta.17 left them off). Off here until task 610 fixes the repo and removes these three lines.
+# The shipped DevCli content (source/timewarp-nuru-devcli/content/any) is clean without them (task 609).
+dotnet_diagnostic.TWA0023.severity = none # task 610 removes: type-stem identifiers
+dotnet_diagnostic.TWA0053.severity = none # task 610 removes: comments outside context regions
+dotnet_diagnostic.TWA0054.severity = none # task 610 removes: dated text in regions
+
 # IDE0290: Use primary constructor - disabled per project preference
 dotnet_diagnostic.IDE0290.severity = none # preference: primary constructors off by project choice
 

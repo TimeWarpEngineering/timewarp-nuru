@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>Determines how handler results should be output to the terminal.</summary>
 internal enum OutputStrategy
 {

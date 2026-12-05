@@ -39,6 +39,16 @@
          stays hidden (RCS1194 on beta.8). Not discovering .editorconfig files compiles this
          project against analyzer defaults plus AnalysisMode=All, as the consumer does. -->
     <DiscoverEditorConfigFiles>false</DiscoverEditorConfigFiles>
+    <!-- TimeWarp.SourceGenerators reports TWA0038, TWA0053 and TWA0054 only on files the project
+         owns. Its build props expose NuGetPackageRoot, ProjectDir and RepositoryRoot to the analyzer,
+         and a file under the NuGet package root, or outside both ProjectDir and RepositoryRoot, is
+         not owned. In a consumer the content sits in the NuGet cache, so those rules skip it. Here
+         the content sits under the repo root, so they would report it. Pointing RepositoryRoot at
+         this folder puts the content outside both roots, as in a consumer. TWA0023 and TW0007 do
+         not read these roots and still run on every content file. Only property paths in
+         msbuild/repository.props read RepositoryRoot before this line, so they keep the repo
+         value (task 609). -->
+    <RepositoryRoot>$(MSBuildProjectDirectory)/</RepositoryRoot>
   </PropertyGroup>
 
   <!-- The shipped props: adds content/any/endpoints and content/any/services to Compile. -->

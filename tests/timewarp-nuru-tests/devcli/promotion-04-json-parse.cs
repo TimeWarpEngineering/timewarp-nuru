@@ -102,9 +102,9 @@ public class PromotionJsonParseTests
 
     PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact(response.Artifacts);
 
-    outcome.Status.ShouldBe(PackagesArtifactStatus.Found);
-    outcome.Artifact.ShouldNotBeNull();
-    outcome.Artifact.Name.ShouldBe("Packages-42");
+    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
+    outcome.RunArtifact.ShouldNotBeNull();
+    outcome.RunArtifact.Name.ShouldBe("Packages-42");
 
     await Task.CompletedTask;
   }

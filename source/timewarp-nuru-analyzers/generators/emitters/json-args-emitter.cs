@@ -5,8 +5,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>Generates the <c>--json-args</c> preamble and the JSON route-selection path.</summary>
 internal static partial class JsonArgsEmitter
 {

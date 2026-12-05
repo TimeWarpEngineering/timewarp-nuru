@@ -41,10 +41,10 @@ internal sealed record GitHubPackagesCredential(string Token, string Source)
       }
     }
 
-    CommandOutput output;
+    CommandOutput commandOutput;
     try
     {
-      output = await Gh.Auth().Token()
+      commandOutput = await Gh.Auth().Token()
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
@@ -54,8 +54,8 @@ internal sealed record GitHubPackagesCredential(string Token, string Source)
       return null;
     }
 
-    string token = output.Stdout.Trim();
-    return output.ExitCode == 0 && token.Length > 0
+    string token = commandOutput.Stdout.Trim();
+    return commandOutput.ExitCode == 0 && token.Length > 0
       ? new GitHubPackagesCredential(token, GhAuthTokenSource)
       : null;
   }

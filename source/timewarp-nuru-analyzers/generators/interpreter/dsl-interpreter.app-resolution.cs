@@ -4,7 +4,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using Microsoft.CodeAnalysis.Text;
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 public sealed partial class DslInterpreter

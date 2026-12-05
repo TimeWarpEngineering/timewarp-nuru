@@ -32,7 +32,7 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution result = AttestationConfigResolver.ResolveMode(null);
 
-    result.Mode.ShouldBeNull();
+    result.ResolvedAttestationMode.ShouldBeNull();
     result.UnrecognizedValue.ShouldBeNull();
 
     await Task.CompletedTask;
@@ -42,7 +42,7 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution result = AttestationConfigResolver.ResolveMode("");
 
-    result.Mode.ShouldBeNull();
+    result.ResolvedAttestationMode.ShouldBeNull();
     result.UnrecognizedValue.ShouldBeNull();
 
     await Task.CompletedTask;
@@ -52,7 +52,7 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution result = AttestationConfigResolver.ResolveMode("   ");
 
-    result.Mode.ShouldBeNull();
+    result.ResolvedAttestationMode.ShouldBeNull();
     result.UnrecognizedValue.ShouldBeNull();
 
     await Task.CompletedTask;
@@ -64,7 +64,7 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution result = AttestationConfigResolver.ResolveMode("off");
 
-    result.Mode.ShouldBe(AttestationMode.Off);
+    result.ResolvedAttestationMode.ShouldBe(AttestationMode.Off);
     result.UnrecognizedValue.ShouldBeNull();
 
     await Task.CompletedTask;
@@ -74,7 +74,7 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution result = AttestationConfigResolver.ResolveMode("warn");
 
-    result.Mode.ShouldBe(AttestationMode.Warn);
+    result.ResolvedAttestationMode.ShouldBe(AttestationMode.Warn);
     result.UnrecognizedValue.ShouldBeNull();
 
     await Task.CompletedTask;
@@ -84,7 +84,7 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution result = AttestationConfigResolver.ResolveMode("require");
 
-    result.Mode.ShouldBe(AttestationMode.Require);
+    result.ResolvedAttestationMode.ShouldBe(AttestationMode.Require);
     result.UnrecognizedValue.ShouldBeNull();
 
     await Task.CompletedTask;
@@ -92,12 +92,12 @@ public class AttestationModeResolutionTests
 
   public static async Task Recognized_values_are_case_insensitive()
   {
-    AttestationConfigResolver.ResolveMode("OFF").Mode.ShouldBe(AttestationMode.Off);
-    AttestationConfigResolver.ResolveMode("Off").Mode.ShouldBe(AttestationMode.Off);
-    AttestationConfigResolver.ResolveMode("WARN").Mode.ShouldBe(AttestationMode.Warn);
-    AttestationConfigResolver.ResolveMode("Warn").Mode.ShouldBe(AttestationMode.Warn);
-    AttestationConfigResolver.ResolveMode("REQUIRE").Mode.ShouldBe(AttestationMode.Require);
-    AttestationConfigResolver.ResolveMode("Require").Mode.ShouldBe(AttestationMode.Require);
+    AttestationConfigResolver.ResolveMode("OFF").ResolvedAttestationMode.ShouldBe(AttestationMode.Off);
+    AttestationConfigResolver.ResolveMode("Off").ResolvedAttestationMode.ShouldBe(AttestationMode.Off);
+    AttestationConfigResolver.ResolveMode("WARN").ResolvedAttestationMode.ShouldBe(AttestationMode.Warn);
+    AttestationConfigResolver.ResolveMode("Warn").ResolvedAttestationMode.ShouldBe(AttestationMode.Warn);
+    AttestationConfigResolver.ResolveMode("REQUIRE").ResolvedAttestationMode.ShouldBe(AttestationMode.Require);
+    AttestationConfigResolver.ResolveMode("Require").ResolvedAttestationMode.ShouldBe(AttestationMode.Require);
 
     AttestationConfigResolver.ResolveMode("OFF").UnrecognizedValue.ShouldBeNull();
     AttestationConfigResolver.ResolveMode("WARN").UnrecognizedValue.ShouldBeNull();
@@ -111,9 +111,9 @@ public class AttestationModeResolutionTests
     AttestationModeResolution off = AttestationConfigResolver.ResolveMode("  off  ");
     AttestationModeResolution require = AttestationConfigResolver.ResolveMode("  require  ");
 
-    off.Mode.ShouldBe(AttestationMode.Off);
+    off.ResolvedAttestationMode.ShouldBe(AttestationMode.Off);
     off.UnrecognizedValue.ShouldBeNull();
-    require.Mode.ShouldBe(AttestationMode.Require);
+    require.ResolvedAttestationMode.ShouldBe(AttestationMode.Require);
     require.UnrecognizedValue.ShouldBeNull();
 
     await Task.CompletedTask;
@@ -125,7 +125,7 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution result = AttestationConfigResolver.ResolveMode("requiree");
 
-    result.Mode.ShouldBeNull();
+    result.ResolvedAttestationMode.ShouldBeNull();
     result.UnrecognizedValue.ShouldBe("requiree");
 
     await Task.CompletedTask;
@@ -135,7 +135,7 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution result = AttestationConfigResolver.ResolveMode("  bogus  ");
 
-    result.Mode.ShouldBeNull();
+    result.ResolvedAttestationMode.ShouldBeNull();
     result.UnrecognizedValue.ShouldBe("bogus");
 
     await Task.CompletedTask;
@@ -145,7 +145,7 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution result = AttestationConfigResolver.ResolveMode("enforce");
 
-    result.Mode.ShouldBeNull();
+    result.ResolvedAttestationMode.ShouldBeNull();
     result.UnrecognizedValue.ShouldBe("enforce");
 
     await Task.CompletedTask;
@@ -155,11 +155,11 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution result = AttestationConfigResolver.ResolveMode("of");
 
-    result.Mode.ShouldBeNull();
+    result.ResolvedAttestationMode.ShouldBeNull();
     result.UnrecognizedValue.ShouldBe("of");
-    AttestationConfigResolver.EffectiveMode(result, AttestationConfigResolver.DefaultPrMode)
+    AttestationConfigResolver.EffectiveMode(result, AttestationConfigResolver.DefaultPrAttestationMode)
       .ShouldBe(AttestationMode.Warn);
-    AttestationConfigResolver.EffectiveMode(result, AttestationConfigResolver.DefaultReleaseMode)
+    AttestationConfigResolver.EffectiveMode(result, AttestationConfigResolver.DefaultReleaseAttestationMode)
       .ShouldBe(AttestationMode.Require);
 
     await Task.CompletedTask;
@@ -171,9 +171,9 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution blank = AttestationConfigResolver.ResolveMode(null);
 
-    AttestationConfigResolver.EffectiveMode(blank, AttestationConfigResolver.DefaultPrMode)
+    AttestationConfigResolver.EffectiveMode(blank, AttestationConfigResolver.DefaultPrAttestationMode)
       .ShouldBe(AttestationMode.Warn);
-    AttestationConfigResolver.EffectiveMode(blank, AttestationConfigResolver.DefaultReleaseMode)
+    AttestationConfigResolver.EffectiveMode(blank, AttestationConfigResolver.DefaultReleaseAttestationMode)
       .ShouldBe(AttestationMode.Require);
 
     await Task.CompletedTask;
@@ -183,7 +183,7 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution warn = AttestationConfigResolver.ResolveMode("warn");
 
-    AttestationConfigResolver.EffectiveMode(warn, AttestationConfigResolver.DefaultReleaseMode)
+    AttestationConfigResolver.EffectiveMode(warn, AttestationConfigResolver.DefaultReleaseAttestationMode)
       .ShouldBe(AttestationMode.Warn);
 
     await Task.CompletedTask;
@@ -193,9 +193,9 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution off = AttestationConfigResolver.ResolveMode("off");
 
-    AttestationConfigResolver.EffectiveMode(off, AttestationConfigResolver.DefaultPrMode)
+    AttestationConfigResolver.EffectiveMode(off, AttestationConfigResolver.DefaultPrAttestationMode)
       .ShouldBe(AttestationMode.Off);
-    AttestationConfigResolver.EffectiveMode(off, AttestationConfigResolver.DefaultReleaseMode)
+    AttestationConfigResolver.EffectiveMode(off, AttestationConfigResolver.DefaultReleaseAttestationMode)
       .ShouldBe(AttestationMode.Off);
 
     await Task.CompletedTask;
@@ -205,9 +205,9 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution require = AttestationConfigResolver.ResolveMode("require");
 
-    AttestationConfigResolver.EffectiveMode(require, AttestationConfigResolver.DefaultPrMode)
+    AttestationConfigResolver.EffectiveMode(require, AttestationConfigResolver.DefaultPrAttestationMode)
       .ShouldBe(AttestationMode.Require);
-    AttestationConfigResolver.EffectiveMode(require, AttestationConfigResolver.DefaultReleaseMode)
+    AttestationConfigResolver.EffectiveMode(require, AttestationConfigResolver.DefaultReleaseAttestationMode)
       .ShouldBe(AttestationMode.Require);
 
     await Task.CompletedTask;
@@ -217,9 +217,9 @@ public class AttestationModeResolutionTests
   {
     AttestationModeResolution typo = AttestationConfigResolver.ResolveMode("requiree");
 
-    AttestationConfigResolver.EffectiveMode(typo, AttestationConfigResolver.DefaultPrMode)
+    AttestationConfigResolver.EffectiveMode(typo, AttestationConfigResolver.DefaultPrAttestationMode)
       .ShouldBe(AttestationMode.Warn);
-    AttestationConfigResolver.EffectiveMode(typo, AttestationConfigResolver.DefaultReleaseMode)
+    AttestationConfigResolver.EffectiveMode(typo, AttestationConfigResolver.DefaultReleaseAttestationMode)
       .ShouldBe(AttestationMode.Require);
 
     await Task.CompletedTask;
@@ -227,8 +227,8 @@ public class AttestationModeResolutionTests
 
   public static async Task Default_constants_match_locked_product_semantics()
   {
-    AttestationConfigResolver.DefaultPrMode.ShouldBe(AttestationMode.Warn);
-    AttestationConfigResolver.DefaultReleaseMode.ShouldBe(AttestationMode.Require);
+    AttestationConfigResolver.DefaultPrAttestationMode.ShouldBe(AttestationMode.Warn);
+    AttestationConfigResolver.DefaultReleaseAttestationMode.ShouldBe(AttestationMode.Require);
 
     await Task.CompletedTask;
   }

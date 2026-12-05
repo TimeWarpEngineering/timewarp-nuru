@@ -32,7 +32,7 @@ public class DevAuditPassCacheAndSubsetTests
     ContextCheck first = new("first", DevAuditCheckResult.Pass());
     ContextCheck second = new("second", DevAuditCheckResult.Pass());
 
-    await DevAuditRunner.RunAsync([first, second], context, terminal, passCache: null, CancellationToken.None);
+    await DevAuditRunner.RunAsync([first, second], context, terminal, devAuditPassCache: null, CancellationToken.None);
 
     first.Seen.ShouldBe(context);
     second.Seen.ShouldBe(context);
@@ -202,7 +202,7 @@ public class DevAuditPassCacheAndSubsetTests
     IReadOnlyList<IDevAuditCheck> subset = DevAuditChecks.Select([deps, pair], ["deps-check"]);
 
     DevAuditSummary summary = await DevAuditRunner.RunAsync(
-      subset, new DevAuditContext("/repo"), terminal, passCache: null, CancellationToken.None);
+      subset, new DevAuditContext("/repo"), terminal, devAuditPassCache: null, CancellationToken.None);
 
     summary.Passed.ShouldBe(1);
     deps.Seen.ShouldNotBeNull();

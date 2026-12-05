@@ -17,9 +17,6 @@
 
 namespace DevCli;
 
-using System.Diagnostics;
-using System.Runtime.InteropServices;
-
 /// <summary>Publishes a project from each tree and times one invocation per sample, in milliseconds.</summary>
 internal sealed class ProcessInvocationBenchmark : IDevBenchmark
 {
@@ -78,25 +75,25 @@ internal sealed class ProcessInvocationBenchmark : IDevBenchmark
       throw new InvalidOperationException($"{Name}: {ProjectPath} does not exist in the {tree.Label} tree ({tree.Root}).");
     }
 
-    DotNetPublishBuilder publishBuilder = DotNet.Publish(project)
+    DotNetPublishBuilder publishDotNetPublishBuilder = DotNet.Publish(project)
       .WithConfiguration("Release")
-      .WithRuntime(RuntimeInformation.RuntimeIdentifier)
+      .WithRuntime(System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier)
       .WithOutput(tree.OutputDirectory)
       .WithProperty("GeneratePackageOnBuild", "false")
       .WithWorkingDirectory(tree.Root)
       .WithNoValidation();
     if (PublishAot)
     {
-      publishBuilder = publishBuilder.WithProperty("PublishAot", "true");
+      publishDotNetPublishBuilder = publishDotNetPublishBuilder.WithProperty("PublishAot", "true");
     }
 
-    CommandOutput publish = await publishBuilder.CaptureAsync(cancellationToken).ConfigureAwait(false);
+    CommandOutput publishCommandOutput = await publishDotNetPublishBuilder.CaptureAsync(cancellationToken).ConfigureAwait(false);
 
-    if (publish.ExitCode != 0)
+    if (publishCommandOutput.ExitCode != 0)
     {
       throw new InvalidOperationException
       (
-        $"{Name}: dotnet publish failed in the {tree.Label} tree (exit {publish.ExitCode}).\n{publish.Stdout}\n{publish.Stderr}".TrimEnd()
+        $"{Name}: dotnet publish failed in the {tree.Label} tree (exit {publishCommandOutput.ExitCode}).\n{publishCommandOutput.Stdout}\n{publishCommandOutput.Stderr}".TrimEnd()
       );
     }
 
@@ -114,16 +111,16 @@ internal sealed class ProcessInvocationBenchmark : IDevBenchmark
     public async ValueTask<double> MeasureAsync(CancellationToken cancellationToken)
     {
       long start = Stopwatch.GetTimestamp();
-      CommandOutput result = await Shell.Builder(executable)
+      CommandOutput measureCommandOutput = await Shell.Builder(executable)
         .WithArguments([.. arguments])
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
       TimeSpan elapsed = Stopwatch.GetElapsedTime(start);
 
-      if (result.ExitCode != 0)
+      if (measureCommandOutput.ExitCode != 0)
       {
-        throw new InvalidOperationException($"{name}: {executable} exited {result.ExitCode}. {result.Stderr.Trim()}");
+        throw new InvalidOperationException($"{name}: {executable} exited {measureCommandOutput.ExitCode}. {measureCommandOutput.Stderr.Trim()}");
       }
 
       return elapsed.TotalMilliseconds;

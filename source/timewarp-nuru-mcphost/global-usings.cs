@@ -18,4 +18,5 @@ global using ModelContextProtocol.Protocol;
 global using ModelContextProtocol.Server;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Nuru;
+global using TimeWarp.Nuru.McpHost;
 global using TimeWarp.Terminal;

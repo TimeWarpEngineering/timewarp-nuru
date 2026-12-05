@@ -24,10 +24,6 @@
 
 namespace DevCli;
 
-using System.Globalization;
-using System.Text;
-using System.Text.Json;
-
 /// <summary>Which code one side ran: the ref the caller named, its commit, and uncommitted changes.</summary>
 internal sealed record DevBenchmarkRevision(string Ref, string Commit, bool Dirty);
 
@@ -36,9 +32,9 @@ internal sealed record DevBenchmarkResult
 (
   string Benchmark,
   string Unit,
-  DevBenchmarkRevision Base,
-  DevBenchmarkRevision Head,
-  BenchmarkComparison Comparison
+  DevBenchmarkRevision BaseDevBenchmarkRevision,
+  DevBenchmarkRevision HeadDevBenchmarkRevision,
+  BenchmarkComparison ResultBenchmarkComparison
 )
 {
   /// <summary>The schema id written into every result.</summary>
@@ -47,22 +43,22 @@ internal sealed record DevBenchmarkResult
   /// <summary>The result as an indented JSON object.</summary>
   public string ToJson()
   {
-    using MemoryStream stream = new();
-    using (Utf8JsonWriter writer = new(stream, new JsonWriterOptions { Indented = true }))
+    using MemoryStream memoryStream = new();
+    using (System.Text.Json.Utf8JsonWriter utf8JsonWriter = new(memoryStream, new System.Text.Json.JsonWriterOptions { Indented = true }))
     {
-      writer.WriteStartObject();
-      writer.WriteString("schema", Schema);
-      writer.WriteString("benchmark", Benchmark);
-      writer.WriteString("unit", Unit);
-      WriteSide(writer, "base", Base, Comparison.Base);
-      WriteSide(writer, "head", Head, Comparison.Head);
-      writer.WriteNumber("ratio", Round(Comparison.Ratio));
-      writer.WriteNumber("noiseBand", Round(Comparison.NoiseBand));
-      writer.WriteString("verdict", BenchmarkComparison.Format(Comparison.Verdict));
-      writer.WriteEndObject();
+      utf8JsonWriter.WriteStartObject();
+      utf8JsonWriter.WriteString("schema", Schema);
+      utf8JsonWriter.WriteString("benchmark", Benchmark);
+      utf8JsonWriter.WriteString("unit", Unit);
+      WriteSide(utf8JsonWriter, "base", BaseDevBenchmarkRevision, ResultBenchmarkComparison.BaseBenchmarkSideStatistics);
+      WriteSide(utf8JsonWriter, "head", HeadDevBenchmarkRevision, ResultBenchmarkComparison.HeadBenchmarkSideStatistics);
+      utf8JsonWriter.WriteNumber("ratio", Round(ResultBenchmarkComparison.Ratio));
+      utf8JsonWriter.WriteNumber("noiseBand", Round(ResultBenchmarkComparison.NoiseBand));
+      utf8JsonWriter.WriteString("verdict", BenchmarkComparison.Format(ResultBenchmarkComparison.ComparisonBenchmarkVerdict));
+      utf8JsonWriter.WriteEndObject();
     }
 
-    return Encoding.UTF8.GetString(stream.ToArray());
+    return System.Text.Encoding.UTF8.GetString(memoryStream.ToArray());
   }
 
   /// <summary>One human line for stderr: the medians, the ratio, the band and the verdict.</summary>
@@ -70,50 +66,50 @@ internal sealed record DevBenchmarkResult
   {
     string medians = string.Create
     (
-      CultureInfo.InvariantCulture,
-      $"{Benchmark}: base {Comparison.Base.Median:0.###} {Unit}, head {Comparison.Head.Median:0.###} {Unit}"
+      System.Globalization.CultureInfo.InvariantCulture,
+      $"{Benchmark}: base {ResultBenchmarkComparison.BaseBenchmarkSideStatistics.Median:0.###} {Unit}, head {ResultBenchmarkComparison.HeadBenchmarkSideStatistics.Median:0.###} {Unit}"
     );
     string ratio = string.Create
     (
-      CultureInfo.InvariantCulture,
-      $"head/base {Comparison.Ratio:0.0000} (noise band ±{Comparison.NoiseBand * 100:0.0}%)"
+      System.Globalization.CultureInfo.InvariantCulture,
+      $"head/base {ResultBenchmarkComparison.Ratio:0.0000} (noise band ±{ResultBenchmarkComparison.NoiseBand * 100:0.0}%)"
     );
-    return $"{medians}, {ratio} -> {BenchmarkComparison.Format(Comparison.Verdict)}";
+    return $"{medians}, {ratio} -> {BenchmarkComparison.Format(ResultBenchmarkComparison.ComparisonBenchmarkVerdict)}";
   }
 
   /// <summary><c>dev benchmark list --json</c>: an array of name, description and unit.</summary>
   public static string ListToJson(IReadOnlyList<IDevBenchmark> benchmarks)
   {
     ArgumentNullException.ThrowIfNull(benchmarks);
-    using MemoryStream stream = new();
-    using (Utf8JsonWriter writer = new(stream, new JsonWriterOptions { Indented = true }))
+    using MemoryStream memoryStream = new();
+    using (System.Text.Json.Utf8JsonWriter utf8JsonWriter = new(memoryStream, new System.Text.Json.JsonWriterOptions { Indented = true }))
     {
-      writer.WriteStartArray();
-      foreach (IDevBenchmark benchmark in benchmarks)
+      utf8JsonWriter.WriteStartArray();
+      foreach (IDevBenchmark devBenchmark in benchmarks)
       {
-        writer.WriteStartObject();
-        writer.WriteString("name", benchmark.Name);
-        writer.WriteString("description", benchmark.Description);
-        writer.WriteString("unit", benchmark.Unit);
-        writer.WriteEndObject();
+        utf8JsonWriter.WriteStartObject();
+        utf8JsonWriter.WriteString("name", devBenchmark.Name);
+        utf8JsonWriter.WriteString("description", devBenchmark.Description);
+        utf8JsonWriter.WriteString("unit", devBenchmark.Unit);
+        utf8JsonWriter.WriteEndObject();
       }
 
-      writer.WriteEndArray();
+      utf8JsonWriter.WriteEndArray();
     }
 
-    return Encoding.UTF8.GetString(stream.ToArray());
+    return System.Text.Encoding.UTF8.GetString(memoryStream.ToArray());
   }
 
-  private static void WriteSide(Utf8JsonWriter writer, string name, DevBenchmarkRevision revision, BenchmarkSideStatistics statistics)
+  private static void WriteSide(System.Text.Json.Utf8JsonWriter utf8JsonWriter, string name, DevBenchmarkRevision devBenchmarkRevision, BenchmarkSideStatistics benchmarkSideStatistics)
   {
-    writer.WriteStartObject(name);
-    writer.WriteString("ref", revision.Ref);
-    writer.WriteString("commit", revision.Commit);
-    writer.WriteBoolean("dirty", revision.Dirty);
-    writer.WriteNumber("median", Round(statistics.Median));
-    writer.WriteNumber("mad", Round(statistics.Mad));
-    writer.WriteNumber("samples", statistics.Samples);
-    writer.WriteEndObject();
+    utf8JsonWriter.WriteStartObject(name);
+    utf8JsonWriter.WriteString("ref", devBenchmarkRevision.Ref);
+    utf8JsonWriter.WriteString("commit", devBenchmarkRevision.Commit);
+    utf8JsonWriter.WriteBoolean("dirty", devBenchmarkRevision.Dirty);
+    utf8JsonWriter.WriteNumber("median", Round(benchmarkSideStatistics.Median));
+    utf8JsonWriter.WriteNumber("mad", Round(benchmarkSideStatistics.Mad));
+    utf8JsonWriter.WriteNumber("samples", benchmarkSideStatistics.Samples);
+    utf8JsonWriter.WriteEndObject();
   }
 
   private static double Round(double value) => Math.Round(value, 4, MidpointRounding.AwayFromZero);

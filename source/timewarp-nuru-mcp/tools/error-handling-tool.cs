@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru.Mcp.Tools;
 
-using TimeWarp.Nuru.Mcp.Services;
-
 /// <summary>
 /// MCP tool that provides information about error handling in TimeWarp.Nuru.
 /// Requires internet access to fetch documentation from GitHub.

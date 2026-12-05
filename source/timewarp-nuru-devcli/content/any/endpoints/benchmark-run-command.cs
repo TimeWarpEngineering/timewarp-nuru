@@ -23,10 +23,6 @@
 
 namespace DevCli;
 
-using TimeWarp.Mediator;
-using TimeWarp.Nuru;
-using TimeWarp.Terminal;
-
 /// <summary>Run a named benchmark at a base ref and at the working tree and print the verdict.</summary>
 [NuruRoute("run", Description = "Run a named benchmark at --base and at the working tree; print a JSON verdict")]
 internal sealed class BenchmarkRunCommand : BenchmarkGroup, ICommand<Unit>
@@ -60,8 +56,8 @@ internal sealed class BenchmarkRunCommand : BenchmarkGroup, ICommand<Unit>
       ArgumentNullException.ThrowIfNull(command);
 
       IReadOnlyList<IDevBenchmark> benchmarks = DevBenchmarks.All();
-      IDevBenchmark? benchmark = DevBenchmarks.Find(benchmarks, command.Name);
-      if (benchmark is null)
+      IDevBenchmark? devBenchmark = DevBenchmarks.Find(benchmarks, command.Name);
+      if (devBenchmark is null)
       {
         string known = benchmarks.Count == 0
           ? "This repo registers no benchmarks."
@@ -80,26 +76,26 @@ internal sealed class BenchmarkRunCommand : BenchmarkGroup, ICommand<Unit>
         return Fail("Could not find the repository root.");
       }
 
-      DevBenchmarkRunOptions options = new(command.Samples, command.Warmup, command.NoiseFloor);
+      DevBenchmarkRunOptions devBenchmarkRunOptions = new(command.Samples, command.Warmup, command.NoiseFloor);
       try
       {
-        DevBenchmarkRevision head = await BenchmarkBaseCheckout.ReadHeadAsync(repoRoot, cancellationToken).ConfigureAwait(false);
-        await using BenchmarkBaseCheckout checkout = await BenchmarkBaseCheckout
+        DevBenchmarkRevision headDevBenchmarkRevision = await BenchmarkBaseCheckout.ReadHeadAsync(repoRoot, cancellationToken).ConfigureAwait(false);
+        await using BenchmarkBaseCheckout benchmarkBaseCheckout = await BenchmarkBaseCheckout
           .CreateAsync(repoRoot, command.Base.Trim(), cancellationToken)
           .ConfigureAwait(false);
-        DevBenchmarkRevision baseRevision = new(command.Base.Trim(), checkout.Commit, Dirty: false);
+        DevBenchmarkRevision baseDevBenchmarkRevision = new(command.Base.Trim(), benchmarkBaseCheckout.Commit, Dirty: false);
 
-        string output = Path.Combine(repoRoot, "artifacts", "benchmarks", benchmark.Name);
-        DevBenchmarkTree baseTree = new("base", checkout.Root, EmptyDirectory(Path.Combine(output, "base")));
-        DevBenchmarkTree headTree = new("head", repoRoot, EmptyDirectory(Path.Combine(output, "head")));
+        string output = Path.Combine(repoRoot, "artifacts", "benchmarks", devBenchmark.Name);
+        DevBenchmarkTree baseDevBenchmarkTree = new("base", benchmarkBaseCheckout.Root, EmptyDirectory(Path.Combine(output, "base")));
+        DevBenchmarkTree headDevBenchmarkTree = new("head", repoRoot, EmptyDirectory(Path.Combine(output, "head")));
 
-        BenchmarkComparison comparison = await DevBenchmarkRunner
-          .RunAsync(benchmark, baseTree, headTree, options, line => Terminal.WriteErrorLine(line), cancellationToken)
+        BenchmarkComparison benchmarkComparison = await DevBenchmarkRunner
+          .RunAsync(devBenchmark, baseDevBenchmarkTree, headDevBenchmarkTree, devBenchmarkRunOptions, line => Terminal.WriteErrorLine(line), cancellationToken)
           .ConfigureAwait(false);
 
-        DevBenchmarkResult result = new(benchmark.Name, benchmark.Unit, baseRevision, head, comparison);
-        Terminal.WriteErrorLine(result.ToSummaryLine());
-        Terminal.WriteLine(result.ToJson());
+        DevBenchmarkResult devBenchmarkResult = new(devBenchmark.Name, devBenchmark.Unit, baseDevBenchmarkRevision, headDevBenchmarkRevision, benchmarkComparison);
+        Terminal.WriteErrorLine(devBenchmarkResult.ToSummaryLine());
+        Terminal.WriteLine(devBenchmarkResult.ToJson());
       }
       catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or IOException)
       {

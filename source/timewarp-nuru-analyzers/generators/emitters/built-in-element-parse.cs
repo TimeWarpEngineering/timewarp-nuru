@@ -15,8 +15,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits the per-element conversion of a built-in list element type.
 /// </summary>

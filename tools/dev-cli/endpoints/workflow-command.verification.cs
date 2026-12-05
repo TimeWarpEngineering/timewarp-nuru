@@ -109,8 +109,8 @@ public sealed partial class WorkflowCommand
 
     // Shared attestation policy for PR/merge and release (kanban task 458-011).
     // Precedence: CLI --attestation (is not null so empty still overrides) >
-    // config attestation.mode > context default (whenUnset: DefaultPrMode /
-    // DefaultReleaseMode). Mode interpretation is pure in
+    // config attestation.mode > context default (whenUnset: DefaultPrAttestationMode /
+    // DefaultReleaseAttestationMode). Mode interpretation is pure in
     // AttestationConfigResolver; this method only applies the switch:
     // Off → skip verify; Require → verify + abort on non-Valid; Warn → verify
     // + advisory, never abort (RepeatAdvisory set so PR can re-print before
@@ -124,7 +124,7 @@ public sealed partial class WorkflowCommand
       RepoConfig config = await ConfigService.GetConfigAsync(CancellationToken.None).ConfigureAwait(false);
       string? rawMode = cliAttestationMode is not null
         ? cliAttestationMode
-        : config.Attestation?.Mode;
+        : config.AttestationConfig?.Mode;
       AttestationModeResolution resolution = AttestationConfigResolver.ResolveMode(rawMode);
       AttestationMode mode = AttestationConfigResolver.EffectiveMode(resolution, whenUnset);
 
@@ -142,7 +142,7 @@ public sealed partial class WorkflowCommand
 
       AttestationVerifyOutcome outcome = await AttestationVerifyRunner.VerifyAsync(repoRoot, "HEAD").ConfigureAwait(false);
 
-      if (outcome.Status == AttestationVerificationStatus.Valid)
+      if (outcome.AttestationVerificationStatus == AttestationVerificationStatus.Valid)
       {
         Terminal.WriteLine($"Attestation valid: check_set {ShortSha(outcome.CheckSet)} ts {outcome.Ts}");
         return new AttestationStepResult(ShouldAbort: false, RepeatAdvisory: null);

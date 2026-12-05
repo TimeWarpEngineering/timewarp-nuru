@@ -22,7 +22,7 @@ internal interface IDevAuditCheck
   string Name { get; }
 
   /// <summary>Runs the check. Return <see cref="DevAuditCheckResult.Fail"/> to fail <c>dev audit</c>.</summary>
-  ValueTask<DevAuditCheckResult> RunAsync(DevAuditContext context, CancellationToken cancellationToken);
+  ValueTask<DevAuditCheckResult> RunAsync(DevAuditContext devAuditContext, CancellationToken cancellationToken);
 }
 
 /// <summary>

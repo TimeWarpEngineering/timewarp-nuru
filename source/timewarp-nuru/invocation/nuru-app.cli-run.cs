@@ -28,9 +28,6 @@
 
 namespace TimeWarp.Nuru;
 
-using System.Runtime.ExceptionServices;
-using System.Runtime.InteropServices;
-
 public partial class NuruApp
 {
   private const int SigintExitCode = 130;

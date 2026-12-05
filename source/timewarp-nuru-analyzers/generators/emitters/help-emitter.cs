@@ -14,10 +14,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Linq;
-using System.Text;
-using System.Text.RegularExpressions;
-
 /// <summary>
 /// Emits code to generate help text from routes.
 /// Creates the PrintHelp method that displays usage information.

@@ -22,8 +22,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits <c>new</c> for an endpoint command, including primary-constructor arguments.
 /// </summary>

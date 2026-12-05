@@ -14,8 +14,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits code to resolve services for handler parameters.
 /// Uses static instantiation (new T()) instead of runtime DI container.

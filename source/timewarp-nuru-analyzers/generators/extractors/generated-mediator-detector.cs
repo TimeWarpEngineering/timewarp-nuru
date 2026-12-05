@@ -17,8 +17,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using Microsoft.CodeAnalysis.Diagnostics;
-
 /// <summary>
 /// Detects the TimeWarp.Mediator generated host registration.
 /// </summary>

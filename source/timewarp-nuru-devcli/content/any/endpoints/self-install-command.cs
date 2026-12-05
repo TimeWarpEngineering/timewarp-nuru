@@ -12,11 +12,6 @@
 
 namespace DevCli;
 
-using TimeWarp.Amuru;
-using TimeWarp.Mediator;
-using TimeWarp.Nuru;
-using TimeWarp.Terminal;
-
 /// <summary>
 /// AOT compile dev CLI to ./bin.
 /// </summary>
@@ -72,20 +67,20 @@ internal sealed class SelfInstallCommand : ICommand<Unit>
 
       Terminal.WriteLine("Publishing dev CLI...");
 
-      CommandOutput result = await DotNet.Publish(devCliPath)
+      CommandOutput commandOutput = await DotNet.Publish(devCliPath)
         .WithOutput(outputDir)
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      if (!result.Success)
+      if (!commandOutput.Success)
       {
         Terminal.WriteLine("=== BUILD FAILED ===");
-        Terminal.WriteLine($"Exit code: {result.ExitCode}");
+        Terminal.WriteLine($"Exit code: {commandOutput.ExitCode}");
         Terminal.WriteLine("=== STDOUT ===");
-        Terminal.WriteLine(result.Stdout);
+        Terminal.WriteLine(commandOutput.Stdout);
         Terminal.WriteLine("=== STDERR ===");
-        Terminal.WriteLine(result.Stderr);
+        Terminal.WriteLine(commandOutput.Stderr);
 
         // Rollback: restore old exe if we renamed it
         if (renamed && targetExe is not null && oldExe is not null && File.Exists(oldExe))

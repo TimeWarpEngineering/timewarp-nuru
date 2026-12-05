@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Nuru.Search.Endpoints;
 
-using TimeWarp.Mediator;
-
 [NuruRoute("rebuild", Description = "Rebuild the search index for one or more CLIs")]
 public sealed class IndexRebuildCommand : IndexGroup, ICommand<Unit>
 {

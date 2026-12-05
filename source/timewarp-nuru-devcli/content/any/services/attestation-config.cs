@@ -17,15 +17,15 @@
 //   - "require": run verify; non-Valid aborts the pipeline.
 //
 // Context-sensitive defaults when mode is blank/absent (TimeWarp-first):
-//   - PR/merge: DefaultPrMode = Warn (nothing enforced org-wide until opt-in)
-//   - release:  DefaultReleaseMode = Require (safe default for TimeWarp repos
+//   - PR/merge: DefaultPrAttestationMode = Warn (nothing enforced org-wide until opt-in)
+//   - release:  DefaultReleaseAttestationMode = Require (safe default for TimeWarp repos
 //     that never set the key — preserves pre-458-011 release hard-gate
 //     behavior without every repo editing jsonc)
 // Blank is NOT the same as explicit "warn": release blank → Require, while
 // explicit "warn" → advisory on release too. That is why ResolveMode returns
-// Mode = null for blank/absent and callers pass whenUnset to EffectiveMode.
+// ResolvedAttestationMode = null for blank/absent and callers pass whenUnset to EffectiveMode.
 //
-// Unrecognized non-blank values (typos like "requiree"): Mode stays null so
+// Unrecognized non-blank values (typos like "requiree"): ResolvedAttestationMode stays null so
 // EffectiveMode still applies the context default — PR fail-open to Warn,
 // release fail-closed to Require. UnrecognizedValue carries the trimmed raw
 // string so the caller prints one warning naming it. Never silently Off
@@ -72,13 +72,13 @@ internal enum AttestationMode
 
 /// <summary>
 /// Result of <see cref="AttestationConfigResolver.ResolveMode"/>:
-/// <see cref="Mode"/> is null when the raw value is blank/absent or
+/// <see cref="ResolvedAttestationMode"/> is null when the raw value is blank/absent or
 /// unrecognized; <see cref="UnrecognizedValue"/> is non-null only for an
 /// unrecognized non-blank raw value (callers should warn, then apply
 /// <see cref="AttestationConfigResolver.EffectiveMode"/>).
 /// </summary>
 internal readonly record struct AttestationModeResolution(
-  AttestationMode? Mode,
+  AttestationMode? ResolvedAttestationMode,
   string? UnrecognizedValue);
 
 /// <summary>
@@ -87,10 +87,10 @@ internal readonly record struct AttestationModeResolution(
 internal static class AttestationConfigResolver
 {
   /// <summary>Default when mode is unset in PR/merge pipeline mode.</summary>
-  public const AttestationMode DefaultPrMode = AttestationMode.Warn;
+  public const AttestationMode DefaultPrAttestationMode = AttestationMode.Warn;
 
   /// <summary>Default when mode is unset in release pipeline mode.</summary>
-  public const AttestationMode DefaultReleaseMode = AttestationMode.Require;
+  public const AttestationMode DefaultReleaseAttestationMode = AttestationMode.Require;
 
   /// <summary>
   /// Resolve a raw <c>attestation.mode</c> (or CLI override) value.
@@ -129,11 +129,11 @@ internal static class AttestationConfigResolver
   }
 
   /// <summary>
-  /// Apply a context-sensitive default when <see cref="AttestationModeResolution.Mode"/>
+  /// Apply a context-sensitive default when <see cref="AttestationModeResolution.ResolvedAttestationMode"/>
   /// is null (blank/absent or unrecognized raw input).
   /// </summary>
   public static AttestationMode EffectiveMode(
-    AttestationModeResolution resolution,
-    AttestationMode whenUnset)
-    => resolution.Mode ?? whenUnset;
+    AttestationModeResolution attestationModeResolution,
+    AttestationMode unsetAttestationMode)
+    => attestationModeResolution.ResolvedAttestationMode ?? unsetAttestationMode;
 }

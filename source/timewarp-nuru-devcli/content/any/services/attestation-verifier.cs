@@ -49,7 +49,7 @@
 //   (or from the `keyOverride` map, see below) evaluates to UnknownKey,
 //   never a silent pass.
 //
-//   `tw-audit-1` is the org's post-rotation (2026-08-08) production key.
+//   `tw-audit-1` is the org's post-rotation production key.
 //   NEVER read, copy, or sign with the private half
 //   (~/.timewarp/ganda/keys/) from this repo or its tests — that key lives
 //   only on operator machines; DevCli only ever holds public material.
@@ -98,36 +98,31 @@
 
 namespace DevCli;
 
-using System.Diagnostics.CodeAnalysis;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
 /// <summary>
 /// Wire shape of a ganda-audit attestation note body (frozen v1 field
 /// names — see the Design region above).
 /// </summary>
 internal sealed class AttestationNoteDto
 {
-  [JsonPropertyName("v")]
+  [System.Text.Json.Serialization.JsonPropertyName("v")]
   public int V { get; set; } = 1;
 
-  [JsonPropertyName("alg")]
+  [System.Text.Json.Serialization.JsonPropertyName("alg")]
   public string Alg { get; set; } = string.Empty;
 
-  [JsonPropertyName("tree")]
+  [System.Text.Json.Serialization.JsonPropertyName("tree")]
   public string Tree { get; set; } = string.Empty;
 
-  [JsonPropertyName("check_set")]
+  [System.Text.Json.Serialization.JsonPropertyName("check_set")]
   public string CheckSet { get; set; } = string.Empty;
 
-  [JsonPropertyName("ts")]
+  [System.Text.Json.Serialization.JsonPropertyName("ts")]
   public string Ts { get; set; } = string.Empty;
 
-  [JsonPropertyName("key_id")]
+  [System.Text.Json.Serialization.JsonPropertyName("key_id")]
   public string KeyId { get; set; } = string.Empty;
 
-  [JsonPropertyName("sig")]
+  [System.Text.Json.Serialization.JsonPropertyName("sig")]
   public string Sig { get; set; } = string.Empty;
 }
 
@@ -167,15 +162,15 @@ internal enum AttestationVerificationStatus
 /// whatever was derived along the way, so the caller never has to
 /// re-derive canonical bytes / PEM / parsed fields itself.
 /// </summary>
-[SuppressMessage
+[System.Diagnostics.CodeAnalysis.SuppressMessage
 (
   "Performance",
   "CA1819:Properties should not return arrays",
   Justification = "Record type carrying raw byte payloads (canonical bytes, signature) for the caller's openssl step is intentional"
 )]
 internal sealed record AttestationEvaluation(
-  AttestationVerificationStatus Status,
-  AttestationNoteDto? Note,
+  AttestationVerificationStatus AttestationVerificationStatus,
+  AttestationNoteDto? AttestationNoteDto,
   byte[]? CanonicalBytes,
   byte[]? SignatureBytes,
   string? PublicKeyPem,
@@ -218,9 +213,9 @@ internal static class AttestationVerifier
 
     try
     {
-      return JsonSerializer.Deserialize(json.Trim(), DevCliJsonContext.Default.AttestationNoteDto);
+      return System.Text.Json.JsonSerializer.Deserialize(json.Trim(), DevCliJsonContext.Default.AttestationNoteDto);
     }
-    catch (JsonException)
+    catch (System.Text.Json.JsonException)
     {
       return null;
     }
@@ -246,7 +241,7 @@ internal static class AttestationVerifier
       ts + "\n" +
       keyId;
 
-    return Encoding.UTF8.GetBytes(payload);
+    return System.Text.Encoding.UTF8.GetBytes(payload);
   }
 
   /// <summary>
@@ -324,17 +319,17 @@ internal static class AttestationVerifier
 
     string base64 = Convert.ToBase64String(der);
 
-    StringBuilder pem = new();
-    pem.Append("-----BEGIN PUBLIC KEY-----\n");
+    System.Text.StringBuilder pemStringBuilder = new();
+    pemStringBuilder.Append("-----BEGIN PUBLIC KEY-----\n");
     for (int i = 0; i < base64.Length; i += 64)
     {
       int length = Math.Min(64, base64.Length - i);
-      pem.Append(base64, i, length);
-      pem.Append('\n');
+      pemStringBuilder.Append(base64, i, length);
+      pemStringBuilder.Append('\n');
     }
 
-    pem.Append("-----END PUBLIC KEY-----\n");
-    return pem.ToString();
+    pemStringBuilder.Append("-----END PUBLIC KEY-----\n");
+    return pemStringBuilder.ToString();
   }
 
   /// <summary>
@@ -354,88 +349,88 @@ internal static class AttestationVerifier
       return new AttestationEvaluation(AttestationVerificationStatus.NoNote, null, null, null, null, "no attestation note found for this tree");
     }
 
-    AttestationNoteDto? note = TryParseNote(noteJson);
-    if (note is null)
+    AttestationNoteDto? attestationNoteDto = TryParseNote(noteJson);
+    if (attestationNoteDto is null)
     {
       return new AttestationEvaluation(AttestationVerificationStatus.ParseFailure, null, null, null, null, "note body is not valid JSON");
     }
 
-    if (note.V != 1)
+    if (attestationNoteDto.V != 1)
     {
-      return ParseFailure(note, $"unsupported schema version '{note.V}' (expected 1)");
+      return ParseFailure(attestationNoteDto, $"unsupported schema version '{attestationNoteDto.V}' (expected 1)");
     }
 
-    if (!string.Equals(note.Alg, "ed25519", StringComparison.Ordinal))
+    if (!string.Equals(attestationNoteDto.Alg, "ed25519", StringComparison.Ordinal))
     {
-      return ParseFailure(note, $"unsupported algorithm '{note.Alg}' (expected 'ed25519')");
+      return ParseFailure(attestationNoteDto, $"unsupported algorithm '{attestationNoteDto.Alg}' (expected 'ed25519')");
     }
 
-    if (string.IsNullOrWhiteSpace(note.Tree))
+    if (string.IsNullOrWhiteSpace(attestationNoteDto.Tree))
     {
-      return ParseFailure(note, "missing or blank 'tree' field");
+      return ParseFailure(attestationNoteDto, "missing or blank 'tree' field");
     }
 
-    if (string.IsNullOrWhiteSpace(note.CheckSet))
+    if (string.IsNullOrWhiteSpace(attestationNoteDto.CheckSet))
     {
-      return ParseFailure(note, "missing or blank 'check_set' field");
+      return ParseFailure(attestationNoteDto, "missing or blank 'check_set' field");
     }
 
-    if (string.IsNullOrWhiteSpace(note.Ts))
+    if (string.IsNullOrWhiteSpace(attestationNoteDto.Ts))
     {
-      return ParseFailure(note, "missing or blank 'ts' field");
+      return ParseFailure(attestationNoteDto, "missing or blank 'ts' field");
     }
 
-    if (string.IsNullOrWhiteSpace(note.KeyId))
+    if (string.IsNullOrWhiteSpace(attestationNoteDto.KeyId))
     {
-      return ParseFailure(note, "missing or blank 'key_id' field");
+      return ParseFailure(attestationNoteDto, "missing or blank 'key_id' field");
     }
 
-    if (string.IsNullOrWhiteSpace(note.Sig))
+    if (string.IsNullOrWhiteSpace(attestationNoteDto.Sig))
     {
-      return ParseFailure(note, "missing or blank 'sig' field");
+      return ParseFailure(attestationNoteDto, "missing or blank 'sig' field");
     }
 
-    byte[]? signatureBytes = DecodeSignature(note.Sig);
+    byte[]? signatureBytes = DecodeSignature(attestationNoteDto.Sig);
     if (signatureBytes is null)
     {
-      return ParseFailure(note, "'sig' is not a valid 64-byte unpadded base64url signature");
+      return ParseFailure(attestationNoteDto, "'sig' is not a valid 64-byte unpadded base64url signature");
     }
 
     IReadOnlyDictionary<string, string> keys = keyOverride ?? KnownKeys;
-    if (!keys.TryGetValue(note.KeyId, out string? publicKeyHex))
+    if (!keys.TryGetValue(attestationNoteDto.KeyId, out string? publicKeyHex))
     {
       return new AttestationEvaluation(
         AttestationVerificationStatus.UnknownKey,
-        note,
+        attestationNoteDto,
         null,
         null,
         null,
-        $"key_id '{note.KeyId}' is not in the known-key registry — update TimeWarp.Nuru.DevCli");
+        $"key_id '{attestationNoteDto.KeyId}' is not in the known-key registry — update TimeWarp.Nuru.DevCli");
     }
 
-    if (!string.Equals(note.Tree, actualTreeSha, StringComparison.Ordinal))
+    if (!string.Equals(attestationNoteDto.Tree, actualTreeSha, StringComparison.Ordinal))
     {
       return new AttestationEvaluation(
         AttestationVerificationStatus.TreeMismatch,
-        note,
+        attestationNoteDto,
         null,
         null,
         null,
-        $"note tree '{note.Tree}' does not match actual tree '{actualTreeSha}'");
+        $"note tree '{attestationNoteDto.Tree}' does not match actual tree '{actualTreeSha}'");
     }
 
-    byte[] canonicalBytes = BuildCanonicalBytes(note.Tree, note.CheckSet, note.Ts, note.KeyId);
+    byte[] canonicalBytes = BuildCanonicalBytes(attestationNoteDto.Tree, attestationNoteDto.CheckSet, attestationNoteDto.Ts, attestationNoteDto.KeyId);
     string publicKeyPem = BuildPublicKeyPem(publicKeyHex);
 
     return new AttestationEvaluation(
       AttestationVerificationStatus.ReadyToVerify,
-      note,
+      attestationNoteDto,
       canonicalBytes,
       signatureBytes,
       publicKeyPem,
       null);
   }
 
-  private static AttestationEvaluation ParseFailure(AttestationNoteDto note, string detail) =>
-    new(AttestationVerificationStatus.ParseFailure, note, null, null, null, detail);
+  private static AttestationEvaluation ParseFailure(AttestationNoteDto attestationNoteDto, string detail) =>
+    new(AttestationVerificationStatus.ParseFailure, attestationNoteDto, null, null, null, detail);
 }

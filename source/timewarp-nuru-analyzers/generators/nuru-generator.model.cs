@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using TimeWarp.Nuru.Validation;
-
 public sealed partial class NuruGenerator : IIncrementalGenerator
 {
   /// <summary>

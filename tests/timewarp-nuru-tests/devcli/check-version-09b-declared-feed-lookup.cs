@@ -41,8 +41,8 @@ public class DeclaredFeedLookupTests
 
     published.Check("1.0.0").ShouldBe(PackagePublishVerdict.Published);
     unpublished.Check("15.0.0-beta.3").ShouldBe(PackagePublishVerdict.NotPublished);
-    unpublished.GitHubPackagesFailure.ShouldBeNull();
-    unpublished.Feeds.ShouldBe(PackageFeeds.NuGetOrg);
+    unpublished.GitHubPackageFeedUnreadableException.ShouldBeNull();
+    unpublished.PackageFeeds.ShouldBe(PackageFeeds.NuGetOrg);
     feeds.GitHubRequestCount.ShouldBe(0);
     credentialCalls.ShouldBe(0);
   }
@@ -125,21 +125,21 @@ public class DeclaredFeedLookupTests
   public static async Task Absent_feeds_resolve_to_nuget_org()
   {
     PackageFeedsResolver.Resolve(null).ShouldBe(new PackageFeedsResolution(PackageFeeds.NuGetOrg, null));
-    PackageFeedsResolver.DefaultFeeds.ShouldBe(PackageFeeds.NuGetOrg);
+    PackageFeedsResolver.DefaultPackageFeeds.ShouldBe(PackageFeeds.NuGetOrg);
 
     // Absent key and absent section both give the default.
     RepoConfig noKey = RepoConfigService.Parse("""{ "checkVersionConfig": { "packages": "TimeWarp.Mediator" } }""");
     RepoConfig noSection = RepoConfigService.Parse("{}");
-    PackageFeedsResolver.Resolve(noKey.CheckVersionConfig?.Feeds).Feeds.ShouldBe(PackageFeeds.NuGetOrg);
-    PackageFeedsResolver.Resolve(noSection.CheckVersionConfig?.Feeds).Feeds.ShouldBe(PackageFeeds.NuGetOrg);
+    PackageFeedsResolver.Resolve(noKey.CheckVersionConfig?.Feeds).ResolvedPackageFeeds.ShouldBe(PackageFeeds.NuGetOrg);
+    PackageFeedsResolver.Resolve(noSection.CheckVersionConfig?.Feeds).ResolvedPackageFeeds.ShouldBe(PackageFeeds.NuGetOrg);
     await Task.CompletedTask;
   }
 
   public static async Task Declared_feeds_parse_like_packages()
   {
-    PackageFeedsResolver.Resolve("nuget.org").Feeds.ShouldBe(PackageFeeds.NuGetOrg);
-    PackageFeedsResolver.Resolve("github-packages").Feeds.ShouldBe(PackageFeeds.GitHubPackages);
-    PackageFeedsResolver.Resolve("nuget.org,github-packages").Feeds.ShouldBe(PackageFeeds.Both);
+    PackageFeedsResolver.Resolve("nuget.org").ResolvedPackageFeeds.ShouldBe(PackageFeeds.NuGetOrg);
+    PackageFeedsResolver.Resolve("github-packages").ResolvedPackageFeeds.ShouldBe(PackageFeeds.GitHubPackages);
+    PackageFeedsResolver.Resolve("nuget.org,github-packages").ResolvedPackageFeeds.ShouldBe(PackageFeeds.Both);
     PackageFeedsResolver.Resolve(" GitHub-Packages , NuGet.org ,").ShouldBe(new PackageFeedsResolution(PackageFeeds.Both, null));
 
     RepoConfig config = RepoConfigService.Parse(
@@ -151,14 +151,14 @@ public class DeclaredFeedLookupTests
         }
       }
       """);
-    PackageFeedsResolver.Resolve(config.CheckVersionConfig?.Feeds).Feeds.ShouldBe(PackageFeeds.Both);
+    PackageFeedsResolver.Resolve(config.CheckVersionConfig?.Feeds).ResolvedPackageFeeds.ShouldBe(PackageFeeds.Both);
     await Task.CompletedTask;
   }
 
   public static async Task Unknown_or_empty_feeds_are_configuration_errors()
   {
     PackageFeedsResolution typo = PackageFeedsResolver.Resolve("nuget.org,github-package");
-    typo.Feeds.ShouldBe(PackageFeeds.None);
+    typo.ResolvedPackageFeeds.ShouldBe(PackageFeeds.None);
     string typoError = typo.Error.ShouldNotBeNull();
     typoError.ShouldContain("'github-package'");
     typoError.ShouldContain("checkVersionConfig.feeds");
@@ -167,7 +167,7 @@ public class DeclaredFeedLookupTests
     foreach (string empty in new[] { "", " ", "," })
     {
       PackageFeedsResolution resolution = PackageFeedsResolver.Resolve(empty);
-      resolution.Feeds.ShouldBe(PackageFeeds.None);
+      resolution.ResolvedPackageFeeds.ShouldBe(PackageFeeds.None);
       resolution.Error.ShouldNotBeNull().ShouldContain("names no feed");
     }
 

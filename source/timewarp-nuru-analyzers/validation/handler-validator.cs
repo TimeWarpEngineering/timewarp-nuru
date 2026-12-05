@@ -16,9 +16,6 @@
 
 namespace TimeWarp.Nuru.Validation;
 
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-
 /// <summary>
 /// Validates handler expressions for unsupported patterns.
 /// </summary>
@@ -84,7 +81,7 @@ internal static class HandlerValidator
     // Check for discard parameters ('_')
     if (anonymousMethod.ParameterList is not null)
     {
-      foreach (ParameterSyntax param in anonymousMethod.ParameterList.Parameters)
+      foreach (Microsoft.CodeAnalysis.CSharp.Syntax.ParameterSyntax param in anonymousMethod.ParameterList.Parameters)
       {
         if (param.Identifier.Text == "_")
         {
@@ -149,7 +146,7 @@ internal static class HandlerValidator
         return simple.Parameter.Identifier.Text == "_";
 
       case ParenthesizedLambdaExpressionSyntax parenthesized:
-        foreach (ParameterSyntax param in parenthesized.ParameterList.Parameters)
+        foreach (Microsoft.CodeAnalysis.CSharp.Syntax.ParameterSyntax param in parenthesized.ParameterList.Parameters)
         {
           if (param.Identifier.Text == "_")
             return true;

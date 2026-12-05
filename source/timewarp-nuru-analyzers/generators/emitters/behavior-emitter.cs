@@ -5,8 +5,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits code for pipeline behaviors using the HandleAsync(context, next) pattern.
 /// Generates:

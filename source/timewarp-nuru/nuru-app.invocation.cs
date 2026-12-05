@@ -15,8 +15,6 @@
 
 namespace TimeWarp.Nuru;
 
-using TimeWarp.Foundation.Types;
-
 public partial class NuruApp
 {
   /// <summary>

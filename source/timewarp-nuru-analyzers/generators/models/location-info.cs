@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using Microsoft.CodeAnalysis.Text;
-
 /// <summary>
 /// Value-equatable representation of a source location for use inside incremental-generator
 /// models. Roslyn's <see cref="Location"/> is tied to a live <c>SyntaxTree</c>, so carrying it

@@ -23,8 +23,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits code to generate help text for a route, or for every route that shares a literal prefix.
 /// </summary>

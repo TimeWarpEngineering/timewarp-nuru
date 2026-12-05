@@ -8,7 +8,7 @@
 // Mode: the same effective mode the `release: published` job uses, so a local pass
 // means the job's attestation gate passes too. That job runs `dev workflow` with no
 // --attestation flag, so the mode is `.timewarp/dev.jsonc` attestation.mode with the
-// release default (AttestationConfigResolver.DefaultReleaseMode = require) when unset,
+// release default (AttestationConfigResolver.DefaultReleaseAttestationMode = require) when unset,
 // and a typo also falls back to require (ResolveReleaseMode).
 //
 // Off: the caller does not verify at all; the verdict is Skipped with one line.
@@ -48,7 +48,7 @@ internal enum ReleaseAttestationGuardKind
 /// Verdict of <see cref="ReleaseAttestationGuard.Check"/>: the kind and the lines to print,
 /// in order.
 /// </summary>
-internal sealed record ReleaseAttestationGuardVerdict(ReleaseAttestationGuardKind Kind, IReadOnlyList<string> Lines);
+internal sealed record ReleaseAttestationGuardVerdict(ReleaseAttestationGuardKind ReleaseAttestationGuardKind, IReadOnlyList<string> Lines);
 
 /// <summary>Pure classifier for the `dev release` attestation guard. See the Design region.</summary>
 internal static class ReleaseAttestationGuard
@@ -59,86 +59,86 @@ internal static class ReleaseAttestationGuard
   /// </summary>
   public static (AttestationMode Mode, string? Warning) ResolveReleaseMode(string? rawMode)
   {
-    AttestationModeResolution resolution = AttestationConfigResolver.ResolveMode(rawMode);
-    AttestationMode mode = AttestationConfigResolver.EffectiveMode(resolution, AttestationConfigResolver.DefaultReleaseMode);
+    AttestationModeResolution attestationModeResolution = AttestationConfigResolver.ResolveMode(rawMode);
+    AttestationMode attestationMode = AttestationConfigResolver.EffectiveMode(attestationModeResolution, AttestationConfigResolver.DefaultReleaseAttestationMode);
 
-    string? warning = resolution.UnrecognizedValue is null
+    string? warning = attestationModeResolution.UnrecognizedValue is null
       ? null
-      : $"Warning: unrecognized attestation.mode '{resolution.UnrecognizedValue}' — treating as 'require'. Valid values: off, warn, require.";
+      : $"Warning: unrecognized attestation.mode '{attestationModeResolution.UnrecognizedValue}' — treating as 'require'. Valid values: off, warn, require.";
 
-    return (mode, warning);
+    return (attestationMode, warning);
   }
 
   /// <summary>
-  /// Classifies the verify outcome for the release target. <paramref name="outcome"/> may be
-  /// <see langword="null"/> only when <paramref name="mode"/> is <see cref="AttestationMode.Off"/>.
+  /// Classifies the verify outcome for the release target. <paramref name="attestationVerifyOutcome"/> may be
+  /// <see langword="null"/> only when <paramref name="attestationMode"/> is <see cref="AttestationMode.Off"/>.
   /// </summary>
   public static ReleaseAttestationGuardVerdict Check
   (
-    AttestationMode mode,
+    AttestationMode attestationMode,
     string targetSha,
     string headSha,
-    AttestationVerifyOutcome? outcome
+    AttestationVerifyOutcome? attestationVerifyOutcome
   )
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(targetSha);
     ArgumentException.ThrowIfNullOrWhiteSpace(headSha);
 
-    if (mode == AttestationMode.Off)
+    if (attestationMode == AttestationMode.Off)
     {
       return new ReleaseAttestationGuardVerdict(ReleaseAttestationGuardKind.Skipped, ["attestation skipped (attestation.mode=off)"]);
     }
 
-    ArgumentNullException.ThrowIfNull(outcome);
+    ArgumentNullException.ThrowIfNull(attestationVerifyOutcome);
 
-    if (outcome.Status == AttestationVerificationStatus.Valid)
+    if (attestationVerifyOutcome.AttestationVerificationStatus == AttestationVerificationStatus.Valid)
     {
       return new ReleaseAttestationGuardVerdict(
         ReleaseAttestationGuardKind.Pass,
-        [$"✓ target tree {Sha12(outcome.Tree)} attested (key_id={outcome.KeyId ?? "(unknown)"})"]);
+        [$"✓ target tree {Sha12(attestationVerifyOutcome.Tree)} attested (key_id={attestationVerifyOutcome.KeyId ?? "(unknown)"})"]);
     }
 
     bool targetIsHead = string.Equals(targetSha, headSha, StringComparison.Ordinal);
     List<string> lines = [];
 
-    if (mode == AttestationMode.Require)
+    if (attestationMode == AttestationMode.Require)
     {
-      lines.Add($"release target {Sha12(targetSha)} is not attested ({outcome.Status}) — refusing before the tag.");
+      lines.Add($"release target {Sha12(targetSha)} is not attested ({attestationVerifyOutcome.AttestationVerificationStatus}) — refusing before the tag.");
     }
     else
     {
-      lines.Add($"release target {Sha12(targetSha)} is not attested ({outcome.Status}) — attestation.mode=warn, continuing.");
+      lines.Add($"release target {Sha12(targetSha)} is not attested ({attestationVerifyOutcome.AttestationVerificationStatus}) — attestation.mode=warn, continuing.");
     }
 
     lines.Add($"  commit: {targetSha}");
-    lines.Add($"  tree:   {outcome.Tree ?? "(unknown)"}");
-    lines.Add($"  status: {outcome.Status}");
+    lines.Add($"  tree:   {attestationVerifyOutcome.Tree ?? "(unknown)"}");
+    lines.Add($"  status: {attestationVerifyOutcome.AttestationVerificationStatus}");
 
-    if (!string.IsNullOrWhiteSpace(outcome.Detail))
+    if (!string.IsNullOrWhiteSpace(attestationVerifyOutcome.Detail))
     {
-      lines.Add($"  detail: {outcome.Detail}");
+      lines.Add($"  detail: {attestationVerifyOutcome.Detail}");
     }
 
-    if (mode == AttestationMode.Require)
+    if (attestationMode == AttestationMode.Require)
     {
       lines.Add("  The release: published job verifies this tree with attestation.mode=require and would abort after the tag and GitHub Release exist.");
     }
 
-    lines.AddRange(Remedy(outcome, targetSha, targetIsHead));
+    lines.AddRange(Remedy(attestationVerifyOutcome, targetSha, targetIsHead));
 
-    ReleaseAttestationGuardKind kind = mode == AttestationMode.Require
+    ReleaseAttestationGuardKind releaseAttestationGuardKind = attestationMode == AttestationMode.Require
       ? ReleaseAttestationGuardKind.Refuse
       : ReleaseAttestationGuardKind.Warn;
 
-    return new ReleaseAttestationGuardVerdict(kind, lines);
+    return new ReleaseAttestationGuardVerdict(releaseAttestationGuardKind, lines);
   }
 
-  private static IEnumerable<string> Remedy(AttestationVerifyOutcome outcome, string targetSha, bool targetIsHead)
+  private static IEnumerable<string> Remedy(AttestationVerifyOutcome attestationVerifyOutcome, string targetSha, bool targetIsHead)
   {
-    switch (outcome.Status)
+    switch (attestationVerifyOutcome.AttestationVerificationStatus)
     {
       case AttestationVerificationStatus.UnknownKey:
-        yield return $"  Remedy: update TimeWarp.Nuru.DevCli so its key registry knows key_id '{outcome.KeyId ?? "(unknown)"}', then rerun dev release.";
+        yield return $"  Remedy: update TimeWarp.Nuru.DevCli so its key registry knows key_id '{attestationVerifyOutcome.KeyId ?? "(unknown)"}', then rerun dev release.";
         yield break;
 
       case AttestationVerificationStatus.VerifierUnavailable:

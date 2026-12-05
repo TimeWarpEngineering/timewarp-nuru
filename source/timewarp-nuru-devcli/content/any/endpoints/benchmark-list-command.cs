@@ -10,10 +10,6 @@
 
 namespace DevCli;
 
-using TimeWarp.Mediator;
-using TimeWarp.Nuru;
-using TimeWarp.Terminal;
-
 /// <summary>List the named benchmarks this repo offers.</summary>
 [NuruRoute("list", Description = "List this repo's named benchmarks (empty: the repo is not in a perf sweep)")]
 internal sealed class BenchmarkListCommand : BenchmarkGroup, ICommand<Unit>
@@ -40,9 +36,9 @@ internal sealed class BenchmarkListCommand : BenchmarkGroup, ICommand<Unit>
         return Unit.ValueTask;
       }
 
-      foreach (IDevBenchmark benchmark in benchmarks)
+      foreach (IDevBenchmark devBenchmark in benchmarks)
       {
-        Terminal.WriteLine(DevBenchmarks.FormatListLine(benchmark));
+        Terminal.WriteLine(DevBenchmarks.FormatListLine(devBenchmark));
       }
 
       return Unit.ValueTask;

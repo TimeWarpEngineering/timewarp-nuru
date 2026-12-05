@@ -14,26 +14,10 @@
       "RCS1142": 1,
       "RCS1181": 1,
       "TWA002": 1,
+      "TWA0023": 1,
+      "TWA0053": 1,
+      "TWA0054": 1,
       "ca1308": 1
-    },
-    ".githooks/post-checkout.cs": {
-      "CA2007": 1
-    },
-    ".githooks/post-commit.cs": {
-      "CA2007": 1
-    },
-    ".githooks/post-merge.cs": {
-      "CA2007": 1
-    },
-    ".githooks/pre-commit.cs": {
-      "CA1849": 2,
-      "CA2007": 1,
-      "RS0030": 2
-    },
-    ".githooks/pre-push.cs": {
-      "CA1849": 3,
-      "CA2007": 1,
-      "RS0030": 3
     },
     "Directory.Build.props": {
       "CA1014": 1,

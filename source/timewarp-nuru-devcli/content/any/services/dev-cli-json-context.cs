@@ -6,17 +6,14 @@
 
 namespace DevCli;
 
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
-[JsonSerializable(typeof(RepoConfig))]
-[JsonSerializable(typeof(CheckVersionConfig))]
-[JsonSerializable(typeof(AttestationConfig))]
-[JsonSerializable(typeof(PullRequestBuildConfig))]
-[JsonSerializable(typeof(NuGetVersionIndex))]
-[JsonSerializable(typeof(NuGetServiceIndex))]
-[JsonSerializable(typeof(MsBuildEvaluationOutput))]
-[JsonSerializable(typeof(List<CiRunSummary>))]
-[JsonSerializable(typeof(RunArtifactListResponse))]
-[JsonSerializable(typeof(AttestationNoteDto))]
-internal sealed partial class DevCliJsonContext : JsonSerializerContext;
+[System.Text.Json.Serialization.JsonSerializable(typeof(RepoConfig))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(CheckVersionConfig))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(AttestationConfig))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(PullRequestBuildConfig))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(NuGetVersionIndex))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(NuGetServiceIndex))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(MsBuildEvaluationOutput))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(List<CiRunSummary>))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(RunArtifactListResponse))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(AttestationNoteDto))]
+internal sealed partial class DevCliJsonContext : System.Text.Json.Serialization.JsonSerializerContext;

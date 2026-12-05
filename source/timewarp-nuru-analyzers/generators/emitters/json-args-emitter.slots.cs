@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using TimeWarp.Nuru.Validation;
-
 internal static partial class JsonArgsEmitter
 {
   private static List<Slot> BuildSlots(

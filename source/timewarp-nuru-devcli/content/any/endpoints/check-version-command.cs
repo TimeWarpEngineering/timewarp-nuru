@@ -33,16 +33,12 @@
 // version on any of them. An invalid feeds value fails before any lookup. A
 // version on no declared feed while a declared GitHub Packages feed could not
 // be read refuses with its own message (feed, HTTP status, fix), never
-// "already released". The handler records Outcome and
-// GitHubPackagesFailure so a pipeline running the gate can name the cause
+// "already released". The handler records LastCheckVersionOutcome and
+// GitHubPackageFeedUnreadableException so a pipeline running the gate can name the cause
 // (CheckVersionAbort.FormatAbortReason).
 #endregion
 
 namespace DevCli;
-
-using TimeWarp.Mediator;
-using TimeWarp.Nuru;
-using TimeWarp.Terminal;
 
 [NuruRoute("check-version", Description = "Verify version is ready to release")]
 [NuruRouteExample("check-version --strict", Description = "Fail when source is more than one prerelease increment ahead of the latest published version")]
@@ -64,26 +60,26 @@ internal sealed class CheckVersionCommand : ICommand<Unit>
   {
     private readonly ITerminal Terminal;
     private readonly NuGetVersionService NuGetVersionService;
-    private readonly IRepoConfigService ConfigService;
+    private readonly IRepoConfigService RepoConfigService;
     private readonly IPackableProjectService PackableProjectService;
 
     /// <summary>How the last <see cref="Handle"/> call ended.</summary>
-    public CheckVersionOutcome Outcome { get; private set; }
+    public CheckVersionOutcome LastCheckVersionOutcome { get; private set; }
 
     /// <summary>The GitHub Packages failure behind <see cref="CheckVersionOutcome.GitHubPackagesUnreadable"/>.</summary>
-    public PackageFeedUnreadableException? GitHubPackagesFailure { get; private set; }
+    public PackageFeedUnreadableException? GitHubPackageFeedUnreadableException { get; private set; }
 
     public Handler
     (
       ITerminal terminal,
       NuGetVersionService nuGetVersionService,
-      IRepoConfigService configService,
+      IRepoConfigService repoConfigService,
       IPackableProjectService packableProjectService
     )
     {
       Terminal = terminal;
       NuGetVersionService = nuGetVersionService;
-      ConfigService = configService;
+      RepoConfigService = repoConfigService;
       PackableProjectService = packableProjectService;
     }
 
@@ -91,26 +87,26 @@ internal sealed class CheckVersionCommand : ICommand<Unit>
     {
       ArgumentNullException.ThrowIfNull(command);
 
-      Outcome = CheckVersionOutcome.InvalidInput;
-      GitHubPackagesFailure = null;
+      LastCheckVersionOutcome = CheckVersionOutcome.InvalidInput;
+      GitHubPackageFeedUnreadableException = null;
 
       string? repoRoot = Git.FindRoot();
 
-      RepoConfig config = await ConfigService
+      RepoConfig repoConfig = await RepoConfigService
         .GetConfigAsync(cancellationToken)
         .ConfigureAwait(false);
 
       // 564: the feeds this repo publishes to, shared with `dev release`.
-      PackageFeedsResolution feedsResolution = PackageFeedsResolver.Resolve(config.CheckVersionConfig?.Feeds);
-      if (feedsResolution.Error is not null)
+      PackageFeedsResolution packageFeedsResolution = PackageFeedsResolver.Resolve(repoConfig.CheckVersionConfig?.Feeds);
+      if (packageFeedsResolution.Error is not null)
       {
-        Terminal.WriteErrorLine($"Error: {feedsResolution.Error}");
+        Terminal.WriteErrorLine($"Error: {packageFeedsResolution.Error}");
         Environment.ExitCode = 1;
         return Unit.Value;
       }
 
-      bool usingConfigOverride = command.Package is null && config.CheckVersionConfig?.Packages is not null;
-      string? packageInput = command.Package ?? config.CheckVersionConfig?.Packages;
+      bool usingConfigOverride = command.Package is null && repoConfig.CheckVersionConfig?.Packages is not null;
+      string? packageInput = command.Package ?? repoConfig.CheckVersionConfig?.Packages;
       IReadOnlyList<string> packages;
 
       if (packageInput is not null)
@@ -172,43 +168,43 @@ internal sealed class CheckVersionCommand : ICommand<Unit>
       {
         checkedPackages.Add(pkg);
 
-        PackageFeedLookup lookup;
+        PackageFeedLookup packageFeedLookup;
         try
         {
-          lookup = await NuGetVersionService
-            .LookupAsync(pkg, feedsResolution.Feeds, cancellationToken)
+          packageFeedLookup = await NuGetVersionService
+            .LookupAsync(pkg, packageFeedsResolution.ResolvedPackageFeeds, cancellationToken)
             .ConfigureAwait(false);
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException httpRequestException)
         {
           // M9 (470-007): fail closed. An empty list means "never published"
           // downstream, so a 429/5xx/network failure must NOT be reported as
           // "safe to release" — refuse to answer instead.
-          Terminal.WriteErrorLine($"Error: NuGet lookup for '{pkg}' failed: {ex.Message}");
+          Terminal.WriteErrorLine($"Error: NuGet lookup for '{pkg}' failed: {httpRequestException.Message}");
           Terminal.WriteErrorLine("  Cannot determine whether this version is already published; refusing to report it as safe to release. Retry when NuGet is reachable.");
-          Outcome = CheckVersionOutcome.NuGetOrgLookupFailed;
+          LastCheckVersionOutcome = CheckVersionOutcome.NuGetOrgLookupFailed;
           Environment.ExitCode = 1;
           return Unit.Value;
         }
 
-        PackagePublishVerdict verdict = lookup.Check(version);
+        PackagePublishVerdict packagePublishVerdict = packageFeedLookup.Check(version);
 
-        if (verdict == PackagePublishVerdict.Unknown)
+        if (packagePublishVerdict == PackagePublishVerdict.Unknown)
         {
           // 536: on no declared feed and GitHub Packages unreadable. Unknown,
           // so refuse; never "not published", and never "already released".
-          foreach (string line in lookup.FormatUnknownRefusal(version))
+          foreach (string line in packageFeedLookup.FormatUnknownRefusal(version))
           {
             Terminal.WriteErrorLine(line);
           }
 
-          Outcome = CheckVersionOutcome.GitHubPackagesUnreadable;
-          GitHubPackagesFailure = lookup.GitHubPackagesFailure;
+          LastCheckVersionOutcome = CheckVersionOutcome.GitHubPackagesUnreadable;
+          GitHubPackageFeedUnreadableException = packageFeedLookup.GitHubPackageFeedUnreadableException;
           Environment.ExitCode = 1;
           return Unit.Value;
         }
 
-        string? highestVersion = lookup.LatestVersion;
+        string? highestVersion = packageFeedLookup.LatestVersion;
 
         if (highestVersion is not null &&
             (latestNuGetVersion is null || NuGetVersionService.CompareVersions(highestVersion, latestNuGetVersion) > 0))
@@ -216,7 +212,7 @@ internal sealed class CheckVersionCommand : ICommand<Unit>
           latestNuGetVersion = highestVersion;
         }
 
-        if (verdict == PackagePublishVerdict.Published)
+        if (packagePublishVerdict == PackagePublishVerdict.Published)
         {
           alreadyPublished.Add(pkg);
         }
@@ -249,12 +245,12 @@ internal sealed class CheckVersionCommand : ICommand<Unit>
       switch (publishState)
       {
         case PublishState.None:
-          Outcome = CheckVersionOutcome.NewVersion;
+          LastCheckVersionOutcome = CheckVersionOutcome.NewVersion;
           Terminal.WriteLine("✓ Version in source is new — safe to release.".Green());
           break;
 
         case PublishState.Partial:
-          Outcome = CheckVersionOutcome.PartiallyPublished;
+          LastCheckVersionOutcome = CheckVersionOutcome.PartiallyPublished;
           List<string> missingPackages = [.. checkedPackages.Except(alreadyPublished)];
           Terminal.WriteLine($"Partial publish detected: {alreadyPublished.Count} of {checkedPackages.Count} packages already have {version}.".Yellow());
           Terminal.WriteLine($"  Already published: {string.Join(", ", alreadyPublished)}".Yellow());
@@ -264,7 +260,7 @@ internal sealed class CheckVersionCommand : ICommand<Unit>
           break;
 
         case PublishState.All:
-          Outcome = CheckVersionOutcome.AlreadyReleased;
+          LastCheckVersionOutcome = CheckVersionOutcome.AlreadyReleased;
           Terminal.WriteLine($"✗ Version {version} was already released.".Red());
           Terminal.WriteLine("  Bump the version before releasing.".Yellow());
           Terminal.WriteLine($"  Already published: {string.Join(", ", alreadyPublished)}".Yellow());

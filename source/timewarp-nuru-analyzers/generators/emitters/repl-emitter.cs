@@ -5,8 +5,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-using System.Text;
-
 /// <summary>
 /// Emits code to support REPL (interactive mode) functionality.
 /// Creates the GeneratedReplRouteProvider for completions and RunReplAsync interceptor.

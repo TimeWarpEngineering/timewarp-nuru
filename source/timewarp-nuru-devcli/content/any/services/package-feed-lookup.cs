@@ -29,8 +29,6 @@
 
 namespace DevCli;
 
-using System.Net;
-
 internal enum PackagePublishVerdict
 {
   NotPublished,
@@ -43,32 +41,32 @@ internal sealed class PackageFeedLookup
   public PackageFeedLookup
   (
     string packageId,
-    PackageFeeds feeds,
+    PackageFeeds packageFeeds,
     IReadOnlyList<string> nuGetOrgVersions,
     IReadOnlyList<string> gitHubPackagesVersions,
-    PackageFeedUnreadableException? gitHubPackagesFailure
+    PackageFeedUnreadableException? gitHubPackageFeedUnreadableException
   )
   {
     ArgumentNullException.ThrowIfNull(packageId);
     ArgumentNullException.ThrowIfNull(nuGetOrgVersions);
     ArgumentNullException.ThrowIfNull(gitHubPackagesVersions);
 
-    if (gitHubPackagesFailure is not null && !feeds.HasFlag(PackageFeeds.GitHubPackages))
+    if (gitHubPackageFeedUnreadableException is not null && !packageFeeds.HasFlag(PackageFeeds.GitHubPackages))
     {
-      throw new ArgumentException("A GitHub Packages failure needs GitHub Packages among the declared feeds.", nameof(gitHubPackagesFailure));
+      throw new ArgumentException("A GitHub Packages failure needs GitHub Packages among the declared feeds.", nameof(gitHubPackageFeedUnreadableException));
     }
 
     PackageId = packageId;
-    Feeds = feeds;
+    PackageFeeds = packageFeeds;
     NuGetOrgVersions = nuGetOrgVersions;
     GitHubPackagesVersions = gitHubPackagesVersions;
-    GitHubPackagesFailure = gitHubPackagesFailure;
+    GitHubPackageFeedUnreadableException = gitHubPackageFeedUnreadableException;
   }
 
   public string PackageId { get; }
 
   /// <summary>The feeds that were read: the repo's declared feed set.</summary>
-  public PackageFeeds Feeds { get; }
+  public PackageFeeds PackageFeeds { get; }
 
   /// <summary>Empty when nuget.org answered 404, or is not a declared feed.</summary>
   public IReadOnlyList<string> NuGetOrgVersions { get; }
@@ -77,7 +75,7 @@ internal sealed class PackageFeedLookup
   public IReadOnlyList<string> GitHubPackagesVersions { get; }
 
   /// <summary>Why GitHub Packages could not be read, or <see langword="null"/> when it answered.</summary>
-  public PackageFeedUnreadableException? GitHubPackagesFailure { get; }
+  public PackageFeedUnreadableException? GitHubPackageFeedUnreadableException { get; }
 
   /// <summary>The highest version on any declared feed (SemVer precedence), or <see langword="null"/>.</summary>
   public string? LatestVersion
@@ -107,7 +105,7 @@ internal sealed class PackageFeedLookup
       return PackagePublishVerdict.Published;
     }
 
-    return GitHubPackagesFailure is null ? PackagePublishVerdict.NotPublished : PackagePublishVerdict.Unknown;
+    return GitHubPackageFeedUnreadableException is null ? PackagePublishVerdict.NotPublished : PackagePublishVerdict.Unknown;
   }
 
   /// <summary>
@@ -117,16 +115,16 @@ internal sealed class PackageFeedLookup
   {
     ArgumentNullException.ThrowIfNull(version);
 
-    PackageFeedUnreadableException failure = GitHubPackagesFailure
+    PackageFeedUnreadableException packageFeedUnreadableException = GitHubPackageFeedUnreadableException
       ?? throw new InvalidOperationException($"'{PackageId}' has no GitHub Packages failure to report.");
 
-    string feedLine = Feeds.HasFlag(PackageFeeds.NuGetOrg)
+    string feedLine = PackageFeeds.HasFlag(PackageFeeds.NuGetOrg)
       ? $"  {PackageId} {version} is not on nuget.org, and the org GitHub Packages feed ({NuGetVersionService.GitHubPackagesServiceIndexUrl}) could not be read, so whether it is published is unknown. Refusing to continue."
       : $"  The org GitHub Packages feed ({NuGetVersionService.GitHubPackagesServiceIndexUrl}) could not be read, so whether {PackageId} {version} is published is unknown. Refusing to continue.";
 
     return
     [
-      $"Error: GitHub Packages lookup for '{PackageId}' failed ({failure.StatusDisplay}): {failure.Message}",
+      $"Error: GitHub Packages lookup for '{PackageId}' failed ({packageFeedUnreadableException.StatusDisplay}): {packageFeedUnreadableException.Message}",
       feedLine,
       "  Fix (local): gh auth refresh -h github.com -s read:packages, or set GITHUB_TOKEN / GH_TOKEN to a token with read:packages.",
       "  Fix (GitHub Actions): add 'packages: read' to the job's permissions."
@@ -142,8 +140,8 @@ internal sealed class PackageFeedLookup
 /// </summary>
 internal sealed class PackageFeedUnreadableException : HttpRequestException
 {
-  public PackageFeedUnreadableException(string message, Exception? inner, HttpStatusCode? statusCode)
-    : base(message, inner, statusCode)
+  public PackageFeedUnreadableException(string message, Exception? innerException, System.Net.HttpStatusCode? httpStatusCode)
+    : base(message, innerException, httpStatusCode)
   {
   }
 
@@ -156,18 +154,18 @@ internal sealed class PackageFeedUnreadableException : HttpRequestException
   {
   }
 
-  public PackageFeedUnreadableException(string message, Exception inner)
-    : base(message, inner)
+  public PackageFeedUnreadableException(string message, Exception innerException)
+    : base(message, innerException)
   {
   }
 
-  public PackageFeedUnreadableException(HttpRequestError httpRequestError, string? message, Exception? inner, HttpStatusCode? statusCode)
-    : base(httpRequestError, message, inner, statusCode)
+  public PackageFeedUnreadableException(HttpRequestError httpRequestError, string? message, Exception? innerException, System.Net.HttpStatusCode? httpStatusCode)
+    : base(httpRequestError, message, innerException, httpStatusCode)
   {
   }
 
   /// <summary>"HTTP 401 Unauthorized", or "no HTTP response" for a missing token or network failure.</summary>
-  public string StatusDisplay => StatusCode is HttpStatusCode status
-    ? $"HTTP {(int)status} {status}"
+  public string StatusDisplay => StatusCode is System.Net.HttpStatusCode httpStatusCode
+    ? $"HTTP {(int)httpStatusCode} {httpStatusCode}"
     : "no HTTP response";
 }

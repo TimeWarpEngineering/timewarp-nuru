@@ -8,9 +8,6 @@
 
 namespace DevCli;
 
-using System.Text.Json;
-using TimeWarp.Terminal;
-
 internal sealed partial class ReleaseCommand
 {
   internal sealed partial class Handler
@@ -21,45 +18,45 @@ internal sealed partial class ReleaseCommand
     /// </summary>
     private async Task<bool> CheckTagAvailableAsync(string tag, CancellationToken cancellationToken)
     {
-      CommandOutput localTagResult = await Shell.Builder("git")
+      CommandOutput localTagCommandOutput = await Shell.Builder("git")
         .WithArguments("rev-parse", "-q", "--verify", $"refs/tags/{tag}")
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
       bool existsLocally;
-      if (localTagResult.ExitCode == 0)
+      if (localTagCommandOutput.ExitCode == 0)
       {
         existsLocally = true;
       }
-      else if (string.IsNullOrWhiteSpace(localTagResult.Stderr))
+      else if (string.IsNullOrWhiteSpace(localTagCommandOutput.Stderr))
       {
         existsLocally = false;
       }
       else
       {
-        Terminal.WriteErrorLine($"Error: could not check for local tag {tag}.\n{localTagResult.Stderr.Trim()}");
+        Terminal.WriteErrorLine($"Error: could not check for local tag {tag}.\n{localTagCommandOutput.Stderr.Trim()}");
         return false;
       }
 
-      CommandOutput remoteTagResult = await Shell.Builder("git")
+      CommandOutput remoteTagCommandOutput = await Shell.Builder("git")
         .WithArguments("ls-remote", "--tags", "origin", $"refs/tags/{tag}")
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      if (remoteTagResult.ExitCode != 0)
+      if (remoteTagCommandOutput.ExitCode != 0)
       {
-        Terminal.WriteErrorLine($"Error: could not check for remote tag {tag}.\n{remoteTagResult.Stderr.Trim()}");
+        Terminal.WriteErrorLine($"Error: could not check for remote tag {tag}.\n{remoteTagCommandOutput.Stderr.Trim()}");
         return false;
       }
 
-      bool existsOnRemote = !string.IsNullOrWhiteSpace(remoteTagResult.Stdout);
+      bool existsOnRemote = !string.IsNullOrWhiteSpace(remoteTagCommandOutput.Stdout);
 
-      GuardVerdict tagVerdict = ReleaseGuard.CheckTagAvailability(tag, existsLocally, existsOnRemote);
-      if (!tagVerdict.Ok)
+      GuardVerdict tagGuardVerdict = ReleaseGuard.CheckTagAvailability(tag, existsLocally, existsOnRemote);
+      if (!tagGuardVerdict.Ok)
       {
-        Terminal.WriteErrorLine($"Error: {tagVerdict.Reason}");
+        Terminal.WriteErrorLine($"Error: {tagGuardVerdict.Reason}");
         return false;
       }
 
@@ -73,14 +70,14 @@ internal sealed partial class ReleaseCommand
     /// </summary>
     private async Task<bool> CheckNotYetPublishedAsync
     (
-      RepoConfig config,
+      RepoConfig repoConfig,
       string? repoRoot,
       string version,
-      PackageFeedsResolution feedsResolution,
+      PackageFeedsResolution packageFeedsResolution,
       CancellationToken cancellationToken
     )
     {
-      string? packageInput = config.CheckVersionConfig?.Packages;
+      string? packageInput = repoConfig.CheckVersionConfig?.Packages;
       IReadOnlyList<string> packages;
 
       if (packageInput is not null)
@@ -116,29 +113,29 @@ internal sealed partial class ReleaseCommand
       List<string> alreadyPublished = [];
       foreach (string pkg in packages)
       {
-        PackageFeedLookup lookup;
+        PackageFeedLookup packageFeedLookup;
         try
         {
-          lookup = await NuGetVersionService
-            .LookupAsync(pkg, feedsResolution.Feeds, cancellationToken)
+          packageFeedLookup = await NuGetVersionService
+            .LookupAsync(pkg, packageFeedsResolution.ResolvedPackageFeeds, cancellationToken)
             .ConfigureAwait(false);
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException httpRequestException)
         {
           // Fail closed (470-007 M9): an unreachable/erroring NuGet must not
           // be read as "not yet published".
-          Terminal.WriteErrorLine($"Error: NuGet lookup for '{pkg}' failed: {ex.Message}");
+          Terminal.WriteErrorLine($"Error: NuGet lookup for '{pkg}' failed: {httpRequestException.Message}");
           Terminal.WriteErrorLine("  Cannot determine whether this version is already published; refusing to release. Retry when NuGet is reachable.");
           return false;
         }
 
-        PackagePublishVerdict verdict = lookup.Check(version);
+        PackagePublishVerdict packagePublishVerdict = packageFeedLookup.Check(version);
 
-        if (verdict == PackagePublishVerdict.Unknown)
+        if (packagePublishVerdict == PackagePublishVerdict.Unknown)
         {
           // 536: on no declared feed and GitHub Packages unreadable — refuse
           // with the feed's own message, not the already-released one.
-          foreach (string line in lookup.FormatUnknownRefusal(version))
+          foreach (string line in packageFeedLookup.FormatUnknownRefusal(version))
           {
             Terminal.WriteErrorLine(line);
           }
@@ -146,7 +143,7 @@ internal sealed partial class ReleaseCommand
           return false;
         }
 
-        if (verdict == PackagePublishVerdict.Published)
+        if (packagePublishVerdict == PackagePublishVerdict.Published)
         {
           alreadyPublished.Add(pkg);
         }
@@ -154,10 +151,10 @@ internal sealed partial class ReleaseCommand
 
       PublishState publishState = PublishStateClassifier.Classify(packages.Count, alreadyPublished.Count);
 
-      GuardVerdict publishVerdict = ReleaseGuard.CheckPublishState(publishState, version);
-      if (!publishVerdict.Ok)
+      GuardVerdict publishGuardVerdict = ReleaseGuard.CheckPublishState(publishState, version);
+      if (!publishGuardVerdict.Ok)
       {
-        Terminal.WriteErrorLine($"Error: {publishVerdict.Reason}");
+        Terminal.WriteErrorLine($"Error: {publishGuardVerdict.Reason}");
         return false;
       }
 
@@ -172,49 +169,49 @@ internal sealed partial class ReleaseCommand
     /// </summary>
     private async Task<bool> CheckTargetAttestedAsync
     (
-      RepoConfig config,
+      RepoConfig repoConfig,
       string? repoRoot,
       string targetSha,
       string headSha,
       CancellationToken cancellationToken
     )
     {
-      (AttestationMode mode, string? modeWarning) = ReleaseAttestationGuard.ResolveReleaseMode(config.Attestation?.Mode);
+      (AttestationMode attestationMode, string? modeWarning) = ReleaseAttestationGuard.ResolveReleaseMode(repoConfig.AttestationConfig?.Mode);
       if (modeWarning is not null)
       {
         Terminal.WriteLine(modeWarning.Yellow());
       }
 
-      AttestationVerifyOutcome? outcome = null;
-      if (mode != AttestationMode.Off)
+      AttestationVerifyOutcome? attestationVerifyOutcome = null;
+      if (attestationMode != AttestationMode.Off)
       {
         try
         {
-          outcome = await AttestationVerifyRunner
+          attestationVerifyOutcome = await AttestationVerifyRunner
             .VerifyAsync(repoRoot ?? Environment.CurrentDirectory, targetSha, keyOverride: null, cancellationToken)
             .ConfigureAwait(false);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException invalidOperationException)
         {
-          Terminal.WriteErrorLine($"Error: {ex.Message}");
+          Terminal.WriteErrorLine($"Error: {invalidOperationException.Message}");
           return false;
         }
       }
 
-      ReleaseAttestationGuardVerdict verdict = ReleaseAttestationGuard.Check(mode, targetSha, headSha, outcome);
+      ReleaseAttestationGuardVerdict releaseAttestationGuardVerdict = ReleaseAttestationGuard.Check(attestationMode, targetSha, headSha, attestationVerifyOutcome);
 
-      switch (verdict.Kind)
+      switch (releaseAttestationGuardVerdict.ReleaseAttestationGuardKind)
       {
         case ReleaseAttestationGuardKind.Pass:
-          Terminal.WriteLine(verdict.Lines[0].Green());
+          Terminal.WriteLine(releaseAttestationGuardVerdict.Lines[0].Green());
           return true;
 
         case ReleaseAttestationGuardKind.Skipped:
-          Terminal.WriteLine(verdict.Lines[0]);
+          Terminal.WriteLine(releaseAttestationGuardVerdict.Lines[0]);
           return true;
 
         case ReleaseAttestationGuardKind.Warn:
-          foreach (string line in verdict.Lines)
+          foreach (string line in releaseAttestationGuardVerdict.Lines)
           {
             Terminal.WriteLine(line.Yellow());
           }
@@ -222,8 +219,8 @@ internal sealed partial class ReleaseCommand
           return true;
 
         default:
-          Terminal.WriteErrorLine($"Error: {verdict.Lines[0]}");
-          foreach (string line in verdict.Lines.Skip(1))
+          Terminal.WriteErrorLine($"Error: {releaseAttestationGuardVerdict.Lines[0]}");
+          foreach (string line in releaseAttestationGuardVerdict.Lines.Skip(1))
           {
             Terminal.WriteErrorLine(line);
           }
@@ -240,66 +237,66 @@ internal sealed partial class ReleaseCommand
     (
       string tag,
       string targetSha,
-      GhReleaseCreateBuilder releaseCreate,
+      GhReleaseCreateBuilder ghReleaseCreateBuilder,
       string releaseCommand,
       CancellationToken cancellationToken
     )
     {
-      CommandOutput tagCreateResult = await Shell.Builder("git")
+      CommandOutput tagCreateCommandOutput = await Shell.Builder("git")
         .WithArguments("tag", "-a", tag, "-m", $"Release {tag}", targetSha)
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      if (tagCreateResult.ExitCode != 0)
+      if (tagCreateCommandOutput.ExitCode != 0)
       {
-        Terminal.WriteErrorLine($"Error: failed to create tag {tag}.\n{tagCreateResult.Stderr.Trim()}");
+        Terminal.WriteErrorLine($"Error: failed to create tag {tag}.\n{tagCreateCommandOutput.Stderr.Trim()}");
         Environment.ExitCode = 1;
         return;
       }
 
       Terminal.WriteLine($"Created tag {tag} at {ShortSha(targetSha)}.");
 
-      CommandOutput pushResult = await Shell.Builder("git")
+      CommandOutput pushCommandOutput = await Shell.Builder("git")
         .WithArguments("push", "origin", tag)
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      if (pushResult.ExitCode != 0)
+      if (pushCommandOutput.ExitCode != 0)
       {
-        CommandOutput deleteResult = await Shell.Builder("git")
+        CommandOutput deleteCommandOutput = await Shell.Builder("git")
           .WithArguments("tag", "-d", tag)
           .WithNoValidation()
           .CaptureAsync(cancellationToken)
           .ConfigureAwait(false);
 
-        string cleanupNote = deleteResult.ExitCode == 0
+        string cleanupNote = deleteCommandOutput.ExitCode == 0
           ? "local tag deleted."
-          : $"WARNING: could not delete local tag {tag} — remove it manually with 'git tag -d {tag}' before retrying. ({deleteResult.Stderr.Trim()})";
+          : $"WARNING: could not delete local tag {tag} — remove it manually with 'git tag -d {tag}' before retrying. ({deleteCommandOutput.Stderr.Trim()})";
 
-        Terminal.WriteErrorLine($"Error: failed to push tag {tag} to origin — {cleanupNote}\n{pushResult.Stderr.Trim()}");
+        Terminal.WriteErrorLine($"Error: failed to push tag {tag} to origin — {cleanupNote}\n{pushCommandOutput.Stderr.Trim()}");
         Environment.ExitCode = 1;
         return;
       }
 
       Terminal.WriteLine($"Pushed tag {tag} to origin.");
 
-      CommandOutput releaseCreateResult = await releaseCreate
+      CommandOutput releaseCreateCommandOutput = await ghReleaseCreateBuilder
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      if (releaseCreateResult.ExitCode != 0)
+      if (releaseCreateCommandOutput.ExitCode != 0)
       {
-        Terminal.WriteErrorLine($"Error: failed to create GitHub Release for {tag}.\n{releaseCreateResult.Stderr.Trim()}");
+        Terminal.WriteErrorLine($"Error: failed to create GitHub Release for {tag}.\n{releaseCreateCommandOutput.Stderr.Trim()}");
         Terminal.WriteErrorLine($"Recover with: {releaseCommand}");
         Terminal.WriteErrorLine("Re-running 'dev release' will refuse at the tag-availability guard by design — the tag now exists.");
         Environment.ExitCode = 1;
         return;
       }
 
-      Terminal.WriteLine(releaseCreateResult.Stdout.Trim());
+      Terminal.WriteLine(releaseCreateCommandOutput.Stdout.Trim());
       Terminal.WriteLine($"✓ Released {tag}".Green());
     }
 
@@ -313,24 +310,24 @@ internal sealed partial class ReleaseCommand
     /// </summary>
     private async Task<ReleaseTargetVerdict?> LocateReleaseTargetAsync(string headSha, CancellationToken cancellationToken)
     {
-      CommandOutput revListResult = await Shell.Builder("git")
+      CommandOutput revListCommandOutput = await Shell.Builder("git")
         .WithArguments("rev-list", "--first-parent", $"--max-count={ReleaseGuard.ReleaseTargetWalkLimit}", headSha)
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      if (revListResult.ExitCode != 0)
+      if (revListCommandOutput.ExitCode != 0)
       {
-        Terminal.WriteErrorLine($"Error: git rev-list failed.\n{revListResult.Stderr.Trim()}");
+        Terminal.WriteErrorLine($"Error: git rev-list failed.\n{revListCommandOutput.Stderr.Trim()}");
         return null;
       }
 
-      string[] shas = revListResult.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+      string[] shas = revListCommandOutput.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
       List<ReleaseTargetCommit> commits = [];
 
       foreach (string sha in shas)
       {
-        CommandOutput runListResult = await Gh.Run().List()
+        CommandOutput runListCommandOutput = await Gh.Run().List()
           .WithWorkflow("workflow.yml")
           .WithCommit(sha)
           .WithStatus("success")
@@ -339,38 +336,38 @@ internal sealed partial class ReleaseCommand
           .CaptureAsync(cancellationToken)
           .ConfigureAwait(false);
 
-        if (runListResult.ExitCode != 0)
+        if (runListCommandOutput.ExitCode != 0)
         {
-          Terminal.WriteErrorLine($"Error: gh run list failed.\n{runListResult.Stderr.Trim()}");
+          Terminal.WriteErrorLine($"Error: gh run list failed.\n{runListCommandOutput.Stderr.Trim()}");
           return null;
         }
 
-        List<CiRunSummary>? runs = JsonSerializer.Deserialize(runListResult.Stdout, DevCliJsonContext.Default.ListCiRunSummary);
+        List<CiRunSummary>? runs = System.Text.Json.JsonSerializer.Deserialize(runListCommandOutput.Stdout, DevCliJsonContext.Default.ListCiRunSummary);
         IReadOnlyList<CiRunSummary> candidateRuns = CiRunPromotion.OrderCandidateRuns(runs ?? [], sha);
 
         // 568: a run counts only when the release event could promote it (a live
         // Packages-* artifact). A probe dispatch run is skipped, and a commit whose
         // runs are all skipped is walked like a commit with no run.
         long? releasableRunId = null;
-        foreach (CiRunSummary run in candidateRuns)
+        foreach (CiRunSummary ciRunSummary in candidateRuns)
         {
-          CommandOutput artifactsResult = await Gh.Api($"repos/{{owner}}/{{repo}}/actions/runs/{run.DatabaseId}/artifacts")
+          CommandOutput artifactsCommandOutput = await Gh.Api($"repos/{{owner}}/{{repo}}/actions/runs/{ciRunSummary.DatabaseId}/artifacts")
             .WithNoValidation()
             .CaptureAsync(cancellationToken)
             .ConfigureAwait(false);
 
-          if (artifactsResult.ExitCode != 0)
+          if (artifactsCommandOutput.ExitCode != 0)
           {
-            Terminal.WriteErrorLine($"Error: could not list the artifacts of CI run {run.DatabaseId}.\n{artifactsResult.Stderr.Trim()}");
+            Terminal.WriteErrorLine($"Error: could not list the artifacts of CI run {ciRunSummary.DatabaseId}.\n{artifactsCommandOutput.Stderr.Trim()}");
             return null;
           }
 
-          RunArtifactListResponse? artifactList = JsonSerializer.Deserialize(artifactsResult.Stdout, DevCliJsonContext.Default.RunArtifactListResponse);
-          string? skipLine = CiRunPromotion.DescribeUnreleasableRun(run, artifactList?.Artifacts ?? []);
+          RunArtifactListResponse? runArtifactListResponse = System.Text.Json.JsonSerializer.Deserialize(artifactsCommandOutput.Stdout, DevCliJsonContext.Default.RunArtifactListResponse);
+          string? skipLine = CiRunPromotion.DescribeUnreleasableRun(ciRunSummary, runArtifactListResponse?.Artifacts ?? []);
 
           if (skipLine is null)
           {
-            releasableRunId = run.DatabaseId;
+            releasableRunId = ciRunSummary.DatabaseId;
             break;
           }
 
@@ -385,19 +382,19 @@ internal sealed partial class ReleaseCommand
 
         // --no-renames lists both sides of a rename, so a move from source/ into
         // kanban/ still shows the source/ path, whatever diff.renames is set to.
-        CommandOutput diffResult = await Shell.Builder("git")
+        CommandOutput diffCommandOutput = await Shell.Builder("git")
           .WithArguments("diff", "--name-only", "--no-renames", $"{sha}^1", sha)
           .WithNoValidation()
           .CaptureAsync(cancellationToken)
           .ConfigureAwait(false);
 
-        if (diffResult.ExitCode != 0)
+        if (diffCommandOutput.ExitCode != 0)
         {
-          Terminal.WriteErrorLine($"Error: could not list the paths changed by {sha}.\n{diffResult.Stderr.Trim()}");
+          Terminal.WriteErrorLine($"Error: could not list the paths changed by {sha}.\n{diffCommandOutput.Stderr.Trim()}");
           return null;
         }
 
-        string[] changedPaths = diffResult.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        string[] changedPaths = diffCommandOutput.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         commits.Add(new ReleaseTargetCommit(sha, changedPaths, null));
 
         if (ReleaseGuard.FindShippingPath(changedPaths) is not null)

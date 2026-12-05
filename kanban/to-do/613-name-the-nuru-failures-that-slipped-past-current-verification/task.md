@@ -2,17 +2,34 @@
 
 ## Description
 
-[Brief description of the task]
+Research only. Ask Nuru which real failures got past review and tests. Draft a verify skill only for a failure that actually slipped through, borrowing two patterns from pstack's `create-verification-skill`: run a doctor check before driving the app, and keep the evidence after cleanup. Do not build a per-repo verify skill blindly.
+
+This is Busara's revised verdict letter F (REWORK, med) from the samwise / pstack eval.
+
+Source: [evaluations/2026-12-06-poteto-samwise-weeds-into-rules.md](https://github.com/TimeWarpEngineering/timewarp-intel/blob/master/evaluations/2026-12-06-poteto-samwise-weeds-into-rules.md) in TimeWarpEngineering/timewarp-intel.
+
+## Requirements
+
+- Ask Nuru (the repo specialist, or the project's own record) which real bugs or failures got past review and tests.
+- Record those named failures in `## Results`. If none can be named, say so and do not draft a skill.
+- Draft a verify skill only for a failure that actually happened. Borrow doctor-before-drive and evidence-survives-cleanup from pstack's `create-verification-skill`. Do not copy pstack code.
+- Do not invent a full per-feature map or a periodic upkeep pass (eval options F's larger shape and G). Those wait until a real missed failure exists.
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] Name the real Nuru failures that slipped past current verification, or record that none were found
+- [ ] Draft a verify skill only for such a failure, with doctor-before-drive and evidence-survives-cleanup
+- [ ] No skill drafted if no real slipped failure is named
+
+## Consider Taratibu and Ramani
+
+Consider whether a Ramani statechart could drive model-based verification for Nuru (exhaustive transitions, refusals, TraceCoverage) instead of, or in addition to, a prose verify skill. The eval parked formal checks (option H) behind CsCheck property-test work; this is only a research question, not a build in this task. Taratibu applies only if a later verify step belongs in a routine graph rather than a skill body.
 
 ## Session
 
-- Created: 920181 (2026-12-05)
+- Created: 2026-12-06
 
 ## Notes
 
-[Additional context]
+- Filed by Amina after Steven confirmed this specific task on 2026-12-06 ("ok file all of them").
+- Steven also said on 2026-12-06 that Taratibu and Ramani can clarify and maybe should be considered in some of these tasks. See the section above.

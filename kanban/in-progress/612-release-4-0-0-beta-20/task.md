@@ -45,12 +45,13 @@ master after the merge.
 - Review oracle: grok, general, effort 1, session 092341d4-fdab-4084-aeb0-685360ec983b, turn cap 80, round 1 — 2026-12-05. Open finding M1.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 092341d4-fdab-4084-aeb0-685360ec983b, max-turns 80, artifacts general.md, merged.md — 2026-12-05T02:39:20Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 200a4185-f131-4475-a06d-47e0a9dc7d6a, max-turns 500, Done — 2026-12-05T02:41:21Z
+- Review oracle: review-2 by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 16a8437b-b2ad-4db8-85f9-153503f8d350, max-turns 80, artifacts review/round-2/general.md, review/round-2/merged.md, review/disposition.md — 2026-12-05. Disposition clean. M1 fixed. No new findings.
 
 ## Review
 
 - Round 1: Blocked — open M1
 - Fix pass (implement-fix-2): M1 fixed — merged `origin/master` into the branch, kept the folder card, removed the flat card.
-
+- Round 2: Done
 ## Notes
 
 Consumer change: 609 renamed DevCli members a consuming repo can call (audit and benchmark
@@ -92,3 +93,10 @@ and removing the flat `kanban/in-progress/612-release-4-0-0-beta-20.md`. No prod
 - Expect: build succeeds with 0 warnings and 0 errors; packed artifacts carry 4.0.0-beta.20.
 - Smoke: `git fetch origin master && git merge-tree --write-tree --name-only HEAD origin/master`
 - Expect: exit 0, no `CONFLICT` line; `kanban/in-progress/612-release-4-0-0-beta-20.md` does not exist and `kanban/in-progress/612-release-4-0-0-beta-20/task.md` does.
+
+### Review disposition
+
+- Rounds: 2. Roster: general. Effort: 1.
+- Counts (round 2 ledger): bug 0 open, 1 fixed, 0 wontfix; suggestion 0; nit 0.
+- Disposition: clean (`review/disposition.md`). M1, the rename/delete on the flat kanban card, is fixed in `a8194def`. Round 2 raised no new findings. The goal restatement matches the walk scope.
+- Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.

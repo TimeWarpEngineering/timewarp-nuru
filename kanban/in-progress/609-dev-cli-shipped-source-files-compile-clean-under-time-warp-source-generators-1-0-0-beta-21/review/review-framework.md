@@ -10,11 +10,22 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 2601
-- Effort: 3
+- Lines changed: 133
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
+
+Round 1 reviewed the full branch (the header scope above, effort 3). This launch's budget is the round-2 delta.
+
+## Round 2
+
+**Date:** 2026-12-05
+**Diff scope:** delta since round 1, `git diff 6086ca82..HEAD` (docs: `source/timewarp-nuru-devcli/readme.md`, `source/timewarp-nuru-devcli/dev-audit.md`, `changelog.md`, plus this kitchen)
+**Plan / brief:** Re-verify M1 and scan that delta for new defects
+**Effort:** 1 (general only)
+**Reviewer roster:** general
+**Session IDs:** review-2 oracle (host did not pass a vendor session id)
 
 ## Ground rules
 

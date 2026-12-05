@@ -100,6 +100,10 @@ them ambiguous (`ParameterSyntax`, MSBuild `Task` and `TaskItem`). The new TWA00
 because calling the base `TextWriter` method would write the text a second time. No release
 is cut.
 
+### Review disposition
+
+Round 1 (general, effort 3) raised M1 (bug): caller-facing docs still used pre-beta.21 names. The fix pass updated those docs. Round 2 (general, effort 1) re-read that delta against the shipped members and found M1 fixed, with no new findings. Disposition: clean. Final counts: bug 1 fixed, 0 open, 0 wontfix; suggestion 0; nit 0. Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ### How to validate
 
 Review round 1 fix pass (M1, docs only: `source/timewarp-nuru-devcli/readme.md`,
@@ -167,14 +171,16 @@ blocking others."
 - Review oracle: general, effort 3, round 1 open (M1). Cursor Grok. Host did not pass a vendor session id. 2026-12-05
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 1e10730c-984e-4bc7-a7bf-2875e414ded3, max-turns 200, artifacts general.md, merged.md — 2026-12-05T00:54:59Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ed3b272f-9f50-4d8a-bfe9-61bd067ee02c, max-turns 500, Done — 2026-12-05T01:08:40Z
+- Review oracle: general, effort 1, round 2 clean (M1 fixed, no new findings). Cursor Grok. Host did not pass a vendor session id. 2026-12-05
 
 ## Review
 
-- Round 1: M1 fixed in the fix pass (docs renames); round 2 pending
-
+- Round 1: M1 fixed in the fix pass (docs renames)
+- Round 2: Done
 ## Notes
 
 - Review round 1: `review/round-1/merged.md` M1 fixed.
+- Review round 2: `review/round-2/merged.md`. Disposition clean (`review/disposition.md`).
 - Blocks TimeWarpEngineering/timewarp-ganda task 787 (adopt the newest
   `TimeWarp.SourceGenerators`). After the DevCli release, 787 re-walks.
 - The error counts come from the 787 walk's Blocked report, not from a run in this

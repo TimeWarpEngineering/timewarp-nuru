@@ -42,6 +42,8 @@ Acceptance:
 - The rest of the repo builds under the new pin. TWA0023, TWA0053 and TWA0054 are turned off
   for the repo in `.editorconfig` (see Resume note). Every other diagnostic is fixed in code.
 - A scratch consumer that restores a local pack of DevCli builds with no TWA0023/TW0007.
+- The code snippets in the DevCli docs and changelog declare identifiers those rules accept
+  (round 3 M2), so a repo that pastes them compiles under the pin.
 - `./bin/dev build` and the touched tests pass. No release is cut.
 
 ## Requirements
@@ -89,7 +91,9 @@ constants) are listed in a migration note in `source/timewarp-nuru-devcli/migrat
 500-line cap), and the readme lists the global usings a consumer must supply; that note also covers `PackageFeedsResolution`,
 `PackageFeedsResolver`, the `check-version` handler, `PackagesArtifactOutcome` and
 `ReleaseAttestationGuardVerdict`. The older readme snippets, `dev-audit.md` and the unreleased
-changelog entry use the new names. JSON wire names are unchanged. For the rest of the repo,
+changelog entry use the new names, and their code snippets declare identifiers TWA0023
+accepts (`nuruApp`, `pullRequestBuildDecision`, `devAuditSummary`, `cancellationToken`).
+JSON wire names are unchanged. For the rest of the repo,
 `.editorconfig` turns off TWA0023, TWA0053 and TWA0054, the three rules beta.21 turned on,
 with a comment naming task 610, which removes the opt-out. The three entries are added by
 hand to `.timewarp/suppression-baseline.json`. Everything else beta.21 raised is fixed in
@@ -108,9 +112,18 @@ both roots, so the check matches a consumer with nothing suppressed. No release 
 
 ### Review disposition
 
-Round 1 (general, effort 3) raised M1 (bug): caller-facing docs still used pre-beta.21 names. The fix pass updated those docs. Round 2 (general, effort 1) re-read that delta against the shipped members and found M1 fixed, with no new findings. Disposition: clean. Final counts: bug 1 fixed, 0 open, 0 wontfix; suggestion 0; nit 0. Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+Round 1 (general, effort 3) raised M1 (bug): caller-facing docs still used pre-beta.21 member names. The fix pass updated those docs. Round 2 (general, effort 1) found M1 fixed. Round 3 (general, effort 3) re-checked M1 after the migration-notes move and raised M2 (bug): the usage, pull-request, and audit snippets still declared `app`, `decision`, `summary`, and `ct`, which TWA0023 rejects. The round 3 fix pass renamed them; review round 4 confirms. Counts: bug 0 open, 2 fixed, 0 wontfix; suggestion 0; nit 0. Paths: `review/review-framework.md`, `review/round-3/merged.md`, `review/disposition.md`.
 
 ### How to validate
+
+Review round 3 fix pass (M2, docs only: `source/timewarp-nuru-devcli/readme.md`,
+`dev-audit.md`, `migration-notes.md`, `changelog.md`): snippet identifiers renamed to
+`nuruApp`, `pullRequestBuildDecision`, `devAuditSummary`, and `ct` to `cancellationToken`
+everywhere these docs show a call.
+
+- `./bin/dev build`: pass, 0 errors. No test file covers these markdown files, so no test ran.
+- `grep -nE '\bct\)|NuruApp app|decision\.|DevAuditSummary summary'` over the three DevCli
+  docs and `changelog.md`: no match.
 
 CI fix pass (red `samples` check, run 47460289800; `tests/devcli-consumer-check` only):
 
@@ -223,15 +236,19 @@ repo `.editorconfig` cannot reach.
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ed3b272f-9f50-4d8a-bfe9-61bd067ee02c, max-turns 500, Done — 2026-12-05T01:08:40Z
 - Review oracle: general, effort 1, round 2 clean (M1 fixed, no new findings). Cursor Grok. Host did not pass a vendor session id. 2026-12-05
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 214d74e0-2542-4336-994c-449d005caa05, max-turns 500, Done — 2026-12-05T01:29:48Z
+- Review oracle: general, effort 3, round 3 open (M2). Cursor Grok. Host did not pass a vendor session id. 2026-12-05
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 19d8b725-16b8-42a6-bb5d-d63a551d0dc1, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-05T01:37:40Z
 
 ## Review
 
 - Round 1: M1 fixed in the fix pass (docs renames)
-- Round 2: Done
+- Round 2: M1 still fixed
+- Round 3: M2 fixed in the fix pass (snippet identifiers)
 ## Notes
 
 - Review round 1: `review/round-1/merged.md` M1 fixed.
-- Review round 2: `review/round-2/merged.md`. Disposition clean (`review/disposition.md`).
+- Review round 2: `review/round-2/merged.md`. That clean disposition is superseded by round 3.
+- Review round 3: `review/round-3/merged.md`. M2 fixed in the round 3 fix pass.
 - Blocks TimeWarpEngineering/timewarp-ganda task 787 (adopt the newest
   `TimeWarp.SourceGenerators`). After the DevCli release, 787 re-walks.
 - The error counts come from the 787 walk's Blocked report, not from a run in this

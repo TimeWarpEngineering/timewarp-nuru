@@ -10,13 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 133
-- Effort: 1
+- Lines changed: 4193
+- Effort: 3
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 80 (--max-turns; cursor uncapped)
-
-Round 1 reviewed the full branch (the header scope above, effort 3). This launch's budget is the round-2 delta.
+- Turn cap: 200 (--max-turns; cursor uncapped)
 
 ## Round 2
 
@@ -26,6 +24,15 @@ Round 1 reviewed the full branch (the header scope above, effort 3). This launch
 **Effort:** 1 (general only)
 **Reviewer roster:** general
 **Session IDs:** review-2 oracle (host did not pass a vendor session id)
+
+## Round 3
+
+**Date:** 2026-12-05
+**Diff scope:** full branch vs merge-base `d7416f1d` (the by-diff budget, 4193 lines), with the post-round-2 delta read in full: `e368401a` (audit), `4d1c006e` (migration notes moved), `d82ed775` (consumer-check ownership and `nuruApp`)
+**Plan / brief:** Re-verify M1 after the notes move. Check the consumer-check fix against the beta.21 ownership and type-stem analyzers. Scan the caller-facing snippets for identifiers those analyzers reject.
+**Effort:** 3 (general only)
+**Reviewer roster:** general
+**Session IDs:** review-3 oracle (host did not pass a vendor session id)
 
 ## Ground rules
 

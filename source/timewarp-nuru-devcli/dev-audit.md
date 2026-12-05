@@ -93,7 +93,7 @@ runs only the dependency check because its build step already compiled everythin
 
 ```csharp
 DevAuditContext devAuditContext = new(repoRoot, Verbose: verbose);
-DevAuditSummary summary = await DevAuditRunner.RunAsync(
+DevAuditSummary devAuditSummary = await DevAuditRunner.RunAsync(
   DevAuditChecks.Named("deps-check"), devAuditContext, terminal, devAuditPassCache: null, cancellationToken);
 ```
 

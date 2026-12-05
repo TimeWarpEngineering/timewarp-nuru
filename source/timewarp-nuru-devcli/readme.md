@@ -27,7 +27,7 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `PackageFeedsResolver` (`PackageFeeds`, `PackageFeedsResolution`) | Pure resolver for `checkVersionConfig.feeds`: absent → `nuget.org`; `nuget.org` / `github-packages`, comma-separated, case-insensitive → the flags; an unknown name or a value naming no feed → an error. `check-version` and `dev release` both use it |
 | `RepoConfig` | Top-level config model for `.timewarp/dev.jsonc` |
 | `CiMode` (enum) / `CiModeDetector` | Pure CI mode detection (`pr`/`merge`/`release`); `workflow_dispatch` auto-detects `merge`; unknown explicit mode throws |
-| `NuGetVersionService` | Reads a package's versions from the feeds the repo declares (`LookupAsync(packageId, feeds, ct)`): nuget.org, the org GitHub Packages feed, or both. Both URLs are constants. An undeclared feed is never contacted, and without `github-packages` no GitHub token is resolved |
+| `NuGetVersionService` | Reads a package's versions from the feeds the repo declares (`LookupAsync(packageId, feeds, cancellationToken)`): nuget.org, the org GitHub Packages feed, or both. Both URLs are constants. An undeclared feed is never contacted, and without `github-packages` no GitHub token is resolved |
 | `PackageFeedLookup` / `PackagePublishVerdict` / `PackageFeedUnreadableException` | One package's versions on the declared feeds. `Check(version)` is Published (on any declared feed), NotPublished, or Unknown (on no declared feed while the declared GitHub Packages feed is unreadable). `FormatUnknownRefusal` is the shared refusal text |
 | `GitHubPackagesCredential` | The GitHub Packages token: `GITHUB_TOKEN`, then `GH_TOKEN`, then `gh auth token` |
 | `CheckVersionOutcome` (enum) / `CheckVersionAbort` | How a check-version run ended (`CheckVersionCommand.Handler.LastCheckVersionOutcome`), and the pipeline abort line for it |
@@ -40,7 +40,7 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `ReleaseAttestationGuard` (`ReleaseAttestationGuardVerdict`) | Pure verdict for the `dev release` target-attestation guard: release-mode `attestation.mode` (unset or typo → require), then pass / warn / refuse / skipped with the refusal block and remedy — no process execution |
 | `AttestationConfig` | Config model for the attestation verify step's `mode` (`"off"`\|`"warn"`\|`"require"`; blank uses a context-sensitive default) |
 | `AttestationConfigResolver` (`AttestationMode`, `AttestationModeResolution`) | Pure resolver for `attestation.mode`: blank/absent → `(null, null)`; `"off"`/`"warn"`/`"require"` (case-insensitive) → enum; unrecognized non-blank → `(null, trimmed)` so callers can warn about a typo. `EffectiveMode(resolution, whenUnset)` applies context defaults (`DefaultPrAttestationMode` = Warn, `DefaultReleaseAttestationMode` = Require). Typos never silently become Off |
-| `PullRequestBuildClassifier` (`PullRequestBuildDecision`) | The fleet pull request build decision (kanban task 595). `DecideAsync(repoRoot, ct)` reads the GitHub event, runs `git diff --name-only base...head`, applies the non-build rule plus the repo's `pullRequestBuild` additions, and returns build or skip with the line to print. See [Pull request build decision](#pull-request-build-decision) |
+| `PullRequestBuildClassifier` (`PullRequestBuildDecision`) | The fleet pull request build decision (kanban task 595). `DecideAsync(repoRoot, cancellationToken)` reads the GitHub event, runs `git diff --name-only base...head`, applies the non-build rule plus the repo's `pullRequestBuild` additions, and returns build or skip with the line to print. See [Pull request build decision](#pull-request-build-decision) |
 | `PullRequestBuildConfig` | Config model for `pullRequestBuild` in `.timewarp/dev.jsonc`: `buildPaths` and `nonBuildPaths` |
 | `IDevAuditCheck` / `DevAuditCheckResult` | One repo-specific `dev audit` check: `Name`, `RunAsync(DevAuditContext, CancellationToken)`, and `Pass(message?)` or `Fail(message)` |
 | `DevAuditContext` | What one `dev audit` run hands each check and the pass cache: `RepoRoot`, `Force` (`--force`), `Verbose` (`--verbose`, `-v`) |
@@ -155,9 +155,9 @@ The fleet standard for pull request CI (decided in timewarp-ganda tasks 476, 479
 A repo's `workflow` command makes this call before it builds, in pull request mode:
 
 ```csharp
-PullRequestBuildDecision decision = await PullRequestBuildClassifier.DecideAsync(repoRoot, ct);
-Terminal.WriteLine(decision.Message);
-if (!decision.RequiresBuild)
+PullRequestBuildDecision pullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(repoRoot, cancellationToken);
+Terminal.WriteLine(pullRequestBuildDecision.Message);
+if (!pullRequestBuildDecision.RequiresBuild)
 {
   return Unit.Value; // skip build and test; the run still reports success
 }
@@ -392,7 +392,7 @@ The source files will be automatically included in your project's compilation vi
 The endpoints will be automatically discovered when you use `DiscoverEndpoints()`:
 
 ```csharp
-NuruApp app = NuruApp.CreateBuilder()
+NuruApp nuruApp = NuruApp.CreateBuilder()
   .ConfigureServices(services =>
   {
     // Register required services
@@ -405,7 +405,7 @@ NuruApp app = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .Build();
 
-await app.RunAsync(args);
+await nuruApp.RunAsync(args);
 ```
 
 ## Migration Notes

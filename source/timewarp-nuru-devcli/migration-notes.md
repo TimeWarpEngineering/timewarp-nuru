@@ -48,7 +48,7 @@ baselines.
 `RunAsync(DevAuditContext devAuditContext, CancellationToken cancellationToken)`. Add the
 parameter to each check; read `devAuditContext.RepoRoot`, `devAuditContext.Verbose` and
 `devAuditContext.Force` where a check needs them. `DevAuditRunner.RunAsync` takes the context and a pass cache:
-`RunAsync(checks, devAuditContext, terminal, devAuditPassCache, ct)`.
+`RunAsync(checks, devAuditContext, terminal, devAuditPassCache, cancellationToken)`.
 
 A dev CLI with its own `audit` command for `--force`, `--verbose` or a pass stamp can drop it:
 the shared route has both options, `ConfigurePassCache` with `DevAuditTreeStamp.Create()`
@@ -84,7 +84,7 @@ Bump `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` to 3.0.0-beta.9 or later with t
 **To adopt:**
 
 - Delete the repo's own copy of the rule and call
-  `PullRequestBuildClassifier.DecideAsync(repoRoot, ct)` from the `workflow` command (see
+  `PullRequestBuildClassifier.DecideAsync(repoRoot, cancellationToken)` from the `workflow` command (see
   [The one call](readme.md#the-one-call)). A local type named `PullRequestBuildClassifier`,
   `PullRequestBuildDecision`, or `PullRequestBuildConfig` in namespace `DevCli` fails the build
   with `CS0101`.
@@ -104,8 +104,8 @@ feeds named in `checkVersionConfig.feeds`, and the default is `nuget.org`.
   gates stop seeing its GitHub Packages versions.
 - A nuget.org-only repo needs no change, and can drop `packages: read` from jobs that held it
   only for the gate.
-- A forked caller of `NuGetVersionService.LookupAsync(packageId, ct)` passes the resolved feed
-  set: `LookupAsync(packageId, PackageFeedsResolver.Resolve(repoConfig.CheckVersionConfig?.Feeds).ResolvedPackageFeeds, ct)`,
+- A forked caller of `NuGetVersionService.LookupAsync(packageId, cancellationToken)` passes the resolved feed
+  set: `LookupAsync(packageId, PackageFeedsResolver.Resolve(repoConfig.CheckVersionConfig?.Feeds).ResolvedPackageFeeds, cancellationToken)`,
   after reporting a non-null `Error`. `PackageFeedLookup`'s constructor takes the feed set as its
   second argument.
 

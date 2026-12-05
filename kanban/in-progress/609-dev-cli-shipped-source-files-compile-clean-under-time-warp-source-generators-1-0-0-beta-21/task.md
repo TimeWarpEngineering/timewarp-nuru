@@ -42,6 +42,8 @@ Acceptance:
 - The rest of the repo builds under the new pin. TWA0023, TWA0053 and TWA0054 are turned off
   for the repo in `.editorconfig` (see Resume note). Every other diagnostic is fixed in code.
 - A scratch consumer that restores a local pack of DevCli builds with no TWA0023/TW0007.
+- The code snippets in the DevCli docs and changelog declare identifiers those rules accept
+  (round 3 M2), so a repo that pastes them compiles under the pin.
 - `./bin/dev build` and the touched tests pass. No release is cut.
 
 ## Requirements
@@ -89,7 +91,9 @@ constants) are listed in a migration note in `source/timewarp-nuru-devcli/migrat
 500-line cap), and the readme lists the global usings a consumer must supply; that note also covers `PackageFeedsResolution`,
 `PackageFeedsResolver`, the `check-version` handler, `PackagesArtifactOutcome` and
 `ReleaseAttestationGuardVerdict`. The older readme snippets, `dev-audit.md` and the unreleased
-changelog entry use the new names. JSON wire names are unchanged. For the rest of the repo,
+changelog entry use the new names, and their code snippets declare identifiers TWA0023
+accepts (`nuruApp`, `pullRequestBuildDecision`, `devAuditSummary`, `cancellationToken`).
+JSON wire names are unchanged. For the rest of the repo,
 `.editorconfig` turns off TWA0023, TWA0053 and TWA0054, the three rules beta.21 turned on,
 with a comment naming task 610, which removes the opt-out. The three entries are added by
 hand to `.timewarp/suppression-baseline.json`. Everything else beta.21 raised is fixed in
@@ -98,14 +102,41 @@ code: about 260 file-level `using` lines (TW0007) moved to each project's `globa
 them ambiguous (`ParameterSyntax`, MSBuild `Task` and `TaskItem`). The new TWA0055 rule
 (an override must call its base method) flagged the 16 forwarding overrides in
 `NuruConsoleRouter`. They take the analyzer's own `[OmitsBaseCall(reason)]` attribute,
-because calling the base `TextWriter` method would write the text a second time. No release
-is cut.
+because calling the base `TextWriter` method would write the text a second time. The CI
+DevCli consumer check (`tests/devcli-consumer-check`) now builds under beta.21: its entry point
+uses `nuruApp` (TWA0023), and it sets `RepositoryRoot` to its own folder. The analyzer reports
+TWA0038, TWA0053 and TWA0054 only on files the project owns, and a file under the NuGet package
+root or outside both `ProjectDir` and `RepositoryRoot` is not owned. That is why a real consumer
+sees no TWA0053 on package content. Moving `RepositoryRoot` puts the repo-path content outside
+both roots, so the check matches a consumer with nothing suppressed. No release is cut.
 
 ### Review disposition
 
-Round 1 (general, effort 3) raised M1 (bug): caller-facing docs still used pre-beta.21 names. The fix pass updated those docs. Round 2 (general, effort 1) re-read that delta against the shipped members and found M1 fixed, with no new findings. Disposition: clean. Final counts: bug 1 fixed, 0 open, 0 wontfix; suggestion 0; nit 0. Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+Round 1 (general, effort 3) raised M1 (bug): caller-facing docs still used pre-beta.21 member names. The fix pass updated those docs. Round 2 (general, effort 1) found M1 fixed. Round 3 (general, effort 3) re-checked M1 after the migration-notes move and raised M2 (bug): the usage, pull-request, and audit snippets still declared `app`, `decision`, `summary`, and `ct`, which TWA0023 rejects. The round 3 fix pass renamed them. Round 4 (general, effort 1) re-read that delta and confirmed M2 fixed, with no new findings. Disposition: clean. Counts: bug 0 open, 2 fixed, 0 wontfix; suggestion 0; nit 0. Paths: `review/review-framework.md`, `review/round-4/merged.md`, `review/disposition.md`.
 
 ### How to validate
+
+Review round 3 fix pass (M2, docs only: `source/timewarp-nuru-devcli/readme.md`,
+`dev-audit.md`, `migration-notes.md`, `changelog.md`): snippet identifiers renamed to
+`nuruApp`, `pullRequestBuildDecision`, `devAuditSummary`, and `ct` to `cancellationToken`
+everywhere these docs show a call.
+
+- `./bin/dev build`: pass, 0 errors. No test file covers these markdown files, so no test ran.
+- `grep -nE '\bct\)|NuruApp app|decision\.|DevAuditSummary summary'` over the three DevCli
+  docs and `changelog.md`: no match.
+
+CI fix pass (red `samples` check, run 47460289800; `tests/devcli-consumer-check` only):
+
+- Cause, from the decompiled beta.21 analyzer: `CommentRegionAnalyzer` (TWA0053 and TWA0054)
+  and `FileLengthAnalyzer` (TWA0038) return early when `SourceFileOwnership.IsOwned` is false.
+  A file is not owned when it sits under `build_property.NuGetPackageRoot` (package content), or
+  outside both `ProjectDir` and `RepositoryRoot`. `TypeStemIdentifierAnalyzer` (TWA0023) and
+  TW0007 do not check ownership. Before the fix the check failed with 821 TWA0053 and 1 TWA0023.
+- `dotnet build` in `tests/devcli-consumer-check`: pass, 0 warnings, 0 errors.
+- Negative check: a `using System.Text;` added to a content file
+  (`services/repo-config.cs`) gave TW0007 errors in that build. Reverted.
+- `./bin/dev build`: pass, 0 errors.
+- `./bin/dev verify-samples` (the rest of the `samples` stage): 68/68 samples built.
 
 Audit fix pass (`source-file-line-cap`: the DevCli readme was 861 lines against an 821
 baseline): the Migration Notes section moved unchanged to
@@ -172,6 +203,29 @@ this note.
 why: Steven 2026-12-05 "2 for now and create a task to go to 1 but at least we won't be
 blocking others."
 
+## CI fix note
+
+2026-12-05: PR #444 is red on the `samples` check (run 47460289800). The step that builds
+`tests/devcli-consumer-check` fails with two kinds of error under the beta.21 pin:
+
+- TWA0023 at `tests/devcli-consumer-check/program.cs(7,9)`: identifier `app` must end with
+  `NuruApp`. Fix by renaming.
+- TWA0053 on 821 comments in `source/timewarp-nuru-devcli/content/any/` (for example
+  `services/windows-exe-replace.cs`, `services/repo-config.cs`). That project sets
+  `DiscoverEditorConfigFiles=false`, so the repo opt-out does not reach it, and it compiles
+  the content from the repo path, not from a package.
+
+The scratch check in Results found TWA0053 does not fire on package content in a real
+consumer. First confirm why (what makes the analyzer skip package content). Then make
+`tests/devcli-consumer-check` match what a consumer sees: prefer reproducing that same
+condition; if that is not practical, add TWA0053 alone to that project's `NoWarn` with a
+comment that says why and names task 610. Do not suppress TWA0023, TW0007 or TWA0054 there.
+Run `dotnet build` in `tests/devcli-consumer-check` before finishing, and run every other
+command the `samples` stage in `.github/workflows/workflow.yml` runs.
+
+why: Steven 2026-12-05 chose the opt-out for now; this extends it to the one check the
+repo `.editorconfig` cannot reach.
+
 ## Session
 
 - Created: 95ce3a9f-d888-48b9-a1bb-852cef4f4e01 (2026-12-04)
@@ -181,15 +235,24 @@ blocking others."
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 1e10730c-984e-4bc7-a7bf-2875e414ded3, max-turns 200, artifacts general.md, merged.md — 2026-12-05T00:54:59Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ed3b272f-9f50-4d8a-bfe9-61bd067ee02c, max-turns 500, Done — 2026-12-05T01:08:40Z
 - Review oracle: general, effort 1, round 2 clean (M1 fixed, no new findings). Cursor Grok. Host did not pass a vendor session id. 2026-12-05
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 214d74e0-2542-4336-994c-449d005caa05, max-turns 500, Done — 2026-12-05T01:29:48Z
+- Review oracle: general, effort 3, round 3 open (M2). Cursor Grok. Host did not pass a vendor session id. 2026-12-05
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 19d8b725-16b8-42a6-bb5d-d63a551d0dc1, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-05T01:37:40Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4f8caa53-1c42-44ea-bfa2-ff6bc14837ef, max-turns 500, Done — 2026-12-05T01:39:52Z
+- Review oracle: general, effort 1, round 4 clean (M1 and M2 fixed, no new findings). Cursor Grok. Host did not pass a vendor session id. 2026-12-05
 
 ## Review
 
 - Round 1: M1 fixed in the fix pass (docs renames)
-- Round 2: Done
+- Round 2: M1 still fixed
+- Round 3: M2 fixed in the fix pass (snippet identifiers)
+- Round 4: Done
 ## Notes
 
 - Review round 1: `review/round-1/merged.md` M1 fixed.
-- Review round 2: `review/round-2/merged.md`. Disposition clean (`review/disposition.md`).
+- Review round 2: `review/round-2/merged.md`. That clean disposition is superseded by round 3.
+- Review round 3: `review/round-3/merged.md`. M2 fixed in the round 3 fix pass.
+- Review round 4: `review/round-4/merged.md`. Disposition clean (`review/disposition.md`).
 - Blocks TimeWarpEngineering/timewarp-ganda task 787 (adopt the newest
   `TimeWarp.SourceGenerators`). After the DevCli release, 787 re-walks.
 - The error counts come from the 787 walk's Blocked report, not from a run in this

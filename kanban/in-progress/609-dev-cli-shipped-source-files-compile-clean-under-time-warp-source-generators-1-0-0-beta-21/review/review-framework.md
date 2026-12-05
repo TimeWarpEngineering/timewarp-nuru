@@ -16,8 +16,6 @@
 - Roster axes: general
 - Turn cap: 80 (--max-turns; cursor uncapped)
 
-Round 1 reviewed the full branch (the header scope above, effort 3). This launch's budget is the round-2 delta.
-
 ## Round 2
 
 **Date:** 2026-12-05
@@ -26,6 +24,24 @@ Round 1 reviewed the full branch (the header scope above, effort 3). This launch
 **Effort:** 1 (general only)
 **Reviewer roster:** general
 **Session IDs:** review-2 oracle (host did not pass a vendor session id)
+
+## Round 3
+
+**Date:** 2026-12-05
+**Diff scope:** full branch vs merge-base `d7416f1d` (the by-diff budget, 4193 lines), with the post-round-2 delta read in full: `e368401a` (audit), `4d1c006e` (migration notes moved), `d82ed775` (consumer-check ownership and `nuruApp`)
+**Plan / brief:** Re-verify M1 after the notes move. Check the consumer-check fix against the beta.21 ownership and type-stem analyzers. Scan the caller-facing snippets for identifiers those analyzers reject.
+**Effort:** 3 (general only)
+**Reviewer roster:** general
+**Session IDs:** review-3 oracle (host did not pass a vendor session id)
+
+## Round 4
+
+**Date:** 2026-12-05
+**Diff scope:** delta since round 3, `git diff 8c935b91..HEAD` (docs: `source/timewarp-nuru-devcli/readme.md`, `source/timewarp-nuru-devcli/dev-audit.md`, `source/timewarp-nuru-devcli/migration-notes.md`, `changelog.md`, plus this kitchen)
+**Plan / brief:** Re-verify M2 and scan that delta for new defects
+**Effort:** 1 (general only)
+**Reviewer roster:** general
+**Session IDs:** review-4 oracle (host did not pass a vendor session id)
 
 ## Ground rules
 

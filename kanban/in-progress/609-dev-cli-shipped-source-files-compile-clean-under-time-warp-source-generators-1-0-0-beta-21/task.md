@@ -85,7 +85,10 @@ every file-level `using` was removed, and dated text was taken out of regions. T
 that change DevCli members a repo can call (audit and benchmark interface parameters,
 `BenchmarkComparison`, `DevBenchmarkResult`, `RepoConfig`, `PackageFeedLookup`, attestation
 constants) are listed in a migration note in the DevCli readme, which also lists the global
-usings a consumer must supply. JSON wire names are unchanged. For the rest of the repo,
+usings a consumer must supply; that note also covers `PackageFeedsResolution`,
+`PackageFeedsResolver`, the `check-version` handler, `PackagesArtifactOutcome` and
+`ReleaseAttestationGuardVerdict`. The older readme snippets, `dev-audit.md` and the unreleased
+changelog entry use the new names. JSON wire names are unchanged. For the rest of the repo,
 `.editorconfig` turns off TWA0023, TWA0053 and TWA0054, the three rules beta.21 turned on,
 with a comment naming task 610, which removes the opt-out. The three entries are added by
 hand to `.timewarp/suppression-baseline.json`. Everything else beta.21 raised is fixed in
@@ -99,7 +102,15 @@ is cut.
 
 ### How to validate
 
-Gates (this pass, pin at 1.0.0-beta.21):
+Review round 1 fix pass (M1, docs only: `source/timewarp-nuru-devcli/readme.md`,
+`source/timewarp-nuru-devcli/dev-audit.md`, `changelog.md`):
+
+- `./bin/dev build`: pass, 0 errors. No test file covers these markdown files, so no test ran.
+- Each new name in the docs was checked against the content source (`check-version-config.cs`,
+  `check-version-command.cs`, `package-feed-lookup.cs`, `ci-run-promotion.cs`,
+  `release-attestation-guard.cs`, `dev-audit-check.cs`, `dev-benchmark.cs`).
+
+Gates (implement pass, pin at 1.0.0-beta.21):
 
 - `./bin/dev build`: pass, 0 errors.
 - `./bin/dev self-install` (compiles `tools/dev-cli`, which includes all DevCli content): pass.
@@ -158,11 +169,11 @@ blocking others."
 
 ## Review
 
-- Round 1: Blocked — open M1
+- Round 1: M1 fixed in the fix pass (docs renames); round 2 pending
 
 ## Notes
 
-- Review round 1 is open: `review/round-1/merged.md` (M1). Disposition waits on that finding.
+- Review round 1: `review/round-1/merged.md` M1 fixed.
 - Blocks TimeWarpEngineering/timewarp-ganda task 787 (adopt the newest
   `TimeWarp.SourceGenerators`). After the DevCli release, 787 re-walks.
 - The error counts come from the 787 walk's Blocked report, not from a run in this

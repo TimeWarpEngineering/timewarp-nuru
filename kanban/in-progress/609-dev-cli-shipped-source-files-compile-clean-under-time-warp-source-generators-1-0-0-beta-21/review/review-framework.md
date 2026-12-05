@@ -10,11 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 4193
-- Effort: 3
+- Lines changed: 133
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Round 2
 
@@ -33,6 +33,15 @@
 **Effort:** 3 (general only)
 **Reviewer roster:** general
 **Session IDs:** review-3 oracle (host did not pass a vendor session id)
+
+## Round 4
+
+**Date:** 2026-12-05
+**Diff scope:** delta since round 3, `git diff 8c935b91..HEAD` (docs: `source/timewarp-nuru-devcli/readme.md`, `source/timewarp-nuru-devcli/dev-audit.md`, `source/timewarp-nuru-devcli/migration-notes.md`, `changelog.md`, plus this kitchen)
+**Plan / brief:** Re-verify M2 and scan that delta for new defects
+**Effort:** 1 (general only)
+**Reviewer roster:** general
+**Session IDs:** review-4 oracle (host did not pass a vendor session id)
 
 ## Ground rules
 

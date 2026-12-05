@@ -1,13 +1,13 @@
 # Disposition — task 609
 
 **Date:** 2026-12-05
-**Outcome:** not exited
-**Rounds:** 3
-**Final open count:** 1
+**Outcome:** clean
+**Rounds:** 4
+**Final open count:** 0
 
 ## Summary
 
-Round 2 recorded a clean outcome after M1 was fixed. Round 3 superseded that. M1 is still fixed. M2 is open: the usage, pull-request, and audit snippets still declare identifiers TWA0023 rejects (`app`, `decision`, `summary`, and `ct`). No exit disposition until that finding is fixed or marked wontfix. The fix stays on this task id.
+Round 1 (general, effort 3) raised one bug, M1: caller-facing docs still used member names the beta.21 content rename removed. The fix pass updated those docs. Round 2 (general, effort 1) confirmed M1 fixed. Round 3 (general, effort 3) kept M1 fixed and raised M2: the usage, pull-request, and audit snippets still declared `app`, `decision`, `summary`, and `ct`. The fix pass renamed them. Round 4 (general, effort 1) re-read that delta and confirmed M2 fixed, with no new findings. No wontfix.
 
 ## Exception log (if accepted-exceptions)
 

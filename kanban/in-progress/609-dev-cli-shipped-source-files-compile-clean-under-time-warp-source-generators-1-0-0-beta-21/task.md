@@ -112,7 +112,7 @@ both roots, so the check matches a consumer with nothing suppressed. No release 
 
 ### Review disposition
 
-Round 1 (general, effort 3) raised M1 (bug): caller-facing docs still used pre-beta.21 member names. The fix pass updated those docs. Round 2 (general, effort 1) found M1 fixed. Round 3 (general, effort 3) re-checked M1 after the migration-notes move and raised M2 (bug): the usage, pull-request, and audit snippets still declared `app`, `decision`, `summary`, and `ct`, which TWA0023 rejects. The round 3 fix pass renamed them; review round 4 confirms. Counts: bug 0 open, 2 fixed, 0 wontfix; suggestion 0; nit 0. Paths: `review/review-framework.md`, `review/round-3/merged.md`, `review/disposition.md`.
+Round 1 (general, effort 3) raised M1 (bug): caller-facing docs still used pre-beta.21 member names. The fix pass updated those docs. Round 2 (general, effort 1) found M1 fixed. Round 3 (general, effort 3) re-checked M1 after the migration-notes move and raised M2 (bug): the usage, pull-request, and audit snippets still declared `app`, `decision`, `summary`, and `ct`, which TWA0023 rejects. The round 3 fix pass renamed them. Round 4 (general, effort 1) re-read that delta and confirmed M2 fixed, with no new findings. Disposition: clean. Counts: bug 0 open, 2 fixed, 0 wontfix; suggestion 0; nit 0. Paths: `review/review-framework.md`, `review/round-4/merged.md`, `review/disposition.md`.
 
 ### How to validate
 
@@ -239,17 +239,20 @@ repo `.editorconfig` cannot reach.
 - Review oracle: general, effort 3, round 3 open (M2). Cursor Grok. Host did not pass a vendor session id. 2026-12-05
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 19d8b725-16b8-42a6-bb5d-d63a551d0dc1, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-05T01:37:40Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4f8caa53-1c42-44ea-bfa2-ff6bc14837ef, max-turns 500, Done — 2026-12-05T01:39:52Z
+- Review oracle: general, effort 1, round 4 clean (M1 and M2 fixed, no new findings). Cursor Grok. Host did not pass a vendor session id. 2026-12-05
 
 ## Review
 
 - Round 1: M1 fixed in the fix pass (docs renames)
 - Round 2: M1 still fixed
 - Round 3: M2 fixed in the fix pass (snippet identifiers)
+- Round 4: Done
 ## Notes
 
 - Review round 1: `review/round-1/merged.md` M1 fixed.
 - Review round 2: `review/round-2/merged.md`. That clean disposition is superseded by round 3.
 - Review round 3: `review/round-3/merged.md`. M2 fixed in the round 3 fix pass.
+- Review round 4: `review/round-4/merged.md`. Disposition clean (`review/disposition.md`).
 - Blocks TimeWarpEngineering/timewarp-ganda task 787 (adopt the newest
   `TimeWarp.SourceGenerators`). After the DevCli release, 787 re-walks.
 - The error counts come from the 787 walk's Blocked report, not from a run in this

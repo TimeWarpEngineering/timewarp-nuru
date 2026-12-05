@@ -30,7 +30,7 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `NuGetVersionService` | Reads a package's versions from the feeds the repo declares (`LookupAsync(packageId, feeds, ct)`): nuget.org, the org GitHub Packages feed, or both. Both URLs are constants. An undeclared feed is never contacted, and without `github-packages` no GitHub token is resolved |
 | `PackageFeedLookup` / `PackagePublishVerdict` / `PackageFeedUnreadableException` | One package's versions on the declared feeds. `Check(version)` is Published (on any declared feed), NotPublished, or Unknown (on no declared feed while the declared GitHub Packages feed is unreadable). `FormatUnknownRefusal` is the shared refusal text |
 | `GitHubPackagesCredential` | The GitHub Packages token: `GITHUB_TOKEN`, then `GH_TOKEN`, then `gh auth token` |
-| `CheckVersionOutcome` (enum) / `CheckVersionAbort` | How a check-version run ended (`CheckVersionCommand.Handler.Outcome`), and the pipeline abort line for it |
+| `CheckVersionOutcome` (enum) / `CheckVersionAbort` | How a check-version run ended (`CheckVersionCommand.Handler.LastCheckVersionOutcome`), and the pipeline abort line for it |
 | `PublishState` (enum) / `PublishStateClassifier` | Pure none/some/all classification of published packages for the `check-version` gate; throws on zero packages or an out-of-range published count |
 | `PrereleaseDistance` | Pure prerelease-increment distance between source and the latest published version. Defined only when major.minor.patch and the prerelease label match and only the numeric identifier differs |
 | `CiRunPromotion` | Pure logic for release-mode artifact promotion: orders candidate CI runs for a commit, selects a run's `Packages-*` artifact (including expiry handling), and verifies a downloaded `.nupkg` set against the derived packable set — no process execution |
@@ -47,7 +47,7 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `DevAuditChecks` | The `dev audit` registry. `All()` returns the checks the repo adds in its `AddRepoChecks` partial method; none by default. `Named(...)` / `Select(checks, names)` pick checks by name (an unknown name throws). `PassCache()` returns the cache the repo sets in `ConfigurePassCache`; none by default |
 | `IDevAuditPassCache` / `DevAuditTreeStamp` | The optional `dev audit` pass cache: `KeyAsync` (null: cannot name these inputs, run everything), `HasPass`, `RecordPass`. `DevAuditTreeStamp.Create(ignoredEntries?)` keys the committed tree (without `kanban/` by default) plus the SDK version, and stores the last passing key in `artifacts/dev-audit/passed.key` |
 | `DevAuditRunner` (`DevAuditSummary`) | Runs the checks in order with the context, prints the per-check lines and the summary, and returns the passed/failed counts, `Skipped`, and exit code. With a pass cache it skips a run whose inputs already passed and records a pass only when every check passed |
-| `IDevBenchmark` / `IDevBenchmarkSide` / `DevBenchmarkTree` | One named `dev benchmark`: `PrepareAsync(tree)` builds it from a tree and returns a side whose `MeasureAsync` takes one sample (a cost; lower is better) |
+| `IDevBenchmark` / `IDevBenchmarkSide` / `DevBenchmarkTree` | One named `dev benchmark`: `PrepareAsync(devBenchmarkTree)` builds it from a tree and returns a side whose `MeasureAsync` takes one sample (a cost; lower is better) |
 | `DevBenchmarks` | The `dev benchmark` registry. `All()` returns the benchmarks the repo adds in its `AddRepoBenchmarks` partial method; none by default |
 | `DevBenchmarkRunner` (`DevBenchmarkRunOptions`) | Prepares base and head, discards warmup rounds, takes interleaved samples (order alternates per round), and returns the comparison |
 | `BenchmarkComparison` (`BenchmarkVerdict`, `BenchmarkSideStatistics`) | Pure statistics: medians, MADs, the head/base ratio, the noise band, and the `win` / `noise` / `regression` verdict |
@@ -349,8 +349,8 @@ internal static partial class DevBenchmarks
 ```
 
 A custom benchmark implements `Name`, `Description`, `Unit`, and
-`PrepareAsync(DevBenchmarkTree tree, CancellationToken)`. `PrepareAsync` builds from
-`tree.Root` into `tree.OutputDirectory` and returns an `IDevBenchmarkSide` whose
+`PrepareAsync(DevBenchmarkTree devBenchmarkTree, CancellationToken)`. `PrepareAsync` builds from
+`devBenchmarkTree.Root` into `devBenchmarkTree.OutputDirectory` and returns an `IDevBenchmarkSide` whose
 `MeasureAsync` returns one sample. Throw `InvalidOperationException` with a full message when
 the tree cannot be built or a sample fails. Keep one sample short (milliseconds to a second or
 two): the run takes `2 * (warmup + samples)` of them.
@@ -433,6 +433,12 @@ to touch:
   The `.timewarp/dev.jsonc` keys are unchanged.
 - `PackageFeedLookup.Feeds`/`GitHubPackagesFailure` are `PackageFeeds`/
   `GitHubPackageFeedUnreadableException`.
+- `PackageFeedsResolution.Feeds` is `ResolvedPackageFeeds`, and
+  `PackageFeedsResolver.DefaultFeeds` is `DefaultPackageFeeds`.
+- `CheckVersionCommand.Handler.Outcome`/`GitHubPackagesFailure` are
+  `LastCheckVersionOutcome`/`GitHubPackageFeedUnreadableException`.
+- `PackagesArtifactOutcome.Status`/`Artifact` are `PackagesArtifactStatus`/`RunArtifact`.
+- `ReleaseAttestationGuardVerdict.Kind` is `ReleaseAttestationGuardKind`.
 
 The consumer must also supply the global usings listed under [Requirements](#requirements).
 
@@ -447,9 +453,9 @@ baselines.
 ### 4.0.0-beta.18+: `dev audit` options, pass cache and subset run (kanban task 601)
 
 `IDevAuditCheck.RunAsync` takes a `DevAuditContext` first:
-`RunAsync(DevAuditContext context, CancellationToken cancellationToken)`. Add the parameter to
-each check; read `context.RepoRoot`, `context.Verbose` and `context.Force` where a check needs
-them. `DevAuditRunner.RunAsync` takes the context and a pass cache:
+`RunAsync(DevAuditContext devAuditContext, CancellationToken cancellationToken)`. Add the
+parameter to each check; read `devAuditContext.RepoRoot`, `devAuditContext.Verbose` and
+`devAuditContext.Force` where a check needs them. `DevAuditRunner.RunAsync` takes the context and a pass cache:
 `RunAsync(checks, devAuditContext, terminal, devAuditPassCache, ct)`.
 
 A dev CLI with its own `audit` command for `--force`, `--verbose` or a pass stamp can drop it:
@@ -507,7 +513,7 @@ feeds named in `checkVersionConfig.feeds`, and the default is `nuget.org`.
 - A nuget.org-only repo needs no change, and can drop `packages: read` from jobs that held it
   only for the gate.
 - A forked caller of `NuGetVersionService.LookupAsync(packageId, ct)` passes the resolved feed
-  set: `LookupAsync(packageId, PackageFeedsResolver.Resolve(config.CheckVersionConfig?.Feeds).Feeds, ct)`,
+  set: `LookupAsync(packageId, PackageFeedsResolver.Resolve(repoConfig.CheckVersionConfig?.Feeds).ResolvedPackageFeeds, ct)`,
   after reporting a non-null `Error`. `PackageFeedLookup`'s constructor takes the feed set as its
   second argument.
 
@@ -547,7 +553,8 @@ before when the token works.
   otherwise, and the gate refuses.
 - A forked `workflow` command that aborts with "version already released" on any non-zero
   check-version exit should call
-  `CheckVersionAbort.FormatAbortReason(handler.Outcome, handler.GitHubPackagesFailure)` instead.
+  `CheckVersionAbort.FormatAbortReason(handler.LastCheckVersionOutcome, handler.GitHubPackageFeedUnreadableException)`
+  instead.
 - Test runfiles that compile the DevCli services file by file must add
   `package-feed-lookup.cs`, `github-packages-credential.cs` and `check-version-outcome.cs`.
 

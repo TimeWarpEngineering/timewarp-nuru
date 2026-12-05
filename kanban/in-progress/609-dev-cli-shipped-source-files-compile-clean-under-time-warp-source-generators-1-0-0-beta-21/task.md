@@ -153,9 +153,16 @@ blocking others."
 - Created: 95ce3a9f-d888-48b9-a1bb-852cef4f4e01 (2026-12-04)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-sonnet-5-5), session e70ff591-c27d-425d-bd4a-40a3b97e31aa, max-turns 500, Blocked — 2026-12-04T23:58:20Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e1fefd7d-4b7d-4fae-93ca-c2db854adacf, max-turns 500, Done — 2026-12-05T00:42:53Z
+- Review oracle: general, effort 3, round 1 open (M1). Cursor Grok. Host did not pass a vendor session id. 2026-12-05
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 1e10730c-984e-4bc7-a7bf-2875e414ded3, max-turns 200, artifacts general.md, merged.md — 2026-12-05T00:54:59Z
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
+- Review round 1 is open: `review/round-1/merged.md` (M1). Disposition waits on that finding.
 - Blocks TimeWarpEngineering/timewarp-ganda task 787 (adopt the newest
   `TimeWarp.SourceGenerators`). After the DevCli release, 787 re-walks.
 - The error counts come from the 787 walk's Blocked report, not from a run in this

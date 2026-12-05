@@ -21,9 +21,9 @@ internal sealed class DepsCheck : IDevAuditCheck
 {
   public string Name => "deps-check";
 
-  public async ValueTask<DevAuditCheckResult> RunAsync(DevAuditContext context, CancellationToken cancellationToken)
+  public async ValueTask<DevAuditCheckResult> RunAsync(DevAuditContext devAuditContext, CancellationToken cancellationToken)
   {
-    IReadOnlyList<string> problems = await FindOutdatedDependenciesAsync(context.RepoRoot, context.Verbose, cancellationToken);
+    IReadOnlyList<string> problems = await FindOutdatedDependenciesAsync(devAuditContext.RepoRoot, devAuditContext.Verbose, cancellationToken);
     return problems.Count == 0
       ? DevAuditCheckResult.Pass()
       : DevAuditCheckResult.Fail(string.Join('\n', problems));

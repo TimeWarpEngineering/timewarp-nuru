@@ -10,7 +10,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 66
+- Lines changed: 96
 - Effort: 1
 - TCB hits: none
 - Roster axes: general
@@ -26,3 +26,9 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-07
+**Diff scope:** delta since round 1 (`9682fd44..HEAD`). Product file: `changelog.md` (Unreleased Dependencies bullet, review round 1 M1). Pins and `<Version>` were re-read and are outside this delta.
+**Session IDs:** Fix-pass implementer session 9a633dbc-7b5d-4fa0-b95a-897446192f19 (claude-opus-5-5). Reviewer round 2: grok general, 2026-12-07 (no harness session id on the review prompt).

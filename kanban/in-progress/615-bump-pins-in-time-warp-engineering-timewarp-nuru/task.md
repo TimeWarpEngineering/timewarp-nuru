@@ -28,6 +28,7 @@ Acceptance criteria:
 - Reviewer: general, grok, effort 1, round 1 (2026-12-07). No harness session id was on the review prompt.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 2933def0-0258-4ae0-b39c-fec7dc8d5416, max-turns 80, artifacts general.md, merged.md — 2026-12-07T07:47:47Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9a633dbc-7b5d-4fa0-b95a-897446192f19, max-turns 500, Done — 2026-12-07T07:49:43Z
+- Reviewer: general, grok, effort 1, round 2 (2026-12-07). No harness session id was on the review prompt.
 
 ## Results
 
@@ -50,8 +51,11 @@ Fix pass (review round 1, M1): `changelog.md` only, the Unreleased Dependencies 
 
 ### Review
 
-Round 1, effort 1, reviewer general. Counts: 1 bug open (M1), 0 fixed, 0 wontfix. Disposition is not written while M1 is open. Ledger: `review/round-1/merged.md`. Framework: `review/review-framework.md`.
+Round 1, effort 1, reviewer general. That round ended with 1 bug open (M1), 0 fixed, 0 wontfix. Ledger: `review/round-1/merged.md`.
+
+Round 2, effort 1, reviewer general. Re-read the changelog fix against the pins. M1 is fixed. No new findings. Final counts: 1 bug fixed, 0 open, 0 wontfix. Disposition: clean. Ledger: `review/round-2/merged.md`. Disposition file: `review/disposition.md`. Framework: `review/review-framework.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done

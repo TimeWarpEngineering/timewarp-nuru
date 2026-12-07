@@ -47,6 +47,10 @@ Acceptance criteria:
       truncated and the description is.
 - [x] Version bump for a release (consumer: timewarp-ganda pins Nuru 4.0.0-beta.21).
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Reported by Steve 2026-12-08 with a screenshot of `ganda kanban --help` (ganda
@@ -116,7 +120,18 @@ run `<app> --help` in an 80-column terminal, or `<app> <group> --help`.
 Expect: the Command and Option names are whole (`--capabilities --group-filter <group>` is
 not cut off), and the Description column ends in `…` when it does not fit.
 
+### Review
+
+Round 1, effort 2, roster general. Counts: bug 0, suggestion 0, nit 0 (all open 0).
+Disposition: clean. No wontfix and no escalation. The implementer restatement matches
+the original task; no misread under Learnings.
+
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
+`review/disposition.md`.
+
 ## Session
 
 - Created: 46559ffb-7b1c-4d51-b5fc-44d761dced88 (2026-12-07)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 708ff2cf-a339-442b-80ea-169970e80e65, max-turns 500, Done — 2026-12-07T22:51:49Z
+- Review oracle: grok, effort 2, roster general, round 1, disposition clean (2026-12-08). Print mode; no vendor session id on the prompt.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a252b4-ce6a-7311-b163-6fd603147b34, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-07T22:56:37Z

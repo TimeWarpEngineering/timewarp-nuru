@@ -138,9 +138,7 @@ namespace TimeWarp.Nuru.Tests.Generator.GeneratedMediator
         .ConfigureServices(services => services.AddSingleton<Gm46Marker>())
         .Map("gm46-ping {message}")
           .WithHandler(async (string message, global::TimeWarp.Mediator.IPublisher publisher) =>
-          {
-            await publisher.Publish(new Gm46PingNotification(message));
-          })
+            await publisher.Publish(new Gm46PingNotification(message)))
           .AsCommand()
           .Done()
         .Build();
@@ -219,9 +217,7 @@ namespace TimeWarp.Nuru.Tests.Generator.GeneratedMediator
         .UseTerminal(terminal)
         .Map("gm46-static-ping {message}")
           .WithHandler(async (string message, global::TimeWarp.Mediator.IPublisher publisher) =>
-          {
-            await publisher.Publish(new Gm46PingNotification(message));
-          })
+            await publisher.Publish(new Gm46PingNotification(message)))
           .AsCommand()
           .Done()
         .Build();
@@ -261,9 +257,7 @@ namespace TimeWarp.Nuru.Tests.Generator.GeneratedMediator
         .UseTerminal(terminal)
         .Map("gm46-static-echo {text}")
           .WithHandler(async (string text, global::TimeWarp.Mediator.ISender sender) =>
-          {
-            await sender.Send(new Gm46EchoCommand(text));
-          })
+            await sender.Send(new Gm46EchoCommand(text)))
           .AsCommand()
           .Done()
         .Build();

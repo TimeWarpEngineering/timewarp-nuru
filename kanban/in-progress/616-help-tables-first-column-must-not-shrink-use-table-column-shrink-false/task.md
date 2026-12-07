@@ -119,3 +119,4 @@ not cut off), and the Description column ends in `…` when it does not fit.
 ## Session
 
 - Created: 46559ffb-7b1c-4d51-b5fc-44d761dced88 (2026-12-07)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 708ff2cf-a339-442b-80ea-169970e80e65, max-turns 500, Done — 2026-12-07T22:51:49Z

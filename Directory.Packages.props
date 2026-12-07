@@ -24,7 +24,7 @@
     <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.12" />
     <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.12" />
     <PackageVersion Include="TimeWarp.Builder" Version="2.1.0-beta.1" />
-    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.5" />
+    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.6" />
     <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.20" />
     <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.2" />
     <!-- beta.21 turns TWA0023, TWA0053 and TWA0054 on; .editorconfig turns them off until task 610 fixes the repo. -->
@@ -36,7 +36,7 @@
     <!-- Only the task 570 proof runfile (kanban/.../570-capture-nururouteexample-proof-sample/proof/calc.cs)
          uses this: it proves the published package, so it must not use the project references.
          Its committed capture came from 4.0.0-beta.19; a bump means rerunning proof/capture.sh. -->
-    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.19" />
+    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.20" />
   </ItemGroup>
   <ItemGroup Label="Testing">
     <PackageVersion Include="Shouldly" Version="5.0.0-preview.2" />

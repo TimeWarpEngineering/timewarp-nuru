@@ -150,8 +150,8 @@ internal static class HelpEmitter
 
       // Table with command names only (not full patterns)
       sb.AppendLine("    terminal.WriteTable(table => table");
-      sb.AppendLine("      .AddColumn(\"Command\")");
-      sb.AppendLine("      .AddColumn(\"Description\")");
+      sb.AppendLine("      .AddKeyColumn(\"Command\")");
+      sb.AppendLine("      .AddTextColumn(\"Description\")");
 
       foreach (RouteDefinition route in group)
       {
@@ -179,8 +179,8 @@ internal static class HelpEmitter
 
       sb.AppendLine("    terminal.WriteLine(\"REPL:\".Cyan().Bold());");
       sb.AppendLine("    terminal.WriteTable(table => table");
-      sb.AppendLine("      .AddColumn(\"Command\")");
-      sb.AppendLine("      .AddColumn(\"Description\")");
+      sb.AppendLine("      .AddKeyColumn(\"Command\")");
+      sb.AppendLine("      .AddTextColumn(\"Description\")");
       sb.AppendLine("      .AddRow(\"exit\", \"Exit the REPL\")");
       sb.AppendLine("      .AddRow(\"quit\", \"Exit the REPL\")");
       sb.AppendLine("      .AddRow(\"q\", \"Exit the REPL\")");
@@ -277,12 +277,12 @@ internal static class HelpEmitter
 
     sb.AppendLine("    terminal.WriteLine(\"Parameters:\".Cyan().Bold());");
     sb.AppendLine("    terminal.WriteTable(table => table");
-    sb.AppendLine("      .AddColumn(\"Name\")");
-    sb.AppendLine("      .AddColumn(\"Required\")");
-    sb.AppendLine("      .AddColumn(\"Type\")");
+    sb.AppendLine("      .AddKeyColumn(\"Name\")");
+    sb.AppendLine("      .AddKeyColumn(\"Required\")");
+    sb.AppendLine("      .AddKeyColumn(\"Type\")");
     if (anyDescriptions)
     {
-      sb.AppendLine("      .AddColumn(\"Description\")");
+      sb.AppendLine("      .AddTextColumn(\"Description\")");
     }
 
     foreach (ParameterDefinition parameter in parameters)
@@ -377,8 +377,8 @@ internal static class HelpEmitter
 
     sb.AppendLine("    terminal.WriteLine(\"Options:\".Cyan().Bold());");
     sb.AppendLine("    terminal.WriteTable(table => table");
-    sb.AppendLine("      .AddColumn(\"Option\")");
-    sb.AppendLine("      .AddColumn(\"Description\")");
+    sb.AppendLine("      .AddKeyColumn(\"Option\")");
+    sb.AppendLine("      .AddTextColumn(\"Description\")");
     foreach (RouteDefinition route in promotedRoutes)
     {
       foreach (OptionDefinition option in route.Options)

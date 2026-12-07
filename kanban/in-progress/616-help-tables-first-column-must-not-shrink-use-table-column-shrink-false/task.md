@@ -13,21 +13,39 @@ TimeWarp.Terminal 2.0.0-beta.5+ (Flexbox column sizing, terminal PR #61 / task 0
 (`Directory.Packages.props:27`). The source-generated help never uses these: every column
 is a plain `.AddColumn("...")`.
 
+## Goal (implementer restatement)
+
+Generated help tables must keep their first column readable in a narrow terminal. The key
+columns are Command, Option, and the parameter Name, Required, and Type columns. They keep
+their natural content width (`Shrink = false`). The Description column absorbs the squeeze:
+it grows into spare width and truncates with an ellipsis when the row does not fit.
+
+Acceptance criteria:
+
+- Root help (`help-emitter.cs`), with its Commands, REPL, Parameters, and Options tables, and
+  per-route and group help (`route-help-emitter.cs`), with its Parameters, Options, and
+  Commands tables, emit key columns as non-shrinking and Description as growing.
+- The emitted code compiles in consumer builds with no new usings or type references.
+- A test renders help at a narrow width (60 columns) with long descriptions. It shows the
+  first-column text whole, truncates the description with `…`, and writes no line wider than
+  the window. The test covers root, per-route, and group help.
+- The package version goes up for a release (4.0.0-beta.21 to 4.0.0-beta.22).
+
 ## Checklist
 
-- [ ] `source/timewarp-nuru-analyzers/generators/emitters/help-emitter.cs`: emit the first
+- [x] `source/timewarp-nuru-analyzers/generators/emitters/help-emitter.cs`: emit the first
       column of each table as `new TableColumn("…") { Shrink = false }`:
       Commands (~153, ~182), Parameters `Name` (~280), Options (~380). Add `Grow = true` to the
       Description column(s).
-- [ ] `source/timewarp-nuru-analyzers/generators/emitters/route-help-emitter.cs`: the same for
+- [x] `source/timewarp-nuru-analyzers/generators/emitters/route-help-emitter.cs`: the same for
       Parameters (~227), Options (~273), Commands (~400).
-- [ ] Use fully qualified `global::TimeWarp.Terminal.TableColumn` in emitted code (or confirm the
+- [x] Use fully qualified `global::TimeWarp.Terminal.TableColumn` in emitted code (or confirm the
       generated usings), so consumer builds do not break.
-- [ ] Parameters table: the short Required/Type columns should not shrink to unreadable either.
-- [ ] Test in `tests/timewarp-nuru-tests/help/` (see `help-02-table-formatting.cs`): at a narrow
+- [x] Parameters table: the short Required/Type columns should not shrink to unreadable either.
+- [x] Test in `tests/timewarp-nuru-tests/help/` (see `help-02-table-formatting.cs`): at a narrow
       width (e.g. 80 columns) with a long description, the first-column text is not
       truncated and the description is.
-- [ ] Version bump for a release (consumer: timewarp-ganda pins Nuru 4.0.0-beta.21).
+- [x] Version bump for a release (consumer: timewarp-ganda pins Nuru 4.0.0-beta.21).
 
 ## Notes
 
@@ -38,6 +56,65 @@ is a plain `.AddColumn("...")`.
   separate ganda task).
 - Terminal API: `source/timewarp-terminal/widgets/table-column.cs` (`Shrink` line 156,
   `Grow` 138, `MaxWidth` 90). `TableBuilder.AddColumn(TableColumn)` is in `table-builder.cs:61`.
+
+## Results
+
+Generated help now keeps the first column of every help table at its natural width. Commands,
+options, and parameter names no longer collapse to `a…` in a narrow terminal. The help and
+route-help emitters now emit `.AddKeyColumn(...)` (TimeWarp.Terminal `Shrink = false`) for the
+Command, Option, Name, Required, and Type columns. They emit `.AddTextColumn("Description")`
+(`Grow = true`) for Description, so the description truncates with `…` instead. Both are
+`TableBuilder` methods in TimeWarp.Terminal 2.0.0-beta.6 (already pinned), so the emitted code
+adds no type references or usings. The package version is now 4.0.0-beta.22 so timewarp-ganda
+can pick up the fix.
+
+Changes:
+
+- `source/timewarp-nuru-analyzers/generators/emitters/help-emitter.cs`: Commands, REPL,
+  Parameters (Name, Required, Type), and Options tables.
+- `source/timewarp-nuru-analyzers/generators/emitters/route-help-emitter.cs`: per-route
+  Parameters and Options tables, and the group Commands table.
+- `tests/timewarp-nuru-tests/help/help-02-table-formatting.cs`: three tests at
+  `WindowWidth = 60`, for root help, per-route help, and group help.
+- `source/Directory.Build.props`: version 4.0.0-beta.21 to 4.0.0-beta.22.
+
+Notes:
+
+- The source generator does not resolve a `const` passed to `.WithDescription(...)`. The
+  description is emitted empty. This is existing behavior and out of scope here, so the tests
+  use string literals.
+- `help-10-configure-help-filtering.cs` fails to compile as a standalone runfile with RCS1021
+  at line 28. That is existing on this branch's base and unrelated to this change (the file is
+  untouched).
+
+### How to validate
+
+Gates run:
+
+- `./bin/dev build`: succeeded, 0 warnings, 0 errors.
+- `ganda runfile cache --clear`, then each file below with `dotnet run --file <file>`, one at a
+  time. This repo's `dev test` takes no file arguments.
+- `tests/timewarp-nuru-tests/help/help-02-table-formatting.cs`: 13/13 passed. With the old
+  emitters, the 3 new tests fail (10/13).
+- `tests/timewarp-nuru-tests/help/help-01-per-route-help.cs`: 11/11 passed.
+- `tests/timewarp-nuru-tests/help/help-01b-per-route-help-shared-prefix.cs`: 8/8 passed.
+- `tests/timewarp-nuru-tests/help/help-02-default-route-help.cs`: 6/6 passed.
+- `tests/timewarp-nuru-tests/help/help-03-endpoint-default-route-help.cs`: 4/4 passed.
+- `tests/timewarp-nuru-tests/help/help-04-group-level-help.cs`: 6/6 passed.
+- `tests/timewarp-nuru-tests/help/help-05-issue179-required-param.cs`: 1/1 passed.
+- `tests/timewarp-nuru-tests/help/help-06-parameter-only-route-help.cs`: 7/7 passed.
+- `tests/timewarp-nuru-tests/help/help-07-description-special-chars.cs`: 3/3 passed.
+- `tests/timewarp-nuru-tests/help/help-08-route-examples.cs`: 8/8 passed.
+- `tests/timewarp-nuru-tests/help/help-09-unicode-newline-escapes.cs`: 4/4 passed.
+- `tests/timewarp-nuru-tests/help/help-10-configure-help-filtering.cs`: build error RCS1021
+  (existing, file untouched). CI multi-mode runs it.
+- `tests/timewarp-nuru-tests/help/help-11-root-default-route-parameters.cs`: 6/6 passed.
+- No package reference changed, so `deps check` does not apply.
+
+Smoke: build any Nuru app against 4.0.0-beta.22 (for example ganda after its Nuru bump) and
+run `<app> --help` in an 80-column terminal, or `<app> <group> --help`.
+Expect: the Command and Option names are whole (`--capabilities --group-filter <group>` is
+not cut off), and the Description column ends in `…` when it does not fit.
 
 ## Session
 

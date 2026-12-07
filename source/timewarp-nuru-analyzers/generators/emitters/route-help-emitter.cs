@@ -224,12 +224,12 @@ internal static class RouteHelpEmitter
       sb.AppendLine($"{indentStr}app.Terminal.WriteLine();");
       sb.AppendLine($"{indentStr}app.Terminal.WriteLine(\"Parameters:\");");
       sb.AppendLine($"{indentStr}app.Terminal.WriteTable(table => table");
-      sb.AppendLine($"{indentStr}  .AddColumn(\"Name\")");
-      sb.AppendLine($"{indentStr}  .AddColumn(\"Required\")");
-      sb.AppendLine($"{indentStr}  .AddColumn(\"Type\")");
+      sb.AppendLine($"{indentStr}  .AddKeyColumn(\"Name\")");
+      sb.AppendLine($"{indentStr}  .AddKeyColumn(\"Required\")");
+      sb.AppendLine($"{indentStr}  .AddKeyColumn(\"Type\")");
       if (anyDescriptions)
       {
-        sb.AppendLine($"{indentStr}  .AddColumn(\"Description\")");
+        sb.AppendLine($"{indentStr}  .AddTextColumn(\"Description\")");
       }
 
       foreach (ParameterDefinition param in parameters)
@@ -270,8 +270,8 @@ internal static class RouteHelpEmitter
       sb.AppendLine($"{indentStr}app.Terminal.WriteLine();");
       sb.AppendLine($"{indentStr}app.Terminal.WriteLine(\"Options:\");");
       sb.AppendLine($"{indentStr}app.Terminal.WriteTable(table => table");
-      sb.AppendLine($"{indentStr}  .AddColumn(\"Option\")");
-      sb.AppendLine($"{indentStr}  .AddColumn(\"Description\")");
+      sb.AppendLine($"{indentStr}  .AddKeyColumn(\"Option\")");
+      sb.AppendLine($"{indentStr}  .AddTextColumn(\"Description\")");
 
       foreach (OptionDefinition option in options)
       {
@@ -397,8 +397,8 @@ internal static class RouteHelpEmitter
 
     // Table of routes in the group
     sb.AppendLine($"{indentStr}app.Terminal.WriteTable(table => table");
-    sb.AppendLine($"{indentStr}  .AddColumn(\"Command\")");
-    sb.AppendLine($"{indentStr}  .AddColumn(\"Description\")");
+    sb.AppendLine($"{indentStr}  .AddKeyColumn(\"Command\")");
+    sb.AppendLine($"{indentStr}  .AddTextColumn(\"Description\")");
 
     foreach (RouteDefinition route in routes)
     {

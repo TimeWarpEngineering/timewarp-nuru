@@ -11,6 +11,31 @@ Move each pin to the released version.
 
 Version: set <Version> in source/Directory.Build.props from 4.0.0-beta.20 to 4.0.0-beta.21 in this pull request. The prerelease suffix is -beta.N, never +beta.N. The wave releases it after merge.
 
+## Goal (implementer restatement)
+
+Move the central pins in `Directory.Packages.props` to the versions released upstream in this wave: TimeWarp.Contracts 2.0.0-beta.37, and TimeWarp.Mediator plus TimeWarp.Mediator.Generators 15.0.0-beta.11. TimeWarp.Nuru ships these as real dependencies, so they must not lag. Bump the package version in `source/Directory.Build.props` from 4.0.0-beta.20 to 4.0.0-beta.21 (hyphen suffix).
+
+Acceptance criteria:
+- The three pins read the released versions.
+- `<Version>` is 4.0.0-beta.21.
+- The solution builds and the tests that cover the generated mediator and referenced Operation contracts pass with the new packages.
+
 ## Session
 
 - Minted by ganda task wave run 20261206T211935Z-5dd746
+- Implementer: pins and version bumped; Contracts beta.37 nuspec checked, it depends on TimeWarp.Mediator 15.0.0-beta.11. generator-46 did not compile standalone (RCS1021, three block-bodied lambdas) with the old pins too; converted them to expression-bodied lambdas.
+
+## Results
+
+Moves TimeWarp.Contracts to 2.0.0-beta.37 and TimeWarp.Mediator and TimeWarp.Mediator.Generators to 15.0.0-beta.11 in `Directory.Packages.props`; Contracts beta.37 depends on Mediator beta.11, so the three move together. Bumps TimeWarp.Nuru to 4.0.0-beta.21 in `source/Directory.Build.props` and records the dependency change in the changelog. The standalone runfile `generator-46-generated-mediator.cs` failed to compile with RCS1021 before this change (it fails the same way on the old pins); its three single-statement async handler lambdas are now expression-bodied. They return Unit or nothing, which Nuru does not print, so test behavior is unchanged.
+
+### How to validate
+
+Smoke: `./bin/dev build`, then `dotnet run --file tests/timewarp-nuru-tests/generator/generator-46-generated-mediator.cs` and `dotnet run --file tests/timewarp-nuru-tests/generator/generator-59-referenced-operation-endpoints.cs` (run `ganda runfile cache --clear` first).
+Expect: build succeeds and packs `TimeWarp.Nuru.*.4.0.0-beta.21.nupkg`; generator-46 passes 7/7, generator-59 passes 9/9.
+
+Gates run:
+- `./bin/dev build`: succeeded, 0 warnings, 0 errors.
+- `dotnet run --file tests/timewarp-nuru-tests/generator/generator-46-generated-mediator.cs`: 7 passed (the dev CLI `test` takes no file arguments).
+- `dotnet run --file tests/timewarp-nuru-tests/generator/generator-59-referenced-operation-endpoints.cs`: 9 passed.
+- `./bin/dev deps check`: not run; this dev CLI has no `deps` command.

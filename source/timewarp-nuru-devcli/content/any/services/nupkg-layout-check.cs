@@ -30,13 +30,9 @@ namespace DevCli;
 /// <param name="IsOptimized">True when the DisableOptimizations flag (0x100) is not set.</param>
 internal sealed record AssemblyBuildInfo(string Configuration, int DebuggableFlags, bool IsOptimized);
 
-internal static class NupkgLayoutCheck
+internal static partial class NupkgLayoutCheck
 {
   private const int DisableOptimizationsFlag = 0x100;
-
-  private static readonly System.Text.RegularExpressions.Regex TfmSegmentRegex = new(
-    @"^net\d+(\.\d+)*$",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
 
   /// <summary>
   /// Critical payload the TimeWarp.Nuru nupkg must contain (kanban 461 / 462).
@@ -228,5 +224,10 @@ internal static class NupkgLayoutCheck
 
   private static bool PackagePathNamesFile(string lastSegment) =>
     lastSegment.Contains('.', StringComparison.Ordinal)
-    && !TfmSegmentRegex.IsMatch(lastSegment);
+    && !TfmSegmentRegex().IsMatch(lastSegment);
+
+  [System.Text.RegularExpressions.GeneratedRegex(
+    @"^net\d+(\.\d+)*$",
+    System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+  private static partial System.Text.RegularExpressions.Regex TfmSegmentRegex();
 }

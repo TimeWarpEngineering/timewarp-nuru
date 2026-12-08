@@ -63,3 +63,4 @@ Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_r
 
 - Created: 3395561 (2026-11-28)
 - Filed by timewarp-ganda task 738 implement-fix-3 (2026-11-29)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6210567c-41a2-45a7-b70c-6b0fd8f3817b, max-turns 500, Done — 2026-12-08T13:39:07Z

@@ -170,3 +170,9 @@ Expect:
 - `--only dotnte` prints `dev doctor has no area or check named dotnte; areas: dotnet, dev-cli, nuget, tools, cache` and exits 1.
 - In this checkout, `github-packages-source` warns that `nuget.config` clears package sources, and the remedy is marked `run it yourself; --fix does not`.
 - The three runfiles pass 10, 7 and 13 tests.
+
+## Parked
+
+2026-12-08 at merge: PR #451 CI is red; refusing merge. check 'samples' (run 48114236156) concluded failure.
+
+No failing command output.

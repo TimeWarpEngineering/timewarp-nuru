@@ -55,6 +55,7 @@ Size this to what our own repos need. Do not add framework runners nobody here u
 - [ ] timewarp-nuru `tools/dev-cli` uses the shared command; `--phase` and `--coverage` still work
 - [ ] Tests for argument and option parsing, serial order, and the exit code on a failing file
 - [ ] Package docs describe the command and how a repo plugs in its runner
+- [ ] `cd tests/devcli-consumer-check && dotnet build` is clean before pushing (it compiles the DevCli content without the repo `.editorconfig`, so TWA0023 type-stem naming and other rules the repo silences are errors there; this broke 611's first CI run). Do not suppress rules in the content.
 - [ ] Follow-up task filed in timewarp-jaribu to adopt the new package version
 
 ## Session

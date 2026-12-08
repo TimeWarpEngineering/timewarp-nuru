@@ -68,34 +68,34 @@ internal interface IDevDoctorCheck
   /// result marked Local; the check then runs again.
   /// </summary>
   ValueTask<DevDoctorFixOutcome> FixAsync(DevDoctorContext devDoctorContext, CancellationToken cancellationToken) =>
-    ValueTask.FromResult(DevDoctorFixOutcome.NoFix);
+    ValueTask.FromResult(DevDoctorFixOutcome.NoFixDevDoctorFixOutcome);
 }
 
 /// <summary>
 /// The result of one <see cref="IDevDoctorCheck"/> run.
 /// </summary>
-/// <param name="Status">Pass, warn or fail.</param>
+/// <param name="DevDoctorStatus">Pass, warn or fail.</param>
 /// <param name="Detail">One line saying what was found.</param>
 /// <param name="Remedy">The command that fixes it; null on a pass.</param>
-/// <param name="Fix">Who runs <paramref name="Remedy"/>.</param>
+/// <param name="DevDoctorFix">Who runs <paramref name="Remedy"/>.</param>
 internal readonly record struct DevDoctorCheckResult
 (
-  DevDoctorStatus Status,
+  DevDoctorStatus DevDoctorStatus,
   string Detail,
   string? Remedy = null,
-  DevDoctorFix Fix = DevDoctorFix.None
+  DevDoctorFix DevDoctorFix = DevDoctorFix.None
 )
 {
   /// <summary>The requirement is met.</summary>
   public static DevDoctorCheckResult Pass(string detail) => new(DevDoctorStatus.Pass, detail);
 
   /// <summary>Something is off but does not fail the run.</summary>
-  public static DevDoctorCheckResult Warn(string detail, string remedy, DevDoctorFix fix = DevDoctorFix.None) =>
-    new(DevDoctorStatus.Warn, detail, remedy, fix);
+  public static DevDoctorCheckResult Warn(string detail, string remedy, DevDoctorFix devDoctorFix = DevDoctorFix.None) =>
+    new(DevDoctorStatus.Warn, detail, remedy, devDoctorFix);
 
   /// <summary>The requirement is not met; <c>dev doctor</c> exits 1.</summary>
-  public static DevDoctorCheckResult Fail(string detail, string remedy, DevDoctorFix fix = DevDoctorFix.None) =>
-    new(DevDoctorStatus.Fail, detail, remedy, fix);
+  public static DevDoctorCheckResult Fail(string detail, string remedy, DevDoctorFix devDoctorFix = DevDoctorFix.None) =>
+    new(DevDoctorStatus.Fail, detail, remedy, devDoctorFix);
 }
 
 /// <summary>What one <see cref="IDevDoctorCheck.FixAsync"/> call did.</summary>
@@ -104,7 +104,7 @@ internal readonly record struct DevDoctorCheckResult
 internal readonly record struct DevDoctorFixOutcome(bool Succeeded, string Detail)
 {
   /// <summary>Returned by a check that has no <see cref="DevDoctorFix.Local"/> remedy.</summary>
-  public static DevDoctorFixOutcome NoFix => new(false, "this check has no automatic fix");
+  public static DevDoctorFixOutcome NoFixDevDoctorFixOutcome => new(false, "this check has no automatic fix");
 
   /// <summary>The fix ran.</summary>
   public static DevDoctorFixOutcome Done(string detail) => new(true, detail);

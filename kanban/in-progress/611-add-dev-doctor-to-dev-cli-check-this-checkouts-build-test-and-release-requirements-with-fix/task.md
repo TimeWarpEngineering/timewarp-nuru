@@ -82,6 +82,7 @@ Acceptance:
 - Round 1: M1 fixed in the round 2 fix pass. The source check resolves the effective source list and honors `<clear />`. A checkout that clears gets a NeedsHuman remedy, and `--fix` does not write the user config.
 - Round 2: M2 fixed in the round 3 fix pass. `dev-doctor.md` documents the effective source list and the `<clear />` remedy, and `NeedsHuman` is defined once as a remedy `--fix` does not run: sudo, an interactive login, or a tracked-file edit.
 - Round 3: Done
+- CI fix pass (2026-12-09): TWA0023 renames in the doctor content; the consumer check builds clean.
 ## Notes
 
 - Shape to follow: `source/timewarp-nuru-devcli/content/any/endpoints/audit-command.cs` and the `dev-audit-*.cs` services (check type, checks registry, runner, context).
@@ -128,6 +129,8 @@ Gates:
 - `./bin/dev self-install`: succeeded.
 - Fix pass (review round 1 M1): `./bin/dev build` succeeded with 0 warnings and 0 errors. `dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-03-checks.cs` passed 13/13. `./bin/dev self-install` succeeded.
 - Fix pass (review round 2 M2, docs and code comments only): `./bin/dev build` succeeded, 0 warnings, 0 errors. `./bin/dev test <files>` is not accepted by this dev CLI ("Unknown command"), so each file ran alone with `dotnet run --file`, one after another: `doctor-01-runner.cs` 10/10 passed; `doctor-03-checks.cs` 13/13 passed.
+
+- Fix pass (CI red on PR #451, `samples` check, TWA0023 in the DevCli consumer check): renamed the 14 flagged identifiers to end in their type stem (`DevDoctorCheckResult.DevDoctorStatus` / `.DevDoctorFix`, `DevDoctorFixOutcome.NoFixDevDoctorFixOutcome`, `DevDoctorNuGetResolution.DevDoctorNuGetSource`, and locals such as `newestFileInfo`, `configurationXElement`, `errorDevDoctorReport`). No suppression. `cd tests/devcli-consumer-check && dotnet build`: 0 warnings, 0 errors. `./bin/dev build`: succeeded. `dotnet run --file` one after another: `doctor-01-runner.cs` 10/10 passed; `doctor-02-endpoint.cs` 7/7 passed; `doctor-03-checks.cs` 13/13 passed. `dotnet build tools/dev-cli/dev.cs --no-incremental`: only the existing `analyze-command.cs` TW0007 warning. `./bin/dev self-install`: succeeded.
 
 `./bin/dev doctor` in this worktree (exit 0; the nuget source lines are from the `--only nuget` rerun after the round 1 fix, and `<worktree>` stands for this checkout's path):
 

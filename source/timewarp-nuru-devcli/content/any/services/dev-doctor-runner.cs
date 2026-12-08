@@ -79,17 +79,17 @@ internal static class DevDoctorRunner
     string? error = TrySelect(checks, devDoctorOptions.Only, devDoctorOptions.Skip, out IReadOnlyList<IDevDoctorCheck> selected);
     if (error is not null)
     {
-      DevDoctorReport errorReport = new() { Error = error };
+      DevDoctorReport errorDevDoctorReport = new() { Error = error };
       if (devDoctorOptions.Json)
       {
-        WriteJson(errorReport, terminal);
+        WriteJson(errorDevDoctorReport, terminal);
       }
       else
       {
         terminal.WriteErrorLine(error.Red());
       }
 
-      return errorReport;
+      return errorDevDoctorReport;
     }
 
     int areaWidth = selected.Count == 0 ? 0 : selected.Max(check => check.Area.Length);
@@ -100,7 +100,7 @@ internal static class DevDoctorRunner
       DevDoctorCheckResult devDoctorCheckResult = await RunOneAsync(devDoctorCheck, devDoctorContext, cancellationToken).ConfigureAwait(false);
       bool fixAttempted = false;
       string? fixDetail = null;
-      if (devDoctorOptions.Fix && devDoctorCheckResult.Status != DevDoctorStatus.Pass && devDoctorCheckResult.Fix == DevDoctorFix.Local)
+      if (devDoctorOptions.Fix && devDoctorCheckResult.DevDoctorStatus != DevDoctorStatus.Pass && devDoctorCheckResult.DevDoctorFix == DevDoctorFix.Local)
       {
         if (!devDoctorOptions.Json)
         {
@@ -117,10 +117,10 @@ internal static class DevDoctorRunner
       {
         Name = devDoctorCheck.Name,
         Area = devDoctorCheck.Area,
-        Status = DevDoctorReportEntry.StatusText(devDoctorCheckResult.Status),
+        Status = DevDoctorReportEntry.StatusText(devDoctorCheckResult.DevDoctorStatus),
         Detail = devDoctorCheckResult.Detail,
-        Remedy = devDoctorCheckResult.Status == DevDoctorStatus.Pass ? null : devDoctorCheckResult.Remedy,
-        Fix = DevDoctorReportEntry.FixText(devDoctorCheckResult.Status == DevDoctorStatus.Pass ? DevDoctorFix.None : devDoctorCheckResult.Fix),
+        Remedy = devDoctorCheckResult.DevDoctorStatus == DevDoctorStatus.Pass ? null : devDoctorCheckResult.Remedy,
+        Fix = DevDoctorReportEntry.FixText(devDoctorCheckResult.DevDoctorStatus == DevDoctorStatus.Pass ? DevDoctorFix.None : devDoctorCheckResult.DevDoctorFix),
         FixAttempted = fixAttempted,
         FixDetail = fixDetail
       };
@@ -245,7 +245,7 @@ internal static class DevDoctorRunner
     string line = $"{status,-4}  {devDoctorReportEntry.Area.PadRight(areaWidth)}  {devDoctorReportEntry.Name.PadRight(nameWidth)}  {devDoctorReportEntry.Detail}";
     terminal.WriteLine
     (
-      devDoctorCheckResult.Status switch
+      devDoctorCheckResult.DevDoctorStatus switch
       {
         DevDoctorStatus.Pass => line.Green(),
         DevDoctorStatus.Warn => line.Yellow(),
@@ -261,7 +261,7 @@ internal static class DevDoctorRunner
 
     if (devDoctorReportEntry.Remedy is not null)
     {
-      string note = devDoctorCheckResult.Fix switch
+      string note = devDoctorCheckResult.DevDoctorFix switch
       {
         DevDoctorFix.Local when fix => "--fix ran this and it did not clear the problem",
         DevDoctorFix.Local => "dev doctor --fix runs this",

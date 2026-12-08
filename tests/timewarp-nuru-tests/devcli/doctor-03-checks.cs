@@ -32,10 +32,10 @@ public class DevDoctorCheckTests
 
     DevDoctorCheckResult result = await new DevBinaryDoctorCheck().RunAsync(checkout.Context, CancellationToken.None);
 
-    result.Status.ShouldBe(DevDoctorStatus.Fail);
+    result.DevDoctorStatus.ShouldBe(DevDoctorStatus.Fail);
     result.Detail.ShouldContain("missing");
     result.Remedy.ShouldBe("dotnet run tools/dev-cli/dev.cs -- self-install");
-    result.Fix.ShouldBe(DevDoctorFix.Local);
+    result.DevDoctorFix.ShouldBe(DevDoctorFix.Local);
   }
 
   public static async Task Dev_binary_older_than_a_dev_cli_file_warns()
@@ -49,9 +49,9 @@ public class DevDoctorCheckTests
 
     DevDoctorCheckResult result = await new DevBinaryDoctorCheck().RunAsync(checkout.Context, CancellationToken.None);
 
-    result.Status.ShouldBe(DevDoctorStatus.Warn);
+    result.DevDoctorStatus.ShouldBe(DevDoctorStatus.Warn);
     result.Detail.ShouldContain("tools/dev-cli/endpoints/new-command.cs");
-    result.Fix.ShouldBe(DevDoctorFix.Local);
+    result.DevDoctorFix.ShouldBe(DevDoctorFix.Local);
   }
 
   public static async Task Dev_binary_newer_than_every_dev_cli_file_passes()
@@ -64,7 +64,7 @@ public class DevDoctorCheckTests
 
     DevDoctorCheckResult result = await new DevBinaryDoctorCheck().RunAsync(checkout.Context, CancellationToken.None);
 
-    result.Status.ShouldBe(DevDoctorStatus.Pass);
+    result.DevDoctorStatus.ShouldBe(DevDoctorStatus.Pass);
   }
 
   public static async Task Dev_binary_passes_without_a_dev_cli()
@@ -73,7 +73,7 @@ public class DevDoctorCheckTests
 
     DevDoctorCheckResult result = await new DevBinaryDoctorCheck().RunAsync(checkout.Context, CancellationToken.None);
 
-    result.Status.ShouldBe(DevDoctorStatus.Pass);
+    result.DevDoctorStatus.ShouldBe(DevDoctorStatus.Pass);
   }
 
   public static async Task Github_packages_source_missing_warns_with_a_user_config_fix()
@@ -85,8 +85,8 @@ public class DevDoctorCheckTests
 
     DevDoctorCheckResult result = await check.RunAsync(checkout.Context, CancellationToken.None);
 
-    result.Status.ShouldBe(DevDoctorStatus.Warn);
-    result.Fix.ShouldBe(DevDoctorFix.Local);
+    result.DevDoctorStatus.ShouldBe(DevDoctorStatus.Warn);
+    result.DevDoctorFix.ShouldBe(DevDoctorFix.Local);
     result.Remedy.ShouldNotBeNull();
     result.Remedy.ShouldContain("--configfile");
     result.Remedy.ShouldContain(userConfig);
@@ -102,8 +102,8 @@ public class DevDoctorCheckTests
 
     DevDoctorCheckResult result = await check.RunAsync(checkout.Context, CancellationToken.None);
 
-    result.Status.ShouldBe(DevDoctorStatus.Warn);
-    result.Fix.ShouldBe(DevDoctorFix.NeedsHuman);
+    result.DevDoctorStatus.ShouldBe(DevDoctorStatus.Warn);
+    result.DevDoctorFix.ShouldBe(DevDoctorFix.NeedsHuman);
     result.Remedy.ShouldNotBeNull();
     result.Remedy.ShouldContain("gh auth login");
   }
@@ -116,7 +116,7 @@ public class DevDoctorCheckTests
     DevDoctorCheckResult result = await new GitHubPackagesSourceDoctorCheck(userConfig).RunAsync(checkout.Context, CancellationToken.None);
     DevDoctorNuGetSource? found = DevDoctorNuGetConfig.Find([userConfig]);
 
-    result.Status.ShouldBe(DevDoctorStatus.Pass);
+    result.DevDoctorStatus.ShouldBe(DevDoctorStatus.Pass);
     found.ShouldNotBeNull();
     found.Value.Key.ShouldBe("Time Warp");
     found.Value.HasStoredCredential.ShouldBeTrue();
@@ -134,14 +134,14 @@ public class DevDoctorCheckTests
     DevDoctorFixOutcome fixOutcome = await check.FixAsync(checkout.Context, CancellationToken.None);
     DevDoctorNuGetResolution resolution = DevDoctorNuGetConfig.Resolve(DevDoctorNuGetConfig.ConfigPaths(userConfig, checkout.Root));
 
-    result.Status.ShouldNotBe(DevDoctorStatus.Pass);
-    result.Fix.ShouldBe(DevDoctorFix.NeedsHuman);
+    result.DevDoctorStatus.ShouldNotBe(DevDoctorStatus.Pass);
+    result.DevDoctorFix.ShouldBe(DevDoctorFix.NeedsHuman);
     result.Detail.ShouldContain("clears package sources");
     result.Remedy.ShouldNotBeNull();
     result.Remedy.ShouldContain("nuget.config");
     fixOutcome.Succeeded.ShouldBeFalse();
     File.ReadAllText(userConfig).ShouldBe(before);
-    resolution.Source.ShouldBeNull();
+    resolution.DevDoctorNuGetSource.ShouldBeNull();
     resolution.ClearedBy.ShouldBe(Path.Combine(checkout.Root, "nuget.config"));
   }
 
@@ -195,13 +195,13 @@ public class DevDoctorCheckTests
     DevDoctorCheckResult withGanda = await new RunfileCacheDoctorCheck([cache], () => "/usr/bin/ganda").RunAsync(checkout.Context, CancellationToken.None);
     DevDoctorCheckResult withoutGanda = await new RunfileCacheDoctorCheck([cache], () => null).RunAsync(checkout.Context, CancellationToken.None);
 
-    withGanda.Status.ShouldBe(DevDoctorStatus.Warn);
+    withGanda.DevDoctorStatus.ShouldBe(DevDoctorStatus.Warn);
     withGanda.Detail.ShouldContain("1 of 2");
     withGanda.Remedy.ShouldBe(RunfileCacheDoctorCheck.ClearCommand);
-    withGanda.Fix.ShouldBe(DevDoctorFix.Local);
-    withoutGanda.Status.ShouldBe(DevDoctorStatus.Warn);
+    withGanda.DevDoctorFix.ShouldBe(DevDoctorFix.Local);
+    withoutGanda.DevDoctorStatus.ShouldBe(DevDoctorStatus.Warn);
     withoutGanda.Remedy.ShouldBe(RunfileCacheDoctorCheck.ClearCommand);
-    withoutGanda.Fix.ShouldBe(DevDoctorFix.None);
+    withoutGanda.DevDoctorFix.ShouldBe(DevDoctorFix.None);
   }
 
   public static async Task Runfile_cache_built_after_the_analyzer_change_passes()
@@ -214,7 +214,7 @@ public class DevDoctorCheckTests
     DevDoctorCheckResult result = await new RunfileCacheDoctorCheck([Path.Combine(checkout.Root, "cache"), Path.Combine(checkout.Root, "absent")], () => null)
       .RunAsync(checkout.Context, CancellationToken.None);
 
-    result.Status.ShouldBe(DevDoctorStatus.Pass);
+    result.DevDoctorStatus.ShouldBe(DevDoctorStatus.Pass);
   }
 
   private static string NuGetConfig(string key, string url, bool withCredential = false, bool clear = false)

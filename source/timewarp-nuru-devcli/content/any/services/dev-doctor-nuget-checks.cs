@@ -40,9 +40,9 @@ namespace DevCli;
 internal readonly record struct DevDoctorNuGetSource(string ConfigPath, string Key, bool HasStoredCredential);
 
 /// <summary>The effective NuGet source list, read for the TimeWarp GitHub Packages source.</summary>
-/// <param name="Source">The source, when it is on the effective list.</param>
+/// <param name="DevDoctorNuGetSource">The source, when it is on the effective list.</param>
 /// <param name="ClearedBy">The last config file whose packageSources has a <c>clear</c>, or null.</param>
-internal readonly record struct DevDoctorNuGetResolution(DevDoctorNuGetSource? Source, string? ClearedBy);
+internal readonly record struct DevDoctorNuGetResolution(DevDoctorNuGetSource? DevDoctorNuGetSource, string? ClearedBy);
 
 /// <summary>Reads NuGet config files for the TimeWarp GitHub Packages source.</summary>
 internal static class DevDoctorNuGetConfig
@@ -76,7 +76,7 @@ internal static class DevDoctorNuGetConfig
   }
 
   /// <summary>The effective entry for <see cref="SourceUrl"/> across <paramref name="configPaths"/>, or null.</summary>
-  public static DevDoctorNuGetSource? Find(IReadOnlyList<string> configPaths) => Resolve(configPaths).Source;
+  public static DevDoctorNuGetSource? Find(IReadOnlyList<string> configPaths) => Resolve(configPaths).DevDoctorNuGetSource;
 
   /// <summary>
   /// Applies <paramref name="configPaths"/> in order, lowest priority first, the way NuGet merges
@@ -92,24 +92,24 @@ internal static class DevDoctorNuGetConfig
     string? clearedBy = null;
     foreach (string configPath in configPaths)
     {
-      System.Xml.Linq.XElement? configuration = Load(configPath);
-      if (configuration is null)
+      System.Xml.Linq.XElement? configurationXElement = Load(configPath);
+      if (configurationXElement is null)
       {
         continue;
       }
 
-      configurations.Add(configuration);
-      foreach (System.Xml.Linq.XElement element in configuration.Element("packageSources")?.Elements() ?? [])
+      configurations.Add(configurationXElement);
+      foreach (System.Xml.Linq.XElement packageSourceXElement in configurationXElement.Element("packageSources")?.Elements() ?? [])
       {
-        if (element.Name.LocalName == "clear")
+        if (packageSourceXElement.Name.LocalName == "clear")
         {
           sources.Clear();
           clearedBy = configPath;
         }
-        else if (element.Name.LocalName == "add" && (string?)element.Attribute("key") is { } key)
+        else if (packageSourceXElement.Name.LocalName == "add" && (string?)packageSourceXElement.Attribute("key") is { } key)
         {
           sources.RemoveAll(source => string.Equals(source.Key, key, StringComparison.OrdinalIgnoreCase));
-          sources.Add((configPath, key, (string?)element.Attribute("value") ?? string.Empty));
+          sources.Add((configPath, key, (string?)packageSourceXElement.Attribute("value") ?? string.Empty));
         }
       }
     }
@@ -124,7 +124,7 @@ internal static class DevDoctorNuGetConfig
     // NuGet merges packageSourceCredentials across the files too, and writes a key with spaces
     // as an element name with _x0020_.
     string elementName = System.Xml.XmlConvert.EncodeLocalName(found.Key);
-    bool hasStoredCredential = configurations.Any(configuration => HasCredential(configuration.Element("packageSourceCredentials")?.Element(elementName)));
+    bool hasStoredCredential = configurations.Any(configurationXElement => HasCredential(configurationXElement.Element("packageSourceCredentials")?.Element(elementName)));
     return new DevDoctorNuGetResolution(new DevDoctorNuGetSource(found.ConfigPath, found.Key, hasStoredCredential), clearedBy);
   }
 
@@ -145,9 +145,9 @@ internal static class DevDoctorNuGetConfig
     }
   }
 
-  private static bool HasCredential(System.Xml.Linq.XElement? credentials)
+  private static bool HasCredential(System.Xml.Linq.XElement? credentialsXElement)
   {
-    IEnumerable<string?> credentialKeys = credentials?.Elements("add").Select(add => (string?)add.Attribute("key")) ?? [];
+    IEnumerable<string?> credentialKeys = credentialsXElement?.Elements("add").Select(add => (string?)add.Attribute("key")) ?? [];
     bool hasUser = credentialKeys.Any(name => string.Equals(name, "Username", StringComparison.OrdinalIgnoreCase));
     bool hasPassword = credentialKeys.Any(name => name is not null && (name.Equals("Password", StringComparison.OrdinalIgnoreCase) || name.Equals("ClearTextPassword", StringComparison.OrdinalIgnoreCase)));
     return hasUser && hasPassword;
@@ -175,9 +175,9 @@ internal sealed class GitHubPackagesSourceDoctorCheck
     ArgumentNullException.ThrowIfNull(devDoctorContext);
 
     DevDoctorNuGetResolution devDoctorNuGetResolution = DevDoctorNuGetConfig.Resolve(DevDoctorNuGetConfig.ConfigPaths(UserConfigPath, devDoctorContext.RepoRoot));
-    if (devDoctorNuGetResolution.Source is { } found)
+    if (devDoctorNuGetResolution.DevDoctorNuGetSource is { } foundDevDoctorNuGetSource)
     {
-      return DevDoctorCheckResult.Pass($"source {found.Key} in {found.ConfigPath}");
+      return DevDoctorCheckResult.Pass($"source {foundDevDoctorNuGetSource.Key} in {foundDevDoctorNuGetSource.ConfigPath}");
     }
 
     if (CheckoutClearedBy(devDoctorNuGetResolution) is { } clearingConfigPath)
@@ -207,7 +207,7 @@ internal sealed class GitHubPackagesSourceDoctorCheck
     ArgumentNullException.ThrowIfNull(devDoctorContext);
 
     DevDoctorNuGetResolution devDoctorNuGetResolution = DevDoctorNuGetConfig.Resolve(DevDoctorNuGetConfig.ConfigPaths(UserConfigPath, devDoctorContext.RepoRoot));
-    if (devDoctorNuGetResolution.Source is null && CheckoutClearedBy(devDoctorNuGetResolution) is { } clearingConfigPath)
+    if (devDoctorNuGetResolution.DevDoctorNuGetSource is null && CheckoutClearedBy(devDoctorNuGetResolution) is { } clearingConfigPath)
     {
       return DevDoctorFixOutcome.Failed($"{clearingConfigPath} clears package sources, so a source in {UserConfigPath} would not be used; the user config was not changed");
     }
@@ -282,9 +282,9 @@ internal sealed class GitHubPackagesCredentialDoctorCheck(string? userConfigPath
     ArgumentNullException.ThrowIfNull(devDoctorContext);
 
     DevDoctorNuGetSource? devDoctorNuGetSource = DevDoctorNuGetConfig.Find(DevDoctorNuGetConfig.ConfigPaths(UserConfigPath, devDoctorContext.RepoRoot));
-    if (devDoctorNuGetSource is { HasStoredCredential: true } stored)
+    if (devDoctorNuGetSource is { HasStoredCredential: true } storedDevDoctorNuGetSource)
     {
-      return DevDoctorCheckResult.Pass($"stored for source {stored.Key} in {stored.ConfigPath}");
+      return DevDoctorCheckResult.Pass($"stored for source {storedDevDoctorNuGetSource.Key} in {storedDevDoctorNuGetSource.ConfigPath}");
     }
 
     GitHubPackagesCredential? gitHubPackagesCredential = await GitHubPackagesCredential.ResolveAsync(cancellationToken).ConfigureAwait(false);

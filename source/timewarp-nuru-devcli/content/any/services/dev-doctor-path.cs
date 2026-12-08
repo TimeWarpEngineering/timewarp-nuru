@@ -108,7 +108,7 @@ internal static class DevDoctorPath
     }
 
     EnumerationOptions enumerationOptions = new() { RecurseSubdirectories = true, IgnoreInaccessible = true };
-    FileInfo? newest = null;
+    FileInfo? newestFileInfo = null;
     foreach (string file in Directory.EnumerateFiles(directory, "*", enumerationOptions))
     {
       string relative = Path.GetRelativePath(directory, file);
@@ -119,13 +119,13 @@ internal static class DevDoctorPath
       }
 
       FileInfo fileInfo = new(file);
-      if (newest is null || fileInfo.LastWriteTimeUtc > newest.LastWriteTimeUtc)
+      if (newestFileInfo is null || fileInfo.LastWriteTimeUtc > newestFileInfo.LastWriteTimeUtc)
       {
-        newest = fileInfo;
+        newestFileInfo = fileInfo;
       }
     }
 
-    return newest;
+    return newestFileInfo;
   }
 
   /// <summary><paramref name="path"/> relative to <paramref name="root"/>, with forward slashes.</summary>

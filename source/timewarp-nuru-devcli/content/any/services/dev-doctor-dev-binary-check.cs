@@ -51,10 +51,10 @@ internal sealed class DevBinaryDoctorCheck : IDevDoctorCheck
     }
 
     DateTime binaryTime = File.GetLastWriteTimeUtc(binaryPath);
-    FileInfo? newest = DevDoctorPath.NewestFile(devCliDirectory);
-    if (newest is not null && newest.LastWriteTimeUtc > binaryTime)
+    FileInfo? newestFileInfo = DevDoctorPath.NewestFile(devCliDirectory);
+    if (newestFileInfo is not null && newestFileInfo.LastWriteTimeUtc > binaryTime)
     {
-      string relative = DevDoctorPath.Relative(devDoctorContext.RepoRoot, newest.FullName);
+      string relative = DevDoctorPath.Relative(devDoctorContext.RepoRoot, newestFileInfo.FullName);
       return ValueTask.FromResult
       (
         DevDoctorCheckResult.Warn($"./bin/dev is older than {relative}", "./bin/dev self-install", DevDoctorFix.Local)

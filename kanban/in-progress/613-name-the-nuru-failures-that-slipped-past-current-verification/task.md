@@ -145,6 +145,10 @@ Expect (observed):
   broken, 41 compile, 77 fragments. Beta.20 docs: 0 broken, 47 compile, 86 fragments. The new
   rule adds no false positives.
 
+### Review
+
+Round 1, effort 2, roster general. Counts: bug 0, suggestion 0, nit 0 (open, fixed, and wontfix all zero). Disposition: clean. No misread between the task and `## Goal (implementer restatement)`. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. Gates were not re-run; the implementer's `## Results` and `### How to validate` cover the skill change.
+
 ## Consider Taratibu and Ramani
 
 Consider whether a Ramani statechart could drive model-based verification for Nuru (exhaustive transitions, refusals, TraceCoverage) instead of, or in addition to, a prose verify skill. The eval parked formal checks (option H) behind CsCheck property-test work; this is only a research question, not a build in this task. Taratibu applies only if a later verify step belongs in a routine graph rather than a skill body.
@@ -154,6 +158,12 @@ Consider whether a Ramani statechart could drive model-based verification for Nu
 - Created: 2026-12-06
 - 2026-12-09 implementer (claude): read Nuru's record (done kanban tasks after 523, GitHub bug issues), judged each failure against tw-nuru-verify, amended the telemetry probe and the docs classifier, proved both against old and fixed releases.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 73fc5b59-d0b7-4482-a824-0b11100e5c4d, max-turns 500, Done — 2026-12-08T18:43:39Z
+- 2026-12-09 review oracle (grok): round 1, effort 2, roster general, disposition clean. Session 01a256f8-000d-7452-9095-fc3a57fa84a1.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a256f8-000d-7452-9095-fc3a57fa84a1, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-08T18:46:50Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 

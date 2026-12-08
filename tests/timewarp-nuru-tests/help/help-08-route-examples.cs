@@ -6,7 +6,8 @@
 // Validates that [NuruRouteExample] (Endpoint DSL) and .WithExample() (Fluent DSL) render
 // an "Examples:" section after the Options block in per-route "command --help" output,
 // one full-width line per example (command, then optional dimmed description) - not a
-// table, since help tables truncate cell text.
+// table, so an example command stays on one line where a table cell would wrap it in a
+// narrow terminal.
 #endregion
 
 #if !JARIBU_MULTI

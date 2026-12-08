@@ -253,8 +253,8 @@ Use `.WithDescription(...)` on the endpoint builder:
 
 The "Examples:" section shown above (under [Generated Help Output](#generated-help-output))
 comes from `[NuruRouteExample]` (Endpoint DSL) or `.WithExample()` (Fluent DSL), not from the
-description syntax. Examples render as full-width lines rather than a table, since help tables
-truncate cell text:
+description syntax. Examples render as full-width lines rather than a table, so an example
+command stays on one line where a table cell would wrap it in a narrow terminal:
 
 ```csharp
 // Endpoint DSL

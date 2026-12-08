@@ -109,3 +109,4 @@ route that sits directly in the group. `app --help` then shows `kanban:` followe
 ## Session
 
 - Created: 46559ffb-7b1c-4d51-b5fc-44d761dced88 (2026-12-08)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2593a3c7-272e-4368-89e0-47f2bbbfd97d, max-turns 500, Done — 2026-12-08T15:36:49Z

@@ -20,10 +20,25 @@ This broke `timewarp-architecture` `template-smoke` CI on `TimeWarp.Nuru.DevCli`
 - Keep fully-qualified type names (or existing using conventions of `content/any/`) so consumer dev CLIs with different `global-usings.cs` compile cleanly.
 - Verify existing `nupkg-layout` tests and dev-cli build/tests pass with zero warnings.
 
+## Goal (implementer restatement)
+
+`NupkgLayoutCheck` ships to consumer dev CLIs as a compiled content file. Its runtime-constructed
+`Regex` trips `SYSLIB1045` under a consumer `.editorconfig` with warnings as errors, and
+`RegexOptions.Compiled` does nothing under NativeAOT. Replace it with a source-generated regex.
+
+Acceptance criteria:
+
+- `NupkgLayoutCheck` is `internal static partial class`.
+- `TfmSegmentRegex` is a `[GeneratedRegex(@"^net\d+(\.\d+)*$", IgnoreCase | CultureInvariant)]`
+  `private static partial Regex TfmSegmentRegex()` method, with fully-qualified
+  `System.Text.RegularExpressions` names (no new usings), and the call site calls `TfmSegmentRegex()`.
+- Same pattern semantics as before (no `Compiled` flag; it is meaningless for generated regex).
+- `./bin/dev build` passes with zero warnings and the `nupkg-layout-0*` devcli tests pass.
+
 ## Checklist
 
-- [ ] Convert `NupkgLayoutCheck.TfmSegmentRegex` to `[GeneratedRegex]` (`partial class`)
-- [ ] Run `./bin/dev build` and targeted `nupkg-layout` tests
+- [x] Convert `NupkgLayoutCheck.TfmSegmentRegex` to `[GeneratedRegex]` (`partial class`)
+- [x] Run `./bin/dev build` and targeted `nupkg-layout` tests
 
 ## Session
 
@@ -32,3 +47,41 @@ This broke `timewarp-architecture` `template-smoke` CI on `TimeWarp.Nuru.DevCli`
 ## Notes
 
 - Triggered by `timewarp-architecture` PR #772 (`template-smoke` failure on `TimeWarp.Nuru.DevCli` `4.0.0-beta.21`). Companion fix in `timewarp-architecture` task 583 isolates `artifacts/template-smoke/` from the monorepo `.editorconfig`.
+
+## Results
+
+`NupkgLayoutCheck` (shipped to consumer dev CLIs as the `content/any/services/nupkg-layout-check.cs`
+content file) now uses a source-generated regex. The class is `internal static partial`, and the
+runtime `new Regex(..., Compiled)` field is replaced by
+`[GeneratedRegex(@"^net\d+(\.\d+)*$", IgnoreCase | CultureInvariant)] private static partial Regex TfmSegmentRegex()`,
+with fully-qualified `System.Text.RegularExpressions` names so it compiles under any consumer
+`global-usings.cs`. The pattern and matching options are unchanged. `RegexOptions.Compiled` is
+dropped because it has no effect on a generated regex. This fixes `SYSLIB1045` for consumers that
+compile the content file with warnings as errors (the `timewarp-architecture` `template-smoke`
+failure on `TimeWarp.Nuru.DevCli` `4.0.0-beta.21`), and the regex is now built at compile time under NativeAOT.
+
+Gates:
+
+- `./bin/dev build`: passed, 0 warnings, 0 errors.
+- `./bin/dev test` takes no file arguments in this repo, so each file ran alone, one after another, with `dotnet run --file`:
+  - `tests/timewarp-nuru-tests/devcli/nupkg-layout-01-check.cs`: 4/4 passed.
+  - `tests/timewarp-nuru-tests/devcli/nupkg-layout-02-csproj-gate-parity.cs`: 3/3 passed (covers `ResolvePublishedEntry`, which calls `TfmSegmentRegex()`).
+  - `tests/timewarp-nuru-tests/devcli/nupkg-layout-03-release-configuration.cs`: 3/3 passed.
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` (the repo dev CLI compiles `content/any/services/*.cs` under AOT): succeeded, with no diagnostic from this file. It printed one TW0007 warning in `tools/dev-cli/endpoints/analyze-command.cs`. That warning was already there and this change did not touch the file.
+- No package reference changed, so `deps check` does not apply.
+
+### How to validate
+
+Smoke:
+
+```bash
+./bin/dev build
+dotnet run --file tests/timewarp-nuru-tests/devcli/nupkg-layout-02-csproj-gate-parity.cs
+grep -n "GeneratedRegex\|partial" source/timewarp-nuru-devcli/content/any/services/nupkg-layout-check.cs
+```
+
+Expect: the build reports 0 warnings, all three tests in the gate-parity file pass
+(`Resolve Published Entry_directory_package_path_appends_file_name` covers a `net11.0` TFM segment
+treated as a directory), and the grep shows `internal static partial class NupkgLayoutCheck` and the
+`[System.Text.RegularExpressions.GeneratedRegex(...)]` partial method. No
+`new System.Text.RegularExpressions.Regex` is left in the file.

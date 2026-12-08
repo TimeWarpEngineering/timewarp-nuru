@@ -24,10 +24,7 @@ public class ConfigureHelpFilteringTests
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
-      .ConfigureHelp(options =>
-      {
-        options.ExcludePatterns = ["h10-*-debug"];
-      })
+      .ConfigureHelp(options => options.ExcludePatterns = ["h10-*-debug"])
       .Map("h10-keep").WithHandler(() => "ok").WithDescription("Keep this").Done()
       .Map("h10-secret-debug").WithHandler(() => "dbg").WithDescription("Hide this").Done()
       .Build();

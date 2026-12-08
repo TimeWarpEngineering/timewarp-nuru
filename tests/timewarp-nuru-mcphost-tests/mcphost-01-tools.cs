@@ -315,9 +315,8 @@ public sealed class MhLoggingReportQuery : IQuery<MhReport>
     public async ValueTask<MhReport> Handle(MhLoggingReportQuery query, CancellationToken cancellationToken)
     {
       ArgumentNullException.ThrowIfNull(query);
-      _ = cancellationToken;
 #pragma warning disable RS0030 // The handler logs to the console directly, as a real handler might.
-      await Console.Out.WriteLineAsync($"building {query.Name}").ConfigureAwait(false);
+      await Console.Out.WriteLineAsync($"building {query.Name}".AsMemory(), cancellationToken).ConfigureAwait(false);
 #pragma warning restore RS0030
       return new MhReport(query.Name, query.Name.Length);
     }

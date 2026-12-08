@@ -29,8 +29,12 @@
 //
 // DecideAsync is the one call a repo's workflow command makes. It reads
 // GITHUB_EVENT_NAME and GITHUB_EVENT_PATH, takes pull_request.base.sha and
-// head.sha from the event, runs git diff --name-only base...head in the repo
-// root, reads pullRequestBuild from .timewarp/dev.jsonc, and applies the rule.
+// head.sha from the event, runs git diff --name-only --no-renames base...head
+// in the repo root, reads pullRequestBuild from .timewarp/dev.jsonc, and
+// applies the rule. --no-renames lists both sides of a move: with rename
+// detection on, --name-only prints only the destination, so a file moved from
+// source/ into documentation/ would skip the build (task 605, the same reason
+// release-command.guards.cs passes it).
 // Every path that cannot answer builds: a push, a release, a dispatch, a local
 // run (no event name), an unreadable event, a failed diff, an unreadable or
 // invalid dev.jsonc. Only a definite all-non-build diff skips.
@@ -151,7 +155,7 @@ internal static class PullRequestBuildClassifier
       .ConfigureAwait(false);
     if (changed is null)
     {
-      return Build($"git diff --name-only {baseSha}...{headSha} failed. Full build.");
+      return Build($"git diff --name-only --no-renames {baseSha}...{headSha} failed. Full build.");
     }
 
     string? buildPath = FirstBuildPath(changed, pullRequestBuildConfig);
@@ -212,7 +216,8 @@ internal static class PullRequestBuildClassifier
   }
 
   /// <summary>
-  /// <c>git diff --name-only base...head</c> in <paramref name="repoRoot"/>. Null when git cannot answer.
+  /// <c>git diff --name-only --no-renames base...head</c> in <paramref name="repoRoot"/>. Null when git cannot answer.
+  /// <c>--no-renames</c> lists both sides of a move, so a file moved out of a build root still builds.
   /// </summary>
   public static async Task<IReadOnlyList<string>?> ListChangedPathsAsync(
     string repoRoot,
@@ -232,7 +237,7 @@ internal static class PullRequestBuildClassifier
     try
     {
       commandOutput = await Shell.Builder("git")
-        .WithArguments("diff", "--name-only", baseSha + "..." + headSha)
+        .WithArguments("diff", "--name-only", "--no-renames", baseSha + "..." + headSha)
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
         .CaptureAsync(cancellationToken)

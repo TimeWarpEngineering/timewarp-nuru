@@ -8,7 +8,9 @@
 // Covers: command tables, option tables, parameter tables, typed parameters, catch-all, optional params.
 // Task 435: a blank line separates the Options table from the Commands heading.
 // Task 616: in a narrow terminal the first column (Command, Option, Name) keeps its full
-// width and the Description column truncates instead.
+// width and the Description column gives way instead.
+// Task 605: TimeWarp.Terminal 2.0.0-beta.7 wraps the Description column onto continuation
+// lines instead of truncating it with an ellipsis, so the full description stays readable.
 #endregion
 
 #if !JARIBU_MULTI
@@ -257,14 +259,14 @@ public class HelpTableFormattingTests
     // Act
     int exitCode = await app.RunAsync(["--help"]);
 
-    // Assert - first column is whole, the description is truncated
+    // Assert - first column is whole, the description wraps onto continuation lines
     exitCode.ShouldBe(0);
     terminal.OutputContains("synchronize-repositories").ShouldBeTrue();
     terminal.OutputContains("archive-completed-tasks").ShouldBeTrue();
     terminal.OutputContains("--capabilities --group-filter <group>").ShouldBeTrue();
-    terminal.OutputContains("truncate it somewhere near the end").ShouldBeFalse();
-    terminal.OutputContains("This description").ShouldBeTrue();
-    terminal.OutputContains("…").ShouldBeTrue();
+    AssertWrappedCell(terminal, "synchronize-repositories", LongDescription);
+    AssertWrappedCell(terminal, "archive-completed-tasks", LongDescription);
+    terminal.OutputContains("…").ShouldBeFalse();
     AssertNoLineWiderThan(terminal, 60);
   }
 
@@ -284,17 +286,22 @@ public class HelpTableFormattingTests
     // Act
     int exitCode = await app.RunAsync(["deploy", "--help"]);
 
-    // Assert - Name, Required, Type and Option stay whole; Description truncates
+    // Assert - Name, Required, Type and Option stay whole; Description wraps
     exitCode.ShouldBe(0);
     terminal.OutputContains("Parameters:").ShouldBeTrue();
     terminal.OutputContains("environment").ShouldBeTrue();
     terminal.OutputContains("Required").ShouldBeTrue();
     terminal.OutputContains("string").ShouldBeTrue();
-    terminal.OutputContains("--configuration-profile").ShouldBeTrue();
-    terminal.OutputContains("The target").ShouldBeTrue();
-    terminal.OutputContains("described at length so it cannot fit").ShouldBeFalse();
-    terminal.OutputContains("so that it cannot fit either").ShouldBeFalse();
-    terminal.OutputContains("…").ShouldBeTrue();
+    terminal.OutputContains("--configuration-profile <profile>").ShouldBeTrue();
+    string parameterDescription = WrappedCellText(terminal, "environment", out int parameterLines);
+    (parameterLines > 1).ShouldBeTrue("the environment description should wrap");
+    parameterDescription.ShouldStartWith("The target environment this deployment is pushed to");
+    parameterDescription.ShouldEndWith("described at length so it cannot fit");
+    string optionDescription = WrappedCellText(terminal, "--configuration-profile <profile>", out int optionLines);
+    (optionLines > 1).ShouldBeTrue("the option description should wrap");
+    optionDescription.ShouldStartWith("The configuration profile");
+    optionDescription.ShouldEndWith("described at length so that it cannot fit either");
+    terminal.OutputContains("…").ShouldBeFalse();
     AssertNoLineWiderThan(terminal, 60);
   }
 
@@ -315,10 +322,56 @@ public class HelpTableFormattingTests
     // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("synchronize-settings").ShouldBeTrue();
-    terminal.OutputContains("truncate it somewhere near the end").ShouldBeFalse();
-    terminal.OutputContains("This description").ShouldBeTrue();
-    terminal.OutputContains("…").ShouldBeTrue();
+    AssertWrappedCell(terminal, "synchronize-settings {key}", LongDescription);
+    terminal.OutputContains("…").ShouldBeFalse();
     AssertNoLineWiderThan(terminal, 60);
+  }
+
+  private const string LongDescription = "This description is deliberately much longer than a narrow terminal so the table must truncate it somewhere near the end";
+
+  private static void AssertWrappedCell(TestTerminal terminal, string firstCell, string expected)
+  {
+    string text = WrappedCellText(terminal, firstCell, out int lineCount);
+    (lineCount > 1).ShouldBeTrue($"the '{firstCell}' description should wrap onto continuation lines");
+    text.ShouldBe(expected);
+  }
+
+  /// <summary>
+  /// Joins the last-column text of the table row whose first cell is <paramref name="firstCell"/>
+  /// with the continuation lines below it (rows whose first cell is empty).
+  /// </summary>
+  private static string WrappedCellText(TestTerminal terminal, string firstCell, out int lineCount)
+  {
+    List<string> parts = [];
+    bool inRow = false;
+    foreach (string line in terminal.Output.Split('\n'))
+    {
+      string visible = System.Text.RegularExpressions.Regex.Replace(line.TrimEnd('\r'), "\u001b\\[[0-9;]*m", "").Trim();
+      string[] cells = visible.StartsWith('│')
+        ? [.. visible.Split('│')[1..^1].Select(cell => cell.Trim())]
+        : [];
+      if (cells.Length < 2)
+      {
+        if (inRow) break;
+        continue;
+      }
+
+      if (!inRow && cells[0] == firstCell)
+      {
+        inRow = true;
+      }
+      else if (!inRow || cells[0].Length != 0)
+      {
+        if (inRow) break;
+        continue;
+      }
+
+      parts.Add(cells[^1]);
+    }
+
+    parts.ShouldNotBeEmpty($"no table row starts with '{firstCell}'");
+    lineCount = parts.Count;
+    return string.Join(' ', parts.Where(part => part.Length != 0));
   }
 
   private static void AssertNoLineWiderThan(TestTerminal terminal, int width)

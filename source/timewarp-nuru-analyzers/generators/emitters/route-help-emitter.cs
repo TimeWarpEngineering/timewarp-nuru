@@ -304,7 +304,7 @@ internal static class RouteHelpEmitter
       sb.AppendLine($"{indentStr});");
     }
 
-    // Examples section (full-width lines, not a table - help tables truncate cells)
+    // Examples section (full-width lines, not a table - a table cell would wrap the command in a narrow terminal)
     if (route.HasExamples)
     {
       sb.AppendLine($"{indentStr}app.Terminal.WriteLine();");

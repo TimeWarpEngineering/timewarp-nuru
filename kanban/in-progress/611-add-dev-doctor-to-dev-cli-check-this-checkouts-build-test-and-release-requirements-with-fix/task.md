@@ -82,6 +82,8 @@ Acceptance:
 - Round 1: M1 fixed in the round 2 fix pass. The source check resolves the effective source list and honors `<clear />`. A checkout that clears gets a NeedsHuman remedy, and `--fix` does not write the user config.
 - Round 2: M2 fixed in the round 3 fix pass. `dev-doctor.md` documents the effective source list and the `<clear />` remedy, and `NeedsHuman` is defined once as a remedy `--fix` does not run: sudo, an interactive login, or a tracked-file edit.
 - Round 3: Done
+- CI fix pass (2026-12-09): TWA0023 renames in the doctor content; the consumer check builds clean.
+- Round 4: Done
 ## Notes
 
 - Shape to follow: `source/timewarp-nuru-devcli/content/any/endpoints/audit-command.cs` and the `dev-audit-*.cs` services (check type, checks registry, runner, context).
@@ -101,6 +103,9 @@ Acceptance:
 - Review oracle: review-2 by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 01a25693-a191-7813-a829-3c5e675471a5, max-turns 120, effort 2, roster general, artifacts review/round-2/general.md and review/round-2/merged.md — 2026-12-08. M1 stays fixed. Open bug M2. Disposition not written.
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4fb45ff3-a11e-4111-ab37-c23220b6dc4b, max-turns 500, Done — 2026-12-08T17:00:42Z
 - Review oracle: review-3 by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 01a25699-b93c-76b0-b0c8-6675bc66bace, max-turns 80, effort 1, roster general, artifacts review/round-3/general.md, review/round-3/merged.md, and review/disposition.md — 2026-12-09. M1 and M2 stay fixed. No new findings. Disposition clean.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 42052251-1752-4aac-9727-11d3d44812b8, max-turns 500, Done — 2026-12-08T18:05:40Z
+- Review oracle: review-4 by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 01a256d5-3918-76c2-b8aa-ebe07a2deaa0, max-turns 200, effort 3, roster general, artifacts review/round-4/general.md, review/round-4/merged.md, and review/disposition.md — 2026-12-09. M1 and M2 stay fixed after the TWA0023 rename. No new findings. Disposition clean.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a256d5-3918-76c2-b8aa-ebe07a2deaa0, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-08T18:10:39Z
 
 ## Results
 
@@ -110,7 +115,9 @@ The GitHub Packages source check reads the effective source list the way NuGet m
 
 Review round 2 (2026-12-08, effort 2, roster general) re-verified M1 as fixed and opened M2: `source/timewarp-nuru-devcli/dev-doctor.md` still documented the pre-fix pass condition and the user-config `--fix`. The round 3 fix pass rewrote the `github-packages-source` row and the `--fix` section to describe the effective source list (user config, then the checkout `nuget.config`, honoring `<clear />`), the tracked-file remedy when the checkout clears the feed, and that `--fix` then writes nothing. `NeedsHuman` is now defined once, in the doc and in `dev-doctor-check.cs`, as a remedy `--fix` does not run: sudo, an interactive login, or a tracked-file edit.
 
-Review round 3 (2026-12-09, effort 1, roster general) re-verified M1 and M2 as fixed on that doc delta and found nothing new. Final counts: bug 2 fixed, 0 open, 0 wontfix; suggestion 0; nit 0. Disposition is clean. Paths: `review/review-framework.md`, `review/round-3/merged.md`, `review/disposition.md`. The implementer restatement matches the original task; no misread.
+Review round 3 (2026-12-09, effort 1, roster general) re-verified M1 and M2 as fixed on that doc delta and found nothing new. Counts then: bug 2 fixed, 0 open, 0 wontfix; suggestion 0; nit 0. Disposition was clean. Paths at that round: `review/review-framework.md`, `review/round-3/merged.md`, `review/disposition.md`. The implementer restatement matches the original task; no misread.
+
+Review round 4 (2026-12-09, effort 3, roster general) re-verified M1 and M2 after the TWA0023 rename in `5cf76c91`. That commit renames identifiers only (`DevDoctorCheckResult.DevDoctorStatus` / `.DevDoctorFix`, `DevDoctorFixOutcome.NoFixDevDoctorFixOutcome`, `DevDoctorNuGetResolution.DevDoctorNuGetSource`, and locals such as `newestFileInfo`). `Resolve`, the `NeedsHuman` clear path, `FixAsync`, and the JSON `status` / `fix` names are unchanged, and `dev-doctor.md` still describes the effective source list. No new findings. Gates were not re-run; the CI fix-pass record covers the delta (consumer check build clean, `./bin/dev build` succeeded, `doctor-01` 10/10, `doctor-02` 7/7, `doctor-03` 13/13, `./bin/dev self-install` succeeded). Final counts: bug 2 fixed, 0 open, 0 wontfix; suggestion 0; nit 0. Disposition is clean. Paths: `review/review-framework.md`, `review/round-4/merged.md`, `review/disposition.md`.
 
 One design call beyond the spec: the NuGet source fix stores the resolved GitHub token with the source (clear text off Windows, where NuGet cannot encrypt). A source added with no credential would make every restore that reads the user config fail with 401. With no token, the remedy is `gh auth login --scopes read:packages` (NeedsHuman) and `--fix` adds nothing.
 
@@ -128,6 +135,8 @@ Gates:
 - `./bin/dev self-install`: succeeded.
 - Fix pass (review round 1 M1): `./bin/dev build` succeeded with 0 warnings and 0 errors. `dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-03-checks.cs` passed 13/13. `./bin/dev self-install` succeeded.
 - Fix pass (review round 2 M2, docs and code comments only): `./bin/dev build` succeeded, 0 warnings, 0 errors. `./bin/dev test <files>` is not accepted by this dev CLI ("Unknown command"), so each file ran alone with `dotnet run --file`, one after another: `doctor-01-runner.cs` 10/10 passed; `doctor-03-checks.cs` 13/13 passed.
+
+- Fix pass (CI red on PR #451, `samples` check, TWA0023 in the DevCli consumer check): renamed the 14 flagged identifiers to end in their type stem (`DevDoctorCheckResult.DevDoctorStatus` / `.DevDoctorFix`, `DevDoctorFixOutcome.NoFixDevDoctorFixOutcome`, `DevDoctorNuGetResolution.DevDoctorNuGetSource`, and locals such as `newestFileInfo`, `configurationXElement`, `errorDevDoctorReport`). No suppression. `cd tests/devcli-consumer-check && dotnet build`: 0 warnings, 0 errors. `./bin/dev build`: succeeded. `dotnet run --file` one after another: `doctor-01-runner.cs` 10/10 passed; `doctor-02-endpoint.cs` 7/7 passed; `doctor-03-checks.cs` 13/13 passed. `dotnet build tools/dev-cli/dev.cs --no-incremental`: only the existing `analyze-command.cs` TW0007 warning. `./bin/dev self-install`: succeeded.
 
 `./bin/dev doctor` in this worktree (exit 0; the nuget source lines are from the `--only nuget` rerun after the round 1 fix, and `<worktree>` stands for this checkout's path):
 
@@ -176,3 +185,23 @@ Expect:
 2026-12-08 at merge: PR #451 CI is red; refusing merge. check 'samples' (run 48114236156) concluded failure.
 
 No failing command output.
+
+## Fix pass (CI red on PR #451)
+
+The `samples` check fails at the "DevCli consumer check" step (`cd tests/devcli-consumer-check && dotnet build`).
+That build compiles the shipped DevCli content as a NuGet consumer would: no repo `.editorconfig`, warnings as
+errors. The repo `.editorconfig` turns TWA0023 off until task 610, so `./bin/dev build` passes while the
+consumer check fails. Task 609 made the content clean for TWA0023; the new doctor files broke that.
+
+14 TWA0023 identifiers (type-stem naming) under `source/timewarp-nuru-devcli/content/any/services/`:
+
+- `dev-doctor-check.cs`: `NoFix` (107) → stem `DevDoctorFixOutcome`; `Status` (83) → `DevDoctorStatus`;
+  `Fix` (86), `fix` (93, 97) → `DevDoctorFix`
+- `dev-doctor-nuget-checks.cs`: `Source` (45), `stored` (285), `found` (178) → `DevDoctorNuGetSource`;
+  `configuration` (95), `element` (102), `credentials` (148) → `XElement`
+- `dev-doctor-dev-binary-check.cs` (54), `dev-doctor-path.cs` (111): `newest` → `FileInfo`
+- `dev-doctor-runner.cs` (82): `errorReport` → `DevDoctorReport`
+
+Rename to end in the type stem (a public member rename is fine; the package is beta). Then run
+`cd tests/devcli-consumer-check && dotnet build` locally until it is clean, and re-run the doctor tests.
+Do not suppress TWA0023 in the content.

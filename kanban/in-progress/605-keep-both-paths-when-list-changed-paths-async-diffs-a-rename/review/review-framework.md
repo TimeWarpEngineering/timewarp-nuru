@@ -2,23 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 130
-- Effort: 1
+- Lines changed: 565
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 80 (--max-turns; cursor uncapped)
-
-# Review framework — task 605
-
-**Date:** 2026-12-08
-**Host task:** kanban/in-progress/605-keep-both-paths-when-list-changed-paths-async-diffs-a-rename/
-**Diff scope:**
-- Round 1: branch `task/605-keep-both-paths-when-list-changed-paths-async` vs `master` (`git diff master...HEAD`), product commit 346654b4.
-- Round 2: the fix delta since round 1 (`git diff 74ff60bf..HEAD`), product commit 3908f498 (`source/timewarp-nuru-devcli/readme.md`), plus the updated `## Results` and `### How to validate` record.
-**Plan / brief:** `ListChangedPathsAsync` passes `--no-renames` so a move out of a build root lists both paths and builds; a real temp-repo rename test; every outdated package pin bumped.
-**Effort:** 1 (general only)
-**Reviewer roster:** general
-**Session IDs:** round 1 claude abe2abf0-7c28-4b8e-824f-6deab9a6d78e; round 2 claude 4c222d63-190a-42d1-b6c2-224ed699e7d8 (reviewer, claude-fable-5-2)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -33,3 +21,16 @@
   command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+# Review framework — task 605
+
+**Date:** 2026-12-08
+**Host task:** kanban/in-progress/605-keep-both-paths-when-list-changed-paths-async-diffs-a-rename/
+**Diff scope:**
+- Round 1: branch `task/605-keep-both-paths-when-list-changed-paths-async` vs `master` (`git diff master...HEAD`), product commit 346654b4.
+- Round 2: the fix delta since round 1 (`git diff 74ff60bf..HEAD`), product commit 3908f498 (`source/timewarp-nuru-devcli/readme.md`), plus the updated `## Results` and `### How to validate` record.
+- Round 3: the fix delta since round 2 (`git diff 24fc0545..HEAD`), product commit 646d329f (four test files, after CI went red on PR #449), the updated record, and a second read of the whole branch diff (`git diff 52c2eb18..HEAD`).
+**Plan / brief:** `ListChangedPathsAsync` passes `--no-renames` so a move out of a build root lists both paths and builds; a real temp-repo rename test; every outdated package pin bumped. Round 3 adds the CI-red fix pass: TimeWarp.Terminal 2.0.0-beta.7 wraps long help descriptions, and the tests assert the wrapped text.
+**Effort:** rounds 1 and 2: 1 (general only). Round 3: 2 (general only; the host budget above).
+**Reviewer roster:** general
+**Session IDs:** round 1 claude abe2abf0-7c28-4b8e-824f-6deab9a6d78e; round 2 claude 4c222d63-190a-42d1-b6c2-224ed699e7d8; round 3 claude 025c6c53-2d82-417a-af07-73135b6c4548 (reviewer, claude-fable-5-2)

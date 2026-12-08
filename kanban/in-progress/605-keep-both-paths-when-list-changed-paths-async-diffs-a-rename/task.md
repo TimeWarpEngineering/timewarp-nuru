@@ -70,6 +70,12 @@ Fix pass (CI red on PR #449, `test-multi`): TimeWarp.Terminal 2.0.0-beta.7 wraps
 - `dotnet run --file tests/timewarp-nuru-mcphost-tests/mcphost-01-tools.cs` — 6/6 passed.
 - Other mcphost files: mcphost-02 2/2, mcphost-03 6/6, mcphost-04 6/6, mcphost-05 5/5, mcphost-06 5/5, mcphost-07 2/2, mcphost-08 3/3.
 
+Fix pass (review round 3, M3): the help-output change is now documented.
+- `changelog.md` `### Changed`: new **Help** entry. A description that does not fit wraps onto continuation lines instead of ending in `…` (TimeWarp.Terminal 2.0.0-beta.7); the first column keeps its full width; a test that asserted `…` or a one-line row needs the wrapped text.
+- `documentation/user/features/auto-help.md` (Command Examples), the Examples comment in `route-help-emitter.cs`, and the Purpose region of `help-08-route-examples.cs` no longer say help tables truncate cell text. They say examples stay full-width lines so an example command stays on one line, where a table cell would wrap it in a narrow terminal. Comment and doc text only; no behavior change.
+- `./bin/dev build` — succeeded, 0 warnings, 0 errors.
+- `dotnet run --file tests/timewarp-nuru-tests/help/help-08-route-examples.cs` — 8/8 passed.
+
 Smoke: in a temp repo commit `source/a.cs`, `git mv` it to `documentation/a.cs`, commit, and call `PullRequestBuildClassifier.ListChangedPathsAsync(repo, base, head)`.
 Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_request event returns `RequiresBuild = true` with `Build path changed: source/a.cs`.
 
@@ -83,6 +89,11 @@ Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_r
 - Final counts: bug 0; suggestion 0 open, 2 fixed, 0 wontfix; nit 0.
 - Review disposition: `clean`, 2 rounds, 0 open, no wontfix, no escalation. The full test suite on the bumped pins is CI's gate on the pull request before merge.
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Round 3 (2026-12-08): effort 2, roster `general`, scope the CI-red fix delta (commit 646d329f, four test files), the updated record, and a second read of the whole branch diff. M1 and M2 still fixed. The test changes are a stated spec change (beta.7 wraps help descriptions), not a weakened check. One new finding, M3 (suggestion, open): the changelog has no entry for the help-output change, and `documentation/user/features/auto-help.md:256` plus the comments at `route-help-emitter.cs:307` and `help-08-route-examples.cs:9` still say help tables truncate cell text.
+- Counts after round 3: bug 0; suggestion 1 open, 2 fixed, 0 wontfix; nit 0.
+- Review disposition after round 3: pending. The round 2 `clean` disposition is superseded until M3 is fixed and round 4 re-verifies it. No wontfix, no escalation. The reviewer ran no build, test run, or audit; `gh pr checks 449` showed no checks on the branch at review time.
+- Round 3 paths: `review/round-3/general.md`, `review/round-3/merged.md` (the live ledger), `review/disposition.md`.
+- Disposition: implement-fix-2 (2026-12-08) fixed M3 (changelog Help entry; auto-help.md, route-help-emitter.cs and help-08 comment reworded for wrapping). Round 4 re-verifies.
 
 ## Learnings
 
@@ -92,6 +103,7 @@ Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_r
 
 - Round 1: Blocked — open M1, M2
 - Round 2: Done
+- Round 3: Blocked — open M3
 ## Notes
 
 - Filed from timewarp-ganda task 738 review round 2 M7 (2026-11-29). Round 1 M1 asked for this card. The ganda slice copy is `tools/dev-cli/endpoints/workflow/slice-diff-paths.cs`.
@@ -108,6 +120,8 @@ Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_r
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8d3457ec-6aef-412f-81d8-6f1d0534bc8e, max-turns 500, Done — 2026-12-08T13:43:29Z
 - Review oracle round 2: reviewer `general` (claude, vendor anthropic, model claude-fable-5-2), session 4c222d63-190a-42d1-b6c2-224ed699e7d8, effort 1, max-turns 80, Done, disposition clean, 0 open — 2026-12-08
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 72f732fa-1361-4ba2-aeff-10f9f351d7b7, max-turns 500, Done — 2026-12-08T14:45:28Z
+- Review oracle round 3: reviewer `general` (claude, vendor anthropic, model claude-fable-5-2), session 025c6c53-2d82-417a-af07-73135b6c4548, effort 2, max-turns 120, Blocked on open finding M3 — 2026-12-08
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-fable-5-2, response model claude-fable-5-2), session 025c6c53-2d82-417a-af07-73135b6c4548, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-08T14:49:21Z
 
 ## Parked
 

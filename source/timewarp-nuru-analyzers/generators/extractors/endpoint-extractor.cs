@@ -253,7 +253,8 @@ internal static partial class EndpointExtractor
       groupPath: operationGroupPath,
       isExclusive: HasAttribute(classSymbol, ExclusiveAttributeFullName),
       openWorld: BoolAttributeValue(classSymbol, OpenWorldAttributeFullName),
-      title: TitleValue(classSymbol, identity.HasOperation));
+      title: TitleValue(classSymbol, identity.HasOperation),
+      groupDescriptions: groupInfo.GroupDescriptions);
 
     if (missingHandler is not null)
       endpointDiagnostics.Add(missingHandler);

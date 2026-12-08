@@ -29,6 +29,12 @@ public sealed class CapabilitiesResponse
   public InvocationCapability? Invocation { get; init; }
 
   /// <summary>
+  /// Route groups that declare a description (<see cref="NuruRouteGroupAttribute.Description"/>), ordered by path.
+  /// Null when no group has one, and then omitted from JSON.
+  /// </summary>
+  public IReadOnlyList<GroupCapability>? Groups { get; init; }
+
+  /// <summary>
   /// Returns the endpoints whose group path starts with <paramref name="groupFilter"/>.
   /// </summary>
   /// <remarks>
@@ -45,9 +51,9 @@ public sealed class CapabilitiesResponse
     string[] groupParts = groupFilter.Split(['.', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     EndpointCapability[] endpoints =
     [
-      .. Endpoints.Where(e => e.GroupPath.Count >= groupParts.Length &&
-        groupParts.Zip(e.GroupPath).All(p => string.Equals(p.First, p.Second, StringComparison.OrdinalIgnoreCase)))
+      .. Endpoints.Where(e => StartsWithGroup(e.GroupPath, groupParts))
     ];
+    GroupCapability[]? groups = Groups is null ? null : [.. Groups.Where(g => StartsWithGroup(g.Path, groupParts))];
 
     return new CapabilitiesResponse
     {
@@ -56,9 +62,29 @@ public sealed class CapabilitiesResponse
       Description = Description,
       Filter = new CapabilitiesFilter { Group = groupFilter },
       Endpoints = Array.AsReadOnly(endpoints),
-      Invocation = Invocation
+      Invocation = Invocation,
+      Groups = groups is null || groups.Length == 0 ? null : Array.AsReadOnly(groups)
     };
   }
+
+  private static bool StartsWithGroup(IReadOnlyList<string> path, string[] groupParts) =>
+    path.Count >= groupParts.Length &&
+    groupParts.Zip(path).All(p => string.Equals(p.First, p.Second, StringComparison.OrdinalIgnoreCase));
+}
+
+/// <summary>
+/// A route group and its description, from <see cref="NuruRouteGroupAttribute.Description"/>.
+/// </summary>
+public sealed class GroupCapability
+{
+  /// <summary>
+  /// The group's segments from the root group down, the same words an endpoint in this group
+  /// carries in <see cref="EndpointCapability.GroupPath"/> (for example <c>["admin", "config"]</c>).
+  /// </summary>
+  public required IReadOnlyList<string> Path { get; init; }
+
+  /// <summary>The group description.</summary>
+  public required string Description { get; init; }
 }
 
 /// <summary>

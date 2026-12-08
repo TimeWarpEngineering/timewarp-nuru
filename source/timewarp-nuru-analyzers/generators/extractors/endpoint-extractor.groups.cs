@@ -26,7 +26,9 @@ internal static partial class EndpointExtractor
     // Per-group prefixes in root-to-leaf order (each may itself be multi-word, e.g. "git remote").
     // GroupAliasDefinition.GroupPrefixIndex indexes into this, so a group alias replaces the whole
     // group's prefix regardless of how many words it contains.
-    ImmutableArray<string> GroupPrefixes
+    ImmutableArray<string> GroupPrefixes,
+    // Descriptions from [NuruRouteGroup(Description = ...)], keyed by each group's full prefix.
+    ImmutableArray<GroupDescriptionDefinition> GroupDescriptions
   );
 
   /// <summary>
@@ -48,7 +50,8 @@ internal static partial class EndpointExtractor
         TypeHierarchy: [],
         FullPrefix: null,
         GroupAliases: [],
-        GroupPrefixes: []
+        GroupPrefixes: [],
+        GroupDescriptions: []
       );
     }
 
@@ -57,6 +60,8 @@ internal static partial class EndpointExtractor
     List<string> typeHierarchyReversed = [];
     List<string> prefixesReversed = [];
     List<GroupAliasDefinition> groupAliasesReversed = [];
+    // Description per entry in prefixesReversed (null when the class sets none).
+    List<string?> descriptionsReversed = [];
 
     INamedTypeSymbol? current = classSymbol.BaseType;
     int groupIndex = 0;  // Only counts classes with [NuruRouteGroup] + non-empty prefix
@@ -68,6 +73,7 @@ internal static partial class EndpointExtractor
 
       // Check this type for [NuruRouteGroup] attribute and collect prefix
       string? prefix = null;
+      string? groupDescription = null;
       foreach (AttributeData attribute in current.GetAttributes())
       {
         if (!IsMetadataAttribute(attribute, NuruRouteGroupAttributeMetadataName))
@@ -79,11 +85,13 @@ internal static partial class EndpointExtractor
             !string.IsNullOrEmpty(p))
         {
           prefix = p;
+          groupDescription = NamedString(attribute, "Description");
           break;
         }
       }
 
       prefixesReversed.Add(prefix ?? "");
+      descriptionsReversed.Add(string.IsNullOrWhiteSpace(groupDescription) ? null : groupDescription);
 
       // Check this type for [NuruRouteAlias] attribute(s) and collect aliases
       // Use groupIndex which only increments for actual group classes
@@ -123,6 +131,7 @@ internal static partial class EndpointExtractor
     // Reverse to get root-to-leaf order
     typeHierarchyReversed.Reverse();
     prefixesReversed.Reverse();
+    descriptionsReversed.Reverse();
 
     // Recalculate alias indices after reversal
     // groupAliases was collected leaf-to-root, so after reversal:
@@ -152,8 +161,34 @@ internal static partial class EndpointExtractor
       GroupAliases: [.. recalculatedAliases],
       // Non-empty prefixes in root-to-leaf order — the un-joined form of FullPrefix, aligned
       // with GroupAliasDefinition.GroupPrefixIndex (which only counts non-empty group prefixes).
-      GroupPrefixes: [.. prefixesReversed.Where(p => !string.IsNullOrEmpty(p))]
+      GroupPrefixes: [.. prefixesReversed.Where(p => !string.IsNullOrEmpty(p))],
+      GroupDescriptions: BuildGroupDescriptions(prefixesReversed, descriptionsReversed)
     );
+  }
+
+  /// <summary>
+  /// Pairs each described group with its full prefix (root group down to that group), in
+  /// root-to-leaf order. Both lists are root-to-leaf and the same length.
+  /// </summary>
+  private static ImmutableArray<GroupDescriptionDefinition> BuildGroupDescriptions
+  (
+    List<string> prefixes,
+    List<string?> descriptions
+  )
+  {
+    ImmutableArray<GroupDescriptionDefinition>.Builder result = ImmutableArray.CreateBuilder<GroupDescriptionDefinition>();
+    List<string> path = [];
+    for (int i = 0; i < prefixes.Count; i++)
+    {
+      if (string.IsNullOrEmpty(prefixes[i]))
+        continue;
+
+      path.Add(prefixes[i]);
+      if (descriptions[i] is string description)
+        result.Add(new GroupDescriptionDefinition(string.Join(" ", path), description));
+    }
+
+    return result.ToImmutable();
   }
 
   /// <summary>

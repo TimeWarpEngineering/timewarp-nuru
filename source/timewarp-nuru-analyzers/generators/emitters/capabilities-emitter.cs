@@ -5,7 +5,7 @@
 
 #region Design
 // NuruApp.Capabilities exposes the same instance in process. The output is a flat list of
-// EndpointCapability objects with GroupPath arrays.
+// EndpointCapability objects with GroupPath arrays; group descriptions go in Groups (CapabilitiesGroupsEmitter).
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -140,6 +140,7 @@ internal static class CapabilitiesEmitter
     }
 
     sb.AppendLine("      Endpoints = __endpoints.AsReadOnly(),");
+    CapabilitiesGroupsEmitter.Emit(sb, routes);
     sb.AppendLine("      Invocation = global::TimeWarp.Nuru.InvocationCapability.Standard");
     sb.AppendLine("    };");
   }

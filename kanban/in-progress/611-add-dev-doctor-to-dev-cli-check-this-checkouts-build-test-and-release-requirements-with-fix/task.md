@@ -106,6 +106,7 @@ Acceptance:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 42052251-1752-4aac-9727-11d3d44812b8, max-turns 500, Done — 2026-12-08T18:05:40Z
 - Review oracle: review-4 by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 01a256d5-3918-76c2-b8aa-ebe07a2deaa0, max-turns 200, effort 3, roster general, artifacts review/round-4/general.md, review/round-4/merged.md, and review/disposition.md — 2026-12-09. M1 and M2 stay fixed after the TWA0023 rename. No new findings. Disposition clean.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a256d5-3918-76c2-b8aa-ebe07a2deaa0, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-08T18:10:39Z
+- Installed ganda changed during this walk: was 12288 bytes 385854fa79072a6ebe56320b1089781e9bacb5545c527562b5adc6a4e3bcbf54; now 12288 bytes 27e28fe65f6bfec274a9943c19848e3f96097203bae5ac82017c27b96b79e600
 
 ## Results
 

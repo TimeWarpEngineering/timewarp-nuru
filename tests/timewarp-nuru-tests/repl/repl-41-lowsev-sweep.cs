@@ -3,7 +3,7 @@
 
 #region Purpose
 // Regression tests for the REPL and completion low-severity sweep: history load and save, template filters,
-// handler exceptions (454-030).
+// handler exceptions.
 #endregion
 
 #if !JARIBU_MULTI

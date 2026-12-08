@@ -1,7 +1,7 @@
 #!/usr/bin/env -S dotnet --
 
 #region Purpose
-// Pins that CheckVersionCommand fails closed on a NuGet outage and rejects an invalid --package id (470-007).
+// Pins that CheckVersionCommand fails closed on a NuGet outage and rejects an invalid --package id.
 #endregion
 
 #region Design
@@ -346,7 +346,7 @@ public class CheckVersionEndpointFailClosedTests
     };
 
   /// <summary>
-  /// A service over both feeds with a fake GitHub token (536). nuget.org requests go
+  /// A service over both feeds with a fake GitHub token. nuget.org requests go
   /// to <paramref name="nuGetOrg"/>; the GitHub Packages service index is the live
   /// shape; flat-container requests go to <paramref name="gitHubPackages"/>, or 404.
   /// </summary>

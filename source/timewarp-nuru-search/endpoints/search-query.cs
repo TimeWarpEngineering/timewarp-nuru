@@ -7,7 +7,7 @@
 // `--cli` takes the app name (WithName / capabilities name) or the executable name; both select the same
 // indexed CLI (SearchIndex.ResolveCliNamesAsync). Auto-index runs only when neither matches, and it
 // resolves the value on PATH, so it needs the executable name. The CLI is stored under its capabilities
-// name with the resolved path, so the same value finds it on the next search without re-indexing (534).
+// name with the resolved path, so the same value finds it on the next search without re-indexing.
 #endregion
 
 namespace TimeWarp.Nuru.Search.Endpoints;

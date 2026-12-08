@@ -1,7 +1,7 @@
 #!/usr/bin/env -S dotnet --
 
 #region Purpose
-// Pins that CheckVersionCommand honors the declared feeds (564): a nuget.org-only config never contacts GitHub
+// Pins that CheckVersionCommand honors the declared feeds: a nuget.org-only config never contacts GitHub
 // Packages, and an unknown feed name fails before any request.
 #endregion
 

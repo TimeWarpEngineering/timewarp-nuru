@@ -2,7 +2,7 @@
 #:project $(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj
 
 #region Purpose
-// Pins that the non-intercepted RunReplAsync stub tells the caller to enable the source generator (482-004).
+// Pins that the non-intercepted RunReplAsync stub tells the caller to enable the source generator.
 #endregion
 
 #if !JARIBU_MULTI

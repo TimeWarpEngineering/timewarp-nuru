@@ -10,7 +10,7 @@
 // logger was worse: it was a NullLogger even with AddLogging, and never warned. These tests check that
 // H007 fires for endpoint and service constructor loggers without AddLogging, stays quiet once logging
 // is configured, and that a service logger then comes from the AddLogging factory. An endpoint
-// constructor IOptions<T> binds from configuration; IOptionsSnapshot<T> reports NURU050 (591-004).
+// constructor IOptions<T> binds from configuration; IOptionsSnapshot<T> reports NURU050.
 #endregion
 
 #region Design

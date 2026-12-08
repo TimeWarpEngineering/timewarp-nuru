@@ -49,6 +49,16 @@
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-tree-stamp.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-checks.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-runner.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-check.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-context.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-checks.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-report.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-runner.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-path.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-dotnet-checks.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-dev-binary-check.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-nuget-checks.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-tool-checks.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-benchmark.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-benchmarks.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/benchmark-comparison.cs" />
@@ -73,6 +83,13 @@
          audit-02-endpoint.cs can route `audit` with its force and verbose options through a NuruApp. That test file is
          #if !JARIBU_MULTI throughout and listed in CiTestExcludes. -->
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/endpoints/audit-command.cs" />
+    <!-- doctor-command.cs (kanban task 611): compiled here only, like audit-command.cs, so
+         doctor-02-endpoint.cs can route `doctor` through a NuruApp. That test file is
+         #if !JARIBU_MULTI throughout and listed in CiTestExcludes. -->
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/endpoints/doctor-command.cs" />
+    <!-- Nuru's runfile-cache doctor check (task 611). Its registration (nuru-doctor-checks.cs)
+         is not compiled here: doctor-02-endpoint.cs implements AddRepoChecks itself. -->
+    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/runfile-cache-doctor-check.cs" />
 
     <!-- Green-key rules (task 540). The ledger calls gh and is not compiled here. -->
     <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-manifest.cs" />

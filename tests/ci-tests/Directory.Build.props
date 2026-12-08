@@ -45,6 +45,8 @@
     <!-- check-version-07: same CheckVersionCommand constraint as check-version-04.
          Run standalone via run-ci-tests.cs second phase (task 456 distance wiring). -->
     <!-- audit-02-endpoint: same constraint for AuditCommand (kanban task 601). Run standalone. -->
+    <!-- doctor-02-endpoint: same constraint for DoctorCommand, and it implements
+         DevDoctorChecks.AddRepoChecks (kanban task 611). Run standalone. -->
     <!-- green-key-01: entire body is #if !JARIBU_MULTI. The rules compile only into the
          devcli standalone props (task 540). Run standalone. -->
     <!-- generator-28: Roslyn-hosted generator test; references timewarp-nuru-analyzers as a
@@ -61,6 +63,7 @@
     <CiTestExcludes Include="../timewarp-nuru-tests/devcli/check-version-07-endpoint-fail-closed.cs" />
     <CiTestExcludes Include="../timewarp-nuru-tests/devcli/check-version-07b-endpoint-declared-feeds.cs" />
     <CiTestExcludes Include="../timewarp-nuru-tests/devcli/audit-02-endpoint.cs" />
+    <CiTestExcludes Include="../timewarp-nuru-tests/devcli/doctor-02-endpoint.cs" />
     <CiTestExcludes Include="../timewarp-nuru-tests/devcli/green-key-01-rules.cs" />
     <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-28-interpreter-cycle-guard.cs" />
     <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-29-h002-named-arguments.cs" />
@@ -251,6 +254,18 @@
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-tree-stamp.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-checks.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-runner.cs" />
+    <!-- dev doctor services (kanban task 611); doctor-command.cs stays out, like audit-command.cs. -->
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-check.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-context.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-checks.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-report.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-runner.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-path.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-dotnet-checks.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-dev-binary-check.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-nuget-checks.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-tool-checks.cs" />
+    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/runfile-cache-doctor-check.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-benchmark.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-benchmarks.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/benchmark-comparison.cs" />

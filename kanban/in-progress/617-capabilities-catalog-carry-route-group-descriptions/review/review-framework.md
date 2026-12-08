@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 592
+- Lines changed: 289
 - Effort: 2
 - TCB hits: none
 - Roster axes: general
@@ -32,3 +32,15 @@
   command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-08
+**Diff scope:** the fix delta since round 1: commit `be7c4b36` against `6dcc4a14`, product paths
+(`changelog.md`, `tests/timewarp-nuru-tests/capabilities/capabilities-10-group-descriptions.cs`), and the
+updated `## Results` in `task.md`
+**Effort:** 2 (general only)
+**Reviewer roster:** general
+**Session IDs:** claude 2520b4b6-af52-456f-a6ce-14968c9d6d7b (claude-fable-5-2)
+
+The round 1 ground rules apply unchanged. Round 1 files are frozen.

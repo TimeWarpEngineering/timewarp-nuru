@@ -122,13 +122,17 @@ route that sits directly in the group. `app --help` then shows `kanban:` followe
     and the help change.
   - M2 (suggestion, open): no test deserializes a `groups` document into `CapabilitiesResponse`.
   - M3 (nit, open): the new test file is mode `100644`; its siblings are `100755`.
-- Disposition: pending. A fix pass on M1, M2, and M3 comes first, then round 2.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (2026-12-08): effort 2, roster `general`, scope the fix delta (`be7c4b36`). M1, M2, and M3 are
+  fixed. No new finding. Final counts: bug 0; suggestion 0 open, 2 fixed, 0 wontfix; nit 0 open, 1 fixed,
+  0 wontfix.
+- Disposition: `clean`, 2 rounds, 0 open, no `wontfix`, no escalation.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
+  `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 - Raised by Steve 2026-12-08 while reviewing `ganda --help`.
@@ -141,3 +145,4 @@ route that sits directly in the group. `app --help` then shows `kanban:` followe
 - Review oracle, round 1: reviewer `general` (claude, vendor anthropic, model claude-fable-5-2), session d723d7aa-70db-431c-8123-e783653d45b8, effort 2, max-turns 120, Blocked (fix pass needed for open findings M1 M2 M3) — 2026-12-08T15:40:18Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-fable-5-2, response model claude-fable-5-2), session d723d7aa-70db-431c-8123-e783653d45b8, max-turns 120, artifacts general.md, merged.md — 2026-12-08T15:41:22Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d5542df0-c61a-4924-a9c5-240ed75bda3e, max-turns 500, Done — 2026-12-08T15:43:51Z
+- Review oracle, round 2: reviewer `general` (claude, vendor anthropic, model claude-fable-5-2), session 2520b4b6-af52-456f-a6ce-14968c9d6d7b, effort 2, max-turns 120, Done (disposition clean, 0 open) — 2026-12-08T15:45:07Z

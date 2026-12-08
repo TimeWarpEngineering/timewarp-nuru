@@ -295,6 +295,20 @@ project_errors() {
     | sed 's/^.*: error //; s/ \[[^]]*\]$//; s/ Location: .*$//' | sort -u
 }
 
+# generated_code_errors <log> <csproj>: the project's errors, when every one of them is in source
+# generator output (*.g.cs) and none is in the snippet's own files. The snippet then defines what
+# it uses, and the package emitted code that does not compile. nuru#585 (an anonymous-type return,
+# CS1001 in NuruUserTypesJsonContext.g.cs) and nuru#586 ({name:string}, CS0103 on the handler
+# variable in NuruGenerated.g.cs) were reported as fragments before this rule.
+# (why: task 613 2026-12-09)
+generated_code_errors() {
+  local lines
+  lines="$(grep -F "[$2" "$1" | grep -E ': error [A-Z]+[0-9_A-Z]*:' || true)"
+  [[ -n "$lines" ]] || return 0
+  grep -qvE '\.g\.cs\([0-9]+,[0-9]+(,[0-9]+,[0-9]+)?\): error ' <<<"$lines" && return 0
+  sed 's/^.*: error //; s/ \[[^]]*\]$//; s/ Location: .*$//' <<<"$lines" | sort -u
+}
+
 # nuru_errors <errors>: the errors that blame a TimeWarp.Nuru API rather than the snippet's own
 # missing names. A snippet that only lacks its handlers, services or types is a fragment.
 nuru_errors() {
@@ -447,7 +461,7 @@ if has_step probes; then
         nc -l 127.0.0.1 "$port" >"$capture" 2>/dev/null &
         nc_pid=$!
         sleep 0.5
-        run_logged "$OUT/$log" env HOME="$WORK/home" timeout 60 dotnet "$dll" "${argv[@]}"
+        run_logged "$OUT/$log" env HOME="$WORK/home" "${envs[@]}" timeout 60 dotnet "$dll" "${argv[@]}"
         kill "$nc_pid" 2>/dev/null; wait "$nc_pid" 2>/dev/null
         haystack="$(LC_ALL=C tr -c '[:print:]' '.' <"$capture")"
         printf -- '--- otlp listener capture (printable bytes)\n%s\n' "$haystack" >>"$OUT/$log"
@@ -589,9 +603,10 @@ if has_step docs; then
     proj="$WORK/docs/$name/$name.csproj"
     errors="$(project_errors "$OUT/docs/build.log" "$proj")"
     # Broken: the build fails on a TimeWarp.Nuru API or on the package itself (stale docs, a stub
-    # the generator rejects). Fragment: the snippet only fails on names it never defined
+    # the generator rejects, generated code that does not compile). Fragment: the snippet only fails on names it never defined
     # (handlers, services, user types), so it proves nothing either way.
     blame="$(nuru_errors "$errors")"
+    [[ -z "$blame" ]] && blame="$(generated_code_errors "$OUT/docs/build.log" "$proj")"
     if [[ -z "$errors" ]]; then
       result="compiles"; ok=$((ok + 1)); first=""
     elif [[ -n "$blame" ]]; then

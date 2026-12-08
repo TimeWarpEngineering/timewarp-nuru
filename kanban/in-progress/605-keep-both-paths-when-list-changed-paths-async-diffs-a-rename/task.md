@@ -122,6 +122,7 @@ Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_r
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 72f732fa-1361-4ba2-aeff-10f9f351d7b7, max-turns 500, Done — 2026-12-08T14:45:28Z
 - Review oracle round 3: reviewer `general` (claude, vendor anthropic, model claude-fable-5-2), session 025c6c53-2d82-417a-af07-73135b6c4548, effort 2, max-turns 120, Blocked on open finding M3 — 2026-12-08
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-fable-5-2, response model claude-fable-5-2), session 025c6c53-2d82-417a-af07-73135b6c4548, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-08T14:49:21Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f877e9b5-0ebc-417c-8fe0-ceafc179d709, max-turns 500, Done — 2026-12-08T14:51:45Z
 
 ## Parked
 

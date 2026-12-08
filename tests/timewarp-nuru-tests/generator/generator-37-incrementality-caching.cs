@@ -16,7 +16,7 @@
 // trackIncrementalGeneratorSteps enabled, runs it twice over a two-file compilation
 // (A = a Nuru app with an enum route parameter, B = unrelated code), edits ONLY the
 // unrelated file B between runs (or re-parses the app file unchanged), and asserts every output of those two steps is
-// Cached or Unchanged. Before 454-010 these reported Modified/New on every edit
+// Cached or Unchanged. These steps used to report Modified/New on every edit
 // because the model carried ImmutableArray reference-equality (M5), a raw
 // CompilationProvider (M4), and live Roslyn Location objects.
 //

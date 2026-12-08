@@ -77,6 +77,13 @@ Acceptance for this walk:
 - Created: 554d38fc-a47b-4fcf-91e3-0c6eb8a20878 (2026-12-05)
 - Implementation: ganda task work, implementer-claude (2026-12-09)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 560c67b1-4c0b-469a-b2fb-18f71dcd9c3b, max-turns 500, Done — 2026-12-08T20:06:58Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), effort 2, roster general, round 1, max-turns 120. Host did not pass a vendor session id. Artifacts: `review/round-1/general.md`, `review/round-1/merged.md`. M1 open. 2026-12-09
+- Review oracle: second pass of round 1 by reviewer-claude (claude, vendor anthropic, model claude-fable-5-2), effort 2, roster general, max-turns 120. Host did not pass a vendor session id. Confirmed M1 from the analyzer source at `v1.0.0-beta.21` and rewrote `review/round-1/general.md` and `review/round-1/merged.md`. M1 open, no new finding. 2026-12-09
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-fable-5-2, response model claude-fable-5-2), session 7a587f1b-0879-4f29-b2fd-6de09bc61b9b, max-turns 120, artifacts general.md, merged.md — 2026-12-08T23:03:43Z
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -107,8 +114,12 @@ counts are higher):
 
 The solution does not include `source/timewarp-nuru-devcli`, `tools/dev-cli`, tests or
 samples. The CI multi-mode assembly builds with `RunAnalyzersDuringBuild=false`, so test
-files report these rules only when compiled standalone. A scan of region text for task
-numbers in parentheses found 7 more TWA0054 sites in standalone test files, fixed here.
+files report these rules only when compiled standalone. A first scan of region text for task
+numbers in parentheses found 7 more TWA0054 sites in standalone test files. Review round 1
+(M1) found 2 more in the keyword form (`before`, `since`, `until`, `from` or `as of`
+followed by a task number or a date), in generator-37 and generator-76. All 9 are fixed
+here. A line scan of every tracked `.cs` file for both forms inside the three regions now
+reports 0 hits.
 
 ### Where XML doc text goes
 
@@ -151,8 +162,8 @@ own folder so the DevCli content is not owned, as in a consumer's NuGet cache. T
 This change fixes the TWA0054 diagnostics (a task number inside a Purpose, Design or Open
 Questions region) and turns TWA0054 back on at its TimeWarp.SourceGenerators beta.21 default
 by removing its `.editorconfig` opt-out and its suppression-baseline entry. The four source
-sites (lexer and three search endpoints) and seven standalone test files lose their
-parenthesised task numbers. repl-40 also gets a const local renamed to `Buffer`, which fixes
+sites (lexer and three search endpoints) and nine standalone test files lose their
+task numbers: seven in parentheses, and two after `Before` (generator-37 and generator-76). repl-40 also gets a const local renamed to `Buffer`, which fixes
 an IDE1006 error the file already had when run standalone. TWA0023 and TWA0053 stay off: about 18,300
 product diagnostics are split into follow-up tasks 619 to 625, with counts and the
 doc-text decision recorded on this card. No public names change in this pull request.
@@ -162,7 +173,7 @@ doc-text decision recorded on this card. No public names change in this pull req
 Smoke: `./bin/dev build`.
 Expect: build succeeds with no TWA0054 diagnostic; `.editorconfig` has no TWA0054 line.
 
-Smoke: `./bin/dev test` on the seven edited test files below.
+Smoke: `./bin/dev test` on the nine edited test files below.
 Expect: each passes.
 
 Gates run:
@@ -178,9 +189,32 @@ Gates run:
   - `tests/timewarp-nuru-tests/routing/routing-41-argv-fuzz-property.cs`: passed (1 skip, existing)
   - `tests/timewarp-nuru-search-tests/search-05-search-query-output.cs`: failed standalone on CS0436 (generated `Mediator` conflicts with `TimeWarp.Nuru.Search`). The change to `search-query.cs` is comment text only, so the failure was already there. The CI assembly sets `<NoWarn>CS0436`; CI runs it.
   - `tests/timewarp-nuru-search-tests/search-06-index-rebuild-path.cs`: same CS0436 standalone failure, already there; CI runs it.
+- Fix pass for review round 1 (M1): `./bin/dev build`: passed, 0 errors. `./bin/dev test` (one call):
+  - `tests/timewarp-nuru-tests/generator/generator-37-incrementality-caching.cs`: passed, 3/3
+  - `tests/timewarp-nuru-tests/generator/generator-76-converter-constraint-alias.cs`: passed, 5/5
 - `./bin/dev deps check`: not run; no package reference changed (only the comment on the
   `TimeWarp.SourceGenerators` pin in `Directory.Packages.props`).
 
 Follow-up: search-05 and search-06 fail standalone on CS0436. That is outside this task;
 not filed.
+
+### Review
+
+- Round 1, effort 2, roster general. Two passes on the same diff: reviewer-grok, then
+  reviewer-claude.
+- Counts: bug 1, fixed in the fix pass. No suggestion and no nit.
+- M1 (bug, fixed): `generator-37-incrementality-caching.cs:19` (`Before 454-010`) and
+  `generator-76-converter-constraint-alias.cs:8` (`Before 584`) still raised TWA0054. Both
+  files are in the CI standalone phase, which compiles them with analyzers on. Both
+  sentences now say what the generator used to do, with no task number. Both files pass
+  standalone, and the region scan reports 0 hits.
+- Disposition: awaiting review round 2.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`,
+  `review/round-1/merged.md`.
+
+## Learnings
+
+The goal restatement's acceptance for this walk is `./bin/dev build` with the TWA0023 and TWA0053 opt-out lines left in place. The task's outcome line also requires the CI tests to pass, and the task's TWA0054 item is the beta.21 rule: a date or a task number in a Purpose, Design, or Open Questions region, including `since`, `until`, `before`, `from`, and `as of`. The restatement does not say that. The narrower gate is why the recorded test run never compiled the standalone CI files that still match the keyword form (review round 1, M1).
+
+The task says to split into child tasks when one walk cannot carry the repo. The restatement says follow-up tasks, and the card filed 619–625 as top-level to-do items with `Depends on`, so this card can finish when its pull request merges. The order and the specs are on those cards. That wording gap is not the open finding.
 

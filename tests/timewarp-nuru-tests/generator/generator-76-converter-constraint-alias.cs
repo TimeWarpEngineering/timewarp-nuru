@@ -5,7 +5,7 @@
 
 #region Purpose
 // Kanban 584: IRouteTypeConverter.ConstraintAlias in a route pattern ({at:point}) and an unknown
-// type constraint. Before 584 the generator never read ConstraintAlias, so {at:point} fell through
+// type constraint. The generator used to ignore ConstraintAlias, so {at:point} fell through
 // every emitter: the positional path left `at` undeclared (CS0103) and the option and --json-args
 // paths assigned a string to the converter's target type (CS0029), with no Nuru diagnostic.
 #endregion

@@ -27,6 +27,8 @@ namespace TimeWarp.Nuru;
 [JsonSerializable(typeof(InvocationCapability))]
 [JsonSerializable(typeof(ReturnTypeCapability))]
 [JsonSerializable(typeof(ReturnTypeKind))]
+[JsonSerializable(typeof(GroupCapability))]
+[JsonSerializable(typeof(IReadOnlyList<GroupCapability>))]
 [JsonSerializable(typeof(IReadOnlyList<EndpointCapability>))]
 [JsonSerializable(typeof(IReadOnlyList<ParameterCapability>))]
 [JsonSerializable(typeof(IReadOnlyList<OptionCapability>))]

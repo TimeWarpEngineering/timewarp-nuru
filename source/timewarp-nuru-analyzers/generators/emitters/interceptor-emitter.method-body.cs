@@ -416,7 +416,7 @@ internal static partial class InterceptorEmitter
     if (matchedIndex.Value >= allPrefixes.Length)
     {
       // Matched type has no prefix, use empty prefix
-      return endpoint with { GroupPrefix = null };
+      return endpoint.WithStrippedGroupPrefix(null);
     }
 
     // For root groups (matchedIndex == 0), also strip the first prefix segment
@@ -429,6 +429,6 @@ internal static partial class InterceptorEmitter
       ? string.Join(" ", effectivePrefixes)
       : null;
 
-    return endpoint with { GroupPrefix = effectivePrefix };
+    return endpoint.WithStrippedGroupPrefix(effectivePrefix);
   }
 }

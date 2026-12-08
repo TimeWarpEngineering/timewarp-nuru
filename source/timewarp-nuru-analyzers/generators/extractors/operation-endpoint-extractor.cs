@@ -126,7 +126,7 @@ internal static partial class EndpointExtractor
   /// Drops the [NuruRouteGroup] route prefix and its aliases so an [Operation(Group)] path is the only group.
   /// </summary>
   private static GroupInfo WithoutRoutePrefix(GroupInfo groupInfo) =>
-    groupInfo with { FullPrefix = null, GroupAliases = [], GroupPrefixes = [] };
+    groupInfo with { FullPrefix = null, GroupAliases = [], GroupPrefixes = [], GroupDescriptions = [] };
 
   /// <summary>
   /// Applies [NuruCliBinding.Group] when no [NuruRouteGroup] prefix is present.

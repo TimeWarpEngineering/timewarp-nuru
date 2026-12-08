@@ -237,7 +237,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     if (matchedIndex.Value >= allPrefixes.Length)
     {
       // Matched type has no prefix, use empty prefix
-      return endpoint with { GroupPrefix = null };
+      return endpoint.WithStrippedGroupPrefix(null);
     }
 
     // For root groups (matchedIndex == 0), also strip the first prefix segment
@@ -250,7 +250,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       ? string.Join(" ", effectivePrefixes)
       : null;
 
-    return endpoint with { GroupPrefix = effectivePrefix };
+    return endpoint.WithStrippedGroupPrefix(effectivePrefix);
   }
 
   /// <summary>

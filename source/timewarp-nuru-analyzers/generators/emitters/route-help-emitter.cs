@@ -393,6 +393,16 @@ internal static class RouteHelpEmitter
 
     // Header line
     sb.AppendLine($"{indentStr}app.Terminal.WriteLine(\"{EmitterStringUtils.EscapeForStringLiteral(groupPrefix)} commands:\");");
+
+    // [NuruRouteGroup(Description = ...)] prints under the header.
+    string? groupDescription = routes
+      .Select(route => route.FindGroupDescription(groupPrefix))
+      .FirstOrDefault(description => description is not null);
+    if (groupDescription is not null)
+    {
+      sb.AppendLine($"{indentStr}app.Terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(groupDescription)}\");");
+    }
+
     sb.AppendLine($"{indentStr}app.Terminal.WriteLine();");
 
     // Table of routes in the group

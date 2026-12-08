@@ -148,6 +148,15 @@ internal static class HelpEmitter
 
       sb.AppendLine($"    terminal.WriteLine(\"{EmitterStringUtils.EscapeForStringLiteral(categoryName)}:\".Cyan().Bold());");
 
+      // [NuruRouteGroup(Description = ...)] prints under the group heading.
+      string? groupDescription = string.IsNullOrEmpty(group.Key)
+        ? null
+        : group.Select(route => route.FindGroupDescription(group.Key)).FirstOrDefault(description => description is not null);
+      if (groupDescription is not null)
+      {
+        sb.AppendLine($"    terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(groupDescription)}\");");
+      }
+
       // Table with command names only (not full patterns)
       sb.AppendLine("    terminal.WriteTable(table => table");
       sb.AppendLine("      .AddKeyColumn(\"Command\")");

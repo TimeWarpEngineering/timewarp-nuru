@@ -45,6 +45,10 @@ namespace TimeWarp.Nuru.Generators;
   /// An operation's <c>OperationAttribute.Title</c>, or a route class's <c>[DisplayName]</c> when it has no
   /// operation. Null when unset or blank.
   /// </param>
+/// <param name="GroupDescriptions">
+/// Descriptions from <c>[NuruRouteGroup(Description = ...)]</c> on the route's group classes, each keyed by
+/// that group's full prefix, root to leaf. Empty when no group sets one.
+/// </param>
 /// <param name="IsExplicitOnly">
 /// True for a referenced-assembly endpoint found only through <c>Map&lt;T&gt;()</c>. Only an app
 /// that maps it gets it; <c>DiscoverEndpoints()</c> does not.
@@ -69,7 +73,8 @@ public sealed record RouteDefinition(
   bool IsExclusive = false,
   bool? OpenWorld = null,
   string? Title = null,
-  bool IsExplicitOnly = false)
+  bool IsExplicitOnly = false,
+  EquatableArray<GroupDescriptionDefinition> GroupDescriptions = default)
 {
   /// <summary>
   /// Creates a RouteDefinition with default values for optional parameters.
@@ -93,7 +98,8 @@ public sealed record RouteDefinition(
     EquatableArray<string>? groupPath = null,
     bool isExclusive = false,
     bool? openWorld = null,
-    string? title = null)
+    string? title = null,
+    EquatableArray<GroupDescriptionDefinition>? groupDescriptions = null)
   {
     return new RouteDefinition(
       OriginalPattern: originalPattern,
@@ -114,7 +120,8 @@ public sealed record RouteDefinition(
       GroupPath: groupPath ?? [],
       IsExclusive: isExclusive,
       OpenWorld: openWorld,
-      Title: title);
+      Title: title,
+      GroupDescriptions: groupDescriptions ?? []);
   }
 
   /// <summary>
@@ -133,6 +140,49 @@ public sealed record RouteDefinition(
         : GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
     }
   }
+
+  /// <summary>
+  /// Gets the description of the group whose full prefix is <paramref name="prefix"/>, or null when unset.
+  /// </summary>
+  public string? FindGroupDescription(string prefix)
+  {
+    if (GroupDescriptions.IsDefaultOrEmpty)
+      return null;
+
+    foreach (GroupDescriptionDefinition group in GroupDescriptions)
+    {
+      if (string.Equals(group.Prefix, prefix, StringComparison.OrdinalIgnoreCase))
+        return group.Description;
+    }
+
+    return null;
+  }
+
+  /// <summary>
+  /// Returns this route with <see cref="GroupPrefix"/> replaced by <paramref name="effectivePrefix"/>,
+  /// which drops leading words of the current prefix (group filtering for a subset edition). The
+  /// <see cref="GroupDescriptions"/> keys drop the same leading words, and a group whose prefix is
+  /// dropped entirely loses its description.
+  /// </summary>
+  public RouteDefinition WithStrippedGroupPrefix(string? effectivePrefix)
+  {
+    int removed = CountWords(GroupPrefix) - CountWords(effectivePrefix);
+    if (GroupDescriptions.IsDefaultOrEmpty || removed <= 0)
+      return this with { GroupPrefix = effectivePrefix };
+
+    ImmutableArray<GroupDescriptionDefinition>.Builder kept = ImmutableArray.CreateBuilder<GroupDescriptionDefinition>();
+    foreach (GroupDescriptionDefinition group in GroupDescriptions)
+    {
+      string[] words = group.Prefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+      if (words.Length > removed)
+        kept.Add(group with { Prefix = string.Join(" ", words[removed..]) });
+    }
+
+    return this with { GroupPrefix = effectivePrefix, GroupDescriptions = kept.ToImmutable() };
+  }
+
+  private static int CountWords(string? prefix) =>
+    string.IsNullOrEmpty(prefix) ? 0 : prefix.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
 
   /// <summary>
   /// Gets the full pattern including group prefix.

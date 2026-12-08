@@ -256,7 +256,7 @@ public class CapabilitiesRuntimeCatalogTests
   public static async Task Should_roundtrip_return_type_and_tolerate_its_absence()
   {
     // Arrange
-    const string legacyJson = """
+    const string LegacyJson = """
       {
         "name": "old-tool",
         "version": "1.0.0",
@@ -284,7 +284,7 @@ public class CapabilitiesRuntimeCatalogTests
     };
 
     // Act
-    CapabilitiesResponse? legacy = System.Text.Json.JsonSerializer.Deserialize(legacyJson, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    CapabilitiesResponse? legacy = System.Text.Json.JsonSerializer.Deserialize(LegacyJson, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
     string json = System.Text.Json.JsonSerializer.Serialize(current, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
     CapabilitiesResponse? roundtripped = System.Text.Json.JsonSerializer.Deserialize(json, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 

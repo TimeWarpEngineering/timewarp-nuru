@@ -210,7 +210,7 @@ public class McpHostToolsProtocolTests
   {
     // No UseTerminal: handlers get the default terminal, which writes to the console.
     NuruApp app = NuruApp.CreateBuilder()
-      .Map("mh-term").WithHandler((ITerminal t) => { t.WriteLine("via terminal"); }).AsCommand().Done()
+      .Map("mh-term").WithHandler(McpHostToolsProtocolTests.WriteViaTerminal).AsCommand().Done()
       .Build();
     EndpointCapability endpoint = app.Capabilities.Endpoints.Single();
 
@@ -233,25 +233,42 @@ public class McpHostToolsProtocolTests
 
     exitCode.ShouldBe(0);
 
-    // Help keeps the route column at its natural width (task 616), so a narrow test terminal
-    // may truncate the description with an ellipsis. Accept a non-empty prefix ending in "…".
-    const string Description = "Serve the routes as MCP tools over stdio";
-    string[] mcpRow = terminal.Output
-      .Split('\n')
-      .Select(line => line.Split('│', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-      .Single(cells => cells.Length >= 2 && cells[0] == "mcp");
-    string cell = mcpRow[^1];
-    if (cell.EndsWith('…'))
+    // Help keeps the route column at its natural width (task 616), and a narrow test terminal
+    // wraps the description onto continuation lines (TimeWarp.Terminal 2.0.0-beta.7, task 605).
+    // Join the mcp row's last cell with the continuation rows below it.
+    List<string> parts = [];
+    bool inRow = false;
+    foreach (string line in terminal.Output.Split('\n'))
     {
-      string prefix = cell[..^1].TrimEnd();
-      prefix.ShouldNotBeEmpty();
-      Description.StartsWith(prefix, StringComparison.Ordinal).ShouldBeTrue($"'{prefix}' is not a prefix of the mcp description");
+      string visible = line.TrimEnd('\r').Trim();
+      string[] cells = visible.StartsWith('│')
+        ? [.. visible.Split('│')[1..^1].Select(cell => cell.Trim())]
+        : [];
+      if (cells.Length < 2)
+      {
+        if (inRow) break;
+        continue;
+      }
+
+      if (!inRow && cells[0] == "mcp")
+      {
+        inRow = true;
+      }
+      else if (!inRow || cells[0].Length != 0)
+      {
+        if (inRow) break;
+        continue;
+      }
+
+      parts.Add(cells[^1]);
     }
-    else
-    {
-      cell.ShouldBe(Description);
-    }
+
+    string.Join(' ', parts.Where(part => part.Length != 0)).ShouldBe("Serve the routes as MCP tools over stdio");
   }
+
+  // A method group keeps the handler void: ITerminal.WriteLine as a lambda body would make the handler's
+  // return value the result.
+  internal static void WriteViaTerminal(ITerminal terminal) => terminal.WriteLine("via terminal");
 
   private static EndpointCapability Endpoint(string pattern, EndpointKind kind) => new()
   {

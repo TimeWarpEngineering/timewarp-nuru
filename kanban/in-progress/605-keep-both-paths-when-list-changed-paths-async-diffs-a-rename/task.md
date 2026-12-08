@@ -57,6 +57,19 @@ Fix pass (review round 1, M1 and M2):
 - `dotnet run --file tests/timewarp-nuru-tests/capabilities/capabilities-02-integration.cs` (TestTerminal consumer) — 10/10 passed.
 - Full suite (`./bin/dev test` with no file argument): not run by the walk. The walk rules reserve the full suite for CI on the pull request, and the walk's merge waits for green CI, so the TimeWarp.Terminal 2.0.0-beta.7 bump is covered by that CI run before merge.
 
+Fix pass (CI red on PR #449, `test-multi`): TimeWarp.Terminal 2.0.0-beta.7 wraps long table descriptions instead of truncating them with `…`. Beta.7 stays; the tests now assert the wrapped text.
+- `help-02-table-formatting.cs`: the three narrow-terminal tests join the Description cell across the row's continuation lines (`WrappedCellText`), assert the full description, assert the row wraps onto more than one line, and assert no `…`. The first-column and 60-column width assertions stay.
+- `mcphost-01b-tools-protocol.cs`: `Should_list_the_mcp_route_in_help_when_added` joins the `mcp` row across its continuation lines and asserts "Serve the routes as MCP tools over stdio". The `mh-term` handler is now a method group (`WriteViaTerminal`) because the block lambda failed the standalone compile with RCS1021, and an expression-bodied lambda would make `WriteLine`'s return value the result.
+- Standalone compile errors found while running the folders: `help-10-configure-help-filtering.cs` (RCS1021, expression-bodied `ConfigureHelp` lambda) and `mcphost-01-tools.cs` (CA2016, forward `cancellationToken` to `WriteLineAsync`). Fixed; no suppression added.
+- No other help or mcphost test asserts `…` (grep).
+- `./bin/dev build` — succeeded, 0 warnings, 0 errors.
+- `dotnet run --file tests/timewarp-nuru-tests/help/help-02-table-formatting.cs` — 13/13 passed.
+- `dotnet run --file tests/timewarp-nuru-tests/help/help-10-configure-help-filtering.cs` — 7/7 passed.
+- Other help files, run one after another: help-01 11/11, help-01b 8/8, help-02-default-route-help 6/6, help-03 4/4, help-04 6/6, help-05 1/1, help-06 7/7, help-07 3/3, help-08 8/8, help-09 4/4, help-11 6/6.
+- `dotnet run --file tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs` — 10/10 passed.
+- `dotnet run --file tests/timewarp-nuru-mcphost-tests/mcphost-01-tools.cs` — 6/6 passed.
+- Other mcphost files: mcphost-02 2/2, mcphost-03 6/6, mcphost-04 6/6, mcphost-05 5/5, mcphost-06 5/5, mcphost-07 2/2, mcphost-08 3/3.
+
 Smoke: in a temp repo commit `source/a.cs`, `git mv` it to `documentation/a.cs`, commit, and call `PullRequestBuildClassifier.ListChangedPathsAsync(repo, base, head)`.
 Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_request event returns `RequiresBuild = true` with `Build path changed: source/a.cs`.
 

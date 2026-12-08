@@ -50,7 +50,7 @@ Acceptance criteria:
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 - Reported by Steve 2026-12-08 with a screenshot of `ganda kanban --help` (ganda
@@ -137,12 +137,9 @@ not cut off), and the Description column ends in `…` when it does not fit.
 
 ### Review
 
-Round 1, effort 2, roster general. Counts: bug 0, suggestion 0, nit 0 (all open 0).
-Disposition: clean. No wontfix and no escalation. The implementer restatement matches
-the original task; no misread under Learnings.
+Round 1 (general, effort 2) raised no findings. Round 2 re-reviewed the branch after the CI fix pass (the MCP help assertion). Roster: general. Effort: 2. Final counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0). Disposition: clean. No wontfix and no escalation. The implementer restatement matches the original task; no misread under Learnings.
 
-Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
-`review/disposition.md`.
+Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Round 1 stays at `review/round-1/`.
 
 ## Session
 
@@ -151,6 +148,8 @@ Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-
 - Review oracle: grok, effort 2, roster general, round 1, disposition clean (2026-12-08). Print mode; no vendor session id on the prompt.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a252b4-ce6a-7311-b163-6fd603147b34, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-07T22:56:37Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8443d987-bedd-428b-84e1-b156d9c1354b, max-turns 500, Done — 2026-12-08T01:59:28Z
+- Review oracle: grok 4.7, effort 2, roster general, round 2, disposition clean (2026-12-08). Session `01a25360-a0a4-7a00-af30-e87d1add7e07`, print mode, max-turns 120. Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25360-a0a4-7a00-af30-e87d1add7e07, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-08T02:04:46Z
 
 ## Parked
 

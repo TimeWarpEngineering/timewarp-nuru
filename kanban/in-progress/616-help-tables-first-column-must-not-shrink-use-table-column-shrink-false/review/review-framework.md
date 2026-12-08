@@ -6,11 +6,15 @@
 **Plan / brief:** Generated help keeps Command, Option, Name, Required, and Type at natural width. Description grows and truncates with an ellipsis. Root, per-route, and group help are covered. Package version moves from 4.0.0-beta.21 to 4.0.0-beta.22.
 **Effort:** 2 (general only)
 **Reviewer roster:** general
-**Session IDs:** implementer `708ff2cf-a339-442b-80ea-169970e80e65` (claude, 2026-12-07); review oracle grok, 2026-12-08 (print mode, no vendor session id on the prompt)
+**Session IDs:** implementer `708ff2cf-a339-442b-80ea-169970e80e65` (claude, 2026-12-07); fix-pass implementer `8443d987-bedd-428b-84e1-b156d9c1354b` (claude, 2026-12-08); review round 1 grok `01a252b4-ce6a-7311-b163-6fd603147b34`; review round 2 grok `01a25360-a0a4-7a00-af30-e87d1add7e07` (print mode, max-turns 120)
+
+## Round 2 scope
+
+Re-review after the CI fix pass. Same merge-base `4f1dc1dd`. The branch is 9 commits ahead of `master` and 3 behind (kanban lands on master). The product diff adds `tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs` and the audit pin in `Directory.Packages.props` (`TimeWarp.Nuru` 4.0.0-beta.20 to 4.0.0-beta.21). Round 1 files stay frozen. The diff-scope sentence above is the round 1 scope.
 
 ## Budget (by-diff)
 
-- Lines changed: 293
+- Lines changed: 455
 - Effort: 2
 - TCB hits: none
 - Roster axes: general

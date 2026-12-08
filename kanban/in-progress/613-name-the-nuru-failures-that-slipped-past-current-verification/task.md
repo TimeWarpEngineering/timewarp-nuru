@@ -153,6 +153,7 @@ Consider whether a Ramani statechart could drive model-based verification for Nu
 
 - Created: 2026-12-06
 - 2026-12-09 implementer (claude): read Nuru's record (done kanban tasks after 523, GitHub bug issues), judged each failure against tw-nuru-verify, amended the telemetry probe and the docs classifier, proved both against old and fixed releases.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 73fc5b59-d0b7-4482-a824-0b11100e5c4d, max-turns 500, Done — 2026-12-08T18:43:39Z
 
 ## Notes
 

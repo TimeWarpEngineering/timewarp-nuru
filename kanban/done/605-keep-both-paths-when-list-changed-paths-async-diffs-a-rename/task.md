@@ -130,12 +130,6 @@ Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_r
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f877e9b5-0ebc-417c-8fe0-ceafc179d709, max-turns 500, Done — 2026-12-08T14:51:45Z
 - Review oracle round 4: reviewer `general` (claude, vendor anthropic, model claude-fable-5-2), session 5c3e8adb-af96-49e9-8d2a-2e1e96116492, effort 1, max-turns 80, Done, disposition clean, 0 open — 2026-12-08
 
-## Parked
-
-2026-12-08 at merge: PR #449 CI is red; refusing merge. check 'test-multi' (run 48073874503) concluded failure.
-
-No failing command output.
-
 ## Fix pass (CI red on PR #449)
 
 `test-multi` fails on 4 help tests. Cause: the TimeWarp.Terminal 2.0.0-beta.6 → 2.0.0-beta.7 bump.

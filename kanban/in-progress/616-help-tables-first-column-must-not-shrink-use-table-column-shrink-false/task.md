@@ -115,6 +115,21 @@ Gates run:
 - `tests/timewarp-nuru-tests/help/help-11-root-default-route-parameters.cs`: 6/6 passed.
 - No package reference changed, so `deps check` does not apply.
 
+Fix pass (CI red on PR #447, `test-multi`):
+
+- `tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs`:
+  `Should_list_the_mcp_route_in_help_when_added` now finds the `mcp` help row and accepts a
+  description that ends in `…` when the text before it is a prefix of the full description.
+  The 616 layout is intended, so the test changed and not the layout.
+- `./bin/dev build`: succeeded.
+- `dotnet run --file tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs`: as a
+  standalone runfile it does not compile on this base (RCS1021 at line 213, an existing
+  block-bodied lambda that must stay a block because `ITerminal.WriteLine` returns the
+  terminal). With that line made expression-bodied only for a local run,
+  `Should_list_the_mcp_route_in_help_when_added` passed (the one other failure came from that
+  temporary edit; it was reverted). CI multi-mode runs the file as committed.
+- The other help-output tests use short descriptions that the CI run did not flag.
+
 Smoke: build any Nuru app against 4.0.0-beta.22 (for example ganda after its Nuru bump) and
 run `<app> --help` in an 80-column terminal, or `<app> <group> --help`.
 Expect: the Command and Option names are whole (`--capabilities --group-filter <group>` is

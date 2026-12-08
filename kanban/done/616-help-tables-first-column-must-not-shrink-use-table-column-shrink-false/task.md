@@ -151,12 +151,6 @@ Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-
 - Review oracle: grok 4.7, effort 2, roster general, round 2, disposition clean (2026-12-08). Session `01a25360-a0a4-7a00-af30-e87d1add7e07`, print mode, max-turns 120. Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25360-a0a4-7a00-af30-e87d1add7e07, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-08T02:04:46Z
 
-## Parked
-
-2026-12-07 at merge: PR #447 CI is red; refusing merge. check 'test-multi' (run 47939724437) concluded failure.
-
-No failing command output.
-
 ## Fix pass (CI red on PR #447)
 
 `test-multi` fails in `tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs`,

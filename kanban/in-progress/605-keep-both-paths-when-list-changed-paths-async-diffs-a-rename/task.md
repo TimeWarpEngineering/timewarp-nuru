@@ -94,6 +94,10 @@ Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_r
 - Review disposition after round 3: pending. The round 2 `clean` disposition is superseded until M3 is fixed and round 4 re-verifies it. No wontfix, no escalation. The reviewer ran no build, test run, or audit; `gh pr checks 449` showed no checks on the branch at review time.
 - Round 3 paths: `review/round-3/general.md`, `review/round-3/merged.md` (the live ledger), `review/disposition.md`.
 - Disposition: implement-fix-2 (2026-12-08) fixed M3 (changelog Help entry; auto-help.md, route-help-emitter.cs and help-08 comment reworded for wrapping). Round 4 re-verifies.
+- Round 4 (2026-12-08): effort 1, roster `general`, scope the M3 fix delta (commit fdeefa23, four files of prose and comments) and the updated record. M3 re-verified fixed; M1 and M2 still fixed. No new findings.
+- Final counts after round 4: bug 0; suggestion 0 open, 3 fixed, 0 wontfix; nit 0.
+- Review disposition (final): `clean`, 4 rounds, 0 open, no wontfix, no escalation. The reviewer ran no build, test run, or audit; `gh pr checks 449` showed no checks on the branch at round 4, so CI on the pushed head is the gate before merge.
+- Round 4 paths: `review/round-4/general.md`, `review/round-4/merged.md` (the last ledger), `review/disposition.md`, `review/review-framework.md`.
 
 ## Learnings
 
@@ -104,6 +108,7 @@ Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_r
 - Round 1: Blocked — open M1, M2
 - Round 2: Done
 - Round 3: Blocked — open M3
+- Round 4: Done
 ## Notes
 
 - Filed from timewarp-ganda task 738 review round 2 M7 (2026-11-29). Round 1 M1 asked for this card. The ganda slice copy is `tools/dev-cli/endpoints/workflow/slice-diff-paths.cs`.
@@ -123,6 +128,7 @@ Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_r
 - Review oracle round 3: reviewer `general` (claude, vendor anthropic, model claude-fable-5-2), session 025c6c53-2d82-417a-af07-73135b6c4548, effort 2, max-turns 120, Blocked on open finding M3 — 2026-12-08
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-fable-5-2, response model claude-fable-5-2), session 025c6c53-2d82-417a-af07-73135b6c4548, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-08T14:49:21Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f877e9b5-0ebc-417c-8fe0-ceafc179d709, max-turns 500, Done — 2026-12-08T14:51:45Z
+- Review oracle round 4: reviewer `general` (claude, vendor anthropic, model claude-fable-5-2), session 5c3e8adb-af96-49e9-8d2a-2e1e96116492, effort 1, max-turns 80, Done, disposition clean, 0 open — 2026-12-08
 
 ## Parked
 

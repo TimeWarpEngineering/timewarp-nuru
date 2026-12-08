@@ -141,3 +141,18 @@ Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-
 2026-12-07 at merge: PR #447 CI is red; refusing merge. check 'test-multi' (run 47939724437) concluded failure.
 
 No failing command output.
+
+## Fix pass (CI red on PR #447)
+
+`test-multi` fails in `tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs`,
+`Should_list_the_mcp_route_in_help_when_added`. Root cause (reproduced locally): with the first
+column at natural width, the test terminal truncates the description with `…`:
+
+```
+│ mcp                                   │ Serve the routes as MCP tools over … │
+```
+
+The 616 behaviour is intended. Fix the test, not the layout: find the `mcp` help row, and if its
+description ends with `…`, assert the text before `…` is a non-empty prefix of
+"Serve the routes as MCP tools over stdio"; otherwise assert the full string. Grep the other
+help-output tests for full-description `OutputContains` checks that can truncate the same way.

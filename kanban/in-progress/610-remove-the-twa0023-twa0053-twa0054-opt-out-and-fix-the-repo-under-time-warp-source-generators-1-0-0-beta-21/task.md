@@ -76,6 +76,7 @@ Acceptance for this walk:
 
 - Created: 554d38fc-a47b-4fcf-91e3-0c6eb8a20878 (2026-12-05)
 - Implementation: ganda task work, implementer-claude (2026-12-09)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 560c67b1-4c0b-469a-b2fb-18f71dcd9c3b, max-turns 500, Done — 2026-12-08T20:06:58Z
 
 ## Notes
 

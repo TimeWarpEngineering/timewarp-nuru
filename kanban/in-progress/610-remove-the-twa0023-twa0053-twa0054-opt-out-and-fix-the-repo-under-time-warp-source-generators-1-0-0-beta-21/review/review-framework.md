@@ -8,13 +8,19 @@
 **Reviewer roster:** general
 **Session IDs:** host did not pass a vendor session id. Round 1 had two passes on the same diff: reviewer-grok (grok-4.7), then reviewer-claude (claude-fable-5-2).
 
+## Round 2
+
+- **Diff scope:** the delta since round 1: commit `b01606fe` (one comment line each in `generator-37-incrementality-caching.cs` and `generator-76-converter-constraint-alias.cs`, plus the card) and the card-only commit `22a025c0`.
+- **Effort:** 1 (general only). Reviewer: reviewer-claude (claude-fable-5-2). Host did not pass a vendor session id.
+- **Carried finding:** M1 from `round-1/merged.md`.
+
 ## Budget (by-diff)
 
-- Lines changed: 309
-- Effort: 2
+- Lines changed: 150
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 

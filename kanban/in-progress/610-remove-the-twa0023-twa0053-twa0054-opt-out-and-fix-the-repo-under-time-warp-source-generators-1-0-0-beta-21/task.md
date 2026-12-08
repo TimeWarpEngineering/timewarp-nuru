@@ -81,11 +81,12 @@ Acceptance for this walk:
 - Review oracle: second pass of round 1 by reviewer-claude (claude, vendor anthropic, model claude-fable-5-2), effort 2, roster general, max-turns 120. Host did not pass a vendor session id. Confirmed M1 from the analyzer source at `v1.0.0-beta.21` and rewrote `review/round-1/general.md` and `review/round-1/merged.md`. M1 open, no new finding. 2026-12-09
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-fable-5-2, response model claude-fable-5-2), session 7a587f1b-0879-4f29-b2fd-6de09bc61b9b, max-turns 120, artifacts general.md, merged.md — 2026-12-08T23:03:43Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4779ccfa-ab0e-43eb-b1ad-ce70c247bd7d, max-turns 500, Done — 2026-12-08T23:06:03Z
+- Review oracle: round 2 by reviewer-claude (claude, vendor anthropic, model claude-fable-5-2), effort 1, roster general, max-turns 80. Host did not pass a vendor session id. Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. M1 fixed, 0 open, disposition clean. 2026-12-09
 
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - why: Steven 2026-12-05, on the 609 block: "2 for now and create a task to go to 1 but at
@@ -209,9 +210,14 @@ not filed.
   files are in the CI standalone phase, which compiles them with analyzers on. Both
   sentences now say what the generator used to do, with no task number. Both files pass
   standalone, and the region scan reports 0 hits.
-- Disposition: awaiting review round 2.
+- Round 2, effort 1, roster general, reviewer-claude. Scope: the fix-pass delta (two comment
+  lines and the card). M1 confirmed fixed from the diff, the region scan (0 hits in 1,201
+  tracked `.cs` files) and the recorded standalone runs. No new finding.
+- Final counts after 2 rounds: bug 0 open, 1 fixed, 0 wontfix. Suggestion 0. Nit 0.
+- Disposition: clean. No `wontfix` and no escalation.
 - Paths: `review/review-framework.md`, `review/round-1/general.md`,
-  `review/round-1/merged.md`.
+  `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`,
+  `review/disposition.md`.
 
 ## Learnings
 

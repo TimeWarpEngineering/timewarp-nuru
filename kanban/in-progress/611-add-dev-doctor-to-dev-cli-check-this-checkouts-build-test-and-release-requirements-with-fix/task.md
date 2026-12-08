@@ -39,18 +39,43 @@ The command and the common checks live in DevCli so every repo that consumes the
 - The solution-wide format sweep skips `source/timewarp-nuru-devcli/content` and `tools/dev-cli`. Check both by hand for format diagnostics and run `dev self-install` once.
 - Document the command beside `audit` in the DevCli documentation: what it checks, the `doctor` versus `audit` line, and the runfile form for a fresh clone.
 
+## Goal (implementer restatement)
+
+Ship `dev doctor` in the DevCli source package so any repo's dev CLI can answer "can this machine and this
+checkout build, test and release this repo?" before a late, unclear failure does.
+
+Acceptance:
+
+- DevCli owns the `doctor` route with `--fix`, `--json`, `--only <areas>`, `--skip <areas>`.
+- Each check reports name, area, status (pass, warn, fail), a one-line detail, and a remedy when not a pass.
+  Exit 1 only when a check fails; warnings exit 0.
+- `--json` prints one report and no table; its types are in `DevCliJsonContext` (AOT-safe).
+- The default run makes no network call, and doctor never calls `dev audit`, `ganda repo audit` or `ganda doctor`.
+- Common checks: SDK against `global.json`, the native AOT toolchain, `./bin/dev` presence and freshness against
+  `tools/dev-cli/`, the TimeWarp GitHub Packages source and a credential (via `GitHubPackagesCredential`), `gh` with
+  a stored login, `pwsh`, `git` plus a git work tree.
+- A repo adds checks through a `DevDoctorChecks.AddRepoChecks` partial method, like `DevAuditChecks`.
+  Nuru registers one: runfile cache entries built before the newest analyzer source change (warn), fixed by
+  `ganda runfile cache --clear` when `ganda` is on the path.
+- `--fix` runs only local, reversible fixes that touch no tracked file (self-install, add the NuGet source to the
+  user config, clear the runfile cache), re-runs the check, and reports the new status. Fixes that need `sudo` or a
+  login are printed, never run.
+- `dotnet run tools/dev-cli/dev.cs doctor` works with no `./bin/dev` and reports it missing.
+- Purpose and Design regions on new files; tests in `tests/timewarp-nuru-tests/devcli/` for the listed behaviours;
+  docs beside `audit`; `dev self-install` run and `./bin/dev doctor` output in Results.
+
 ## Checklist
 
-- [ ] `doctor` route with `--fix`, `--json`, `--only`, `--skip`
-- [ ] Check model: name, area, status, detail, remedy; exit 1 only on fail
-- [ ] Common checks: SDK, AOT toolchain, `./bin/dev` freshness, NuGet source and credential, `gh`, `pwsh`, `git`
-- [ ] Repo-check hook, following `DevAuditChecks.AddRepoChecks`
-- [ ] Nuru repo check: stale runfile cache after analyzer changes
-- [ ] `--fix` limited to local, reversible fixes; sudo and login remedies are printed only
-- [ ] Runs as `dotnet run tools/dev-cli/dev.cs doctor` with no `./bin/dev`
-- [ ] Tests in `tests/timewarp-nuru-tests/devcli/`
-- [ ] Documentation beside `audit`
-- [ ] `dev self-install` run; `./bin/dev doctor` output for this repo pasted into Results
+- [x] `doctor` route with `--fix`, `--json`, `--only`, `--skip`
+- [x] Check model: name, area, status, detail, remedy; exit 1 only on fail
+- [x] Common checks: SDK, AOT toolchain, `./bin/dev` freshness, NuGet source and credential, `gh`, `pwsh`, `git`
+- [x] Repo-check hook, following `DevAuditChecks.AddRepoChecks`
+- [x] Nuru repo check: stale runfile cache after analyzer changes
+- [x] `--fix` limited to local, reversible fixes; sudo and login remedies are printed only
+- [x] Runs as `dotnet run tools/dev-cli/dev.cs doctor` with no `./bin/dev`
+- [x] Tests in `tests/timewarp-nuru-tests/devcli/`
+- [x] Documentation beside `audit`
+- [x] `dev self-install` run; `./bin/dev doctor` output for this repo pasted into Results
 
 ## Notes
 
@@ -66,3 +91,61 @@ The command and the common checks live in DevCli so every repo that consumes the
 - Filed at Steven's request ("yes file it", 2026-12-05) after a design discussion in the same Claude session.
 
 ## Results
+
+Adds `dev doctor` to TimeWarp.Nuru.DevCli: one command that answers whether this machine and checkout can build, test and release the repo. It reports each requirement as pass, warn or fail with a one-line detail and the remedy command, exits 1 only on a fail, and makes no network call. DevCli ships eight common checks (SDK against `global.json` via `dotnet --version` in the repo root, native AOT toolchain per OS, `./bin/dev` present and newer than `tools/dev-cli/`, the TimeWarp GitHub Packages source and a credential through `GitHubPackagesCredential`, `gh` with a stored login via `gh auth token`, `pwsh`, `git` plus a work tree). A repo adds its own through `DevDoctorChecks.AddRepoChecks`, the same partial-method hook as `dev audit`; Nuru registers `runfile-cache`, which warns when a runfile cache entry was built before the newest analyzer source change. `--fix` runs only local, reversible fixes that touch no tracked file (`self-install`, add the source to the user NuGet config with `--configfile`, `ganda runfile cache --clear`), re-runs the check and reports the new status; sudo and login remedies are printed and never run. `--json` prints one `DevDoctorReport` through `DevCliJsonContext`; `--only` / `--skip` select by area or check name, and an unknown value is an error. It works as `dotnet run tools/dev-cli/dev.cs doctor` with no `./bin/dev`. Documented in the new `source/timewarp-nuru-devcli/dev-doctor.md` and beside `audit` in the DevCli readme.
+
+One design call beyond the spec: the NuGet source fix stores the resolved GitHub token with the source (clear text off Windows, where NuGet cannot encrypt). A source added with no credential would make every restore that reads the user config fail with 401. With no token, the remedy is `gh auth login --scopes read:packages` (NeedsHuman) and `--fix` adds nothing.
+
+Gates:
+
+- `./bin/dev build`: succeeded, 0 warnings, 0 errors.
+- `dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-01-runner.cs`: 10/10 passed (the dev CLI's `test` command takes no file argument).
+- `dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-02-endpoint.cs`: 7/7 passed (standalone only: `#if !JARIBU_MULTI`, in `CiTestExcludes` and `tests/ci-standalone/run-standalone-tests.cs`).
+- `dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-03-checks.cs`: 11/11 passed.
+- `dotnet run --file tests/timewarp-nuru-tests/devcli/audit-01-runner.cs`: 6/6 passed (the devcli props now compile the doctor files into every devcli runfile).
+- `dotnet build tests/ci-tests/run-ci-tests.cs`: compiled (the multi-mode assembly now includes the doctor services and doctor-01/03).
+- `dotnet build tools/dev-cli/dev.cs --no-incremental`: only the existing `analyze-command.cs` TW0007 warning; no diagnostic in the new files.
+- `dotnet format whitespace --folder` over `source/timewarp-nuru-devcli/content` and `tools/dev-cli/services`: no diagnostic in the new production files (test files show the same namespace-indent noise as the existing devcli tests in folder mode).
+- `./bin/dev deps check`: not run; no package reference changed.
+- `./bin/dev self-install`: succeeded.
+
+`./bin/dev doctor` in this worktree (exit 0):
+
+```
+PASS  dotnet   dotnet-sdk                  SDK 11.0.100 satisfies global.json 11.0.100 (rollForward latestFeature)
+PASS  dotnet   aot-toolchain               clang at /usr/sbin/clang, zlib headers at /usr/include/zlib.h
+PASS  dev-cli  dev-binary                  ./bin/dev is newer than every file under tools/dev-cli/
+WARN  nuget    github-packages-source      https://nuget.pkg.github.com/TimeWarpEngineering/index.json is not in /home/steve/.nuget/NuGet/NuGet.Config or the checkout's nuget.config
+      remedy: dotnet nuget add source https://nuget.pkg.github.com/TimeWarpEngineering/index.json --name TimeWarpEngineering --username <user> --password <token from gh auth token> --configfile "/home/steve/.nuget/NuGet/NuGet.Config"  (dev doctor --fix runs this)
+PASS  nuget    github-packages-credential  token from gh auth token (read:packages scope not checked offline)
+PASS  tools    gh                          /usr/sbin/gh has a stored login
+PASS  tools    pwsh                        pwsh at /home/steve/.local/share/mise/installs/powershell/7.7.0/pwsh
+PASS  tools    git                         /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-nuru/task-611-add-dev-doctor-to-dev-cli-check-this-checkouts is a git work tree
+WARN  cache    runfile-cache               9 of 18 runfile cache entries were built before source/timewarp-nuru-analyzers/validation/handler-validator.cs changed
+      remedy: ganda runfile cache --clear  (dev doctor --fix runs this)
+dev doctor: 7 passed, 2 warned, 0 failed
+Run dev doctor --fix to apply the fixes marked "dev doctor --fix runs this".
+```
+
+With `./bin/dev` moved aside, `dotnet run tools/dev-cli/dev.cs doctor --only dev-cli` reported `FAIL dev-binary ./bin/dev is missing` (exit 1), and `... doctor --fix --only dev-cli` ran `dotnet run tools/dev-cli/dev.cs -- self-install`, re-checked, and reported `PASS` (exit 0). `--fix` was not run on this machine for the NuGet source or the runfile cache: the first edits the user's NuGet config and the second could disturb other sessions' cached runfiles. Both fix paths are covered by the runner tests with fake checks.
+
+### How to validate
+
+Smoke:
+
+```bash
+./bin/dev self-install
+./bin/dev doctor
+./bin/dev doctor --json --only tools,dotnet
+./bin/dev doctor --only dotnte; echo $?
+dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-01-runner.cs
+dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-02-endpoint.cs
+dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-03-checks.cs
+```
+
+Expect:
+
+- `./bin/dev doctor` prints one PASS/WARN/FAIL line per check, a remedy under each non-pass, and `dev doctor: N passed, N warned, N failed`; exit 0 unless a line is FAIL.
+- `--json` prints one JSON object (`passed`, `warned`, `failed`, `error`, `exitCode`, `checks[]` with `name`, `area`, `status`, `detail`, `remedy`, `fix`, `fixAttempted`, `fixDetail`) and no table.
+- `--only dotnte` prints `dev doctor has no area or check named dotnte; areas: dotnet, dev-cli, nuget, tools, cache` and exits 1.
+- The three runfiles pass 10, 7 and 11 tests.

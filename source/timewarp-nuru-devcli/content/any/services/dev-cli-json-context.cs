@@ -16,4 +16,5 @@ namespace DevCli;
 [System.Text.Json.Serialization.JsonSerializable(typeof(List<CiRunSummary>))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(RunArtifactListResponse))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(AttestationNoteDto))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(DevDoctorReport))]
 internal sealed partial class DevCliJsonContext : System.Text.Json.Serialization.JsonSerializerContext;

@@ -32,6 +32,7 @@
 //   dev analyze            - Run Roslynator analysis and fixes
 //   dev self-install       - AOT compile and install dev CLI to ./bin
 //   dev audit              - Run repo pre-test checks (none registered here; ganda repo audit calls it)
+//   dev doctor             - Check this machine and checkout can build, test and release (--fix, --json)
 //   dev benchmark list     - List named benchmarks (tools/dev-cli/benchmarks/nuru-benchmarks.cs)
 //   dev benchmark run <name> --base <ref> - Same-run A/B against a base ref; JSON verdict on stdout
 //
@@ -40,7 +41,7 @@
 //   Export follows OTEL_EXPORTER_OTLP_ENDPOINT. Unset exports nothing.
 //   TRACEPARENT / TRACESTATE join a parent process's trace.
 //
-// To bootstrap:
+// To bootstrap (a fresh clone can check its setup first: dotnet run tools/dev-cli/dev.cs doctor):
 //   dotnet run tools/dev-cli/dev.cs -- self-install
 //   direnv allow
 //   dev --help

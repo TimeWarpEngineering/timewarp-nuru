@@ -13,6 +13,7 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `check-version` | Verify version is ready to release — three-state publish gate, plus an honest prerelease-increment distance (warns when more than one ahead; `--strict` exits non-zero) | `NuGetVersionService`, `IRepoConfigService`, `IPackableProjectService` |
 | `release` | Cut a release: create tag `v{Version}` (from `source/Directory.Build.props`) and the GitHub Release, gated by working-tree/branch/sync/tag-availability/publish-state/CI-run/target-attestation guards; `--dry-run` runs every guard and previews the exact commands without creating anything | `NuGetVersionService`, `IRepoConfigService`, `IPackableProjectService` |
 | `audit [--force] [--verbose,-v]` | Run this repo's fast pre-test checks, one line each with wall time, then a passed/failed summary; exits 1 when any check fails. With no checks it prints that there is nothing to run and exits 0. With a pass cache, skips the run when these inputs already passed (`--force` runs anyway). `ganda repo audit` runs it. See [Repo audit checks](dev-audit.md) | None (checks come from `DevAuditChecks.AddRepoChecks`, the optional cache from `DevAuditChecks.ConfigurePassCache`) |
+| `doctor [--fix] [--json] [--only <areas>] [--skip <areas>]` | Check that this machine and checkout can build, test and release the repo: .NET SDK against `global.json`, native AOT toolchain, `./bin/dev` present and current, the TimeWarp GitHub Packages source and a credential, `gh` with a login, `pwsh`, `git`, plus the repo's own checks. One line per check (pass, warn, fail) with a remedy; exits 1 only on a fail. `--fix` runs the local, reversible fixes and checks again; sudo and login remedies are printed only. No network call. See [Machine and checkout checks](dev-doctor.md) | None (repo checks come from `DevDoctorChecks.AddRepoChecks`) |
 | `benchmark list` | Print the repo's named benchmarks, one per line (`--json` for an array). Empty means the repo is not in a perf sweep. See [Benchmark contract](#benchmark-contract-dev-benchmark) | None (benchmarks come from `DevBenchmarks.AddRepoBenchmarks`) |
 | `benchmark run <name> --base <ref>` | Build and run the named benchmark at the base ref and at the working tree in the same run, then print one JSON verdict (`win`, `noise`, or `regression`) on stdout | None |
 
@@ -47,6 +48,9 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `DevAuditChecks` | The `dev audit` registry. `All()` returns the checks the repo adds in its `AddRepoChecks` partial method; none by default. `Named(...)` / `Select(checks, names)` pick checks by name (an unknown name throws). `PassCache()` returns the cache the repo sets in `ConfigurePassCache`; none by default |
 | `IDevAuditPassCache` / `DevAuditTreeStamp` | The optional `dev audit` pass cache: `KeyAsync` (null: cannot name these inputs, run everything), `HasPass`, `RecordPass`. `DevAuditTreeStamp.Create(ignoredEntries?)` keys the committed tree (without `kanban/` by default) plus the SDK version, and stores the last passing key in `artifacts/dev-audit/passed.key` |
 | `DevAuditRunner` (`DevAuditSummary`) | Runs the checks in order with the context, prints the per-check lines and the summary, and returns the passed/failed counts, `Skipped`, and exit code. With a pass cache it skips a run whose inputs already passed and records a pass only when every check passed |
+| `IDevDoctorCheck` / `DevDoctorCheckResult` / `DevDoctorFixOutcome` | One `dev doctor` check: `Name`, `Area`, `RunAsync(DevDoctorContext, CancellationToken)` returning `Pass(detail)`, `Warn(detail, remedy, fix)` or `Fail(detail, remedy, fix)`, and an optional `FixAsync` for a `DevDoctorFix.Local` remedy (`NeedsHuman` remedies are printed, never run) |
+| `DevDoctorChecks` | The `dev doctor` registry. `Common()` is the checks DevCli ships; `All()` adds the ones the repo registers in its `AddRepoChecks` partial method |
+| `DevDoctorRunner` (`DevDoctorOptions`, `DevDoctorReport`) | Selects checks by `--only` / `--skip` (area or name), runs them, applies `--fix`, and prints the table or the `--json` report; the report's `ExitCode` is 1 only on a fail or an unknown area |
 | `IDevBenchmark` / `IDevBenchmarkSide` / `DevBenchmarkTree` | One named `dev benchmark`: `PrepareAsync(devBenchmarkTree)` builds it from a tree and returns a side whose `MeasureAsync` takes one sample (a cost; lower is better) |
 | `DevBenchmarks` | The `dev benchmark` registry. `All()` returns the benchmarks the repo adds in its `AddRepoBenchmarks` partial method; none by default |
 | `DevBenchmarkRunner` (`DevBenchmarkRunOptions`) | Prepares base and head, discards warmup rounds, takes interleaved samples (order alternates per round), and returns the comparison |
@@ -231,6 +235,12 @@ the one call and writes `code=true|false` to `GITHUB_OUTPUT`; the stage jobs run
 
 DevCli owns the `audit` route; a repo adds `IDevAuditCheck`s, an optional pass cache, and
 in-process subset runs. See [dev-audit.md](dev-audit.md).
+
+## Machine and checkout checks (`dev doctor`)
+
+`dev audit` checks the repo's tracked content and its fixes are commits. `dev doctor` checks the
+machine and the checkout, and its fixes never change a tracked file. On a fresh clone with no
+`./bin/dev`, run it as `dotnet run tools/dev-cli/dev.cs doctor`. See [dev-doctor.md](dev-doctor.md).
 
 ## Benchmark contract (`dev benchmark`)
 

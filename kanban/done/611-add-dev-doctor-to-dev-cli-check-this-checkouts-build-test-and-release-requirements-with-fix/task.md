@@ -181,12 +181,6 @@ Expect:
 - In this checkout, `github-packages-source` warns that `nuget.config` clears package sources, and the remedy is marked `run it yourself; --fix does not`.
 - The three runfiles pass 10, 7 and 13 tests.
 
-## Parked
-
-2026-12-08 at merge: PR #451 CI is red; refusing merge. check 'samples' (run 48114236156) concluded failure.
-
-No failing command output.
-
 ## Fix pass (CI red on PR #451)
 
 The `samples` check fails at the "DevCli consumer check" step (`cd tests/devcli-consumer-check && dotnet build`).

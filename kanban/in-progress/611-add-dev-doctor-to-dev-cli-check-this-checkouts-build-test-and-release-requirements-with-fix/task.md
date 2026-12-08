@@ -176,3 +176,23 @@ Expect:
 2026-12-08 at merge: PR #451 CI is red; refusing merge. check 'samples' (run 48114236156) concluded failure.
 
 No failing command output.
+
+## Fix pass (CI red on PR #451)
+
+The `samples` check fails at the "DevCli consumer check" step (`cd tests/devcli-consumer-check && dotnet build`).
+That build compiles the shipped DevCli content as a NuGet consumer would: no repo `.editorconfig`, warnings as
+errors. The repo `.editorconfig` turns TWA0023 off until task 610, so `./bin/dev build` passes while the
+consumer check fails. Task 609 made the content clean for TWA0023; the new doctor files broke that.
+
+14 TWA0023 identifiers (type-stem naming) under `source/timewarp-nuru-devcli/content/any/services/`:
+
+- `dev-doctor-check.cs`: `NoFix` (107) → stem `DevDoctorFixOutcome`; `Status` (83) → `DevDoctorStatus`;
+  `Fix` (86), `fix` (93, 97) → `DevDoctorFix`
+- `dev-doctor-nuget-checks.cs`: `Source` (45), `stored` (285), `found` (178) → `DevDoctorNuGetSource`;
+  `configuration` (95), `element` (102), `credentials` (148) → `XElement`
+- `dev-doctor-dev-binary-check.cs` (54), `dev-doctor-path.cs` (111): `newest` → `FileInfo`
+- `dev-doctor-runner.cs` (82): `errorReport` → `DevDoctorReport`
+
+Rename to end in the type stem (a public member rename is fine; the package is beta). Then run
+`cd tests/devcli-consumer-check && dotnet build` locally until it is clean, and re-run the doctor tests.
+Do not suppress TWA0023 in the content.

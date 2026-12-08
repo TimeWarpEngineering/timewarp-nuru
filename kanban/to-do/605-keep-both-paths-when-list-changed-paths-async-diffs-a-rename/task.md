@@ -17,12 +17,14 @@ TimeWarp.Ganda task 738 copied this listing for its slice route and fixed that c
 - A failed git listing still returns null, and the caller still takes the full build.
 - A test in `tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` moves a file from `source/` into `documentation/` (or another non-build path) in a real temp repo and asserts both paths are listed and `RequiresBuild` is true. Follow `Source_pull_request_builds` and `Kanban_only_pull_request_skips`.
 - The Design region and the "git diff failed" message name `--no-renames`.
+- Bump every outdated package pin in the same PR (Steven 2026-12-08). `ganda nuget outdated` on master lists: TimeWarp.Terminal 2.0.0-beta.6 → 2.0.0-beta.7 (blocks `package-pin-currency`; `ganda repo audit --fix` applies it), ModelContextProtocol 2.4.0 → 2.4.1, CsCheck 5.0.1 → 5.0.2, Serilog 4.4.0 → 4.4.2, Serilog.Sinks.Console 6.1.1 → 6.1.2, Serilog.Extensions.Logging 11.0.0 → 11.0.1. Re-run `ganda nuget outdated` before the PR and bump anything newer. Build and run the tests after the bumps.
 
 ## Checklist
 
 - [ ] `ListChangedPathsAsync` passes `--no-renames`
 - [ ] Rename-from-source test requires a build and lists both paths
 - [ ] Failed listing still fails closed to a full build
+- [ ] All outdated pins bumped (`ganda nuget outdated` reports none); `ganda repo audit` clean
 
 ## Notes
 

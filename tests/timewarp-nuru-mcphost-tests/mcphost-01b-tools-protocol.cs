@@ -232,7 +232,25 @@ public class McpHostToolsProtocolTests
     int exitCode = await app.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Serve the routes as MCP tools over stdio").ShouldBeTrue();
+
+    // Help keeps the route column at its natural width (task 616), so a narrow test terminal
+    // may truncate the description with an ellipsis. Accept a non-empty prefix ending in "…".
+    const string Description = "Serve the routes as MCP tools over stdio";
+    string[] mcpRow = terminal.Output
+      .Split('\n')
+      .Select(line => line.Split('│', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+      .Single(cells => cells.Length >= 2 && cells[0] == "mcp");
+    string cell = mcpRow[^1];
+    if (cell.EndsWith('…'))
+    {
+      string prefix = cell[..^1].TrimEnd();
+      prefix.ShouldNotBeEmpty();
+      Description.StartsWith(prefix, StringComparison.Ordinal).ShouldBeTrue($"'{prefix}' is not a prefix of the mcp description");
+    }
+    else
+    {
+      cell.ShouldBe(Description);
+    }
   }
 
   private static EndpointCapability Endpoint(string pattern, EndpointKind kind) => new()

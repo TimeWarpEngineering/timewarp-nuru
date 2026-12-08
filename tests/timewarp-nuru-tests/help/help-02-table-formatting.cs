@@ -7,6 +7,8 @@
 // Validates that --help uses terminal.WriteTable for commands, options, and per-route help.
 // Covers: command tables, option tables, parameter tables, typed parameters, catch-all, optional params.
 // Task 435: a blank line separates the Options table from the Commands heading.
+// Task 616: in a narrow terminal the first column (Command, Option, Name) keeps its full
+// width and the Description column truncates instead.
 #endregion
 
 #if !JARIBU_MULTI
@@ -239,6 +241,93 @@ public class HelpTableFormattingTests
     terminal.OutputContains("get").ShouldBeTrue();
     terminal.OutputContains("Set config").ShouldBeTrue();
     terminal.OutputContains("Get config").ShouldBeTrue();
+  }
+
+  public static async Task Should_keep_command_and_option_names_whole_in_narrow_terminal()
+  {
+    // Arrange
+    using TestTerminal terminal = new() { WindowWidth = 60 };
+    NuruApp app = NuruApp.CreateBuilder()
+      .UseTerminal(terminal)
+      .WithName("testapp")
+      .Map("synchronize-repositories {target}").WithHandler((string target) => "synced").WithDescription("This description is deliberately much longer than a narrow terminal so the table must truncate it somewhere near the end").Done()
+      .Map("archive-completed-tasks").WithHandler(() => "archived").WithDescription("This description is deliberately much longer than a narrow terminal so the table must truncate it somewhere near the end").Done()
+      .Build();
+
+    // Act
+    int exitCode = await app.RunAsync(["--help"]);
+
+    // Assert - first column is whole, the description is truncated
+    exitCode.ShouldBe(0);
+    terminal.OutputContains("synchronize-repositories").ShouldBeTrue();
+    terminal.OutputContains("archive-completed-tasks").ShouldBeTrue();
+    terminal.OutputContains("--capabilities --group-filter <group>").ShouldBeTrue();
+    terminal.OutputContains("truncate it somewhere near the end").ShouldBeFalse();
+    terminal.OutputContains("This description").ShouldBeTrue();
+    terminal.OutputContains("…").ShouldBeTrue();
+    AssertNoLineWiderThan(terminal, 60);
+  }
+
+  public static async Task Should_keep_parameter_and_option_names_whole_in_narrow_route_help()
+  {
+    // Arrange
+    using TestTerminal terminal = new() { WindowWidth = 60 };
+    NuruApp app = NuruApp.CreateBuilder()
+      .UseTerminal(terminal)
+      .WithName("testapp")
+      .Map("deploy {environment|The target environment this deployment is pushed to, described at length so it cannot fit} --configuration-profile|The configuration profile, described at length so that it cannot fit either {profile}")
+        .WithHandler((string environment, string profile) => "deployed")
+        .WithDescription("Deploy")
+        .Done()
+      .Build();
+
+    // Act
+    int exitCode = await app.RunAsync(["deploy", "--help"]);
+
+    // Assert - Name, Required, Type and Option stay whole; Description truncates
+    exitCode.ShouldBe(0);
+    terminal.OutputContains("Parameters:").ShouldBeTrue();
+    terminal.OutputContains("environment").ShouldBeTrue();
+    terminal.OutputContains("Required").ShouldBeTrue();
+    terminal.OutputContains("string").ShouldBeTrue();
+    terminal.OutputContains("--configuration-profile").ShouldBeTrue();
+    terminal.OutputContains("The target").ShouldBeTrue();
+    terminal.OutputContains("described at length so it cannot fit").ShouldBeFalse();
+    terminal.OutputContains("so that it cannot fit either").ShouldBeFalse();
+    terminal.OutputContains("…").ShouldBeTrue();
+    AssertNoLineWiderThan(terminal, 60);
+  }
+
+  public static async Task Should_keep_group_command_names_whole_in_narrow_terminal()
+  {
+    // Arrange
+    using TestTerminal terminal = new() { WindowWidth = 60 };
+    NuruApp app = NuruApp.CreateBuilder()
+      .UseTerminal(terminal)
+      .WithGroupPrefix("config")
+        .Map("synchronize-settings {key}").WithHandler((string key) => "synced").WithDescription("This description is deliberately much longer than a narrow terminal so the table must truncate it somewhere near the end").Done()
+      .Done()
+      .Build();
+
+    // Act
+    int exitCode = await app.RunAsync(["config", "--help"]);
+
+    // Assert
+    exitCode.ShouldBe(0);
+    terminal.OutputContains("synchronize-settings").ShouldBeTrue();
+    terminal.OutputContains("truncate it somewhere near the end").ShouldBeFalse();
+    terminal.OutputContains("This description").ShouldBeTrue();
+    terminal.OutputContains("…").ShouldBeTrue();
+    AssertNoLineWiderThan(terminal, 60);
+  }
+
+  private static void AssertNoLineWiderThan(TestTerminal terminal, int width)
+  {
+    foreach (string line in terminal.Output.Split('\n'))
+    {
+      string visible = System.Text.RegularExpressions.Regex.Replace(line.TrimEnd('\r'), "\u001b\\[[0-9;]*m", "");
+      (visible.Length <= width).ShouldBeTrue($"Line wider than {width}: '{visible}'");
+    }
   }
 }
 

@@ -3,7 +3,8 @@
 #region Purpose
 // Pins PullRequestBuildClassifier (task 595): every rule row ported from ganda's
 // WorkflowChangeFilter.RequiresBuild, the repo additions and their protected
-// roots, and every never-skip case of the one-call decision.
+// roots, and every never-skip case of the one-call decision. Task 605 adds the
+// rename case: a move out of source/ lists both paths and builds.
 #endregion
 
 #if !JARIBU_MULTI
@@ -235,7 +236,7 @@ public class PullRequestBuildClassifierTests
       PullRequestBuildDecision decision =
         await PullRequestBuildClassifier.DecideAsync(repo.FullName, "pull_request", eventPath, null);
       decision.RequiresBuild.ShouldBeTrue();
-      decision.Message.ShouldContain("git diff");
+      decision.Message.ShouldContain("git diff --name-only --no-renames");
     }
     finally
     {
@@ -326,6 +327,37 @@ public class PullRequestBuildClassifierTests
     }
   }
 
+  public static async Task Rename_out_of_source_lists_both_paths_and_builds()
+  {
+    DirectoryInfo repo = Directory.CreateTempSubdirectory("pr-build-rename-");
+    try
+    {
+      await CommitFileAsync(repo.FullName, "source/a.cs", "class A {}", "base");
+      string baseSha = await HeadAsync(repo.FullName);
+      Directory.CreateDirectory(Path.Combine(repo.FullName, "documentation"));
+      CommandOutput move = await GitAsync(repo.FullName, "mv", "source/a.cs", "documentation/a.cs");
+      move.ExitCode.ShouldBe(0, move.Stderr);
+      await CommitStagedAsync(repo.FullName, "move");
+      string headSha = await HeadAsync(repo.FullName);
+
+      IReadOnlyList<string>? changed =
+        await PullRequestBuildClassifier.ListChangedPathsAsync(repo.FullName, baseSha, headSha);
+      changed.ShouldNotBeNull();
+      changed.ShouldBe(["documentation/a.cs", "source/a.cs"], ignoreOrder: true);
+
+      string eventPath = await WriteEventAsync(repo.FullName, baseSha, headSha);
+      PullRequestBuildDecision decision =
+        await PullRequestBuildClassifier.DecideAsync(repo.FullName, "pull_request", eventPath, null);
+      decision.RequiresBuild.ShouldBeTrue();
+      decision.Message.ShouldContain("source/a.cs");
+      decision.ChangedPaths.ShouldBe(["documentation/a.cs", "source/a.cs"], ignoreOrder: true);
+    }
+    finally
+    {
+      repo.Delete(recursive: true);
+    }
+  }
+
   public static async Task Build_path_addition_builds_end_to_end()
   {
     DirectoryInfo repo = Directory.CreateTempSubdirectory("pr-build-readme-");
@@ -380,6 +412,11 @@ public class PullRequestBuildClassifierTests
     }
 
     (await GitAsync(root, "add", relativePath)).ExitCode.ShouldBe(0);
+    await CommitStagedAsync(root, message);
+  }
+
+  private static async Task CommitStagedAsync(string root, string message)
+  {
     CommandOutput commit = await GitAsync(
       root,
       "-c", "user.email=dev@example.com",

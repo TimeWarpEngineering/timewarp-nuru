@@ -66,7 +66,10 @@ Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_r
 - Disposition: implement-fix-2 (2026-12-08) fixed M1 (readme names `--no-renames`) and M2 (build plus TestTerminal test files on the bumped pins; full suite left to CI).
 - M1: `source/timewarp-nuru-devcli/readme.md` (lines 43 and 172) still states `git diff --name-only base...head`.
 - M2: no test-suite run is recorded after the pin bumps; the task asked to build and run the tests.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (2026-12-08): effort 1, roster `general`, scope the fix delta (commit 3908f498 and the updated record). M1 and M2 re-verified fixed. No new findings.
+- Final counts: bug 0; suggestion 0 open, 2 fixed, 0 wontfix; nit 0.
+- Review disposition: `clean`, 2 rounds, 0 open, no wontfix, no escalation. The full test suite on the bumped pins is CI's gate on the pull request before merge.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Learnings
 
@@ -75,7 +78,7 @@ Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_r
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Filed from timewarp-ganda task 738 review round 2 M7 (2026-11-29). Round 1 M1 asked for this card. The ganda slice copy is `tools/dev-cli/endpoints/workflow/slice-diff-paths.cs`.
@@ -90,3 +93,4 @@ Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_r
 - Review oracle round 1: reviewer `general` (claude, vendor anthropic, model claude-fable-5-2), session abe2abf0-7c28-4b8e-824f-6deab9a6d78e, effort 1, max-turns 80, Blocked on open findings M1 M2 — 2026-12-08
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-fable-5-2, response model claude-fable-5-2), session abe2abf0-7c28-4b8e-824f-6deab9a6d78e, max-turns 80, artifacts general.md, merged.md — 2026-12-08T13:41:05Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8d3457ec-6aef-412f-81d8-6f1d0534bc8e, max-turns 500, Done — 2026-12-08T13:43:29Z
+- Review oracle round 2: reviewer `general` (claude, vendor anthropic, model claude-fable-5-2), session 4c222d63-190a-42d1-b6c2-224ed699e7d8, effort 1, max-turns 80, Done, disposition clean, 0 open — 2026-12-08

@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 175
+- Lines changed: 130
 - Effort: 1
 - TCB hits: none
 - Roster axes: general
@@ -12,11 +12,13 @@
 
 **Date:** 2026-12-08
 **Host task:** kanban/in-progress/605-keep-both-paths-when-list-changed-paths-async-diffs-a-rename/
-**Diff scope:** branch `task/605-keep-both-paths-when-list-changed-paths-async` vs `master` (`git diff master...HEAD`), product commit 346654b4
+**Diff scope:**
+- Round 1: branch `task/605-keep-both-paths-when-list-changed-paths-async` vs `master` (`git diff master...HEAD`), product commit 346654b4.
+- Round 2: the fix delta since round 1 (`git diff 74ff60bf..HEAD`), product commit 3908f498 (`source/timewarp-nuru-devcli/readme.md`), plus the updated `## Results` and `### How to validate` record.
 **Plan / brief:** `ListChangedPathsAsync` passes `--no-renames` so a move out of a build root lists both paths and builds; a real temp-repo rename test; every outdated package pin bumped.
 **Effort:** 1 (general only)
 **Reviewer roster:** general
-**Session IDs:** claude abe2abf0-7c28-4b8e-824f-6deab9a6d78e (reviewer, claude-fable-5-2)
+**Session IDs:** round 1 claude abe2abf0-7c28-4b8e-824f-6deab9a6d78e; round 2 claude 4c222d63-190a-42d1-b6c2-224ed699e7d8 (reviewer, claude-fable-5-2)
 
 ## Ground rules
 

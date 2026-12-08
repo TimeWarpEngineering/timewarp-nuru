@@ -100,3 +100,23 @@ Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_r
 2026-12-08 at merge: PR #449 CI is red; refusing merge. check 'test-multi' (run 48073874503) concluded failure.
 
 No failing command output.
+
+## Fix pass (CI red on PR #449)
+
+`test-multi` fails on 4 help tests. Cause: the TimeWarp.Terminal 2.0.0-beta.6 → 2.0.0-beta.7 bump.
+Beta.7 ships timewarp-terminal task 054: `AddTextColumn` / `AddContentColumn` now default to
+`wordWrap: true`, so long help descriptions wrap onto continuation lines instead of truncating with `…`.
+Wrapping is wanted; keep beta.7 and update the tests:
+
+- `tests/timewarp-nuru-tests/help/help-02-table-formatting.cs`:
+  `Should_keep_command_and_option_names_whole_in_narrow_terminal`,
+  `Should_keep_parameter_and_option_names_whole_in_narrow_route_help`,
+  `Should_keep_group_command_names_whole_in_narrow_terminal` assert `OutputContains("…")`. Drop that;
+  assert the full description words appear across the wrapped row lines, and keep the
+  name-stays-whole assertions on the first column.
+- `tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs`
+  `Should_list_the_mcp_route_in_help_when_added`: the `mcp` row's cell is now
+  "Serve the routes as MCP tools over" with "stdio" on the next line. Assert the description
+  across the row's continuation lines (no `…` branch needed).
+- Grep the other help-output tests for `…` assertions and fix any that assume truncation.
+- Run the full help test folder and the mcphost tests locally before pushing.

@@ -2,7 +2,8 @@
 
 #region Purpose
 // Pins the file-reading `dev doctor` checks against temp folders (kanban task 611): ./bin/dev
-// missing (fail, Local fix) or stale (warn) or current, the GitHub Packages source lookup, the
+// missing (fail, Local fix) or stale (warn) or current, the GitHub Packages source lookup (the
+// effective source list, so a checkout nuget.config that clears is honored), the
 // global.json reader, and Nuru's runfile-cache check.
 #endregion
 
@@ -121,6 +122,48 @@ public class DevDoctorCheckTests
     found.Value.HasStoredCredential.ShouldBeTrue();
   }
 
+  public static async Task Github_packages_source_in_the_user_config_cleared_by_the_checkout_needs_a_human()
+  {
+    using TempCheckout checkout = new();
+    checkout.Write("nuget.config", NuGetConfig("nuget.org", "https://api.nuget.org/v3/index.json", clear: true));
+    string userConfig = checkout.Write(Path.Combine("user", "NuGet.Config"), NuGetConfig(DevDoctorNuGetConfig.SourceKey, DevDoctorNuGetConfig.SourceUrl, withCredential: true));
+    string before = File.ReadAllText(userConfig);
+    GitHubPackagesSourceDoctorCheck check = new(userConfig, _ => Task.FromResult<GitHubPackagesCredential?>(new GitHubPackagesCredential("secret-token", "GH_TOKEN")));
+
+    DevDoctorCheckResult result = await check.RunAsync(checkout.Context, CancellationToken.None);
+    DevDoctorFixOutcome fixOutcome = await check.FixAsync(checkout.Context, CancellationToken.None);
+    DevDoctorNuGetResolution resolution = DevDoctorNuGetConfig.Resolve(DevDoctorNuGetConfig.ConfigPaths(userConfig, checkout.Root));
+
+    result.Status.ShouldNotBe(DevDoctorStatus.Pass);
+    result.Fix.ShouldBe(DevDoctorFix.NeedsHuman);
+    result.Detail.ShouldContain("clears package sources");
+    result.Remedy.ShouldNotBeNull();
+    result.Remedy.ShouldContain("nuget.config");
+    fixOutcome.Succeeded.ShouldBeFalse();
+    File.ReadAllText(userConfig).ShouldBe(before);
+    resolution.Source.ShouldBeNull();
+    resolution.ClearedBy.ShouldBe(Path.Combine(checkout.Root, "nuget.config"));
+  }
+
+  public static async Task Github_packages_source_added_after_the_checkout_clear_passes()
+  {
+    using TempCheckout checkout = new();
+    checkout.Write
+    (
+      "nuget.config",
+      $"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"feed\" value=\"{DevDoctorNuGetConfig.SourceUrl}\" />\n  </packageSources>\n</configuration>\n"
+    );
+    string userConfig = checkout.Write(Path.Combine("user", "NuGet.Config"), NuGetConfig("feed", "https://example.invalid/index.json", withCredential: true));
+
+    DevDoctorNuGetSource? found = DevDoctorNuGetConfig.Find(DevDoctorNuGetConfig.ConfigPaths(userConfig, checkout.Root));
+
+    found.ShouldNotBeNull();
+    found.Value.ConfigPath.ShouldBe(Path.Combine(checkout.Root, "nuget.config"));
+    found.Value.HasStoredCredential.ShouldBeTrue();
+
+    await Task.CompletedTask;
+  }
+
   public static async Task Global_json_request_names_version_and_roll_forward()
   {
     DotNetSdkDoctorCheck.ReadRequest("{ \"sdk\": { \"version\": \"11.0.100\", \"rollForward\": \"latestFeature\", } // comment\n}")
@@ -174,12 +217,13 @@ public class DevDoctorCheckTests
     result.Status.ShouldBe(DevDoctorStatus.Pass);
   }
 
-  private static string NuGetConfig(string key, string url, bool withCredential = false)
+  private static string NuGetConfig(string key, string url, bool withCredential = false, bool clear = false)
   {
+    string clearElement = clear ? "    <clear />\n" : string.Empty;
     string credential = withCredential
       ? $"  <packageSourceCredentials>\n    <{System.Xml.XmlConvert.EncodeLocalName(key)}>\n      <add key=\"Username\" value=\"me\" />\n      <add key=\"ClearTextPassword\" value=\"token\" />\n    </{System.Xml.XmlConvert.EncodeLocalName(key)}>\n  </packageSourceCredentials>\n"
       : string.Empty;
-    return $"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n  <packageSources>\n    <add key=\"{key}\" value=\"{url}\" />\n  </packageSources>\n{credential}</configuration>\n";
+    return $"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n  <packageSources>\n{clearElement}    <add key=\"{key}\" value=\"{url}\" />\n  </packageSources>\n{credential}</configuration>\n";
   }
 }
 

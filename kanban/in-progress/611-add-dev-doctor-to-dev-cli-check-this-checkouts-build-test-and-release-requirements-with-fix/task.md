@@ -77,6 +77,10 @@ Acceptance:
 - [x] Documentation beside `audit`
 - [x] `dev self-install` run; `./bin/dev doctor` output for this repo pasted into Results
 
+## Review
+
+- Round 1: M1 fixed in the round 2 fix pass. The source check resolves the effective source list and honors `<clear />`. A checkout that clears gets a NeedsHuman remedy, and `--fix` does not write the user config.
+
 ## Notes
 
 - Shape to follow: `source/timewarp-nuru-devcli/content/any/endpoints/audit-command.cs` and the `dev-audit-*.cs` services (check type, checks registry, runner, context).
@@ -90,10 +94,14 @@ Acceptance:
 - Created: 19975b6e-1487-4ac6-944b-06dd35e179fd (2026-12-05)
 - Filed at Steven's request ("yes file it", 2026-12-05) after a design discussion in the same Claude session.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 40e38c1c-f458-4bc1-bc78-875c8f9dc307, max-turns 500, Done — 2026-12-08T16:39:51Z
+- Review oracle: grok session 01a25686-a3fb-7d31-b1a9-80d8f13b802c (2026-12-08). Effort 3, roster general, round 1. Open finding M1. Disposition not written.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25686-a3fb-7d31-b1a9-80d8f13b802c, max-turns 200, artifacts general.md, merged.md — 2026-12-08T16:50:00Z
 
 ## Results
 
 Adds `dev doctor` to TimeWarp.Nuru.DevCli: one command that answers whether this machine and checkout can build, test and release the repo. It reports each requirement as pass, warn or fail with a one-line detail and the remedy command, exits 1 only on a fail, and makes no network call. DevCli ships eight common checks (SDK against `global.json` via `dotnet --version` in the repo root, native AOT toolchain per OS, `./bin/dev` present and newer than `tools/dev-cli/`, the TimeWarp GitHub Packages source and a credential through `GitHubPackagesCredential`, `gh` with a stored login via `gh auth token`, `pwsh`, `git` plus a work tree). A repo adds its own through `DevDoctorChecks.AddRepoChecks`, the same partial-method hook as `dev audit`; Nuru registers `runfile-cache`, which warns when a runfile cache entry was built before the newest analyzer source change. `--fix` runs only local, reversible fixes that touch no tracked file (`self-install`, add the source to the user NuGet config with `--configfile`, `ganda runfile cache --clear`), re-runs the check and reports the new status; sudo and login remedies are printed and never run. `--json` prints one `DevDoctorReport` through `DevCliJsonContext`; `--only` / `--skip` select by area or check name, and an unknown value is an error. It works as `dotnet run tools/dev-cli/dev.cs doctor` with no `./bin/dev`. Documented in the new `source/timewarp-nuru-devcli/dev-doctor.md` and beside `audit` in the DevCli readme.
+
+The GitHub Packages source check reads the effective source list the way NuGet merges it: the user config first, then the checkout's `nuget.config`, honoring `<clear />`. When the checkout's `nuget.config` clears package sources (this repo's does), a source in the user config is not used. The check then warns NeedsHuman and names the tracked file to edit, and `--fix` does not write the user config (review round 1, M1).
 
 One design call beyond the spec: the NuGet source fix stores the resolved GitHub token with the source (clear text off Windows, where NuGet cannot encrypt). A source added with no credential would make every restore that reads the user config fail with 401. With no token, the remedy is `gh auth login --scopes read:packages` (NeedsHuman) and `--fix` adds nothing.
 
@@ -102,22 +110,23 @@ Gates:
 - `./bin/dev build`: succeeded, 0 warnings, 0 errors.
 - `dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-01-runner.cs`: 10/10 passed (the dev CLI's `test` command takes no file argument).
 - `dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-02-endpoint.cs`: 7/7 passed (standalone only: `#if !JARIBU_MULTI`, in `CiTestExcludes` and `tests/ci-standalone/run-standalone-tests.cs`).
-- `dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-03-checks.cs`: 11/11 passed.
+- `dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-03-checks.cs`: 13/13 passed (fix pass for review round 1 M1: two new cases, a checkout `nuget.config` that clears plus a user config that lists the feed, and a feed added after the checkout's clear).
 - `dotnet run --file tests/timewarp-nuru-tests/devcli/audit-01-runner.cs`: 6/6 passed (the devcli props now compile the doctor files into every devcli runfile).
 - `dotnet build tests/ci-tests/run-ci-tests.cs`: compiled (the multi-mode assembly now includes the doctor services and doctor-01/03).
 - `dotnet build tools/dev-cli/dev.cs --no-incremental`: only the existing `analyze-command.cs` TW0007 warning; no diagnostic in the new files.
 - `dotnet format whitespace --folder` over `source/timewarp-nuru-devcli/content` and `tools/dev-cli/services`: no diagnostic in the new production files (test files show the same namespace-indent noise as the existing devcli tests in folder mode).
 - `./bin/dev deps check`: not run; no package reference changed.
 - `./bin/dev self-install`: succeeded.
+- Fix pass (review round 1 M1): `./bin/dev build` succeeded with 0 warnings and 0 errors. `dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-03-checks.cs` passed 13/13. `./bin/dev self-install` succeeded.
 
-`./bin/dev doctor` in this worktree (exit 0):
+`./bin/dev doctor` in this worktree (exit 0; the nuget source lines are from the `--only nuget` rerun after the round 1 fix, and `<worktree>` stands for this checkout's path):
 
 ```
 PASS  dotnet   dotnet-sdk                  SDK 11.0.100 satisfies global.json 11.0.100 (rollForward latestFeature)
 PASS  dotnet   aot-toolchain               clang at /usr/sbin/clang, zlib headers at /usr/include/zlib.h
 PASS  dev-cli  dev-binary                  ./bin/dev is newer than every file under tools/dev-cli/
-WARN  nuget    github-packages-source      https://nuget.pkg.github.com/TimeWarpEngineering/index.json is not in /home/steve/.nuget/NuGet/NuGet.Config or the checkout's nuget.config
-      remedy: dotnet nuget add source https://nuget.pkg.github.com/TimeWarpEngineering/index.json --name TimeWarpEngineering --username <user> --password <token from gh auth token> --configfile "/home/steve/.nuget/NuGet/NuGet.Config"  (dev doctor --fix runs this)
+WARN  nuget    github-packages-source      https://nuget.pkg.github.com/TimeWarpEngineering/index.json is not on the effective source list: <worktree>/nuget.config clears package sources, so the user config's sources are not used
+      remedy: add <add key="TimeWarpEngineering" value="https://nuget.pkg.github.com/TimeWarpEngineering/index.json" /> after <clear /> in <worktree>/nuget.config if this checkout needs the feed; --fix does not edit the tracked nuget.config  (run it yourself; --fix does not)
 PASS  nuget    github-packages-credential  token from gh auth token (read:packages scope not checked offline)
 PASS  tools    gh                          /usr/sbin/gh has a stored login
 PASS  tools    pwsh                        pwsh at /home/steve/.local/share/mise/installs/powershell/7.7.0/pwsh
@@ -149,4 +158,5 @@ Expect:
 - `./bin/dev doctor` prints one PASS/WARN/FAIL line per check, a remedy under each non-pass, and `dev doctor: N passed, N warned, N failed`; exit 0 unless a line is FAIL.
 - `--json` prints one JSON object (`passed`, `warned`, `failed`, `error`, `exitCode`, `checks[]` with `name`, `area`, `status`, `detail`, `remedy`, `fix`, `fixAttempted`, `fixDetail`) and no table.
 - `--only dotnte` prints `dev doctor has no area or check named dotnte; areas: dotnet, dev-cli, nuget, tools, cache` and exits 1.
-- The three runfiles pass 10, 7 and 11 tests.
+- In this checkout, `github-packages-source` warns that `nuget.config` clears package sources, and the remedy is marked `run it yourself; --fix does not`.
+- The three runfiles pass 10, 7 and 13 tests.

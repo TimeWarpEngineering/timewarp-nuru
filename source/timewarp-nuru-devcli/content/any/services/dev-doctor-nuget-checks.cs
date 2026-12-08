@@ -6,8 +6,12 @@
 // Both read files and local credential stores only; neither calls the feed, so the default run
 // makes no network call. That also means a token's read:packages scope is not checked here.
 //
-// Source: looked up in the user NuGet config (%APPDATA%\NuGet\NuGet.Config on Windows,
-// ~/.nuget/NuGet/NuGet.Config elsewhere) and in the checkout's own nuget.config. Missing warns:
+// Source: looked up on the effective source list. The user NuGet config (%APPDATA%\NuGet\
+// NuGet.Config on Windows, ~/.nuget/NuGet/NuGet.Config elsewhere) is applied first and the
+// checkout's own nuget.config after it, the way NuGet merges them: a later add replaces its key,
+// and a <clear /> drops every source listed before it. So when the checkout's nuget.config
+// clears, a source in the user config is not used. That case warns NeedsHuman: the only fix is
+// an edit to the tracked nuget.config, which --fix never makes, and --fix writes nothing. Missing warns:
 // a repo whose nuget.config lists only nuget.org still builds, but TimeWarp prerelease packages
 // and other org repos need the source. The fix is Local only when GitHubPackagesCredential finds
 // a token: `dotnet nuget add source ... --username --password --configfile <user config>`.
@@ -20,7 +24,8 @@
 // with an empty packageSources. The username is gh's stored user (`gh config get user`, a local
 // read) or "git"; GitHub Packages authenticates by the token.
 //
-// Credential: a packageSourceCredentials entry for the source's key in the same config passes;
+// Credential: a packageSourceCredentials entry for the effective source's key in any of those
+// configs (NuGet merges credentials across them) passes;
 // otherwise GitHubPackagesCredential (GITHUB_TOKEN, GH_TOKEN, `gh auth token`), the same lookup
 // `dev check-version` and `dev release` use against that feed. None fails: those commands fail
 // closed without it. The remedy is a gh login, which is interactive, so NeedsHuman.
@@ -31,8 +36,13 @@ namespace DevCli;
 /// <summary>Where a NuGet source was found.</summary>
 /// <param name="ConfigPath">The NuGet config file that lists it.</param>
 /// <param name="Key">The source's key in that file.</param>
-/// <param name="HasStoredCredential">The same file has a username and password for that key.</param>
+/// <param name="HasStoredCredential">A searched config file has a username and password for that key.</param>
 internal readonly record struct DevDoctorNuGetSource(string ConfigPath, string Key, bool HasStoredCredential);
+
+/// <summary>The effective NuGet source list, read for the TimeWarp GitHub Packages source.</summary>
+/// <param name="Source">The source, when it is on the effective list.</param>
+/// <param name="ClearedBy">The last config file whose packageSources has a <c>clear</c>, or null.</param>
+internal readonly record struct DevDoctorNuGetResolution(DevDoctorNuGetSource? Source, string? ClearedBy);
 
 /// <summary>Reads NuGet config files for the TimeWarp GitHub Packages source.</summary>
 internal static class DevDoctorNuGetConfig
@@ -65,58 +75,82 @@ internal static class DevDoctorNuGetConfig
     return paths;
   }
 
-  /// <summary>The first of <paramref name="configPaths"/> that lists <see cref="SourceUrl"/>, or null.</summary>
-  public static DevDoctorNuGetSource? Find(IEnumerable<string> configPaths)
+  /// <summary>The effective entry for <see cref="SourceUrl"/> across <paramref name="configPaths"/>, or null.</summary>
+  public static DevDoctorNuGetSource? Find(IReadOnlyList<string> configPaths) => Resolve(configPaths).Source;
+
+  /// <summary>
+  /// Applies <paramref name="configPaths"/> in order, lowest priority first, the way NuGet merges
+  /// them: an <c>add</c> adds or replaces its key, and a <c>clear</c> drops every source listed
+  /// before it, in that file or an earlier one.
+  /// </summary>
+  public static DevDoctorNuGetResolution Resolve(IReadOnlyList<string> configPaths)
   {
     ArgumentNullException.ThrowIfNull(configPaths);
 
+    List<(string ConfigPath, string Key, string Url)> sources = [];
+    List<System.Xml.Linq.XElement> configurations = [];
+    string? clearedBy = null;
     foreach (string configPath in configPaths)
     {
-      DevDoctorNuGetSource? devDoctorNuGetSource = FindIn(configPath);
-      if (devDoctorNuGetSource is not null)
+      System.Xml.Linq.XElement? configuration = Load(configPath);
+      if (configuration is null)
       {
-        return devDoctorNuGetSource;
+        continue;
+      }
+
+      configurations.Add(configuration);
+      foreach (System.Xml.Linq.XElement element in configuration.Element("packageSources")?.Elements() ?? [])
+      {
+        if (element.Name.LocalName == "clear")
+        {
+          sources.Clear();
+          clearedBy = configPath;
+        }
+        else if (element.Name.LocalName == "add" && (string?)element.Attribute("key") is { } key)
+        {
+          sources.RemoveAll(source => string.Equals(source.Key, key, StringComparison.OrdinalIgnoreCase));
+          sources.Add((configPath, key, (string?)element.Attribute("value") ?? string.Empty));
+        }
       }
     }
 
-    return null;
+    (string ConfigPath, string Key, string Url) found = sources
+      .FirstOrDefault(source => string.Equals(source.Url.TrimEnd('/'), SourceUrl, StringComparison.OrdinalIgnoreCase));
+    if (found.Key is null)
+    {
+      return new DevDoctorNuGetResolution(null, clearedBy);
+    }
+
+    // NuGet merges packageSourceCredentials across the files too, and writes a key with spaces
+    // as an element name with _x0020_.
+    string elementName = System.Xml.XmlConvert.EncodeLocalName(found.Key);
+    bool hasStoredCredential = configurations.Any(configuration => HasCredential(configuration.Element("packageSourceCredentials")?.Element(elementName)));
+    return new DevDoctorNuGetResolution(new DevDoctorNuGetSource(found.ConfigPath, found.Key, hasStoredCredential), clearedBy);
   }
 
-  private static DevDoctorNuGetSource? FindIn(string configPath)
+  private static System.Xml.Linq.XElement? Load(string configPath)
   {
     if (!File.Exists(configPath))
     {
       return null;
     }
 
-    System.Xml.Linq.XDocument xDocument;
     try
     {
-      xDocument = System.Xml.Linq.XDocument.Load(configPath);
+      return System.Xml.Linq.XDocument.Load(configPath).Root;
     }
     catch (System.Xml.XmlException)
     {
       return null;
     }
+  }
 
-    System.Xml.Linq.XElement? configuration = xDocument.Root;
-    System.Xml.Linq.XElement? source = configuration?
-      .Element("packageSources")?
-      .Elements("add")
-      .FirstOrDefault(add => string.Equals(((string?)add.Attribute("value"))?.TrimEnd('/'), SourceUrl, StringComparison.OrdinalIgnoreCase));
-    string? key = (string?)source?.Attribute("key");
-    if (key is null)
-    {
-      return null;
-    }
-
-    // NuGet writes a key with spaces as an element name with _x0020_.
-    string elementName = System.Xml.XmlConvert.EncodeLocalName(key);
-    System.Xml.Linq.XElement? credentials = configuration?.Element("packageSourceCredentials")?.Element(elementName);
+  private static bool HasCredential(System.Xml.Linq.XElement? credentials)
+  {
     IEnumerable<string?> credentialKeys = credentials?.Elements("add").Select(add => (string?)add.Attribute("key")) ?? [];
     bool hasUser = credentialKeys.Any(name => string.Equals(name, "Username", StringComparison.OrdinalIgnoreCase));
     bool hasPassword = credentialKeys.Any(name => name is not null && (name.Equals("Password", StringComparison.OrdinalIgnoreCase) || name.Equals("ClearTextPassword", StringComparison.OrdinalIgnoreCase)));
-    return new DevDoctorNuGetSource(configPath, key, hasUser && hasPassword);
+    return hasUser && hasPassword;
   }
 }
 
@@ -140,10 +174,20 @@ internal sealed class GitHubPackagesSourceDoctorCheck
   {
     ArgumentNullException.ThrowIfNull(devDoctorContext);
 
-    DevDoctorNuGetSource? devDoctorNuGetSource = DevDoctorNuGetConfig.Find(DevDoctorNuGetConfig.ConfigPaths(UserConfigPath, devDoctorContext.RepoRoot));
-    if (devDoctorNuGetSource is { } found)
+    DevDoctorNuGetResolution devDoctorNuGetResolution = DevDoctorNuGetConfig.Resolve(DevDoctorNuGetConfig.ConfigPaths(UserConfigPath, devDoctorContext.RepoRoot));
+    if (devDoctorNuGetResolution.Source is { } found)
     {
       return DevDoctorCheckResult.Pass($"source {found.Key} in {found.ConfigPath}");
+    }
+
+    if (CheckoutClearedBy(devDoctorNuGetResolution) is { } clearingConfigPath)
+    {
+      return DevDoctorCheckResult.Warn
+      (
+        $"{DevDoctorNuGetConfig.SourceUrl} is not on the effective source list: {clearingConfigPath} clears package sources, so the user config's sources are not used",
+        $"add <add key=\"{DevDoctorNuGetConfig.SourceKey}\" value=\"{DevDoctorNuGetConfig.SourceUrl}\" /> after <clear /> in {clearingConfigPath} if this checkout needs the feed; --fix does not edit the tracked nuget.config",
+        DevDoctorFix.NeedsHuman
+      );
     }
 
     string detail = $"{DevDoctorNuGetConfig.SourceUrl} is not in {UserConfigPath} or the checkout's nuget.config";
@@ -161,6 +205,12 @@ internal sealed class GitHubPackagesSourceDoctorCheck
   public async ValueTask<DevDoctorFixOutcome> FixAsync(DevDoctorContext devDoctorContext, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(devDoctorContext);
+
+    DevDoctorNuGetResolution devDoctorNuGetResolution = DevDoctorNuGetConfig.Resolve(DevDoctorNuGetConfig.ConfigPaths(UserConfigPath, devDoctorContext.RepoRoot));
+    if (devDoctorNuGetResolution.Source is null && CheckoutClearedBy(devDoctorNuGetResolution) is { } clearingConfigPath)
+    {
+      return DevDoctorFixOutcome.Failed($"{clearingConfigPath} clears package sources, so a source in {UserConfigPath} would not be used; the user config was not changed");
+    }
 
     GitHubPackagesCredential? gitHubPackagesCredential = await ResolveCredential(cancellationToken).ConfigureAwait(false);
     if (gitHubPackagesCredential is null)
@@ -209,6 +259,12 @@ internal sealed class GitHubPackagesSourceDoctorCheck
       ? DevDoctorFixOutcome.Done($"added source {DevDoctorNuGetConfig.SourceKey} with the token from {gitHubPackagesCredential.Source} to {UserConfigPath}")
       : DevDoctorFixOutcome.Failed($"dotnet nuget add source exited {commandOutput.ExitCode}: {DevDoctorPath.FirstLine(commandOutput)}");
   }
+
+  /// <summary>The checkout config that clears sources after the user config, or null.</summary>
+  private string? CheckoutClearedBy(DevDoctorNuGetResolution devDoctorNuGetResolution) =>
+    devDoctorNuGetResolution.ClearedBy is { } clearedBy && !string.Equals(Path.GetFullPath(clearedBy), Path.GetFullPath(UserConfigPath), StringComparison.Ordinal)
+      ? clearedBy
+      : null;
 }
 
 /// <summary>A credential for the TimeWarp GitHub Packages source exists.</summary>

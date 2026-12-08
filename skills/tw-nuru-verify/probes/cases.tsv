@@ -30,7 +30,9 @@ discover-endpoints	DiscoverEndpoints (first endpoint)	run	-	add 2 3	-	0	discover
 discover-endpoints	DiscoverEndpoints (second endpoint)	run	-	subtract 5 3	-	0	discovered subtract: 2	-
 repl	AddRepl	pty	-	-i	add 2 3\nexit	0	sum=5	-
 repl	AddRepl options (prompt, welcome, goodbye)	pty	-	-i	add 2 3\nexit	0	probe-goodbye	-
-telemetry	UseTelemetry options	otlp	-	ping	-	0	nuru-probe-telemetry	-
+telemetry	UseTelemetry options (service name exported)	otlp	-	ping	-	0	nuru-probe-telemetry	-
+telemetry	UseTelemetry() alone emits the command span	otlp	-	ping	-	0	command.name	-
+telemetry	UseTelemetry http/protobuf posts to /v1/traces	otlp	OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf	ping	-	0	POST /v1/traces	-
 add-logging	ConfigureServices AddLogging + ILogger<T> (Information logged)	run	-	work	-	0	probe-log-entry	probe-debug-entry
 add-logging	AddLogging + delegate handler ILogger<T> parameter	run	-	work-delegate	-	0	probe-delegate-entry	probe-delegate-debug
 add-check-updates-route	AddCheckUpdatesRoute	run	-	ping	-	0	pong	-

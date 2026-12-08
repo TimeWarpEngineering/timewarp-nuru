@@ -11,6 +11,8 @@ This skill does the same thing and records what happened.
 (why: task 523, Steven approved the consumer-use check 2026-10-23)
 (why: Steven 2026-10-23 docs are not the source of truth)
 (why: task 527 2026-10-25, logging probes follow the removal of UseLogging/UseConsoleLogging)
+(why: task 613 2026-12-09, 551, 552, 585 and 586 shipped past this check; telemetry cases and the
+generated-code docs rule close those gaps)
 
 ## The source is the authority
 
@@ -27,13 +29,18 @@ Nuru is meant to do. The docs and the README do not. So:
   `UseLogging` and `UseConsoleLogging` were public in source but the generator answered
   `NURU_S999`. Task 527 removed them from the public API, so their probes went with them.
 
-It exists because of three failures that got past tests, the REPL and `--capabilities`:
+It exists because of three failures that got past tests, the REPL and `--capabilities`. Rows below
+the first three are failures that later shipped past this check too, and the change that closes
+each gap:
 
 | Failure | Class | What catches it here |
 |---------|-------|----------------------|
 | nuru#242 | Builder configure APIs advertised as live were stubs | **probes**: one app per shipped public API, run with an expected effect |
 | nuru#296 | Living docs taught pre-3.0 APIs | **docs**: every snippet that builds an app is compiled against the package and reported as a doc defect |
 | state#647 | A local pack poisoned the global NuGet cache under the release version | **cache**: every restored package is compared with the global cache entry |
+| nuru#552 | `UseTelemetry()` alone exported no command spans; the telemetry probe added `TelemetryBehavior` itself and hid it | **probes**: the telemetry probe calls `UseTelemetry()` only, with metrics and logs off, and the case expects `command.name` in the export |
+| nuru#551 | OTLP `http/protobuf` posted every signal to the base endpoint (`POST /`), not `/v1/traces` | **probes**: an `otlp` case with `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` expects `POST /v1/traces` in the capture |
+| nuru#585, nuru#586 | An anonymous-type return and `{name:string}` made the generator emit code that does not compile; the docs step called both snippets `fragment` | **docs**: a snippet whose only errors are in generator output (`*.g.cs`) is `broken` |
 
 ## Run it
 
@@ -87,8 +94,9 @@ from. Nothing in the run writes to the global cache.
   reported as `POISONED`, with the global entry's source and the folder to delete.
 - *probes*: builds each `probes/*.cs` as its own consumer project, in one parallel solution build.
   Then it runs the cases in `probes/cases.tsv`. Modes: `run` (plain process), `pty` (`script(1)`
-  types into the REPL with `-i`), `otlp` (`nc` listens on the probe's literal endpoint and the
-  capture must contain the service name).
+  types into the REPL with `-i`), `otlp` (`nc` listens on the probe's literal endpoint, the case's
+  `env` is set on the app, and the capture must contain the expected text: the service name, a
+  span attribute, or the HTTP request line).
 - *cli*: `dotnet tool install TimeWarp.Nuru.Search` into the scratch folder, `nuru --version`, then
   `nuru index rebuild` and `nuru search` against the core-routing probe app.
 - *docs* (a doc-defect report, not part of the release verdict): extracts every C# block that contains `CreateBuilder` from `readme.md` and
@@ -111,6 +119,9 @@ from. Nothing in the run writes to the global cache.
     library the reader adds, such as Shouldly's `ShouldBeTrue()` on `bool`. `object` and `dynamic`
     receivers stay blamed, and so does a missing member on a package type (`TestTerminal`,
     `ITerminal`, `NuruAppBuilder`).
+    A snippet whose errors are all in generator output (`*.g.cs`) and none in its own code is
+    broken too: it defines everything it uses, and the package emitted code that does not compile
+    (nuru#585, nuru#586).
   - `fragment`: it only lacks names it never defined, such as its own handlers, services or types.
     Generator errors that follow from those missing names count as fragment too.
 
@@ -156,7 +167,7 @@ uncovered below, never silently omitted.
 | `nuru-app-builder.routes.cs`, `NuruAppBuilder.Map<TEndpoint>()` with `[NuruRoute]` | endpoint-dsl | handler output |
 | `nuru-app-builder.routes.cs`, `NuruAppBuilder.DiscoverEndpoints()` | discover-endpoints | two `[NuruRoute]` classes, no `Map<T>()`, both routes run |
 | `nuru-app-builder.routes.cs`, `NuruAppBuilder.AddRepl(Action<ReplOptions>)` | repl | PTY session output |
-| `nuru-app-builder.configuration.cs`, `NuruAppBuilder.UseTelemetry(Action<NuruTelemetryOptions>)` | telemetry | service name in the OTLP export |
+| `nuru-app-builder.configuration.cs`, `NuruAppBuilder.UseTelemetry(Action<NuruTelemetryOptions>)`, with no explicit `TelemetryBehavior` | telemetry | service name and a command span (`command.name`) in the OTLP export; `POST /v1/traces` under `http/protobuf` |
 | `nuru-app-builder.configuration.cs`, `NuruAppBuilder.ConfigureServices` with `AddLogging(b => b.AddConsole().SetMinimumLevel(...))`; endpoint handler and delegate handler `ILogger<T>` | add-logging | Information entry on the console, Debug entry filtered out |
 | `nuru-app-builder-extensions.updates.cs`, `NuruAppBuilderExtensions.AddCheckUpdatesRoute` | add-check-updates-route | builds, route runs |
 

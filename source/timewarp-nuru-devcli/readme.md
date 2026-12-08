@@ -40,7 +40,7 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `ReleaseAttestationGuard` (`ReleaseAttestationGuardVerdict`) | Pure verdict for the `dev release` target-attestation guard: release-mode `attestation.mode` (unset or typo → require), then pass / warn / refuse / skipped with the refusal block and remedy — no process execution |
 | `AttestationConfig` | Config model for the attestation verify step's `mode` (`"off"`\|`"warn"`\|`"require"`; blank uses a context-sensitive default) |
 | `AttestationConfigResolver` (`AttestationMode`, `AttestationModeResolution`) | Pure resolver for `attestation.mode`: blank/absent → `(null, null)`; `"off"`/`"warn"`/`"require"` (case-insensitive) → enum; unrecognized non-blank → `(null, trimmed)` so callers can warn about a typo. `EffectiveMode(resolution, whenUnset)` applies context defaults (`DefaultPrAttestationMode` = Warn, `DefaultReleaseAttestationMode` = Require). Typos never silently become Off |
-| `PullRequestBuildClassifier` (`PullRequestBuildDecision`) | The fleet pull request build decision (kanban task 595). `DecideAsync(repoRoot, cancellationToken)` reads the GitHub event, runs `git diff --name-only base...head`, applies the non-build rule plus the repo's `pullRequestBuild` additions, and returns build or skip with the line to print. See [Pull request build decision](#pull-request-build-decision) |
+| `PullRequestBuildClassifier` (`PullRequestBuildDecision`) | The fleet pull request build decision (kanban task 595). `DecideAsync(repoRoot, cancellationToken)` reads the GitHub event, runs `git diff --name-only --no-renames base...head`, applies the non-build rule plus the repo's `pullRequestBuild` additions, and returns build or skip with the line to print. See [Pull request build decision](#pull-request-build-decision) |
 | `PullRequestBuildConfig` | Config model for `pullRequestBuild` in `.timewarp/dev.jsonc`: `buildPaths` and `nonBuildPaths` |
 | `IDevAuditCheck` / `DevAuditCheckResult` | One repo-specific `dev audit` check: `Name`, `RunAsync(DevAuditContext, CancellationToken)`, and `Pass(message?)` or `Fail(message)` |
 | `DevAuditContext` | What one `dev audit` run hands each check and the pass cache: `RepoRoot`, `Force` (`--force`), `Verbose` (`--verbose`, `-v`) |
@@ -169,7 +169,8 @@ if (!pullRequestBuildDecision.RequiresBuild)
    `release`, `workflow_dispatch`, and a local run with no event name.
 2. Reads `pull_request.base.sha` and `pull_request.head.sha` from the file at
    `GITHUB_EVENT_PATH`.
-3. Runs `git diff --name-only base...head` in `repoRoot`. The checkout needs the history between
+3. Runs `git diff --name-only --no-renames base...head` in `repoRoot`. A moved file is listed at
+   both paths, so a move out of a build root builds. The checkout needs the history between
    the two commits (`fetch-depth: 0`); a shallow checkout fails the diff, and a failed diff builds.
 4. Reads `pullRequestBuild` from `.timewarp/dev.jsonc` and applies the rule below.
 

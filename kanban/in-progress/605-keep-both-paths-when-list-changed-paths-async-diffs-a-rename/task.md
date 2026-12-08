@@ -50,8 +50,31 @@ Gates run:
 - `ganda nuget outdated` — "All packages are up to date!".
 - `./bin/dev deps check` — not run; this dev CLI has no `deps` command.
 
+Fix pass (review round 1, M1 and M2):
+- `source/timewarp-nuru-devcli/readme.md` services row and step 3 of "Pull request build decision" now say `git diff --name-only --no-renames base...head`; step 3 says a moved file is listed at both paths, so a move out of a build root builds.
+- `./bin/dev build` — succeeded, 0 errors, on the bumped pins.
+- `dotnet run --file tests/timewarp-nuru-tests/builder/builder-02-endpoint-builder-build.cs` (TestTerminal consumer, TimeWarp.Terminal 2.0.0-beta.7) — 3/3 passed.
+- `dotnet run --file tests/timewarp-nuru-tests/capabilities/capabilities-02-integration.cs` (TestTerminal consumer) — 10/10 passed.
+- Full suite (`./bin/dev test` with no file argument): not run by the walk. The walk rules reserve the full suite for CI on the pull request, and the walk's merge waits for green CI, so the TimeWarp.Terminal 2.0.0-beta.7 bump is covered by that CI run before merge.
+
 Smoke: in a temp repo commit `source/a.cs`, `git mv` it to `documentation/a.cs`, commit, and call `PullRequestBuildClassifier.ListChangedPathsAsync(repo, base, head)`.
 Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_request event returns `RequiresBuild = true` with `Build path changed: source/a.cs`.
+
+### Review
+
+- Round 1 (2026-12-08): effort 1, roster `general`. Counts: bug 0, suggestion 2 open, nit 0.
+- Disposition: implement-fix-2 (2026-12-08) fixed M1 (readme names `--no-renames`) and M2 (build plus TestTerminal test files on the bumped pins; full suite left to CI).
+- M1: `source/timewarp-nuru-devcli/readme.md` (lines 43 and 172) still states `git diff --name-only base...head`.
+- M2: no test-suite run is recorded after the pin bumps; the task asked to build and run the tests.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+## Learnings
+
+- Misread (review round 1, 2026-12-08): the task says "Build and run the tests after the bumps." The Goal restatement narrowed it to "build plus the touched tests pass after the bumps", and the record then has no test-suite run on the bumped pins (finding M2). The rest of the restatement matches the task.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -64,3 +87,5 @@ Expect: `["documentation/a.cs", "source/a.cs"]`, and `DecideAsync` with a pull_r
 - Created: 3395561 (2026-11-28)
 - Filed by timewarp-ganda task 738 implement-fix-3 (2026-11-29)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6210567c-41a2-45a7-b70c-6b0fd8f3817b, max-turns 500, Done — 2026-12-08T13:39:07Z
+- Review oracle round 1: reviewer `general` (claude, vendor anthropic, model claude-fable-5-2), session abe2abf0-7c28-4b8e-824f-6deab9a6d78e, effort 1, max-turns 80, Blocked on open findings M1 M2 — 2026-12-08
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-fable-5-2, response model claude-fable-5-2), session abe2abf0-7c28-4b8e-824f-6deab9a6d78e, max-turns 80, artifacts general.md, merged.md — 2026-12-08T13:41:05Z

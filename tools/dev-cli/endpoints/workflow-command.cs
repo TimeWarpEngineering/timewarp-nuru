@@ -407,6 +407,12 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           // installs dotnet-coverage and uploads artifacts/coverage.
           bool coverage = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
           await testHandler.Handle(new TestCommand { Phase = testPhase, Coverage = coverage }, CancellationToken.None);
+          // The shared test command (task 614) sets the exit code instead of throwing.
+          if (Environment.ExitCode != 0)
+          {
+            throw new InvalidOperationException($"Tests failed with exit code {Environment.ExitCode}");
+          }
+
           WriteStepDuration(step, label);
           return WorkflowStageSpan.Result.Done;
         }).ConfigureAwait(false);

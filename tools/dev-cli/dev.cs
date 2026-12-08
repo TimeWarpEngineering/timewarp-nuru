@@ -24,7 +24,7 @@
 //   dev ci --mode release  - Release workflow: tag-gate -> check-version -> locate-run -> download-artifact -> verify -> push
 //   dev build              - Build all TimeWarp.Nuru projects
 //   dev clean              - Clean solution and artifacts
-//   dev test               - Run CI test suite
+//   dev test [files...]    - Run CI test suite, or only the named test files one at a time (shared DevCli command)
 //   dev verify-samples     - Verify sample compilation
 //   dev check-version      - Check if version already published
 //   dev release            - Cut a release: tag + GitHub Release from source/Directory.Build.props (--dry-run to preview)

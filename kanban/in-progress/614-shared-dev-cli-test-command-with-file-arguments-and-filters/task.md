@@ -46,21 +46,98 @@ gets the same contract.
 
 Size this to what our own repos need. Do not add framework runners nobody here uses.
 
+## Goal (implementer restatement)
+
+Ship one `test` command in the `TimeWarp.Nuru.DevCli` source package so a repo's dev CLI can run
+`dev test` (whole suite) or `dev test <file1> <file2> ...` (only those files, one at a time, in
+order, with a PASS/FAIL line per file and a non-zero exit when any fails). The command takes
+Jaribu's selection options by name (`--filter`, repeatable `--filter-tag` and `--exclude-tag`,
+`--filter-class`, `--filter-method`) for both forms. The package owns the route and options but
+not how tests run: the repo registers a runner, and the package ships a Jaribu runner. A runner
+that cannot honour a passed option refuses the run with a non-zero exit instead of ignoring it.
+A repo can keep its own extra options (nuru's `--phase` and `--coverage`).
+
+Acceptance:
+- Shared command, runner seam and Jaribu runner live in `source/timewarp-nuru-devcli/content`.
+- Unsupported option on the chosen runner: message names it, exit non-zero, nothing runs.
+- nuru's `tools/dev-cli` uses the shared command; `dev test`, `--phase`, `--coverage` and the
+  `dev workflow` test step still work.
+- Tests cover option parsing, serial order, exit code on a failing file, and the refusal.
+- Package docs say how a repo opts in, registers its runner and adds its own options.
+- `tests/devcli-consumer-check` builds clean with the new content compiled.
+- A follow-up task exists in timewarp-jaribu to adopt the new package version.
+
 ## Checklist
 
-- [ ] Shared `test` command in `source/timewarp-nuru-devcli` with file arguments and the five selection options
-- [ ] Runner seam so a repo supplies how a file and the full suite run
-- [ ] Jaribu runner shipped in the package
-- [ ] An unsupported option fails loudly
-- [ ] timewarp-nuru `tools/dev-cli` uses the shared command; `--phase` and `--coverage` still work
-- [ ] Tests for argument and option parsing, serial order, and the exit code on a failing file
-- [ ] Package docs describe the command and how a repo plugs in its runner
-- [ ] `cd tests/devcli-consumer-check && dotnet build` is clean before pushing (it compiles the DevCli content without the repo `.editorconfig`, so TWA0023 type-stem naming and other rules the repo silences are errors there; this broke 611's first CI run). Do not suppress rules in the content.
-- [ ] Follow-up task filed in timewarp-jaribu to adopt the new package version
+- [x] Shared `test` command in `source/timewarp-nuru-devcli` with file arguments and the five selection options
+- [x] Runner seam so a repo supplies how a file and the full suite run
+- [x] Jaribu runner shipped in the package
+- [x] An unsupported option fails loudly
+- [x] timewarp-nuru `tools/dev-cli` uses the shared command; `--phase` and `--coverage` still work
+- [x] Tests for argument and option parsing, serial order, and the exit code on a failing file
+- [x] Package docs describe the command and how a repo plugs in its runner
+- [x] `cd tests/devcli-consumer-check && dotnet build` is clean before pushing (it compiles the DevCli content without the repo `.editorconfig`, so TWA0023 type-stem naming and other rules the repo silences are errors there; this broke 611's first CI run). Do not suppress rules in the content.
+- [x] Follow-up task filed in timewarp-jaribu to adopt the new package version
 
 ## Session
 
 - Created: d53b34e6-230e-40f9-ad36-4e7e0ca84aca (2026-12-07)
+
+## Results
+
+`TimeWarp.Nuru.DevCli` now ships a shared `dev test` command. `dev test` runs the repo's full
+suite; `dev test <file1> <file2> ...` runs only those files, each alone and in the order given
+(never in parallel), prints a PASS or FAIL line per file and a summary, and exits 1 when any file
+fails. A missing file stops the run before anything starts. `--filter`, `--filter-tag`,
+`--exclude-tag`, `--filter-class` and `--filter-method` take Jaribu's names and meanings (the two
+tag options repeat) and apply to files and to the full suite. The package owns the route and
+options; the repo supplies an `IDevTestRunner` in `DevTestRunners.ConfigureRunner`. Each runner
+declares the options it supports, and `DevTestSession` refuses any other with the option named,
+so no runner can drop one silently. `JaribuDevTestRunner` is ready-made: it runs each runfile with
+`dotnet run --file` and maps the tag options to `JARIBU_FILTER_TAG` / `JARIBU_EXCLUDE_TAG`. It
+refuses `--filter`, `--filter-class` and `--filter-method`, because Jaribu's `RunAllTests` runfile
+mode reads only the tag variables (those three are MTP-adapter options). The command is opt-in
+(`$(NuruDevCliContentDirectory)test/*.cs`, plus `test-runners/jaribu-dev-test-runner.cs`): 26 org
+repos define their own `test` route and `DevCli.TestCommand`, so compiling it from the build props
+would break each of them on the next package bump. timewarp-nuru's dev CLI uses it now. Its own
+`test-command.cs` is replaced by a `TestCommand` partial that keeps `--phase` and `--coverage`
+(`tools/dev-cli/endpoints/test-command.nuru.cs`) and a runner registration
+(`tools/dev-cli/services/nuru-dev-test-runner.cs`). Those two options pick how the full suite
+runs, so they refuse named files. `dev workflow` still fails its test stage on a failing suite:
+it now checks the exit code, because the shared handler sets it instead of throwing.
+
+**How a repo adds its own options:** declare `internal sealed partial class TestCommand` in its
+`tools/dev-cli` with `[Option]` properties (the Nuru generator reads every part) and read them in
+`DevTestRunners.ConfigureRunner(TestCommand testCommand, ref IDevTestRunner? devTestRunner)` when
+it builds the runner. The full write-up is `source/timewarp-nuru-devcli/dev-test.md`.
+
+Follow-up: timewarp-jaribu task 085 "Adopt the shared DevCli dev test command" (published to
+to-do; it waits on a DevCli release that contains this task).
+
+Gates:
+- `./bin/dev build`: passed (0 errors, 0 warnings).
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/dev-test-01-session.cs tests/timewarp-nuru-tests/devcli/dev-test-02-endpoint.cs` (the new shared command, run through itself after `self-install`):
+  - `tests/timewarp-nuru-tests/devcli/dev-test-01-session.cs`: 12/12 passed. Multi-mode compatible; also in the CI multi assembly.
+  - `tests/timewarp-nuru-tests/devcli/dev-test-02-endpoint.cs`: 6/6 passed. Entirely `#if !JARIBU_MULTI`, so it is in `CiTestExcludes` and listed in `tests/ci-standalone/run-standalone-tests.cs`.
+- `cd tests/devcli-consumer-check && dotnet build`: passed (0 errors, 0 warnings), with the opt-in test content and the Jaribu runner compiled and a consumer `ConfigureRunner`.
+- `./bin/dev deps check`: not run (no package reference changed).
+
+### How to validate
+
+Smoke:
+1. `dotnet run --file tools/dev-cli/dev.cs -- self-install`
+2. `./bin/dev test --help` lists `*files` (not required) and the five selection options next to `--phase` and `--coverage`.
+3. `./bin/dev test tests/timewarp-nuru-tests/devcli/dev-test-01-session.cs tests/timewarp-nuru-tests/devcli/audit-02-endpoint.cs`
+4. `./bin/dev test tests/timewarp-nuru-tests/devcli/dev-test-01-session.cs --filter-tag NoSuchTag`
+5. `./bin/dev test --filter-class Suite`
+6. `./bin/dev test --phase multi tests/timewarp-nuru-tests/devcli/dev-test-01-session.cs`
+
+Expect:
+- 3: `[1/2]` then `[2/2]`, one after the other, `PASS` for each, `dev test: 2 passed, 0 failed`, exit 0.
+- 4: Jaribu skips all 12 tests, the file shows `FAIL ... (exit 1, ...)`, exit 1.
+- 5: `the jaribu runner does not support --filter-class. Nothing ran.` and `jaribu supports: --filter-tag, --exclude-tag`, exit 1.
+- 6: `--phase and --coverage pick how the full suite runs; drop them when naming test files.`, exit 1.
+- CI `dev test` (no files) runs the same `tests/ci-tests/run-ci-tests.cs` with `NURU_CI_PHASE` and coverage as before.
 
 ## Notes
 

@@ -57,7 +57,7 @@ prints the description under the group heading, and `<group> --help` prints it u
 prefixes, and the description keys drop the same words (`RouteDefinition.WithStrippedGroupPrefix`), so
 `column` still finds its description after `t617board` is stripped. The groups emission is a new
 `CapabilitiesGroupsEmitter`, because `capabilities-emitter.cs` would exceed the 500-line limit (TWA0038).
-`documentation/user/features/agent-invocation.md` now describes the `groups` array. Fluent
+`documentation/user/features/agent-invocation.md` now describes the `groups` array. `changelog.md` `## [Unreleased]` has an `### Added` **Capabilities** entry for it. Fluent
 `WithGroupPrefix(...)` groups have no description API, so they are unchanged. In root help, a group shows
 its description only when it has its own heading, meaning at least one route sits directly in that group.
 Side fix: `capabilities-08-runtime-catalog.cs` did not compile standalone on master (IDE1006 on a local
@@ -83,14 +83,27 @@ Gates:
   - covering `tests/timewarp-nuru-tests/auto/operation-endpoint-derivation-groups.cs`: 10/10 passed
 - `./bin/dev deps check`: not run, because no package reference changed.
 
+Fix pass for review round 1 (M1, M2, M3):
+
+- M1: `changelog.md` `## [Unreleased]` `### Added` gains a **Capabilities** entry for `groups`,
+  `CapabilitiesResponse.Groups`, `GroupCapability`, `FilterByGroup`, and the help lines (617).
+- M2: `Should_roundtrip_groups_and_tolerate_their_absence` deserializes the `--capabilities` output
+  through `CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse` and checks both groups, then
+  loads a document with no `groups` member and checks `Groups` is null.
+- M3: `capabilities-10-group-descriptions.cs` is now mode `100755`, like its siblings.
+- `./bin/dev build`: passed (0 errors).
+- `dotnet run --file tests/timewarp-nuru-tests/capabilities/capabilities-10-group-descriptions.cs`: 7/7 passed
+
 ### How to validate
 
 Smoke: `ganda runfile cache --clear`, then
 `dotnet run --file tests/timewarp-nuru-tests/capabilities/capabilities-10-group-descriptions.cs`.
 
-Expect: 6/6 pass. These tests check that:
+Expect: 7/7 pass. These tests check that:
 - `--capabilities` has `"groups"` with `{ "path": ["t617board"], "description": "Manage the t617 board" }`
   and `{ "path": ["t617board", "column"], "description": "Work with board columns" }`;
+- that output deserializes through `CapabilitiesJsonSerializerContext` with both groups, and a document
+  with no `groups` member loads with `Groups` null;
 - there is no `"groups"` member when no group has a description;
 - `FilterByGroup("t617board column")` keeps only the nested group;
 - `--help` prints each description under its group heading;
@@ -101,6 +114,21 @@ In a real CLI, give a `[NuruRouteGroup("kanban", Description = "Manage kanban ta
 route that sits directly in the group. `app --help` then shows `kanban:` followed by
 `  Manage kanban tasks`, and `app --capabilities` lists it under `groups`.
 
+### Review
+
+- Round 1 (2026-12-08): effort 2, roster `general`. No bug found. Counts: bug 0, suggestion 2 open,
+  nit 1 open.
+  - M1 (suggestion, open): `changelog.md` `## [Unreleased]` has no entry for `groups` / `GroupCapability`
+    and the help change.
+  - M2 (suggestion, open): no test deserializes a `groups` document into `CapabilitiesResponse`.
+  - M3 (nit, open): the new test file is mode `100644`; its siblings are `100755`.
+- Disposition: pending. A fix pass on M1, M2, and M3 comes first, then round 2.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
+
 ## Notes
 
 - Raised by Steve 2026-12-08 while reviewing `ganda --help`.
@@ -110,3 +138,5 @@ route that sits directly in the group. `app --help` then shows `kanban:` followe
 
 - Created: 46559ffb-7b1c-4d51-b5fc-44d761dced88 (2026-12-08)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2593a3c7-272e-4368-89e0-47f2bbbfd97d, max-turns 500, Done — 2026-12-08T15:36:49Z
+- Review oracle, round 1: reviewer `general` (claude, vendor anthropic, model claude-fable-5-2), session d723d7aa-70db-431c-8123-e783653d45b8, effort 2, max-turns 120, Blocked (fix pass needed for open findings M1 M2 M3) — 2026-12-08T15:40:18Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-fable-5-2, response model claude-fable-5-2), session d723d7aa-70db-431c-8123-e783653d45b8, max-turns 120, artifacts general.md, merged.md — 2026-12-08T15:41:22Z

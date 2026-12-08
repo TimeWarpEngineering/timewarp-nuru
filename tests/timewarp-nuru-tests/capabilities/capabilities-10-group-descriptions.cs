@@ -46,6 +46,44 @@ public class CapabilitiesGroupDescriptionTests
     groups[1].GetProperty("description").GetString().ShouldBe("Work with board columns");
   }
 
+  public static async Task Should_roundtrip_groups_and_tolerate_their_absence()
+  {
+    // Arrange
+    using TestTerminal terminal = new();
+    NuruApp app = NuruApp.CreateBuilder()
+      .UseTerminal(terminal)
+      .Map<T617BoardListQuery>()
+      .Map<T617BoardColumnShowQuery>()
+      .Build();
+    string legacyJson =
+      """
+      {
+        "name": "oldtool",
+        "version": "0.1.0",
+        "endpoints": []
+      }
+      """;
+
+    // Act
+    int exitCode = await app.RunAsync(["--capabilities"]);
+    CapabilitiesResponse? loaded = JsonSerializer.Deserialize(terminal.AllOutput, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    CapabilitiesResponse? legacy = JsonSerializer.Deserialize(legacyJson, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+
+    // Assert
+    exitCode.ShouldBe(0);
+    loaded.ShouldNotBeNull();
+    loaded.Groups.ShouldNotBeNull();
+    loaded.Groups.Count.ShouldBe(2);
+    loaded.Groups[0].Path.ShouldBe(["t617board"]);
+    loaded.Groups[0].Description.ShouldBe("Manage the t617 board");
+    loaded.Groups[1].Path.ShouldBe(["t617board", "column"]);
+    loaded.Groups[1].Description.ShouldBe("Work with board columns");
+
+    legacy.ShouldNotBeNull();
+    legacy.Name.ShouldBe("oldtool");
+    legacy.Groups.ShouldBeNull();
+  }
+
   public static async Task Should_omit_groups_when_no_group_has_a_description()
   {
     // Arrange

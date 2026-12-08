@@ -56,7 +56,7 @@ DevCli ships these for every repo that consumes it:
 | `dotnet` | `dotnet-sdk` | `dotnet --version` in the repo root succeeds, so an installed SDK satisfies `global.json` (version, `rollForward`, `allowPrerelease`) | Install a matching SDK (you) |
 | `dotnet` | `aot-toolchain` | Native AOT can link: Linux has `clang` on PATH and `zlib.h`; macOS has the Xcode command line tools; Windows has the Visual Studio C++ tools. `dev self-install` needs it | `sudo apt-get install clang zlib1g-dev` or your package manager's equivalent (you) |
 | `dev-cli` | `dev-binary` | `./bin/dev` exists (fail when missing) and is not older than the newest file under `tools/dev-cli/` (warn when stale). Passes when the repo has no `tools/dev-cli/dev.cs` | `dev self-install` (`--fix`) |
-| `nuget` | `github-packages-source` | `https://nuget.pkg.github.com/TimeWarpEngineering/index.json` is in the user NuGet config or the checkout's `nuget.config` (warn) | With a GitHub token found: `dotnet nuget add source ... --username --password --configfile <user config>` (`--fix`). With none: `gh auth login --scopes read:packages` (you) |
+| `nuget` | `github-packages-source` | `https://nuget.pkg.github.com/TimeWarpEngineering/index.json` is on the effective source list: the user NuGet config, then the checkout's `nuget.config`, honoring `<clear />` (warn otherwise) | When the checkout's `nuget.config` has a `<clear />` that drops the feed: add the source after `<clear />` in that tracked file (you). Otherwise, with a GitHub token found: `dotnet nuget add source ... --username --password --configfile <user config>` (`--fix`); with none: `gh auth login --scopes read:packages` (you) |
 | `nuget` | `github-packages-credential` | The source has a stored credential, or `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token` gives one (the lookup `dev check-version` uses). The token's scope is not checked offline | `gh auth login --scopes read:packages` (you) |
 | `tools` | `gh` | `gh` is on PATH and `gh auth token` has a stored login | `gh auth login` (you) |
 | `tools` | `pwsh` | `pwsh` is on PATH | Install PowerShell (you) |
@@ -73,10 +73,16 @@ DevCli ships these for every repo that consumes it:
   NuGet cannot encrypt), because a source with no credential fails every restore with 401. With
   no token, `--fix` adds nothing and prints the `gh auth login` remedy.
   `dotnet nuget remove source TimeWarpEngineering` undoes it.
+  The check reads the effective source list the way NuGet merges it: the user config first, then
+  the checkout's `nuget.config`. A `<clear />` drops every source listed before it, and an `add`
+  after it can put the feed back. So `--fix` adds the user-config source only when nothing nearer
+  clears the feed. When the checkout's `nuget.config` clears it (timewarp-nuru's does), a user
+  source would not be used: the check warns with the tracked-file edit as a "run it yourself"
+  remedy, and `--fix` writes nothing.
 - A repo's own Local fix, such as Nuru's runfile cache clear.
 
-After a fix the check runs again and the report shows its new status. A remedy that needs `sudo`
-or an interactive login (`apt install clang`, `gh auth login`) is printed with "run it yourself"
+After a fix the check runs again and the report shows its new status. A `NeedsHuman` remedy
+(`sudo`, an interactive login, or an edit to a tracked file) is printed with "run it yourself"
 and never run.
 
 ## Add a repo check
@@ -128,7 +134,9 @@ internal static partial class DevDoctorChecks
 Mark a remedy with the right `DevDoctorFix`:
 
 - `Local`: cheap, reversible, touches no tracked file. `--fix` runs `FixAsync`.
-- `NeedsHuman`: needs `sudo` or an interactive login. Printed, never run.
+- `NeedsHuman`: a remedy `--fix` does not run: it needs `sudo` (`apt install clang`), an
+  interactive login (`gh auth login`), or an edit to a tracked file (the checkout's `nuget.config`).
+  Printed, never run.
 - `None`: advice with no command to run from here.
 
 A check that throws counts as failed with the exception as its detail. `DevDoctorPath` has the

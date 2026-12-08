@@ -11,8 +11,9 @@
 // remedy command. DevDoctorFix says who runs that remedy:
 // - Local: cheap, reversible, touches no tracked file. `dev doctor --fix` calls FixAsync and
 //   runs the check again.
-// - NeedsHuman: needs sudo or an interactive login (`apt install clang`, `gh auth login`).
-//   --fix prints it and never runs it.
+// - NeedsHuman: a remedy --fix does not run: it needs sudo (`apt install clang`), an
+//   interactive login (`gh auth login`), or an edit to a tracked file (a checkout nuget.config
+//   whose <clear /> drops the feed). --fix prints it and never runs it.
 // - None: no command fixes it from here (not a git work tree).
 //
 // FixAsync has a default body that reports "no automatic fix", so a check with no Local
@@ -44,7 +45,7 @@ internal enum DevDoctorFix
   /// <summary>Local, cheap and reversible, touches no tracked file: <c>dev doctor --fix</c> runs it.</summary>
   Local,
 
-  /// <summary>Needs sudo or an interactive login: printed, never run.</summary>
+  /// <summary>Needs sudo, an interactive login, or a tracked-file edit: printed, never run.</summary>
   NeedsHuman
 }
 

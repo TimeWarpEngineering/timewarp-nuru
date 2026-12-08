@@ -14,6 +14,7 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `release` | Cut a release: create tag `v{Version}` (from `source/Directory.Build.props`) and the GitHub Release, gated by working-tree/branch/sync/tag-availability/publish-state/CI-run/target-attestation guards; `--dry-run` runs every guard and previews the exact commands without creating anything | `NuGetVersionService`, `IRepoConfigService`, `IPackableProjectService` |
 | `audit [--force] [--verbose,-v]` | Run this repo's fast pre-test checks, one line each with wall time, then a passed/failed summary; exits 1 when any check fails. With no checks it prints that there is nothing to run and exits 0. With a pass cache, skips the run when these inputs already passed (`--force` runs anyway). `ganda repo audit` runs it. See [Repo audit checks](dev-audit.md) | None (checks come from `DevAuditChecks.AddRepoChecks`, the optional cache from `DevAuditChecks.ConfigurePassCache`) |
 | `doctor [--fix] [--json] [--only <areas>] [--skip <areas>]` | Check that this machine and checkout can build, test and release the repo: .NET SDK against `global.json`, native AOT toolchain, `./bin/dev` present and current, the TimeWarp GitHub Packages source and a credential, `gh` with a login, `pwsh`, `git`, plus the repo's own checks. One line per check (pass, warn, fail) with a remedy; exits 1 only on a fail. `--fix` runs the local, reversible fixes and checks again; sudo and login remedies are printed only. No network call. See [Machine and checkout checks](dev-doctor.md) | None (repo checks come from `DevDoctorChecks.AddRepoChecks`) |
+| `test [files...] [--filter] [--filter-tag]... [--exclude-tag]... [--filter-class] [--filter-method]` | Opt-in (compile `content/any/test/`). Run the full suite, or only the named files one at a time in order with a PASS/FAIL line each; exits 1 when any file fails. Selection options use Jaribu's names; a runner that cannot honour one refuses the run. See [Running tests](dev-test.md) | None (the runner comes from `DevTestRunners.ConfigureRunner`; `JaribuDevTestRunner` in `content/any/test-runners/` is ready-made) |
 | `benchmark list` | Print the repo's named benchmarks, one per line (`--json` for an array). Empty means the repo is not in a perf sweep. See [Benchmark contract](#benchmark-contract-dev-benchmark) | None (benchmarks come from `DevBenchmarks.AddRepoBenchmarks`) |
 | `benchmark run <name> --base <ref>` | Build and run the named benchmark at the base ref and at the working tree in the same run, then print one JSON verdict (`win`, `noise`, or `regression`) on stdout | None |
 
@@ -241,6 +242,13 @@ in-process subset runs. See [dev-audit.md](dev-audit.md).
 `dev audit` checks the repo's tracked content and its fixes are commits. `dev doctor` checks the
 machine and the checkout, and its fixes never change a tracked file. On a fresh clone with no
 `./bin/dev`, run it as `dotnet run tools/dev-cli/dev.cs doctor`. See [dev-doctor.md](dev-doctor.md).
+
+## Running tests (`dev test`)
+
+`dev test` runs the repo's full suite, or `dev test <file1> <file2> ...` runs only those files,
+each alone and in order, with Jaribu's `--filter`, `--filter-tag`, `--exclude-tag`,
+`--filter-class` and `--filter-method`. It is opt-in; the repo registers how tests run. See
+[dev-test.md](dev-test.md).
 
 ## Benchmark contract (`dev benchmark`)
 

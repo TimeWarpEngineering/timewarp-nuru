@@ -67,6 +67,12 @@
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/benchmark-base-checkout.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/benchmarks/process-invocation-benchmark.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/benchmarks/reported-metric-benchmark.cs" />
+    <!-- Shared `dev test` engine (kanban 614). test-command.cs and dev-test-runners.cs need
+         TestCommand, so they compile only into the devcli standalone runfiles. -->
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/test/dev-test-selection.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/test/idev-test-runner.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/test/dev-test-session.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/test-runners/jaribu-dev-test-runner.cs" />
 
     <!-- check-version-command.cs (the [NuruRoute] endpoint) compiled ONLY here, not in
          tests/ci-tests: this directory's standalone runfiles are compiled one at a time,
@@ -87,6 +93,11 @@
          doctor-02-endpoint.cs can route `doctor` through a NuruApp. That test file is
          #if !JARIBU_MULTI throughout and listed in CiTestExcludes. -->
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/endpoints/doctor-command.cs" />
+    <!-- test-command.cs and dev-test-runners.cs (kanban task 614): compiled here only, like
+         doctor-command.cs, so dev-test-02-endpoint.cs can route `test` through a NuruApp. That test
+         file is #if !JARIBU_MULTI throughout and listed in CiTestExcludes. -->
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/test/test-command.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/test/dev-test-runners.cs" />
     <!-- Nuru's runfile-cache doctor check (task 611). Its registration (nuru-doctor-checks.cs)
          is not compiled here: doctor-02-endpoint.cs implements AddRepoChecks itself. -->
     <Compile Include="$(RepositoryRoot)tools/dev-cli/services/runfile-cache-doctor-check.cs" />

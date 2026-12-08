@@ -47,6 +47,8 @@
     <!-- audit-02-endpoint: same constraint for AuditCommand (kanban task 601). Run standalone. -->
     <!-- doctor-02-endpoint: same constraint for DoctorCommand, and it implements
          DevDoctorChecks.AddRepoChecks (kanban task 611). Run standalone. -->
+    <!-- dev-test-02-endpoint: same constraint for TestCommand, and it implements
+         DevTestRunners.ConfigureRunner (kanban task 614). Run standalone. -->
     <!-- green-key-01: entire body is #if !JARIBU_MULTI. The rules compile only into the
          devcli standalone props (task 540). Run standalone. -->
     <!-- generator-28: Roslyn-hosted generator test; references timewarp-nuru-analyzers as a
@@ -64,6 +66,7 @@
     <CiTestExcludes Include="../timewarp-nuru-tests/devcli/check-version-07b-endpoint-declared-feeds.cs" />
     <CiTestExcludes Include="../timewarp-nuru-tests/devcli/audit-02-endpoint.cs" />
     <CiTestExcludes Include="../timewarp-nuru-tests/devcli/doctor-02-endpoint.cs" />
+    <CiTestExcludes Include="../timewarp-nuru-tests/devcli/dev-test-02-endpoint.cs" />
     <CiTestExcludes Include="../timewarp-nuru-tests/devcli/green-key-01-rules.cs" />
     <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-28-interpreter-cycle-guard.cs" />
     <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-29-h002-named-arguments.cs" />
@@ -274,6 +277,12 @@
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/benchmark-base-checkout.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/benchmarks/process-invocation-benchmark.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/benchmarks/reported-metric-benchmark.cs" />
+    <!-- Shared `dev test` engine (kanban 614). test-command.cs and dev-test-runners.cs need
+         TestCommand, so they compile only into the devcli standalone runfiles. -->
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/test/dev-test-selection.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/test/idev-test-runner.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/test/dev-test-session.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/test-runners/jaribu-dev-test-runner.cs" />
   </ItemGroup>
 
   <ItemGroup>

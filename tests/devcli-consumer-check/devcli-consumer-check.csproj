@@ -55,6 +55,13 @@
   <Import Project="../../source/timewarp-nuru-devcli/build/TimeWarp.Nuru.DevCli.props" />
 
   <ItemGroup>
+    <!-- The opt-in shared `dev test` command and the Jaribu runner (kanban 614), compiled the way
+         the package readme tells a consumer to. dev-test-runners.cs registers the runner. -->
+    <Compile Include="$(NuruDevCliContentDirectory)test/*.cs" />
+    <Compile Include="$(NuruDevCliContentDirectory)test-runners/jaribu-dev-test-runner.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Global usings the DevCli content expects from its consumer (tools/dev-cli/global-usings.cs). -->
     <Using Include="System.Diagnostics" />
     <Using Include="System.Runtime.CompilerServices" />

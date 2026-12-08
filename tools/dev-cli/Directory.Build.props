@@ -63,6 +63,12 @@
     <!-- Include shared DevCli services from source-only project -->
     <Compile Include="../../source/timewarp-nuru-devcli/content/any/services/*.cs" />
 
+    <!-- The shared `dev test` command and its runner seam are opt-in (kanban 614). This CLI
+         registers its runner in services/nuru-dev-test-runner.cs and adds the phase and
+         coverage options in endpoints/test-command.nuru.cs. -->
+    <Compile Include="../../source/timewarp-nuru-devcli/content/any/test/*.cs" />
+    <Compile Include="../../source/timewarp-nuru-devcli/content/any/test-runners/jaribu-dev-test-runner.cs" />
+
     <!-- DevCli's ready-made benchmarks are opt-in (not in services/): benchmarks/nuru-benchmarks.cs
          constructs both. A consumer of the package uses $(NuruDevCliContentDirectory)benchmarks/. -->
     <Compile Include="../../source/timewarp-nuru-devcli/content/any/benchmarks/process-invocation-benchmark.cs" />

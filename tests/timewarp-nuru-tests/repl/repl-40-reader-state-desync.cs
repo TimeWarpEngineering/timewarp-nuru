@@ -3,7 +3,7 @@
 
 #region Purpose
 // Regression tests for REPL console-reader state and screen desync: yank-arg loss, search over-advance, stale
-// selection (454-020).
+// selection.
 #endregion
 
 #if !JARIBU_MULTI
@@ -35,21 +35,21 @@ public class ReaderStateDesyncTests
     selection.ExtendTo(10);
 
     // ...that the buffer has since shrunk beneath (now only 5 chars).
-    const string buffer = "abcde";
+    const string Buffer = "abcde";
 
     // Act: clamped bounds must stay within the current buffer.
-    (int start, int end) = selection.GetClampedBounds(buffer.Length);
+    (int start, int end) = selection.GetClampedBounds(Buffer.Length);
 
     // Assert: End clamped from 10 down to 5; Start preserved.
     start.ShouldBe(2);
     end.ShouldBe(5);
 
     // The whole point: slicing with these bounds must NOT throw ArgumentOutOfRangeException.
-    string afterDelete = buffer[..start] + buffer[end..];
+    string afterDelete = Buffer[..start] + Buffer[end..];
     afterDelete.ShouldBe("ab");
 
     // GetSelectedText shares the same clamp and stays in-range.
-    selection.GetSelectedText(buffer).ShouldBe("cde");
+    selection.GetSelectedText(Buffer).ShouldBe("cde");
 
     await Task.CompletedTask;
   }
@@ -61,13 +61,13 @@ public class ReaderStateDesyncTests
     selection.StartAt(1);
     selection.ExtendTo(4);
 
-    const string buffer = "abcdef";
-    (int start, int end) = selection.GetClampedBounds(buffer.Length);
+    const string Buffer = "abcdef";
+    (int start, int end) = selection.GetClampedBounds(Buffer.Length);
 
     start.ShouldBe(1);
     end.ShouldBe(4);
     (start <= end).ShouldBeTrue("clamped bounds must stay ordered");
-    (buffer[..start] + buffer[end..]).ShouldBe("aef");
+    (Buffer[..start] + Buffer[end..]).ShouldBe("aef");
 
     await Task.CompletedTask;
   }

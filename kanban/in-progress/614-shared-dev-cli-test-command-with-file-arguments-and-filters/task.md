@@ -83,6 +83,8 @@ Acceptance:
 
 - Created: d53b34e6-230e-40f9-ad36-4e7e0ca84aca (2026-12-07)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 31114d14-161a-4459-b7ba-f01866da0260, max-turns 500, Done — 2026-12-08T19:20:37Z
+- Review oracle: Grok session 01a25719-dcaa-7d90-8593-6f3660159397 (2026-12-09), effort 3, roster general, round 1, disposition clean
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25719-dcaa-7d90-8593-6f3660159397, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-08T19:25:44Z
 
 ## Results
 
@@ -139,6 +141,18 @@ Expect:
 - 5: `the jaribu runner does not support --filter-class. Nothing ran.` and `jaribu supports: --filter-tag, --exclude-tag`, exit 1.
 - 6: `--phase and --coverage pick how the full suite runs; drop them when naming test files.`, exit 1.
 - CI `dev test` (no files) runs the same `tests/ci-tests/run-ci-tests.cs` with `NURU_CI_PHASE` and coverage as before.
+
+### Review
+
+Round 1, effort 3, roster general (Grok session `01a25719-dcaa-7d90-8593-6f3660159397`). Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition: clean. No wontfix and no escalation. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. Build, test, and audit were not re-run.
+
+## Learnings
+
+The goal restatement says the command exists so a repo's dev CLI can run `dev test`. The task opens with shipping that command so every repo that takes the package gets the same contract. The implementation is opt-in, because those repos already own a `test` route. Requirements 1 and 7, and sizing the work to our repos, still hold: the package ships the command, this repo adopts it, and timewarp-jaribu task 085 adopts it after the release. That wording gap is not a finding.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 

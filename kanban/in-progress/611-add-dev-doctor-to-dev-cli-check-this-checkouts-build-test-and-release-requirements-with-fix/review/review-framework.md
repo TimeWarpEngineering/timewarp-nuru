@@ -2,33 +2,27 @@
 
 **Date:** 2026-12-08
 **Host task:** kanban/in-progress/611-add-dev-doctor-to-dev-cli-check-this-checkouts-build-test-and-release-requirements-with-fix/
-**Diff scope:** Round 2 reviews the fix delta since round 1, not the whole branch. Product delta is commit `d8dc3463` (`dev-doctor-nuget-checks.cs`, `doctor-03-checks.cs`) plus the kitchen updates in that commit and `64912887`. Round 1 scope stays the branch `task/611-add-dev-doctor-to-dev-cli-check-this-checkouts` vs `master`.
-**Plan / brief:** `task.md` requirements and `## Goal (implementer restatement)`. The restatement matches the task. No misread recorded. Round 2 re-verifies M1 and scans the fix delta.
-**Effort:** Round 1 was 3. Round 2 is 2.
+**Diff scope:** Round 3 reviews the fix delta since round 2, not the whole branch. Product delta is commit `e5823662` (`dev-doctor.md`, `dev-doctor-check.cs` comments) plus the kitchen land in `60ff816a`. Round 2 scope stays commit `d8dc3463`. Round 1 scope stays the branch `task/611-add-dev-doctor-to-dev-cli-check-this-checkouts` vs `master`.
+**Plan / brief:** `task.md` requirements and `## Goal (implementer restatement)`. The restatement matches the task. No misread recorded. Round 3 re-verifies M1 and M2 and scans the fix delta.
+**Effort:** Round 1 was 3. Round 2 was 2. Round 3 is 1.
 **Reviewer roster:** general
-**Session IDs:** Round 1 review oracle grok `01a25686-a3fb-7d31-b1a9-80d8f13b802c` (2026-12-08). Implementer session `40e38c1c-f458-4bc1-bc78-875c8f9dc307`. Fix-pass implementer session `60c77750-27a7-4588-b6b5-bfc16908b18c`. Round 2 review oracle grok `01a25693-a191-7813-a829-3c5e675471a5` (2026-12-08).
+**Session IDs:** Round 1 review oracle grok `01a25686-a3fb-7d31-b1a9-80d8f13b802c` (2026-12-08). Implementer session `40e38c1c-f458-4bc1-bc78-875c8f9dc307`. Fix-pass implementer session `60c77750-27a7-4588-b6b5-bfc16908b18c`. Round 2 review oracle grok `01a25693-a191-7813-a829-3c5e675471a5` (2026-12-08). Fix-pass implementer session `4fb45ff3-a11e-4111-ab37-c23220b6dc4b`. Round 3 review oracle grok `01a25699-b93c-76b0-b0c8-6675bc66bace` (2026-12-09).
 
 ## Budget (by-diff)
 
-### Round 1
-
-- Lines changed: 2638
-- Effort: 3
+- Lines changed: 105
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
-
-### Round 2
-
-- Lines changed: 258
-- Effort: 2
-- TCB hits: none
-- Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Round 2 scope
 
 Re-verify M1 on the post-fix nuget source check, the new `doctor-03` cases, and the recorded `## Results` / `### How to validate` for that fix. Scan the same delta for new defects. Prior `review/round-1/` stays frozen.
+
+## Round 3 scope
+
+Re-verify M1 and M2 on the post-fix doctor doc and `NeedsHuman` comments, and the recorded `## Results` / `### How to validate` for that fix. Scan the same delta for new defects. Prior `review/round-1/` and `review/round-2/` stay frozen.
 
 ## Ground rules
 

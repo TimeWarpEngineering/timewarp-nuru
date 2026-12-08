@@ -81,7 +81,7 @@ Acceptance:
 
 - Round 1: M1 fixed in the round 2 fix pass. The source check resolves the effective source list and honors `<clear />`. A checkout that clears gets a NeedsHuman remedy, and `--fix` does not write the user config.
 - Round 2: M2 fixed in the round 3 fix pass. `dev-doctor.md` documents the effective source list and the `<clear />` remedy, and `NeedsHuman` is defined once as a remedy `--fix` does not run: sudo, an interactive login, or a tracked-file edit.
-
+- Round 3: Done
 ## Notes
 
 - Shape to follow: `source/timewarp-nuru-devcli/content/any/endpoints/audit-command.cs` and the `dev-audit-*.cs` services (check type, checks registry, runner, context).
@@ -100,6 +100,7 @@ Acceptance:
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 60c77750-27a7-4588-b6b5-bfc16908b18c, max-turns 500, Done — 2026-12-08T16:54:02Z
 - Review oracle: review-2 by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 01a25693-a191-7813-a829-3c5e675471a5, max-turns 120, effort 2, roster general, artifacts review/round-2/general.md and review/round-2/merged.md — 2026-12-08. M1 stays fixed. Open bug M2. Disposition not written.
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4fb45ff3-a11e-4111-ab37-c23220b6dc4b, max-turns 500, Done — 2026-12-08T17:00:42Z
+- Review oracle: review-3 by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 01a25699-b93c-76b0-b0c8-6675bc66bace, max-turns 80, effort 1, roster general, artifacts review/round-3/general.md, review/round-3/merged.md, and review/disposition.md — 2026-12-09. M1 and M2 stay fixed. No new findings. Disposition clean.
 
 ## Results
 
@@ -108,6 +109,8 @@ Adds `dev doctor` to TimeWarp.Nuru.DevCli: one command that answers whether this
 The GitHub Packages source check reads the effective source list the way NuGet merges it: the user config first, then the checkout's `nuget.config`, honoring `<clear />`. When the checkout's `nuget.config` clears package sources (this repo's does), a source in the user config is not used. The check then warns NeedsHuman and names the tracked file to edit, and `--fix` does not write the user config (review round 1, M1).
 
 Review round 2 (2026-12-08, effort 2, roster general) re-verified M1 as fixed and opened M2: `source/timewarp-nuru-devcli/dev-doctor.md` still documented the pre-fix pass condition and the user-config `--fix`. The round 3 fix pass rewrote the `github-packages-source` row and the `--fix` section to describe the effective source list (user config, then the checkout `nuget.config`, honoring `<clear />`), the tracked-file remedy when the checkout clears the feed, and that `--fix` then writes nothing. `NeedsHuman` is now defined once, in the doc and in `dev-doctor-check.cs`, as a remedy `--fix` does not run: sudo, an interactive login, or a tracked-file edit.
+
+Review round 3 (2026-12-09, effort 1, roster general) re-verified M1 and M2 as fixed on that doc delta and found nothing new. Final counts: bug 2 fixed, 0 open, 0 wontfix; suggestion 0; nit 0. Disposition is clean. Paths: `review/review-framework.md`, `review/round-3/merged.md`, `review/disposition.md`. The implementer restatement matches the original task; no misread.
 
 One design call beyond the spec: the NuGet source fix stores the resolved GitHub token with the source (clear text off Windows, where NuGet cannot encrypt). A source added with no credential would make every restore that reads the user config fail with 401. With no token, the remedy is `gh auth login --scopes read:packages` (NeedsHuman) and `--fix` adds nothing.
 

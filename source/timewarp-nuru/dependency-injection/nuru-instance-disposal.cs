@@ -2,11 +2,13 @@
 // Shared helper that disposes scope-owned instances once, in reverse order, preferring async disposal.
 #endregion
 
+#region Design
+// - Instances are disposed once, in reverse creation order. IAsyncDisposable is preferred when a type
+//   implements both interfaces.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Disposes scope-owned instances once, preferring <see cref="IAsyncDisposable"/> when a type implements both.
-/// </summary>
 internal static class NuruInstanceDisposal
 {
   public static async ValueTask DisposeReverseAsync(IReadOnlyList<object> instances)

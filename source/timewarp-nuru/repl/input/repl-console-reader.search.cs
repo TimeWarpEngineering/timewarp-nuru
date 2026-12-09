@@ -8,22 +8,19 @@
 // restores them; Enter accepts the match and submits. Any other key accepts the match, exits
 // search, then dispatches through the normal bindings. Matching is case-insensitive substring.
 // Refining the pattern re-tests the current match before moving, so the selection does not jump.
+// The search prompt renders as (reverse-i-search)`pattern': matched_text. Backspace shortens the
+// pattern and re-searches from the start; Ctrl+G cancels like Escape.
+// Backward/forward search from the current match skips it unless the pattern is being refined.
+#endregion
+
+#region Open Questions
+// When nothing matches, the prompt is only redrawn; showing a 'failing' indicator is not done.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Interactive history search handlers (Ctrl+R / Ctrl+S) for the REPL console reader.
-/// </summary>
 public sealed partial class ReplConsoleReader
 {
-  /// <summary>
-  /// PSReadLine: ReverseSearchHistory - Enter interactive reverse incremental search mode.
-  /// </summary>
-  /// <remarks>
-  /// In search mode, the user types a search pattern and sees matching history entries
-  /// in real-time. Pressing Ctrl+R again cycles to the next (older) match.
-  /// </remarks>
   internal Task HandleReverseSearchHistoryAsync()
   {
     if (CurrentMode == EditMode.Normal)
@@ -32,7 +29,6 @@ public sealed partial class ReplConsoleReader
     }
     else if (CurrentMode == EditMode.Search)
     {
-      // Already in search mode - find next match in reverse direction
       SearchDirectionIsReverse = true;
       FindNextMatch(reverse: true);
     }
@@ -40,13 +36,6 @@ public sealed partial class ReplConsoleReader
     return Task.CompletedTask;
   }
 
-  /// <summary>
-  /// PSReadLine: ForwardSearchHistory - Enter interactive forward incremental search mode.
-  /// </summary>
-  /// <remarks>
-  /// In search mode, the user types a search pattern and sees matching history entries
-  /// in real-time. Pressing Ctrl+S again cycles to the next (newer) match.
-  /// </remarks>
   internal Task HandleForwardSearchHistoryAsync()
   {
     if (CurrentMode == EditMode.Normal)
@@ -55,7 +44,6 @@ public sealed partial class ReplConsoleReader
     }
     else if (CurrentMode == EditMode.Search)
     {
-      // Already in search mode - find next match in forward direction
       SearchDirectionIsReverse = false;
       FindNextMatch(reverse: false);
     }
@@ -65,17 +53,14 @@ public sealed partial class ReplConsoleReader
 
   private void EnterSearchMode(bool reverse)
   {
-    // Save current state to restore on cancel
     SavedInputBeforeSearch = UserInput;
     SavedCursorBeforeSearch = CursorPosition;
 
-    // Initialize search state
     CurrentMode = EditMode.Search;
     SearchPattern = string.Empty;
-    SearchMatchIndex = reverse ? History.Count : -1;  // Start from end (reverse) or beginning (forward)
+    SearchMatchIndex = reverse ? History.Count : -1;
     SearchDirectionIsReverse = reverse;
 
-    // Display search prompt
     RedrawSearchLine();
   }
 
@@ -86,38 +71,26 @@ public sealed partial class ReplConsoleReader
 
     if (acceptMatch && SearchMatchIndex >= 0 && SearchMatchIndex < History.Count)
     {
-      // Accept: keep the matched history entry as user input
       UserInput = History[SearchMatchIndex];
       CursorPosition = UserInput.Length;
       HistoryIndex = SearchMatchIndex;
     }
     else
     {
-      // Cancel: restore original input
       UserInput = SavedInputBeforeSearch;
       CursorPosition = SavedCursorBeforeSearch;
     }
 
-    // Clear search state
     SearchPattern = string.Empty;
     SearchMatchIndex = -1;
 
-    // Redraw in normal mode
     RedrawLine();
   }
 
-  /// <summary>
-  /// Handles a key press while in search mode.
-  /// </summary>
-  /// <returns>
-  /// The result string if the read loop should exit (e.g., Enter was pressed),
-  /// or null to continue the loop.
-  /// </returns>
   private async Task<string?> HandleSearchModeKeyAsync(ConsoleKeyInfo keyInfo)
   {
     ConsoleModifiers mods = keyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift);
 
-    // Ctrl+R: find next older match
     if (keyInfo.Key == ConsoleKey.R && mods == ConsoleModifiers.Control)
     {
       SearchDirectionIsReverse = true;
@@ -125,7 +98,6 @@ public sealed partial class ReplConsoleReader
       return null;
     }
 
-    // Ctrl+S: find next newer match
     if (keyInfo.Key == ConsoleKey.S && mods == ConsoleModifiers.Control)
     {
       SearchDirectionIsReverse = false;
@@ -133,7 +105,6 @@ public sealed partial class ReplConsoleReader
       return null;
     }
 
-    // Enter: accept current match and exit
     if (keyInfo.Key == ConsoleKey.Enter)
     {
       ExitSearchMode(acceptMatch: true);
@@ -141,20 +112,17 @@ public sealed partial class ReplConsoleReader
       return UserInput;
     }
 
-    // Escape: cancel and restore original input
     if (keyInfo.Key == ConsoleKey.Escape)
     {
       ExitSearchMode(acceptMatch: false);
       return null;
     }
 
-    // Backspace: remove last character from search pattern
     if (keyInfo.Key == ConsoleKey.Backspace)
     {
       if (SearchPattern.Length > 0)
       {
         SearchPattern = SearchPattern[..^1];
-        // Re-search from beginning with new pattern
         SearchMatchIndex = SearchDirectionIsReverse ? History.Count : -1;
         FindNextMatch(SearchDirectionIsReverse);
       }
@@ -162,28 +130,21 @@ public sealed partial class ReplConsoleReader
       return null;
     }
 
-    // Ctrl+G: cancel (alternative to Escape, like in Emacs)
     if (keyInfo.Key == ConsoleKey.G && mods == ConsoleModifiers.Control)
     {
       ExitSearchMode(acceptMatch: false);
       return null;
     }
 
-    // Character input: append to search pattern
     if (!char.IsControl(keyInfo.KeyChar))
     {
       SearchPattern += keyInfo.KeyChar;
-      // Refining the pattern: re-test the CURRENT match first — if it still satisfies the
-      // longer pattern the selection stays put (readline behavior) instead of jumping to
-      // an older entry (or "no match") that also happens to contain the new pattern.
       FindNextMatch(SearchDirectionIsReverse, includeCurrent: true);
       return null;
     }
 
-    // Any other key: accept current match, exit search mode, and process the key
     ExitSearchMode(acceptMatch: true);
 
-    // Now process the key in normal mode
     ConsoleModifiers normalizedMods = keyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift);
     (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (keyInfo.Key, normalizedMods);
 
@@ -211,8 +172,6 @@ public sealed partial class ReplConsoleReader
 
     if (reverse)
     {
-      // Search backward (older entries). When refining the pattern (includeCurrent) start
-      // AT the current match so it is re-tested before advancing to an older entry.
       int searchIndex;
       if (startIndex >= History.Count)
         searchIndex = History.Count - 1;
@@ -233,8 +192,6 @@ public sealed partial class ReplConsoleReader
     }
     else
     {
-      // Search forward (newer entries). When refining the pattern (includeCurrent) start
-      // AT the current match so it is re-tested before advancing to a newer entry.
       int searchIndex;
       if (startIndex < 0)
         searchIndex = 0;
@@ -254,30 +211,23 @@ public sealed partial class ReplConsoleReader
       }
     }
 
-    // No match found - keep current state but indicate "failing"
-    // For now, just redraw (future: could show "failing" in prompt)
     RedrawSearchLine();
   }
 
   private void RedrawSearchLine()
   {
-    // Move cursor to beginning of line
     (int _, int top) = Terminal.GetCursorPosition();
     Terminal.SetCursorPosition(0, top);
 
-    // Clear line
     Terminal.Write(new string(' ', Terminal.WindowWidth));
 
-    // Move back to beginning
     Terminal.SetCursorPosition(0, top);
 
-    // Build search prompt: (reverse-i-search)`pattern': matched_text
     string direction = SearchDirectionIsReverse ? "reverse" : "forward";
     string searchPrompt = $"({direction}-i-search)`{SearchPattern}': ";
 
     Terminal.Write(searchPrompt);
 
-    // Show matched history entry (if any)
     if (SearchMatchIndex >= 0 && SearchMatchIndex < History.Count)
     {
       string matchedEntry = History[SearchMatchIndex];

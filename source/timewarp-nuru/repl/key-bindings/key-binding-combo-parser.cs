@@ -8,20 +8,13 @@
 // tokens are peeled left to right; empty or repeated modifiers and unknown keys fail with
 // KeyBindingConfigException rather than being ignored, because a silently ignored chord would
 // leave a user wondering why a binding does nothing.
+// Modifier names are Ctrl (or Control), Alt, and Shift. The final segment is a letter, digit,
+// punctuation character, arrow alias (Left, Right, Up, Down), or a ConsoleKey name. Characters that
+// need Shift on a US keyboard (+, <, _) include Shift in the result.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Parses key combination strings such as <c>Ctrl+Shift+Left</c> and <c>Alt+.</c>.
-/// </summary>
-/// <remarks>
-/// Modifier names are <c>Ctrl</c> (or <c>Control</c>), <c>Alt</c>, and <c>Shift</c>.
-/// The final segment is the key: a letter, digit, punctuation character, arrow alias
-/// (<c>Left</c>, <c>Right</c>, <c>Up</c>, <c>Down</c>), or a <see cref="ConsoleKey"/> name.
-/// Characters that require Shift on a US keyboard (<c>+</c>, <c>&lt;</c>, <c>_</c>, and similar)
-/// include <see cref="ConsoleModifiers.Shift"/> in the result.
-/// </remarks>
 public static class KeyBindingComboParser
 {
   private static readonly Dictionary<string, (ConsoleKey Key, ConsoleModifiers Modifiers)> NamedKeys =
@@ -101,13 +94,6 @@ public static class KeyBindingComboParser
     [' '] = (ConsoleKey.Spacebar, ConsoleModifiers.None),
   };
 
-  /// <summary>
-  /// Parses a key combination string.
-  /// </summary>
-  /// <param name="combination">The combination, for example <c>Ctrl+K</c> or <c>Alt+.</c>.</param>
-  /// <returns>The console key and modifiers.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="combination"/> is null or empty.</exception>
-  /// <exception cref="KeyBindingConfigException">Thrown when the combination cannot be parsed.</exception>
   public static (ConsoleKey Key, ConsoleModifiers Modifiers) Parse(string combination)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(combination);

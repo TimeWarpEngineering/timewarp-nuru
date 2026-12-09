@@ -8,6 +8,9 @@
 // lookup survive trimming. The description comes from DescriptionAttribute, else the decimal value;
 // the "D" format is used because it is safe for every underlying type, including wide [Flags]
 // enums.
+// - includeCaseInsensitive adds a lowercase duplicate for each name that has uppercase letters.
+// - Candidates are sorted by value with ordinal comparison. The context argument is not used, since
+//   every enum value is always offered.
 #endregion
 
 #region Open Questions
@@ -18,52 +21,34 @@
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Provides completions for enum values.
-/// Automatically suggests all enum values for a given enum type.
-/// </summary>
-/// <typeparam name="TEnum">The enum type to provide completions for.</typeparam>
 public sealed class EnumCompletionSource<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TEnum> : ICompletionSource
   where TEnum : struct, Enum
 {
   private readonly bool IncludeCaseInsensitive;
 
-  /// <summary>
-  /// Initializes a new instance of the <see cref="EnumCompletionSource{TEnum}"/> class.
-  /// </summary>
-  /// <param name="includeCaseInsensitive">
-  /// Whether to include lowercase versions of enum values for case-insensitive matching.
-  /// Default is false (only suggest exact enum names).
-  /// </param>
   public EnumCompletionSource(bool includeCaseInsensitive = false)
   {
     IncludeCaseInsensitive = includeCaseInsensitive;
   }
 
-  /// <summary>
-  /// Gets completions for all enum values.
-  /// </summary>
   public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context)
   {
-    _ = context; // Not needed for enum completion - we return all values
+    _ = context;
 
     List<CompletionCandidate> candidates = [];
 
-    // Get all enum values
     TEnum[] values = Enum.GetValues<TEnum>();
 
     foreach (TEnum value in values)
     {
       string name = value.ToString();
 
-      // Add the exact enum name
       candidates.Add(new CompletionCandidate(
         Value: name,
         Description: GetEnumDescription(value),
         Type: CompletionType.Parameter
       ));
 
-      // Optionally add lowercase version
       if (IncludeCaseInsensitive && !name.Equals(name.ToLowerInvariant(), StringComparison.Ordinal))
       {
         candidates.Add(new CompletionCandidate(
@@ -79,7 +64,6 @@ public sealed class EnumCompletionSource<[DynamicallyAccessedMembers(Dynamically
 
   private static string? GetEnumDescription(TEnum value)
   {
-    // Try to get description from System.ComponentModel.DescriptionAttribute
     System.Reflection.MemberInfo[] memberInfo = typeof(TEnum).GetMember(value.ToString());
     if (memberInfo.Length > 0)
     {
@@ -95,11 +79,6 @@ public sealed class EnumCompletionSource<[DynamicallyAccessedMembers(Dynamically
       }
     }
 
-    // Fallback: use the numeric value.
-    // "D" format returns the decimal representation of the underlying value for any
-    // enum underlying type (int/uint/long/ulong/short/ushort/byte/sbyte), avoiding
-    // the OverflowException that Convert.ToInt32 throws for wide underlying types
-    // (e.g. [Flags] enum : ulong with a 0x80000000 bit exceeding Int32 range).
     return $"Value: {value:D}";
   }
 }

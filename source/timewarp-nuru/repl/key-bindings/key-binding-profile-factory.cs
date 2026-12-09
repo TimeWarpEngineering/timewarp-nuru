@@ -2,19 +2,14 @@
 // Resolves a key binding profile instance from its name (Default, Emacs, Vi, VSCode).
 #endregion
 
+#region Design
+// Profile names are case-sensitive. An unknown name throws ArgumentException listing the valid names.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Factory for creating key binding profile instances by name.
-/// </summary>
 internal static class KeyBindingProfileFactory
 {
-  /// <summary>
-  /// Gets a key binding profile by name.
-  /// </summary>
-  /// <param name="profileName">The name of the profile (Default, Emacs, Vi, VSCode).</param>
-  /// <returns>The requested key binding profile.</returns>
-  /// <exception cref="ArgumentException">Thrown when an unknown profile name is specified.</exception>
   public static IKeyBindingProfile GetProfile(string profileName)
   {
     return profileName switch

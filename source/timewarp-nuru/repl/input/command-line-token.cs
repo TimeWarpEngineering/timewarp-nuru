@@ -4,9 +4,6 @@
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Represents a token in the command line input with position information.
-/// </summary>
 internal sealed class CommandLineToken
 {
   public string Text { get; }

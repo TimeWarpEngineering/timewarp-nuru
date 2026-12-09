@@ -10,13 +10,17 @@
 // ReleaseSessionInstances reaches into the Microsoft scope's private _disposables list (trim
 // suppressed with a justification) because session services are registered transient, which the
 // command scope would otherwise dispose along with the command and end the session early.
+// - Enter has four paths: an isolated call (own scope, command scope and session, session reset on
+//   exit), the REPL host call (idle, owns nothing, because nested commands own the command cache and
+//   an early Begin would make the first command's Begin throw), a single CLI run (no scope, resets
+//   the session), and a REPL command (new IServiceScope, session kept).
+// - NuruAsyncLease.Idle never disposes; For picks the REPL or single-run cleanup delegate.
+// - The command scope is disposed after the command cache ends; the session reset happens last and
+//   only for single-run and isolated calls.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Runs a source-generated scope cleanup when the command method returns.
-/// </summary>
 public sealed class NuruAsyncLease : IAsyncDisposable
 {
   private readonly Func<ValueTask>? DisposeAction;
@@ -26,13 +30,6 @@ public sealed class NuruAsyncLease : IAsyncDisposable
     DisposeAction = disposeAction;
   }
 
-  /// <summary>
-  /// Selects the REPL or single-run cleanup delegate.
-  /// </summary>
-  /// <param name="fromRepl">True when the command is executing inside the REPL.</param>
-  /// <param name="replEnd">Disposes command-scoped instances and leaves the session intact.</param>
-  /// <param name="singleRunEnd">Disposes command-scoped and session-scoped instances for one invocation.</param>
-  /// <returns>A lease whose disposal invokes the selected delegate.</returns>
   public static NuruAsyncLease For(bool fromRepl, Func<ValueTask> replEnd, Func<ValueTask> singleRunEnd)
   {
     ArgumentNullException.ThrowIfNull(replEnd);
@@ -40,13 +37,8 @@ public sealed class NuruAsyncLease : IAsyncDisposable
     return new NuruAsyncLease(fromRepl ? replEnd : singleRunEnd);
   }
 
-  /// <summary>
-  /// A lease that does not dispose services. Used for the REPL host invocation,
-  /// which must not own the command or session scope.
-  /// </summary>
   public static NuruAsyncLease Idle() => new(null);
 
-  /// <inheritdoc />
   public ValueTask DisposeAsync()
   {
     Func<ValueTask>? disposeAction = DisposeAction;
@@ -54,11 +46,6 @@ public sealed class NuruAsyncLease : IAsyncDisposable
   }
 }
 
-/// <summary>
-/// Opens a Microsoft.Extensions.DependencyInjection command scope for one command and
-/// disposes <see cref="NuruCommandCache"/> when the command returns.
-/// A single CLI invocation also resets <see cref="NuruSessionCache"/>.
-/// </summary>
 public sealed class NuruCommandLease : IAsyncDisposable
 {
   private readonly IServiceProvider? Root;
@@ -80,21 +67,6 @@ public sealed class NuruCommandLease : IAsyncDisposable
     SetScope = setScope;
   }
 
-  /// <summary>
-  /// Starts command-scoped resolution against <paramref name="root"/>.
-  /// In the REPL, services are resolved from a new <see cref="IServiceScope"/> so <c>AddScoped</c>
-  /// matches command scope. A single CLI invocation keeps resolving <c>AddScoped</c> from the root.
-  /// </summary>
-  /// <param name="root">The app's root provider.</param>
-  /// <param name="fromRepl">True when the command is executing inside the REPL.</param>
-  /// <param name="setScope">Receives the REPL command scope, or null for a single CLI invocation.</param>
-  /// <param name="hostRepl">True when this invocation is starting the REPL (<c>--interactive</c>, <c>-i</c>, or <c>AutoStartWhenEmpty</c>), not running a command.</param>
-  /// <param name="isolatedCall">
-  /// True for a call in its own <see cref="NuruCallContext"/> (a daemon or MCP host call): the call gets its
-  /// own <see cref="IServiceScope"/>, command scope and session, all disposed when it returns, so concurrent
-  /// calls never share them.
-  /// </param>
-  /// <returns>A lease that disposes the command when the caller exits.</returns>
   public static NuruCommandLease Enter
   (
     IServiceProvider root,
@@ -115,8 +87,6 @@ public sealed class NuruCommandLease : IAsyncDisposable
       return new NuruCommandLease(root, callScope, resetSession: true, setScope);
     }
 
-    // The REPL host call nests ExecuteRouteAsync for each command. Those commands own the
-    // command cache. Beginning it here would make the first command's Begin throw.
     if (hostRepl && !fromRepl)
     {
       setScope(null);
@@ -138,10 +108,6 @@ public sealed class NuruCommandLease : IAsyncDisposable
     return new NuruCommandLease(root, scope, resetSession: false, setScope);
   }
 
-  /// <summary>
-  /// Disposes session-scoped instances held by <paramref name="root"/>, if a session cache was registered.
-  /// </summary>
-  /// <param name="root">The app's root provider, or null when the provider was never built.</param>
   public static async ValueTask ResetSessionAsync(IServiceProvider? root)
   {
     if (root is null)
@@ -152,7 +118,6 @@ public sealed class NuruCommandLease : IAsyncDisposable
       await session.ResetAsync().ConfigureAwait(false);
   }
 
-  /// <inheritdoc />
   public async ValueTask DisposeAsync()
   {
     if (Root is null)
@@ -164,10 +129,6 @@ public sealed class NuruCommandLease : IAsyncDisposable
 
     if (Scope is not null)
     {
-      // Session services are transients so the next invocation can replace them.
-      // A command scope tracks every transient it resolves, including a session
-      // instance injected into a scoped service. Drop those before the scope
-      // disposes, or the session ends with the command.
       NuruSessionCache? session = Root.GetService<NuruSessionCache>();
       if (session is not null)
         ReleaseSessionInstances(Scope, session);

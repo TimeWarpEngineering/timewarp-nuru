@@ -2,12 +2,15 @@
 // Marks session-scoped services so command construction resolves them from the root provider.
 #endregion
 
+#region Design
+// - NuruSessionServiceType marks a service registered with AddSessionScoped so command construction
+//   resolves it from the root provider; a REPL command scope must not dispose it.
+// - The construction provider forwards marked types to the root and everything else to the command
+//   provider. The marker set is built lazily on first resolution.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Marks a service type registered with <c>AddSessionScoped</c> so command construction
-/// resolves it from the root provider. A REPL command scope must not dispose it.
-/// </summary>
 internal sealed class NuruSessionServiceType
 {
   public NuruSessionServiceType(Type serviceType)
@@ -19,9 +22,6 @@ internal sealed class NuruSessionServiceType
   public Type ServiceType { get; }
 }
 
-/// <summary>
-/// Forwards session-scoped services to the root provider and everything else to the command provider.
-/// </summary>
 internal sealed class NuruConstructionProvider : IServiceProvider
 {
   private readonly IServiceProvider Root;

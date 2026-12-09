@@ -23,28 +23,15 @@ namespace TimeWarp.Nuru;
 // gRPC endpoints pass through unchanged: the SDK always appends the gRPC service path.
 #endregion
 
-/// <summary>
-/// Resolves the OTLP export endpoint and protocol for one signal.
-/// Used by generated <c>UseTelemetry()</c> setup.
-/// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class NuruOtlpEndpoint
 {
-  /// <summary>Signal name for traces.</summary>
   public const string Traces = "traces";
 
-  /// <summary>Signal name for metrics.</summary>
   public const string Metrics = "metrics";
 
-  /// <summary>Signal name for logs.</summary>
   public const string Logs = "logs";
 
-  /// <summary>
-  /// Applies the endpoint and protocol for <paramref name="signal"/> to SDK exporter options.
-  /// </summary>
-  /// <param name="options">Options the SDK already filled from the base <c>OTEL_EXPORTER_OTLP_*</c> env vars.</param>
-  /// <param name="codeEndpoint"><see cref="NuruTelemetryOptions.OtlpEndpoint"/>, or null when not set in code.</param>
-  /// <param name="signal"><see cref="Traces"/>, <see cref="Metrics"/>, or <see cref="Logs"/>.</param>
   public static void Configure(OtlpExporterOptions options, string? codeEndpoint, string signal)
   {
     ArgumentNullException.ThrowIfNull(options);
@@ -67,17 +54,6 @@ public static class NuruOtlpEndpoint
       options.Endpoint = signalUri;
   }
 
-  /// <summary>
-  /// Returns the URL the exporter should post <paramref name="signal"/> to, given a base URL.
-  /// </summary>
-  /// <param name="baseEndpoint">The collector base URL, such as <c>https://collector:4318/</c>.</param>
-  /// <param name="protocol">The exporter protocol.</param>
-  /// <param name="signal"><see cref="Traces"/>, <see cref="Metrics"/>, or <see cref="Logs"/>.</param>
-  /// <returns>
-  /// For <see cref="OtlpExportProtocol.HttpProtobuf"/>, <paramref name="baseEndpoint"/> with
-  /// <c>v1/{signal}</c> appended unless its path already ends with it. Otherwise
-  /// <paramref name="baseEndpoint"/> unchanged.
-  /// </returns>
   public static Uri ForSignal(Uri baseEndpoint, OtlpExportProtocol protocol, string signal)
   {
     ArgumentNullException.ThrowIfNull(baseEndpoint);

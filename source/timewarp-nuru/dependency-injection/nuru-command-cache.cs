@@ -12,16 +12,14 @@
 // (it captured the instances as transients), while a single CLI run owns it here.
 // Instances are built through NuruConstructionProvider, which forwards session-scoped services to
 // the session root and everything else to the command's provider.
+// - Begin throws if a command scope is already active; GetOrCreate throws if none is active.
+//   Dispose is a synchronous fallback that disposes in reverse creation order; DisposeAsync delegates
+//   to EndAsync(disposeInstances: true).
+// - GetOrCreate calls the factory at most once per service type for the command.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Holds <c>AddCommandScoped</c> instances for the command currently executing.
-/// A single CLI invocation and each REPL command each call <see cref="Begin"/> and <see cref="EndAsync"/>.
-/// Inside a <see cref="NuruCallContext"/> (a daemon or MCP host call) each call has its own command scope,
-/// so concurrent calls never share instances.
-/// </summary>
 public sealed class NuruCommandCache : IDisposable, IAsyncDisposable
 {
   private readonly CommandState SharedState = new();
@@ -32,9 +30,6 @@ public sealed class NuruCommandCache : IDisposable, IAsyncDisposable
 
   private List<object>? CreationOrder { get => State.CreationOrder; set => State.CreationOrder = value; }
 
-  /// <summary>
-  /// Starts a command scope. Resolutions until <see cref="EndAsync"/> share one instance per service type.
-  /// </summary>
   public void Begin()
   {
     if (Instances is not null)
@@ -44,14 +39,6 @@ public sealed class NuruCommandCache : IDisposable, IAsyncDisposable
     CreationOrder = [];
   }
 
-  /// <summary>
-  /// Returns the command instance for <paramref name="serviceType"/>, creating it on first use.
-  /// </summary>
-  /// <typeparam name="TService">The service type.</typeparam>
-  /// <param name="serviceType">The service type key.</param>
-  /// <param name="provider">The provider for this command. A REPL command passes its <see cref="IServiceScope"/> provider.</param>
-  /// <param name="factory">Creates the instance. Called at most once per command.</param>
-  /// <returns>The cached instance.</returns>
   public TService GetOrCreate<TService>
   (
     Type serviceType,
@@ -80,11 +67,6 @@ public sealed class NuruCommandCache : IDisposable, IAsyncDisposable
     return created;
   }
 
-  /// <summary>
-  /// Drops command instances. When <paramref name="disposeInstances"/> is false, the active
-  /// <see cref="IServiceScope"/> owns disposal (it captured the instances as transients).
-  /// </summary>
-  /// <param name="disposeInstances">True for a single CLI invocation, which has no command scope.</param>
   public async ValueTask EndAsync(bool disposeInstances)
   {
     if (CreationOrder is null)
@@ -97,7 +79,6 @@ public sealed class NuruCommandCache : IDisposable, IAsyncDisposable
       await NuruInstanceDisposal.DisposeReverseAsync(pending).ConfigureAwait(false);
   }
 
-  /// <inheritdoc />
   public void Dispose()
   {
     if (CreationOrder is null)
@@ -114,7 +95,6 @@ public sealed class NuruCommandCache : IDisposable, IAsyncDisposable
     }
   }
 
-  /// <inheritdoc />
   public ValueTask DisposeAsync() => EndAsync(disposeInstances: true);
 
   private sealed class CommandState

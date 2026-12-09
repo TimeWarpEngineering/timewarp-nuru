@@ -11,23 +11,20 @@
 // provider path (UseMicrosoftDependencyInjection) honor the same lifetimes.
 // Implementation types carry DynamicallyAccessedMembers(PublicConstructors) because activation
 // uses ActivatorUtilities, which keeps the registrations trim and AOT friendly.
+// - Session scope keeps one instance for a REPL session or one CLI invocation and disposes it when
+//   that scope ends; command scope keeps one instance per command.
+// - In the REPL AddScoped follows command scope. A single CLI run treats AddScoped as one instance for
+//   the process, matching the source-generated resolver.
+// - Session services also register a NuruSessionServiceType marker so command construction resolves
+//   them from the root provider. Session factories receive the root provider; command factories
+//   receive the command's provider.
+// - The TryAdd forms skip registration when the service type is already registered.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Registers session-scoped and command-scoped services.
-/// <c>AddSessionScoped</c> keeps one instance for a REPL session (or for one CLI invocation) and disposes it
-/// when that scope ends. <c>AddCommandScoped</c> keeps one instance per command.
-/// In the REPL, <c>AddScoped</c> follows command scope. A single CLI invocation still treats <c>AddScoped</c>
-/// as one instance for the process, matching the source-generated resolver.
-/// </summary>
 public static class NuruServiceCollectionExtensions
 {
-  /// <summary>
-  /// Adds a session-scoped service of the type specified in <typeparamref name="TService"/> with an
-  /// implementation type specified in <typeparamref name="TImplementation"/>.
-  /// </summary>
   public static IServiceCollection AddSessionScoped<TService, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>
   (
     this IServiceCollection services
@@ -43,10 +40,6 @@ public static class NuruServiceCollectionExtensions
     );
   }
 
-  /// <summary>
-  /// Adds a session-scoped service of the type specified in <typeparamref name="TService"/> with a
-  /// factory specified in <paramref name="implementationFactory"/>.
-  /// </summary>
   public static IServiceCollection AddSessionScoped<TService>
   (
     this IServiceCollection services,
@@ -59,10 +52,6 @@ public static class NuruServiceCollectionExtensions
     return AddSessionCached(services, implementationFactory);
   }
 
-  /// <summary>
-  /// Adds a session-scoped service of the type specified in <typeparamref name="TService"/> with a
-  /// factory that returns <typeparamref name="TImplementation"/>.
-  /// </summary>
   public static IServiceCollection AddSessionScoped<TService, TImplementation>
   (
     this IServiceCollection services,
@@ -76,9 +65,6 @@ public static class NuruServiceCollectionExtensions
     return AddSessionCached<TService>(services, implementationFactory);
   }
 
-  /// <summary>
-  /// Adds a session-scoped service of the type specified in <typeparamref name="TService"/>.
-  /// </summary>
   public static IServiceCollection AddSessionScoped<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TService>
   (
     this IServiceCollection services
@@ -89,10 +75,6 @@ public static class NuruServiceCollectionExtensions
     return AddSessionScoped<TService, TService>(services);
   }
 
-  /// <summary>
-  /// Adds a session-scoped service of the type specified in <paramref name="serviceType"/> with an
-  /// implementation of type <paramref name="implementationType"/>.
-  /// </summary>
   public static IServiceCollection AddSessionScoped
   (
     this IServiceCollection services,
@@ -118,9 +100,6 @@ public static class NuruServiceCollectionExtensions
     return services;
   }
 
-  /// <summary>
-  /// Adds a session-scoped service of the type specified in <paramref name="serviceType"/> with a factory.
-  /// </summary>
   public static IServiceCollection AddSessionScoped
   (
     this IServiceCollection services,
@@ -145,10 +124,6 @@ public static class NuruServiceCollectionExtensions
     return services;
   }
 
-  /// <summary>
-  /// Adds a session-scoped service using <paramref name="implementationInstance"/> as the instance
-  /// for the current session.
-  /// </summary>
   public static IServiceCollection AddSessionScoped<TService>
   (
     this IServiceCollection services,
@@ -161,10 +136,6 @@ public static class NuruServiceCollectionExtensions
     return AddSessionCached<TService>(services, _ => implementationInstance);
   }
 
-  /// <summary>
-  /// Adds a command-scoped service of the type specified in <typeparamref name="TService"/> with an
-  /// implementation type specified in <typeparamref name="TImplementation"/>.
-  /// </summary>
   public static IServiceCollection AddCommandScoped<TService, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>
   (
     this IServiceCollection services
@@ -180,9 +151,6 @@ public static class NuruServiceCollectionExtensions
     );
   }
 
-  /// <summary>
-  /// Adds a command-scoped service of the type specified in <typeparamref name="TService"/> with a factory.
-  /// </summary>
   public static IServiceCollection AddCommandScoped<TService>
   (
     this IServiceCollection services,
@@ -195,10 +163,6 @@ public static class NuruServiceCollectionExtensions
     return AddCommandCached(services, implementationFactory);
   }
 
-  /// <summary>
-  /// Adds a command-scoped service of the type specified in <typeparamref name="TService"/> with a
-  /// factory that returns <typeparamref name="TImplementation"/>.
-  /// </summary>
   public static IServiceCollection AddCommandScoped<TService, TImplementation>
   (
     this IServiceCollection services,
@@ -212,9 +176,6 @@ public static class NuruServiceCollectionExtensions
     return AddCommandCached<TService>(services, implementationFactory);
   }
 
-  /// <summary>
-  /// Adds a command-scoped service of the type specified in <typeparamref name="TService"/>.
-  /// </summary>
   public static IServiceCollection AddCommandScoped<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TService>
   (
     this IServiceCollection services
@@ -225,10 +186,6 @@ public static class NuruServiceCollectionExtensions
     return AddCommandScoped<TService, TService>(services);
   }
 
-  /// <summary>
-  /// Adds a command-scoped service of the type specified in <paramref name="serviceType"/> with an
-  /// implementation of type <paramref name="implementationType"/>.
-  /// </summary>
   public static IServiceCollection AddCommandScoped
   (
     this IServiceCollection services,
@@ -253,9 +210,6 @@ public static class NuruServiceCollectionExtensions
     return services;
   }
 
-  /// <summary>
-  /// Adds a command-scoped service of the type specified in <paramref name="serviceType"/> with a factory.
-  /// </summary>
   public static IServiceCollection AddCommandScoped
   (
     this IServiceCollection services,
@@ -279,10 +233,6 @@ public static class NuruServiceCollectionExtensions
     return services;
   }
 
-  /// <summary>
-  /// Adds <typeparamref name="TImplementation"/> as a session-scoped <typeparamref name="TService"/>
-  /// when <typeparamref name="TService"/> is not already registered.
-  /// </summary>
   public static void TryAddSessionScoped<TService, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>
   (
     this IServiceCollection services
@@ -297,9 +247,6 @@ public static class NuruServiceCollectionExtensions
     services.AddSessionScoped<TService, TImplementation>();
   }
 
-  /// <summary>
-  /// Adds <typeparamref name="TService"/> as session-scoped when it is not already registered.
-  /// </summary>
   public static void TryAddSessionScoped<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TService>
   (
     this IServiceCollection services
@@ -310,10 +257,6 @@ public static class NuruServiceCollectionExtensions
     services.TryAddSessionScoped<TService, TService>();
   }
 
-  /// <summary>
-  /// Adds <typeparamref name="TImplementation"/> as a command-scoped <typeparamref name="TService"/>
-  /// when <typeparamref name="TService"/> is not already registered.
-  /// </summary>
   public static void TryAddCommandScoped<TService, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>
   (
     this IServiceCollection services
@@ -328,9 +271,6 @@ public static class NuruServiceCollectionExtensions
     services.AddCommandScoped<TService, TImplementation>();
   }
 
-  /// <summary>
-  /// Adds <typeparamref name="TService"/> as command-scoped when it is not already registered.
-  /// </summary>
   public static void TryAddCommandScoped<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TService>
   (
     this IServiceCollection services

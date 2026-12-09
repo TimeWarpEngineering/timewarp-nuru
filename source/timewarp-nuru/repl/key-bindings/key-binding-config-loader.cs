@@ -2,20 +2,18 @@
 // Locates and loads keybindings.json (env var, project, user) and turns it into a key binding profile.
 #endregion
 
+#region Design
+// Search precedence: NURU_KEYBINDINGS (explicit file path), then ./.nuru/keybindings.json, then
+// ~/.nuru/keybindings.json. Missing files are skipped and the first existing file is loaded; an
+// invalid file or unknown action fails with KeyBindingConfigException and does not fall through.
+// NURU_KEYBINDINGS pointing at a directory is an error. The loaded path is logged at Debug.
+// ResolveStartupProfile precedence: an IKeyBindingProfile instance wins; a profile name other than
+// Default selects that built-in and skips config files; otherwise config files are searched and
+// the Default profile is the fallback.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Locations the loader searches for <c>keybindings.json</c>.
-/// </summary>
-/// <param name="EnvironmentVariablePath">
-/// Explicit file from <c>NURU_KEYBINDINGS</c>. Highest precedence. Missing files are skipped.
-/// </param>
-/// <param name="ProjectDirectory">
-/// Directory whose <c>.nuru/keybindings.json</c> is the project file. Null skips this location.
-/// </param>
-/// <param name="UserProfileDirectory">
-/// Directory whose <c>.nuru/keybindings.json</c> is the user file. Null skips this location.
-/// </param>
 public readonly record struct KeyBindingConfigSearch
 (
   string? EnvironmentVariablePath,
@@ -23,51 +21,14 @@ public readonly record struct KeyBindingConfigSearch
   string? UserProfileDirectory
 );
 
-/// <summary>
-/// Loads a <see cref="CustomKeyBindingProfile"/> from JSON key binding config.
-/// </summary>
-/// <remarks>
-/// <para>
-/// Search order for <see cref="TryLoadDefault"/> is:
-/// </para>
-/// <list type="number">
-/// <item><description><c>NURU_KEYBINDINGS</c> environment variable (explicit path)</description></item>
-/// <item><description><c>./.nuru/keybindings.json</c> under the current directory</description></item>
-/// <item><description><c>~/.nuru/keybindings.json</c></description></item>
-/// </list>
-/// <para>
-/// Missing files are skipped. The first file that exists is loaded. Invalid JSON or an unknown
-/// action fails with <see cref="KeyBindingConfigException"/> and does not fall through to a later file.
-/// </para>
-/// <para>
-/// The REPL calls <see cref="ResolveStartupProfile"/> only when no profile instance is set and
-/// <c>KeyBindingProfileName</c> is still <c>Default</c>.
-/// </para>
-/// </remarks>
 public static class KeyBindingConfigLoader
 {
-  /// <summary>
-  /// Environment variable that holds an explicit config file path.
-  /// </summary>
   public const string EnvironmentVariableName = "NURU_KEYBINDINGS";
 
-  /// <summary>
-  /// Directory name, under a project or the user profile, that contains the config file.
-  /// </summary>
   public const string ConfigDirectoryName = ".nuru";
 
-  /// <summary>
-  /// Config file name inside <see cref="ConfigDirectoryName"/>.
-  /// </summary>
   public const string ConfigFileName = "keybindings.json";
 
-  /// <summary>
-  /// Loads a profile from a JSON file.
-  /// </summary>
-  /// <param name="path">Path to the config file.</param>
-  /// <returns>The profile described by the file.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="path"/> is null or empty.</exception>
-  /// <exception cref="KeyBindingConfigException">Thrown when the file is missing, unreadable, or invalid.</exception>
   public static CustomKeyBindingProfile LoadFromFile(string path)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -105,13 +66,6 @@ public static class KeyBindingConfigLoader
     }
   }
 
-  /// <summary>
-  /// Loads a profile from a JSON string.
-  /// </summary>
-  /// <param name="json">The config document.</param>
-  /// <returns>The profile described by the document.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="json"/> is null or empty.</exception>
-  /// <exception cref="KeyBindingConfigException">Thrown when the document is invalid.</exception>
   public static CustomKeyBindingProfile LoadFromJson(string json)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(json);
@@ -119,23 +73,8 @@ public static class KeyBindingConfigLoader
     return Build(config, json);
   }
 
-  /// <summary>
-  /// Loads the first config file found in the default search path.
-  /// </summary>
-  /// <returns>The loaded profile.</returns>
-  /// <exception cref="KeyBindingConfigException">
-  /// Thrown when no config file exists, or the first existing file is invalid.
-  /// </exception>
   public static CustomKeyBindingProfile LoadDefault() => Load(CreateDefaultSearch());
 
-  /// <summary>
-  /// Loads the first config file found for <paramref name="search"/>.
-  /// </summary>
-  /// <param name="search">The locations to search, in precedence order.</param>
-  /// <returns>The loaded profile.</returns>
-  /// <exception cref="KeyBindingConfigException">
-  /// Thrown when no config file exists, or the first existing file is invalid.
-  /// </exception>
   public static CustomKeyBindingProfile Load(KeyBindingConfigSearch search)
   {
     if (TryLoad(search, out IKeyBindingProfile? profile) && profile is CustomKeyBindingProfile custom)
@@ -149,43 +88,15 @@ public static class KeyBindingConfigLoader
     );
   }
 
-  /// <summary>
-  /// Tries to load the first config file in the default search path.
-  /// </summary>
-  /// <param name="profile">The loaded profile, or null when no file exists.</param>
-  /// <returns><c>true</c> when a file was found and loaded.</returns>
-  /// <exception cref="KeyBindingConfigException">Thrown when the first existing file is invalid.</exception>
   public static bool TryLoadDefault(out IKeyBindingProfile? profile) =>
     TryLoad(CreateDefaultSearch(), out profile);
 
-  /// <summary>
-  /// Tries to load the first config file in the default search path and logs the path at Debug.
-  /// </summary>
-  /// <param name="logger">The logger that receives the loaded-path message.</param>
-  /// <param name="profile">The loaded profile, or null when no file exists.</param>
-  /// <returns><c>true</c> when a file was found and loaded.</returns>
-  /// <exception cref="KeyBindingConfigException">Thrown when the first existing file is invalid.</exception>
   public static bool TryLoadDefault(ILogger logger, out IKeyBindingProfile? profile) =>
     TryLoad(CreateDefaultSearch(), logger, out profile);
 
-  /// <summary>
-  /// Tries to load the first existing file in <paramref name="search"/>.
-  /// </summary>
-  /// <param name="search">The locations to search, in precedence order.</param>
-  /// <param name="profile">The loaded profile, or null when no file exists.</param>
-  /// <returns><c>true</c> when a file was found and loaded.</returns>
-  /// <exception cref="KeyBindingConfigException">Thrown when the first existing file is invalid.</exception>
   public static bool TryLoad(KeyBindingConfigSearch search, out IKeyBindingProfile? profile) =>
     TryLoad(search, logger: null, out profile);
 
-  /// <summary>
-  /// Tries to load the first existing file in <paramref name="search"/>.
-  /// </summary>
-  /// <param name="search">The locations to search, in precedence order.</param>
-  /// <param name="logger">Optional logger. A loaded file is reported at Debug.</param>
-  /// <param name="profile">The loaded profile, or null when no file exists.</param>
-  /// <returns><c>true</c> when a file was found and loaded.</returns>
-  /// <exception cref="KeyBindingConfigException">Thrown when the first existing file is invalid.</exception>
   public static bool TryLoad
   (
     KeyBindingConfigSearch search,
@@ -213,10 +124,6 @@ public static class KeyBindingConfigLoader
     return false;
   }
 
-  /// <summary>
-  /// Builds the default search from the process environment, current directory, and user profile.
-  /// </summary>
-  /// <returns>The search locations, with empty user-profile paths omitted.</returns>
   public static KeyBindingConfigSearch CreateDefaultSearch()
   {
     string? userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -233,14 +140,6 @@ public static class KeyBindingConfigLoader
     );
   }
 
-  /// <summary>
-  /// Returns candidate config paths in precedence order.
-  /// </summary>
-  /// <param name="search">The locations to expand.</param>
-  /// <returns>Paths that should be tested with <see cref="File.Exists(string)"/>.</returns>
-  /// <exception cref="KeyBindingConfigException">
-  /// Thrown when <c>NURU_KEYBINDINGS</c> points at a directory.
-  /// </exception>
   public static IReadOnlyList<string> GetCandidatePaths(KeyBindingConfigSearch search)
   {
     List<string> paths = [];
@@ -272,20 +171,6 @@ public static class KeyBindingConfigLoader
     return paths;
   }
 
-  /// <summary>
-  /// Chooses the profile the REPL should start with.
-  /// </summary>
-  /// <param name="configuredProfile">
-  /// <see cref="ReplOptions.KeyBindingProfile"/>. An <see cref="IKeyBindingProfile"/> wins over everything else.
-  /// </param>
-  /// <param name="profileName">
-  /// <see cref="ReplOptions.KeyBindingProfileName"/>. A value other than <c>Default</c> skips config files.
-  /// </param>
-  /// <param name="search">Config file locations. Used only for the default profile name.</param>
-  /// <param name="logger">Optional logger for the loaded config path.</param>
-  /// <returns>The profile to install on the reader.</returns>
-  /// <exception cref="KeyBindingConfigException">Thrown when the discovered config file is invalid.</exception>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="profileName"/> is not a known profile.</exception>
   public static IKeyBindingProfile ResolveStartupProfile
   (
     object? configuredProfile,

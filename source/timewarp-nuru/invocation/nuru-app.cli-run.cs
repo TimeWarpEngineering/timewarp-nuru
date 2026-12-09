@@ -33,7 +33,6 @@ public partial class NuruApp
   private const int SigintExitCode = 130;
   private const int SigtermExitCode = 143;
 
-  // Process-wide Posix registrations and the runs they signal (see Design).
   private static readonly Lock SignalGate = new();
   private static Func<int, bool>[] SignalRuns = [];
   private static bool SignalsRegistered;
@@ -41,14 +40,6 @@ public partial class NuruApp
   private static PosixSignalRegistration? QuitRegistration;
   private static PosixSignalRegistration? TerminateRegistration;
 
-  /// <summary>
-  /// Runs one CLI <see cref="RunAsync"/> call: signal handling, then <paramref name="execute"/>.
-  /// Called by generated code.
-  /// </summary>
-  /// <param name="app">The app being run.</param>
-  /// <param name="args">Command-line arguments.</param>
-  /// <param name="execute">The generated route executor. It receives the CLI cancellation token.</param>
-  /// <returns>The exit code.</returns>
   [EditorBrowsable(EditorBrowsableState.Never)]
   public static Task<int> RunCliAsync(
     NuruApp app,
@@ -108,11 +99,9 @@ public partial class NuruApp
       }
       catch (ObjectDisposedException)
       {
-        // The run already finished.
       }
       catch (AggregateException)
       {
-        // A cancellation callback threw. The token is cancelled.
       }
 
       _ = CompleteAfterTimeoutAsync(timeout, code, forced, delayCancellation.Token);
@@ -142,7 +131,6 @@ public partial class NuruApp
       Task<int> winner = await Task.WhenAny(run, forced.Task).ConfigureAwait(false);
       if (!ReferenceEquals(winner, run))
       {
-        // The handler is still reading the token, so the source lives until the run finishes.
         ReleaseWhenComplete(run, signalSource);
         runCancellation = null;
         return await forced.Task.ConfigureAwait(false);
@@ -179,18 +167,12 @@ public partial class NuruApp
     }
     catch (OperationCanceledException)
     {
-      // The run finished and cancelled the delay.
     }
     catch (ObjectDisposedException)
     {
-      // The delay source was disposed as the run returned.
     }
   }
 
-  /// <summary>
-  /// Adds a run to the signalled runs, registering the process-wide Posix handlers on first use.
-  /// </summary>
-  /// <returns>True when SIGINT and SIGQUIT are registered, so Ctrl+C and Ctrl+Break reach the run.</returns>
   private static bool EnterSignalScope(Func<int, bool> arm)
   {
     lock (SignalGate)
@@ -211,7 +193,6 @@ public partial class NuruApp
     }
   }
 
-  /// <summary>Removes a run added by <see cref="EnterSignalScope"/>.</summary>
   private static void ExitSignalScope(Func<int, bool> arm)
   {
     lock (SignalGate)
@@ -233,7 +214,6 @@ public partial class NuruApp
     {
       return PosixSignalRegistration.Create(signal, context =>
       {
-        // Every run in progress arms; any that takes the signal cancels the default action.
         bool cancel = false;
         foreach (Func<int, bool> arm in Volatile.Read(ref SignalRuns))
           cancel |= arm(exitCode);
@@ -254,7 +234,6 @@ public partial class NuruApp
     Func<bool> signalled,
     Func<int> signalCode)
   {
-    // WhenAny completes without throwing, so a handler exception stays on the task.
     await Task.WhenAny(run).ConfigureAwait(false);
 
     if (run.IsCompletedSuccessfully)

@@ -9,21 +9,17 @@
 // positionals. The matcher only asks about tokens before "--" that no declared option consumed.
 // The suggestion is the closest declared form by edit distance, offered only when the distance is small
 // next to the typed name, so an unrelated option is never suggested.
+// A declared form given an unsupported "=value" (a flag) is not unknown by name, so the message shows the
+// whole token and no suggestion. The following token counts as the unknown option's value only when the
+// token has no inline =value and its closest declared form takes a value; a typo of a flag, or of nothing
+// declared, takes no value. A one-letter short option never suggests a different letter (the distance must
+// be below the name length). Distance is ordinal, case-sensitive Levenshtein.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Detects and reports argv tokens that look like options but are not declared by the route.
-/// </summary>
 public static class NuruUnknownOption
 {
-  /// <summary>
-  /// Returns true when <paramref name="token"/> looks like an option: it starts with <c>-</c>, is not
-  /// <c>-</c> or <c>--</c>, and is not a number such as <c>-5</c> or <c>-1.5e10</c>.
-  /// </summary>
-  /// <param name="token">One argv token.</param>
-  /// <returns>True when the token is option-shaped.</returns>
   public static bool IsOptionLike(string token)
   {
     ArgumentNullException.ThrowIfNull(token);
@@ -33,12 +29,6 @@ public static class NuruUnknownOption
     return !double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
   }
 
-  /// <summary>
-  /// Builds the error line for an unknown option, with a suggestion when a declared form is close.
-  /// </summary>
-  /// <param name="token">The unknown token as typed (it may carry <c>=value</c>).</param>
-  /// <param name="declaredForms">Option forms (<c>--long</c>, <c>-s</c>) of the routes whose command matched.</param>
-  /// <returns>For example <c>Unknown option '--repo'. Did you mean '--root'?</c></returns>
   public static string FormatMessage(string token, IEnumerable<string> declaredForms)
   {
     ArgumentNullException.ThrowIfNull(token);
@@ -48,7 +38,6 @@ public static class NuruUnknownOption
     string name = equalsIndex > 0 ? token[..equalsIndex] : token;
     List<string> forms = [.. declaredForms.Distinct(StringComparer.Ordinal)];
 
-    // A declared form with an unsupported "=value" (a flag) is not unknown by name; show the whole token.
     if (forms.Contains(name, StringComparer.Ordinal))
       return $"Unknown option '{token}'. Use --help for usage.";
 
@@ -58,15 +47,6 @@ public static class NuruUnknownOption
       : $"Unknown option '{name}'. Did you mean '{suggestion}'?";
   }
 
-  /// <summary>
-  /// Returns true when the next argv token is likely the value of <paramref name="token"/>: the token
-  /// has no inline <c>=value</c> and its closest declared form is one of <paramref name="valueForms"/>.
-  /// A typo of a flag, or of nothing declared, takes no value.
-  /// </summary>
-  /// <param name="token">The unknown token as typed.</param>
-  /// <param name="declaredForms">All option forms of the route.</param>
-  /// <param name="valueForms">The forms of the route's value-taking options.</param>
-  /// <returns>True when the following token should count as the option's value.</returns>
   public static bool TakesValue(string token, IEnumerable<string> declaredForms, ICollection<string> valueForms)
   {
     ArgumentNullException.ThrowIfNull(token);
@@ -80,12 +60,6 @@ public static class NuruUnknownOption
     return suggestion is not null && valueForms.Contains(suggestion);
   }
 
-  /// <summary>
-  /// Returns the declared form closest to <paramref name="name"/>, or null when none is close.
-  /// </summary>
-  /// <param name="name">The unknown option name, without any <c>=value</c>.</param>
-  /// <param name="declaredForms">Candidate option forms.</param>
-  /// <returns>The closest form, or null.</returns>
   public static string? Suggest(string name, IEnumerable<string> declaredForms)
   {
     ArgumentNullException.ThrowIfNull(name);
@@ -105,11 +79,9 @@ public static class NuruUnknownOption
       }
     }
 
-    // bestDistance < bare.Length: a one-letter short option never suggests a different letter
     return best is not null && bestDistance <= threshold && bestDistance < bare.Length ? best : null;
   }
 
-  /// <summary>Levenshtein distance between two strings (ordinal, case-sensitive).</summary>
   private static int Distance(string source, string target)
   {
     int[] previous = new int[target.Length + 1];

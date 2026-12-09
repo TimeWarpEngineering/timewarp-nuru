@@ -13,10 +13,6 @@
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// JSON serialization context for capabilities response with source generation support.
-/// Enables AOT-compatible JSON serialization of capabilities metadata.
-/// </summary>
 [JsonSerializable(typeof(CapabilitiesResponse))]
 [JsonSerializable(typeof(CapabilitiesFilter))]
 [JsonSerializable(typeof(EndpointCapability))]

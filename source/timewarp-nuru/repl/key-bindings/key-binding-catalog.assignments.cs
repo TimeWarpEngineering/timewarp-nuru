@@ -27,7 +27,6 @@ public static partial class KeyBindingCatalog
 
   private static readonly Dictionary<string, FunctionInfo> Functions = CreateFunctions();
 
-  // Set after the first successful check. The table is static, so later calls skip the scan.
   private static volatile bool TableChecked;
 
   private static void EnsureTable()

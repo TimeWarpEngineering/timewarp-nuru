@@ -2,16 +2,17 @@
 // ReplConsoleReader partial for history navigation handlers.
 #endregion
 
+#region Design
+// Up/Down/Home/End navigate history; any normal history move clears PrefixSearchString.
+// HistorySearchBackward/Forward match entries case-insensitively by prefix. The prefix is the current
+// input when no prefix search is active, and is kept across repeated presses so results stay
+// anchored to the original text. With no match the current state is left unchanged.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// History navigation handlers for the REPL console reader.
-/// </summary>
 public sealed partial class ReplConsoleReader
 {
-  /// <summary>
-  /// PSReadLine: PreviousHistory - Replace the input with the previous item in the history.
-  /// </summary>
   internal Task HandlePreviousHistoryAsync()
   {
     if (HistoryIndex > 0)
@@ -20,16 +21,13 @@ public sealed partial class ReplConsoleReader
       ClearSelection();
       UserInput = History[HistoryIndex];
       CursorPosition = UserInput.Length;
-      PrefixSearchString = null;  // Clear prefix search when using normal history nav
+      PrefixSearchString = null;
       RedrawLine();
     }
 
     return Task.CompletedTask;
   }
 
-  /// <summary>
-  /// PSReadLine: NextHistory - Replace the input with the next item in the history.
-  /// </summary>
   internal Task HandleNextHistoryAsync()
   {
     if (HistoryIndex < History.Count - 1)
@@ -38,7 +36,7 @@ public sealed partial class ReplConsoleReader
       ClearSelection();
       UserInput = History[HistoryIndex];
       CursorPosition = UserInput.Length;
-      PrefixSearchString = null;  // Clear prefix search when using normal history nav
+      PrefixSearchString = null;
       RedrawLine();
     }
     else if (HistoryIndex == History.Count - 1)
@@ -47,16 +45,13 @@ public sealed partial class ReplConsoleReader
       ClearSelection();
       UserInput = string.Empty;
       CursorPosition = 0;
-      PrefixSearchString = null;  // Clear prefix search
+      PrefixSearchString = null;
       RedrawLine();
     }
 
     return Task.CompletedTask;
   }
 
-  /// <summary>
-  /// PSReadLine: BeginningOfHistory - Move to the first item in the history.
-  /// </summary>
   internal Task HandleBeginningOfHistoryAsync()
   {
     if (History.Count > 0)
@@ -65,39 +60,31 @@ public sealed partial class ReplConsoleReader
       ClearSelection();
       UserInput = History[HistoryIndex];
       CursorPosition = UserInput.Length;
-      PrefixSearchString = null;  // Clear prefix search
+      PrefixSearchString = null;
       RedrawLine();
     }
 
     return Task.CompletedTask;
   }
 
-  /// <summary>
-  /// PSReadLine: EndOfHistory - Move to the last item (current input) in the history.
-  /// </summary>
   internal Task HandleEndOfHistoryAsync()
   {
     HistoryIndex = History.Count;
     ClearSelection();
     UserInput = string.Empty;
     CursorPosition = 0;
-    PrefixSearchString = null;  // Clear prefix search
+    PrefixSearchString = null;
     RedrawLine();
     return Task.CompletedTask;
   }
 
-  /// <summary>
-  /// PSReadLine: HistorySearchBackward - Search backward through history for entries starting with current input prefix.
-  /// </summary>
   internal Task HandleHistorySearchBackwardAsync()
   {
-    // If no prefix search active, use current input as the prefix
     if (PrefixSearchString is null)
     {
       PrefixSearchString = UserInput;
     }
 
-    // Search backward from current position
     int searchIndex = HistoryIndex - 1;
     while (searchIndex >= 0)
     {
@@ -114,22 +101,16 @@ public sealed partial class ReplConsoleReader
       searchIndex--;
     }
 
-    // No match found - do nothing (keep current state)
     return Task.CompletedTask;
   }
 
-  /// <summary>
-  /// PSReadLine: HistorySearchForward - Search forward through history for entries starting with current input prefix.
-  /// </summary>
   internal Task HandleHistorySearchForwardAsync()
   {
-    // If no prefix search active, use current input as the prefix
     if (PrefixSearchString is null)
     {
       PrefixSearchString = UserInput;
     }
 
-    // Search forward from current position
     int searchIndex = HistoryIndex + 1;
     while (searchIndex < History.Count)
     {
@@ -146,7 +127,6 @@ public sealed partial class ReplConsoleReader
       searchIndex++;
     }
 
-    // No match found - do nothing (keep current state)
     return Task.CompletedTask;
   }
 }

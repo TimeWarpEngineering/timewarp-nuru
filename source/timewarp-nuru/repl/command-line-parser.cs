@@ -2,30 +2,17 @@
 // Splits a REPL input line into argument arrays, honoring quotes and escapes.
 #endregion
 
+#region Design
+// Parse treats a backslash as an escape only before a quote or another backslash; any other
+// backslash is kept literally. An empty quoted string ("" or '') still yields an argument.
+// Tokenize returns positioned tokens for highlighting; a bare token is classified only as Number
+// or Argument. Telling commands apart is left to SyntaxHighlighter, which knows the routes.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Parses command line input strings into argument arrays, handling quotes and escapes.
-/// </summary>
 internal static class CommandLineParser
 {
-  /// <summary>
-  /// Parses a command line string into an array of arguments, respecting quoted strings.
-  /// </summary>
-  /// <param name="input">The raw command line input string.</param>
-  /// <returns>An array of parsed arguments.</returns>
-  /// <example>
-  /// <code>
-  /// Parse("greet \"John Doe\" --loud")
-  /// // Returns: ["greet", "John Doe", "--loud"]
-  ///
-  /// Parse("deploy 'staging' --message 'Deploy to staging'")
-  /// // Returns: ["deploy", "staging", "--message", "Deploy to staging"]
-  ///
-  /// Parse("echo \"Hello\\\"World\"")
-  /// // Returns: ["echo", "Hello\"World"]
-  /// </code>
-  /// </example>
   public static string[] Parse(string input)
   {
     if (string.IsNullOrWhiteSpace(input))
@@ -38,7 +25,7 @@ internal static class CommandLineParser
     bool inQuotes = false;
     char quoteChar = '\0';
     bool escape = false;
-    bool hasArgument = false; // Track if we have a valid argument (including empty quoted strings)
+    bool hasArgument = false;
 
     for (int i = 0; i < input.Length; i++)
     {
@@ -46,7 +33,6 @@ internal static class CommandLineParser
 
       if (escape)
       {
-        // Handle escaped character
         currentArgument.Append(c);
         escape = false;
         hasArgument = true;
@@ -56,7 +42,6 @@ internal static class CommandLineParser
       if (c == '\\' && i + 1 < input.Length)
       {
         char next = input[i + 1];
-        // Only escape quotes and backslashes
         if (next == '"' || next == '\'' || next == '\\')
         {
           escape = true;
@@ -68,14 +53,12 @@ internal static class CommandLineParser
       {
         if (c == '"' || c == '\'')
         {
-          // Start quoted section
           inQuotes = true;
           quoteChar = c;
-          hasArgument = true; // Even empty quotes count as an argument
+          hasArgument = true;
         }
         else if (char.IsWhiteSpace(c))
         {
-          // End of argument
           if (hasArgument || currentArgument.Length > 0)
           {
             arguments.Add(currentArgument.ToString());
@@ -93,7 +76,6 @@ internal static class CommandLineParser
       {
         if (c == quoteChar)
         {
-          // End quoted section
           inQuotes = false;
           quoteChar = '\0';
         }
@@ -104,7 +86,6 @@ internal static class CommandLineParser
       }
     }
 
-    // Add final argument if any
     if (hasArgument || currentArgument.Length > 0)
     {
       arguments.Add(currentArgument.ToString());
@@ -113,11 +94,6 @@ internal static class CommandLineParser
     return [.. arguments];
   }
 
-  /// <summary>
-  /// Parses a command line string into tokens with position information for syntax highlighting.
-  /// </summary>
-  /// <param name="input">The raw command line input string.</param>
-  /// <returns>A list of tokens with position and type information.</returns>
   public static List<CommandLineToken> ParseWithPositions(string input)
   {
     List<CommandLineToken> tokens = [];
@@ -129,7 +105,6 @@ internal static class CommandLineParser
 
     while (position < input.Length)
     {
-      // Parse whitespace
       int whitespaceStart = position;
       while (position < input.Length && char.IsWhiteSpace(input[position]))
         position++;
@@ -145,10 +120,8 @@ internal static class CommandLineParser
 
       if (position >= input.Length) break;
 
-      // Parse next token
       int tokenStart = position;
 
-      // Handle quoted strings
       if (input[position] == '"' || input[position] == '\'')
       {
         char quoteChar = input[position];
@@ -157,11 +130,11 @@ internal static class CommandLineParser
         while (position < input.Length && input[position] != quoteChar)
         {
           if (input[position] == '\\' && position + 1 < input.Length)
-            position++; // Skip escaped character
+            position++;
           position++;
         }
 
-        if (position < input.Length) position++; // Skip closing quote
+        if (position < input.Length) position++;
 
         tokens.Add(new CommandLineToken(
           input[tokenStart..position],
@@ -169,7 +142,6 @@ internal static class CommandLineParser
           tokenStart,
           position));
       }
-      // Handle options (--option, -o)
       else if (input[position] == '-')
       {
         while (position < input.Length && !char.IsWhiteSpace(input[position]))
@@ -180,7 +152,6 @@ internal static class CommandLineParser
 
         tokens.Add(new CommandLineToken(tokenText, type, tokenStart, position));
       }
-      // Handle regular arguments
       else
       {
         while (position < input.Length && !char.IsWhiteSpace(input[position]))
@@ -198,11 +169,9 @@ internal static class CommandLineParser
 
   private static ReplTokenType DetermineArgumentType(string token)
   {
-    // Check if it's a numeric literal
     if (int.TryParse(token, out _) || double.TryParse(token, out _))
       return ReplTokenType.Number;
 
-    // Default to argument for now - command detection will be done by SyntaxHighlighter
     return ReplTokenType.Argument;
   }
 }

@@ -12,19 +12,10 @@
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Row and column math for a single logical line that wraps across terminal rows.
-/// </summary>
 internal static class WrappedLineLayout
 {
-  /// <summary>
-  /// Returns a positive window width, treating non-positive values as 1.
-  /// </summary>
   public static int EffectiveWindowWidth(int windowWidth) => windowWidth > 0 ? windowWidth : 1;
 
-  /// <summary>
-  /// Returns how many terminal rows a visible display of <paramref name="displayLength"/> occupies.
-  /// </summary>
   public static int OccupiedRowCount(int displayLength, int windowWidth)
   {
     int width = EffectiveWindowWidth(windowWidth);
@@ -34,9 +25,6 @@ internal static class WrappedLineLayout
     return (displayLength + width - 1) / width;
   }
 
-  /// <summary>
-  /// Maps a visible index (prompt length plus cursor index) onto a column and row offset.
-  /// </summary>
   public static (int Column, int RowOffset) MapCursor(int visualIndex, int windowWidth)
   {
     int width = EffectiveWindowWidth(windowWidth);
@@ -44,9 +32,6 @@ internal static class WrappedLineLayout
     return (safeIndex % width, safeIndex / width);
   }
 
-  /// <summary>
-  /// Derives the row where the wrapped line starts from the current cursor row.
-  /// </summary>
   public static int StartRow(int currentTop, int lastCursorVisualIndex, int windowWidth)
   {
     (_, int rowOffset) = MapCursor(lastCursorVisualIndex, windowWidth);
@@ -54,9 +39,6 @@ internal static class WrappedLineLayout
     return startRow < 0 ? 0 : startRow;
   }
 
-  /// <summary>
-  /// Returns how many rows to blank so both the previous and next display fit.
-  /// </summary>
   public static int RowsToClear(int previousDisplayLength, int nextDisplayLength, int windowWidth)
   {
     int previousRows = OccupiedRowCount(previousDisplayLength, windowWidth);

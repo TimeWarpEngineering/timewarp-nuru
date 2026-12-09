@@ -9,6 +9,10 @@
 // captures the console, the wrapped writer otherwise. Console.SetOut wraps it in a synchronized writer, so
 // writes from concurrent calls do not interleave mid-call. A host that later replaces Console.Out (an MCP
 // stdio host restoring its writers) drops the router; the next capturing call installs it again.
+// Console.SetOut wraps the router in a synchronized writer, so the router is not what Console.Out returns
+// afterwards: the installed writers are remembered in a weak table to tell whether it is already installed.
+// Installation is process-wide and intentionally never undone (CA2000, CA2213 and RS0030 are suppressed for
+// that reason: the wrapped writer belongs to the process console, not to the router).
 #endregion
 
 namespace TimeWarp.Nuru;
@@ -44,7 +48,6 @@ internal sealed class NuruConsoleRouter : TextWriter
     }
   }
 
-  /// <summary>Installs the router as <see cref="Console.Out"/> and <see cref="Console.Error"/> unless it is already there.</summary>
   public static void EnsureInstalled()
   {
     if (IsRouted(Console.Out) && IsRouted(Console.Error))
@@ -68,7 +71,6 @@ internal sealed class NuruConsoleRouter : TextWriter
     }
   }
 
-  // Console.SetOut wraps the router in a synchronized writer, so the installed writers are remembered.
   private static readonly ConditionalWeakTable<TextWriter, object> RoutedWriters = [];
 
   private static readonly object Marker = new();

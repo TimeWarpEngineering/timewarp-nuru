@@ -10,16 +10,13 @@
 // Per-call state: inside a NuruCallContext each call gets its own SessionState, so daemon/MCP
 // calls never share session instances; outside one a single shared state is used.
 // ResetAsync disposes in reverse creation order and never touches process-wide singletons.
+// - GetOrCreate calls the factory at most once per session and service type. Tracks lets the command
+//   lease recognize session instances so a command scope does not dispose them.
+// - Dispose is a synchronous fallback in reverse creation order; DisposeAsync is ResetAsync.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Holds <c>AddSessionScoped</c> instances for the current REPL session or single CLI invocation.
-/// Registered as a singleton. <see cref="ResetAsync"/> disposes those instances without disposing
-/// process-wide singletons. Inside a <see cref="NuruCallContext"/> (a daemon or MCP host call) each call is
-/// its own session, so concurrent calls never share instances.
-/// </summary>
 public sealed class NuruSessionCache : IDisposable, IAsyncDisposable
 {
   private readonly SessionState SharedState = new();
@@ -30,28 +27,14 @@ public sealed class NuruSessionCache : IDisposable, IAsyncDisposable
 
   private List<object> CreationOrder => State.CreationOrder;
 
-  /// <summary>
-  /// Creates the session cache bound to the root provider.
-  /// </summary>
-  /// <param name="root">The root <see cref="IServiceProvider"/> used to construct session services.</param>
   public NuruSessionCache(IServiceProvider root)
   {
     ArgumentNullException.ThrowIfNull(root);
     Root = root;
   }
 
-  /// <summary>
-  /// Gets the root provider captured when the cache was constructed.
-  /// </summary>
   public IServiceProvider Root { get; }
 
-  /// <summary>
-  /// Returns the session instance for <paramref name="serviceType"/>, creating it on first use.
-  /// </summary>
-  /// <typeparam name="TService">The service type.</typeparam>
-  /// <param name="serviceType">The service type key.</param>
-  /// <param name="factory">Creates the instance from the root provider. Called at most once per session.</param>
-  /// <returns>The cached instance.</returns>
   public TService GetOrCreate<TService>(Type serviceType, Func<TService> factory)
     where TService : class
   {
@@ -67,9 +50,6 @@ public sealed class NuruSessionCache : IDisposable, IAsyncDisposable
     return created;
   }
 
-  /// <summary>
-  /// True when <paramref name="instance"/> is a session instance this cache owns.
-  /// </summary>
   internal bool Tracks(object instance)
   {
     ArgumentNullException.ThrowIfNull(instance);
@@ -83,9 +63,6 @@ public sealed class NuruSessionCache : IDisposable, IAsyncDisposable
     return false;
   }
 
-  /// <summary>
-  /// Disposes session instances and allows the next resolution to create new ones.
-  /// </summary>
   public async ValueTask ResetAsync()
   {
     object[] pending = [.. CreationOrder];
@@ -94,7 +71,6 @@ public sealed class NuruSessionCache : IDisposable, IAsyncDisposable
     await NuruInstanceDisposal.DisposeReverseAsync(pending).ConfigureAwait(false);
   }
 
-  /// <inheritdoc />
   public void Dispose()
   {
     object[] pending = [.. CreationOrder];
@@ -108,7 +84,6 @@ public sealed class NuruSessionCache : IDisposable, IAsyncDisposable
     }
   }
 
-  /// <inheritdoc />
   public ValueTask DisposeAsync() => ResetAsync();
 
   private sealed class SessionState

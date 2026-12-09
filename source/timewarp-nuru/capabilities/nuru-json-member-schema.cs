@@ -20,10 +20,6 @@
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Builds the JSON Schema a catalog publishes for a member that binds as one JSON value.
-/// </summary>
-/// <remarks>Called by generated capabilities code. Apps do not call it.</remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class NuruJsonMemberSchema
 {
@@ -35,15 +31,6 @@ public static class NuruJsonMemberSchema
 
   private const string UuidFormat = "uuid";
 
-  /// <summary>
-  /// The JSON Schema of <paramref name="type"/> as <paramref name="context"/> deserializes it.
-  /// </summary>
-  /// <param name="context">The generated context the binder deserializes JSON members with.</param>
-  /// <param name="type">The member type.</param>
-  /// <param name="nullable">True when the member accepts a JSON <c>null</c>.</param>
-  /// <param name="stringTypes">Types whose own converter writes a string, published as <c>{"type":"string"}</c>.</param>
-  /// <param name="uuidTypes">The <paramref name="stringTypes"/> that wrap a Guid, published with <c>"format":"uuid"</c>.</param>
-  /// <returns>The schema, or null when <paramref name="context"/> has no metadata for <paramref name="type"/>.</returns>
   public static JsonElement? Create(
     JsonSerializerContext context,
     Type type,
@@ -104,9 +91,6 @@ public static class NuruJsonMemberSchema
     return schema;
   }
 
-  /// <summary>
-  /// Rewrites the untyped nodes the exporter writes for types whose own converter writes a string.
-  /// </summary>
   private sealed class StringTypes(IReadOnlyCollection<Type> strings, IReadOnlyCollection<Type> uuids)
   {
     public JsonNode Publish(JsonSchemaExporterContext context, JsonNode schema)
@@ -120,7 +104,6 @@ public static class NuruJsonMemberSchema
         return StringSchema(uuids.Contains(target), nullable);
       }
 
-      // The exporter omits items (or additionalProperties) whose schema is untyped.
       if (schema is JsonObject node && context.TypeInfo.ElementType is Type element)
       {
         Type? elementUnderlying = Nullable.GetUnderlyingType(element);

@@ -9,32 +9,28 @@
 // configured, and failures print the snippet for manual setup instead of aborting. Dry-run reports
 // the files and profile change without writing. With no shell argument, every shell is attempted
 // and failures are counted into the exit code.
+// - Locations: bash ~/.local/share/bash-completion/completions/<app>; zsh
+//   ~/.local/share/zsh/site-functions/_<app> plus an fpath and compinit block in ~/.zshrc; fish
+//   ~/.config/fish/completions/<app>.fish; PowerShell ~/.local/share/nuru/completions/<app>.ps1 plus
+//   a loader block in the PowerShell profile that dot-sources every script in that directory.
+// - The PowerShell profile is under XDG_CONFIG_HOME (default ~/.config) off Windows; on Windows
+//   PowerShell Core's profile is preferred when it exists, else Windows PowerShell's.
+// - Accepted shell names are bash, zsh, fish, pwsh and powershell (case-insensitive); an unknown name
+//   returns 1. Exit code is 0 on success and 1 on error.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Handles installation of completion scripts to standard shell-specific locations.
-/// </summary>
 [SuppressMessage("Globalization", "CA1303:Do not pass literals as localized parameters", Justification = "CLI tool output")]
 public static class InstallCompletionHandler
 {
   private const string NuruMarkerBegin = "# BEGIN nuru-completion";
   private const string NuruMarkerEnd = "# END nuru-completion";
 
-  /// <summary>
-  /// Installs the completion script for the specified shell.
-  /// </summary>
-  /// <param name="terminal">The terminal for output.</param>
-  /// <param name="appName">The application name.</param>
-  /// <param name="shell">The shell to install for (bash, zsh, fish, pwsh). If null, installs for all shells.</param>
-  /// <param name="dryRun">If true, shows what would be installed without writing files.</param>
-  /// <returns>Exit code (0 for success, 1 for error).</returns>
   public static int Install(ITerminal terminal, string appName, string? shell, bool dryRun = false)
   {
     ArgumentNullException.ThrowIfNull(terminal);
 
-    // If no shell specified, install for all shells
     if (string.IsNullOrEmpty(shell))
     {
       return InstallAll(terminal, appName, dryRun);
@@ -57,7 +53,6 @@ public static class InstallCompletionHandler
 
     int failures = 0;
 
-    // Install for each shell, collecting results
     if (InstallBash(terminal, appName, dryRun) != 0)
     {
       failures++;
@@ -98,7 +93,6 @@ public static class InstallCompletionHandler
 
   private static int InstallBash(ITerminal terminal, string appName, bool dryRun)
   {
-    // Use XDG-compliant location that bash-completion auto-loads from
     string homeDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     string completionDir = Path.Combine(homeDir, ".local", "share", "bash-completion", "completions");
     string completionFile = Path.Combine(completionDir, appName);
@@ -116,7 +110,6 @@ public static class InstallCompletionHandler
 
   private static int InstallZsh(ITerminal terminal, string appName, bool dryRun)
   {
-    // Use XDG-compliant location for Zsh completions
     string homeDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     string completionDir = Path.Combine(homeDir, ".local", "share", "zsh", "site-functions");
     string completionFile = Path.Combine(completionDir, "_" + appName);
@@ -142,7 +135,6 @@ public static class InstallCompletionHandler
       return result;
     }
 
-    // Check if we need to add fpath setup to .zshrc
     if (profileSetup is not null)
     {
       AppendToProfileIfNeeded(terminal, zshrcPath, profileSetup, "Zsh", "~/.zshrc");
@@ -153,7 +145,6 @@ public static class InstallCompletionHandler
 
   private static int InstallFish(ITerminal terminal, string appName, bool dryRun)
   {
-    // Fish auto-loads from this standard location
     string homeDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     string completionDir = Path.Combine(homeDir, ".config", "fish", "completions");
     string completionFile = Path.Combine(completionDir, appName + ".fish");
@@ -171,7 +162,6 @@ public static class InstallCompletionHandler
 
   private static int InstallPowerShell(ITerminal terminal, string appName, bool dryRun)
   {
-    // Use a dedicated Nuru completions directory for PowerShell
     string homeDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     string completionDir = Path.Combine(homeDir, ".local", "share", "nuru", "completions");
     string completionFile = Path.Combine(completionDir, appName + ".ps1");
@@ -197,7 +187,6 @@ public static class InstallCompletionHandler
       return result;
     }
 
-    // Check if we need to add lazy loader to profile
     if (profileSetup is not null)
     {
       AppendToProfileIfNeeded(terminal, profilePath, profileSetup, "PowerShell", "$PROFILE");
@@ -210,14 +199,12 @@ public static class InstallCompletionHandler
   {
     try
     {
-      // Check if the marker already exists
       if (File.Exists(profilePath) && File.ReadAllText(profilePath).Contains(NuruMarkerBegin, StringComparison.Ordinal))
       {
         terminal.WriteLine("✅ " + shellName + " profile already configured (found marker in " + profileDisplayName + ")");
         return;
       }
 
-      // Create profile directory if needed
       string? profileDir = Path.GetDirectoryName(profilePath);
       if (!string.IsNullOrEmpty(profileDir) && !Directory.Exists(profileDir))
       {
@@ -225,7 +212,6 @@ public static class InstallCompletionHandler
         terminal.WriteLine("📁 Created profile directory: " + profileDir);
       }
 
-      // Append the setup content
       string contentToAppend = Environment.NewLine + setupContent + Environment.NewLine;
       File.AppendAllText(profilePath, contentToAppend);
       terminal.WriteLine("✅ Added Nuru completion loader to " + profileDisplayName);
@@ -251,14 +237,12 @@ public static class InstallCompletionHandler
   {
     try
     {
-      // Create directory if it doesn't exist
       if (!Directory.Exists(directory))
       {
         Directory.CreateDirectory(directory);
         terminal.WriteLine("📁 Created directory: " + directory);
       }
 
-      // Write the completion script
       File.WriteAllText(filePath, content);
       terminal.WriteLine("✅ " + shellName + " completion installed to: " + filePath);
 
@@ -312,7 +296,6 @@ public static class InstallCompletionHandler
 
   private static string GetPowerShellProfileSetup(string completionDir)
   {
-    // Lazy loader pattern - doesn't source files at startup, only registers completers
     return $$"""
     # Nuru completions - lazy load pattern
     {{NuruMarkerBegin}}
@@ -328,13 +311,10 @@ public static class InstallCompletionHandler
 
   private static string GetPowerShellProfilePath()
   {
-    // PowerShell Core on Linux/macOS uses XDG_CONFIG_HOME or ~/.config
-    // This matches what $PROFILE resolves to in PowerShell
     string homeDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
     if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
     {
-      // Linux/macOS: Use XDG_CONFIG_HOME or default to ~/.config
       string? xdgConfig = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
       string configDir = !string.IsNullOrEmpty(xdgConfig)
         ? xdgConfig
@@ -342,14 +322,12 @@ public static class InstallCompletionHandler
       return Path.Combine(configDir, "powershell", "Microsoft.PowerShell_profile.ps1");
     }
 
-    // Windows: Use Documents/PowerShell for PowerShell Core
     string corePath = Path.Combine(homeDir, "Documents", "PowerShell", "Microsoft.PowerShell_profile.ps1");
     if (File.Exists(corePath))
     {
       return corePath;
     }
 
-    // Fall back to Windows PowerShell
     return Path.Combine(homeDir, "Documents", "WindowsPowerShell", "Microsoft.PowerShell_profile.ps1");
   }
 

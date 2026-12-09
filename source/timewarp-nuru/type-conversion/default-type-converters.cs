@@ -2,18 +2,20 @@
 // Allocation-free runtime conversion of route parameter strings to the built-in types.
 #endregion
 
+#region Design
+// The if/else chain over the target type is intentional: it is faster than a dictionary lookup and allocates
+// nothing. Invalid FileInfo or DirectoryInfo paths and undefined enum values return false instead of
+// throwing. [Flags] enums reject raw numeric input (only named parts are accepted), matching EnumTypeConverter.
+// GetTypeForConstraint matches case-insensitively and accepts C# keywords (int, bool, long, double, decimal,
+// float, byte, sbyte, short, ushort, uint, ulong, char), CLR names (Int32, Boolean, Int64, Double, Decimal,
+// Single, Byte, SByte, Int16, UInt16, UInt32, UInt64, Char) and PascalCase names (DateTime, TimeSpan, Guid,
+// Uri, FileInfo, DirectoryInfo, IPAddress, DateOnly, TimeOnly).
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Provides zero-allocation type conversions for built-in types.
-/// This approach eliminates object allocations compared to using IRouteTypeConverter instances.
-/// The if/else chain is intentional - it's faster than dictionary lookup and allocates nothing.
-/// </summary>
 internal static class DefaultTypeConverters
 {
-  /// <summary>
-  /// Attempts to convert a string value to the specified type.
-  /// </summary>
   [UnconditionalSuppressMessage("Trimming", "IL2070:UnrecognizedReflectionPattern",
       Justification = "Enum parsing is safe - enum values are preserved when enum type is used")]
   public static bool TryConvert(string value, Type targetType, out object? result)
@@ -165,7 +167,6 @@ internal static class DefaultTypeConverters
       }
       catch (ArgumentException)
       {
-        // Invalid path
         return false;
       }
     }
@@ -178,7 +179,6 @@ internal static class DefaultTypeConverters
       }
       catch (ArgumentException)
       {
-        // Invalid path
         return false;
       }
     }
@@ -237,7 +237,6 @@ internal static class DefaultTypeConverters
       }
       catch (ArgumentException)
       {
-        // Value is not a valid enum member
       }
 
       return false;
@@ -246,10 +245,6 @@ internal static class DefaultTypeConverters
     return false;
   }
 
-  /// <summary>
-  /// Verifies that every comma-separated part of the input is a named enum member.
-  /// Used for [Flags] enums to reject raw numeric input.
-  /// </summary>
   private static bool IsAllNamedEnumParts(string value, Type enumType)
   {
     HashSet<string> nameSet = new(Enum.GetNames(enumType), StringComparer.OrdinalIgnoreCase);
@@ -266,20 +261,10 @@ internal static class DefaultTypeConverters
     return true;
   }
 
-  /// <summary>
-  /// Gets the Type associated with a constraint name (case-insensitive).
-  /// </summary>
-  /// <remarks>
-  /// Supports:
-  /// - C# primitive keywords: int, bool, long, double, decimal, float, byte, sbyte, short, ushort, uint, ulong, char
-  /// - CLR type names: Int32, Boolean, Int64, Double, Decimal, Single, Byte, SByte, Int16, UInt16, UInt32, UInt64, Char
-  /// - PascalCase type names: DateTime, TimeSpan, Guid, Uri, FileInfo, DirectoryInfo, IPAddress, DateOnly, TimeOnly
-  /// </remarks>
   public static Type? GetTypeForConstraint(string constraintName)
   {
     return constraintName.ToLowerInvariant() switch
     {
-      // C# primitive keywords (primary names)
       "int" or "int32" => typeof(int),
       "byte" => typeof(byte),
       "sbyte" => typeof(sbyte),
@@ -294,7 +279,6 @@ internal static class DefaultTypeConverters
       "double" => typeof(double),
       "decimal" => typeof(decimal),
 
-      // PascalCase type names (case-insensitive matching)
       "guid" => typeof(Guid),
       "datetime" => typeof(DateTime),
       "timespan" => typeof(TimeSpan),

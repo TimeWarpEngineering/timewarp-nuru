@@ -681,6 +681,25 @@ NuruApp.CreateBuilder()
 
 **Shell parameter values:** `bash`, `zsh`, `pwsh`, `fish`
 
+### Completion directives
+
+A custom `ICompletionSource` can steer the shell through `CompletionCandidate.Directive`.
+`CompletionDirective` is a flags enum. The flags from all candidates are combined and written as
+the final `:<n>` line of the `__complete` output.
+
+| Directive | Value | Effect |
+|-----------|-------|--------|
+| `None` | 0 | Allow the shell's file completion as a fallback |
+| `NoFileComp` | 4 | Do not fall back to file or directory completion (for values such as environment names) |
+| `NoSpace` | 8 | Do not add a space after the completion (for completing a prefix) |
+| `FilterDirs` | 16 | Restrict the file fallback to directories |
+| `KeepOrder` | 64 | Keep the candidates in the order given instead of sorting |
+
+`NoFileComp` is added unless a `CompletionType.File` or `CompletionType.Directory` candidate is
+present. `FilterDirs` is added when only `Directory` candidates request path completion. A `File`
+or `Directory` candidate with an empty `Value` is only a marker that hands path completion to the
+shell.
+
 ## Related Documentation
 
 - **[Same CLI, every shell](../../posts/blogs/2026-10-18-same-cli-every-shell.md)** - Walkthrough with video: install completion in bash, zsh, fish and PowerShell from one app, every command included

@@ -2,23 +2,20 @@
 // Implements the built-in REPL commands that operate on the session, terminal, and history.
 #endregion
 
+#region Design
+// - ShowKeyBindings: accepts --profile/-p, --key/-k, --function/-f and --detailed/-d; a bare
+//   argument that names a known profile also selects it. Without a profile, the session's active
+//   profile is shown. A flag missing its value prints usage instead of throwing.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Implements built-in REPL commands.
-/// </summary>
 internal sealed class ReplCommands
 {
   private readonly ReplSession Session;
   private readonly ITerminal Terminal;
   private readonly ReplHistory History;
 
-  /// <summary>
-  /// Creates a new instance of ReplCommands.
-  /// </summary>
-  /// <param name="session">The REPL session instance.</param>
-  /// <param name="terminal">Terminal interface for I/O.</param>
-  /// <param name="history">Command history manager.</param>
   internal ReplCommands
   (
     ReplSession session,
@@ -31,9 +28,6 @@ internal sealed class ReplCommands
     History = history ?? throw new ArgumentNullException(nameof(history));
   }
 
-  /// <summary>
-  /// Shows command history.
-  /// </summary>
   public void ShowHistory()
   {
     if (History.Count == 0)
@@ -50,9 +44,6 @@ internal sealed class ReplCommands
     }
   }
 
-  /// <summary>
-  /// Shows command history asynchronously.
-  /// </summary>
   public async Task ShowHistoryAsync()
   {
     if (History.Count == 0)
@@ -69,37 +60,23 @@ internal sealed class ReplCommands
     }
   }
 
-  /// <summary>
-  /// Clears the command history.
-  /// </summary>
   public void ClearHistory()
   {
     History.Clear();
   }
 
-  /// <summary>
-  /// Clears the command history asynchronously.
-  /// </summary>
   public Task ClearHistoryAsync()
   {
     History.Clear();
     return Task.CompletedTask;
   }
 
-  /// <summary>
-  /// Clears the terminal screen.
-  /// </summary>
   public Task ClearScreenAsync()
   {
     Terminal.Clear();
     return Task.CompletedTask;
   }
 
-  /// <summary>
-  /// Prints the key bindings for a built-in profile.
-  /// </summary>
-  /// <param name="args">The REPL tokens, starting with <c>key-bindings</c>.</param>
-  /// <param name="activeProfileName">The profile the session is using, when the user does not pass <c>--profile</c>.</param>
   public void ShowKeyBindings(string[] args, string activeProfileName)
   {
     ArgumentNullException.ThrowIfNull(args);

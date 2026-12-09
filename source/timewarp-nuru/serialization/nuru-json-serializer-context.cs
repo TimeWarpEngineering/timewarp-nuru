@@ -14,17 +14,6 @@
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// JSON serialization context for TimeWarp.Nuru with source generation support.
-/// For user-defined types, create your own JsonSerializerContext in your application.
-/// </summary>
-/// <remarks>
-/// Exception types use SafeExceptionConverter to avoid TargetSite reflection issues in Native AOT.
-/// The source generator creates metadata for exception properties (including TargetSite), but this
-/// code is never executed because SafeExceptionConverter is checked first via TryGetTypeInfoForRuntimeCustomConverter.
-/// IL2026 warnings are suppressed because the generated property accessors are protected by the converter.
-/// </remarks>
-// Exception types (handled by SafeExceptionConverter at runtime)
 [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
     Justification = "Exception types use SafeExceptionConverter which handles serialization without accessing TargetSite. " +
                     "The generated metadata that accesses TargetSite is protected by TryGetTypeInfoForRuntimeCustomConverter check and is never executed.")]
@@ -33,7 +22,6 @@ namespace TimeWarp.Nuru;
 [JsonSerializable(typeof(ArgumentException))]
 [JsonSerializable(typeof(ParseException))]
 [JsonSerializable(typeof(PatternException))]
-// Errors (not exceptions - these are safe for source generation)
 [JsonSerializable(typeof(SemanticError))]
 [JsonSerializable(typeof(DuplicateParameterNamesError))]
 [JsonSerializable(typeof(ConflictingOptionalParametersError))]
@@ -52,7 +40,6 @@ namespace TimeWarp.Nuru;
 [JsonSerializable(typeof(InvalidCharacterError))]
 [JsonSerializable(typeof(UnexpectedTokenError))]
 [JsonSerializable(typeof(NullPatternError))]
-// Basic types
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(int))]
 [JsonSerializable(typeof(int?))]
@@ -74,7 +61,6 @@ namespace TimeWarp.Nuru;
 [JsonSerializable(typeof(Guid?))]
 [JsonSerializable(typeof(TimeSpan))]
 [JsonSerializable(typeof(TimeSpan?))]
-// Collections
 [JsonSerializable(typeof(string[]))]
 [JsonSerializable(typeof(int[]))]
 [JsonSerializable(typeof(List<string>))]
@@ -86,7 +72,6 @@ namespace TimeWarp.Nuru;
 [JsonSerializable(typeof(List<ParseError>))]
 [JsonSerializable(typeof(IReadOnlyList<SemanticError>))]
 [JsonSerializable(typeof(IReadOnlyList<ParseError>))]
-// Object type for dynamic responses
 [JsonSerializable(typeof(object))]
 [JsonSourceGenerationOptions(
     WriteIndented = true,

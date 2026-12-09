@@ -10,13 +10,13 @@
 // Lambdas (tab completion and digit arguments) are compared by key only.
 // Letters render lowercase (Ctrl+a). Named keys keep their ConsoleKey name (LeftArrow).
 // Punctuation renders as the character (Alt+., Alt+<, Ctrl+-).
+// List throws ArgumentException without a ParamName: ArgumentException appends the name to Message,
+// and this text is shown to users. Profile names are matched case-sensitively; the key filter
+// matches a parseable chord exactly, otherwise as a case-insensitive substring of the printed chord.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Lists the key bindings of the built-in REPL profiles.
-/// </summary>
 public static partial class KeyBindingCatalog
 {
   private const string BasicEditing = "Basic editing functions";
@@ -65,26 +65,12 @@ public static partial class KeyBindingCatalog
     [ConsoleKey.D0] = ")"
   };
 
-  /// <summary>
-  /// Built-in profile names, in display order.
-  /// </summary>
   public static IReadOnlyList<string> ProfileNames { get; } = ["Default", "Emacs", "Vi", "VSCode"];
 
-  /// <summary>
-  /// Returns whether <paramref name="profileName"/> is a built-in profile.
-  /// </summary>
-  /// <param name="profileName">The profile name.</param>
-  /// <returns><c>true</c> when the catalog can list that profile.</returns>
   public static bool IsKnownProfile(string profileName) =>
     !string.IsNullOrWhiteSpace(profileName)
     && ProfileNames.Contains(profileName, StringComparer.Ordinal);
 
-  /// <summary>
-  /// Formats a chord the way the listing prints it.
-  /// </summary>
-  /// <param name="key">The key.</param>
-  /// <param name="modifiers">The modifiers.</param>
-  /// <returns>The chord, for example <c>Ctrl+a</c> or <c>Shift+LeftArrow</c>.</returns>
   public static string FormatChord(ConsoleKey key, ConsoleModifiers modifiers)
   {
     string keyText = FormatKey(key, ref modifiers);
@@ -108,19 +94,6 @@ public static partial class KeyBindingCatalog
     return string.Join('+', parts);
   }
 
-  /// <summary>
-  /// Lists the bindings for a built-in profile.
-  /// </summary>
-  /// <param name="profileName">Default, Emacs, Vi, or VSCode. The match is case-sensitive.</param>
-  /// <param name="key">
-  /// Optional chord filter. A parseable chord matches that combination only.
-  /// Anything else is a case-insensitive substring of the printed chord.
-  /// </param>
-  /// <param name="function">Optional case-insensitive substring of the function name.</param>
-  /// <returns>The matching rows, in profile order.</returns>
-  /// <exception cref="ArgumentException">
-  /// Thrown when <paramref name="profileName"/> is null, empty, or not a built-in profile.
-  /// </exception>
   public static IReadOnlyList<KeyBindingRow> List
   (
     string profileName,
@@ -133,7 +106,6 @@ public static partial class KeyBindingCatalog
 
     if (!IsKnownProfile(profileName))
     {
-      // No ParamName: ArgumentException appends it to Message, and this text is shown to users.
       throw new ArgumentException
       (
         $"Unknown key binding profile: '{profileName}'. Valid profiles are: {string.Join(", ", ProfileNames)}."
@@ -190,17 +162,6 @@ public static partial class KeyBindingCatalog
     return rows;
   }
 
-  /// <summary>
-  /// Renders a profile listing as text.
-  /// </summary>
-  /// <param name="profileName">The built-in profile name.</param>
-  /// <param name="key">Optional chord filter. See <see cref="List"/>.</param>
-  /// <param name="function">Optional function filter. See <see cref="List"/>.</param>
-  /// <param name="detailed">
-  /// <c>true</c> for one block per binding. <c>false</c> for the three-column table.
-  /// </param>
-  /// <returns>The listing, including the profile header.</returns>
-  /// <exception cref="ArgumentException">Thrown when the profile name is unknown.</exception>
   public static string Render
   (
     string profileName,
@@ -213,15 +174,6 @@ public static partial class KeyBindingCatalog
     return Format(profileName, rows, detailed);
   }
 
-  /// <summary>
-  /// Formats rows that were already listed.
-  /// </summary>
-  /// <param name="profileName">Printed in the header. Not validated.</param>
-  /// <param name="rows">The rows to print.</param>
-  /// <param name="detailed"><c>true</c> for one block per binding.</param>
-  /// <returns>The listing text.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="rows"/> is null.</exception>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="profileName"/> is null or empty.</exception>
   public static string Format(string profileName, IReadOnlyList<KeyBindingRow> rows, bool detailed)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(profileName);

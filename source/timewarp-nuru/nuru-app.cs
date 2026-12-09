@@ -14,6 +14,38 @@
 // consumer's assembly cannot reach internals.
 // Terminal prefers the ambient NuruCallContext terminal so concurrent daemon/MCP calls write to
 // their own output; ExclusiveGate serializes routes marked Exclusive().
+// - ProcessTerminationTimeout: how long CLI RunAsync waits after Ctrl+C (exit 130) or SIGTERM (exit
+//   143) for the handler to finish; default two seconds. null turns signal handling off and passes
+//   CancellationToken.None to the handler; the CLI exception handler stays on either way. ExecuteAsync
+//   and InvokeAsync do not use it, and a REPL session owns Ctrl+C itself (ReplCancellationDepth).
+// - RunAsync exit code: handler return values are written as output and never set the exit code. To
+//   fail, set NuruCallContext.CurrentExitCode (or Environment.ExitCode). A handler exception writes
+//   its message to stderr and returns 1; OptionsValidationException still propagates.
+// - ExecuteAsync(args, ct): same routing, built-ins, binding, behaviors and handler as RunAsync,
+//   writing to Terminal, for library code running an app it did not build. It skips process-level
+//   telemetry setup, does not catch handler exceptions, and does not listen for Ctrl+C. It uses process
+//   state (Environment.ExitCode, the app terminal), so run one call at a time.
+// - ExecuteAsync(args, NuruCallContext, ct): output to the context's terminal, relative paths against
+//   its directory, exit code per call. Calls in separate contexts run concurrently with their own
+//   service scope; [Exclusive] routes still run one at a time. A daemon host runs forwarded calls so.
+// - Capabilities: built by the generator at compile time (no reflection, AOT-safe), built on first
+//   access and cached; treat as read-only. CapabilitiesProvider is set by the interceptor when Build()
+//   returns, or at the start of RunAsync when that Build() was not intercepted.
+// - ShellCompletionProvider is set by generated code for DynamicCompletionHandler.
+//   CompletionSourceRegistry holds custom completion sources configured via
+//   EnableCompletion(configure: ...); ConfigureCompletionRegistry() runs the configuration once, at
+//   the start of RunAsync, from generated code.
+// - RouteForwarder is set when the builder calls AddServeRoute() (TimeWarp.Nuru.Daemon); null runs
+//   every route in this process.
+// - FlushTelemetryAsync(timeoutMs): returns immediately when no provider exists. Tracer provider, meter
+//   provider and logger factory shut down in parallel; shutdown exports what is buffered, and the whole
+//   flush waits at most the timeout (a blackholed endpoint costs that long; export threads are
+//   background threads). timeoutMs null uses a positive OTEL_EXPORTER_OTLP_TIMEOUT, otherwise
+//   DefaultTelemetryFlushTimeoutMs, 2000 ms; Timeout.Infinite waits for the export; below -1 throws.
+//   ILoggerFactory has no timed shutdown, so the wait bounds its dispose. After a timeout the shutdowns
+//   finish on their own threads and a CLI run exits without them. Generated RunAsync calls it when
+//   telemetry is enabled.
+// - CreateBuilder: the caller owns the returned builder and its disposal.
 #endregion
 
 namespace TimeWarp.Nuru;
@@ -22,65 +54,30 @@ public partial class NuruApp
 {
   private readonly ITerminal OwnTerminal;
 
-  /// <summary>
-  /// The terminal routes write to: the running call's terminal inside a <see cref="NuruCallContext"/>
-  /// (a daemon or MCP host call), otherwise the terminal the app was built with.
-  /// </summary>
   public ITerminal Terminal => NuruCallContext.Current?.Terminal ?? OwnTerminal;
 
-  /// <summary>The gate exclusive calls of this app take (<see cref="NuruExclusiveLease"/>).</summary>
   internal SemaphoreSlim ExclusiveGate { get; } = new(1, 1);
 
   private int ReplCancellationDepth;
 
-  /// <summary>
-  /// How long a CLI <see cref="RunAsync"/> waits after Ctrl+C (exit 130) or SIGTERM (exit 143)
-  /// for the handler to finish. The default is two seconds, the same as System.CommandLine.
-  /// <see langword="null"/> turns signal handling off and passes <see cref="CancellationToken.None"/>
-  /// to the handler. The CLI exception handler stays on either way.
-  /// </summary>
-  /// <remarks>
-  /// <see cref="ExecuteAsync(string[], CancellationToken)"/> and <see cref="InvokeAsync(NuruBoundRequest, CancellationToken)"/>
-  /// do not use this timeout. A REPL session handles Ctrl+C itself and does not start this wait.
-  /// </remarks>
   public TimeSpan? ProcessTerminationTimeout { get; set; } = TimeSpan.FromSeconds(2);
 
-  /// <summary>Marks a REPL session as the owner of Ctrl+C until <see cref="ExitReplCancellation"/>.</summary>
   internal void EnterReplCancellation() => Interlocked.Increment(ref ReplCancellationDepth);
 
-  /// <summary>Drops one REPL ownership of Ctrl+C taken by <see cref="EnterReplCancellation"/>.</summary>
   internal void ExitReplCancellation() => Interlocked.Decrement(ref ReplCancellationDepth);
 
-  /// <summary>True while a REPL session owns Ctrl+C.</summary>
   internal bool ReplOwnsCancellation => Volatile.Read(ref ReplCancellationDepth) > 0;
   public ReplOptions? ReplOptions { get; init; }
   public ILoggerFactory? LoggerFactory { get; set; }
 
-  /// <summary>
-  /// Shell completion provider with source-generated static completion data.
-  /// Set by generated interceptor code. Used by <see cref="DynamicCompletionHandler"/>.
-  /// </summary>
   public IShellCompletionProvider? ShellCompletionProvider { get; set; }
 
-  /// <summary>
-  /// Registry for custom completion sources (databases, APIs, etc.).
-  /// Configured via EnableCompletion(configure: registry => ...).
-  /// </summary>
   public CompletionSourceRegistry CompletionSourceRegistry { get; } = new();
 
-  /// <summary>
-  /// Callback to configure completion sources. Set during Build() from builder configuration.
-  /// Invoked once at the start of RunAsync by generated code.
-  /// </summary>
   internal Action<CompletionSourceRegistry>? CompletionRegistryConfiguration { get; set; }
 
-  /// <summary>Whether the completion registry has been configured.</summary>
   private bool CompletionRegistryConfigured;
 
-  /// <summary>
-  /// Configures the completion source registry if not already configured.
-  /// Called by generated interceptor code at the start of RunAsync.
-  /// </summary>
   public void ConfigureCompletionRegistry()
   {
     if (CompletionRegistryConfigured)
@@ -90,98 +87,35 @@ public partial class NuruApp
     CompletionRegistryConfiguration?.Invoke(CompletionSourceRegistry);
   }
 
-  /// <summary>
-  /// Returns this app's generated capabilities catalog. Set by generated interceptor code when
-  /// <see cref="NuruAppBuilder.Build"/> returns, or at the start of <see cref="RunAsync"/> when
-  /// that Build() call was not intercepted.
-  /// Use <see cref="Capabilities"/> instead of calling it.
-  /// </summary>
   [EditorBrowsable(EditorBrowsableState.Never)]
   public Func<CapabilitiesResponse>? CapabilitiesProvider { get; set; }
 
-  /// <summary>
-  /// The full capabilities catalog for this app: the same document <c>--capabilities</c> prints.
-  /// </summary>
-  /// <remarks>
-  /// The source generator builds the catalog at compile time, so this needs no reflection and works
-  /// under AOT. The instance is built on first access and cached; treat it as read-only.
-  /// <see cref="CapabilitiesResponse.FilterByGroup(string)"/> returns the document
-  /// <c>--capabilities --group-filter {group}</c> prints.
-  /// </remarks>
-  /// <exception cref="InvalidOperationException">
-  /// The source generator did not intercept this app's <c>Build()</c> or <c>RunAsync()</c> call.
-  /// </exception>
   public CapabilitiesResponse Capabilities =>
     CapabilitiesProvider?.Invoke()
     ?? throw new InvalidOperationException(
       "No generated capabilities catalog is attached to this NuruApp. " +
       "The source generator attaches it to apps whose Build() or RunAsync() call it intercepts.");
 
-  /// <summary>
-  /// The generated JSON binder for this app. Set by generated interceptor code, like
-  /// <see cref="CapabilitiesProvider"/>. Use <see cref="TryBind"/> instead of calling it.
-  /// </summary>
   [EditorBrowsable(EditorBrowsableState.Never)]
   public NuruJsonBinder? JsonBinder { get; set; }
 
-  /// <summary>
-  /// Runs or renders a bound request through generated route execution. Set by generated
-  /// interceptor code. Use <see cref="InvokeAsync"/> and <see cref="RenderAsync"/> instead of calling it.
-  /// </summary>
   [EditorBrowsable(EditorBrowsableState.Never)]
   public Func<NuruApp, NuruInvocation, CancellationToken, Task<int>>? InvocationExecutor { get; set; }
 
-  /// <summary>
-  /// Renders problem details with the app's <c>IResponseRenderer&lt;SharedProblemDetails&gt;</c>, or returns null
-  /// when the app has none. Set by generated interceptor code when one can exist. Use
-  /// <see cref="TryRenderProblem"/> instead of calling it.
-  /// </summary>
   [EditorBrowsable(EditorBrowsableState.Never)]
   public Func<NuruApp, SharedProblemDetails, string?>? ProblemRenderer { get; set; }
 
-  /// <summary>
-  /// True when the builder called <c>UseProblemRendererForErrors()</c>: CLI binding errors go through
-  /// <see cref="TryRenderProblem"/>. Set by generated interceptor code.
-  /// </summary>
   [EditorBrowsable(EditorBrowsableState.Never)]
   public bool ProblemRendererForErrors { get; set; }
 
-  /// <summary>
-  /// True when the builder called <c>UseVerbatimRendererOutput()</c>: rendered problems are written with no
-  /// added newline. Set by generated interceptor code.
-  /// </summary>
   [EditorBrowsable(EditorBrowsableState.Never)]
   public bool VerbatimRendererOutput { get; set; }
 
-  /// <summary>
-  /// Runs CLI arguments through generated route matching. Set by generated interceptor code, like
-  /// <see cref="InvocationExecutor"/>. Use <see cref="ExecuteAsync"/> instead of calling it.
-  /// </summary>
   [EditorBrowsable(EditorBrowsableState.Never)]
   public Func<NuruApp, string[], CancellationToken, Task<int>>? RouteExecutor { get; set; }
 
-  /// <summary>
-  /// Forwards matched routes to another process (a served app). Set by generated code when the
-  /// builder calls <c>AddServeRoute()</c> (package TimeWarp.Nuru.Daemon); null runs every route here.
-  /// </summary>
   public INuruRouteForwarder? RouteForwarder { get; set; }
 
-  /// <summary>
-  /// Runs CLI arguments as <see cref="RunAsync"/> does: the same route matching, built-ins, binding,
-  /// behaviors and handler, writing to <see cref="Terminal"/>.
-  /// </summary>
-  /// <param name="args">Command-line arguments to parse and route.</param>
-  /// <param name="cancellationToken">Token passed to the handler and behaviors.</param>
-  /// <returns>The exit code <see cref="RunAsync"/> returns for the same arguments.</returns>
-  /// <remarks>
-  /// <see cref="RunAsync"/> works only at call sites the source generator intercepts. This entry point
-  /// is for library code that runs an app it did not build. It skips the process-level telemetry setup
-  /// <see cref="RunAsync"/> does, and it does not catch handler exceptions or listen for Ctrl+C.
-  /// Like <see cref="RunAsync"/>, it uses process state
-  /// (<see cref="Environment.ExitCode"/>, this app's terminal), so run one call at a time; use
-  /// <see cref="ExecuteAsync(string[], NuruCallContext, CancellationToken)"/> to run calls concurrently.
-  /// </remarks>
-  /// <exception cref="InvalidOperationException">No generated code is attached to this app.</exception>
   public Task<int> ExecuteAsync(string[] args, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(args);
@@ -189,20 +123,6 @@ public partial class NuruApp
     return executor(this, args, cancellationToken);
   }
 
-  /// <summary>
-  /// Runs CLI arguments as <see cref="ExecuteAsync(string[], CancellationToken)"/> does, in
-  /// <paramref name="context"/>: output goes to the context's terminal, relative paths resolve against
-  /// its directory, and the exit code is the call's own (<see cref="NuruCallContext.ExitCode"/>).
-  /// </summary>
-  /// <param name="args">Command-line arguments to parse and route.</param>
-  /// <param name="context">The call's terminal, directory and exit code.</param>
-  /// <param name="cancellationToken">Token passed to the handler and behaviors.</param>
-  /// <returns>The call's exit code.</returns>
-  /// <remarks>
-  /// Calls in separate contexts run concurrently: each gets its own service scope. Routes marked
-  /// <see cref="ExclusiveAttribute"/> still run one at a time. A daemon host runs every forwarded call this way.
-  /// </remarks>
-  /// <exception cref="InvalidOperationException">No generated code is attached to this app.</exception>
   public async Task<int> ExecuteAsync(string[] args, NuruCallContext context, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(args);
@@ -218,12 +138,8 @@ public partial class NuruApp
       "No generated binder is attached to this NuruApp. " +
       "The source generator attaches it to apps whose Build() or RunAsync() call it intercepts.");
 
-  /// <summary>Tracer provider for distributed tracing. Set by generated telemetry code.</summary>
   public TracerProvider? TracerProvider { get; set; }
 
-  /// <summary>
-  /// Meter provider for metrics. Set by generated telemetry code.
-  /// </summary>
   public MeterProvider? MeterProvider { get; set; }
 
   public NuruApp(ITerminal? terminal = null)
@@ -231,34 +147,8 @@ public partial class NuruApp
     OwnTerminal = terminal ?? TimeWarpTerminal.Default;
   }
 
-  /// <summary>
-  /// Default total time, in milliseconds, <see cref="FlushTelemetryAsync"/> waits for telemetry
-  /// export when neither its argument nor <c>OTEL_EXPORTER_OTLP_TIMEOUT</c> sets one.
-  /// </summary>
   public const int DefaultTelemetryFlushTimeoutMs = 2000;
 
-  /// <summary>
-  /// Exports buffered telemetry, then shuts down and disposes the providers.
-  /// Called automatically by generated RunAsync code when telemetry is enabled.
-  /// </summary>
-  /// <remarks>
-  /// <para>
-  /// Returns immediately when no provider was created (no OTLP endpoint configured).
-  /// </para>
-  /// <para>
-  /// There is no grace delay: provider shutdown exports what is buffered and returns when the
-  /// export has finished. The tracer provider, meter provider, and logger factory shut down in
-  /// parallel, and the whole flush waits at most the timeout. When an endpoint does not answer
-  /// (for example a blackholed address), the call returns after the timeout. The export threads
-  /// are background threads, so they do not keep the process alive.
-  /// </para>
-  /// </remarks>
-  /// <param name="timeoutMs">
-  /// Total time to wait, in milliseconds, or <see cref="Timeout.Infinite"/> to wait for the export
-  /// to finish. When null, <c>OTEL_EXPORTER_OTLP_TIMEOUT</c> applies if it is set to a positive
-  /// number, otherwise <see cref="DefaultTelemetryFlushTimeoutMs"/>.
-  /// </param>
-  /// <exception cref="ArgumentOutOfRangeException"><paramref name="timeoutMs"/> is less than -1.</exception>
   public async Task FlushTelemetryAsync(int? timeoutMs = null)
   {
     if (timeoutMs is int explicitTimeout)
@@ -295,7 +185,6 @@ public partial class NuruApp
       }));
     }
 
-    // ILoggerFactory has no timed shutdown; the wait below bounds its dispose.
     if (loggerFactory is not null)
       shutdowns.Add(Task.Run(loggerFactory.Dispose));
 
@@ -305,14 +194,9 @@ public partial class NuruApp
     }
     catch (TimeoutException)
     {
-      // The budget ran out. The shutdowns finish on their own threads; a CLI run exits without them.
     }
   }
 
-  /// <summary>
-  /// The flush budget when <see cref="FlushTelemetryAsync"/> gets no timeout: a positive
-  /// <c>OTEL_EXPORTER_OTLP_TIMEOUT</c>, otherwise <see cref="DefaultTelemetryFlushTimeoutMs"/>.
-  /// </summary>
   private static int ResolveTelemetryFlushTimeoutMs()
   {
     string? value = Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_TIMEOUT");
@@ -321,79 +205,22 @@ public partial class NuruApp
       : DefaultTelemetryFlushTimeoutMs;
   }
 
-  /// <summary>
-  /// Runs the application with the given command-line arguments.
-  /// This method is intercepted by generated code.
-  /// </summary>
-  /// <param name="args">Command-line arguments to parse and route.</param>
-  /// <returns>
-  /// Exit code: 0 for success, non-zero for failure.
-  /// <para>
-  /// <b>Important:</b> Handler return values are written to the terminal as output,
-  /// they do NOT control the exit code. For example, <c>.WithHandler(() =&gt; 42)</c>
-  /// outputs "42" to the terminal but still returns exit code 0.
-  /// </para>
-  /// <para>
-  /// To signal failure with a non-zero exit code, set <see cref="NuruCallContext.CurrentExitCode"/>
-  /// (or <c>Environment.ExitCode</c>) in your handler. The value will be returned as the process exit
-  /// code. In a daemon or MCP host call only <see cref="NuruCallContext.CurrentExitCode"/> is per call.
-  /// </para>
-  /// <para>
-  /// A handler exception writes its message to stderr and this call returns 1.
-  /// <see cref="OptionsValidationException"/> still propagates.
-  /// Ctrl+C cancels the handler's <see cref="CancellationToken"/>; see <see cref="ProcessTerminationTimeout"/>.
-  /// </para>
-  /// </returns>
 #pragma warning disable CA1822 // Member does not access instance data
   public Task<int> RunAsync(string[] args)
   {
-    // This should never execute - interceptor replaces this call
     throw new InvalidOperationException(
         "RunAsync was not intercepted. Ensure the source generator is enabled.");
   }
 #pragma warning restore CA1822
 
-  /// <summary>
-  /// Runs the application in REPL (interactive) mode.
-  /// This method is intercepted by generated code when AddRepl() is called.
-  /// </summary>
-  /// <param name="cancellationToken">Optional cancellation token.</param>
-  /// <returns>The exit code of the last executed command, or non-zero if the REPL could not run.</returns>
-  /// <exception cref="InvalidOperationException">
-  /// Thrown if the call was not intercepted. Ensure AddRepl() is called in the builder
-  /// and the source generator is enabled.
-  /// </exception>
 #pragma warning disable CA1822 // Member does not access instance data
   public Task<int> RunReplAsync(CancellationToken cancellationToken = default)
   {
-    // This should never execute - interceptor replaces this call
     throw new InvalidOperationException(
         "RunReplAsync was not intercepted. Ensure AddRepl() is called and the source generator is enabled.");
   }
 #pragma warning restore CA1822
 
-  /// <summary>
-  /// Creates a builder for a Nuru application.
-  /// Use fluent methods to configure individual features:
-  /// <see cref="NuruAppBuilder.AddRepl(Action{ReplOptions})"/> for REPL,
-  /// <see cref="NuruAppBuilder.ConfigureHelp(Action{HelpOptions})"/> for help,
-  /// <see cref="NuruAppBuilder.AddConfiguration"/> for configuration.
-  /// </summary>
-  /// <returns>A configured NuruAppBuilder.</returns>
-  /// <example>
-  /// <code>
-  /// NuruApp.CreateBuilder()
-  ///     .AddRepl(options =>
-  ///     {
-  ///       options.Prompt = "myapp> ";
-  ///       options.WelcomeMessage = "Welcome!";
-  ///     })
-  ///     .Map("greet {name}")
-  ///       .WithHandler((string name) => Console.WriteLine($"Hello, {name}!"))
-  ///       .Done()
-  ///     .Build();
-  /// </code>
-  /// </example>
   [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope",
     Justification = "Builder ownership is transferred to caller who is responsible for disposal")]
   public static NuruAppBuilder CreateBuilder()

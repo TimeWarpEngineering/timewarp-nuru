@@ -16,12 +16,10 @@ public class InvalidAngleBracketsTests
 
   public static async Task Should_reject_angle_brackets_after_identifier()
   {
-    // Arrange
     string pattern = "test<param>";
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert
     tokens.Count.ShouldBe(3);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[0].Value.ShouldBe("test");
@@ -33,12 +31,10 @@ public class InvalidAngleBracketsTests
 
   public static async Task Should_reject_angle_brackets_at_start()
   {
-    // Arrange
     string pattern = "<param>";
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert
     tokens.Count.ShouldBe(2);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Invalid);
     tokens[1].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
@@ -48,12 +44,10 @@ public class InvalidAngleBracketsTests
 
   public static async Task Should_accept_curly_braces()
   {
-    // Arrange
     string pattern = "{param}";
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert - positive test: ensure valid syntax still works
     tokens.Count.ShouldBe(4);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
     tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
@@ -66,12 +60,10 @@ public class InvalidAngleBracketsTests
 
   public static async Task Should_reject_mixed_bracket_syntax()
   {
-    // Arrange
     string pattern = "{param>";
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert
     tokens.Count.ShouldBe(4);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
     tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);

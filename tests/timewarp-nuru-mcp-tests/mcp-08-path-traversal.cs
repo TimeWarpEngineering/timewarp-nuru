@@ -5,6 +5,11 @@
 // Pins that the MCP server's path traversal guard rejects paths that escape the allowed directory.
 #endregion
 
+#region Design
+// A literal ".." check misses %2e%2e, and Uri would normalize that out of samples/, so encoded forms are tested.
+// Collapsed ".." forms must not remain as a traversable segment name.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -35,7 +40,6 @@ public class PathTraversalGuardTests
 
   public static async Task Should_reject_percent_encoded_dotdot_leaving_allowlist()
   {
-    // Literal ".." check misses %2e%2e; Uri would normalize out of samples/.
     bool ok = GitHubCacheService.TryResolveRawContentUri(
         "samples/%2E%2E/x",
         out Uri? uri,
@@ -134,7 +138,6 @@ public class PathTraversalGuardTests
     safe.ShouldNotContain('/');
     safe.ShouldNotContain('\\');
     safe.ShouldNotBe("..");
-    // Collapsed ".." forms must not remain as a traversable segment name.
     safe.Contains("..", StringComparison.Ordinal).ShouldBeFalse();
 
     string combined = Path.Combine(Path.GetTempPath(), "mcp-cache-test", $"{safe}.cache");
@@ -146,4 +149,4 @@ public class PathTraversalGuardTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Mcp
+}

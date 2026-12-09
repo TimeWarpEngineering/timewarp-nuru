@@ -5,6 +5,12 @@
 // Pins wrap-aware single-line redraw and cursor mapping in the REPL (task 454-019, M17).
 #endregion
 
+#region Design
+// Cursor math on wrapped lines counts the prompt width: a prompt of 2 plus 25 chars is visual position 27 on
+// width 20, so column 7 on row offset 1. An exact multiple of the width lands at column 0 of the next row,
+// which the old code skipped.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -129,7 +135,6 @@ public class WrappedLineRedrawTests
     string? line = await reader.ReadLineAsync("> ");
 
     line.ShouldBe(new string('a', 25));
-    // prompt 2 + 25 chars = visual 27 on width 20 → column 7, row offset 1
     terminal.CursorLeft.ShouldBe(7);
     terminal.CursorTop.ShouldBe(1);
   }
@@ -145,7 +150,6 @@ public class WrappedLineRedrawTests
     string? line = await reader.ReadLineAsync("> ");
 
     line.ShouldBe(new string('a', 18));
-    // prompt 2 + 18 = visual 20 → column 0 of the next row (old code skipped this)
     terminal.CursorLeft.ShouldBe(0);
     terminal.CursorTop.ShouldBe(1);
   }
@@ -197,7 +201,6 @@ public class WrappedLineRedrawTests
     string? line = await reader.ReadLineAsync("> ");
 
     line.ShouldBe(new string('a', 15));
-    // prompt 2 + 15 = visual 17 on width 20 → still row 0
     terminal.CursorLeft.ShouldBe(17);
     terminal.CursorTop.ShouldBe(0);
   }

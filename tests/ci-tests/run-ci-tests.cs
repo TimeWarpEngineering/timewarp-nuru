@@ -8,9 +8,14 @@
 // JARIBU_COVERAGE=1 runs both phases inside one dotnet-coverage collection (task 574).
 #endregion
 
+#region Design
+// Runner progress is process stdout because RS0030 bans System.Console in app code.
+// With JARIBU_COVERAGE=1, RunAllTests relaunches this script under dotnet-coverage and returns the child's exit code.
+// The child runs every phase, so the parent stops there.
+#endregion
+
 using TimeWarp.Amuru;
 
-// Runner progress is process stdout. RS0030 bans System.Console in app code.
 #pragma warning disable RS0030
 
 WriteLine("TimeWarp.Nuru Multi-Mode Test Runner");
@@ -24,9 +29,6 @@ WriteLine
   $"Multi-mode execute finished in {multiExecute.Elapsed.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}s"
 );
 
-// JARIBU_COVERAGE=1 (dev test --coverage, task 574): RunAllTests relaunched this
-// script under dotnet-coverage and returned the child's exit code. The child ran
-// every phase, so the parent stops here.
 if (CoverageRelaunchedParent())
 {
   return multiResult;

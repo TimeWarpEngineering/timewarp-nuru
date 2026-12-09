@@ -4,7 +4,11 @@
 // Pins parsing of parameters and options with mixed modifiers.
 #endregion
 
-// Clear cache to ensure parser changes are picked up (parsing is source-compiled)
+#region Design
+// Clear the runfile cache before parsing tests, because parsing is source-compiled and a stale cache hides parser changes.
+// Covers combining optional (?) and repeated (*) modifiers on options and parameters.
+// The correct order is {key?}* not {key}*?, and modifiers belong on the parameter, not on the flag name.
+#endregion
 
 #if !JARIBU_MULTI
 return await RunAllTests();
@@ -19,15 +23,10 @@ public class MixedModifiersTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<MixedModifiersTests>();
 
-  // Section 14: Mixed modifiers - combining optional (?) and repeated (*)
-  // Tests validation of complex modifier combinations on options and parameters
-
   public static async Task Should_parse_optional_flag_with_repeated_param()
   {
-    // Arrange & Act
     CompiledRoute route = PatternParser.Parse("docker --env? {var}*");
 
-    // Assert - Optional flag with repeated parameter value
     route.ShouldNotBeNull();
     route.OptionMatchers.Count.ShouldBe(1);
 
@@ -43,10 +42,8 @@ public class MixedModifiersTests
 
   public static async Task Should_parse_optional_flag_with_optional_repeated_param()
   {
-    // Arrange & Act
     CompiledRoute route = PatternParser.Parse("deploy --env? {var?}*");
 
-    // Assert - Everything optional and repeated (maximum flexibility)
     route.ShouldNotBeNull();
     route.OptionMatchers.Count.ShouldBe(1);
 
@@ -61,10 +58,8 @@ public class MixedModifiersTests
 
   public static async Task Should_parse_optional_repeated_typed_param()
   {
-    // Arrange & Act
     CompiledRoute route = PatternParser.Parse("run --port? {p:int}*");
 
-    // Assert - Optional flag with repeated typed parameter
     route.ShouldNotBeNull();
     route.OptionMatchers.Count.ShouldBe(1);
 
@@ -79,10 +74,8 @@ public class MixedModifiersTests
 
   public static async Task Should_parse_multiple_optional_repeated_options()
   {
-    // Arrange & Act
     CompiledRoute route = PatternParser.Parse("deploy --label? {l}* --env? {e}*");
 
-    // Assert - Multiple options with mixed modifiers
     route.ShouldNotBeNull();
     route.OptionMatchers.Count.ShouldBe(2);
 
@@ -101,19 +94,15 @@ public class MixedModifiersTests
 
   public static async Task Should_parse_real_world_docker_pattern()
   {
-    // Arrange & Act
     CompiledRoute route = PatternParser.Parse("docker run {img} --env? {e}* --volume? {v}* --detach?");
 
-    // Assert - Docker-like pattern with positional, optional repeated, and boolean flag
     route.ShouldNotBeNull();
     route.OptionMatchers.Count.ShouldBe(3);
 
-    // Check positional parameter
     ParameterMatcher? imgParam = route.PositionalMatchers.OfType<ParameterMatcher>()
       .FirstOrDefault(p => p.Name == "img");
     imgParam.ShouldNotBeNull();
 
-    // Check optional repeated options
     OptionMatcher? envOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--env");
     envOption.ShouldNotBeNull();
     envOption.IsOptional.ShouldBeTrue();
@@ -124,7 +113,6 @@ public class MixedModifiersTests
     volumeOption.IsOptional.ShouldBeTrue();
     volumeOption.IsRepeated.ShouldBeTrue();
 
-    // Check optional boolean flag
     OptionMatcher? detachOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--detach");
     detachOption.ShouldNotBeNull();
     detachOption.IsOptional.ShouldBeTrue();
@@ -135,10 +123,8 @@ public class MixedModifiersTests
 
   public static async Task Should_parse_mixed_modifiers_with_catchall()
   {
-    // Arrange & Act
     CompiledRoute route = PatternParser.Parse("exec {cmd} --env? {e}* {*args}");
 
-    // Assert - Combines positional, optional repeated option, and catch-all
     route.ShouldNotBeNull();
     route.HasCatchAll.ShouldBeTrue();
     route.CatchAllParameterName.ShouldBe("args");
@@ -158,10 +144,8 @@ public class MixedModifiersTests
 
   public static async Task Should_parse_optional_repeated_with_required_and_optional_positionals()
   {
-    // Arrange & Act
     CompiledRoute route = PatternParser.Parse("cmd {pos1} {pos2?} --opt? {val}*");
 
-    // Assert - Mix of required/optional positionals with optional repeated option
     route.ShouldNotBeNull();
 
     ParameterMatcher? pos1 = route.PositionalMatchers.OfType<ParameterMatcher>()
@@ -184,12 +168,10 @@ public class MixedModifiersTests
 
   public static async Task Should_reject_wrong_modifier_order_on_parameter()
   {
-    // Arrange & Act & Assert
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("build --define {key}*?")
     );
 
-    // Wrong modifier order: should be {key?}* not {key}*?
     exception.ParseErrors.ShouldNotBeNull();
     exception.ParseErrors.Count.ShouldBeGreaterThan(0);
 
@@ -198,12 +180,10 @@ public class MixedModifiersTests
 
   public static async Task Should_reject_wrong_modifier_order_on_flag()
   {
-    // Arrange & Act & Assert
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("docker --env*?")
     );
 
-    // Wrong modifier order on flag itself
     exception.ParseErrors.ShouldNotBeNull();
     exception.ParseErrors.Count.ShouldBeGreaterThan(0);
 
@@ -212,12 +192,10 @@ public class MixedModifiersTests
 
   public static async Task Should_reject_modifiers_on_flag_not_param()
   {
-    // Arrange & Act & Assert
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("test --tag?* {t}")
     );
 
-    // Modifiers should be on parameter, not on flag name
     exception.ParseErrors.ShouldNotBeNull();
     exception.ParseErrors.Count.ShouldBeGreaterThan(0);
 
@@ -225,4 +203,4 @@ public class MixedModifiersTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Parser
+}

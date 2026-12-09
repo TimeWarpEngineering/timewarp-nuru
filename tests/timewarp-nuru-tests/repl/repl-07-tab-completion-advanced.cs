@@ -5,6 +5,14 @@
 // Pins advanced REPL tab completion scenarios (Section 7 of the REPL test plan).
 #endregion
 
+#region Design
+// The tests use a single route with boolean options instead of separate routes, because the source generator
+// requires unique routes.
+// Regression: typing "help " (with a space) and pressing Tab must not suggest "help" again (resulting in
+// "help help"). It should show the command's options or parameters, or nothing.
+// Typing "git " and pressing Tab suggests subcommands such as commit and push.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -20,15 +28,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
   [Timeout(5000)]
   public static async Task Should_complete_long_options()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("deploy --");
-    terminal.QueueKey(ConsoleKey.Tab);  // Show options
+    terminal.QueueKey(ConsoleKey.Tab);
     terminal.QueueKey(ConsoleKey.Escape);
     terminal.QueueLine("exit");
 
-    // Note: Use a single route with boolean options instead of separate routes
-    // as the source generator requires unique routes
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map("deploy --force,-f --dry-run,-d")
@@ -38,10 +43,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle long option completion");
   }
@@ -49,14 +52,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
   [Timeout(5000)]
   public static async Task Should_complete_short_options()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("deploy -");
-    terminal.QueueKey(ConsoleKey.Tab);  // Show short options
+    terminal.QueueKey(ConsoleKey.Tab);
     terminal.QueueKey(ConsoleKey.Escape);
     terminal.QueueLine("exit");
 
-    // Note: Use a single route with boolean options instead of separate routes
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map("deploy --force,-f --verbose,-v")
@@ -66,10 +67,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle short option completion");
   }
@@ -77,10 +76,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
   [Timeout(5000)]
   public static async Task Should_complete_nested_commands()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("git com");
-    terminal.QueueKey(ConsoleKey.Tab);  // Should show "commit", "config"
+    terminal.QueueKey(ConsoleKey.Tab);
     terminal.QueueKey(ConsoleKey.Escape);
     terminal.QueueLine("exit");
 
@@ -92,10 +90,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should complete nested commands");
   }
@@ -103,10 +99,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
   [Timeout(5000)]
   public static async Task Should_complete_parameter_values()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("deploy ");
-    terminal.QueueKey(ConsoleKey.Tab);  // Show parameter completions
+    terminal.QueueKey(ConsoleKey.Tab);
     terminal.QueueKey(ConsoleKey.Escape);
     terminal.QueueLine("exit");
 
@@ -119,10 +114,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle parameter value completion");
   }
@@ -130,7 +123,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
   [Timeout(5000)]
   public static async Task Should_complete_after_option_value()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("deploy --env prod ");
     terminal.QueueKey(ConsoleKey.Tab);
@@ -146,10 +138,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should complete after option value");
   }
@@ -157,7 +147,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
   [Timeout(5000)]
   public static async Task Should_complete_mixed_position()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("cmd arg1 --opt val ");
     terminal.QueueKey(ConsoleKey.Tab);
@@ -173,10 +162,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle mixed position completion");
   }
@@ -184,7 +171,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
   [Timeout(5000)]
   public static async Task Should_complete_catch_all_parameter()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("docker ");
     terminal.QueueKey(ConsoleKey.Tab);
@@ -200,10 +186,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle catch-all parameter");
   }
@@ -211,7 +195,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
   [Timeout(5000)]
   public static async Task Should_complete_with_multiple_subcommands()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("kubectl get ");
     terminal.QueueKey(ConsoleKey.Tab);
@@ -226,10 +209,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should complete multiple subcommands");
   }
@@ -237,16 +218,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
   [Timeout(5000)]
   public static async Task Should_not_suggest_same_command_after_space()
   {
-    // Bug: When user types "help " (with space) and presses Tab,
-    // it should NOT suggest "help" again (resulting in "help help").
-    // Instead, it should show options/parameters for the "help" command, or nothing if
-    // the command takes no arguments.
-
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("help ");
-    terminal.QueueKey(ConsoleKey.Tab);  // Should NOT suggest "help" again
-    terminal.QueueKey(ConsoleKey.Enter); // Submit whatever we have
+    terminal.QueueKey(ConsoleKey.Tab);
+    terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -256,10 +231,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - the output should NOT contain "help help" from double completion
     terminal.OutputContains("help help")
       .ShouldBeFalse("Should not suggest the same command again after it's complete");
     terminal.OutputContains("Goodbye!")
@@ -269,13 +242,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
   [Timeout(5000)]
   public static async Task Should_suggest_subcommand_after_command_space()
   {
-    // When user types "git " (with space) and presses Tab,
-    // it should suggest subcommands like "commit", "push", etc.
-
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("git ");
-    terminal.QueueKey(ConsoleKey.Tab);  // Should show subcommands
+    terminal.QueueKey(ConsoleKey.Tab);
     terminal.QueueKey(ConsoleKey.Escape);
     terminal.QueueLine("exit");
 
@@ -287,10 +256,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionAdvanced
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - should show available completions (subcommands)
     terminal.OutputContains("Available completions")
       .ShouldBeTrue("Should show subcommand completions");
     terminal.OutputContains("Goodbye!")

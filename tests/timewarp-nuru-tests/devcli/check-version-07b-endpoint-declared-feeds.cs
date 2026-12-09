@@ -7,8 +7,12 @@
 
 #region Design
 // Guarded ENTIRELY by #if !JARIBU_MULTI: CheckVersionCommand's endpoint file compiles here but not into the
-// ci-tests multi-mode assembly, which collects endpoints globally (task 454-022 A2), so multi-mode would fail
-// with CS0246. CiTestExcludes lists this file; run-ci-tests.cs runs it in its second phase (task 456).
+// ci-tests multi-mode assembly, which collects endpoints globally, so multi-mode would fail
+// with CS0246. CiTestExcludes lists this file; run-ci-tests.cs runs it in its second phase.
+// - A fixed .timewarp/dev.jsonc lets a test choose the declared feeds instead of reading this repo's config, which
+//   declares nuget.org only.
+// - The failing shape is a package not on nuget.org with no token. With the default feed set (no feeds key, or no
+//   section at all) the gate says safe to release and never asks GitHub Packages or a credential source.
 #endregion
 
 #if !JARIBU_MULTI
@@ -19,23 +23,14 @@ namespace TimeWarp.Nuru.Tests.DevCliFeeds
 
 using global::DevCli;
 
-/// <summary>
-/// Declared-feed coverage for CheckVersionCommand.Handler (kanban task 564), split from
-/// check-version-07 to keep each file under the line cap.
-/// </summary>
 [TestTag("DevCli")]
 public class CheckVersionEndpointDeclaredFeedsTests
 {
   [ModuleInitializer]
   internal static void Register() => RegisterTests<CheckVersionEndpointDeclaredFeedsTests>();
 
-  // --- Declared feeds (kanban task 564) ------------------------------------
-
   public static async Task Nuget_org_only_config_never_contacts_github_packages()
   {
-    // The Mediator v15.0.0-beta.3 shape: not on nuget.org, no token. With the
-    // default feed set (no feeds key, and no section at all) the gate says
-    // "safe to release" and never asks GitHub Packages or a credential source.
     foreach (RepoConfig config in new[]
     {
       new RepoConfig(),
@@ -119,10 +114,6 @@ public class CheckVersionEndpointDeclaredFeedsTests
     }
   }
 
-  /// <summary>
-  /// A fixed .timewarp/dev.jsonc (kanban task 564), so a test chooses the declared
-  /// feeds instead of reading this repo's config (which declares nuget.org only).
-  /// </summary>
   private sealed class FixedConfig : IRepoConfigService
   {
     private readonly RepoConfig Config;
@@ -159,5 +150,5 @@ public class CheckVersionEndpointDeclaredFeedsTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCliFeeds
+}
 #endif

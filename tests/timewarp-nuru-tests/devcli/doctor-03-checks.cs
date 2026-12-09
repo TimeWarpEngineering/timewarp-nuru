@@ -7,6 +7,11 @@
 // global.json reader, and Nuru's runfile-cache check.
 #endregion
 
+#region Design
+// - Checks that start processes (SDK, AOT toolchain, gh, git) are not tested here; `dev doctor` itself exercises them.
+// - Temp folder cleanup is best effort: a leftover temp folder is harmless.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -16,10 +21,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// The doctor checks that read only files, each pointed at a temp checkout. Checks that start
-/// processes (SDK, AOT toolchain, gh, git) are exercised by running `dev doctor` itself.
-/// </summary>
 [TestTag("DevCli")]
 public class DevDoctorCheckTests
 {
@@ -227,7 +228,6 @@ public class DevDoctorCheckTests
   }
 }
 
-/// <summary>A temp folder standing in for a checkout; deleted on dispose.</summary>
 internal sealed class TempCheckout : IDisposable
 {
   public TempCheckout()
@@ -241,7 +241,6 @@ internal sealed class TempCheckout : IDisposable
 
   public DevDoctorContext Context { get; }
 
-  /// <summary>A checkout with tools/dev-cli/dev.cs.</summary>
   public static TempCheckout WithDevCli()
   {
     TempCheckout checkout = new();
@@ -249,7 +248,6 @@ internal sealed class TempCheckout : IDisposable
     return checkout;
   }
 
-  /// <summary>Writes <paramref name="content"/> to <paramref name="relativePath"/> and returns the full path.</summary>
   public string Write(string relativePath, string content)
   {
     string path = Path.Combine(Root, relativePath);
@@ -266,9 +264,8 @@ internal sealed class TempCheckout : IDisposable
     }
     catch (IOException)
     {
-      // Best effort: a temp folder left behind is harmless.
     }
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

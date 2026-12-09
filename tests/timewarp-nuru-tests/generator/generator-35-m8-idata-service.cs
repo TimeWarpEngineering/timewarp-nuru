@@ -13,6 +13,11 @@
 // as a route parameter.
 #endregion
 
+#region Design
+// A service interface such as IData must not be misclassified as a route parameter; the route pattern has no {svc} segment.
+// The service is bound from the statically resolved instance typed as the interface, while name stays a positional route argument.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -51,12 +56,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen35IDataService
       return ran.GetRunResult();
     }
 
-    /// <summary>
-    /// (IData svc, string name): IData is a user interface and must bind as a service
-    /// (service-provider injection), while "name" still binds as a route parameter.
-    /// If IData were misclassified as a route parameter, extraction would emit NURU_H005
-    /// (no route segment named "svc") since the route pattern only has {name}.
-    /// </summary>
     public static async Task Should_bind_user_interface_as_service_and_keep_route_parameter()
     {
       const string Source = """
@@ -89,8 +88,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen35IDataService
       result.Results.Length.ShouldBe(1);
       result.Results[0].Exception.ShouldBeNull();
 
-      // Bug repro: if IData were misclassified as a route parameter, this would fire
-      // (the route pattern has no {svc} segment).
       Diagnostic[] h005 = [.. result.Diagnostics.Where(d => d.Id == "NURU_H005")];
       h005.ShouldBeEmpty();
 
@@ -101,11 +98,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen35IDataService
         "\n",
         result.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
 
-      // Service injection: svc is bound from the statically-resolved DataImpl instance,
-      // typed as the service interface, not converted from a positional route argument.
       generatedSource.ShouldContain("global::IData svc = __Resolve__svc_DataImpl();");
 
-      // Route parameter: name is still bound positionally from routeArgs.
       generatedSource.ShouldContain("string name = __positionalArgs_0[1];");
 
       await Task.CompletedTask;

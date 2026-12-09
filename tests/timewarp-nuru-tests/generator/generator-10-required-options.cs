@@ -22,7 +22,6 @@ public sealed class RequiredOptionsTests
 
   public static async Task Should_match_route_without_option_when_option_not_provided()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -34,16 +33,13 @@ public sealed class RequiredOptionsTests
         .Done()
       .Build();
 
-    // Act
     await app.RunAsync(["round", "2.5"]);
 
-    // Assert
     terminal.OutputContains("NO MODE: 2.5").ShouldBeTrue();
   }
 
   public static async Task Should_match_route_with_option_when_option_provided()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -55,12 +51,10 @@ public sealed class RequiredOptionsTests
         .Done()
       .Build();
 
-    // Act
     await app.RunAsync(["round", "2.5", "--mode", "up"]);
 
-    // Assert
     terminal.OutputContains("WITH MODE: 2.5 -> up").ShouldBeTrue();
   }
 }
 
-} // namespace
+}

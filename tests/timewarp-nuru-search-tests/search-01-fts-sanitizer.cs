@@ -5,6 +5,16 @@
 // Pins the full-text search query sanitizer used before queries reach the SQLite FTS index.
 #endregion
 
+#region Design
+// Control characters: an embedded U+0000 reaches SQLite as a C-string terminator, so FTS5 sees an unterminated
+// quoted string and throws. Every control character is treated as a token separator.
+// End-to-end FTS5 validity: the original bug was an uncaught SqliteException from real SQLite (MATCH '((*' and the
+// like), so string-level assertions are not enough. Every sanitizer output must parse as a valid FTS5 MATCH expression.
+// These tests use an in-memory database, because SearchIndex's path is hard-coded to ~/.nuru.
+// SearchAsync returns early for empty sanitized queries. The end-to-end test only requires that no SqliteException is
+// thrown; the result count is irrelevant.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -101,12 +111,6 @@ public class FtsSanitizerTests
     await Task.CompletedTask;
   }
 
-  // ==========================================================================
-  // 470-008 (M12): control characters. An embedded U+0000 reaches SQLite as a C-string
-  // terminator, so FTS5 sees an unterminated quoted string and throws. Every control
-  // character is treated as a token separator.
-  // ==========================================================================
-
   public static async Task Should_treat_nul_as_token_separator()
   {
     string result = SearchIndex.SanitizeFtsQuery("hello\0world");
@@ -162,19 +166,12 @@ public class FtsSanitizerTests
     await Task.CompletedTask;
   }
 
-  // ==========================================================================
-  // End-to-end FTS5 validity: the original bug was an uncaught SqliteException
-  // from real SQLite (MATCH '((*' etc.), so string-level assertions are not
-  // enough — every sanitizer output must PARSE as a valid FTS5 MATCH expression.
-  // Uses an in-memory database (SearchIndex's path is hard-coded to ~/.nuru).
-  // ==========================================================================
-
   private static async Task AssertFtsQueryExecutes(string userInput)
   {
     string sanitized = SearchIndex.SanitizeFtsQuery(userInput);
     if (string.IsNullOrEmpty(sanitized))
     {
-      return; // SearchAsync returns early for empty sanitized queries
+      return;
     }
 
     await using Microsoft.Data.Sqlite.SqliteConnection connection = new("Data Source=:memory:");
@@ -196,7 +193,6 @@ public class FtsSanitizerTests
     query.CommandText = "SELECT count(*) FROM fts WHERE fts MATCH $q";
     query.Parameters.AddWithValue("$q", sanitized);
 
-    // Must not throw SqliteException — result count is irrelevant.
     await query.ExecuteScalarAsync();
   }
 
@@ -255,4 +251,4 @@ public class FtsSanitizerTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Search
+}

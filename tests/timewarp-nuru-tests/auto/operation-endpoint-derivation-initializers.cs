@@ -4,6 +4,12 @@
 // Pins how operation-derived endpoints bind scalar members and keep or replace initializers the generator cannot copy.
 #endregion
 
+#region Design
+// Build() and RunAsync share a field: intercept sites come from Build()'s method or later calls on it.
+// `= new()` is not a constant, so the catalog omits it. Omission keeps the initializer.
+// Init-only members whose initializers the generator cannot copy, plus `= null!`, are covered here.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -20,7 +26,6 @@ public class OperationEndpointDerivationInitializerTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<OperationEndpointDerivationInitializerTests>();
 
-  // Build() and RunAsync share a field: intercept sites come from Build()'s method or later calls on it.
   private static NuruApp App = null!;
 
   private static void CreateApp(TestTerminal terminal)
@@ -287,7 +292,6 @@ internal sealed class T508DefaultQuery : IQuery<string>
 
   public bool ConstFlag { get; set; } = T508Const.On;
 
-  // `= new()` is not a constant. The catalog omits it. Omission keeps the initializer.
   public T508Fresh? Items { get; set; } = new();
 
   public TimeSpan Delay { get; set; } = TimeSpan.FromSeconds(30);
@@ -369,7 +373,6 @@ internal static class T508Seed
   public static string Text() => "seed";
 }
 
-// Init-only members whose initializers the generator cannot copy, plus `= null!`.
 [Operation("t508initmany")]
 internal sealed class T508InitManyQuery : IQuery<string>
 {
@@ -438,4 +441,4 @@ internal sealed class T508CaseQuery : IQuery<string>
     }
   }
 }
-} // namespace TimeWarp.Nuru.Tests.AutoInitializers
+}

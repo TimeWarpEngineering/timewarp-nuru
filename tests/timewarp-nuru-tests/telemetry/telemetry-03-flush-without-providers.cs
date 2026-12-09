@@ -7,6 +7,12 @@
 // and added the flush budget; telemetry-07 covers the timing.
 #endregion
 
+#region Design
+// A warm-up run keeps JIT and first-call costs out of the timing.
+// With no providers a run must not wait a fixed grace delay.
+// A long scheduled delay keeps the span buffered until ForceFlush runs.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -45,7 +51,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
         Tel03Capture.App = app;
 
-        // Warm-up run so JIT and first-call costs do not count against the timing below.
         int warmupExitCode = await app.RunAsync(["tel03-probe"]);
         warmupExitCode.ShouldBe(0);
 
@@ -58,7 +63,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
         Tel03Capture.TracerWasSet.ShouldBe(false);
         Tel03Capture.MeterWasSet.ShouldBe(false);
         Tel03Capture.LoggerFactoryWasSet.ShouldBe(false);
-        // Before kanban 517 every run waited the fixed 1000 ms grace delay.
         stopwatch.ElapsedMilliseconds.ShouldBeLessThan(500);
       }
       finally
@@ -89,7 +93,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
       using ActivitySource activitySource = new(SourceName);
       NuruApp app = new()
       {
-        // A long scheduled delay keeps the span buffered until ForceFlush runs.
         TracerProvider = Sdk.CreateTracerProviderBuilder()
           .AddSource(SourceName)
           .AddProcessor(new BatchActivityExportProcessor(exporter, scheduledDelayMilliseconds: 60_000))

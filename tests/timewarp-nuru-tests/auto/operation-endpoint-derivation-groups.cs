@@ -4,6 +4,10 @@
 // Pins operation group resolution (route group, CLI binding, operation Group), attribute overrides, and external handlers.
 #endregion
 
+#region Design
+// Build() and RunAsync share a field: intercept sites come from Build()'s method or later calls on it.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -19,7 +23,6 @@ public class OperationEndpointDerivationGroupTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<OperationEndpointDerivationGroupTests>();
 
-  // Build() and RunAsync share a field: intercept sites come from Build()'s method or later calls on it.
   private static NuruApp App = null!;
 
   private static void CreateApp(TestTerminal terminal)
@@ -345,4 +348,4 @@ internal sealed class T508ExternalHandler : IRequestHandler<T508ExternalCommand,
     return ValueTask.FromResult($"ext:{command.Name}");
   }
 }
-} // namespace TimeWarp.Nuru.Tests.AutoGroups
+}

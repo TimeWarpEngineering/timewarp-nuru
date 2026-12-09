@@ -8,6 +8,14 @@
 // Covers: simple commands, grouped commands, options display, parameter sections.
 #endregion
 
+#region Design
+// Endpoint DSL [Parameter(Description)] must render in per-route help. The Description column is omitted when
+// no parameter has one.
+// deploy --help lists every route whose leading literal is "deploy", most specific first, in the same
+// per-route layout.
+// Handler flags live in a static class to avoid lambda closures.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -23,17 +31,14 @@ public class PerRouteHelpTests
 
   public static async Task Should_show_route_specific_help_for_simple_command()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map("deploy {env}").WithHandler((string env) => "Deployed to " + env).WithDescription("Deploy to an environment").Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("deploy").ShouldBeTrue();
     terminal.OutputContains("env").ShouldBeTrue();
@@ -42,17 +47,14 @@ public class PerRouteHelpTests
 
   public static async Task Should_show_route_specific_help_with_short_form()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map("build {project}").WithHandler((string project) => "Built " + project).WithDescription("Build a project").Done()
       .Build();
 
-    // Act - using -h instead of --help
     int exitCode = await app.RunAsync(["build", "-h"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("build").ShouldBeTrue();
     terminal.OutputContains("project").ShouldBeTrue();
@@ -61,7 +63,6 @@ public class PerRouteHelpTests
 
   public static async Task Should_show_full_app_help_for_standalone_help_flag()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -70,10 +71,8 @@ public class PerRouteHelpTests
       .Map("build {project}").WithHandler((string project) => "Built").WithDescription("Build command").Done()
       .Build();
 
-    // Act - standalone --help
     int exitCode = await app.RunAsync(["--help"]);
 
-    // Assert - should show all commands
     exitCode.ShouldBe(0);
     terminal.OutputContains("myapp").ShouldBeTrue();
     terminal.OutputContains("deploy").ShouldBeTrue();
@@ -82,7 +81,6 @@ public class PerRouteHelpTests
 
   public static async Task Should_show_grouped_command_help()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -92,10 +90,8 @@ public class PerRouteHelpTests
       .Done()
       .Build();
 
-    // Act - help for grouped command
     int exitCode = await app.RunAsync(["config", "set", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("config").ShouldBeTrue();
     terminal.OutputContains("set").ShouldBeTrue();
@@ -106,17 +102,14 @@ public class PerRouteHelpTests
 
   public static async Task Should_show_options_in_route_specific_help()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map("deploy {env} --force,-f? --dry-run,-d?").WithHandler((string env, bool force, bool dryRun) => "done").WithDescription("Deploy with options").Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("deploy").ShouldBeTrue();
     terminal.OutputContains("env").ShouldBeTrue();
@@ -128,17 +121,14 @@ public class PerRouteHelpTests
 
   public static async Task Should_show_parameters_section_in_help()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map("copy {source} {destination}").WithHandler((string source, string destination) => "copied").WithDescription("Copy files").Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["copy", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Parameters").ShouldBeTrue();
     terminal.OutputContains("source").ShouldBeTrue();
@@ -147,19 +137,14 @@ public class PerRouteHelpTests
 
   public static async Task Should_show_parameter_descriptions_in_help()
   {
-    // Issue #215 / kanban #453: Endpoint DSL [Parameter(Description)] must render
-    // in per-route help (previously the Parameters table dropped the description).
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map<ForkEndpoint>()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["fork", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Parameters").ShouldBeTrue();
     terminal.OutputContains("source").ShouldBeTrue();
@@ -169,8 +154,6 @@ public class PerRouteHelpTests
 
   public static async Task Should_not_show_description_column_when_no_parameter_descriptions()
   {
-    // Issue #215 / kanban #453: omit the Description column when no parameter has one.
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -180,10 +163,8 @@ public class PerRouteHelpTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["move", "--help"]);
 
-    // Assert - parameters render, but no Description column header appears
     exitCode.ShouldBe(0);
     terminal.OutputContains("Parameters").ShouldBeTrue();
     terminal.OutputContains("source").ShouldBeTrue();
@@ -193,17 +174,14 @@ public class PerRouteHelpTests
 
   public static async Task Should_show_options_section_in_help()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map("run --verbose?").WithHandler((bool verbose) => "ran").WithDescription("Run something").Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["run", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Options").ShouldBeTrue();
     terminal.OutputContains("--verbose").ShouldBeTrue();
@@ -211,8 +189,6 @@ public class PerRouteHelpTests
 
   public static async Task Should_not_execute_handler_when_help_requested()
   {
-    // Arrange - Use a static handler that sets a flag
-    // Reset the flag
     StaticFlags.DangerousHandlerExecuted = false;
 
     using TestTerminal terminal = new();
@@ -221,19 +197,14 @@ public class PerRouteHelpTests
       .Map("dangerous").WithHandler(StaticFlags.DangerousHandler).WithDescription("A dangerous command").Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["dangerous", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     StaticFlags.DangerousHandlerExecuted.ShouldBeFalse();
   }
 
   public static async Task Should_show_help_for_multiple_routes_with_same_prefix()
   {
-    // Kanban #370: deploy --help lists every route whose leading literal is "deploy",
-    // most specific first, in the same per-route layout.
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -248,10 +219,8 @@ public class PerRouteHelpTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Simple deploy").ShouldBeTrue();
     terminal.OutputContains("Deploy to environment").ShouldBeTrue();
@@ -275,7 +244,6 @@ public class PerRouteHelpTests
   }
 }
 
-// Static class to hold handler flags (avoiding lambda closures)
 public static class StaticFlags
 {
   public static bool DangerousHandlerExecuted { get; set; }
@@ -287,7 +255,6 @@ public static class StaticFlags
   }
 }
 
-// Issue #215 / kanban #453: Endpoint DSL endpoint with a described parameter.
 [NuruRoute("fork", Description = "Fork a repository")]
 public sealed class ForkEndpoint : ICommand<Unit>
 {
@@ -304,4 +271,4 @@ public sealed class ForkEndpoint : ICommand<Unit>
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Help
+}

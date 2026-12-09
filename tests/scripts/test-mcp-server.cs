@@ -5,13 +5,19 @@
 // the Jaribu runner or a reference to the MCP project.
 #endregion
 
+#region Design
+// The script ends the server by closing its stdin, which signals exit per the MCP spec, then waits two seconds
+// and kills the process if it is still running.
+// A successful initialize is the pass condition; an empty tools list does not stop the script from trying list_examples.
+// Long tool output is truncated for readability and only the text content is printed.
+#endregion
+
 using System.Diagnostics;
 using System.Text.Json;
 using static System.Console;
 
 WriteLine("Testing TimeWarp.Nuru.Mcp Server...\n");
 
-// Start the MCP server process
 string mcpPath = Path.GetFullPath(Path.Combine("..", "..", "Source", "TimeWarp.Nuru.Mcp"));
 WriteLine($"Starting MCP server from: {mcpPath}");
 
@@ -35,12 +41,10 @@ if (process is null)
 
 try
 {
-  // Give the server a moment to start
   await Task.Delay(1000);
 
   WriteLine("Sending initialize request...");
 
-  // Send initialize request
   string initRequest = """
   {"jsonrpc":"2.0","method":"initialize","params":{"protocolVersion":"1.0.0","clientInfo":{"name":"test-client","version":"1.0.0"}},"id":1}
   """;
@@ -48,7 +52,6 @@ try
   await process.StandardInput.WriteLineAsync(initRequest);
   await process.StandardInput.FlushAsync();
 
-  // Read response with timeout
   string? response = null;
   using (CancellationTokenSource cts = new(TimeSpan.FromSeconds(5)))
   {
@@ -74,14 +77,10 @@ try
     {
       JsonDocument json = JsonDocument.Parse(response);
 
-      // Check for successful initialization
       if (json.RootElement.TryGetProperty("result", out JsonElement result))
       {
         WriteLine("\n✅ Server initialized successfully!");
 
-        // Even if tools object exists (even if empty), let's try listing tools
-
-        // First, let's list the available tools
         WriteLine("\n" + new string('-', 50));
         WriteLine("\nTest 2: Listing available tools...");
 
@@ -92,7 +91,6 @@ try
         await process.StandardInput.WriteLineAsync(listToolsRequest);
         await process.StandardInput.FlushAsync();
 
-        // Read tool response
         using (CancellationTokenSource toolCts = new(TimeSpan.FromSeconds(5)))
         {
           Task<string?> toolReadTask = Task.Run(() => process.StandardOutput.ReadLineAsync());
@@ -106,7 +104,6 @@ try
               WriteLine("\nTools List Response:");
               WriteLine(toolResponse);
 
-              // Test 3: Call list_examples tool
               WriteLine("\n" + new string('-', 50));
               WriteLine("\nTest 3: Calling list_examples tool...");
 
@@ -128,7 +125,6 @@ try
                   {
                     WriteLine("\n✅ Got list_examples response!");
                     WriteLine("\nList Examples Response (truncated):");
-                    // Truncate for readability
                     if (listResponse.Length > 200)
                       WriteLine(string.Concat(listResponse.AsSpan(0, 200), "..."));
                     else
@@ -141,7 +137,6 @@ try
                 }
               }
 
-              // Test 4: Call get_example with specific example
               WriteLine("\n" + new string('-', 50));
               WriteLine("\nTest 4: Getting 'basic' example...");
 
@@ -163,7 +158,6 @@ try
                   {
                     WriteLine("\n✅ Got get_example response!");
                     WriteLine("\nGet Example Response (truncated):");
-                    // Truncate for readability
                     if (getResponse.Length > 300)
                       WriteLine(string.Concat(getResponse.AsSpan(0, 300), "..."));
                     else
@@ -176,7 +170,6 @@ try
                 }
               }
 
-              // Test 5: Check cache status
               WriteLine("\n" + new string('-', 50));
               WriteLine("\nTest 5: Checking cache status...");
 
@@ -198,7 +191,6 @@ try
                   {
                     WriteLine("\n✅ Got cache_status response!");
                     WriteLine("\nCache Status Response:");
-                    // Parse and display just the text content
                     try
                     {
                       JsonDocument statusJson = JsonDocument.Parse(statusResponse);
@@ -226,7 +218,6 @@ try
                 }
               }
 
-              // Test 6: Clear cache
               WriteLine("\n" + new string('-', 50));
               WriteLine("\nTest 6: Clearing cache...");
 
@@ -248,7 +239,6 @@ try
                   {
                     WriteLine("\n✅ Got clear_cache response!");
                     WriteLine("\nClear Cache Response:");
-                    // Parse and display just the text content
                     try
                     {
                       JsonDocument clearJson = JsonDocument.Parse(clearResponse);
@@ -293,7 +283,6 @@ try
   {
     WriteLine("❌ No response received from server");
 
-    // Check for errors
     string errorOutput = await process.StandardError.ReadToEndAsync();
     if (!string.IsNullOrEmpty(errorOutput))
     {
@@ -304,7 +293,6 @@ try
 }
 finally
 {
-  // Clean up - MCP spec says to close stdin and wait, but we'll just kill it
   WriteLine("\n" + new string('=', 50));
   WriteLine("Shutting down MCP server...");
 
@@ -312,10 +300,8 @@ finally
   {
     try
     {
-      // Close stdin (this should signal the server to exit per MCP spec)
       process.StandardInput.Close();
 
-      // Give it 2 seconds to exit gracefully
       Task exitTask = process.WaitForExitAsync();
       if (await Task.WhenAny(exitTask, Task.Delay(2000)) == exitTask)
       {

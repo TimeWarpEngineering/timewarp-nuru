@@ -4,6 +4,21 @@
 // Pins the pure parsing of dotnet msbuild -getProperty output in PackableProjectService.
 #endregion
 
+#region Design
+// - Covers the stdout of `dotnet msbuild <csproj> -getProperty:IsPackable,PackageId`: leading non-JSON log noise,
+//   case-insensitive booleans, and malformed or missing shape.
+// - Noise before the payload may itself contain a brace; anchoring on the first '{' would mis-locate the payload, so
+//   the anchor is the '{' immediately (modulo whitespace) preceding "Properties". Output with "Properties" but only
+//   non-whitespace before it must fail closed. msbuild's real output is pretty-printed, but the parser must not rely on
+//   that, and a stray warning line on stdout must not break parsing.
+// - Unparseable stdout makes TryParse return false so GetPackableProjectsAsync fails loudly instead of treating it as
+//   IsPackable=false; ParseGetPropertyOutput still maps it to (false, null) for callers that need a soft read. `{}`
+//   deserializes with null Properties and is the same silent-drop class. IsPackable=false with a Properties object is
+//   a successful parse and must not be confused with the unparseable path.
+// - ValidateDerivedSet: two projects deriving the same PackageId would otherwise collapse in a HashSet or silently
+//   overwrite each other's .nupkg on push.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -13,21 +28,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Pure-parse matrix for PackableProjectService.ParseGetPropertyOutput /
-/// TryParseGetPropertyOutput — the stdout of
-/// `dotnet msbuild &lt;csproj&gt; -getProperty:IsPackable,PackageId`
-/// (kanban task 458-004; 470 M23). Covers the tolerances the parser must have:
-/// leading non-JSON log noise before the JSON payload — INCLUDING noise that
-/// itself contains a brace (round-1 review finding #1a: anchoring on the first
-/// '{' in stdout, rather than on the '{' immediately preceding "Properties",
-/// silently mis-locates the payload when a log line has a stray brace before
-/// the real JSON) — case-insensitive boolean parsing, and malformed/missing
-/// shape. Unparseable stdout makes TryParse return false so
-/// GetPackableProjectsAsync can fail-loud (470 M23) instead of treating it as
-/// IsPackable=false; ParseGetPropertyOutput still maps that to (false, null)
-/// for callers that only need a soft read.
-/// </summary>
 [TestTag("DevCli")]
 public class PackableProjectParseTests
 {
@@ -108,8 +108,6 @@ public class PackableProjectParseTests
 
   public static async Task Leading_log_noise_before_json_is_tolerated()
   {
-    // dotnet msbuild -nologo should suppress this, but tolerate it anyway —
-    // a stray warning line landing on stdout must not break parsing.
     const string Stdout = """
     MSBuild version 17.12.0 for .NET
     Some warning line unrelated to the JSON payload
@@ -131,10 +129,6 @@ public class PackableProjectParseTests
 
   public static async Task Leading_noise_containing_its_own_brace_before_payload_still_parses()
   {
-    // Round-1 review finding #1a: a naive "first '{' in stdout" anchor would
-    // latch onto the '{123}' brace below and fail to parse the real payload
-    // that follows. The anchor must instead find the '{' immediately (modulo
-    // whitespace) preceding "Properties".
     const string Stdout = "warning XY{123}: something\n{\"Properties\":{\"IsPackable\":\"true\",\"PackageId\":\"A\"}}";
 
     (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput(Stdout);
@@ -147,8 +141,6 @@ public class PackableProjectParseTests
 
   public static async Task Compact_json_shape_parses()
   {
-    // msbuild's real output is pretty-printed (see other tests), but the
-    // parser must not assume that shape.
     const string Stdout = "{\"Properties\":{\"IsPackable\":\"true\",\"PackageId\":\"TimeWarp.Nuru\"}}";
 
     (bool isPackable, string? packageId) = PackableProjectService.ParseGetPropertyOutput(Stdout);
@@ -161,8 +153,6 @@ public class PackableProjectParseTests
 
   public static async Task Missing_properties_key_is_unparseable()
   {
-    // `{}` deserializes but Properties is null — same silent-drop class as
-    // missing JSON (470 M23). TryParse must return false so derivation throws.
     const string Stdout = "{}";
 
     PackableProjectService.TryParseGetPropertyOutput(Stdout, out _, out _).ShouldBeFalse();
@@ -261,8 +251,6 @@ public class PackableProjectParseTests
 
   public static async Task Properties_marker_with_no_preceding_brace_is_unparseable()
   {
-    // "Properties" text present, but nothing but non-whitespace precedes it —
-    // the backward scan must not find a '{' and must fail closed.
     const string Stdout = "not json at all \"Properties\": \"whatever\"";
 
     PackableProjectService.TryParseGetPropertyOutput(Stdout, out _, out _).ShouldBeFalse();
@@ -300,9 +288,6 @@ public class PackableProjectParseTests
 
   public static async Task Successful_not_packable_parse_is_distinguishable_from_unparseable()
   {
-    // IsPackable=false with a Properties object is a successful parse — TryParse
-    // true — and must NOT be confused with the unparseable path that derivation
-    // fails-loud on (470 M23).
     const string Stdout = """
     {
       "Properties": {
@@ -328,10 +313,6 @@ public class PackableProjectParseTests
 
     await Task.CompletedTask;
   }
-
-  // --- ValidateDerivedSet (round-1 review finding #1c: two projects
-  // deriving the same PackageId would otherwise collapse in a HashSet or
-  // silently overwrite one another's .nupkg on push) ---
 
   public static async Task Unique_package_ids_pass_through_sorted()
   {
@@ -371,4 +352,4 @@ public class PackableProjectParseTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

@@ -4,6 +4,11 @@
 // Pins source-gen DI of services with both parameterless and parameterized constructors.
 #endregion
 
+#region Design
+// With both a parameterless and a parameterized constructor the generator uses the parameterless one it finds first.
+// The test only checks that the generated code compiles; actual behavior depends on constructor selection.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -12,7 +17,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen24MixedConstructors
 {
   using TestTerminal = TimeWarp.Terminal.TestTerminal;
 
-// Service with BOTH parameterless and parameterized constructors
 public interface IWorkspaceService
 {
   string GetPath();
@@ -32,13 +36,11 @@ public class KanbanService : IKanbanService
 {
   private readonly IWorkspaceService? _workspaceService;
 
-  // Parameterless constructor (should take dependency from DI)
   public KanbanService()
   {
     _workspaceService = null;
   }
 
-  // Parameterized constructor
   public KanbanService(IWorkspaceService workspaceService)
   {
     _workspaceService = workspaceService;
@@ -78,8 +80,6 @@ public class KanbanService : IKanbanService
 
       int exitCode = await app.RunAsync(["status"]);
       exitCode.ShouldBe(0);
-      // With both constructors, should use parameterless (the one it finds first)
-      // This test just checks compilation - actual behavior depends on constructor selection
     }
   }
 }

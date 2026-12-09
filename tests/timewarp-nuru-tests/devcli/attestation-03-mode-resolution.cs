@@ -5,6 +5,12 @@
 // EffectiveMode (task 458-011).
 #endregion
 
+#region Design
+// - Absent or blank gives a null Mode and no unrecognized value; the caller applies the default.
+// - A blank value is not an explicit warn, and an unrecognized non-blank value never becomes Off; it is surfaced.
+// - Recognized values match case-insensitively.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,19 +20,11 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Pure matrix for AttestationConfigResolver (kanban task 458-011): ResolveMode
-/// returns nullable Mode + optional UnrecognizedValue; EffectiveMode applies
-/// context-sensitive defaults (PR → Warn, release → Require). Blank is not
-/// explicit warn; typos never become Off.
-/// </summary>
 [TestTag("DevCli")]
 public class AttestationModeResolutionTests
 {
   [ModuleInitializer]
   internal static void Register() => RegisterTests<AttestationModeResolutionTests>();
-
-  // --- Absent/blank -> Mode null, no unrecognized (caller applies default) ---
 
   public static async Task Null_mode_resolves_to_null_mode_with_no_unrecognized_value()
   {
@@ -57,8 +55,6 @@ public class AttestationModeResolutionTests
 
     await Task.CompletedTask;
   }
-
-  // --- Recognized values (case-insensitive) -> no unrecognized ---
 
   public static async Task Off_resolves_to_off_with_no_unrecognized_value()
   {
@@ -119,8 +115,6 @@ public class AttestationModeResolutionTests
     await Task.CompletedTask;
   }
 
-  // --- Unrecognized non-blank -> Mode null + surface value (never Off) ---
-
   public static async Task Typo_value_resolves_to_null_mode_and_surfaces_the_unrecognized_value()
   {
     AttestationModeResolution result = AttestationConfigResolver.ResolveMode("requiree");
@@ -164,8 +158,6 @@ public class AttestationModeResolutionTests
 
     await Task.CompletedTask;
   }
-
-  // --- EffectiveMode + context defaults ---
 
   public static async Task Blank_effective_mode_is_warn_for_pr_and_require_for_release()
   {
@@ -234,4 +226,4 @@ public class AttestationModeResolutionTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

@@ -11,6 +11,12 @@
 #region Design
 // Roslyn-hosted like generator-69, so the CI multi-mode assembly excludes it (CS0433) and it runs
 // standalone. Assertions read the generator diagnostics and the compile errors of the output.
+// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
+// When a lambda assigns a captured local and then runs it, its own interpretation binds that call; the outer walk must not bind it too (CS9153).
+// An inner lambda runs after the outer method assigns a later app, so binding it to the earlier one runs the wrong app; likewise an argument runs while app is still the earlier one.
+// A null initializer, null!, (null), default!, a cast of null and a later app = null! hold no app, so the one Build() assignment still traces the closure call.
+// A method group conversion is not an invocation, so there is no call site to report.
+// An extraction error must not suppress every NURU_I001 in the compilation; only calls in the failed app's scope are quiet, and a parameter call elsewhere still warns.
 #endregion
 
 #if !JARIBU_MULTI
@@ -44,8 +50,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
       {
-        // The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app
-        // loads it as an analyzer, not as a reference.
         if (Path.GetFileNameWithoutExtension(path) == "TimeWarp.Nuru.Analyzers")
           continue;
         references.Add(MetadataReference.CreateFromFile(path));
@@ -74,8 +78,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
 
     public static async Task Should_bind_a_closure_call_to_the_app_the_closure_assigns()
     {
-      // The lambda assigns the captured local and then runs it. Its own interpretation binds that
-      // call; the outer walk does not see the lambda's assignment, so it must not bind it too (CS9153).
       const string Source = """
         using System;
         using System.Threading.Tasks;
@@ -105,8 +107,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
 
     public static async Task Should_warn_for_a_nested_lambda_that_captures_a_reassigned_local()
     {
-      // Review round 3 M5: make's Build() is its own interpretation and records only "b". The inner
-      // lambda runs after the outer method assigns "c", so binding it to "b" ran the wrong app.
       const string Source = """
         using System;
         using System.Threading.Tasks;
@@ -135,8 +135,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
 
     public static async Task Should_warn_for_a_closure_call_before_the_closure_assigns_the_local()
     {
-      // Review round 3 M5: the argument runs while app is still "a", but the lambda's interpretation
-      // only knows its own "b" assignment, which comes after the call.
       const string Source = """
         using System;
         using System.Threading.Tasks;
@@ -166,7 +164,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
 
     public static async Task Should_bind_a_closure_call_when_the_local_starts_null()
     {
-      // A null initializer never holds an app, so the one Build() assignment still traces the closure call
       const string Source = """
         using System;
         using System.Threading.Tasks;
@@ -188,7 +185,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
 
     public static async Task Should_bind_a_closure_call_when_the_local_starts_null_wrapped()
     {
-      // null!, (null), default!, a cast of null and a later `app = null!;` before Build() hold no app either
       string[] nullWrites =
       [
         "NuruApp app = null!;",
@@ -223,7 +219,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
 
     public static async Task Should_not_warn_for_a_method_group()
     {
-      // A method group conversion is not an invocation, so there is no call site to report
       const string Source = """
         using System;
         using System.Threading.Tasks;
@@ -266,8 +261,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
 
     public static async Task Should_still_warn_elsewhere_when_another_app_has_an_extraction_error()
     {
-      // Review round 1 M3: an extraction error suppressed every NURU_I001 in the compilation. Only
-      // calls in the failed app's scope are quiet now; the parameter call in Runner still warns.
       const string Source = """
         using System.Threading.Tasks;
         using TimeWarp.Nuru;

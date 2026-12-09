@@ -16,6 +16,10 @@
 // static factory, so a sink entry names the factory it went through. All apps use Map<T>() so the CI
 // multi-mode assembly, which builds many apps, adds no foreign endpoints. Runs in multi-mode too: that
 // assembly is exactly the several-apps compilation this checks.
+// The delegate handler body is copied into generated code, so the helper it calls must be public.
+// Each app owns its logger factory: the first-built app must not hand its factory to every other app, so apps are run in a mixed order to prove no app inherits another's state.
+// An app with Information logs both levels while a Warning app drops Information, and an app with no AddLogging logs nothing (NullLoggers).
+// Same-named services in two namespaces each get a logger of their own category.
 #endregion
 
 using Microsoft.Extensions.DependencyInjection;
@@ -46,7 +50,6 @@ public sealed class Gen70CaptureProvider(string appTag) : ILoggerProvider
 
 public sealed class Gen70DelegateCategory;
 
-// The delegate handler body is copied into generated code, so the helper it calls must be public.
 public static class Gen70DelegateLogs
 {
   public static string Log(ILogger<Gen70DelegateCategory> logger)
@@ -131,7 +134,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen70PerAppLoggerFactory
 
     public static async Task Should_log_each_app_through_its_own_factory()
     {
-      // Arrange: app "info" is built first, so the old generator handed its factory to every app.
       using TestTerminal infoTerminal = new();
       NuruApp infoApp = NuruApp.CreateBuilder()
         .UseTerminal(infoTerminal)
@@ -177,7 +179,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen70PerAppLoggerFactory
         .Map("gen70-delegate").WithHandler((ILogger<Gen70DelegateCategory> logger) => Gen70DelegateLogs.Log(logger)).AsCommand().Done()
         .Build();
 
-      // Act: run the later apps first, then the first app, so no app inherits another's state.
       Gen70LogSink.Entries.Clear();
       int warningWork = await warningApp.RunAsync(["gen70-work"]);
       int warningDelegate = await warningApp.RunAsync(["gen70-delegate"]);
@@ -186,7 +187,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen70PerAppLoggerFactory
       int infoWork = await infoApp.RunAsync(["gen70-work"]);
       int infoDelegate = await infoApp.RunAsync(["gen70-delegate"]);
 
-      // Assert
       int[] exitCodes = [warningWork, warningDelegate, silentWork, silentDelegate, infoWork, infoDelegate];
       exitCodes.ShouldAllBe(static code => code == 0);
       infoTerminal.OutputContains("gen70 done").ShouldBeTrue();
@@ -196,20 +196,16 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen70PerAppLoggerFactory
       string[] entries = [.. Gen70LogSink.Entries];
       foreach (string source in Sources)
       {
-        // The Information app logs both levels; the Warning app drops Information.
         entries.ShouldContain(e => e.StartsWith("info|Information|", StringComparison.Ordinal) && e.Contains($"gen70-{source}-info", StringComparison.Ordinal), source);
         entries.ShouldContain(e => e.StartsWith("info|Warning|", StringComparison.Ordinal) && e.Contains($"gen70-{source}-warning", StringComparison.Ordinal), source);
         entries.ShouldContain(e => e.StartsWith("warning|Warning|", StringComparison.Ordinal) && e.Contains($"gen70-{source}-warning", StringComparison.Ordinal), source);
         entries.ShouldNotContain(e => e.StartsWith("warning|", StringComparison.Ordinal) && e.Contains($"gen70-{source}-info", StringComparison.Ordinal), source);
       }
 
-      // Per allowed level each app logs once from four sources and twice from the behavior (two commands).
-      // The app with no AddLogging logged nothing: its loggers are NullLoggers.
       entries.Count(e => e.StartsWith("info|", StringComparison.Ordinal)).ShouldBe(12, string.Join("\n", entries));
       entries.Count(e => e.StartsWith("warning|", StringComparison.Ordinal)).ShouldBe(6, string.Join("\n", entries));
       entries.Length.ShouldBe(18, string.Join("\n", entries));
 
-      // Same-named services in two namespaces each get a logger of their own category.
       entries.ShouldContain($"info|Information|{typeof(Gen70.Alpha.Worker).FullName}|gen70-alpha-info");
       entries.ShouldContain($"info|Information|{typeof(Gen70.Beta.Worker).FullName}|gen70-beta-info");
     }

@@ -28,6 +28,12 @@
 // only the step-reason assert catches a caching regression.
 #endregion
 
+#region Design
+// Run 1 populates the incremental caches. Run 2 edits only unrelated code with no Nuru surface, so the app in the other tree is byte-identical and must hit the cache.
+// The enum-binding app exercises the enum resolution path, and an opaque AddX that mutates static state is recorded as an ExtensionMethodCall (NURU052).
+// A fresh tree with identical text differs only in live Roslyn objects, which must not defeat caching.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -44,8 +50,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen37IncrementalityCaching
     [ModuleInitializer]
     internal static void Register() => RegisterTests<IncrementalityCachingTests>();
 
-    // A: a Nuru app whose handler binds an enum parameter, so the enum resolution path
-    // (NuruEnumInfo) is genuinely exercised.
     private const string AppSource = """
       using TimeWarp.Nuru;
 
@@ -57,8 +61,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen37IncrementalityCaching
       enum DeployEnv { Dev, Staging, Prod }
       """;
 
-    // B: unrelated code with no Nuru surface. The literal is swapped between runs so the
-    // second run is a real edit to B that changes nothing about the app in A.
     private static string UnrelatedSource(string marker) => $$"""
       namespace Unrelated
       {
@@ -69,8 +71,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen37IncrementalityCaching
       }
       """;
 
-    // A Nuru app whose ConfigureServices calls an opaque AddX: the extension mutates static
-    // state, so the lowerer refuses it and it is recorded as an ExtensionMethodCall (NURU052).
     private const string OpaqueAddXAppSource = """
       using TimeWarp.Nuru;
       using Microsoft.Extensions.DependencyInjection;
@@ -116,9 +116,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen37IncrementalityCaching
           IncrementalGeneratorOutputKind.None,
           trackIncrementalGeneratorSteps: true));
 
-    /// <summary>
-    /// Editing an unrelated file must not re-run the emit model or enum-info steps.
-    /// </summary>
     public static async Task Model_and_enum_info_cache_on_unrelated_edit()
     {
       SyntaxTree appTree = CSharpSyntaxTree.ParseText(AppSource);
@@ -133,10 +130,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen37IncrementalityCaching
 
       GeneratorDriver driver = CreateTrackingDriver();
 
-      // Run 1 — populates the incremental caches.
       driver = driver.RunGenerators(compilation1);
 
-      // Run 2 — edit ONLY the unrelated tree; the app in A is byte-identical.
       SyntaxTree unrelatedV2 = CSharpSyntaxTree.ParseText(UnrelatedSource("v2"));
       Compilation compilation2 = compilation1.ReplaceSyntaxTree(unrelatedV1, unrelatedV2);
       driver = driver.RunGenerators(compilation2);
@@ -151,14 +146,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen37IncrementalityCaching
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Re-parsing the app file into a NEW syntax tree with identical text re-runs tree A's
-    /// node transforms (fresh Roslyn Location/SyntaxTree objects) while leaving every
-    /// emit-relevant value unchanged. This exercises the EquatableArray value equality (M5)
-    /// and the Location-stripping (3c): the model must still compare equal and cache.
-    /// A real text edit to the app file cannot cache: the [InterceptsLocation] data embeds a
-    /// checksum of the file content, so any edit legitimately changes the emitted output.
-    /// </summary>
     public static async Task Model_caches_when_app_file_is_reparsed_unchanged()
     {
       SyntaxTree unrelatedTree = CSharpSyntaxTree.ParseText(UnrelatedSource("stable"));
@@ -174,7 +161,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen37IncrementalityCaching
       GeneratorDriver driver = CreateTrackingDriver();
       driver = driver.RunGenerators(compilation1);
 
-      // Fresh tree, identical text — only live Roslyn objects differ from run 1.
       SyntaxTree appV2 = CSharpSyntaxTree.ParseText(AppSource);
       Compilation compilation2 = compilation1.ReplaceSyntaxTree(appV1, appV2);
       driver = driver.RunGenerators(compilation2);
@@ -189,12 +175,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen37IncrementalityCaching
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// An app whose ConfigureServices calls an opaque AddX extension must still cache the
-    /// emit model when its file is re-parsed unchanged (task 482-008: ExtensionMethodCall
-    /// stores LocationInfo, not a live Roslyn Location), and NURU052 must still point at the
-    /// extension call.
-    /// </summary>
     public static async Task Model_caches_with_opaque_extension_call_when_reparsed_unchanged()
     {
       const string AppPath = "gen37-opaque-app.cs";
@@ -251,7 +231,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen37IncrementalityCaching
         }
       }
 
-      // Empty string on success; on failure the diff surfaces the offending step reasons.
       string.Join(", ", offenders).ShouldBe(string.Empty);
     }
   }

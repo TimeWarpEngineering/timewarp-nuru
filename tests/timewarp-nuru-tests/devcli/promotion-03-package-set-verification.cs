@@ -4,6 +4,13 @@
 // Pins CiRunPromotion.VerifyPackageSet, which checks a downloaded artifact holds the expected packages.
 #endregion
 
+#region Design
+// - The expected name per project is exactly "{PackageId}.{version}.nupkg" (Ordinal), mirroring the release push
+//   step's cross-check but against a downloaded CI artifact instead of fresh `dotnet pack` output.
+// - Unexpected catches any other .nupkg regardless of version, including the same PackageId at a stale version, which
+//   is how a CI run that predates a version bump is caught: it appears as both missing and unexpected.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -13,17 +20,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Downloaded-artifact package-set verification matrix for
-/// CiRunPromotion.VerifyPackageSet (kanban task 458-002, Design B —
-/// build-once/promote). Mirrors the release push step's pre-existing
-/// cross-check (workflow-command.cs PushPackagesAsync), but runs against a
-/// downloaded CI artifact's contents instead of a fresh `dotnet pack` output.
-/// Expected name per project is exactly "{PackageId}.{version}.nupkg"
-/// (Ordinal); Unexpected catches ANY other .nupkg regardless of version —
-/// including the SAME PackageId at a stale version, which is how a CI run
-/// that predates a version bump gets caught.
-/// </summary>
 [TestTag("DevCli")]
 public class PackageSetVerificationTests
 {
@@ -60,7 +56,7 @@ public class PackageSetVerificationTests
   public static async Task One_missing_package_is_reported()
   {
     List<string> actual = [.. ExpectedFileNamesFor(FiveProjects, Version)];
-    actual.RemoveAt(2); // drop TimeWarp.Nuru.Core
+    actual.RemoveAt(2);
 
     PackageSetVerification result = CiRunPromotion.VerifyPackageSet(actual, FiveProjects, Version);
 
@@ -86,10 +82,6 @@ public class PackageSetVerificationTests
 
   public static async Task Same_package_at_a_different_version_is_unexpected_not_a_substitute_match()
   {
-    // Simulates a CI run whose artifact predates the version bump: the
-    // artifact has the right PackageId but the wrong version — must show up
-    // as BOTH missing (expected version absent) and unexpected (stale
-    // version present), not silently accepted as a match.
     List<string> actual = [.. ExpectedFileNamesFor(FiveProjects, Version)];
     actual[0] = "TimeWarp.Nuru.3.0.0-beta.71.nupkg";
 
@@ -114,4 +106,4 @@ public class PackageSetVerificationTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

@@ -10,6 +10,15 @@
 // narrow terminal.
 #endregion
 
+#region Design
+// Examples render after Options.
+// .WithExample(description: ..., command: ...) with both arguments named and reordered must not swap command
+// and description in rendering.
+// Examples are emitted as plain string literals (EmitterStringUtils.EscapeForStringLiteral), so quotes, braces
+// and backslashes must compile and render verbatim, not as interpolation holes or broken string literals.
+// A route with no [NuruRouteExample] and no .WithExample() renders no Examples section.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -25,17 +34,14 @@ public class RouteExamplesTests
 
   public static async Task Should_show_examples_section_via_attribute()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map<H08DeployEndpoint>()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["h08-deploy", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Examples:").ShouldBeTrue("Should show Examples header");
     terminal.OutputContains("h08-deploy prod").ShouldBeTrue("Should show first example command");
@@ -45,18 +51,15 @@ public class RouteExamplesTests
 
   public static async Task Should_show_examples_after_options_section()
   {
-    // Arrange - route with both Options and Examples; Examples must render after Options.
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map<H08BuildEndpoint>()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["h08-build", "--help"]);
     string output = terminal.AllOutput;
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Options:").ShouldBeTrue();
     terminal.OutputContains("Examples:").ShouldBeTrue();
@@ -67,7 +70,6 @@ public class RouteExamplesTests
 
   public static async Task Should_show_example_via_fluent_with_description()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -77,10 +79,8 @@ public class RouteExamplesTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["h08-fluent-cmd", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Examples:").ShouldBeTrue();
     terminal.OutputContains("h08-fluent-cmd --verbose").ShouldBeTrue();
@@ -89,7 +89,6 @@ public class RouteExamplesTests
 
   public static async Task Should_show_example_via_fluent_without_description()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -99,10 +98,8 @@ public class RouteExamplesTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["h08-fluent-nodesc", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Examples:").ShouldBeTrue();
     terminal.OutputContains("h08-fluent-nodesc").ShouldBeTrue();
@@ -110,9 +107,6 @@ public class RouteExamplesTests
 
   public static async Task Should_show_example_via_fluent_with_out_of_order_named_args()
   {
-    // Regression for round-1 review M1: .WithExample(description: ..., command: ...) - both
-    // arguments named and reordered - must not swap command and description in rendering.
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -122,10 +116,8 @@ public class RouteExamplesTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["h08-fluent-namedargs", "--help"]);
 
-    // Assert - command line must be the command text, not the description, and vice versa
     exitCode.ShouldBe(0);
     terminal.OutputContains("Examples:").ShouldBeTrue();
     terminal.OutputContains("  h08-fluent-namedargs --verbose").ShouldBeTrue("Command should render on the example line, unswapped");
@@ -135,7 +127,6 @@ public class RouteExamplesTests
 
   public static async Task Should_show_examples_via_fluent_in_group()
   {
-    // Arrange - GroupEndpointBuilder.WithExample() (Fluent DSL routes within a group)
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -147,10 +138,8 @@ public class RouteExamplesTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["h08-grp", "status", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Examples:").ShouldBeTrue();
     terminal.OutputContains("h08-grp status").ShouldBeTrue();
@@ -159,17 +148,14 @@ public class RouteExamplesTests
 
   public static async Task Should_not_show_examples_section_when_none_declared()
   {
-    // Arrange - negative assertion: no [NuruRouteExample] and no .WithExample()
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map("h08-status").WithHandler(() => "ok").WithDescription("Show status").Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["h08-status", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Show status").ShouldBeTrue();
     terminal.OutputContains("Examples:").ShouldBeFalse("Should not show Examples header when no examples declared");
@@ -177,20 +163,14 @@ public class RouteExamplesTests
 
   public static async Task Should_render_special_characters_in_examples_verbatim()
   {
-    // Regression class for kanban 454-002 / help-07: examples are emitted as plain string
-    // literals (EmitterStringUtils.EscapeForStringLiteral), so quotes/braces/backslashes
-    // must compile and render verbatim, not as interpolation holes or broken string literals.
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map<H08SpecialCharsEndpoint>()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["h08-tool", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("h08-tool \"quoted\" {arg}").ShouldBeTrue("Example command with quotes/braces should render verbatim");
     terminal.OutputContains("Path: C:\\tools\\thing").ShouldBeTrue("Example description with backslashes should render verbatim");
@@ -231,4 +211,4 @@ public sealed class H08SpecialCharsEndpoint : ICommand<Unit>
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Help
+}

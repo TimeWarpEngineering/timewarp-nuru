@@ -7,6 +7,10 @@
 // the span nests under the caller's Activity.Current. OTLP export of the span is telemetry-04.
 #endregion
 
+#region Design
+// Either outcome of the command is fine in the span test: the span is what is checked.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -68,7 +72,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
       }
       catch (InvalidOperationException)
       {
-        // Either outcome is fine here: the span is what this test checks.
       }
 
       Activity[] spans = recorder.Named("tel05-fail");
@@ -193,9 +196,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
     public static void Fail() => throw new InvalidOperationException("tel05 secret argv");
   }
 
-  /// <summary>
-  /// Records every stopped span from the command source and a test host source.
-  /// </summary>
   public sealed class Tel05SpanRecorder : IDisposable
   {
     public static readonly ActivitySource HostSource = new("TimeWarp.Nuru.Tests.Tel05Host");

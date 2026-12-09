@@ -5,6 +5,11 @@
 // NURU_R003.
 #endregion
 
+#region Design
+// An unbound boolean flag is a required discriminator, so "list --all" and "list {filter?}" reduce differently
+// and coexist. A regression of the false NURU_R003 would fail the app build, because R003 is an error.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -12,10 +17,6 @@ return await RunAllTests();
 namespace TimeWarp.Nuru.Tests.Routing
 {
 
-/// <summary>
-/// Tests that unbound boolean flags act as route discriminators (required to match),
-/// allowing "list --all" + "list {filter?}" to coexist without a false NURU_R003.
-/// </summary>
 [TestTag("Routing")]
 public class UnboundFlagDiscriminatorTests
 {
@@ -24,10 +25,6 @@ public class UnboundFlagDiscriminatorTests
 
   public static async Task Should_not_warn_nuru_r003_for_unbound_flag_discriminator()
   {
-    // Arrange - list --all (unbound flag => required discriminator) and
-    // list {filter?} (optional param) both reduce differently now, so no NURU_R003.
-    // If the false positive regressed, this app would fail to compile under
-    // TreatWarningsAsErrors (R003 is Error severity).
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -48,4 +45,4 @@ public class UnboundFlagDiscriminatorTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Routing
+}

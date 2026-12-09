@@ -6,6 +6,10 @@
 // (482-003, R-4).
 #endregion
 
+#region Design
+// - The Empty File marker is not printed as a candidate by the __complete callback.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -18,10 +22,6 @@ public class CompletionDirectiveTests
 {
   [ModuleInitializer]
   internal static void Register() => RegisterTests<CompletionDirectiveTests>();
-
-  // ==========================================================================
-  // ResolveDirective
-  // ==========================================================================
 
   public static async Task Non_path_candidates_resolve_to_NoFileComp()
   {
@@ -94,13 +94,8 @@ public class CompletionDirectiveTests
     await Task.CompletedTask;
   }
 
-  // ==========================================================================
-  // __complete callback
-  // ==========================================================================
-
   public static async Task Complete_with_path_source_emits_file_directive_and_spaced_value()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -112,21 +107,15 @@ public class CompletionDirectiveTests
       })
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["__complete", "2", "app", "open"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     string[] lines = [.. terminal.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.TrimEnd('\r'))];
     lines.ShouldContain("my notes.txt");
     lines.ShouldContain($":{(int)(CompletionDirective.NoSpace | CompletionDirective.KeepOrder)}");
     lines.ShouldNotContain(":4");
-    lines.ShouldNotContain(""); // Empty File marker is not printed as a candidate
+    lines.ShouldNotContain("");
   }
-
-  // ==========================================================================
-  // Script templates
-  // ==========================================================================
 
   public static async Task Zsh_template_keeps_spaced_suggestion_as_one_word()
   {
@@ -183,4 +172,4 @@ sealed class PathSource : ICompletionSource
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Completion.Directive
+}

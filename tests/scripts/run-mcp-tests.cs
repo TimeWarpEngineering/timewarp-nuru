@@ -7,12 +7,14 @@
 // tests.cs.
 #endregion
 
+#region Design
+// The runner itself is a legacy entry point that delegates to the official CI runner.
+// Prefer: dotnet run tests/ci-tests/run-ci-tests.cs
+// MCP tests (mcp-01..08, excluding mcp-02) live in the multi-mode assembly.
+#endregion
+
 using TimeWarp.Amuru;
 using TimeWarp.Terminal;
-
-// Legacy entry point — delegates to the official CI runner (task 470-012 / M27).
-// Prefer: dotnet run tests/ci-tests/run-ci-tests.cs
-// MCP tests (mcp-01..08, excluding mcp-02 until 454-033) live in the multi-mode assembly.
 
 string scriptsDir = AppContext.GetData("EntryPointFileDirectoryPath") as string
   ?? Environment.CurrentDirectory;

@@ -11,7 +11,6 @@ return await RunAllTests();
 namespace TimeWarp.Nuru.Tests.Generator.Gen21SingletonParamCtor
 {
 
-// Service with parameterized constructor
 public interface IWorkspaceService
 {
   string GetPath();
@@ -57,7 +56,7 @@ public class KanbanService : IKanbanService
         .ConfigureServices(services =>
         {
           services.AddTransient<IWorkspaceService, WorkspaceService>();
-          services.AddSingleton<IKanbanService, KanbanService>(); // Singleton with param
+          services.AddSingleton<IKanbanService, KanbanService>();
         })
         .Map("status")
           .WithHandler((IKanbanService kanban) => kanban.GetStatus())

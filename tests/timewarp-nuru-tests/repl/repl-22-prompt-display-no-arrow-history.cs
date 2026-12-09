@@ -20,7 +20,6 @@ public class PromptDisplayTests
 
   public static async Task Should_display_prompt_when_arrow_history_disabled()
   {
-    // Arrange
     using TestTerminal terminal = new("hello\nexit\n");
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -31,23 +30,20 @@ public class PromptDisplayTests
         .Done()
       .AddRepl(options =>
       {
-        options.EnableArrowHistory = false;  // Disable arrow history
+        options.EnableArrowHistory = false;
         options.Prompt = "test> ";
         options.EnableColors = false;
       })
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("test> ")
       .ShouldBeTrue("Prompt should be displayed when EnableArrowHistory = false");
   }
 
   public static async Task Should_display_colored_prompt_when_colors_enabled()
   {
-    // Arrange
     using TestTerminal terminal = new("hello\nexit\n");
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -65,10 +61,8 @@ public class PromptDisplayTests
       })
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("app> ")
       .ShouldBeTrue("Prompt should be displayed with colors when EnableArrowHistory = false");
 
@@ -78,7 +72,6 @@ public class PromptDisplayTests
 
   public static async Task Should_display_prompt_without_colors_when_colors_disabled()
   {
-    // Arrange
     using TestTerminal terminal = new("hello\nexit\n");
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -95,10 +88,8 @@ public class PromptDisplayTests
       })
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("plain> ")
       .ShouldBeTrue("Prompt should be displayed without colors");
 
@@ -108,7 +99,6 @@ public class PromptDisplayTests
 
   public static async Task Should_display_custom_prompt()
   {
-    // Arrange
     using TestTerminal terminal = new("status\nexit\n");
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -125,17 +115,14 @@ public class PromptDisplayTests
       })
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("my-app $ ")
       .ShouldBeTrue("Custom prompt should be displayed");
   }
 
   public static async Task Should_display_prompt_for_each_command()
   {
-    // Arrange
     using TestTerminal terminal = new("hello\nworld\nexit\n");
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -156,14 +143,12 @@ public class PromptDisplayTests
       })
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - Should appear at least 3 times (hello, world, exit)
     int promptCount = terminal.Output.Split("> ").Length - 1;
     (promptCount >= 3)
       .ShouldBeTrue($"Prompt should appear multiple times, but appeared {promptCount} times");
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.ReplTests.PromptDisplay
+}

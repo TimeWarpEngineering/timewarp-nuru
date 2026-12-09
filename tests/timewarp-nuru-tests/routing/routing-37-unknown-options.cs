@@ -5,6 +5,14 @@
 // Pins that unknown options fail closed: exit 1, name the option, and suggest a close match (task 515).
 #endregion
 
+#region Design
+// A mutating command with options that receives an option it does not declare must fail instead of running.
+// "--key=value" is a configuration override peeled before routing, so the message helper is checked directly
+// for a token that carries "=value".
+// An alias block must skip to its own label, not the primary route's skip label; otherwise a failed option
+// guard on an alias loops.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -18,7 +26,6 @@ public class UnknownOptionTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<UnknownOptionTests>();
 
-  // The ganda 439 case: a mutating command with options gets an option it does not declare
   public static async Task Should_reject_unknown_option_on_route_with_options()
   {
     using TestTerminal terminal = new();
@@ -29,10 +36,8 @@ public class UnknownOptionTests
         .AsCommand().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["kanban", "create", "Title", "--repo", "timewarp-architecture"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("Unknown option '--repo'").ShouldBeTrue();
     terminal.OutputContains("created:").ShouldBeFalse();
@@ -40,7 +45,6 @@ public class UnknownOptionTests
 
   public static async Task Should_suggest_closest_declared_option()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -49,10 +53,8 @@ public class UnknownOptionTests
         .AsCommand().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build", "--verbos"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("Unknown option '--verbos'. Did you mean '--verbose'?").ShouldBeTrue();
     terminal.OutputContains("build:").ShouldBeFalse();
@@ -60,7 +62,6 @@ public class UnknownOptionTests
 
   public static async Task Should_not_suggest_when_no_declared_option_is_close()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -68,17 +69,13 @@ public class UnknownOptionTests
       .AsCommand().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build", "--target-framework"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("Unknown option '--target-framework'").ShouldBeTrue();
     terminal.ErrorContains("Did you mean").ShouldBeFalse();
   }
 
-  // "--key=value" is a configuration override and is peeled before routing, so the message
-  // helper is checked directly for a token that carries "=value"
   public static async Task Should_name_option_without_its_equals_value()
   {
     NuruUnknownOption.FormatMessage("--confg=Debug", ["--config", "-c"])
@@ -102,7 +99,6 @@ public class UnknownOptionTests
 
   public static async Task Should_reject_unknown_short_option()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -110,10 +106,8 @@ public class UnknownOptionTests
       .AsCommand().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "prod", "-x"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("Unknown option '-x'. Use --help for usage.").ShouldBeTrue();
     terminal.OutputContains("deploy:").ShouldBeFalse();
@@ -121,7 +115,6 @@ public class UnknownOptionTests
 
   public static async Task Should_still_accept_declared_options_and_negative_numbers()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -130,17 +123,14 @@ public class UnknownOptionTests
         .AsCommand().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["shift", "-5", "-1.5e10", "--verbose"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("shift:-5|-15000000000|True").ShouldBeTrue();
   }
 
   public static async Task Should_keep_option_shaped_tokens_after_separator_as_positionals()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -149,17 +139,14 @@ public class UnknownOptionTests
         .AsCommand().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["run", "--verbose", "a", "--", "--not-mine", "-x"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("run:a,--not-mine,-x|True").ShouldBeTrue();
   }
 
   public static async Task Should_accept_real_positionals_in_catch_all()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -167,17 +154,14 @@ public class UnknownOptionTests
       .AsCommand().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["exec", "ls", "-5", "readme.md"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("exec:ls,-5,readme.md").ShouldBeTrue();
   }
 
   public static async Task Should_reject_unknown_option_before_separator_in_catch_all()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -185,10 +169,8 @@ public class UnknownOptionTests
       .AsCommand().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["exec", "ls", "-la"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("Unknown option '-la'").ShouldBeTrue();
     terminal.OutputContains("exec:").ShouldBeFalse();
@@ -196,7 +178,6 @@ public class UnknownOptionTests
 
   public static async Task Should_reject_unknown_option_on_default_catch_all_route()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -204,10 +185,8 @@ public class UnknownOptionTests
       .AsCommand().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["anything", "--unknown"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("Unknown option '--unknown'").ShouldBeTrue();
     terminal.OutputContains("default:").ShouldBeFalse();
@@ -215,7 +194,6 @@ public class UnknownOptionTests
 
   public static async Task Should_keep_unknown_command_for_extra_non_option_token()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -223,10 +201,8 @@ public class UnknownOptionTests
       .AsCommand().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["greet", "bob", "extra"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("Unknown command").ShouldBeTrue();
     terminal.ErrorContains("Unknown option").ShouldBeFalse();
@@ -234,7 +210,6 @@ public class UnknownOptionTests
 
   public static async Task Should_reject_unknown_option_on_route_without_options()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -242,10 +217,8 @@ public class UnknownOptionTests
       .AsCommand().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["greet", "bob", "--loud"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("Unknown option '--loud'").ShouldBeTrue();
     terminal.OutputContains("hello:").ShouldBeFalse();
@@ -253,7 +226,6 @@ public class UnknownOptionTests
 
   public static async Task Should_reject_extra_positional_on_route_with_options()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -261,10 +233,8 @@ public class UnknownOptionTests
       .AsCommand().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build", "stray"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("Unknown command").ShouldBeTrue();
     terminal.OutputContains("build:").ShouldBeFalse();
@@ -272,7 +242,6 @@ public class UnknownOptionTests
 
   public static async Task Should_let_a_later_route_match_when_one_route_saw_unknown_option()
   {
-    // Arrange - the less specific route declares the option the more specific one lacks
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -282,29 +251,22 @@ public class UnknownOptionTests
       .AsCommand().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "prod", "--dry-run"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("deploy:prod|True").ShouldBeTrue();
   }
 
-  // An alias block used to jump to the primary route's skip label, which is before the alias,
-  // so a failed option guard on an alias looped. The alias now skips to its own label.
   public static async Task Should_reject_unknown_option_on_alias_with_failed_option_guard()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map<T515MakeCommand>()
       .Build();
 
-    // Act - --folder has no value, so its guard fails; --bogus is unknown
     int exitCode = await app.RunAsync(["t515-mk", "--bogus", "--folder"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("Unknown option '--bogus'").ShouldBeTrue();
     terminal.OutputContains("t515-make:").ShouldBeFalse();
@@ -312,24 +274,20 @@ public class UnknownOptionTests
 
   public static async Task Should_run_alias_with_option_value()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map<T515MakeCommand>()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["t515-mk", "--folder", "f"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("t515-make:f").ShouldBeTrue();
   }
 
   public static async Task Should_reject_unknown_option_in_repl()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("build --verbos");
     terminal.QueueLine("exit");
@@ -341,10 +299,8 @@ public class UnknownOptionTests
       .AddRepl(options => options.ContinueOnError = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.ErrorContains("Unknown option '--verbos'. Did you mean '--verbose'?").ShouldBeTrue();
     terminal.OutputContains("build:").ShouldBeFalse();
   }
@@ -368,4 +324,4 @@ public sealed class T515MakeCommand : ICommand<Unit>
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Routing
+}

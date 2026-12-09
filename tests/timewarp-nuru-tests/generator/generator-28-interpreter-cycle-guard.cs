@@ -19,6 +19,12 @@
 // Success == the generator run completes at all (the bug killed the process).
 #endregion
 
+#region Design
+// A self-referencing or mutually referencing route pattern local must not make the generator recurse to death; returning diagnostics is fine.
+// A field self-assignment such as Pattern = Pattern compiles cleanly, yet resolving the field cycles on valid user code.
+// That is the primary regression case: without the sentinel the generator overflowed the stack. Two static fields assigned from each other behave the same.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -35,10 +41,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen28InterpreterCycleGuard
     [ModuleInitializer]
     internal static void Register() => RegisterTests<InterpreterCycleGuardTests>();
 
-    /// <summary>
-    /// Runs NuruGenerator over the given source with the test process's own
-    /// assemblies as metadata references (includes TimeWarp.Nuru).
-    /// </summary>
     private static GeneratorDriverRunResult RunNuruGenerator(string source)
     {
       SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
@@ -61,10 +63,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen28InterpreterCycleGuard
       return ran.GetRunResult();
     }
 
-    /// <summary>
-    /// Mid-typing state: a route pattern local that references itself. The generator
-    /// must complete (returning diagnostics is fine); it must not recurse to death.
-    /// </summary>
     public static async Task Should_survive_self_referential_local()
     {
       const string Source = """
@@ -79,16 +77,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen28InterpreterCycleGuard
 
       GeneratorDriverRunResult result = RunNuruGenerator(Source);
 
-      // The generator ran to completion without throwing.
       result.Results.Length.ShouldBe(1);
       result.Results[0].Exception.ShouldBeNull();
 
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Mutually-referential locals — same guard, two-symbol cycle.
-    /// </summary>
     public static async Task Should_survive_mutually_referential_locals()
     {
       const string Source = """
@@ -110,13 +104,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen28InterpreterCycleGuard
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// A field self-assignment (`Pattern = Pattern;`) compiles cleanly, and
-    /// FindFieldAssignmentInContainingType evaluates the RHS of every assignment to
-    /// the field — so resolving the field cycles on VALID user code, not just
-    /// mid-typing states. This is the primary regression case: without the sentinel
-    /// the generator recursed to death here (verified: StackOverflow pre-fix).
-    /// </summary>
     public static async Task Should_survive_field_self_assignment()
     {
       const string Source = """
@@ -149,10 +136,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen28InterpreterCycleGuard
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Two static fields assigned from each other — same cycle through a two-symbol
-    /// chain, also on cleanly-compiling code.
-    /// </summary>
     public static async Task Should_survive_mutually_referential_fields()
     {
       const string Source = """

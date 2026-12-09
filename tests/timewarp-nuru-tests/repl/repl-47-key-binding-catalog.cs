@@ -5,6 +5,13 @@
 // Pins that the key binding catalog matches each built-in profile and that the REPL command prints it.
 #endregion
 
+#region Design
+// A custom profile keeps a base that binds Enter, because the line editor submits on Enter. The listing
+// still uses the custom name, not the base.
+// With no explicit profile, the reader loads the JSON file, and the listing must name that profile instead
+// of silently printing Default.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -12,9 +19,6 @@ return await RunAllTests();
 namespace TimeWarp.Nuru.Tests.ReplTests.KeyBindingCatalogTests
 {
 
-/// <summary>
-/// The key-binding catalog stays aligned with each built-in profile, and the REPL command prints it.
-/// </summary>
 [TestTag("REPL")]
 public class KeyBindingCatalogTests
 {
@@ -266,8 +270,6 @@ public class KeyBindingCatalogTests
     terminal.QueueLine("key-bindings --profile Default");
     terminal.QueueLine("exit");
 
-    // The line editor submits on Enter, so the custom profile keeps a base
-    // that binds Enter. The listing still uses the custom name, not the base.
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .AddRepl(options =>
@@ -299,8 +301,6 @@ public class KeyBindingCatalogTests
       terminal.QueueLine("key-bindings");
       terminal.QueueLine("exit");
 
-      // No explicit profile, so the reader loads the JSON file. The listing
-      // must name that profile instead of silently printing Default.
       NuruApp app = NuruApp.CreateBuilder()
         .UseTerminal(terminal)
         .AddRepl(options =>
@@ -425,4 +425,4 @@ public class KeyBindingCatalogTests
 
 }
 
-} // namespace TimeWarp.Nuru.Tests.ReplTests.KeyBindingCatalogTests
+}

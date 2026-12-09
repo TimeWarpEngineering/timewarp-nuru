@@ -6,6 +6,12 @@
 // win / noise / regression boundaries, and the refusals.
 #endregion
 
+#region Design
+// - The median is robust to an outlier: deviations 2, 1, 0, 1, 97 around a median of 3 give a MAD of 1.
+// - The noise band is 3 * 1.2533 * sqrt(2 * spread^2 / n) where spread is the relative MAD (base median 100, MAD 10
+//   gives 0.14826); with n = 5 the band is about 0.3527, so a 10% slowdown inside it is noise, not a regression.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -15,7 +21,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>BenchmarkComparison: the pure numbers behind the verdict.</summary>
 [TestTag("DevCli")]
 public class BenchmarkComparisonTests
 {
@@ -33,7 +38,6 @@ public class BenchmarkComparisonTests
 
   public static async Task Mad_is_the_median_of_absolute_deviations_from_the_median()
   {
-    // Median 3; deviations 2, 1, 0, 1, 97 -> median 1. One outlier does not move it.
     BenchmarkComparison.MedianAbsoluteDeviation([1, 2, 3, 4, 100]).ShouldBe(1);
 
     await Task.CompletedTask;
@@ -78,8 +82,6 @@ public class BenchmarkComparisonTests
 
   public static async Task Spread_widens_the_band_past_the_floor()
   {
-    // Base median 100, MAD 10 -> relative spread 0.14826; head is identical.
-    // band = 3 * 1.2533 * sqrt(2 * 0.14826^2 / 5) ~= 0.3527.
     double[] samples = [80, 90, 100, 110, 120];
 
     BenchmarkComparison comparison = BenchmarkComparison.Compare(samples, samples);
@@ -90,7 +92,6 @@ public class BenchmarkComparisonTests
     comparison.NoiseBand.ShouldBe(expected, 1e-12);
     comparison.NoiseBand.ShouldBeGreaterThan(BenchmarkComparison.DefaultNoiseFloor);
 
-    // A 10% slowdown sits inside that wide band, so it is noise, not a regression.
     BenchmarkComparison slower = BenchmarkComparison.Compare(samples, [88, 99, 110, 121, 132]);
     slower.Ratio.ShouldBe(1.1, 1e-12);
     slower.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Noise);
@@ -132,4 +133,4 @@ public class BenchmarkComparisonTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

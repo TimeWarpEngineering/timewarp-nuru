@@ -5,6 +5,21 @@
 // Pins the daemon build identity and socket handling (task 508-005, 508-017): lock, another build, status, and socket path safety.
 #endregion
 
+#region Design
+// The default terminal is used (no UseTerminal): the server captures what routes write through it.
+// The helper that builds a second app uses the same name as CreateServedApp, so it is the same build; another name is
+// another build id.
+// The socket directory comes from CreateTempSubdirectory, which makes a 0700 directory as the server requires.
+// A live server holds the lock; if it did not answer the ping the socket must stay as it is. When the lock is released
+// (the holder died) the stale file is replaced by this server's socket.
+// Another build on the same socket: Auto runs locally, --daemon fails with both builds named.
+// The listing covers the default socket only: a server on another build's default socket name is listed (the same app
+// stands in for that build), and a fixed socket lists nothing else.
+// Socket directory permissions: a missing directory is created 0700; a directory others can use, or a symlink, is
+// refused by the server and by the client. Where the per-user profile directory is used there is nothing to check.
+// Apps are built inside the loop body, which once got no catalog.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -22,7 +37,6 @@ public class DaemonServerBuildIdentityTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<DaemonServerBuildIdentityTests>();
 
-  // Default terminal (no UseTerminal): the server captures what routes write through it.
   private static NuruApp CreateServedApp()
   {
     NuruApp app = NuruApp.CreateBuilder()
@@ -43,7 +57,6 @@ public class DaemonServerBuildIdentityTests
     return app;
   }
 
-  // Same name, so the same build as CreateServedApp; writes through the given terminal.
   private static NuruApp CreateTerminalApp(TestTerminal terminal)
   {
     NuruApp app = NuruApp.CreateBuilder()
@@ -54,7 +67,6 @@ public class DaemonServerBuildIdentityTests
     return app;
   }
 
-  // Another name is another build id.
   private static NuruApp CreateOtherBuildApp()
   {
     NuruApp app = NuruApp.CreateBuilder()
@@ -64,7 +76,6 @@ public class DaemonServerBuildIdentityTests
     return app;
   }
 
-  // CreateTempSubdirectory makes a 0700 directory, which the server requires for its socket.
   private static NuruDaemonOptions CreateOptions(TimeSpan? idleTimeout = null) => new()
   {
     SocketPath = Path.Combine(Directory.CreateTempSubdirectory("nuru-dm-").FullName, "dm.sock"),
@@ -106,7 +117,6 @@ public class DaemonServerBuildIdentityTests
     string socketPath = options.SocketPath!;
     await File.WriteAllTextAsync(socketPath, "not a socket");
 
-    // A live server holds the lock but did not answer the ping: the socket must stay as it is.
     using TestTerminal terminal = new();
     NuruApp second = CreateTerminalApp(terminal);
     using (new FileStream(socketPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
@@ -116,7 +126,6 @@ public class DaemonServerBuildIdentityTests
       (await File.ReadAllTextAsync(socketPath)).ShouldBe("not a socket");
     }
 
-    // Lock released (the holder died): the stale file is replaced by this server's socket.
     (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
     try
     {
@@ -181,7 +190,6 @@ public class DaemonServerBuildIdentityTests
       Task<NuruForwardResult> held = client.RunAsync(app, ["dm-hold"]);
       await CcRendezvous.Current.AllEntered.WaitAsync(TimeSpan.FromSeconds(10));
 
-      // Another build on the same socket: Auto runs locally, --daemon fails with both builds named.
       NuruApp otherBuild = CreateOtherBuildApp();
       NuruDaemonClient otherClient = new(options);
       NuruForwardRequest auto = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Auto);
@@ -214,9 +222,8 @@ public class DaemonServerBuildIdentityTests
   {
     NuruApp app = CreateServedApp();
     if (Environment.GetEnvironmentVariable(NuruDaemonOptions.SocketPathEnvironmentVariable) is not null)
-      return; // The listing is for the default socket only.
+      return;
 
-    // A server on another build's default socket name (the same app stands in for that build).
     NuruDaemonOptions options = new()
     {
       SocketPath = NuruDaemonPaths.GetDefaultSocketPath("dm-app", "dm-another-build"),
@@ -250,7 +257,7 @@ public class DaemonServerBuildIdentityTests
       NuruDaemonStatus? status = await new NuruDaemonClient(options).PingAsync(app);
       status.ShouldNotBeNull();
       terminal.Output.ShouldContain($"dm-app server is running: pid {Environment.ProcessId}, {status.DescribeBuild()}, socket {status.SocketPath}.");
-      terminal.Output.ShouldNotContain("Also serving"); // A fixed socket lists nothing else.
+      terminal.Output.ShouldNotContain("Also serving");
     }
     finally
     {
@@ -282,17 +289,15 @@ public class DaemonServerBuildIdentityTests
   public static async Task Should_require_an_owner_only_socket_directory()
   {
     if (OperatingSystem.IsWindows())
-      return; // The per-user profile directory is used there; nothing to check.
+      return;
 
     NuruApp app = CreateServedApp();
     string root = Directory.CreateTempSubdirectory("nuru-dm-").FullName;
 
-    // A missing directory is created 0700.
     NuruDaemonOptions fresh = new() { SocketPath = Path.Combine(root, "new", "dm.sock") };
     NuruDaemonPaths.EnsureSocketDirectory(fresh.SocketPath);
     File.GetUnixFileMode(Path.Combine(root, "new")).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
-    // A directory others can use, or a symlink, is refused by the server and by the client.
     string shared = Path.Combine(root, "shared");
     Directory.CreateDirectory(shared);
     File.SetUnixFileMode(shared, (UnixFileMode)0b111_111_111);
@@ -303,7 +308,6 @@ public class DaemonServerBuildIdentityTests
       NuruDaemonOptions options = new() { SocketPath = Path.Combine(directory, "dm.sock"), IdleTimeout = TimeSpan.Zero };
       NuruDaemonPaths.CheckSocketDirectory(options.SocketPath).ShouldNotBeNull();
 
-      // Built inside the loop body, which once got no catalog (task 508-008).
       using TestTerminal terminal = new();
       NuruApp refusedApp = NuruApp.CreateBuilder()
         .UseTerminal(terminal)

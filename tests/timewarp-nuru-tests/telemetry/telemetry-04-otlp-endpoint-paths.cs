@@ -11,6 +11,11 @@
 // exports a command span.
 #endregion
 
+#region Design
+// Traces has no per-signal variables, so the SDK's base-env values stay untouched.
+// The listener loop ends with an exception when the listener closes; that is expected.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -102,7 +107,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
       logs.Endpoint.AbsoluteUri.ShouldBe("http://logs:4318/custom/logs");
       logs.Protocol.ShouldBe(OtlpExportProtocol.HttpProtobuf);
 
-      // Traces has no per-signal variables: the SDK's base-env values stay untouched.
       OtlpExporterOptions traces = new();
       NuruOtlpEndpoint.Configure(traces, codeEndpoint: null, NuruOtlpEndpoint.Traces);
       traces.Endpoint.AbsoluteUri.ShouldBe("http://base:4317/");
@@ -158,10 +162,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
     }
   }
 
-  /// <summary>
-  /// Snapshots every OTLP endpoint and protocol variable and restores them on dispose.
-  /// Starts with all of them cleared.
-  /// </summary>
   public sealed class Tel04Environment : IDisposable
   {
     private static readonly string[] Names =
@@ -196,9 +196,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
     }
   }
 
-  /// <summary>
-  /// Local OTLP/HTTP stand-in: answers 200 to every POST and records the request path.
-  /// </summary>
   public sealed class Tel04OtlpSink : IDisposable
   {
     private readonly HttpListener Listener = new();
@@ -216,9 +213,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public string Prefix { get; }
 
-    /// <summary>
-    /// Waits up to 10 seconds for every expected path, then returns all recorded paths.
-    /// </summary>
     public async Task<string[]> WaitForPathsAsync(params string[] expected)
     {
       for (int attempt = 0; attempt < 200 && !expected.All(Paths.Contains); attempt++)
@@ -238,7 +232,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
       }
       catch (AggregateException)
       {
-        // The listener loop ends with an exception when the listener closes.
       }
     }
 
@@ -280,10 +273,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public static NuruApp? App { get; set; }
 
-    /// <summary>
-    /// Runs one command through UseTelemetry() so a span, metrics, and a log record export.
-    /// The span comes from UseTelemetry() itself; the handler starts none.
-    /// </summary>
     public static async Task RunProbeAsync()
     {
       using TestTerminal terminal = new();

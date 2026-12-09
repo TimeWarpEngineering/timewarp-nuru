@@ -15,6 +15,7 @@
 // The app compiles in-memory with Roslyn under an assembly name that no InternalsVisibleTo
 // attribute on TimeWarp.Nuru lists, so internal access fails exactly as it does in a consumer.
 // The test asserts that precondition first, then requires zero compile errors after generation.
+// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
 #endregion
 
 #if !JARIBU_MULTI
@@ -47,8 +48,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen65CheckUpdatesConsumerNoIvt
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
       {
-        // The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app
-        // loads it as an analyzer, not as a reference.
         if (Path.GetFileNameWithoutExtension(path) == "TimeWarp.Nuru.Analyzers")
           continue;
         references.Add(MetadataReference.CreateFromFile(path));

@@ -5,6 +5,11 @@
 // Pins REPL configuration options and their effect on session behavior (Section 12 of the REPL test plan).
 #endregion
 
+#region Design
+// HistoryIgnorePatterns is tested in repl-03b-history-security.cs. It is an init-only property, so it cannot
+// be set through an Action<ReplOptions> lambda.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -22,19 +27,16 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
   [Timeout(5000)]
   public static async Task Should_use_default_options()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("exit");
 
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
-      .AddRepl()  // No options - use defaults
+      .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - defaults should work
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Default options should work");
   }
@@ -42,7 +44,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
   [Timeout(5000)]
   public static async Task Should_configure_custom_prompt()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("exit");
 
@@ -51,10 +52,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
       .AddRepl(options => options.Prompt = "myapp> ")
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("myapp>")
       .ShouldBeTrue("Custom prompt should be applied");
   }
@@ -62,9 +61,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
   [Timeout(5000)]
   public static async Task Should_configure_max_history_size()
   {
-    // Arrange
     using TestTerminal terminal = new();
-    // Add more commands than max history
     for (int i = 0; i < 15; i++)
     {
       terminal.QueueLine($"cmd{i}");
@@ -81,10 +78,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
       .AddRepl(options => options.MaxHistorySize = 10)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - session should complete (history trimmed internally)
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Max history size should be respected");
   }
@@ -92,10 +87,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
   [Timeout(5000)]
   public static async Task Should_enable_arrow_history()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("first");
-    terminal.QueueKey(ConsoleKey.UpArrow);  // Navigate history
+    terminal.QueueKey(ConsoleKey.UpArrow);
     terminal.QueueKey(ConsoleKey.Escape);
     terminal.QueueLine("exit");
 
@@ -105,10 +99,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Arrow history should work when enabled");
   }
@@ -116,7 +108,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
   [Timeout(5000)]
   public static async Task Should_configure_continue_on_error()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("fail");
     terminal.QueueLine("status");
@@ -129,10 +120,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
       .AddRepl(options => options.ContinueOnError = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Continue on error should work");
   }
@@ -140,7 +129,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
   [Timeout(5000)]
   public static async Task Should_configure_history_file_path()
   {
-    // Arrange
     string historyPath = Path.Combine(Path.GetTempPath(), $"test-history-{Guid.NewGuid()}.txt");
     try
     {
@@ -158,10 +146,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
         })
         .Build();
 
-      // Act
       await app.RunAsync(["--interactive"]);
 
-      // Assert
       File.Exists(historyPath).ShouldBeTrue("Custom history path should be used");
     }
     finally
@@ -173,7 +159,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
   [Timeout(5000)]
   public static async Task Should_configure_messages()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("exit");
 
@@ -186,10 +171,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
       })
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Hello User!")
       .ShouldBeTrue("Custom welcome message should be shown");
     terminal.OutputContains("See you!")
@@ -199,7 +182,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
   [Timeout(5000)]
   public static async Task Should_configure_mixed_options()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("test");
     terminal.QueueLine("exit");
@@ -217,10 +199,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
       })
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("app>")
       .ShouldBeTrue("Custom prompt should be applied");
     terminal.OutputContains("ms)")
@@ -229,13 +209,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
       .ShouldBeTrue("Exit code should be shown");
   }
 
-  // Note: HistoryIgnorePatterns is tested in repl-03b-history-security.cs
-  // It's an init-only property so can't be set via Action<ReplOptions> lambda
-
   [Timeout(5000)]
   public static async Task Should_configure_custom_prompt_color()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("exit");
 
@@ -248,10 +224,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
       })
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains(AnsiColors.Cyan)
       .ShouldBeTrue("Custom prompt color should be used");
   }

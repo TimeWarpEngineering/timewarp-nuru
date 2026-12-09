@@ -6,13 +6,13 @@
 // failing file sets a non-zero exit, and an option the runner does not support fails the run.
 #endregion
 
-// Guarded ENTIRELY by #if !JARIBU_MULTI, like doctor-02-endpoint: it maps TestCommand, whose
-// endpoint file is compiled into this directory's standalone runfiles
-// (tests/timewarp-nuru-tests/devcli/Directory.Build.props) but not into the tests/ci-tests
-// multi-mode assembly, and it implements DevTestRunners.ConfigureRunner, which a compilation can
-// do only once. Listed in CiTestExcludes and run by tests/ci-standalone/run-standalone-tests.cs.
-// Manual:
-//   dotnet run --file tests/timewarp-nuru-tests/devcli/dev-test-02-endpoint.cs
+#region Design
+// - Guarded entirely by #if !JARIBU_MULTI: it maps TestCommand, whose endpoint file is compiled into this
+//   directory's standalone runfiles (devcli/Directory.Build.props) but not into the tests/ci-tests multi-mode assembly,
+//   and it implements DevTestRunners.ConfigureRunner, which a compilation can do only once. Listed in CiTestExcludes
+//   and run by tests/ci-standalone/run-standalone-tests.cs.
+// - Manual run: dotnet run --file tests/timewarp-nuru-tests/devcli/dev-test-02-endpoint.cs
+#endregion
 
 #if !JARIBU_MULTI
 return await RunAllTests();
@@ -31,7 +31,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>Routes <c>test</c> through a NuruApp with this file's runner registered.</summary>
 [TestTag("DevCli")]
 public class DevTestEndpointTests
 {
@@ -149,7 +148,6 @@ public class DevTestEndpointTests
   }
 }
 
-/// <summary>The runner this file registers; each test resets it.</summary>
 internal sealed class RouteDevTestRunner : IDevTestRunner
 {
   public static RouteDevTestRunner Current { get; private set; } = new();
@@ -183,7 +181,6 @@ internal sealed class RouteDevTestRunner : IDevTestRunner
   }
 }
 
-/// <summary>Empty files under a fresh temp directory, deleted on dispose.</summary>
 internal sealed class RouteTempFiles : IDisposable
 {
   private readonly string Root;
@@ -204,5 +201,5 @@ internal sealed class RouteTempFiles : IDisposable
   public void Dispose() => Directory.Delete(Root, recursive: true);
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}
 #endif

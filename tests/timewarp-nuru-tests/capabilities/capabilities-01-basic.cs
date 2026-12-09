@@ -20,7 +20,6 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_capabilities_response_to_json()
   {
-    // Arrange
     CapabilitiesResponse response = new()
     {
       Name = "mytool",
@@ -41,10 +40,8 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    // Act
     string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    // Assert
     json.ShouldContain("\"name\": \"mytool\"");
     json.ShouldContain("\"version\": \"1.0.0\"");
     json.ShouldContain("\"description\": \"A test CLI tool\"");
@@ -56,7 +53,6 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_parameters_in_capabilities_response()
   {
-    // Arrange
     CapabilitiesResponse response = new()
     {
       Name = "mytool",
@@ -85,10 +81,8 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    // Act
     string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    // Assert
     json.ShouldContain("\"name\": \"name\"");
     json.ShouldContain("\"type\": \"string\"");
     json.ShouldContain("\"required\": true");
@@ -98,7 +92,6 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_options_in_capabilities_response()
   {
-    // Arrange
     CapabilitiesResponse response = new()
     {
       Name = "mytool",
@@ -127,10 +120,8 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    // Act
     string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    // Assert
     json.ShouldContain("\"name\": \"format\"");
     json.ShouldContain("\"alias\": \"f\"");
     json.ShouldContain("\"type\": \"string\"");
@@ -140,7 +131,6 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_all_endpoint_kinds()
   {
-    // Arrange
     CapabilitiesResponse response = new()
     {
       Name = "mytool",
@@ -182,10 +172,8 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    // Act
     string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    // Assert - UseStringEnumConverter with CamelCase policy produces camelCase enum values
     json.ShouldContain("\"kind\": \"query\"");
     json.ShouldContain("\"kind\": \"command\"");
     json.ShouldContain("\"kind\": \"idempotentCommand\"");
@@ -196,18 +184,17 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_omit_null_description_in_json()
   {
-    // Arrange
     CapabilitiesResponse response = new()
     {
       Name = "mytool",
       Version = "1.0.0",
-      Description = null, // Should be omitted
+      Description = null,
       Endpoints =
       [
         new EndpointCapability
         {
           Pattern = "test",
-          Description = null, // Should be omitted
+          Description = null,
           Kind = EndpointKind.Query,
           GroupPath = [],
           Parameters = [],
@@ -216,10 +203,8 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    // Act
     string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    // Assert - description should not appear when null
     int descCount = CountOccurrences(json, "\"description\"");
     descCount.ShouldBe(0);
     json.ShouldNotContain("\"invocation\"");
@@ -267,7 +252,6 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_catchall_parameter()
   {
-    // Arrange
     CapabilitiesResponse response = new()
     {
       Name = "mytool",
@@ -294,10 +278,8 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    // Act
     string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    // Assert
     json.ShouldContain("\"isCatchAll\": true");
 
     await Task.CompletedTask;
@@ -305,7 +287,6 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_repeated_option()
   {
-    // Arrange
     CapabilitiesResponse response = new()
     {
       Name = "mytool",
@@ -333,10 +314,8 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    // Act
     string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    // Assert
     json.ShouldContain("\"isRepeated\": true");
 
     await Task.CompletedTask;
@@ -344,7 +323,6 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_is_flag_option()
   {
-    // Arrange
     CapabilitiesResponse response = new()
     {
       Name = "mytool",
@@ -371,10 +349,8 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    // Act
     string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    // Assert
     json.ShouldContain("\"isFlag\": true");
 
     await Task.CompletedTask;
@@ -394,4 +370,4 @@ public class CapabilitiesBasicTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Core.Capabilities
+}

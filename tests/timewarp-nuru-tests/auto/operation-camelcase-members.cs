@@ -5,17 +5,22 @@
 // TryBind paths (task 508-006).
 #endregion
 
+#region Design
+// [Operation] requests may declare members in camelCase. The generator must write each member as declared on
+// the argv, --json-args and TryBind paths.
+// Two operations that each nest a type named Response (with their own Item and List<Item>) must build without
+// SYSLIB1031.
+// Nested --json-args members match ignoring case.
+// Build() and RunAsync must share a field so the generator records the intercept sites.
+// Init members that are not copyable are read by the generator from a defaults instance.
+#endregion
+
 #pragma warning disable CA1062 // Handlers trust the mediator request instance
 #pragma warning disable IDE1006 // camelCase members are the MCP parameter names on purpose
 #pragma warning disable CA1805 // `= false` is the flag initializer under test
 #pragma warning disable CA1002 // List<T> response members are the STJ collision under test
 #pragma warning disable CA2227 // Response members are settable DTO properties
 #pragma warning disable CA1819 // A JSON member is an array on purpose
-
-// [Operation] requests whose members are declared in camelCase (task 508-006).
-// The generator must write each member as declared on the argv, --json-args and TryBind paths.
-// Two operations that each nest a type named Response (with their own Item and List<Item>)
-// must build without SYSLIB1031. Nested --json-args members match ignoring case.
 
 #if !JARIBU_MULTI
 return await RunAllTests();
@@ -34,7 +39,6 @@ public class OperationCamelCaseMemberTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<OperationCamelCaseMemberTests>();
 
-  // Build() and RunAsync must share a field so the generator records the intercept sites.
   private static NuruApp App = null!;
 
   private static void CreateApp(TestTerminal terminal)
@@ -136,7 +140,6 @@ public sealed class T5086CamelQuery : IQuery<string>
 
   public string symbolName { get; set; } = "plain";
 
-  // Not copyable, so the generator reads it from a defaults instance.
   public int maxDepth { get; init; } = T5086Seed.Next();
 
   public bool checkOnly { get; set; } = false;

@@ -9,6 +9,11 @@
 // JSON shape byte-identical to before this feature existed for unannotated routes.
 #endregion
 
+#region Design
+// An endpoint with no examples must not emit an "examples" key: DefaultIgnoreCondition.WhenWritingNull on the
+// serializer context omits null properties.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -24,7 +29,6 @@ public class CapabilitiesExamplesTests
 
   public static async Task Should_roundtrip_example_capability_dto()
   {
-    // Arrange
     CapabilitiesResponse original = new()
     {
       Name = "mytool",
@@ -47,11 +51,9 @@ public class CapabilitiesExamplesTests
       ]
     };
 
-    // Act
     string json = System.Text.Json.JsonSerializer.Serialize(original, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
     CapabilitiesResponse? roundtripped = System.Text.Json.JsonSerializer.Deserialize(json, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    // Assert
     roundtripped.ShouldNotBeNull();
     EndpointCapability endpoint = roundtripped.Endpoints[0];
     endpoint.Examples.ShouldNotBeNull();
@@ -66,20 +68,17 @@ public class CapabilitiesExamplesTests
 
   public static async Task Should_include_examples_array_for_endpoint_declared_via_attribute()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map<Cap06DeployEndpoint>()
       .Build();
 
-    // Act
     await app.RunAsync(["--capabilities"]);
 
     string output = terminal.AllOutput;
     CapabilitiesResponse? response = System.Text.Json.JsonSerializer.Deserialize(output, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    // Assert
     response.ShouldNotBeNull();
     EndpointCapability deploy = response.Endpoints.First(e => e.Pattern.Contains("cap06-deploy"));
     deploy.Examples.ShouldNotBeNull("Endpoint with [NuruRouteExample] should have Examples");
@@ -90,7 +89,6 @@ public class CapabilitiesExamplesTests
 
   public static async Task Should_include_examples_array_for_fluent_route()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -100,13 +98,11 @@ public class CapabilitiesExamplesTests
         .Done()
       .Build();
 
-    // Act
     await app.RunAsync(["--capabilities"]);
 
     string output = terminal.AllOutput;
     CapabilitiesResponse? response = System.Text.Json.JsonSerializer.Deserialize(output, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    // Assert
     response.ShouldNotBeNull();
     EndpointCapability endpoint = response.Endpoints.First(e => e.Pattern.Contains("cap06-fluent-cmd"));
     endpoint.Examples.ShouldNotBeNull();
@@ -117,20 +113,16 @@ public class CapabilitiesExamplesTests
 
   public static async Task Should_omit_examples_property_for_route_with_no_examples()
   {
-    // Arrange - no [NuruRouteExample] / .WithExample() at all
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map("cap06-status").WithHandler(() => "ok").WithDescription("Show status").Done()
       .Build();
 
-    // Act
     await app.RunAsync(["--capabilities"]);
 
     string output = terminal.AllOutput;
 
-    // Assert - the "examples" key must not appear at all in the JSON for this endpoint
-    // (DefaultIgnoreCondition.WhenWritingNull on the serializer context omits null properties).
     using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(output);
     System.Text.Json.JsonElement endpoints = doc.RootElement.GetProperty("endpoints");
     System.Text.Json.JsonElement status = endpoints.EnumerateArray()
@@ -156,4 +148,4 @@ public sealed class Cap06DeployEndpoint : ICommand<Unit>
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Capabilities
+}

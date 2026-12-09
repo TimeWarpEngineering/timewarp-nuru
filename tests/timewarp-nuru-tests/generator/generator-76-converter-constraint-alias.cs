@@ -21,6 +21,9 @@
 // include Uri, FileInfo, and DirectoryInfo, which have no TryParse (review M2).
 // Roslyn-hosted (the analyzers library collides with timewarp-nuru's parsing types, CS0433), so it
 // runs in the standalone phase.
+// A real app loads the analyzers assembly as an analyzer, not as a reference (CS0433).
+// Errors carry the offending line so a failure names what the emitter wrote.
+// The generated output must compile even when NURU_S010 reports a route.
 #endregion
 
 #if !JARIBU_MULTI
@@ -77,7 +80,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
       {
-        // A real app loads the analyzers assembly as an analyzer, not as a reference (CS0433).
         if (Path.GetFileNameWithoutExtension(path) == "TimeWarp.Nuru.Analyzers")
           continue;
         references.Add(MetadataReference.CreateFromFile(path));
@@ -102,7 +104,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
       return new CompileResult(generatorDiagnostics, output.GetDiagnostics(), generated);
     }
 
-    // Errors carry the offending line so a failure names what the emitter wrote.
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
       string.Join("\n", diagnostics.Select(static d =>
       {
@@ -117,18 +118,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
     private static Diagnostic[] S010(CompileResult result) =>
       [.. result.GeneratorDiagnostics.Where(static d => d.Id == "NURU_S010")];
 
-    // The generated output must compile even when NURU_S010 reports a route.
     private static void ShouldCompileGeneratedCode(CompileResult result)
     {
       Diagnostic[] compileErrors = [.. result.CompileDiagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)];
       compileErrors.ShouldBeEmpty(Describe(compileErrors));
     }
 
-    /// <summary>
-    /// {at:point} binds through the converter whose ConstraintAlias is "point" on the positional,
-    /// optional positional, and option paths. SpotParser covers a getter-block alias read from a
-    /// const, a converter name with no "Converter" suffix, and a namespaced TargetType.
-    /// </summary>
     public static async Task Should_compile_routes_that_name_a_converter_by_its_alias()
     {
       const string Source = """
@@ -179,10 +174,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Positional, optional positional, option, catch-all, and repeated-option constraints with no
-    /// conversion each report NURU_S010 at the route, and the generated code still compiles.
-    /// </summary>
     public static async Task Should_report_unknown_constraint_on_parameter_and_option()
     {
       const string Source = """
@@ -219,10 +210,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Built-in types, an enum handler parameter, a converter target type name, and a converter alias
-    /// are all known constraints, so none reports NURU_S010.
-    /// </summary>
     public static async Task Should_not_report_known_constraints()
     {
       const string Source = """
@@ -246,11 +233,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Uri, FileInfo, and DirectoryInfo are built-in types with no TryParse. A typed catch-all and a
-    /// repeated option convert them per element, so they report no NURU_S010 and the generated code
-    /// compiles (review M2).
-    /// </summary>
     public static async Task Should_convert_uri_fileinfo_and_directoryinfo_lists()
     {
       const string Source = """
@@ -273,10 +255,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// ConstraintAlias is read from source, so it must be a compile-time constant. A computed alias
-    /// cannot be read: a route that uses it reports NURU_S010 rather than emitting broken code.
-    /// </summary>
     public static async Task Should_report_alias_that_is_not_a_constant()
     {
       const string Source = """

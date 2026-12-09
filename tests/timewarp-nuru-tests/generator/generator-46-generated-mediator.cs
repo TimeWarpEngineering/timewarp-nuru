@@ -4,29 +4,15 @@
 // Pins that a UseMicrosoftDependencyInjection() app registers the source-generated TimeWarp.Mediator.
 #endregion
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// GENERATOR TEST: TimeWarp.Mediator generated mediator registration
-// ═══════════════════════════════════════════════════════════════════════════════
-//
-// PURPOSE: Verify that a Nuru app using UseMicrosoftDependencyInjection() gets the
-// TimeWarp.Mediator source-generated mediator registered via AddGeneratedMediator().
-//
-// WHAT THIS TESTS:
-// - TimeWarp.Mediator.Generators flows from TimeWarp.Nuru to the app compilation
-// - Nuru's runtime DI container resolves ISender / IPublisher / IMediator
-// - Source-gen DI resolves ISender / IPublisher for delegate and endpoint handlers
-// - Mediator handlers in the app compilation are linked (graph membership)
-// ═══════════════════════════════════════════════════════════════════════════════
+#region Design
+// Mediator messages and handlers are at global scope so the mediator generator links them.
+#endregion
 
 using Microsoft.Extensions.DependencyInjection;
 
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// MEDIATOR MESSAGES AND HANDLERS (global scope so the mediator generator links them)
-// ═══════════════════════════════════════════════════════════════════════════════
 
 public sealed record Gm46GreetQuery(string Name) : global::TimeWarp.Mediator.IQuery<string>;
 
@@ -85,10 +71,6 @@ public sealed class Gm46SenderEndpoint : global::TimeWarp.Mediator.IQuery<string
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// JARIBU TESTS
-// ═══════════════════════════════════════════════════════════════════════════════
-
 namespace TimeWarp.Nuru.Tests.Generator.GeneratedMediator
 {
   [TestTag("Generator")]
@@ -102,7 +84,6 @@ namespace TimeWarp.Nuru.Tests.Generator.GeneratedMediator
 
     public static async Task Should_resolve_generated_sender_under_runtime_di()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -118,17 +99,14 @@ namespace TimeWarp.Nuru.Tests.Generator.GeneratedMediator
           .Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["gm46-greet", "Nuru"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("Mediated hello, Nuru!").ShouldBeTrue();
     }
 
     public static async Task Should_resolve_generated_publisher_under_runtime_di()
     {
-      // Arrange
       Gm46PingNotificationHandler.LastMessage = null;
       using TestTerminal terminal = new();
 
@@ -143,17 +121,14 @@ namespace TimeWarp.Nuru.Tests.Generator.GeneratedMediator
           .Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["gm46-ping", "published"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       Gm46PingNotificationHandler.LastMessage.ShouldBe("published");
     }
 
     public static async Task Should_resolve_generated_mediator_type()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -165,10 +140,8 @@ namespace TimeWarp.Nuru.Tests.Generator.GeneratedMediator
           .Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["gm46-mediator"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("TimeWarp.Mediator.Generated.Mediator").ShouldBeTrue();
     }
@@ -184,7 +157,6 @@ namespace TimeWarp.Nuru.Tests.Generator.GeneratedMediator
 
     public static async Task Should_resolve_generated_sender_under_source_gen_di()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -199,17 +171,14 @@ namespace TimeWarp.Nuru.Tests.Generator.GeneratedMediator
           .Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["gm46-static-greet", "Static"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("Mediated hello, Static!").ShouldBeTrue();
     }
 
     public static async Task Should_resolve_generated_publisher_under_source_gen_di()
     {
-      // Arrange
       Gm46PingNotificationHandler.LastMessage = null;
       using TestTerminal terminal = new();
 
@@ -222,17 +191,14 @@ namespace TimeWarp.Nuru.Tests.Generator.GeneratedMediator
           .Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["gm46-static-ping", "static-published"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       Gm46PingNotificationHandler.LastMessage.ShouldBe("static-published");
     }
 
     public static async Task Should_inject_sender_into_endpoint_handler_under_source_gen_di()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -240,17 +206,14 @@ namespace TimeWarp.Nuru.Tests.Generator.GeneratedMediator
         .Map<Gm46SenderEndpoint>()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["gm46-endpoint-greet", "Endpoint"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("Mediated hello, Endpoint!").ShouldBeTrue();
     }
 
     public static async Task Should_supply_nuru_terminal_to_mediator_handlers_under_source_gen_di()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -262,10 +225,8 @@ namespace TimeWarp.Nuru.Tests.Generator.GeneratedMediator
           .Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["gm46-static-echo", "bridged"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("echo: bridged").ShouldBeTrue();
     }

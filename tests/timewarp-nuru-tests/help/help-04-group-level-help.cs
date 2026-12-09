@@ -8,6 +8,12 @@
 // Covers: basic group help, short form (-h), and ensuring per-route help still works.
 #endregion
 
+#region Design
+// Group help must not execute any handler, and a request for one route inside the group still shows per-route
+// help, not group help.
+// Handler flags live in a static class to avoid lambda closures.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -21,12 +27,8 @@ public class GroupLevelHelpTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<GroupLevelHelpTests>();
 
-  /// <summary>
-  /// Test: "worktree --help" should show all worktree commands.
-  /// </summary>
   public static async Task Should_show_group_level_help()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -37,10 +39,8 @@ public class GroupLevelHelpTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["worktree", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("worktree commands:").ShouldBeTrue("Should show group header");
     terminal.OutputContains("add").ShouldBeTrue("Should list add command");
@@ -50,12 +50,8 @@ public class GroupLevelHelpTests
     terminal.OutputContains("List all worktrees").ShouldBeTrue("Should show list description");
   }
 
-  /// <summary>
-  /// Test: "worktree -h" should also show group help (short form).
-  /// </summary>
   public static async Task Should_show_group_level_help_with_short_form()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -65,22 +61,16 @@ public class GroupLevelHelpTests
       .Done()
       .Build();
 
-    // Act - using -h instead of --help
     int exitCode = await app.RunAsync(["config", "-h"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("config commands:").ShouldBeTrue("Should show group header");
     terminal.OutputContains("set").ShouldBeTrue("Should list set command");
     terminal.OutputContains("get").ShouldBeTrue("Should list get command");
   }
 
-  /// <summary>
-  /// Test: "worktree add --help" should still show per-route help, not group help.
-  /// </summary>
   public static async Task Should_not_intercept_per_route_help()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -90,10 +80,8 @@ public class GroupLevelHelpTests
       .Done()
       .Build();
 
-    // Act - request help for specific route, not the group
     int exitCode = await app.RunAsync(["worktree", "add", "--help"]);
 
-    // Assert - should show route-specific help, not group help
     exitCode.ShouldBe(0);
     terminal.OutputContains("worktree commands:").ShouldBeFalse("Should NOT show group header");
     terminal.OutputContains("Add a new worktree").ShouldBeTrue("Should show route description");
@@ -101,12 +89,8 @@ public class GroupLevelHelpTests
     terminal.OutputContains("path").ShouldBeTrue("Should show route parameters");
   }
 
-  /// <summary>
-  /// Test: Multi-word group prefix should work correctly.
-  /// </summary>
   public static async Task Should_show_help_for_multi_word_group_prefix()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -116,22 +100,16 @@ public class GroupLevelHelpTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["remote", "origin", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("remote origin commands:").ShouldBeTrue("Should show multi-word group header");
     terminal.OutputContains("push").ShouldBeTrue("Should list push command");
     terminal.OutputContains("pull").ShouldBeTrue("Should list pull command");
   }
 
-  /// <summary>
-  /// Test: Multiple groups should each have their own help.
-  /// </summary>
   public static async Task Should_handle_multiple_groups()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -145,22 +123,16 @@ public class GroupLevelHelpTests
       .Done()
       .Build();
 
-    // Act - get help for worktree group
     int worktreeExitCode = await app.RunAsync(["worktree", "--help"]);
 
-    // Assert - worktree help should only show worktree commands
     worktreeExitCode.ShouldBe(0);
     terminal.OutputContains("worktree commands:").ShouldBeTrue("Should show worktree group header");
     terminal.OutputContains("Add worktree").ShouldBeTrue("Should show worktree commands");
     terminal.OutputContains("Create branch").ShouldBeFalse("Should NOT show branch commands in worktree help");
   }
 
-  /// <summary>
-  /// Test: Group help should not execute any handlers.
-  /// </summary>
   public static async Task Should_not_execute_handlers_when_group_help_requested()
   {
-    // Arrange
     GroupHelpHandlerFlags.HandlerExecuted = false;
 
     using TestTerminal terminal = new();
@@ -171,16 +143,13 @@ public class GroupLevelHelpTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["dangerous", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     GroupHelpHandlerFlags.HandlerExecuted.ShouldBeFalse("Handler should NOT be executed when group help is requested");
   }
 }
 
-// Static class to hold handler flags (avoiding lambda closures)
 public static class GroupHelpHandlerFlags
 {
   public static bool HandlerExecuted { get; set; }
@@ -192,4 +161,4 @@ public static class GroupHelpHandlerFlags
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Help
+}

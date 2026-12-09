@@ -4,6 +4,11 @@
 // Pins CiRunPromotion.SelectPackagesArtifact, which picks the packages artifact from a CI run.
 #endregion
 
+#region Design
+// - workflow.yml uploads the nupkg set as Packages-{run_number}. The REST API keeps listing an expired artifact
+//   (expired=true, not downloadable) rather than omitting it, so Expired is distinguished from NoneMatching.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -13,14 +18,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Packages-* artifact selection matrix for CiRunPromotion.SelectPackagesArtifact
-/// (kanban task 458-002, Design B — build-once/promote). workflow.yml uploads
-/// the nupkg set as `Packages-{run_number}`; artifacts expire per repo
-/// retention and the REST API keeps listing an expired one (expired=true, not
-/// downloadable) rather than omitting it, so Expired must be distinguished
-/// from no match at all (NoneMatching).
-/// </summary>
 [TestTag("DevCli")]
 public class ArtifactSelectionTests
 {
@@ -128,4 +125,4 @@ public class ArtifactSelectionTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

@@ -5,6 +5,11 @@
 // so it never keeps an instance the run disposes.
 #endregion
 
+#region Design
+// Each run's handler holder carries that run's token, which is live during the handler and disposed when the run ends.
+// The singleton keeps its own holder: never a run's instance, never a disposed token.
+#endregion
+
 #pragma warning disable CA1063 // Probes only record Dispose calls.
 #pragma warning disable CA1816
 
@@ -54,7 +59,6 @@ public sealed class G57Root(IG57Holder holder) : IG57Root
   public IG57Holder Holder { get; } = holder;
 }
 
-/// <summary>What one handler call saw.</summary>
 public sealed record G57Seen(IG57Root Root, IG57Holder Holder, IG57Token Token, bool TokenDisposed, bool RootTokenDisposed);
 
 internal static class G57Handlers
@@ -101,18 +105,15 @@ public class SingletonOverPerRunScopedTests
     G57Seen first = G57Handlers.Seen[0];
     G57Seen second = G57Handlers.Seen[1];
 
-    // Each run: the handler's holder carries the run's token, and the token is live during the handler.
     first.Holder.Token.ShouldBeSameAs(first.Token);
     second.Holder.Token.ShouldBeSameAs(second.Token);
     first.TokenDisposed.ShouldBeFalse();
     second.TokenDisposed.ShouldBeFalse();
 
-    // The next run builds new per-run instances; the first run's token was disposed when it ended.
     second.Token.Id.ShouldNotBe(first.Token.Id);
     second.Holder.ShouldNotBeSameAs(first.Holder);
     first.Token.IsDisposed.ShouldBeTrue();
 
-    // One singleton, and it keeps its own holder: never a run's instance, never a disposed token.
     second.Root.ShouldBeSameAs(first.Root);
     first.Root.Holder.ShouldNotBeSameAs(first.Holder);
     first.Root.Holder.Token.ShouldNotBeSameAs(first.Token);

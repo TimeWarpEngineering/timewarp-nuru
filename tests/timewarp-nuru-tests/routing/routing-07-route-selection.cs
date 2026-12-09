@@ -4,6 +4,14 @@
 // Pins which route wins when several routes could match the same arguments.
 #endregion
 
+#region Design
+// Two overlapping routes such as "delay {ms:int}" and "delay {duration}" trigger NURU_R001 (overlapping type
+// constraints). Use explicit subcommands like "delay-ms" and "delay-duration" instead of type-based
+// disambiguation.
+// More specific routes (for example with --tag) win over simpler ones; equal specificity with different
+// literals matches only one.
+#endregion
+
 #pragma warning disable RCS1163 // Unused parameter - parameters must match route pattern names for binding
 
 #if !JARIBU_MULTI
@@ -21,7 +29,6 @@ public class RouteSelectionTests
 
   public static async Task Should_select_literal_over_parameter_git_status()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -29,10 +36,8 @@ public class RouteSelectionTests
       .Map("git {command}").WithHandler((string command) => $"param:{command}").AsQuery().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["git", "status"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("literal:git-status").ShouldBeTrue();
     terminal.OutputContains("param:").ShouldBeFalse();
@@ -42,21 +47,14 @@ public class RouteSelectionTests
 
   public static async Task Should_select_typed_parameter_delay_500()
   {
-    // Arrange
-    // NOTE: Previously this test had two overlapping routes:
-    //   .Map("delay {ms:int}") and .Map("delay {duration}")
-    // These would now trigger NURU_R001 (overlapping type constraints).
-    // Real CLIs should use explicit subcommands instead.
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map("delay {ms:int}").WithHandler((int ms) => $"typed:{ms}").AsQuery().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["delay", "500"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("typed:500").ShouldBeTrue();
 
@@ -65,9 +63,6 @@ public class RouteSelectionTests
 
   public static async Task Should_use_explicit_subcommands_for_different_types()
   {
-    // Arrange
-    // This is the recommended pattern instead of type-based disambiguation:
-    // Use explicit subcommands like "delay-ms" vs "delay-duration"
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -75,12 +70,10 @@ public class RouteSelectionTests
       .Map("delay-duration {duration}").WithHandler((string duration) => $"untyped:{duration}").AsQuery().Done()
       .Build();
 
-    // Act - Test typed route
     int exitCode1 = await app.RunAsync(["delay-ms", "500"]);
     exitCode1.ShouldBe(0);
     terminal.OutputContains("typed:500").ShouldBeTrue();
 
-    // Act - Test untyped route
     terminal.ClearOutput();
     int exitCode2 = await app.RunAsync(["delay-duration", "5s"]);
     exitCode2.ShouldBe(0);
@@ -91,7 +84,6 @@ public class RouteSelectionTests
 
   public static async Task Should_select_required_over_optional_deploy_prod()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -99,10 +91,8 @@ public class RouteSelectionTests
       .Map("deploy {env?}").WithHandler((string? env) => $"optional:{env}").AsQuery().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "prod"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("required:prod").ShouldBeTrue();
     terminal.OutputContains("optional:").ShouldBeFalse();
@@ -112,7 +102,6 @@ public class RouteSelectionTests
 
   public static async Task Should_select_no_option_over_required_option_build()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -120,10 +109,8 @@ public class RouteSelectionTests
       .Map("build --config {m}").WithHandler((string m) => $"required-option:config={m}").AsQuery().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("no-option:build").ShouldBeTrue();
     terminal.OutputContains("required-option:").ShouldBeFalse();
@@ -133,7 +120,6 @@ public class RouteSelectionTests
 
   public static async Task Should_select_catch_all_fallback_git_push()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -142,10 +128,8 @@ public class RouteSelectionTests
       .Map("git {*args}").WithHandler((string[] args) => $"catchall:{string.Join(",", args)}").AsQuery().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["git", "push"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("literal:").ShouldBeFalse();
     terminal.OutputContains("catchall:push").ShouldBeTrue();
@@ -155,7 +139,6 @@ public class RouteSelectionTests
 
   public static async Task Should_select_first_registered_on_equal_specificity_greet_Alice()
   {
-    // Arrange - Equal specificity but different literals, so only one matches
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -163,10 +146,8 @@ public class RouteSelectionTests
       .Map("hello {person}").WithHandler((string person) => $"hello:{person}").AsQuery().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["greet", "Alice"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("greet:Alice").ShouldBeTrue();
     terminal.OutputContains("hello:").ShouldBeFalse();
@@ -176,8 +157,6 @@ public class RouteSelectionTests
 
   public static async Task Should_select_progressive_specificity_deploy_prod_tag_v1_0()
   {
-    // Arrange
-    // Tests progressive specificity: more specific routes (with --tag) win over simpler ones
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -186,10 +165,8 @@ public class RouteSelectionTests
       .Map("deploy").WithHandler(() => "bare-deploy").AsQuery().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "prod", "--tag", "v1.0"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("with-tag:prod,v1.0").ShouldBeTrue();
     terminal.OutputContains("env-only:").ShouldBeFalse();
@@ -199,4 +176,4 @@ public class RouteSelectionTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Routing
+}

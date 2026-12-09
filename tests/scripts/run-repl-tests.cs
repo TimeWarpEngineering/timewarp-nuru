@@ -7,12 +7,14 @@
 // tests.cs.
 #endregion
 
-using TimeWarp.Amuru;
-using TimeWarp.Terminal;
-
-// Legacy entry point — delegates to the official CI runner (task 470-012 / M27).
+#region Design
+// The runner itself is a legacy entry point that delegates to the official CI runner.
 // Prefer: dotnet run tests/ci-tests/run-ci-tests.cs
 // REPL tests were folded into tests/timewarp-nuru-tests/; the old repl-tests tree is gone.
+#endregion
+
+using TimeWarp.Amuru;
+using TimeWarp.Terminal;
 
 string scriptsDir = AppContext.GetData("EntryPointFileDirectoryPath") as string
   ?? Environment.CurrentDirectory;

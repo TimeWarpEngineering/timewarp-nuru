@@ -5,12 +5,17 @@
 // (task 508-011).
 #endregion
 
-#pragma warning disable CA1062 // Handlers trust the mediator request instance
-
-// Verbatim renderer output (UseVerbatimRendererOutput) and IResponseRenderer<SharedProblemDetails> (task 508-011).
-// The problem renderers here take a constructor argument, so the generator never picks them as the one visible
+#region Design
+// The problem renderers take a constructor argument, so the generator never picks them as the one visible
 // renderer. They reach an app only through its own ConfigureServices, so other apps in the CI multi-mode
 // compilation keep the default problem lines.
+// A constructor dependency keeps the renderer from being the visible parameterless renderer for every problem
+// pair in the compilation.
+// Runtime DI copies the registration lambda into generated code, so the names in it are fully qualified.
+// One renderer output ends without a newline so a CLI newline would show up in the output.
+#endregion
+
+#pragma warning disable CA1062 // Handlers trust the mediator request instance
 
 #if !JARIBU_MULTI
 return await RunAllTests();
@@ -178,7 +183,6 @@ public class OperationRendererOutputTests
       .UseTerminal(terminal)
       .UseMicrosoftDependencyInjection()
       .UseVerbatimRendererOutput()
-      // Runtime DI copies this lambda into generated code, so the names are fully qualified.
       .ConfigureServices(static services =>
       {
         global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<global::TimeWarp.Nuru.Tests.Auto.RendererOutput.T511ProblemPrefix>(services);
@@ -217,7 +221,6 @@ public sealed class T511VerbatimValue
 
 public sealed class T511TextRenderer : IResponseRenderer<T511VerbatimValue>
 {
-  // Ends without a newline so a CLI newline would show up in the output.
   public const string Text = "line one\nline two";
 
   public string Render(T511VerbatimValue response) => response.Text;
@@ -251,10 +254,6 @@ public sealed class T511PlainQuery : IQuery<string>
   }
 }
 
-/// <summary>
-/// Constructor dependency of <see cref="T511ProblemRenderer"/>. It keeps that renderer from being
-/// the visible parameterless renderer for every problem pair in the compilation.
-/// </summary>
 public sealed class T511ProblemPrefix
 {
   public string Value { get; } = "error=";
@@ -314,4 +313,4 @@ public sealed class T511BadStatusQuery : IQuery<OneOf<string, SharedProblemDetai
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Auto.RendererOutput
+}

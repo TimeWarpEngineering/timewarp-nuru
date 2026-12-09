@@ -7,6 +7,12 @@
 // rename case: a move out of source/ lists both paths and builds.
 #endregion
 
+#region Design
+// - Default rule rows port ganda's WorkflowChangeFilter.RequiresBuild cases; repo additions come from dev.jsonc
+//   pullRequestBuild.
+// - A move out of source/ lists both paths and builds.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -16,9 +22,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// The pull request build rule and decision shipped in TimeWarp.Nuru.DevCli content.
-/// </summary>
 [TestTag("DevCli")]
 public class PullRequestBuildClassifierTests
 {
@@ -27,8 +30,6 @@ public class PullRequestBuildClassifierTests
 
   private const string BaseSha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
   private const string HeadSha = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-
-  // --- Default rule rows (ganda WorkflowChangeFilter.RequiresBuild cases) ---
 
   public static async Task Empty_diff_does_not_require_a_build()
   {
@@ -107,8 +108,6 @@ public class PullRequestBuildClassifierTests
     await Task.CompletedTask;
   }
 
-  // --- Repo additions (dev.jsonc pullRequestBuild) ---
-
   public static async Task Build_paths_override_default_non_build_paths()
   {
     PullRequestBuildConfig config = new() { BuildPaths = ["readme.md", "assets/logo.png", "documentation/api/"] };
@@ -166,8 +165,6 @@ public class PullRequestBuildClassifierTests
     await Task.CompletedTask;
   }
 
-  // --- Event JSON ---
-
   public static async Task Event_json_reads_base_and_head()
   {
     PullRequestBuildClassifier.TryReadPullRequestShas(EventJson(BaseSha, HeadSha), out string baseSha, out string headSha)
@@ -181,8 +178,6 @@ public class PullRequestBuildClassifierTests
     PullRequestBuildClassifier.TryReadPullRequestShas(EventJson("not-a-sha", HeadSha), out _, out _).ShouldBeFalse();
     await Task.CompletedTask;
   }
-
-  // --- Never-skip cases of the one-call decision ---
 
   public static async Task Push_release_dispatch_and_local_runs_build()
   {
@@ -265,8 +260,6 @@ public class PullRequestBuildClassifierTests
       repo.Delete(recursive: true);
     }
   }
-
-  // --- End to end through git ---
 
   public static async Task Kanban_only_pull_request_skips()
   {
@@ -381,8 +374,6 @@ public class PullRequestBuildClassifierTests
     }
   }
 
-  // --- Helpers ---
-
   private static string EventJson(string baseSha, string headSha) =>
     "{\"pull_request\":{\"base\":{\"sha\":\"" + baseSha + "\"},\"head\":{\"sha\":\"" + headSha + "\"}}}";
 
@@ -442,4 +433,4 @@ public class PullRequestBuildClassifierTests
       .CaptureAsync(CancellationToken.None);
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

@@ -6,6 +6,13 @@
 // Validates "deploy --help" lists every route with that prefix, most specific first, and excludes near-prefix and other-group routes.
 #endregion
 
+#region Design
+// A single match keeps the per-route layout and does not repeat the route.
+// WithGroupPrefix("deploy") plus "" and "{env}" share the literal prefix "deploy". A longer subcommand such as
+// "deploy status" has a longer literal prefix and stays out of this invocation. "deployment" is a different
+// literal from "deploy".
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -21,8 +28,6 @@ public class PerRouteHelpSharedPrefixTests
 
   public static async Task Should_keep_single_route_help_when_only_one_route_matches_prefix()
   {
-    // A single match keeps the per-route layout and does not repeat the route.
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -36,10 +41,8 @@ public class PerRouteHelpSharedPrefixTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["archive", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Archive a box").ShouldBeTrue();
     terminal.OutputContains("Parameters:").ShouldBeTrue();
@@ -53,9 +56,6 @@ public class PerRouteHelpSharedPrefixTests
 
   public static async Task Should_show_per_route_help_for_group_prefix_routes()
   {
-    // WithGroupPrefix("deploy") plus "" and "{env}" share the literal prefix "deploy".
-    // A longer subcommand is a different prefix and stays out of this invocation.
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -75,10 +75,8 @@ public class PerRouteHelpSharedPrefixTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Grouped simple deploy").ShouldBeTrue();
     terminal.OutputContains("Grouped deploy to environment").ShouldBeTrue();
@@ -92,9 +90,6 @@ public class PerRouteHelpSharedPrefixTests
 
   public static async Task Should_not_treat_near_prefix_or_longer_command_as_same_prefix()
   {
-    // "deployment" is a different literal from "deploy".
-    // "deploy status" has a longer literal prefix than "deploy".
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -106,10 +101,8 @@ public class PerRouteHelpSharedPrefixTests
       .Map("deploy status {id}").WithHandler((string id) => "status " + id).WithDescription("Show one deploy status").Done()
       .Build();
 
-    // Act
     int deployExitCode = await app.RunAsync(["deploy", "--help"]);
 
-    // Assert
     deployExitCode.ShouldBe(0);
     terminal.OutputContains("Simple deploy").ShouldBeTrue();
     terminal.OutputContains("Deploy to environment").ShouldBeTrue();
@@ -122,7 +115,6 @@ public class PerRouteHelpSharedPrefixTests
 
   public static async Task Should_show_help_for_near_prefix_on_its_own()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -132,10 +124,8 @@ public class PerRouteHelpSharedPrefixTests
       .Map("deployment {name}").WithHandler((string name) => "named " + name).WithDescription("Name a deployment").Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deployment", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Create a deployment").ShouldBeTrue();
     terminal.OutputContains("Name a deployment").ShouldBeTrue();
@@ -146,7 +136,6 @@ public class PerRouteHelpSharedPrefixTests
 
   public static async Task Should_show_help_for_longer_shared_literal_prefix()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -155,10 +144,8 @@ public class PerRouteHelpSharedPrefixTests
       .Map("deploy status {id}").WithHandler((string id) => "status " + id).WithDescription("Show one deploy status").Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "status", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Show deploy status").ShouldBeTrue();
     terminal.OutputContains("Show one deploy status").ShouldBeTrue();
@@ -168,7 +155,6 @@ public class PerRouteHelpSharedPrefixTests
 
   public static async Task Should_not_list_same_command_from_another_group()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -179,10 +165,8 @@ public class PerRouteHelpSharedPrefixTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Top-level simple deploy").ShouldBeTrue();
     terminal.OutputContains("Top-level deploy to environment").ShouldBeTrue();
@@ -191,7 +175,6 @@ public class PerRouteHelpSharedPrefixTests
 
   public static async Task Should_keep_grouped_command_help_on_its_own_prefix()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -201,10 +184,8 @@ public class PerRouteHelpSharedPrefixTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["git", "deploy", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Git deploy subcommand").ShouldBeTrue();
     terminal.OutputContains("Top-level simple deploy").ShouldBeFalse();
@@ -212,7 +193,6 @@ public class PerRouteHelpSharedPrefixTests
 
   public static async Task Should_show_help_for_endpoint_routes_with_same_prefix()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -220,10 +200,8 @@ public class PerRouteHelpSharedPrefixTests
       .Map<H370PackFeedEndpoint>()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["h370-pack", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("Pack locally").ShouldBeTrue();
     terminal.OutputContains("Pack for a feed").ShouldBeTrue();
@@ -246,7 +224,6 @@ public class PerRouteHelpSharedPrefixTests
   }
 }
 
-// Kanban #370: two endpoint routes whose leading literal is h370-pack.
 [NuruRoute("h370-pack", Description = "Pack locally")]
 [NuruRouteExample("h370-pack", Description = "Pack the default output")]
 public sealed class H370PackEndpoint : ICommand<Unit>
@@ -272,4 +249,4 @@ public sealed class H370PackFeedEndpoint : ICommand<Unit>
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.HelpSharedPrefix
+}

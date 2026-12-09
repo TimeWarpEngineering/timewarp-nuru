@@ -234,4 +234,4 @@ public sealed class BindingStrictnessPackCommand : ICommand<Unit>
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Routing
+}

@@ -5,6 +5,10 @@
 // Pins REPL error handling for bad input and failing handlers (Section 10 of the REPL test plan).
 #endregion
 
+#region Design
+// With a Task return type the exit code cannot be checked, so tests verify that the error was shown.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -23,7 +27,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
 
   public static async Task Should_continue_after_command_error_when_configured()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("fail");
     terminal.QueueLine("status");
@@ -36,17 +39,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
       .AddRepl(options => options.ContinueOnError = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should continue after error");
   }
 
   public static async Task Should_exit_on_error_when_configured()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("fail");
     terminal.QueueLine("status");
@@ -58,17 +58,13 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
       .AddRepl(options => options.ContinueOnError = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - session should exit after error
-    // Note: With Task return type, we can't check exit code, but we verify error was shown
     terminal.ErrorOutput.ShouldContain("Test error");
   }
 
   public static async Task Should_handle_invalid_route()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("nonexistent");
     terminal.QueueLine("exit");
@@ -79,17 +75,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
       .AddRepl(options => options.ContinueOnError = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - session should continue even with invalid route
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should handle invalid route gracefully");
   }
 
   public static async Task Should_handle_type_conversion_error()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("add notanumber");
     terminal.QueueLine("exit");
@@ -103,17 +96,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
       .AddRepl(options => options.ContinueOnError = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should handle type conversion error");
   }
 
   public static async Task Should_show_exit_code_on_error()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("fail");
     terminal.QueueLine("exit");
@@ -128,17 +118,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
       })
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should show exit code on error");
   }
 
   public static async Task Should_handle_argument_error()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("greet");
     terminal.QueueLine("exit");
@@ -152,17 +139,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
       .AddRepl(options => options.ContinueOnError = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should handle missing argument");
   }
 
   public static async Task Should_return_non_zero_exit_code_on_error()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("fail");
 
@@ -172,17 +156,13 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
       .AddRepl(options => options.ContinueOnError = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - session should exit on error
-    // Note: With Task return type, we can't check exit code, but we verify error was shown
     terminal.ErrorOutput.ShouldContain("Test error");
   }
 
   public static async Task Should_handle_multiple_errors()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("fail1");
     terminal.QueueLine("fail2");
@@ -197,10 +177,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
       .AddRepl(options => options.ContinueOnError = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should handle multiple errors");
   }

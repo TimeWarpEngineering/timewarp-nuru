@@ -5,15 +5,19 @@
 // packages (task 458-005).
 #endregion
 
-// This file is guarded ENTIRELY by #if !JARIBU_MULTI (not just the runner entry
-// point like sibling devcli test files): it references CheckVersionCommand, whose
-// endpoint file is compiled here (tests/timewarp-nuru-tests/devcli/Directory.Build.props)
-// but deliberately NOT compiled into the tests/ci-tests multi-mode assembly (endpoints
-// are collected GLOBALLY by .DiscoverEndpoints() there — task 454-022 decision A2). Without
-// this guard, the multi-mode compile would fail with CS0246 (CheckVersionCommand not found).
-// Listed in CiTestExcludes (so multi-mode does not silently compile an empty file) and
-// run by run-ci-tests.cs second phase (task 470-010 / M15). Manual:
+#region Design
+// - Guarded entirely by #if !JARIBU_MULTI: CheckVersionCommand's endpoint file compiles here but not into the
+//   tests/ci-tests multi-mode assembly, which collects endpoints globally; without the guard multi-mode would fail
+//   with CS0246. Listed in CiTestExcludes and run by the run-ci-tests.cs second phase. Manual:
 //   dotnet run tests/timewarp-nuru-tests/devcli/check-version-04-endpoint-zero-package.cs
+// - A delimiter-only --package value (",") used to split to zero packages and reach
+//   PublishStateClassifier.Classify(0, 0), which throws; the zero count now routes to the friendly no-packages error.
+//   The test drives the real CheckVersionCommand.Handler so the wiring is covered, not just the classifier.
+// - The packages.Count == 0 guard fires before any HTTP call, so a real NuGetVersionService and RepoConfigService are
+//   safe to construct. An explicit --package value that parses to zero packages is still an explicit override; the
+//   Handler does not fall through to deriving packable projects, so no `dotnet msbuild` runs.
+// - Environment.ExitCode is reset afterwards so the passing test does not make the standalone runfile exit non-zero.
+#endregion
 
 #if !JARIBU_MULTI
 return await RunAllTests();
@@ -23,25 +27,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Endpoint-level regression test for round-1 review finding #1 (kanban task 458-005):
-/// a delimiter-only --package value (e.g. ",") used to split to zero packages and reach
-/// PublishStateClassifier.Classify(0, 0), which throws. The fix routes the parsed zero
-/// count to the existing friendly "no packages" error instead. This test drives
-/// the real CheckVersionCommand.Handler (not just the extracted PublishStateClassifier
-/// unit) so the wiring — not just the classifier in isolation — is covered. The guard
-/// (packages.Count == 0) fires before any HTTP call, so a real NuGetVersionService and a
-/// real RepoConfigService are safe to construct here.
-///
-/// Kanban task 458-004 added a third package-set source (derived packable projects
-/// under source/) below --package and checkVersionConfig.packages. An explicit
-/// --package value that parses to zero packages (this test's ",") is still an
-/// explicit override — CheckVersionCommand.Handler does NOT fall through to
-/// derivation in that case, so a real PackableProjectService here never actually
-/// runs (verified: this test passes without ever shelling out to `dotnet msbuild`).
-/// The error text also changed ("no packable projects found under source/ and no
-/// packages configured...") to describe all three sources being empty.
-/// </summary>
 [TestTag("DevCli")]
 public class CheckVersionEndpointZeroPackageTests
 {
@@ -68,7 +53,6 @@ public class CheckVersionEndpointZeroPackageTests
     }
     finally
     {
-      // Reset so this passing test doesn't make the standalone runfile process exit non-zero.
       Environment.ExitCode = originalExitCode;
     }
 
@@ -76,5 +60,5 @@ public class CheckVersionEndpointZeroPackageTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}
 #endif

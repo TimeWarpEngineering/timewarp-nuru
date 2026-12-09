@@ -6,6 +6,16 @@
 // scope (task 508-016).
 #endregion
 
+#region Design
+// Handler lambdas are copied into generated code, which sees only file-level usings, so the handler types are
+// declared at global scope.
+// Concurrent calls must not leak into process state or into each other: each call has its own scope, instances
+// and directory, and disposes its scope when it returns.
+// Rendering as part of the call keeps the handler's exit code and the call's directory; a standalone render is
+// the result's alone and starts at 0.
+// .Exclusive() and [Exclusive] take the same app gate: never two at once.
+#endregion
+
 using Microsoft.Extensions.DependencyInjection;
 using System.Text.Json;
 
@@ -34,7 +44,7 @@ public class CallContextTests
       .Map("rcc-hold {name}").WithHandler(async (string name, ITerminal terminal, CancellationToken cancellationToken) =>
       {
         await terminal.WriteLineAsync($"start {name}");
-        await CcConsole.WriteLineAsync($"console {name}"); // A handler that writes to the console directly.
+        await CcConsole.WriteLineAsync($"console {name}");
         await CcRendezvous.Current.EnterAsync(name, cancellationToken);
         NuruCallContext.CurrentExitCode = name == "a" ? 3 : 4;
         return $"{name}@{NuruCallContext.CurrentDirectory}|{NuruCallContext.GetFullPath("f.txt")}";
@@ -84,7 +94,6 @@ public class CallContextTests
       Task<int> a = app.ExecuteAsync(["rcc-hold", "a"], contextA);
       Task<int> b = app.ExecuteAsync(["rcc-hold", "b"], contextB);
 
-      // Both handlers are inside at once: the calls run concurrently.
       await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
       CcRendezvous.Current.ReleaseAll();
 
@@ -103,7 +112,6 @@ public class CallContextTests
       terminalB.Output.ShouldNotContain(" a");
     }
 
-    // Nothing leaked into process state.
     Environment.ExitCode.ShouldBe(0);
     Environment.CurrentDirectory.ShouldBe(processDirectory);
     NuruCallContext.CurrentNuruCallContext.ShouldBeNull();
@@ -126,13 +134,11 @@ public class CallContextTests
       object? result = await app.InvokeAsync(request!, context);
       context.ExitCode.ShouldBe(9);
 
-      // Rendering as part of the call keeps the handler's exit code and the call's directory.
       using TestTerminal rendered = new();
       (await app.RenderAsync(request!, result, rendered, context)).ShouldBe(9);
       context.ExitCode.ShouldBe(9);
       rendered.Output.ShouldBe($"f.txt->{Path.Combine(directory, "f.txt")}\n");
 
-      // A standalone render is the result's alone: it starts at 0.
       using TestTerminal standalone = new();
       (await app.RenderAsync(request!, result, standalone)).ShouldBe(0);
     }
@@ -171,7 +177,6 @@ public class CallContextTests
 
     int[] exits = await Task.WhenAll(exclusive).WaitAsync(Limit);
     exits.ShouldAllBe(code => code == 0);
-    // .Exclusive() and [Exclusive] take the same app gate: never two at once.
     CcTracker.Current.MaxActive.ShouldBe(1);
     CcTracker.Current.Runs.ShouldBe(6);
 
@@ -255,7 +260,6 @@ public class CallContextTests
     await AssertScopesAsync(app);
   }
 
-  // Call a finishes (and disposes its scope) while call b still uses its own instances.
   private static async Task AssertScopesAsync(NuruApp app)
   {
     RccProbe.Reset();
@@ -282,7 +286,6 @@ public class CallContextTests
       partsA[3].ShouldBe("FalseFalseFalse");
       partsB[3].ShouldBe("FalseFalseFalse");
 
-      // Each call disposed its own scope when it returned.
       RccProbe.Created.Count.ShouldBe(6);
       RccProbe.Created.ShouldAllBe(probe => probe.Disposed);
     }
@@ -330,7 +333,6 @@ public sealed class RccCodeQuery : IQuery<CcPathResult>
 
 }
 
-// Global: handler lambdas are copied into generated code, which sees only file-level usings.
 public interface IRccProbe
 {
   int Id { get; }

@@ -6,6 +6,13 @@
 // 470-008, M30).
 #endregion
 
+#region Design
+// The index file used to be created under the process umask (typically 0644). DatabasePath.EnsureIndexPath must
+// create the directory 0700 and the file 0600 on Unix.
+// Tests use a temp directory so the real ~/.nuru is never touched.
+// Windows relies on user-profile ACLs, so there is no Unix mode to assert.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -15,9 +22,6 @@ namespace TimeWarp.Nuru.Tests.Search
 
 using TimeWarp.Nuru.Search.Services;
 
-// 470-008 (M30): ~/.nuru/index.db used to be created under the process umask (typically 0644).
-// DatabasePath.EnsureIndexPath must create the directory 0700 and the file 0600 on Unix.
-// Uses a temp directory so the real ~/.nuru is never touched.
 [TestTag("Search")]
 public class DatabasePathTests
 {
@@ -56,7 +60,7 @@ public class DatabasePathTests
   {
     if (OperatingSystem.IsWindows())
     {
-      return; // Windows relies on user-profile ACLs; no Unix mode to assert.
+      return;
     }
 
     string root = NewTempRoot();
@@ -145,4 +149,4 @@ public class DatabasePathTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Search
+}

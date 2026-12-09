@@ -4,6 +4,14 @@
 // Pins the dynamic shell completion scripts that DynamicCompletionScriptGenerator emits for each shell.
 #endregion
 
+#region Design
+// - Generated scripts register a callback command to the app and use the real app name, not a placeholder.
+// - The bash script uses _init_completion, which sets the local variables cword and words (not COMP_CWORD and
+//   COMP_WORDS), and passes both to __complete.
+// - Suggestions must not go through unquoted $(compgen -W "${suggestions[*]}"); that word-splits spaced suggestions.
+// - The script handles only the :directive line of the callback output; there is no exit-code stripping.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -19,77 +27,62 @@ public class DynamicScriptGenTests
 
   public static async Task Should_generate_bash_script_with_callback()
   {
-    // Arrange
     string appName = "myapp";
 
-    // Act
     string script = DynamicCompletionScriptGenerator.GenerateBash(appName);
 
-    // Assert
     script.ShouldContain("myapp");
-    script.ShouldContain("__complete"); // Callback command
-    script.ShouldContain("complete -F"); // Bash completion registration
+    script.ShouldContain("__complete");
+    script.ShouldContain("complete -F");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_generate_zsh_script_with_callback()
   {
-    // Arrange
     string appName = "myapp";
 
-    // Act
     string script = DynamicCompletionScriptGenerator.GenerateZsh(appName);
 
-    // Assert
     script.ShouldContain("myapp");
-    script.ShouldContain("__complete"); // Callback command
-    script.ShouldContain("compdef"); // Zsh completion registration
+    script.ShouldContain("__complete");
+    script.ShouldContain("compdef");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_generate_powershell_script_with_callback()
   {
-    // Arrange
     string appName = "myapp";
 
-    // Act
     string script = DynamicCompletionScriptGenerator.GeneratePowerShell(appName);
 
-    // Assert
     script.ShouldContain("myapp");
-    script.ShouldContain("__complete"); // Callback command
-    script.ShouldContain("Register-ArgumentCompleter"); // PowerShell registration
+    script.ShouldContain("__complete");
+    script.ShouldContain("Register-ArgumentCompleter");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_generate_fish_script_with_callback()
   {
-    // Arrange
     string appName = "myapp";
 
-    // Act
     string script = DynamicCompletionScriptGenerator.GenerateFish(appName);
 
-    // Assert
     script.ShouldContain("myapp");
-    script.ShouldContain("__complete"); // Callback command
-    script.ShouldContain("complete -c"); // Fish completion registration
+    script.ShouldContain("__complete");
+    script.ShouldContain("complete -c");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_replace_app_name_placeholder()
   {
-    // Arrange
     string appName = "custom-cli-tool";
 
-    // Act
     string script = DynamicCompletionScriptGenerator.GenerateBash(appName);
 
-    // Assert - Should contain the actual app name, not placeholder
     script.ShouldContain("custom-cli-tool");
     script.ShouldNotContain("{{APP_NAME}}");
 
@@ -98,14 +91,11 @@ public class DynamicScriptGenTests
 
   public static async Task Should_handle_hyphenated_app_names()
   {
-    // Arrange
     string appName = "my-cli-app";
 
-    // Act
     string bashScript = DynamicCompletionScriptGenerator.GenerateBash(appName);
     string zshScript = DynamicCompletionScriptGenerator.GenerateZsh(appName);
 
-    // Assert
     bashScript.ShouldContain("my-cli-app");
     zshScript.ShouldContain("my-cli-app");
 
@@ -114,13 +104,10 @@ public class DynamicScriptGenTests
 
   public static async Task Should_handle_underscored_app_names()
   {
-    // Arrange
     string appName = "my_cli_app";
 
-    // Act
     string script = DynamicCompletionScriptGenerator.GenerateBash(appName);
 
-    // Assert
     script.ShouldContain("my_cli_app");
 
     await Task.CompletedTask;
@@ -128,14 +115,10 @@ public class DynamicScriptGenTests
 
   public static async Task Should_include_cursor_position_in_callback()
   {
-    // Arrange
     string appName = "testapp";
 
-    // Act
     string bashScript = DynamicCompletionScriptGenerator.GenerateBash(appName);
 
-    // Assert - Script should pass cursor position to __complete
-    // Uses _init_completion which sets local "cword" variable (not COMP_CWORD)
     bashScript.ShouldContain("cword");
 
     await Task.CompletedTask;
@@ -143,14 +126,10 @@ public class DynamicScriptGenTests
 
   public static async Task Should_include_command_words_in_callback()
   {
-    // Arrange
     string appName = "testapp";
 
-    // Act
     string bashScript = DynamicCompletionScriptGenerator.GenerateBash(appName);
 
-    // Assert - Script should pass words to __complete
-    // Uses _init_completion which sets local "words" variable (not COMP_WORDS)
     bashScript.ShouldContain("words");
 
     await Task.CompletedTask;
@@ -158,24 +137,19 @@ public class DynamicScriptGenTests
 
   public static async Task Should_generate_script_that_parses_directive()
   {
-    // Arrange
     string appName = "testapp";
 
-    // Act
     string bashScript = DynamicCompletionScriptGenerator.GenerateBash(appName);
 
-    // Assert - Script should handle directive codes
-    bashScript.ShouldContain(":"); // Directive parsing
+    bashScript.ShouldContain(":");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_generate_all_shell_scripts_successfully()
   {
-    // Arrange
     string appName = "multitest";
 
-    // Act & Assert - All should generate without error
     string bash = DynamicCompletionScriptGenerator.GenerateBash(appName);
     string zsh = DynamicCompletionScriptGenerator.GenerateZsh(appName);
     string pwsh = DynamicCompletionScriptGenerator.GeneratePowerShell(appName);
@@ -191,16 +165,13 @@ public class DynamicScriptGenTests
 
   public static async Task Should_generate_scripts_with_different_lengths()
   {
-    // Arrange
     string appName = "testapp";
 
-    // Act
     string bash = DynamicCompletionScriptGenerator.GenerateBash(appName);
     string zsh = DynamicCompletionScriptGenerator.GenerateZsh(appName);
     string pwsh = DynamicCompletionScriptGenerator.GeneratePowerShell(appName);
     string fish = DynamicCompletionScriptGenerator.GenerateFish(appName);
 
-    // Assert - Each shell has different syntax, so scripts will vary in length
     bash.Length.ShouldBeGreaterThan(0);
     zsh.Length.ShouldBeGreaterThan(0);
     pwsh.Length.ShouldBeGreaterThan(0);
@@ -213,7 +184,6 @@ public class DynamicScriptGenTests
   {
     string script = DynamicCompletionScriptGenerator.GenerateBash("myapp");
 
-    // M19: must not feed suggestions through unquoted $(compgen -W "${suggestions[*]}")
     script.Contains("compgen -W \"${suggestions[*]}\"").ShouldBeFalse(
       "bash must not join suggestions with IFS then word-split via unquoted compgen -W"
     );
@@ -230,7 +200,6 @@ public class DynamicScriptGenTests
   {
     string script = DynamicCompletionScriptGenerator.GenerateZsh("myapp");
 
-    // M37: dead exit-code strip removed; keep :directive handling only
     script.Contains("^[0-9]+$").ShouldBeFalse(
       "zsh must not strip a trailing bare numeric line (handler never emits an exit code on stdout)"
     );
@@ -257,4 +226,4 @@ public class DynamicScriptGenTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Completion.DynamicScriptGen
+}

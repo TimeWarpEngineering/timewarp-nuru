@@ -2,6 +2,8 @@
 
 #region Purpose
 // Pins how [Operation] plus a mediator kind derives a Nuru endpoint: routes, parameters, options, capabilities.
+// [Operation(Group)] is the groupPath and never a route or command prefix. Build() and RunAsync share a
+// field because intercept sites come from Build()'s method or later calls on it.
 #endregion
 
 #pragma warning disable CA1062 // Handlers trust the mediator request instance
@@ -26,7 +28,6 @@ public class OperationEndpointDerivationTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<OperationEndpointDerivationTests>();
 
-  // Build() and RunAsync share a field: intercept sites come from Build()'s method or later calls on it.
   private static NuruApp App = null!;
 
   private static void CreateApp(TestTerminal terminal)
@@ -272,7 +273,6 @@ public class OperationEndpointDerivationTests
     terminal.OutputContains("\"group\": \"t508calc\"").ShouldBeTrue();
   }
 
-  // 508-014: [Operation(Group)] is the groupPath and never a route or command prefix.
   private static void ShouldMatchExceptName(JsonElement derived, JsonElement attribute)
   {
     Dictionary<string, string> derivedValues = PropertiesExceptName(derived);
@@ -496,4 +496,4 @@ public sealed class T508KeepDescriptionQuery : IQuery<string>
     }
   }
 }
-} // namespace TimeWarp.Nuru.Tests.Auto
+}

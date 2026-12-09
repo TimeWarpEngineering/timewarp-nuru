@@ -5,6 +5,16 @@
 // are rejected before any HTTP call (task 470-007).
 #endregion
 
+#region Design
+// - Only HTTP 404 maps to not published; every other non-success status throws HttpRequestException carrying the
+//   status code, and an invalid package id is rejected before any HTTP call.
+// - NuGetVersionIndex.Versions defaults to [], so an empty JSON object "{}" must not read as never published.
+// - A captive-portal or proxy HTML page must surface as HttpRequestException so the callers' fail-closed catch sees it,
+//   not escape as JsonException.
+// - HttpClient reports its own timeout as TaskCanceledException while the caller's token is untouched; that must become
+//   HttpRequestException.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -16,13 +26,6 @@ using System.Text;
 using System.Text.Json;
 using global::DevCli;
 
-/// <summary>
-/// Fail-closed coverage for NuGetVersionService.GetPackageVersionsAsync and its
-/// id-validation helpers (kanban task 470-007, parent-470 findings M9/M31): only
-/// HTTP 404 may map to "not published"; every other non-success status must
-/// throw HttpRequestException carrying the status code, and an invalid package
-/// id must be rejected before any HTTP call is made.
-/// </summary>
 [TestTag("DevCli")]
 public class FailClosedLookupTests
 {
@@ -103,8 +106,6 @@ public class FailClosedLookupTests
 
   public static async Task Empty_object_body_on_success_throws()
   {
-    // M1 (review round 1): NuGetVersionIndex.Versions defaults to [], so "{}"
-    // used to deserialize to an empty list and read as "never published".
     StubHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
     {
       Content = new StringContent("{}", Encoding.UTF8, "application/json")
@@ -131,8 +132,6 @@ public class FailClosedLookupTests
 
   public static async Task Non_json_body_on_success_throws_http_request_exception()
   {
-    // M2 (review round 1): a captive-portal / proxy HTML page must reach the
-    // callers' fail-closed catch (HttpRequestException), not escape as JsonException.
     StubHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
     {
       Content = new StringContent("<html><body>Sign in</body></html>", Encoding.UTF8, "text/html")
@@ -148,8 +147,6 @@ public class FailClosedLookupTests
 
   public static async Task Client_timeout_throws_http_request_exception()
   {
-    // HttpClient surfaces its own timeout as TaskCanceledException while the
-    // caller's token is untouched; that must become HttpRequestException.
     StubHandler handler = new(_ => throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout"));
     using NuGetVersionService service = new(handler);
 
@@ -262,4 +259,4 @@ public class FailClosedLookupTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

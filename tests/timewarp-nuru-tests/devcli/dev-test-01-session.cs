@@ -17,7 +17,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>DevTestSession driven with a fake runner and temporary test files.</summary>
 [TestTag("DevCli")]
 public class DevTestSessionTests
 {
@@ -191,7 +190,6 @@ public class DevTestSessionTests
     new(Environment.CurrentDirectory, devTestSelection ?? DevTestSelection.EmptyDevTestSelection);
 }
 
-/// <summary>Records each call and the order calls start and end in.</summary>
 internal sealed class FakeDevTestRunner : IDevTestRunner
 {
   public List<string> Events { get; } = [];
@@ -226,7 +224,6 @@ internal sealed class FakeDevTestRunner : IDevTestRunner
   }
 }
 
-/// <summary>Empty files under a fresh temp directory, deleted on dispose.</summary>
 internal sealed class TempFiles : IDisposable
 {
   private readonly string Root;
@@ -247,4 +244,4 @@ internal sealed class TempFiles : IDisposable
   public void Dispose() => Directory.Delete(Root, recursive: true);
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

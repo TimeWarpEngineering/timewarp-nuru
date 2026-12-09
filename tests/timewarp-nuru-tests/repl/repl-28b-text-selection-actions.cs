@@ -5,6 +5,11 @@
 // Pins selection actions, selection clearing, CopyOrCancelLine, and cut/kill-ring integration for REPL text selection; split from repl-28-text-selection.cs.
 #endregion
 
+#region Design
+// Escape clears the whole line including any selection, so the next typed command executes correctly. Cut
+// with no selection does nothing.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -20,17 +25,12 @@ public class TextSelectionActionsTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<TextSelectionActionsTests>();
 
-  // ============================================================================
-  // Selection Actions Tests
-  // ============================================================================
-
   public static async Task Should_delete_selection_with_backspace()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.LeftArrow, ctrl: true, shift: true);  // Select "world"
-    terminal.QueueKey(ConsoleKey.Backspace);                            // Delete selection
+    terminal.QueueKey(ConsoleKey.LeftArrow, ctrl: true, shift: true);
+    terminal.QueueKey(ConsoleKey.Backspace);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -43,20 +43,17 @@ public class TextSelectionActionsTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Backspace delete worked!").ShouldBeTrue("Backspace should delete selection");
   }
 
   public static async Task Should_delete_selection_with_delete_key()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.LeftArrow, ctrl: true, shift: true);  // Select "world"
-    terminal.QueueKey(ConsoleKey.Delete);                               // Delete selection
+    terminal.QueueKey(ConsoleKey.LeftArrow, ctrl: true, shift: true);
+    terminal.QueueKey(ConsoleKey.Delete);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -69,20 +66,17 @@ public class TextSelectionActionsTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Delete key worked!").ShouldBeTrue("Delete should delete selection");
   }
 
   public static async Task Should_replace_selection_when_typing()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.LeftArrow, ctrl: true, shift: true);  // Select "world"
-    terminal.QueueKeys("universe");                                     // Replace with "universe"
+    terminal.QueueKey(ConsoleKey.LeftArrow, ctrl: true, shift: true);
+    terminal.QueueKeys("universe");
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -95,26 +89,19 @@ public class TextSelectionActionsTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Replace worked!").ShouldBeTrue("Typing should replace selection");
   }
 
-  // ============================================================================
-  // Selection Clearing Tests
-  // ============================================================================
-
   public static async Task Should_clear_selection_on_cursor_movement()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.LeftArrow, shift: true);  // Start selection
-    terminal.QueueKey(ConsoleKey.LeftArrow, shift: true);  // Extend selection
-    terminal.QueueKey(ConsoleKey.LeftArrow);               // Move without shift (clears selection)
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);           // Cut should do nothing (no selection)
+    terminal.QueueKey(ConsoleKey.LeftArrow, shift: true);
+    terminal.QueueKey(ConsoleKey.LeftArrow, shift: true);
+    terminal.QueueKey(ConsoleKey.LeftArrow);
+    terminal.QueueKey(ConsoleKey.X, ctrl: true);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -127,24 +114,20 @@ public class TextSelectionActionsTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - cursor moved but no cut happened
     terminal.OutputContains("Selection cleared!").ShouldBeTrue("Non-shift movement should clear selection");
   }
 
   public static async Task Should_clear_selection_with_escape()
   {
-    // Arrange - Escape clears the line entirely, so test that after Escape
-    // the user can type a new command which executes correctly
     using TestTerminal terminal = new();
     terminal.QueueKeys("wrongcmd");
-    terminal.QueueKey(ConsoleKey.Home);                     // Go to start
-    terminal.QueueKey(ConsoleKey.RightArrow, shift: true);  // Select 'w'
-    terminal.QueueKey(ConsoleKey.RightArrow, shift: true);  // Select 'wr'
-    terminal.QueueKey(ConsoleKey.Escape);                   // Clear line (and selection)
-    terminal.QueueKeys("test");                             // Type new command
+    terminal.QueueKey(ConsoleKey.Home);
+    terminal.QueueKey(ConsoleKey.RightArrow, shift: true);
+    terminal.QueueKey(ConsoleKey.RightArrow, shift: true);
+    terminal.QueueKey(ConsoleKey.Escape);
+    terminal.QueueKeys("test");
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -157,23 +140,16 @@ public class TextSelectionActionsTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - "test" command should execute (not "wrongcmd" or partial)
     terminal.OutputContains("Escape cleared!").ShouldBeTrue("Escape should clear line and selection");
   }
 
-  // ============================================================================
-  // CopyOrCancelLine Tests
-  // ============================================================================
-
   public static async Task Should_cancel_line_with_ctrl_c_when_no_selection()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("hello");
-    terminal.QueueKey(ConsoleKey.C, ctrl: true);  // No selection - cancels line
+    terminal.QueueKey(ConsoleKey.C, ctrl: true);
     terminal.QueueKeys("test");
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
@@ -187,25 +163,18 @@ public class TextSelectionActionsTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Cancel worked!").ShouldBeTrue("Ctrl+C with no selection should cancel line");
   }
 
-  // ============================================================================
-  // Cut Integration with Kill Ring Tests
-  // ============================================================================
-
   public static async Task Should_add_cut_text_to_kill_ring()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.LeftArrow, ctrl: true, shift: true);  // Select "world"
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);                        // Cut (adds to kill ring)
-    terminal.QueueKey(ConsoleKey.Y, ctrl: true);                        // Yank from kill ring
+    terminal.QueueKey(ConsoleKey.LeftArrow, ctrl: true, shift: true);
+    terminal.QueueKey(ConsoleKey.X, ctrl: true);
+    terminal.QueueKey(ConsoleKey.Y, ctrl: true);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -218,12 +187,10 @@ public class TextSelectionActionsTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Kill ring worked!").ShouldBeTrue("Cut should add to kill ring for yank");
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.ReplTests.TextSelectionActions
+}

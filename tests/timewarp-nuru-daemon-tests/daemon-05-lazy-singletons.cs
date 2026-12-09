@@ -7,6 +7,13 @@
 // behaviors read.
 #endregion
 
+#region Design
+// A counting singleton stands in for warm state (a loaded Roslyn workspace) and records its constructions.
+// A singleton only another route reads is never built.
+// A value that fails conversion ("abc" for an int) fails before the handler or forwarder runs.
+// The fake forwarder answers every offered route as the server would.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -21,7 +28,6 @@ public interface ILsWarmState
   int Measure(string word);
 }
 
-/// <summary>Stands in for warm state (a loaded Roslyn workspace) and counts its constructions.</summary>
 public sealed class LsWarmState : ILsWarmState
 {
   private static int ConstructedCount;
@@ -45,7 +51,6 @@ public interface ILsSharedState
   int Id { get; }
 }
 
-/// <summary>A singleton read by both a behavior and a handler.</summary>
 public sealed class LsSharedState : ILsSharedState
 {
   private static int ConstructedCount;
@@ -90,7 +95,6 @@ internal static class LsHandlers
   }
 }
 
-/// <summary>Answers every offered route as the server would.</summary>
 public sealed class LsServerForwarder : INuruRouteForwarder
 {
   public int Calls { get; private set; }
@@ -142,7 +146,6 @@ public class DaemonLazySingletonTests
     NuruApp app = CreateServedApp(terminal);
     app.NuruRouteForwarder = new LsServerForwarder();
 
-    // "abc" is not an int: the call fails before the handler or forwarder runs.
     (await app.ExecuteAsync(["ls-twice", "abc"])).ShouldNotBe(0);
 
     LsWarmState.Constructed.ShouldBe(0);
@@ -206,7 +209,6 @@ public class DaemonLazySingletonTests
     LsSharedState.Constructed.ShouldBe(1);
     LsSharedState.SeenByHandler.ShouldNotBeNull();
     LsSharedState.SeenByBehavior.ShouldBeSameAs(LsSharedState.SeenByHandler);
-    // A singleton only another route reads is never built.
     LsWarmState.Constructed.ShouldBe(0);
   }
 }

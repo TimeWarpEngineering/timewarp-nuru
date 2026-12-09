@@ -5,6 +5,11 @@
 // directory as no version (task 470-007).
 #endregion
 
+#region Design
+// - Reads of `git show {sha}:source/Directory.Build.props` (the release target) keep the UTF-8 BOM, which must be handled.
+// - The missing-directory test deliberately does not create {root}/source.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,12 +19,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// PropsVersionReader.Read coverage (kanban task 470-007, parent-470 finding
-/// M10): the reader shared by check-version and release must trim the
-/// &lt;Version&gt; element (namespaced or plain) and treat a missing, blank, or
-/// absent element/file/directory as "no version" rather than "" or whitespace.
-/// </summary>
 [TestTag("DevCli")]
 public class PropsVersionReaderTests
 {
@@ -58,7 +57,6 @@ public class PropsVersionReaderTests
 
   public static async Task Parse_ignores_leading_byte_order_mark()
   {
-    // `git show {sha}:source/Directory.Build.props` (release target, task 543) keeps the BOM.
     PropsVersionReader.Parse("﻿<Project><PropertyGroup><Version>4.0.0-beta.7</Version></PropertyGroup></Project>")
       .ShouldBe("4.0.0-beta.7");
 
@@ -173,7 +171,6 @@ public class PropsVersionReaderTests
 
     try
     {
-      // Deliberately do NOT create {root}/source.
       PropsVersionReader.Read(root).ShouldBeNull();
     }
     finally
@@ -205,4 +202,4 @@ public class PropsVersionReaderTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

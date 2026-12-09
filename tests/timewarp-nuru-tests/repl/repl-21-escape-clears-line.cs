@@ -5,6 +5,11 @@
 // Pins that the Escape key clears the current REPL line (PSReadLine RevertLine behavior).
 #endregion
 
+#region Design
+// Escape clears the whole line, so text typed before it must not be executed or reported as an error, and a
+// command typed after it runs normally.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -21,7 +26,6 @@ public class EscapeClearsLineTests
   [Timeout(5000)]
   public static async Task Should_clear_line_on_escape()
   {
-    // Arrange: Type some invalid text then press Escape, then valid command
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -41,18 +45,14 @@ public class EscapeClearsLineTests
     terminal.QueueLine("status");
     terminal.QueueLine("exit");
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert: The output should show "status" was typed (after Escape cleared "asdfasdf")
     terminal.OutputContains("status")
       .ShouldBeTrue("Should show 'status' command in output");
 
-    // Should NOT show error for "asdfasdf" (it was cleared by Escape)
     terminal.OutputContains("No matching command found")
       .ShouldBeFalse("Should NOT show error since 'asdfasdf' was cleared by Escape");
 
-    // Should NOT try to execute "asdfasdfstatus"
     terminal.OutputContains("asdfasdfstatus")
       .ShouldBeFalse("Should NOT have concatenated the cleared text with new input");
   }
@@ -60,7 +60,6 @@ public class EscapeClearsLineTests
   [Timeout(5000)]
   public static async Task Should_clear_partial_command_on_escape()
   {
-    // Arrange: Type partial command then Escape
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -79,15 +78,13 @@ public class EscapeClearsLineTests
       })
       .Build();
 
-    terminal.QueueKeys("sta");  // Partial "status" or "start"
-    terminal.QueueKey(ConsoleKey.Escape);  // Clear it
-    terminal.QueueLine("status");  // Type full command
+    terminal.QueueKeys("sta");
+    terminal.QueueKey(ConsoleKey.Escape);
+    terminal.QueueLine("status");
     terminal.QueueLine("exit");
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert: Should show "status" was executed successfully
     terminal.OutputContains("status")
       .ShouldBeTrue("Should show 'status' command in output");
 
@@ -98,7 +95,6 @@ public class EscapeClearsLineTests
   [Timeout(5000)]
   public static async Task Should_clear_line_during_tab_completion()
   {
-    // Arrange: Start tab completion then Escape to cancel
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -117,16 +113,14 @@ public class EscapeClearsLineTests
       })
       .Build();
 
-    terminal.QueueKeys("s");  // Ambiguous prefix
-    terminal.QueueKey(ConsoleKey.Tab);  // Show completions
-    terminal.QueueKey(ConsoleKey.Escape);  // Clear line AND completion state
-    terminal.QueueLine("status");  // Fresh command
+    terminal.QueueKeys("s");
+    terminal.QueueKey(ConsoleKey.Tab);
+    terminal.QueueKey(ConsoleKey.Escape);
+    terminal.QueueLine("status");
     terminal.QueueLine("exit");
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert: Should show completions were displayed, then cleared, then status executed
     terminal.OutputContains("Available completions")
       .ShouldBeTrue("Should have shown completions for 's'");
 
@@ -138,4 +132,4 @@ public class EscapeClearsLineTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.ReplTests.EscapeClearsLine
+}

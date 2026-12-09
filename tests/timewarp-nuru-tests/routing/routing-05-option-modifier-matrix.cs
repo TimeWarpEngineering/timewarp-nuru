@@ -4,14 +4,20 @@
 // Pins the required and optional flag and value combinations of the option-matching matrix.
 #endregion
 
+#region Design
+// Required flag with optional value (--config {mode?}): the flag present without a value binds null; a missing
+// flag does not match.
+// Optional flag with optional value (--config? {mode?}): flag present without a value, and flag omitted
+// entirely, both match.
+// Optional flag with required value (--config? {mode}): flag omitted matches; flag present without its value
+// does not match.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
 
 #pragma warning disable RCS1163 // Unused parameter - expected in negative test cases
-
-// Required and optional flag/value combinations from the option-matching matrix.
-// The other option-matching subsets live beside this file.
 
 namespace TimeWarp.Nuru.Tests.Routing
 {
@@ -24,7 +30,6 @@ public class OptionModifierMatrixTests
 
   public static async Task Should_match_required_option_build_config_debug()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -34,10 +39,8 @@ public class OptionModifierMatrixTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build", "--config", "debug"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("mode:debug").ShouldBeTrue();
 
@@ -46,7 +49,6 @@ public class OptionModifierMatrixTests
 
   public static async Task Should_not_match_missing_required_option_build()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -56,19 +58,15 @@ public class OptionModifierMatrixTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build"]);
 
-    // Assert
-    exitCode.ShouldBe(1); // Missing required option
+    exitCode.ShouldBe(1);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_required_flag_optional_value_build_config_release()
   {
-    // Behavior #2: Required flag + Optional value (--config {mode?})
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -78,10 +76,8 @@ public class OptionModifierMatrixTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build", "--config", "release"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("mode:release").ShouldBeTrue();
 
@@ -90,8 +86,6 @@ public class OptionModifierMatrixTests
 
   public static async Task Should_match_required_flag_optional_value_build_config_no_value()
   {
-    // Behavior #2: Flag present without value should bind null
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -101,10 +95,8 @@ public class OptionModifierMatrixTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build", "--config"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("mode:NULL").ShouldBeTrue();
 
@@ -113,8 +105,6 @@ public class OptionModifierMatrixTests
 
   public static async Task Should_not_match_required_flag_optional_value_build_missing_flag()
   {
-    // Behavior #2: Missing required flag should not match
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -124,19 +114,15 @@ public class OptionModifierMatrixTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build"]);
 
-    // Assert
-    exitCode.ShouldBe(1); // Missing required flag
+    exitCode.ShouldBe(1);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_optional_flag_optional_value_build_config_release()
   {
-    // Behavior #3: Optional flag + Optional value (--config? {mode?})
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -146,10 +132,8 @@ public class OptionModifierMatrixTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build", "--config", "release"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("mode:release").ShouldBeTrue();
 
@@ -158,8 +142,6 @@ public class OptionModifierMatrixTests
 
   public static async Task Should_match_optional_flag_optional_value_build_config_no_value()
   {
-    // Behavior #3: Optional flag present without value
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -169,10 +151,8 @@ public class OptionModifierMatrixTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build", "--config"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("mode:NULL").ShouldBeTrue();
 
@@ -181,8 +161,6 @@ public class OptionModifierMatrixTests
 
   public static async Task Should_match_optional_flag_optional_value_build_missing_flag()
   {
-    // Behavior #3: Optional flag omitted entirely
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -192,10 +170,8 @@ public class OptionModifierMatrixTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("mode:NULL").ShouldBeTrue();
 
@@ -204,8 +180,6 @@ public class OptionModifierMatrixTests
 
   public static async Task Should_match_optional_flag_required_value_build_config_debug()
   {
-    // Behavior #4: Optional flag + Required value (--config? {mode})
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -215,10 +189,8 @@ public class OptionModifierMatrixTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build", "--config", "debug"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("mode:debug").ShouldBeTrue();
 
@@ -227,8 +199,6 @@ public class OptionModifierMatrixTests
 
   public static async Task Should_match_optional_flag_required_value_build_missing_flag()
   {
-    // Behavior #4: Optional flag omitted entirely
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -238,10 +208,8 @@ public class OptionModifierMatrixTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("mode:NULL").ShouldBeTrue();
 
@@ -250,8 +218,6 @@ public class OptionModifierMatrixTests
 
   public static async Task Should_not_match_optional_flag_required_value_build_config_no_value()
   {
-    // Behavior #4: Flag present without required value should not match
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -261,14 +227,12 @@ public class OptionModifierMatrixTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["build", "--config"]);
 
-    // Assert
-    exitCode.ShouldBe(1); // Flag present but missing required value
+    exitCode.ShouldBe(1);
 
     await Task.CompletedTask;
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Routing
+}

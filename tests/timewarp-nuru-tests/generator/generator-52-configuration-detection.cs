@@ -11,6 +11,10 @@
 // (generated mediator, runtime DI) can hand IConfiguration out. A plain app builds none.
 #endregion
 
+#region Design
+// When nothing reads configuration no root is built and services get null.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -75,7 +79,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
       generatedSource.ShouldNotContain(FullMarker);
     }
 
-    // Task 501: nothing reads configuration, so no root is built and services get null.
     private static void ShouldEmitNone(string source)
     {
       string generatedSource = GeneratedSource(RunNuruGenerator(source));

@@ -5,6 +5,12 @@
 // Pins how the MCP server derives cache file names.
 #endregion
 
+#region Design
+// Same directory and stem with a different extension must produce distinct cache names; the extension is kept for
+// exactly this reason.
+// The hash part is SHA256 hex, 64 characters.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -54,8 +60,6 @@ public class CacheFileNameTests
 
   public static async Task Should_not_collide_for_same_stem_with_different_extensions()
   {
-    // Same directory, same stem, different extension must produce distinct cache
-    // names — the extension is kept for exactly this reason.
     string markdown = GitHubCacheService.GetSafeCacheFileName("docs/foo.md");
     string json = GitHubCacheService.GetSafeCacheFileName("docs/foo.json");
 
@@ -71,11 +75,10 @@ public class CacheFileNameTests
     result.ShouldNotContain('/');
     result.ShouldNotContain('\\');
     result.Contains("..", StringComparison.Ordinal).ShouldBeFalse();
-    // SHA256 hex is 64 chars
     result.Length.ShouldBe(64);
 
     await Task.CompletedTask;
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Mcp
+}

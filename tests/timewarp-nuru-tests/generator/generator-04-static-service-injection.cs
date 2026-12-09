@@ -4,27 +4,13 @@
 // Pins generator injection of singleton, transient, and ITerminal services configured via ConfigureServices().
 #endregion
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// GENERATOR TEST: Static Service Injection (#292)
-// ═══════════════════════════════════════════════════════════════════════════════
-//
-// PURPOSE: Verify the source generator correctly handles service injection via
-// ConfigureServices() - singleton and transient services are injected into handlers.
-//
-// WHAT THIS TESTS:
-// - Singleton services: Same instance across multiple calls
-// - Transient services: New instance each invocation
-// - ITerminal: Built-in service injection
-// - Multiple services in one handler
-// ═══════════════════════════════════════════════════════════════════════════════
+#region Design
+// Service types are declared at global scope so the generator can discover them.
+#endregion
 
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// SERVICE INTERFACES AND IMPLEMENTATIONS (global scope for generator discovery)
-// ═══════════════════════════════════════════════════════════════════════════════
 
 public interface IGreeter
 {
@@ -46,15 +32,8 @@ public class Formatter : IFormatter
   public string Format(string text) => text?.ToUpperInvariant() ?? string.Empty;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// JARIBU TESTS
-// ═══════════════════════════════════════════════════════════════════════════════
-
 namespace TimeWarp.Nuru.Tests.Generator.StaticServiceInjection
 {
-  /// <summary>
-  /// Tests that verify static service injection functionality.
-  /// </summary>
   [TestTag("Generator")]
   [TestTag("DI")]
   [TestTag("Task292")]
@@ -63,12 +42,8 @@ namespace TimeWarp.Nuru.Tests.Generator.StaticServiceInjection
     [ModuleInitializer]
     internal static void Register() => RegisterTests<StaticServiceInjectionTests>();
 
-    /// <summary>
-    /// Verify singleton service is injected and works correctly.
-    /// </summary>
     public static async Task Should_inject_singleton_service()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -84,20 +59,14 @@ namespace TimeWarp.Nuru.Tests.Generator.StaticServiceInjection
           .Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["svc04-greet", "World"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("Hello, World!").ShouldBeTrue();
     }
 
-    /// <summary>
-    /// Verify transient service is injected and works correctly.
-    /// </summary>
     public static async Task Should_inject_transient_service()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -113,20 +82,14 @@ namespace TimeWarp.Nuru.Tests.Generator.StaticServiceInjection
           .Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["svc04-format", "hello"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("HELLO").ShouldBeTrue();
     }
 
-    /// <summary>
-    /// Verify multiple services can be injected into a single handler.
-    /// </summary>
     public static async Task Should_inject_multiple_services()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -144,20 +107,14 @@ namespace TimeWarp.Nuru.Tests.Generator.StaticServiceInjection
           .Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["svc04-greet-formatted", "World"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("HELLO, WORLD!").ShouldBeTrue();
     }
 
-    /// <summary>
-    /// Verify ITerminal is automatically available for injection.
-    /// </summary>
     public static async Task Should_inject_iterminal_builtin_service()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -172,10 +129,8 @@ namespace TimeWarp.Nuru.Tests.Generator.StaticServiceInjection
           .Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["svc04-terminal-test"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("Terminal injection works!").ShouldBeTrue();
     }

@@ -7,6 +7,11 @@
 // package (task 492).
 #endregion
 
+#region Design
+// - Sources the generated script in `bash --norc --noprofile` with a stub `app` standing in for the __complete
+//   callback, then invokes the completion function for `app dep`.
+#endregion
+
 using TimeWarp.Amuru;
 
 #if !JARIBU_MULTI
@@ -16,10 +21,6 @@ return await RunAllTests();
 namespace TimeWarp.Nuru.Tests.Completion.BareBash
 {
 
-/// <summary>
-/// The generated bash script must complete under plain bash, without the bash-completion
-/// package (_init_completion / _filedir) sourced — kanban task 492.
-/// </summary>
 [TestTag("Completion")]
 public class BareBashTests
 {
@@ -46,8 +47,6 @@ public class BareBashTests
     stdout.Split('\n').ShouldContain("deploy-notes.txt");
   }
 
-  // Sources the generated script in `bash --norc --noprofile`, with a stub `app` standing in
-  // for the __complete callback, then invokes the completion function for `app dep`.
   private static async Task<(int ExitCode, string Stdout, string Stderr)> RunBareBash(int directive)
   {
     string dir = Path.Combine(Path.GetTempPath(), $"nuru-492-bare-bash-{Guid.NewGuid():N}");
@@ -81,4 +80,4 @@ public class BareBashTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Completion.BareBash
+}

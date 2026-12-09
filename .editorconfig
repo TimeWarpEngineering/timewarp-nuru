@@ -429,11 +429,10 @@ dotnet_diagnostic.globalusingsanalyzer0003.severity = warning
 dotnet_diagnostic.TWA002.severity = silent
 
 # TimeWarp.SourceGenerators 1.0.0-beta.21 turned TWA0023 and TWA0053 on by default
-# (beta.17 left them off). Off here until the follow-up tasks of task 610 fix the repo and
-# remove these two lines. TWA0054 is on (task 610 fixed it).
+# (beta.17 left them off). TWA0023 is off here until the follow-up tasks of task 610 fix the
+# repo and remove this line. TWA0053 and TWA0054 are on (tasks 622 and 610 fixed them).
 # The shipped DevCli content (source/timewarp-nuru-devcli/content/any) is clean of TWA0023 (task 609).
 dotnet_diagnostic.TWA0023.severity = none # task 610 follow-up removes: type-stem identifiers
-dotnet_diagnostic.TWA0053.severity = none # task 610 follow-up removes: comments outside context regions
 
 # IDE0290: Use primary constructor - disabled per project preference
 dotnet_diagnostic.IDE0290.severity = none # preference: primary constructors off by project choice

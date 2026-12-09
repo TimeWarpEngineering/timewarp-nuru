@@ -15,6 +15,11 @@
 // generated code compiles, which catches an inaccessible type or member in the emitted code.
 // One case references the library as a CompilationReference, the IDE project-reference shape,
 // where symbols carry syntax from another compilation.
+// Omitted members are assigned only when supplied, so the compiled initializer stands.
+// [DefaultValue(true)] bool is a value option, not a flag that could only set true.
+// Only the mapping app routes ref-add, so its count matches an app that never discovers.
+// CS9137 is this harness: it does not enable the interceptors feature.
+// One shared reference set lets a CompilationReference library bind to the same framework assemblies as the app instead of being retargeted.
 #endregion
 
 #if !JARIBU_MULTI
@@ -148,10 +153,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Metadata has no initializer syntax. An omitted member keeps its compiled initializer,
-    /// [DefaultValue] feeds capabilities only, and `required` still makes an option required.
-    /// </summary>
     public static async Task Should_keep_compiled_initializers_for_referenced_defaults()
     {
       Output output = Generate("""
@@ -167,17 +168,14 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
 
       output.Errors.ShouldBeEmpty();
 
-      // Omitted members are assigned only when supplied, so the compiled initializer stands.
       output.Generated.ShouldContain("__command.Y = ");
       output.Generated.ShouldNotContain("Y = 5");
       output.Generated.ShouldContain("Precision = ");
       output.Generated.ShouldContain("__commandDefaults.Precision");
 
-      // Capabilities: [DefaultValue] shows, an unknown initializer does not.
       output.Generated.ShouldContain("\"3\"");
       output.Generated.ShouldNotContain("\"5\"");
 
-      // [DefaultValue(true)] bool is a value option, not a flag that could only set true.
       output.Generated.ShouldContain("--Round");
       await Task.CompletedTask;
     }
@@ -202,10 +200,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// An internal nested Handler in another assembly cannot be named, so the endpoint falls back
-    /// to handler lookup and reports NURU_H008 at the Map&lt;T&gt;() call.
-    /// </summary>
     public static async Task Should_not_emit_an_inaccessible_nested_handler()
     {
       Output output = Generate("""
@@ -226,11 +220,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// A record parameter with no default is required only when the generated code calls its
-    /// constructor. With a parameterless constructor the member is optional and the chained
-    /// constructor's value stands.
-    /// </summary>
     public static async Task Should_require_a_record_parameter_only_on_the_called_constructor()
     {
       Output record = Generate(MapApp("RefRecordQuery"));
@@ -250,10 +239,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// An IDE project reference is a CompilationReference: attribute syntax exists but belongs to
-    /// another compilation. Diagnostics use the Map&lt;T&gt;() call, and the generator does not throw.
-    /// </summary>
     public static async Task Should_report_at_the_map_call_for_a_compilation_reference()
     {
       Output output = Generate(MapApp("RefHiddenHandlerQuery"), LibraryCompilationReference.Value);
@@ -320,10 +305,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// A type found only through Map&lt;T&gt;() belongs to that app. Another app's
-    /// DiscoverEndpoints() in the same compilation does not pick it up.
-    /// </summary>
     public static async Task Should_keep_a_mapped_referenced_endpoint_out_of_discovery()
     {
       Output discovering = Generate(TwoApps(".DiscoverEndpoints()"));
@@ -333,7 +314,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
       plain.Errors.ShouldBeEmpty();
       discovering.Generated.ShouldContain("\"local\"");
 
-      // Only the mapping app routes ref-add, so the count matches an app that never discovers.
       CountOccurrences(discovering.Generated, "__JsonRouteWords_").ShouldBe(CountOccurrences(plain.Generated, "__JsonRouteWords_"));
       CountOccurrences(discovering.Generated, "[\"ref-add\"]").ShouldBe(1);
       await Task.CompletedTask;
@@ -404,7 +384,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
         "\n",
         result.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
 
-      // CS9137 is this harness: it does not enable the interceptors feature.
       string[] errors =
       [
         .. generatorDiagnostics.Concat(updated.GetDiagnostics())
@@ -415,8 +394,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
       return new Output(generated, generatorDiagnostics, errors);
     }
 
-    // One shared set, so a CompilationReference library binds to the same framework assemblies
-    // as the app instead of being retargeted.
     private static readonly Lazy<ImmutableArray<MetadataReference>> PlatformReferences = new(static () =>
     {
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;

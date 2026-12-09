@@ -4,6 +4,10 @@
 // Pins enum element types in repeated options (--env Dev --env Staging) and the invalid-value messages.
 #endregion
 
+#region Design
+// Repeated options always materialize as an array, empty when the option is omitted.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -11,10 +15,6 @@ return await RunAllTests();
 namespace TimeWarp.Nuru.Tests.Routing
 {
 
-/// <summary>
-/// Tests for enum element types in repeated options (--env Dev --env Staging).
-/// Covers MyEnum[], IEnumerable&lt;MyEnum&gt;, nullable arrays, aliases, and invalid-value UX.
-/// </summary>
 [TestTag("Routing")]
 [TestTag("Enum")]
 public class EnumRepeatedOptionTests
@@ -29,13 +29,8 @@ public class EnumRepeatedOptionTests
     Prod
   }
 
-  // ============================================================================
-  // MyEnum[] BASIC
-  // ============================================================================
-
   public static async Task Should_bind_enum_array_repeated_option_multiple_values()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -45,10 +40,8 @@ public class EnumRepeatedOptionTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--env", "Dev", "--env", "Staging", "--env", "Prod"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("e:[Dev,Staging,Prod]").ShouldBeTrue();
     terminal.OutputContains("len:3").ShouldBeTrue();
@@ -56,7 +49,6 @@ public class EnumRepeatedOptionTests
 
   public static async Task Should_bind_enum_array_repeated_option_single_value()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -66,10 +58,8 @@ public class EnumRepeatedOptionTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--env", "Staging"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("e:[Staging]").ShouldBeTrue();
     terminal.OutputContains("len:1").ShouldBeTrue();
@@ -77,7 +67,6 @@ public class EnumRepeatedOptionTests
 
   public static async Task Should_bind_enum_array_repeated_option_empty()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -87,10 +76,8 @@ public class EnumRepeatedOptionTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("e:[]").ShouldBeTrue();
     terminal.OutputContains("len:0").ShouldBeTrue();
@@ -98,7 +85,6 @@ public class EnumRepeatedOptionTests
 
   public static async Task Should_bind_enum_array_case_insensitive()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -108,21 +94,14 @@ public class EnumRepeatedOptionTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--env", "prod", "--env", "DEV"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("e:[Prod,Dev]").ShouldBeTrue();
   }
 
-  // ============================================================================
-  // INVALID VALUE UX
-  // ============================================================================
-
   public static async Task Should_show_error_and_valid_values_for_invalid_enum_in_array()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -132,10 +111,8 @@ public class EnumRepeatedOptionTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--env", "invalid"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("Error").ShouldBeTrue();
     terminal.ErrorContains("invalid").ShouldBeTrue();
@@ -146,7 +123,6 @@ public class EnumRepeatedOptionTests
 
   public static async Task Should_show_error_when_invalid_value_among_valid_enums()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -156,10 +132,8 @@ public class EnumRepeatedOptionTests
         .Done()
       .Build();
 
-    // Act - second value is invalid
     int exitCode = await app.RunAsync(["deploy", "--env", "Dev", "--env", "nope", "--env", "Prod"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("Error").ShouldBeTrue();
     terminal.ErrorContains("nope").ShouldBeTrue();
@@ -168,13 +142,8 @@ public class EnumRepeatedOptionTests
     terminal.ErrorContains("Prod").ShouldBeTrue("Should show valid values");
   }
 
-  // ============================================================================
-  // SHORT ALIAS
-  // ============================================================================
-
   public static async Task Should_bind_enum_array_with_short_alias()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -184,22 +153,15 @@ public class EnumRepeatedOptionTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--env", "Dev", "-e", "Staging", "--env", "Prod"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("e:[Dev,Staging,Prod]").ShouldBeTrue();
     terminal.OutputContains("len:3").ShouldBeTrue();
   }
 
-  // ============================================================================
-  // IEnumerable<MyEnum>
-  // ============================================================================
-
   public static async Task Should_bind_ienumerable_enum_repeated_option()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -209,22 +171,15 @@ public class EnumRepeatedOptionTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--env", "Dev", "--env", "Prod"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("e:[Dev,Prod]").ShouldBeTrue();
     terminal.OutputContains("len:2").ShouldBeTrue();
   }
 
-  // ============================================================================
-  // MyEnum[]?
-  // ============================================================================
-
   public static async Task Should_bind_nullable_enum_array_repeated_option()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -234,10 +189,8 @@ public class EnumRepeatedOptionTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--env", "Staging"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("e:[Staging]").ShouldBeTrue();
     terminal.OutputContains("null:False").ShouldBeTrue();
@@ -246,7 +199,6 @@ public class EnumRepeatedOptionTests
 
   public static async Task Should_bind_nullable_enum_array_when_empty()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -256,23 +208,16 @@ public class EnumRepeatedOptionTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy"]);
 
-    // Assert - repeated options always materialize as an array (empty when omitted)
     exitCode.ShouldBe(0);
     terminal.OutputContains("e:[]").ShouldBeTrue();
     terminal.OutputContains("null:False").ShouldBeTrue();
     terminal.OutputContains("len:0").ShouldBeTrue();
   }
 
-  // ============================================================================
-  // MIXED OPTIONS
-  // ============================================================================
-
   public static async Task Should_bind_enum_array_with_mixed_options()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -283,7 +228,6 @@ public class EnumRepeatedOptionTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(
     [
       "deploy",
@@ -293,7 +237,6 @@ public class EnumRepeatedOptionTests
       "--verbose"
     ]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("e:[Dev,Staging]").ShouldBeTrue();
     terminal.OutputContains("t:v1").ShouldBeTrue();
@@ -301,4 +244,4 @@ public class EnumRepeatedOptionTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Routing
+}

@@ -16,12 +16,10 @@ public class ComplexPatternsTests
 
   public static async Task Should_tokenize_deploy_pattern_with_option()
   {
-    // Arrange
     string pattern = "deploy {env} --dry-run";
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert
     tokens.Count.ShouldBe(7);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[0].Value.ShouldBe("deploy");
@@ -39,12 +37,10 @@ public class ComplexPatternsTests
 
   public static async Task Should_tokenize_git_commit_with_short_option()
   {
-    // Arrange
     string pattern = "git commit -m {message}";
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert
     tokens.Count.ShouldBe(8);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[0].Value.ShouldBe("git");
@@ -64,12 +60,10 @@ public class ComplexPatternsTests
 
   public static async Task Should_tokenize_build_with_typed_parameter()
   {
-    // Arrange
     string pattern = "build --config {mode:string}";
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert
     tokens.Count.ShouldBe(9);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[0].Value.ShouldBe("build");
@@ -90,12 +84,10 @@ public class ComplexPatternsTests
 
   public static async Task Should_tokenize_exec_with_catchall()
   {
-    // Arrange
     string pattern = "exec -- {*args}";
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert
     tokens.Count.ShouldBe(7);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[0].Value.ShouldBe("exec");
@@ -112,12 +104,10 @@ public class ComplexPatternsTests
 
   public static async Task Should_tokenize_pattern_with_optional_and_description()
   {
-    // Arrange
     string pattern = "greet {name?} | Say hello";
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert
     tokens.Count.ShouldBe(9);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[0].Value.ShouldBe("greet");
@@ -138,12 +128,10 @@ public class ComplexPatternsTests
 
   public static async Task Should_tokenize_comprehensive_complex_pattern()
   {
-    // Arrange
     string pattern = "cmd {a} {b:int} --flag {c?} | description";
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert - validates ALL features together
     tokens.Count.ShouldBe(18);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[0].Value.ShouldBe("cmd");

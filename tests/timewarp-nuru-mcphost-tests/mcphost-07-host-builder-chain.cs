@@ -26,13 +26,11 @@ using ModelContextProtocol.Server;
 using TimeWarp.Nuru;
 using TimeWarp.Nuru.McpHost;
 
-/// <summary>Stand-in for <c>WebApplication</c>: a non-Nuru type with a static <c>CreateBuilder</c>.</summary>
 public static class HbcWebApplication
 {
   public static HbcWebApplicationBuilder CreateBuilder(string[] args) => new(args);
 }
 
-/// <summary>Stand-in for <c>WebApplicationBuilder</c>: exposes <c>Services</c> and a non-Nuru <c>Build</c>.</summary>
 public sealed class HbcWebApplicationBuilder(string[] args)
 {
   public int ArgCount { get; } = args.Length;
@@ -50,7 +48,6 @@ public class McpHostHostBuilderChainTests
 
   public static async Task Should_register_nuru_tools_on_a_host_builder_chain_in_the_same_method()
   {
-    // Arrange
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map("hbc-ping").WithHandler(() => "pong").WithDescription("Ping").AsQuery().Done()
       .Map("hbc-greet {name}").WithHandler((string name) => $"Hello, {name}").AsQuery().Done()
@@ -60,18 +57,15 @@ public class McpHostHostBuilderChainTests
     builder.Services.AddMcpServer()
       .WithNuruTools(nuruApp);
 
-    // Act
     await using ServiceProvider web = builder.Build();
     string[] toolNames = [.. web.GetServices<McpServerTool>().Select(tool => tool.ProtocolTool.Name)];
 
-    // Assert
     toolNames.ShouldContain("hbc-ping");
     toolNames.ShouldContain("hbc-greet");
   }
 
   public static async Task Should_still_dispatch_the_nuru_app_built_beside_the_host_builder()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -82,10 +76,8 @@ public class McpHostHostBuilderChainTests
     builder.Services.AddMcpServer().WithNuruTools(nuruApp);
     await using ServiceProvider web = builder.Build();
 
-    // Act
     int exitCode = await nuruApp.RunAsync(["hbc-run"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.Output.ShouldContain("ran");
   }

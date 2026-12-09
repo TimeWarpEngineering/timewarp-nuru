@@ -4,6 +4,24 @@
 // Pins the pure AttestationVerifier evaluation matrix, with no git, openssl, or filesystem (task 458-010).
 #endregion
 
+#region Design
+// - Everything here is pure: no git, no openssl, no filesystem, matching AttestationVerifier's own no-process-execution
+//   design. Cross-process coverage lives in attestation-02-openssl-verify.cs with a throwaway keypair; this file never
+//   touches signing.
+// - BuildCanonicalBytes pins the frozen v1 wire format; the last byte is the final char of "tw-audit-1", never a newline.
+// - TryParseNote uses the same source-generated context as the runtime deserialize path, proving the type is wired into
+//   DevCliJsonContext and not merely compatible with the reflection fallback.
+// - DecodeSignature accepts only unpadded base64url. The strictness tests re-encode the same 64 real signature bytes in
+//   the standard alphabet and with '=' padding, so rejection is on alphabet and padding grounds, not on length. A short
+//   lone-padding case is only a quick smoke check.
+// - Evaluate must reject those dialects at the ParseFailure stage and name 'sig' as the offending field.
+// - BuildPublicKeyPem is checked by recomputing the expected SPKI DER (prefix plus raw key) independently, without
+//   asserting ganda's own PEM line-wrap conventions.
+// - Key id "tw-audit-1" is registry data, so the TreeMismatch test passes the key lookup and exercises the tree
+//   comparison. ReadyToVerify uses the keyOverride seam with 32 arbitrary bytes; Evaluate never verifies the signature.
+// - The shared 64-byte fixture is deterministic so the rejection tests prove "same bytes, disallowed encoding".
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -15,16 +33,6 @@ using System.Text;
 using System.Text.Json;
 using global::DevCli;
 
-/// <summary>
-/// Pure verifier matrix for AttestationVerifier (kanban task 458-010, DevCli
-/// half of the ganda-audit attestation contract). Everything here is pure —
-/// no git, no openssl, no filesystem — matching AttestationVerifier's own
-/// "no process execution" design (attestation-verifier.cs Purpose region).
-/// Cross-process (openssl) coverage lives in
-/// attestation-02-openssl-verify.cs, using a THROWAWAY keypair generated
-/// in-test — this file never touches signing at all, only the pure
-/// evaluation logic, so even the throwaway-key rule does not apply here.
-/// </summary>
 [TestTag("DevCli")]
 public class AttestationVerifierTests
 {
@@ -35,8 +43,6 @@ public class AttestationVerifierTests
   private const string OtherTree = "0000000000000000000000000000000000000f";
   private const string CheckSet = "deadbeefcafef00ddeadbeefcafef00ddeadbeefcafef00ddeadbeefcafef00d";
   private const string Ts = "2026-08-08T12:00:00Z";
-
-  // --- BuildCanonicalBytes: frozen v1 wire format ---
 
   public static async Task Canonical_bytes_match_the_frozen_v1_format_exactly()
   {
@@ -52,7 +58,6 @@ public class AttestationVerifierTests
   {
     byte[] bytes = AttestationVerifier.BuildCanonicalBytes(Tree, CheckSet, Ts, "tw-audit-1");
 
-    // Last byte must be the final char of "tw-audit-1" ('1'), never '\n'.
     bytes[^1].ShouldBe((byte)'1');
     Encoding.UTF8.GetString(bytes).EndsWith('\n').ShouldBeFalse();
 
@@ -69,8 +74,6 @@ public class AttestationVerifierTests
     await Task.CompletedTask;
   }
 
-  // --- TryParseNote: source-gen context round-trip ---
-
   public static async Task TryParseNote_parses_a_compact_note_body_through_the_source_gen_context()
   {
     string json = $$"""{"v":1,"alg":"ed25519","tree":"{{Tree}}","check_set":"{{CheckSet}}","ts":"{{Ts}}","key_id":"tw-audit-1","sig":"c2ln"}""";
@@ -86,9 +89,6 @@ public class AttestationVerifierTests
     note.KeyId.ShouldBe("tw-audit-1");
     note.Sig.ShouldBe("c2ln");
 
-    // Same context instance the runtime deserialize path uses — proves this
-    // type is actually wired into DevCliJsonContext, not just structurally
-    // compatible with System.Text.Json's reflection fallback.
     JsonSerializer.Deserialize(json, DevCliJsonContext.Default.AttestationNoteDto).ShouldNotBeNull();
 
     await Task.CompletedTask;
@@ -110,8 +110,6 @@ public class AttestationVerifierTests
 
     await Task.CompletedTask;
   }
-
-  // --- DecodeSignature: unpadded base64url round-trip ---
 
   public static async Task DecodeSignature_round_trips_a_64_byte_signature()
   {
@@ -136,11 +134,6 @@ public class AttestationVerifierTests
     await Task.CompletedTask;
   }
 
-  // Short, deliberately-not-64-bytes smoke check that a lone padding
-  // character is rejected — kept for backward compatibility with round-1,
-  // but this is a QUICK sanity check, not the rigorous coverage: the tests
-  // below prove strictness against REAL 64-byte-signature encodings in
-  // both disallowed alphabets (round-1 review Fix 1).
   public static async Task DecodeSignature_returns_null_for_a_string_containing_a_padding_character()
   {
     AttestationVerifier.DecodeSignature("abc=").ShouldBeNull();
@@ -155,22 +148,11 @@ public class AttestationVerifierTests
     await Task.CompletedTask;
   }
 
-  // --- DecodeSignature: strict unpadded-base64url-only (round-1 review Fix 1) ---
-  //
-  // These use the SAME 64 real signature bytes as the happy-path round-trip
-  // test above, re-encoded in two DIFFERENT (disallowed) base64 dialects —
-  // proving DecodeSignature rejects them on ALPHABET/PADDING grounds, not
-  // merely because they happen not to decode to 64 bytes (they decode to
-  // the identical 64 bytes; the encodings are bijective).
-
   public static async Task DecodeSignature_returns_null_for_standard_alphabet_padded_encoding_of_a_real_64_byte_signature()
   {
     byte[] original = MakeSampleSignatureBytes();
     string standardPaddedBase64 = Convert.ToBase64String(original);
 
-    // Sanity on the fixture itself: this really does contain a
-    // disallowed character (padding, and — for these particular bytes —
-    // a standard-alphabet '/' too), not an accidental no-op re-encoding.
     standardPaddedBase64.ShouldContain("=");
     standardPaddedBase64.ShouldContain("/");
 
@@ -184,8 +166,6 @@ public class AttestationVerifierTests
     byte[] original = MakeSampleSignatureBytes();
     string base64UrlWithPadding = Convert.ToBase64String(original).Replace('+', '-').Replace('/', '_');
 
-    // Sanity: url-safe alphabet ('-'/'_'), but STILL carries '=' padding —
-    // the one thing wrong with it relative to the frozen contract.
     base64UrlWithPadding.ShouldContain("=");
     base64UrlWithPadding.ShouldNotContain("+");
     base64UrlWithPadding.ShouldNotContain("/");
@@ -215,8 +195,6 @@ public class AttestationVerifierTests
     await Task.CompletedTask;
   }
 
-  // --- BuildPublicKeyPem: SPKI derivation shape (not ganda's exact byte-output) ---
-
   public static async Task BuildPublicKeyPem_wraps_the_spki_der_derived_from_hex()
   {
     string hex = AttestationVerifier.KnownKeys["tw-audit-1"];
@@ -226,10 +204,6 @@ public class AttestationVerifierTests
     pem.ShouldStartWith("-----BEGIN PUBLIC KEY-----\n");
     pem.ShouldEndWith("-----END PUBLIC KEY-----\n");
 
-    // Recompute the expected DER independently (prefix + raw key) and
-    // confirm the PEM body base64-decodes back to exactly that — this
-    // pins the SPKI derivation without asserting ganda's own PEM
-    // line-wrap/whitespace conventions.
     byte[] expectedPrefix = Convert.FromHexString("302a300506032b6570032100");
     byte[] expectedRawKey = Convert.FromHexString(hex);
     byte[] expectedDer = [.. expectedPrefix, .. expectedRawKey];
@@ -253,8 +227,6 @@ public class AttestationVerifierTests
     await Task.CompletedTask;
   }
 
-  // --- Evaluate: NoNote ---
-
   public static async Task Evaluate_null_note_json_yields_NoNote()
   {
     AttestationEvaluation result = AttestationVerifier.Evaluate(null, Tree);
@@ -271,8 +243,6 @@ public class AttestationVerifierTests
 
     await Task.CompletedTask;
   }
-
-  // --- Evaluate: ParseFailure ---
 
   public static async Task Evaluate_malformed_json_yields_ParseFailure()
   {
@@ -324,12 +294,6 @@ public class AttestationVerifierTests
     await Task.CompletedTask;
   }
 
-  // Both use the SAME real 64-byte signature as the ReadyToVerify happy
-  // path below, just encoded in a disallowed dialect — Evaluate must
-  // reject them at the ParseFailure stage (via DecodeSignature) and name
-  // 'sig' as the offending field, never let a bijective re-encoding of a
-  // genuinely valid signature slip through (round-1 review Fix 1).
-
   public static async Task Evaluate_standard_alphabet_padded_sig_yields_ParseFailure_naming_sig()
   {
     string standardPaddedBase64 = Convert.ToBase64String(MakeSampleSignatureBytes());
@@ -358,8 +322,6 @@ public class AttestationVerifierTests
     await Task.CompletedTask;
   }
 
-  // --- Evaluate: UnknownKey ---
-
   public static async Task Evaluate_unknown_key_id_yields_UnknownKey()
   {
     string json = ValidNoteJson(keyId: "tw-audit-999");
@@ -372,13 +334,8 @@ public class AttestationVerifierTests
     await Task.CompletedTask;
   }
 
-  // --- Evaluate: TreeMismatch ---
-
   public static async Task Evaluate_tree_mismatch_yields_TreeMismatch()
   {
-    // key_id "tw-audit-1" IS known (it's registry data, not a live signing
-    // key — see attestation-verifier.cs Design region), so this exercises
-    // the tree-comparison branch specifically, past the key-lookup branch.
     string json = ValidNoteJson(tree: OtherTree, keyId: "tw-audit-1");
     AttestationEvaluation result = AttestationVerifier.Evaluate(json, Tree);
 
@@ -387,14 +344,9 @@ public class AttestationVerifierTests
     await Task.CompletedTask;
   }
 
-  // --- Evaluate: ReadyToVerify (the test seam — keyOverride) ---
-
   public static async Task Evaluate_ready_to_verify_with_key_override()
   {
     const string ThrowawayKeyId = "tw-test-1";
-    // 32 arbitrary bytes standing in for a public key — Evaluate only
-    // needs 32 bytes of hex to synthesize a PEM; it never verifies the
-    // signature itself (that is the caller's openssl step).
     string throwawayHex = Convert.ToHexString([.. Enumerable.Range(0, 32).Select(i => (byte)i)]).ToLowerInvariant();
     Dictionary<string, string> keyOverride = new(StringComparer.Ordinal) { [ThrowawayKeyId] = throwawayHex };
 
@@ -410,7 +362,6 @@ public class AttestationVerifierTests
     result.PublicKeyPem.ShouldNotBeNull();
     result.PublicKeyPem.ShouldContain("BEGIN PUBLIC KEY");
 
-    // Rebuilding canonical bytes independently must match what Evaluate derived.
     byte[] expectedCanonical = AttestationVerifier.BuildCanonicalBytes(Tree, CheckSet, Ts, ThrowawayKeyId);
     result.CanonicalBytes.ShouldBe(expectedCanonical);
 
@@ -419,8 +370,6 @@ public class AttestationVerifierTests
 
   public static async Task Evaluate_keyOverride_absent_falls_back_to_KnownKeys()
   {
-    // Same note, no override — resolves against the production registry
-    // (data only: a public hex, never a signing operation).
     string json = ValidNoteJson(tree: Tree, keyId: "tw-audit-1");
     AttestationVerifier.Evaluate(json, Tree).AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ReadyToVerify);
 
@@ -443,9 +392,6 @@ public class AttestationVerifierTests
   private static string EncodeUnpaddedBase64Url(byte[] bytes) =>
     Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-  // Deterministic 64-byte fixture reused across the happy-path round-trip
-  // test and the strict-decoding rejection tests, so the latter genuinely
-  // prove "same bytes, disallowed encoding" rather than an unrelated fixture.
   private static byte[] MakeSampleSignatureBytes()
   {
     byte[] bytes = new byte[64];
@@ -458,4 +404,4 @@ public class AttestationVerifierTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

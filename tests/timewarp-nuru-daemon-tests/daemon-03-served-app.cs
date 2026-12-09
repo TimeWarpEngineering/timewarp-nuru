@@ -8,6 +8,16 @@
 // tools/call, and serve --status and --stop manage the server.
 #endregion
 
+#region Design
+// The sample is built once; later calls run the built app. With no server the call runs in the CLI process;
+// --daemon starts the server and forwards; later calls forward to the same server without --daemon.
+// Local-only routes and --no-daemon run in the CLI process. The caller's directory travels with the call, and stderr
+// and the exit code come back from the server.
+// --json-args - is read by the CLI, then forwarded as the object. The MCP host forwards tools/call to the same server.
+// DotNet.Run() has no WithStandardInput or WithTimeout yet, so the sample is built once with the typed builder and its
+// apphost runs directly.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -32,7 +42,6 @@ public class DaemonServedAppTests
     string socket = Path.Combine(socketDirectory, "sa.sock");
     string workDirectory = Directory.CreateTempSubdirectory("nuru-sa-").FullName;
 
-    // Builds the sample once; later calls run the built app.
     CommandOutput version = await RunAsync(socket, build: true, args: ["--version"]);
     version.ExitCode.ShouldBe(0, version.Stderr);
 
@@ -40,10 +49,8 @@ public class DaemonServedAppTests
     {
       (await RunAsync(socket, args: ["serve", "--status"])).ExitCode.ShouldBe(1);
 
-      // No server: the call runs in the CLI process.
       int localPid = ParsePid(await RunAsync(socket, args: ["pid"]));
 
-      // --daemon starts the server and forwards.
       int serverPid = ParsePid(await RunAsync(socket, args: ["--daemon", "pid"]));
       serverPid.ShouldNotBe(localPid);
 
@@ -51,31 +58,25 @@ public class DaemonServedAppTests
       status.ExitCode.ShouldBe(0, status.Stderr);
       status.Stdout.ShouldContain($"pid {serverPid.ToString(CultureInfo.InvariantCulture)}");
 
-      // Later calls forward to the same server without --daemon.
       ParsePid(await RunAsync(socket, args: ["pid"])).ShouldBe(serverPid);
       CommandOutput count = await RunAsync(socket, args: ["count", "hello"]);
       count.Stdout.Trim().ShouldBe("5");
 
-      // Local-only routes and --no-daemon run in the CLI process.
       ParsePid(await RunAsync(socket, args: ["local-pid"])).ShouldNotBe(serverPid);
       (await RunAsync(socket, args: ["local-echo", "hi"])).Stdout.ShouldNotContain($"pid {serverPid.ToString(CultureInfo.InvariantCulture)}");
       ParsePid(await RunAsync(socket, args: ["--no-daemon", "pid"])).ShouldNotBe(serverPid);
 
-      // The caller's directory travels with the call.
       CommandOutput cwd = await RunAsync(socket, workingDirectory: workDirectory, args: ["cwd"]);
       Path.GetFullPath(cwd.Stdout.Trim()).ShouldBe(Path.GetFullPath(workDirectory));
 
-      // stderr and the exit code come back from the server.
       CommandOutput fail = await RunAsync(socket, args: ["fail", "3"]);
       fail.ExitCode.ShouldBe(3);
       fail.Stderr.ShouldContain("failing with 3");
 
-      // --json-args - is read by the CLI, then forwarded as the object.
       CommandOutput json = await RunAsync(socket, stdin: """{"word":"abcdefg"}""", args: ["count", "--json-args", "-"]);
       json.ExitCode.ShouldBe(0, json.Stderr);
       json.Stdout.Trim().ShouldBe("7");
 
-      // The MCP host forwards tools/call to the same server.
       await using (McpClient client = await StartMcpAsync(socket))
       {
         CallToolResult pid = await client.CallToolAsync(Call("pid", "{}"));
@@ -110,8 +111,6 @@ public class DaemonServedAppTests
     return int.Parse(output.Stdout.Trim(), CultureInfo.InvariantCulture);
   }
 
-  // DotNet.Run() has no WithStandardInput or WithTimeout yet (timewarp-amuru task 154), so the
-  // sample is built once with the typed builder and its apphost runs directly.
   private static readonly string AppDirectory = Directory.CreateTempSubdirectory("nuru-sa-app-").FullName;
 
   private static string AppPath => Path.Combine(AppDirectory, OperatingSystem.IsWindows() ? "served-app.exe" : "served-app");

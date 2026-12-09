@@ -7,6 +7,11 @@
 // Pins NURU_H008: an [Operation] with no visible handler warns, builds, and exits 1 when invoked.
 #endregion
 
+#region Design
+// TimeWarpMediatorAssembly is analyzer membership only; only the generator package sets TimeWarpMediatorGenerator, and only then is AddGeneratedMediator emitted.
+// TimeWarp.Mediator registers concrete handlers, not handler interfaces, so there is no run-time probe; a handler the generator cannot see is not in the mediator graph either.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -367,8 +372,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandler
 
     public static async Task Should_not_detect_a_generated_mediator_from_the_assembly_property_alone()
     {
-      // TimeWarp.Mediator 15: TimeWarpMediatorAssembly is analyzer membership only. Only the
-      // generator package sets TimeWarpMediatorGenerator, and only then is AddGeneratedMediator emitted.
       GeneratorDriverRunResult result = RunNuruGenerator(
         ExternalHandlerSource,
         new Dictionary<string, string> { ["build_property.TimeWarpMediatorAssembly"] = "true" });
@@ -380,8 +383,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandler
 
     public static async Task Should_exit_1_without_a_send_when_the_generated_mediator_has_no_visible_handler()
     {
-      // TimeWarp.Mediator 15 registers concrete handlers, not handler interfaces, so there is no
-      // run-time probe. A handler the generator cannot see is not in the mediator graph either.
       const string Source = """
         using TimeWarp.Contracts;
         using TimeWarp.Mediator;

@@ -22,6 +22,9 @@
 // - Second tab somehow reverts to "git" context and shows "git --help"
 //
 // This test captures the bug. Once fixed, uncomment the assertion.
+// When fixed, the test should verify that the first Tab completes "git commit" to "git commit ", the second
+// Tab shows completions (--help, -m), and it does not revert to the "git" context showing "git --help".
+// Until then the test documents the bug and checks that the session exits.
 #endregion
 
 #if !JARIBU_MULTI
@@ -41,7 +44,6 @@ public class DoubleTabBugTests
   [Timeout(5000)]
   public static async Task Should_stay_in_git_commit_context_after_double_tab()
   {
-    // Arrange: Type "git commit" (no space) then Tab Tab
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -50,7 +52,7 @@ public class DoubleTabBugTests
         .AsQuery()
         .Done()
       .Map("git commit -m {message}")
-        .WithHandler((string message) => message.Length)  // Use param to avoid analyzer warning
+        .WithHandler((string message) => message.Length)
         .AsCommand()
         .Done()
       .Map("git log --count {n:int}")
@@ -70,17 +72,10 @@ public class DoubleTabBugTests
     terminal.QueueKey(ConsoleKey.Escape);
     terminal.QueueLine("exit");
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // TODO: Once bug is fixed, verify the correct behavior:
-    // 1. First tab should complete "git commit" → "git commit "
-    // 2. Second tab should show completions: --help, -m
-    // 3. Should NOT revert to "git" context showing "git --help"
-
-    // The method documents the bug and checks that the session exits.
     await Task.CompletedTask;
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.ReplTests.DoubleTabBug
+}

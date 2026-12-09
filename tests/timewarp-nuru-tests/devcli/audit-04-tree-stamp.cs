@@ -15,9 +15,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// DevAuditTreeStamp's pure key and status rules, the pass file, and one real git repo.
-/// </summary>
 [TestTag("DevCli")]
 public class DevAuditTreeStampTests
 {
@@ -132,4 +129,4 @@ public class DevAuditTreeStampTests
       .RunAsync();
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

@@ -10,6 +10,11 @@
 // the analyzer host with AD0001.
 #endregion
 
+#region Design
+// The source is intentionally malformed: Map() without a pattern, then an unresolvable handler reference, which takes the evaluation path that throws ArgumentException.
+// The generator must complete without throwing (no AD0001).
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -48,14 +53,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen33FailsoftCatch
       return ran.GetRunResult();
     }
 
-    /// <summary>
-    /// Broken syntax that would previously throw inside evaluation should now
-    /// produce a soft diagnostic instead of an AD0001 analyzer crash.
-    /// </summary>
     public static async Task Should_swallow_arbitrary_exceptions()
     {
-      // Intentionally malformed: .Map() without pattern, then a handler reference
-      // that cannot be resolved — triggers evaluation path that throws ArgumentException.
       const string Source = """
         using TimeWarp.Nuru;
 
@@ -68,7 +67,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen33FailsoftCatch
 
       result.Results.Length.ShouldBe(1);
 
-      // Generator must complete without throwing (no AD0001)
       result.Results[0].Exception.ShouldBeNull();
 
       await Task.CompletedTask;

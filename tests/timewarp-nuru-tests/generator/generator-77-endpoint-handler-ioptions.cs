@@ -18,9 +18,6 @@ return await RunAllTests();
 
 namespace TimeWarp.Nuru.Tests.Generator.EndpointHandlerIOptions
 {
-  /// <summary>
-  /// Endpoint <c>Handler</c> constructors bind <c>IOptions&lt;T&gt;</c> from configuration.
-  /// </summary>
   [TestTag("Generator")]
   [TestTag("IOptions")]
   [TestTag("Endpoints")]
@@ -29,9 +26,6 @@ namespace TimeWarp.Nuru.Tests.Generator.EndpointHandlerIOptions
     [ModuleInitializer]
     internal static void Register() => RegisterTests<EndpointHandlerIOptionsTests>();
 
-    /// <summary>
-    /// Convention strips a trailing <c>Options</c>: <c>E591DatabaseOptions</c> binds <c>E591Database</c>.
-    /// </summary>
     public static async Task Should_bind_endpoint_constructor_options_from_convention_section()
     {
       using TestTerminal terminal = new();
@@ -49,9 +43,6 @@ namespace TimeWarp.Nuru.Tests.Generator.EndpointHandlerIOptions
       terminal.OutputContains("Port: 3306").ShouldBeTrue();
     }
 
-    /// <summary>
-    /// <c>[ConfigurationKey]</c> selects the section instead of the type name.
-    /// </summary>
     public static async Task Should_bind_endpoint_constructor_options_from_attribute_section()
     {
       using TestTerminal terminal = new();
@@ -69,9 +60,6 @@ namespace TimeWarp.Nuru.Tests.Generator.EndpointHandlerIOptions
       terminal.OutputContains("Timeout: 60").ShouldBeTrue();
     }
 
-    /// <summary>
-    /// A missing section keeps the property initializers.
-    /// </summary>
     public static async Task Should_use_default_when_endpoint_constructor_section_missing()
     {
       using TestTerminal terminal = new();
@@ -88,9 +76,6 @@ namespace TimeWarp.Nuru.Tests.Generator.EndpointHandlerIOptions
       terminal.OutputContains("Port: 5432").ShouldBeTrue();
     }
 
-    /// <summary>
-    /// <c>IValidateOptions&lt;T&gt;</c> runs when the constructor options are created.
-    /// </summary>
     public static async Task Should_throw_when_endpoint_constructor_options_fail_validation()
     {
       using TestTerminal terminal = new();
@@ -110,9 +95,6 @@ namespace TimeWarp.Nuru.Tests.Generator.EndpointHandlerIOptions
       }
     }
 
-    /// <summary>
-    /// <c>UseDirectInvoke()</c> binds the same section from the route's configuration local.
-    /// </summary>
     public static async Task Should_bind_endpoint_constructor_options_on_direct_invoke()
     {
       using TestTerminal terminal = new();
@@ -132,18 +114,12 @@ namespace TimeWarp.Nuru.Tests.Generator.EndpointHandlerIOptions
   }
 }
 
-/// <summary>
-/// Convention section <c>E591Database</c>.
-/// </summary>
 public class E591DatabaseOptions
 {
   public string Host { get; set; } = "localhost";
   public int Port { get; set; } = 5432;
 }
 
-/// <summary>
-/// Attribute section <c>E591Api</c>. The type name would otherwise be the section.
-/// </summary>
 [ConfigurationKey("E591Api")]
 public class E591ApiSettings
 {
@@ -151,18 +127,12 @@ public class E591ApiSettings
   public int TimeoutSeconds { get; set; } = 30;
 }
 
-/// <summary>
-/// Validated by <see cref="E591CheckedOptionsValidator"/>.
-/// </summary>
 [ConfigurationKey("E591Checked")]
 public class E591CheckedOptions
 {
   public int Port { get; set; } = 8080;
 }
 
-/// <summary>
-/// Fails when <see cref="E591CheckedOptions.Port"/> is outside 1..65535.
-/// </summary>
 public class E591CheckedOptionsValidator : IValidateOptions<E591CheckedOptions>
 {
   public ValidateOptionsResult Validate(string? name, E591CheckedOptions options)
@@ -176,9 +146,6 @@ public class E591CheckedOptionsValidator : IValidateOptions<E591CheckedOptions>
   }
 }
 
-/// <summary>
-/// Constructor takes <c>ITerminal</c> and <c>IOptions&lt;T&gt;</c> together.
-/// </summary>
 [NuruRoute("e591-show-db")]
 public sealed class E591ShowDatabaseCommand : ICommand<Unit>
 {
@@ -194,9 +161,6 @@ public sealed class E591ShowDatabaseCommand : ICommand<Unit>
   }
 }
 
-/// <summary>
-/// Constructor takes options bound by <see cref="ConfigurationKeyAttribute"/>.
-/// </summary>
 [NuruRoute("e591-show-api")]
 public sealed class E591ShowApiCommand : ICommand<Unit>
 {
@@ -212,9 +176,6 @@ public sealed class E591ShowApiCommand : ICommand<Unit>
   }
 }
 
-/// <summary>
-/// Constructor takes options that have an <c>IValidateOptions&lt;T&gt;</c>.
-/// </summary>
 [NuruRoute("e591-validated")]
 public sealed class E591ValidatedCommand : ICommand<Unit>
 {
@@ -229,9 +190,6 @@ public sealed class E591ValidatedCommand : ICommand<Unit>
   }
 }
 
-/// <summary>
-/// Same options type as <see cref="E591ShowDatabaseCommand"/>, invoked with <c>UseDirectInvoke()</c>.
-/// </summary>
 [NuruRoute("e591-direct-db")]
 public sealed class E591DirectDatabaseCommand : ICommand<Unit>
 {

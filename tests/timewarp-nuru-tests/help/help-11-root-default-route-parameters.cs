@@ -171,7 +171,7 @@ public class RootDefaultRouteParametersTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Help
+}
 
 [NuruRoute("", Description = "Convert a file")]
 [NuruRouteExample("in.json --format json", Description = "Write json")]

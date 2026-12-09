@@ -10,29 +10,32 @@
 // JARIBU_COVERAGE=1 runs it inside one dotnet-coverage collection (task 574).
 #endregion
 
+#region Design
+// Runner progress is process stdout because RS0030 bans System.Console in app code.
+// Files that cannot run, or whose gated cases cannot run, inside the JARIBU_MULTI assembly are listed in CiTestExcludes
+// (tests/ci-tests/Directory.Build.props) and executed here so CI still covers them:
+// - generator-17: top-level-statements local-function ConfigureServices.
+// - check-version-04, check-version-07: whole body is #if !JARIBU_MULTI; needs the CheckVersionCommand endpoint.
+// - audit-02-endpoint: whole body is #if !JARIBU_MULTI; needs the AuditCommand endpoint.
+// - doctor-02-endpoint: whole body is #if !JARIBU_MULTI; needs DoctorCommand and its own AddRepoChecks.
+// - dev-test-02-endpoint: whole body is #if !JARIBU_MULTI; needs TestCommand and its own ConfigureRunner.
+// - green-key-01: whole body is #if !JARIBU_MULTI; green-key rules compile only into the devcli props.
+// - generator-19 and generator-20: multi-included for the filtered cases, but the #if !JARIBU_MULTI methods
+//   (NoFilter_IncludesAll, Gen20KanbanQuery) only run in this standalone phase.
+// - operation-endpoint-dispatch: the typed HttpClient case is #if !JARIBU_MULTI (NURU050).
+// - generator-28..76 and generator-78..81: Roslyn-hosted; the timewarp-nuru-analyzers library collides (CS0433).
+// With JARIBU_COVERAGE=1 this runner relaunches itself under dotnet-coverage before any child starts, so every per-file
+// dotnet run is profiled by that one collection. It registers no test classes, hence allowEmpty. The relaunched child
+// has JARIBU_COVERAGE_ACTIVE=1 and skips the relaunch.
+// The shared ProjectReferences are built once (Debug, serially) so the parallel dotnet run invocations do not race on
+// the same obj/bin outputs.
+// generator-75 references the daemon and MCP host packages.
+#endregion
+
 using TimeWarp.Amuru;
 
-// Runner progress is process stdout. RS0030 bans System.Console in app code.
 #pragma warning disable RS0030
 
-// Files that cannot run (or whose gated cases cannot run) inside the JARIBU_MULTI
-// assembly are listed in CiTestExcludes (tests/ci-tests/Directory.Build.props)
-// and/or executed here so CI still covers them:
-// - generator-17: top-level-statements local-function ConfigureServices (M14 / 470-010)
-// - check-version-04: entire body #if !JARIBU_MULTI; needs CheckVersionCommand endpoint (M15)
-// - check-version-07: entire body #if !JARIBU_MULTI; needs CheckVersionCommand endpoint (task 456)
-// - audit-02-endpoint: entire body #if !JARIBU_MULTI; needs AuditCommand endpoint (task 601)
-// - doctor-02-endpoint: entire body #if !JARIBU_MULTI; needs DoctorCommand and its own AddRepoChecks (task 611)
-// - dev-test-02-endpoint: entire body #if !JARIBU_MULTI; needs TestCommand and its own ConfigureRunner (task 614)
-// - green-key-01: entire body #if !JARIBU_MULTI; green-key rules compile only into the devcli props (task 540)
-// - generator-19/20: multi-included for filtered cases, but #if !JARIBU_MULTI methods
-//   (NoFilter_IncludesAll, Gen20KanbanQuery) only run in this standalone phase (M29)
-// - operation-endpoint-dispatch: the typed HttpClient case is #if !JARIBU_MULTI (NURU050)
-// - generator-28..76, generator-78..81: Roslyn-hosted; timewarp-nuru-analyzers LIBRARY collides (CS0433)
-// JARIBU_COVERAGE=1 (dev test --coverage, task 574): relaunch this runner under
-// dotnet-coverage before any child starts, so every per-file `dotnet run` below is
-// profiled by that one collection. This runner registers no test classes, hence
-// allowEmpty. The relaunched child has JARIBU_COVERAGE_ACTIVE=1 and skips this.
 string? coverageRequested = Environment.GetEnvironmentVariable(RunfileCoverageOptions.VariableName);
 if
 (
@@ -108,15 +111,12 @@ int parallelism = Math.Max(1, Environment.ProcessorCount);
 WriteLine();
 WriteLine($"Standalone tests: {standaloneTests.Length} files, parallelism {parallelism}");
 
-// Build the shared ProjectReferences once (Debug, serially) so the parallel
-// `dotnet run` invocations below do not race on the same obj/bin outputs (task 503).
 string ciRepoRoot = Path.GetFullPath(Path.Combine(ciDir, "..", ".."));
 string[] sharedProjects =
 [
   "source/timewarp-nuru-analyzers/timewarp-nuru-analyzers.csproj",
   "source/timewarp-nuru-build/timewarp-nuru-build.csproj",
   "source/timewarp-nuru/timewarp-nuru.csproj",
-  // generator-75 references the daemon and MCP host packages (task 529).
   "source/timewarp-nuru-daemon/timewarp-nuru-daemon.csproj",
   "source/timewarp-nuru-mcphost/timewarp-nuru-mcphost.csproj"
 ];

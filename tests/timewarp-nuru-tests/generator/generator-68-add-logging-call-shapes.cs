@@ -15,6 +15,10 @@
 // standalone. The parameterless test also emits the compiled app, loads it, and runs one command,
 // so it checks the logger's runtime type, not just the generated text. The app records the injected
 // types in a static probe the test reads by reflection, which keeps console output out of it.
+// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
+// A factory with no providers emits nothing inside the LoggerFactory.Create lambda, and the delegate gets the factory's Logger<T>, not a NullLogger.
+// LoggerFactory.Create returns an internal wrapper type, so the test only rules out the null factory.
+// A method group may not be reachable from the generated class and an empty factory would drop its providers, so it stays unsupported and NURU_H007 says so.
 #endregion
 
 #if !JARIBU_MULTI
@@ -80,8 +84,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
       {
-        // The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app
-        // loads it as an analyzer, not as a reference.
         if (Path.GetFileNameWithoutExtension(path) == "TimeWarp.Nuru.Analyzers")
           continue;
         references.Add(MetadataReference.CreateFromFile(path));
@@ -127,10 +129,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
 
       ShouldConfigureLogging(run);
 
-      // The factory has no providers: nothing is emitted inside the LoggerFactory.Create lambda.
       run.GeneratedSource.ShouldContain("LoggerFactory.Create(builder =>\n    {\n    });");
 
-      // Run the compiled app: the delegate gets the factory's Logger<T>, not a NullLogger.
       using MemoryStream image = new();
       Microsoft.CodeAnalysis.Emit.EmitResult emitResult = run.Output.Emit(image);
       emitResult.Success.ShouldBeTrue(Describe(emitResult.Diagnostics));
@@ -141,7 +141,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
 
       Type probe = assembly.GetType("Gen68Probe")!;
       probe.GetProperty("LoggerType")!.GetValue(null).ShouldBe("Logger`1");
-      // LoggerFactory.Create returns an internal wrapper type, so only rule out the null factory.
       probe.GetProperty("FactoryType")!.GetValue(null).ShouldNotBe("NullLoggerFactory");
 
       await Task.CompletedTask;
@@ -193,8 +192,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
 
     public static async Task Should_warn_for_method_group_configure_delegate()
     {
-      // A method group may not be reachable from the generated class, and an empty factory would
-      // drop its providers, so it stays unsupported and NURU_H007 says so.
       ShouldNotConfigureLogging(Run("s => s.AddLogging(ConfigureLogging)"));
 
       await Task.CompletedTask;

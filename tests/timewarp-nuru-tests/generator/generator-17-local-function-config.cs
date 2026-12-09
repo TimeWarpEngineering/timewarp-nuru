@@ -4,32 +4,24 @@
 // Pins that an unqualified method group naming a local function works as the ConfigureServices argument.
 #endregion
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// GENERATOR TEST: Local Function ConfigureServices
-// ═══════════════════════════════════════════════════════════════════════════════
-//
-// PURPOSE: Verify unqualified method group references to local functions work.
-// This is the most natural pattern for users:
-//   static void ConfigureServices(IServiceCollection services) { ... }
-//   .ConfigureServices(ConfigureServices)
-//
-// ═══════════════════════════════════════════════════════════════════════════════
+#region Design
+// Users naturally write ConfigureServices as a local function in top-level statements, so the unqualified method group is the case under test.
+// Service definitions sit after the top-level code because type declarations must follow top-level statements.
+#endregion
 
 using Microsoft.Extensions.DependencyInjection;
 
-// Local function - this is how users naturally write it in top-level statements
 static void ConfigureMyServices(IServiceCollection services)
 {
   services.AddSingleton<ILfc17Service, Lfc17Service>();
 }
 
-// Run the test
 using TestTerminal terminal = new();
 
 NuruApp app = NuruApp.CreateBuilder()
   .UseTerminal(terminal)
   .UseMicrosoftDependencyInjection()
-  .ConfigureServices(ConfigureMyServices) // Unqualified local function reference!
+  .ConfigureServices(ConfigureMyServices)
   .Map("lfc17-test")
     .WithHandler((ILfc17Service svc) => svc.GetMessage())
     .AsQuery()
@@ -46,7 +38,6 @@ if (!terminal.OutputContains("Local function service works!"))
 
 return 0;
 
-// Service definitions at bottom (after top-level code)
 public interface ILfc17Service
 {
   string GetMessage();

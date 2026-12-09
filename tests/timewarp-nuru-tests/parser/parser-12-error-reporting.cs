@@ -4,7 +4,18 @@
 // Pins parser error reporting for invalid route patterns.
 #endregion
 
-// Clear cache to ensure parser changes are picked up (parsing is source-compiled)
+#region Design
+// Clear the runfile cache before parsing tests, because parsing is source-compiled and a stale cache hides parser changes.
+// Verifies error coverage for both semantic errors (NURU_S###, already tested in earlier files and checked here for
+// coverage) and parse errors (NURU_P###), plus modifier-syntax errors and edge cases.
+// An empty pattern is valid and matches no arguments; a whitespace-only pattern is treated as empty after normalization.
+// The array modifier must come before the optional modifier ({env*?} not {env?*}); both orders of ?* and *? are likely
+// invalid.
+#endregion
+
+#region Open Questions
+// Specificity assertions for the edge-case patterns wait until the specificity constants are extracted.
+#endregion
 
 #if !JARIBU_MULTI
 return await RunAllTests();
@@ -19,14 +30,8 @@ public class ErrorReportingTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<ErrorReportingTests>();
 
-  // Section 15: Error reporting and edge cases
-  // Verifies comprehensive error coverage for both semantic and parse errors
-
-  // Semantic Errors (NURU_S###) - Already tested in earlier sections, verified here for coverage
-
   public static async Task Should_report_duplicate_parameter_names()
   {
-    // NURU_S001
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {arg} {arg}")
     );
@@ -39,7 +44,6 @@ public class ErrorReportingTests
 
   public static async Task Should_report_conflicting_optional_parameters()
   {
-    // NURU_S002
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {arg1?} {arg2?}")
     );
@@ -52,7 +56,6 @@ public class ErrorReportingTests
 
   public static async Task Should_report_catchall_not_last()
   {
-    // NURU_S003
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {*args} {script}")
     );
@@ -65,7 +68,6 @@ public class ErrorReportingTests
 
   public static async Task Should_report_mixed_catchall_with_optional()
   {
-    // NURU_S004
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {script?} {*args}")
     );
@@ -78,7 +80,6 @@ public class ErrorReportingTests
 
   public static async Task Should_report_optional_before_required()
   {
-    // NURU_S006
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {arg?} {script}")
     );
@@ -91,7 +92,6 @@ public class ErrorReportingTests
 
   public static async Task Should_report_invalid_end_of_options()
   {
-    // NURU_S007
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run --")
     );
@@ -104,7 +104,6 @@ public class ErrorReportingTests
 
   public static async Task Should_report_options_after_end_of_options()
   {
-    // NURU_S008
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run -- {*args} --verbose")
     );
@@ -115,11 +114,8 @@ public class ErrorReportingTests
     await Task.CompletedTask;
   }
 
-  // Parse Errors (NURU_P###)
-
   public static async Task Should_reject_invalid_parameter_syntax()
   {
-    // NURU_P001 - Angle brackets not supported
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("prompt <input>")
     );
@@ -132,7 +128,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_unbalanced_braces()
   {
-    // NURU_P002
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("deploy {env")
     );
@@ -145,7 +140,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_invalid_option_format()
   {
-    // NURU_P003 - Triple dash not allowed
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("build ---config")
     );
@@ -156,11 +150,8 @@ public class ErrorReportingTests
     await Task.CompletedTask;
   }
 
-  // Modifier Syntax Errors
-
   public static async Task Should_reject_double_question_mark_on_flag()
   {
-    // Duplicate optional modifier on flag
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("--flag??")
     );
@@ -173,7 +164,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_double_asterisk_on_option_value()
   {
-    // Duplicate array modifier on option parameter
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("--env {var}**")
     );
@@ -186,7 +176,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_question_mark_before_option()
   {
-    // Modifier in wrong position
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("?--flag")
     );
@@ -199,7 +188,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_question_mark_inside_option_name()
   {
-    // Modifier in wrong position (middle of flag name)
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("--?flag")
     );
@@ -212,7 +200,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_asterisk_before_option()
   {
-    // Modifier in wrong position
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("*--env {var}")
     );
@@ -225,7 +212,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_asterisk_on_flag_name()
   {
-    // Array modifier on boolean flag (not allowed)
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("--env* {var}")
     );
@@ -238,7 +224,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_question_mark_in_short_option()
   {
-    // Modifier in wrong position
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("-?v")
     );
@@ -251,7 +236,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_wrong_modifier_order_on_flag()
   {
-    // Should be ?* not *? (though both are likely invalid)
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("--flag*?")
     );
@@ -264,7 +248,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_wrong_modifier_order_on_option_value()
   {
-    // Array modifier should come before optional modifier
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("--env {var}*?")
     );
@@ -277,7 +260,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_wrong_modifier_order_in_parameter()
   {
-    // Should be {env*?} not {env?*} - optional before catch-all
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("deploy {env?*}")
     );
@@ -290,7 +272,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_question_mark_before_parameter_name()
   {
-    // Modifier in wrong position (before name)
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("build {?target}")
     );
@@ -303,7 +284,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_asterisk_with_question_mark_before_name()
   {
-    // Multiple modifiers in wrong position
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {*?args}")
     );
@@ -316,7 +296,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_catchall_in_option_value()
   {
-    // Catch-all parameter cannot be used as option value
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("--env? {*var}")
     );
@@ -329,7 +308,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_question_mark_inside_parameter()
   {
-    // Question mark must be after parameter name, not inside braces
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("--flag {?param}")
     );
@@ -342,7 +320,6 @@ public class ErrorReportingTests
 
   public static async Task Should_reject_modifier_after_closing_brace()
   {
-    // Modifiers must be inside braces or on option names
     PatternException exception = Should.Throw<PatternException>(() =>
       PatternParser.Parse("test {param}? --flag")
     );
@@ -353,11 +330,8 @@ public class ErrorReportingTests
     await Task.CompletedTask;
   }
 
-  // Edge Cases
-
   public static async Task Should_accept_empty_pattern()
   {
-    // Empty pattern is valid - matches no arguments
     CompiledRoute route = PatternParser.Parse("");
 
     route.ShouldNotBeNull();
@@ -369,7 +343,6 @@ public class ErrorReportingTests
 
   public static async Task Should_normalize_whitespace_only_pattern()
   {
-    // Whitespace-only treated as empty after normalization
     CompiledRoute route = PatternParser.Parse("   ");
 
     route.ShouldNotBeNull();
@@ -381,40 +354,34 @@ public class ErrorReportingTests
 
   public static async Task Should_handle_single_literal()
   {
-    // Minimal valid pattern
     CompiledRoute route = PatternParser.Parse("run");
 
     route.ShouldNotBeNull();
     route.PositionalMatchers.Count.ShouldBe(1);
-    // TODO: Assert specificity once constants are extracted
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_handle_single_parameter()
   {
-    // Single parameter pattern
     CompiledRoute route = PatternParser.Parse("{cmd}");
 
     route.ShouldNotBeNull();
     route.PositionalMatchers.Count.ShouldBe(1);
-    // TODO: Assert specificity once constants are extracted
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_handle_single_catchall()
   {
-    // Catch-all only pattern
     CompiledRoute route = PatternParser.Parse("{*args}");
 
     route.ShouldNotBeNull();
     route.HasCatchAll.ShouldBeTrue();
     route.PositionalMatchers.Count.ShouldBe(1);
-    // TODO: Assert specificity once constants are extracted
 
     await Task.CompletedTask;
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Parser
+}

@@ -16,6 +16,10 @@
 #region Design
 // Roslyn-hosted like generator-67, so the CI multi-mode assembly excludes it (CS0433) and it runs
 // standalone. Assertions read the generator diagnostics and the generated resolution expression.
+// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
+// The service field reads the running app's factory, which the app passes in; with nothing reading configuration it is null.
+// UseTelemetry() logs through app.LoggerFactory, which the app passes to EnsureServicesInitialized; the service logger falls back to a NullLogger when telemetry is off at runtime.
+// Without a generated mediator the handler is constructed in the route method, and the options section key strips the Options suffix.
 #endregion
 
 #if !JARIBU_MULTI
@@ -65,8 +69,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen69EndpointConstructorLoggerWarning
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
       {
-        // The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app
-        // loads it as an analyzer, not as a reference.
         if (Path.GetFileNameWithoutExtension(path) == "TimeWarp.Nuru.Analyzers")
           continue;
         references.Add(MetadataReference.CreateFromFile(path));
@@ -218,8 +220,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen69EndpointConstructorLoggerWarning
       GeneratorRun run = Run(Source);
 
       run.CompileErrors.ShouldBeEmpty(Describe(run.CompileErrors));
-      // The service field reads the running app's factory, which this app passes in (task 544).
-      // Nothing reads configuration, so it is null (task 501).
       run.GeneratedSource.ShouldContain("EnsureServicesInitialized(app, null, __loggerFactory);");
       run.GeneratedSource.ShouldContain("__fw_ILogger_Gen69Service = (__nuruLoggerFactory?.CreateLogger<global::Gen69Service>()");
       run.GeneratedSource.ShouldNotContain("NullLoggerFactory.Instance.CreateLogger<global::Gen69Service>()");
@@ -230,8 +230,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen69EndpointConstructorLoggerWarning
 
     public static async Task Should_resolve_service_constructor_logger_from_telemetry_factory()
     {
-      // UseTelemetry() logs through app.LoggerFactory, which the app passes to EnsureServicesInitialized.
-      // The service logger falls back to a NullLogger when telemetry is off at runtime.
       const string Source = """
         using System.Threading;
         using System.Threading.Tasks;
@@ -261,8 +259,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen69EndpointConstructorLoggerWarning
 
     public static async Task Should_bind_endpoint_constructor_ioptions_in_generated_source()
     {
-      // This compilation has no generated mediator, so the handler is constructed in the route
-      // method. The section key strips the Options suffix.
       const string Source = """
         using System.Threading;
         using System.Threading.Tasks;

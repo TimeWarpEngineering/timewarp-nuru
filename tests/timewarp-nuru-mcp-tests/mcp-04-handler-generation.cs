@@ -20,13 +20,10 @@ public sealed class HandlerGenerationTests
 
   public static async Task Should_generate_WithHandler_for_simple_literal()
   {
-    // Arrange
     string pattern = "status";
 
-    // Act
     string result = GenerateHandlerTool.GenerateHandler(pattern);
 
-    // Assert - V2 fluent DSL
     result.ShouldContain(".Map(\"status\")");
     result.ShouldContain(".WithHandler(");
     result.ShouldContain("() =>");
@@ -39,13 +36,10 @@ public sealed class HandlerGenerationTests
 
   public static async Task Should_generate_WithHandler_with_string_parameter()
   {
-    // Arrange
     string pattern = "greet {name}";
 
-    // Act
     string result = GenerateHandlerTool.GenerateHandler(pattern);
 
-    // Assert
     result.ShouldContain(".Map(\"greet {name}\")");
     result.ShouldContain(".WithHandler(");
     result.ShouldContain("(string name)");
@@ -56,13 +50,10 @@ public sealed class HandlerGenerationTests
 
   public static async Task Should_generate_WithHandler_with_optional_parameter()
   {
-    // Arrange
     string pattern = "deploy {env} {tag?}";
 
-    // Act
     string result = GenerateHandlerTool.GenerateHandler(pattern);
 
-    // Assert
     result.ShouldContain(".Map(\"deploy {env} {tag?}\")");
     result.ShouldContain(".WithHandler(");
     result.ShouldContain("(string env, string? tag)");
@@ -73,13 +64,10 @@ public sealed class HandlerGenerationTests
 
   public static async Task Should_generate_WithHandler_with_typed_parameter()
   {
-    // Arrange
     string pattern = "wait {seconds:int}";
 
-    // Act
     string result = GenerateHandlerTool.GenerateHandler(pattern);
 
-    // Assert
     result.ShouldContain(".Map(\"wait {seconds:int}\")");
     result.ShouldContain(".WithHandler(");
     result.ShouldContain("(int seconds)");
@@ -90,13 +78,10 @@ public sealed class HandlerGenerationTests
 
   public static async Task Should_generate_WithHandler_with_boolean_flag()
   {
-    // Arrange
     string pattern = "build --verbose";
 
-    // Act
     string result = GenerateHandlerTool.GenerateHandler(pattern);
 
-    // Assert
     result.ShouldContain(".Map(\"build --verbose\")");
     result.ShouldContain(".WithHandler(");
     result.ShouldContain("(bool verbose)");
@@ -107,13 +92,10 @@ public sealed class HandlerGenerationTests
 
   public static async Task Should_generate_WithHandler_with_option_value()
   {
-    // Arrange
     string pattern = "test {project} --filter {pattern}";
 
-    // Act
     string result = GenerateHandlerTool.GenerateHandler(pattern);
 
-    // Assert
     result.ShouldContain(".Map(");
     result.ShouldContain(".WithHandler(");
     result.ShouldContain("(string project");
@@ -125,13 +107,10 @@ public sealed class HandlerGenerationTests
 
   public static async Task Should_generate_WithHandler_with_catch_all()
   {
-    // Arrange
     string pattern = "docker {*args}";
 
-    // Act
     string result = GenerateHandlerTool.GenerateHandler(pattern);
 
-    // Assert
     result.ShouldContain(".Map(\"docker {*args}\")");
     result.ShouldContain(".WithHandler(");
     result.ShouldContain("(string[] args)");
@@ -142,13 +121,10 @@ public sealed class HandlerGenerationTests
 
   public static async Task Should_generate_WithHandler_with_option_aliases()
   {
-    // Arrange
     string pattern = "backup {source} --output,-o {dest} --compress,-c";
 
-    // Act
     string result = GenerateHandlerTool.GenerateHandler(pattern);
 
-    // Assert
     result.ShouldContain(".Map(");
     result.ShouldContain(".WithHandler(");
     result.ShouldContain("source");
@@ -161,13 +137,10 @@ public sealed class HandlerGenerationTests
 
   public static async Task Should_include_NuruRoute_alternative_example()
   {
-    // Arrange
     string pattern = "deploy {env}";
 
-    // Act
     string result = GenerateHandlerTool.GenerateHandler(pattern);
 
-    // Assert - Should show [NuruRoute] as alternative
     result.ShouldContain("[NuruRoute(");
     result.ShouldContain("DeployEndpoint");
     result.ShouldContain("Env");
@@ -178,13 +151,10 @@ public sealed class HandlerGenerationTests
 
   public static async Task Should_include_AddBehavior_example()
   {
-    // Arrange
     string pattern = "backup {source}";
 
-    // Act
     string result = GenerateHandlerTool.GenerateHandler(pattern);
 
-    // Assert - Should include pipeline behaviors documentation
     result.ShouldContain(".AddBehavior(");
     result.ShouldContain("INuruBehavior");
     result.ShouldContain(".Implements<");
@@ -195,13 +165,10 @@ public sealed class HandlerGenerationTests
 
   public static async Task Should_include_endpoint_classification()
   {
-    // Arrange
     string pattern = "status";
 
-    // Act
     string result = GenerateHandlerTool.GenerateHandler(pattern);
 
-    // Assert - Should show endpoint classification options
     result.ShouldContain(".AsCommand()");
     result.ShouldContain("AsQuery()");
     result.ShouldContain("AsIdempotentCommand()");
@@ -215,10 +182,8 @@ public sealed class HandlerGenerationTests
   [Input("deploy {env")]
   public static async Task Should_handle_invalid_patterns_gracefully(string pattern)
   {
-    // Arrange & Act
     string result = GenerateHandlerTool.GenerateHandler(pattern);
 
-    // Assert
     result.ShouldContain("// Error");
 
     await Task.CompletedTask;
@@ -226,13 +191,10 @@ public sealed class HandlerGenerationTests
 
   public static async Task Should_generate_V2_fluent_DSL_by_default()
   {
-    // Arrange
     string pattern = "status";
 
-    // Act
     string result = GenerateHandlerTool.GenerateHandler(pattern);
 
-    // Assert - V2 fluent DSL is the primary pattern
     result.ShouldContain("V2 Fluent DSL Pattern with .WithHandler()");
     result.ShouldContain(".WithDescription(");
     result.ShouldContain(".Done()");
@@ -242,4 +204,4 @@ public sealed class HandlerGenerationTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Mcp
+}

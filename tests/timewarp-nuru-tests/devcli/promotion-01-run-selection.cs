@@ -4,6 +4,14 @@
 // Pins CiRunPromotion.OrderCandidateRuns, the candidate CI run ordering used by build-once/promote.
 #endregion
 
+#region Design
+// - A push-event run wins over a later release-event run at the same commit even though its createdAt is earlier,
+//   because the push run ran the full pr pipeline (build, verify-samples, test) against that exact commit while the
+//   release run only re-ran it. The fixture values are live-verified `gh run list` data.
+// - pull_request-event runs are never candidates: they check out GitHub's synthetic merge ref, so their artifacts come
+//   from a different tree than the headSha they report and can never represent "this exact commit, tested".
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -13,18 +21,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Candidate-run ordering matrix for CiRunPromotion.OrderCandidateRuns
-/// (kanban task 458-002, Design B — build-once/promote). Fixture values for
-/// the push-preferred-at-same-sha case are real, live-verified data from
-/// `gh run list --workflow workflow.yml --commit b2eea2c9... --status
-/// success --json databaseId,event,headSha,createdAt` against this repo: a
-/// push run (27553073284) and a later release run (27553776617) both exist
-/// at the same commit — the push run must still win the ordering, even
-/// though its createdAt is EARLIER, because push-event runs ran the full
-/// pr pipeline (build -> verify-samples -> test) against this exact commit,
-/// while the release-event run only re-ran the same pipeline.
-/// </summary>
 [TestTag("DevCli")]
 public class RunSelectionOrderingTests
 {
@@ -136,14 +132,6 @@ public class RunSelectionOrderingTests
     await Task.CompletedTask;
   }
 
-  // --- pull_request-event exclusion (round-1 review finding #1: a
-  // pull_request run checks out GitHub's synthetic merge ref, so its
-  // artifacts are built from a DIFFERENT tree than the commit named by its
-  // own reported headSha — it can never represent "this exact commit,
-  // tested" and must never be a candidate, regardless of whether a
-  // same-sha collision with a push/release run is even possible under this
-  // repo's branch protection today) ---
-
   public static async Task Pull_request_event_run_is_excluded_even_when_it_is_the_only_candidate()
   {
     CiRunSummary pullRequestRun = new() { DatabaseId = 555, Event = "pull_request", HeadSha = HeadSha, CreatedAt = "2026-06-15T14:00:00Z" };
@@ -182,4 +170,4 @@ public class RunSelectionOrderingTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

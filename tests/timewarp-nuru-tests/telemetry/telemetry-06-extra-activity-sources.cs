@@ -8,6 +8,13 @@
 // exported payloads. Without the option the same span is not exported.
 #endregion
 
+#region Design
+// The command span from TelemetryBehavior still exports; the library span does not unless its source is added.
+// OTLP protobuf stores span, scope and instrument names as plain UTF-8, so a Latin-1 view of the body is
+// enough to look for them without a protobuf decoder.
+// The listener loop ends with an exception when the listener closes; that is expected.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -77,16 +84,12 @@ namespace TimeWarp.Nuru.Tests.Telemetry
       int exitCode = await app.RunAsync(["tel06-plain"]);
 
       exitCode.ShouldBe(0);
-      // The command span from TelemetryBehavior still exports; the library span does not.
       string traces = await collector.WaitForBodyAsync("/v1/traces", "tel06-plain");
       traces.ShouldContain("tel06-plain");
       traces.Contains(Tel06Library.SpanName, StringComparison.Ordinal).ShouldBeFalse();
     }
   }
 
-  /// <summary>
-  /// Stands in for a library (such as TimeWarp.Taratibu) with its own source and meter.
-  /// </summary>
   public static class Tel06Library
   {
     public const string SourceName = "TimeWarp.Nuru.Tests.Tel06Library";
@@ -106,9 +109,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
     }
   }
 
-  /// <summary>
-  /// Clears the OTLP endpoint and protocol variables, then restores them on dispose.
-  /// </summary>
   public sealed class Tel06Environment : IDisposable
   {
     private static readonly string[] Names =
@@ -149,13 +149,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
     }
   }
 
-  /// <summary>
-  /// Local OTLP/HTTP collector: answers 200 to every POST and keeps each body by path.
-  /// </summary>
-  /// <remarks>
-  /// OTLP protobuf stores span, scope, and instrument names as plain UTF-8, so a Latin-1 view
-  /// of the body is enough to look for them without a protobuf decoder.
-  /// </remarks>
   public sealed class Tel06OtlpCollector : IDisposable
   {
     private readonly HttpListener Listener = new();
@@ -173,10 +166,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public string Prefix { get; }
 
-    /// <summary>
-    /// Waits up to 10 seconds for a body on <paramref name="path"/> that contains
-    /// <paramref name="marker"/>, then returns every body received on that path.
-    /// </summary>
     public async Task<string> WaitForBodyAsync(string path, string marker)
     {
       for (int attempt = 0; attempt < 200 && !Bodies(path).Contains(marker, StringComparison.Ordinal); attempt++)
@@ -196,7 +185,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
       }
       catch (AggregateException)
       {
-        // The listener loop ends with an exception when the listener closes.
       }
     }
 

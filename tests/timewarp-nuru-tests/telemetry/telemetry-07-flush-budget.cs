@@ -12,6 +12,13 @@
 // endpoint. Each test releases the gate in finally so the export thread ends before the next test.
 // Tel07HangingLoggerProvider blocks in Dispose: ILoggerFactory has no timed shutdown, so only the
 // outer wait in FlushTelemetryAsync bounds it.
+// A flush waits no longer than the exporter timeout instead of a fixed 1000 ms after ForceFlush. The test uses
+// 400 ms, well under the 2000 ms default, so the timing tells the two apart.
+// A long scheduled delay keeps the span buffered until the flush runs.
+// The logger provider is a factory registration so the logger factory's service provider disposes it; an
+// instance passed to AddProvider is not disposed.
+// The blocking exporter and logger provider release their threads from the test (at most 10 s), and the first
+// Dispose comes from the logger factory and hangs until the test's using releases it.
 #endregion
 
 #if !JARIBU_MULTI
@@ -54,7 +61,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
       exporter.ExportedCount.ShouldBe(1);
       exporter.ShutdownCalled.ShouldBeTrue();
       app.TracerProvider.ShouldBeNull();
-      // Before kanban 590 every flush waited a fixed 1000 ms after ForceFlush.
       stopwatch.ElapsedMilliseconds.ShouldBeLessThan(500);
     }
 
@@ -81,7 +87,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public static async Task Should_use_otlp_timeout_variable_when_no_timeout_is_passed()
     {
-      // 400 ms, well under the 2000 ms default, so the timing tells the two apart.
       using Tel07TimeoutVariable variable = new("400");
       using Tel07HangingExporter exporter = new();
       using ActivitySource activitySource = new(SourceName);
@@ -103,8 +108,6 @@ namespace TimeWarp.Nuru.Tests.Telemetry
     public static async Task Should_bound_logger_factory_dispose_by_timeout()
     {
       using Tel07HangingLoggerProvider provider = new();
-      // A factory registration, so the logger factory's service provider disposes it (an instance
-      // passed to AddProvider is not disposed).
       NuruApp app = new()
       {
         LoggerFactory = LoggerFactory.Create(builder => builder.Services.AddSingleton<ILoggerProvider>(_ => provider))
@@ -129,14 +132,10 @@ namespace TimeWarp.Nuru.Tests.Telemetry
     private static TracerProvider BuildTracerProvider(BaseExporter<Activity> exporter) =>
       Sdk.CreateTracerProviderBuilder()
         .AddSource(SourceName)
-        // A long scheduled delay keeps the span buffered until the flush runs.
         .AddProcessor(new BatchActivityExportProcessor(exporter, scheduledDelayMilliseconds: 60_000))
         .Build();
   }
 
-  /// <summary>
-  /// Sets OTEL_EXPORTER_OTLP_TIMEOUT for one test and restores it on dispose.
-  /// </summary>
   public sealed class Tel07TimeoutVariable : IDisposable
   {
     private readonly string? Saved;
@@ -171,10 +170,6 @@ public sealed class Tel07CountingExporter : OpenTelemetry.BaseExporter<System.Di
   }
 }
 
-/// <summary>
-/// An exporter whose Export blocks until the test releases it (at most 10 s), like an export to
-/// an endpoint that drops packets. Shutdown does not unblock it.
-/// </summary>
 public sealed class Tel07HangingExporter : OpenTelemetry.BaseExporter<System.Diagnostics.Activity>
 {
   private readonly TaskCompletionSource Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -191,15 +186,11 @@ public sealed class Tel07HangingExporter : OpenTelemetry.BaseExporter<System.Dia
 
   protected override void Dispose(bool disposing)
   {
-    // Release the export thread if it is still waiting.
     Gate.TrySetResult();
     base.Dispose(disposing);
   }
 }
 
-/// <summary>
-/// A logger provider whose Dispose blocks until the test disposes it a second time (at most 10 s).
-/// </summary>
 public sealed class Tel07HangingLoggerProvider : Microsoft.Extensions.Logging.ILoggerProvider
 {
   private readonly TaskCompletionSource Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -210,7 +201,6 @@ public sealed class Tel07HangingLoggerProvider : Microsoft.Extensions.Logging.IL
 
   public void Dispose()
   {
-    // The first Dispose comes from the logger factory and hangs; the test's using releases it.
     if (Interlocked.Increment(ref DisposeCount) == 1)
       Gate.Task.Wait(TimeSpan.FromSeconds(10));
     else

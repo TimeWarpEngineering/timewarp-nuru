@@ -64,9 +64,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen54H002NestedLambdaParameter
         .Diagnostics;
     }
 
-    /// <summary>
-    /// The regression: a nested lambda's own parameter is not a capture.
-    /// </summary>
     public static async Task Should_not_report_H002_for_nested_lambda_parameter()
     {
       ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator("(int[] ids) => ids.Sum(i => (long)i)");
@@ -76,9 +73,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen54H002NestedLambdaParameter
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Locals declared inside the handler (including pattern variables) are not captures.
-    /// </summary>
     public static async Task Should_not_report_H002_for_handler_locals_and_pattern_variables()
     {
       ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator(
@@ -89,9 +83,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen54H002NestedLambdaParameter
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// A genuine capture from the enclosing scope, even inside a nested lambda, still reports.
-    /// </summary>
     public static async Task Should_still_report_H002_for_capture_inside_nested_lambda()
     {
       ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator("(int[] ids) => ids.Sum(i => i + offset)");

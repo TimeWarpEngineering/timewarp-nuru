@@ -4,6 +4,12 @@
 // Pins lexer tokenization of advanced route pattern features.
 #endregion
 
+#region Design
+// - The lexer tokenizes an internal pipe in braces ({env|Environment}) as Identifier, Pipe, Identifier; the parser does
+//   the semantic extraction of the description.
+// - A question mark after an option marks an optional boolean flag (--verbose?, -v?).
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,18 +20,12 @@ public class AdvancedFeaturesTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<AdvancedFeaturesTests>();
 
-    /// <summary>
-    /// Tests parameter descriptions using internal pipe: {env|Environment}
-    /// Validates lexer tokenizes pipe inside braces as Identifier | Identifier
-    /// Parser handles semantic extraction of description
-    /// </summary>
     public static async Task Should_tokenize_parameter_with_description()
     {
         string pattern = "deploy {env|Environment}";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(7);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[0].Value.ShouldBe("deploy");
@@ -42,17 +42,12 @@ public class AdvancedFeaturesTests
         await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Tests option descriptions: --dry-run,-d|Preview
-    /// Includes comma-separated short options and pipe for description
-    /// </summary>
     public static async Task Should_tokenize_option_with_description()
     {
         string pattern = "--dry-run,-d|Preview";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(8);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
@@ -73,17 +68,12 @@ public class AdvancedFeaturesTests
         await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Complex pattern mixing parameter and option descriptions
-    /// Ensures lexer handles combined internal pipes correctly
-    /// </summary>
     public static async Task Should_tokenize_complex_pattern_with_descriptions()
     {
         string pattern = "deploy {env|Environment} --dry-run,-d|Preview";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(14);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[0].Value.ShouldBe("deploy");
@@ -114,17 +104,12 @@ public class AdvancedFeaturesTests
         await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Tests optional flag modifiers: --verbose?
-    /// Question mark after option indicates optional boolean flag
-    /// </summary>
     public static async Task Should_tokenize_optional_verbose_flag()
     {
         string pattern = "--verbose?";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(4);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
@@ -137,17 +122,12 @@ public class AdvancedFeaturesTests
         await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Tests optional dry-run flag with compound identifier
-    /// </summary>
     public static async Task Should_tokenize_optional_dry_run_flag()
     {
-        // Arrange
         string pattern = "--dry-run?";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(4);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
@@ -160,17 +140,12 @@ public class AdvancedFeaturesTests
         await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Tests optional short flag: -v?
-    /// </summary>
     public static async Task Should_tokenize_optional_short_flag()
     {
-        // Arrange
         string pattern = "-v?";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(4);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.SingleDash);
         tokens[0].Value.ShouldBe("-");
@@ -183,17 +158,12 @@ public class AdvancedFeaturesTests
         await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Tests optional flag with parameter: --config? {mode}
-    /// </summary>
     public static async Task Should_tokenize_optional_flag_with_parameter()
     {
-        // Arrange
         string pattern = "--config? {mode}";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(7);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
@@ -212,17 +182,12 @@ public class AdvancedFeaturesTests
         await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Tests optional flag with optional parameter: --env? {name?}
-    /// </summary>
     public static async Task Should_tokenize_optional_flag_with_optional_parameter()
     {
-        // Arrange
         string pattern = "--env? {name?}";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(8);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");

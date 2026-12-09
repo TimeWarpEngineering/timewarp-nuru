@@ -9,6 +9,12 @@
 // referenced assembly (GetSymbolInfo, then GetTypeInfo; reject TypeKind.Error).
 #endregion
 
+#region Design
+// Types defined only in a referenced assembly are emitted fully qualified.
+// AddSingleton and AddHttpClient stay unbound (no DependencyInjection using), so extraction takes the syntactic type-argument path.
+// A Map type argument that does not exist must not be emitted as a broken name.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -125,11 +131,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen44ReferencedTypeArguments
       }
       """;
 
-    /// <summary>
-    /// Types defined only in a referenced assembly must be emitted fully qualified.
-    /// AddSingleton and AddHttpClient are left unbound (no DependencyInjection using)
-    /// so extraction takes the syntactic type-argument path.
-    /// </summary>
     public static async Task Should_emit_fully_qualified_names_for_referenced_type_arguments()
     {
       MetadataReference library = EmitLibrary(Library, "M7SymbolsLib");
@@ -181,9 +182,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen44ReferencedTypeArguments
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// A Map type argument that does not exist must not be emitted as a broken name.
-    /// </summary>
     public static async Task Should_not_emit_unresolvable_map_type_argument()
     {
       const string App = """

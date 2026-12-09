@@ -5,6 +5,11 @@
 // (task 458-003).
 #endregion
 
+#region Design
+// - The removed checkVersionStrategy key is silently ignored by System.Text.Json's default deserialization, so repos
+//   with a legacy .timewarp/dev.jsonc keep parsing.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,14 +19,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Task 458-003: the `checkVersionStrategy` key was removed from
-/// `CheckVersionConfig` when the git-tag strategy was deleted. Repos with a
-/// legacy `.timewarp/dev.jsonc` (e.g. timewarp-architecture) must keep parsing
-/// without error — the unknown key is silently ignored by System.Text.Json's
-/// default deserialize behavior — landing on the one remaining methodology
-/// (nuget-search membership) with `Packages` preserved.
-/// </summary>
 [TestTag("DevCli")]
 public class LegacyStrategyConfigTests
 {
@@ -76,4 +73,4 @@ public class LegacyStrategyConfigTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

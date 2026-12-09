@@ -8,6 +8,11 @@
 // The handler executes with --help consumed as the parameter value.
 #endregion
 
+#region Design
+// Scenario: an endpoint with [NuruRoute("")], a required [Parameter] and an [Option]. --help must not be
+// consumed as the required parameter value.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -21,14 +26,8 @@ public class Issue179RequiredParamTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<Issue179RequiredParamTests>();
 
-  /// <summary>
-  /// Issue #179: `getleads --help` executes the handler instead of showing help.
-  /// The endpoint has [NuruRoute("")] with a required [Parameter] and [Option].
-  /// --help gets consumed as the required parameter value.
-  /// </summary>
   public static async Task Should_show_help_not_execute_handler()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -36,22 +35,15 @@ public class Issue179RequiredParamTests
       .Map<Issue179DefaultEndpoint>()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("handler-executed").ShouldBeFalse("Handler should NOT execute when --help is requested");
     terminal.OutputContains("getleads").ShouldBeTrue("Help output should contain app name");
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Help
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// Endpoint: exact scenario from Issue #179
-// [NuruRoute("")] with required string parameter and option
-// ═══════════════════════════════════════════════════════════════════════════════
+}
 
 [NuruRoute("", Description = "Default action")]
 public sealed class Issue179DefaultEndpoint : ICommand<Unit>

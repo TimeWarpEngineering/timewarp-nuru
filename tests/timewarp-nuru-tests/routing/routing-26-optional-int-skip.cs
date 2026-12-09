@@ -33,10 +33,6 @@ return await RunAllTests();
 namespace TimeWarp.Nuru.Tests.Routing.Issue152
 {
 
-/// <summary>
-/// Tests for GitHub issue #152: Source generator incorrectly errors on missing optional int options
-/// instead of skipping route.
-/// </summary>
 [TestTag("Routing")]
 [TestTag("Issue152")]
 public class OptionalIntSkipTests
@@ -44,11 +40,6 @@ public class OptionalIntSkipTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<OptionalIntSkipTests>();
 
-  /// <summary>
-  /// Reproduces the bug from issue #152:
-  /// When "repo setup" is called, the router should skip "workspace commits"
-  /// (which has optional --days int option) and match "repo setup".
-  /// </summary>
   public static async Task Should_skip_endpoint_route_with_optional_int_when_running_different_command()
   {
     using TestTerminal terminal = new();
@@ -59,7 +50,6 @@ public class OptionalIntSkipTests
       .Map<Issue152RepoSetupCommand>()
       .Build();
 
-    // This should match Issue152RepoSetupCommand, NOT error from Issue152WorkspaceCommitsCommand
     int exitCode = await app.RunAsync(["issue152-repo", "setup"]);
 
     exitCode.ShouldBe(0);
@@ -68,9 +58,6 @@ public class OptionalIntSkipTests
     terminal.ErrorContains("Error").ShouldBeFalse($"Should not contain error, got: {terminal.AllOutput}");
   }
 
-  /// <summary>
-  /// Verifies that the workspace commits command works when --days is provided.
-  /// </summary>
   public static async Task Should_match_endpoint_route_with_optional_int_when_option_provided()
   {
     using TestTerminal terminal = new();
@@ -87,9 +74,6 @@ public class OptionalIntSkipTests
     terminal.OutputContains("Showing commits from last 7 days").ShouldBeTrue();
   }
 
-  /// <summary>
-  /// Verifies that workspace commits works without --days (uses default 0).
-  /// </summary>
   public static async Task Should_use_default_when_optional_int_not_provided_on_matching_route()
   {
     using TestTerminal terminal = new();
@@ -107,25 +91,14 @@ public class OptionalIntSkipTests
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// Command definitions - These reproduce the ganda scenario
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/// <summary>
-/// Base class for workspace group routes.
-/// </summary>
 [NuruRouteGroup("issue152-workspace")]
 public abstract class Issue152WorkspaceGroupBase;
 
-/// <summary>
-/// Simulates the WorkspaceCommitsCommand from ganda.
-/// Has an optional --days int option.
-/// </summary>
 [NuruRoute("commits", Description = "Show commits across workspace")]
 public sealed class Issue152WorkspaceCommitsCommand : Issue152WorkspaceGroupBase, ICommand<Unit>
 {
   [Option("days", "d", Description = "Show commits from last N days")]
-  public int Days { get; set; }  // No default = uses 0, but option is optional
+  public int Days { get; set; }
 
   [Option("count", "n", Description = "Number of commits per repo")]
   public int Count { get; set; } = 3;
@@ -142,16 +115,9 @@ public sealed class Issue152WorkspaceCommitsCommand : Issue152WorkspaceGroupBase
   }
 }
 
-/// <summary>
-/// Base class for repo group routes.
-/// </summary>
 [NuruRouteGroup("issue152-repo")]
 public abstract class Issue152RepoGroupBase;
 
-/// <summary>
-/// Simulates the RepoSetupCommand from ganda.
-/// This should match when running "repo setup" without getting blocked by WorkspaceCommitsCommand.
-/// </summary>
 [NuruRoute("setup", Description = "Configure repository")]
 public sealed class Issue152RepoSetupCommand : Issue152RepoGroupBase, ICommand<Unit>
 {

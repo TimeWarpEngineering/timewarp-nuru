@@ -5,9 +5,13 @@
 // marker choice, carry order, the acted skip line, and the workflow that skips.
 #endregion
 
-// The whole file is #if !JARIBU_MULTI. The rules compile only into this directory's
-// standalone props. Listed in CiTestExcludes and run by run-standalone-tests.cs.
+#region Design
+// - The whole file is #if !JARIBU_MULTI: the rules compile only into this directory's standalone props. Listed in
+//   CiTestExcludes and run by run-standalone-tests.cs. Manual:
 //   dotnet run --file tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs
+// - A workflow job `if` is evaluated before the matrix exists, so reading matrix there is a workflow-file error; step
+//   `if`s below runs-on may read matrix.stage.
+#endregion
 
 #if !JARIBU_MULTI
 return await RunAllTests();
@@ -17,9 +21,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Green-key rules. The skip is on: a hit the workflow acts on logs skip=yes, and ci stays green.
-/// </summary>
 [TestTag("DevCli")]
 public class GreenKeyRulesTests
 {
@@ -329,8 +330,6 @@ public class GreenKeyRulesTests
     int stageRunsOnAt = stageJob.IndexOf("runs-on:", StringComparison.Ordinal);
     stageIfAt.ShouldBeGreaterThan(0);
     stageRunsOnAt.ShouldBeGreaterThan(stageIfAt);
-    // The job if is evaluated before the matrix exists. matrix there is a
-    // workflow-file error. Step ifs below runs-on may read matrix.stage.
     stageJob[stageIfAt..stageRunsOnAt].ShouldNotContain("matrix");
     await Task.CompletedTask;
   }
@@ -370,5 +369,5 @@ public class GreenKeyRulesTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}
 #endif

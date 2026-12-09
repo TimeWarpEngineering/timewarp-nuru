@@ -20,7 +20,6 @@ public class CapabilitiesGroupTests
 
   public static async Task Should_include_group_path_when_route_has_group_prefix()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -30,10 +29,8 @@ public class CapabilitiesGroupTests
         .Done()
       .Build();
 
-    // Act
     await app.RunAsync(["--capabilities"]);
 
-    // Assert - flat model uses groupPath array instead of nested groups
     terminal.OutputContains("\"groupPath\":").ShouldBeTrue("Should contain groupPath array");
     terminal.OutputContains("\"admin\"").ShouldBeTrue("Should contain admin in groupPath");
     terminal.OutputContains("admin status").ShouldBeTrue("Should contain admin status pattern");
@@ -43,7 +40,6 @@ public class CapabilitiesGroupTests
 
   public static async Task Should_include_multi_segment_group_path_for_nested_groups()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -55,10 +51,8 @@ public class CapabilitiesGroupTests
         .Done()
       .Build();
 
-    // Act
     await app.RunAsync(["--capabilities"]);
 
-    // Assert - nested groups produce multi-segment groupPath
     terminal.OutputContains("\"groupPath\":").ShouldBeTrue("Should contain groupPath array");
     terminal.OutputContains("\"admin\"").ShouldBeTrue("Should contain admin in groupPath");
     terminal.OutputContains("\"config\"").ShouldBeTrue("Should contain config in groupPath");
@@ -69,7 +63,6 @@ public class CapabilitiesGroupTests
 
   public static async Task Should_place_ungrouped_commands_with_empty_group_path()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -80,10 +73,8 @@ public class CapabilitiesGroupTests
         .Done()
       .Build();
 
-    // Act
     await app.RunAsync(["--capabilities"]);
 
-    // Assert - both patterns appear exactly once in the flat list
     terminal.OutputContains("\"pattern\": \"version\"").ShouldBeTrue("Should contain version pattern");
     terminal.OutputContains("\"pattern\": \"admin status\"").ShouldBeTrue("Should contain admin status in group");
 
@@ -92,7 +83,6 @@ public class CapabilitiesGroupTests
 
   public static async Task Should_not_duplicate_grouped_commands()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -103,10 +93,8 @@ public class CapabilitiesGroupTests
         .Done()
       .Build();
 
-    // Act
     await app.RunAsync(["--capabilities"]);
 
-    // Assert - each route appears exactly once in the flat list
     string output = terminal.AllOutput;
 
     int runCount = CountOccurrences(output, "\"pattern\": \"docker run\"");
@@ -120,7 +108,6 @@ public class CapabilitiesGroupTests
 
   public static async Task Should_support_three_level_group_path()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -134,10 +121,8 @@ public class CapabilitiesGroupTests
         .Done()
       .Build();
 
-    // Act
     await app.RunAsync(["--capabilities"]);
 
-    // Assert
     terminal.OutputContains("\"admin\"").ShouldBeTrue("Should contain admin in groupPath");
     terminal.OutputContains("\"config\"").ShouldBeTrue("Should contain config in groupPath");
     terminal.OutputContains("\"db\"").ShouldBeTrue("Should contain db in groupPath");
@@ -148,7 +133,6 @@ public class CapabilitiesGroupTests
 
   public static async Task Should_handle_mixed_grouped_and_ungrouped_commands()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -164,10 +148,8 @@ public class CapabilitiesGroupTests
         .Done()
       .Build();
 
-    // Act
     await app.RunAsync(["--capabilities"]);
 
-    // Assert - all patterns appear in the flat list
     terminal.OutputContains("\"pattern\": \"help\"").ShouldBeTrue("Should contain help pattern");
     terminal.OutputContains("\"pattern\": \"version\"").ShouldBeTrue("Should contain version pattern");
     terminal.OutputContains("admin status").ShouldBeTrue("Should contain admin status");
@@ -178,7 +160,6 @@ public class CapabilitiesGroupTests
 
   public static async Task Should_include_endpoint_details_in_grouped_commands()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -190,10 +171,8 @@ public class CapabilitiesGroupTests
         .Done()
       .Build();
 
-    // Act
     await app.RunAsync(["--capabilities"]);
 
-    // Assert - endpoint should have full details including kind
     terminal.OutputContains("\"groupPath\":").ShouldBeTrue("Should contain groupPath");
     terminal.OutputContains("\"deploy\"").ShouldBeTrue("Should contain deploy in groupPath");
     terminal.OutputContains("deploy {env}").ShouldBeTrue("Should contain pattern");
@@ -220,4 +199,4 @@ public class CapabilitiesGroupTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Core.CapabilitiesGroups
+}

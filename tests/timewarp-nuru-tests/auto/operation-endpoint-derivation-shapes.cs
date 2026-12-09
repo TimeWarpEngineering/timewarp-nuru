@@ -4,6 +4,10 @@
 // Pins operation derivation for enum, record, inherited, hidden, and handlerless member shapes.
 #endregion
 
+#region Design
+// Build() and RunAsync share a field: intercept sites come from Build()'s method or later calls on it.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -19,7 +23,6 @@ public class OperationEndpointDerivationShapeTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<OperationEndpointDerivationShapeTests>();
 
-  // Build() and RunAsync share a field: intercept sites come from Build()'s method or later calls on it.
   private static NuruApp App = null!;
 
   private static void CreateApp(TestTerminal terminal)
@@ -424,4 +427,4 @@ internal sealed record class T508RecordQuery : IQuery<string>
 internal sealed class T508HandlerlessQuery : IQuery<string>
 {
 }
-} // namespace TimeWarp.Nuru.Tests.AutoShapes
+}

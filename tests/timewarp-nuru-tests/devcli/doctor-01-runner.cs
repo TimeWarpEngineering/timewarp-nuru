@@ -16,11 +16,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 using System.Text.Json;
 using global::DevCli;
 
-/// <summary>
-/// DevDoctorRunner driven with fake checks. DoctorCommand passes DevDoctorChecks.All() to the
-/// same runner and copies a non-zero ExitCode to Environment.ExitCode; the route and a
-/// repo-registered check are in doctor-02-endpoint.cs.
-/// </summary>
 [TestTag("DevCli")]
 public class DevDoctorRunnerTests
 {
@@ -239,7 +234,6 @@ public class DevDoctorRunnerTests
   }
 }
 
-/// <summary>Returns its results in order (the last one repeats) and counts runs and fixes.</summary>
 internal sealed class FakeDoctorCheck(string name, string area, params DevDoctorCheckResult[] results) : IDevDoctorCheck
 {
   public const string FixDetail = "fake fix ran";
@@ -266,7 +260,6 @@ internal sealed class FakeDoctorCheck(string name, string area, params DevDoctor
   }
 }
 
-/// <summary>A check whose RunAsync throws.</summary>
 internal sealed class ThrowingDoctorCheck : IDevDoctorCheck
 {
   public string Name => "throwing-check";
@@ -277,4 +270,4 @@ internal sealed class ThrowingDoctorCheck : IDevDoctorCheck
     throw new InvalidOperationException("boom");
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

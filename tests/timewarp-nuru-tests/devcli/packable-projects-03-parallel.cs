@@ -4,6 +4,13 @@
 // Pins parallel evaluation of packable projects: ordering, named failures, and the progress line.
 #endregion
 
+#region Design
+// - The evaluator is a stub, so finish order, a named failure, and the progress line are asserted without starting
+//   MSBuild. Real `dotnet msbuild` coverage stays in packable-projects-02-derivation-fixture.cs.
+// - Results keep input order, not finish order: Z is released only after A and M have returned so it finishes last,
+//   and when b returns before a the failure still names a first.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -13,12 +20,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Parallel evaluation of packable projects (kanban task 569). The evaluator
-/// is a stub, so finish order, a named failure, and the progress line
-/// are asserted without starting MSBuild. Real <c>dotnet msbuild</c> coverage
-/// stays in <c>packable-projects-02-derivation-fixture.cs</c>.
-/// </summary>
 [TestTag("DevCli")]
 public class PackableProjectParallelTests
 {
@@ -29,7 +30,6 @@ public class PackableProjectParallelTests
   {
     StringWriter progress = new();
 
-    // Z is released only after A and M have returned, so Z finishes last.
     TaskCompletionSource aAndMReturned = new(TaskCreationOptions.RunContinuationsAsynchronously);
     int finishedEarly = 0;
 
@@ -72,7 +72,6 @@ public class PackableProjectParallelTests
 
   public static async Task Duplicate_package_id_names_paths_in_input_order_when_the_first_finishes_last()
   {
-    // b returns before a does. Input order, not finish order, must name a first.
     TaskCompletionSource aStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
     TaskCompletionSource bFinished = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -229,4 +228,4 @@ public class PackableProjectParallelTests
     new("""{"Properties":{"IsPackable":"false","PackageId":"Skipped"}}""", "", 0);
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

@@ -6,14 +6,14 @@
 // sets exit code 1 on a failed check and prints the --json report.
 #endregion
 
-// Guarded ENTIRELY by #if !JARIBU_MULTI, like audit-02-endpoint: it maps DoctorCommand, whose
-// endpoint file is compiled into this directory's standalone runfiles
-// (tests/timewarp-nuru-tests/devcli/Directory.Build.props) but not into the tests/ci-tests
-// multi-mode assembly, and it implements DevDoctorChecks.AddRepoChecks, which a compilation can
-// do only once. Listed in CiTestExcludes and run by tests/ci-standalone/run-standalone-tests.cs.
-// Every route run uses --only repo-test, so no common check (process starts, PATH lookups)
-// runs here. Manual:
-//   dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-02-endpoint.cs
+#region Design
+// - Guarded entirely by #if !JARIBU_MULTI: it maps DoctorCommand, whose endpoint file is compiled into this
+//   directory's standalone runfiles (devcli/Directory.Build.props) but not into the tests/ci-tests multi-mode assembly,
+//   and it implements DevDoctorChecks.AddRepoChecks, which a compilation can do only once. Listed in CiTestExcludes
+//   and run by tests/ci-standalone/run-standalone-tests.cs.
+// - Every route run uses --only repo-test, so no common check (process starts, PATH lookups) runs here.
+// - Manual run: dotnet run --file tests/timewarp-nuru-tests/devcli/doctor-02-endpoint.cs
+#endregion
 
 #if !JARIBU_MULTI
 return await RunAllTests();
@@ -32,9 +32,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 using System.Text.Json;
 using global::DevCli;
 
-/// <summary>
-/// Routes <c>doctor</c> through a NuruApp with this file's repo check registered.
-/// </summary>
 [TestTag("DevCli")]
 public class DoctorEndpointTests
 {
@@ -153,7 +150,6 @@ public class DoctorEndpointTests
   }
 }
 
-/// <summary>The repo check this file registers; tests set its results through <see cref="Reset"/>.</summary>
 internal sealed class RepoTestDoctorCheck : IDevDoctorCheck
 {
   public const string CheckName = "repo-test-check";
@@ -190,5 +186,5 @@ internal sealed class RepoTestDoctorCheck : IDevDoctorCheck
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}
 #endif

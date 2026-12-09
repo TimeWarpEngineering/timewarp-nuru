@@ -10,6 +10,11 @@
 // the generator host.
 #endregion
 
+#region Design
+// The available-segments list of NURU_H005 must contain the intact segment name greet. This guards against a double-join defect that re-joined an
+// already-joined string as IEnumerable<char> into g, r, e, e, t.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -48,10 +53,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen31ParamMismatch
       return ran.GetRunResult();
     }
 
-    /// <summary>
-    /// Two routes in one block: first has a handler param with no matching segment.
-    /// Second route is valid. Expect exactly one NURU_H005, and route 2 still generated.
-    /// </summary>
     public static async Task Should_emit_h005_and_keep_sibling_route()
     {
       const string Source = """
@@ -68,14 +69,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen31ParamMismatch
       result.Results.Length.ShouldBe(1);
       result.Results[0].Exception.ShouldBeNull();
 
-      // Expect exactly one diagnostic: NURU_H005
       Diagnostic[] diagnostics = [.. result.Diagnostics.Where(d => d.Id == "NURU_H005")];
       diagnostics.Length.ShouldBe(1);
       string message = diagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture);
       message.ShouldContain("name");
-      // The available-segments list must contain the intact segment name "greet".
-      // Guards against the double-join defect where an already-joined string was
-      // re-joined as IEnumerable<char> into "g, r, e, e, t".
       message.ShouldContain("greet");
       message.ShouldNotContain("g, r, e, e, t");
 

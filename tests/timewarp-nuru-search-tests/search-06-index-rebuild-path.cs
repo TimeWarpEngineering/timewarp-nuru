@@ -6,6 +6,17 @@
 // --all` runs the path (task 482-011).
 #endregion
 
+#region Design
+// The index used to store only capabilities.Name and `index rebuild --all` ran that name as a process, so a CLI
+// indexed by full path whose file name differs from its capabilities name could never be rebuilt. The executed path is
+// now stored beside the name, and --all runs the path.
+// The fake executable's file name deliberately differs from the capabilities name. "mycli" is not on PATH, so running
+// the capabilities name would fail and leave 1.0.0 in place.
+// `search --cli` takes the capabilities name or the executable file name.
+// An index created before the cli_path column existed must still work.
+// Tests use an in-memory index and a fake executable in a temp directory, so ~/.nuru is never touched.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -20,11 +31,6 @@ using TimeWarp.Nuru.Search.Endpoints;
 using TimeWarp.Nuru.Search.Services;
 using TimeWarp.Terminal;
 
-// 482-011 (S-3): the index stored only capabilities.Name, and `index rebuild --all` then ran that
-// name as a process. A CLI indexed by full path whose file name differs from its capabilities
-// name could never be rebuilt. The executed path is now stored beside the name; --all runs the
-// path, and `search --cli` takes the name or the executable name (534). Uses an in-memory index
-// and a fake executable in a temp directory, so ~/.nuru is never touched.
 [TestTag("Search")]
 public class IndexRebuildPathTests
 {
@@ -36,7 +42,6 @@ public class IndexRebuildPathTests
   [UnsupportedOSPlatform("windows")]
   private static string WriteFakeCli(string directory, string version)
   {
-    // File name deliberately differs from the capabilities name.
     string path = Path.Combine(directory, "fake-tool-482-011");
     string json = $$"""
       {"name":"{{CapabilitiesName}}","version":"{{version}}","endpoints":[{"pattern":"deploy {env}","groupPath":[],"description":"Deploy hello world","kind":"command","parameters":[],"options":[]}]}
@@ -75,8 +80,6 @@ public class IndexRebuildPathTests
       clis[0].CliPath.ShouldBe(Path.GetFullPath(cliPath));
       clis[0].Version.ShouldBe("1.0.0");
 
-      // Same path, new version: --all must run the stored path. "mycli" is not on PATH, so
-      // running the capabilities name would fail and leave 1.0.0 in place.
       WriteFakeCli(directory, "2.0.0");
       await handler.Handle(new IndexRebuildCommand { All = true }, CancellationToken.None);
 
@@ -86,7 +89,6 @@ public class IndexRebuildPathTests
       clis[0].Version.ShouldBe("2.0.0");
       clis[0].CliPath.ShouldBe(Path.GetFullPath(cliPath));
 
-      // search --cli takes the capabilities name or the executable file name (534).
       (await index.SearchAsync("deploy", CapabilitiesName)).Count.ShouldBe(1);
       (await index.SearchAsync("deploy", Path.GetFileName(cliPath))).Count.ShouldBe(1);
     }
@@ -113,7 +115,6 @@ public class IndexRebuildPathTests
 
     try
     {
-      // An index created before cli_path existed.
       await using (SqliteConnection legacy = new($"Data Source={databasePath};Pooling=False"))
       {
         await legacy.OpenAsync();
@@ -151,4 +152,4 @@ public class IndexRebuildPathTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Search
+}

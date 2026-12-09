@@ -76,7 +76,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen66AddLoggingInjectedLogger
 
     public static async Task Should_log_through_injected_logger_at_configured_level()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -88,10 +87,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen66AddLoggingInjectedLogger
         .Map<Gen66WorkCommand>()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["gen66-work"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("gen66 done").ShouldBeTrue();
       string[] entries = [.. Gen66LogSink.Entries];
@@ -101,7 +98,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen66AddLoggingInjectedLogger
 
     public static async Task Should_log_through_delegate_handler_logger_parameter()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -120,10 +116,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen66AddLoggingInjectedLogger
         }).AsCommand().Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["gen66-delegate"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("gen66 delegate done").ShouldBeTrue();
       string[] entries = [.. Gen66LogSink.Entries];

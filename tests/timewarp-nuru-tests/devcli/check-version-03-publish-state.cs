@@ -5,6 +5,12 @@
 // (task 458-005).
 #endregion
 
+#region Design
+// - A partially published version resumes the push instead of aborting.
+// - ParsePackageList on delimiter-only input yields an empty list, not a one-element list of whitespace, so the
+//   caller's Count == 0 guard catches it before Classify sees zero total packages.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,11 +20,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Publish-state classification matrix for the check-version release gate.
-/// Task 458-005: none/some/all published packages now map to None/Partial/All
-/// so a partially-published version resumes the push instead of aborting.
-/// </summary>
 [TestTag("DevCli")]
 public class PublishStateClassifierTests
 {
@@ -79,11 +80,6 @@ public class PublishStateClassifierTests
     await Task.CompletedTask;
   }
 
-  // --- ParsePackageList (round-1 review finding #1: delimiter-only input
-  // must yield an empty list, not a one-element list of whitespace, so the
-  // caller's Count == 0 guard catches it before Classify ever sees zero
-  // total packages) ---
-
   public static async Task Null_input_parses_to_empty()
   {
     PublishStateClassifier.ParsePackageList(null).ShouldBeEmpty();
@@ -121,4 +117,4 @@ public class PublishStateClassifierTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

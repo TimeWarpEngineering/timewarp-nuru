@@ -7,6 +7,10 @@
 // Pins NURU056 for a singleton injecting a Scoped service that depends on a session- or command-scoped service.
 #endregion
 
+#region Design
+// The run result's diagnostics already hold every generator's diagnostic.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -72,7 +76,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen58Nuru056PerRunScoped
         .RunGenerators(compilation)
         .GetRunResult();
 
-      // The run result's diagnostics already hold every generator's diagnostics.
       return [.. result.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU056")];
     }
 

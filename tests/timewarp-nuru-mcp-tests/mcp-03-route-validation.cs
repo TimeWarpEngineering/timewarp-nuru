@@ -5,6 +5,10 @@
 // Pins route pattern validation by ValidateRouteTool.
 #endregion
 
+#region Design
+// A failed validation must say so in its output; optional parameters are shown with the ? symbol.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -28,10 +32,8 @@ public class RouteValidationTests
   [Input("build --config {mode}")]
   public static async Task Should_validate_correct_route_patterns(string pattern)
   {
-    // Arrange & Act
     string result = ValidateRouteTool.ValidateRoute(pattern);
 
-    // Assert
     result.ShouldContain(pattern);
     result.ShouldNotContain("Error");
     result.ShouldNotContain("Invalid");
@@ -42,13 +44,10 @@ public class RouteValidationTests
 
   public static async Task Should_validate_complex_pattern_with_descriptions()
   {
-    // Arrange
     string pattern = "deploy {env|Environment} --dry-run,-d|Preview";
 
-    // Act
     string result = ValidateRouteTool.ValidateRoute(pattern);
 
-    // Assert
     result.ShouldContain(pattern);
     result.ShouldNotContain("Error");
 
@@ -59,12 +58,9 @@ public class RouteValidationTests
   [Input("prompt <input>")]
   public static async Task Should_detect_invalid_route_patterns(string pattern)
   {
-    // Arrange & Act
     string result = ValidateRouteTool.ValidateRoute(pattern);
 
-    // Assert
     result.ShouldContain(pattern);
-    // Should indicate validation failure
     (result.Contains("Error") || result.Contains("Invalid") || result.Contains("NURU_")).ShouldBeTrue();
 
     await Task.CompletedTask;
@@ -72,13 +68,10 @@ public class RouteValidationTests
 
   public static async Task Should_provide_detailed_feedback_for_valid_pattern()
   {
-    // Arrange
     string pattern = "deploy {env} --tag {t}";
 
-    // Act
     string result = ValidateRouteTool.ValidateRoute(pattern);
 
-    // Assert
     result.ShouldContain("deploy");
     result.ShouldContain("{env}");
     result.ShouldContain("--tag");
@@ -89,28 +82,22 @@ public class RouteValidationTests
 
   public static async Task Should_show_parameter_types()
   {
-    // Arrange
     string pattern = "wait {seconds:int} {message?}";
 
-    // Act
     string result = ValidateRouteTool.ValidateRoute(pattern);
 
-    // Assert
     result.ShouldContain("int");
-    result.ShouldContain("?"); // Optional parameters shown with ? symbol
+    result.ShouldContain("?");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_show_catch_all_parameter()
   {
-    // Arrange
     string pattern = "run {*args}";
 
-    // Act
     string result = ValidateRouteTool.ValidateRoute(pattern);
 
-    // Assert
     result.ShouldContain("args");
     result.ShouldContain("*");
 
@@ -119,13 +106,10 @@ public class RouteValidationTests
 
   public static async Task Should_show_option_flags()
   {
-    // Arrange
     string pattern = "build --verbose --watch";
 
-    // Act
     string result = ValidateRouteTool.ValidateRoute(pattern);
 
-    // Assert
     result.ShouldContain("--verbose");
     result.ShouldContain("--watch");
 
@@ -134,13 +118,10 @@ public class RouteValidationTests
 
   public static async Task Should_show_option_with_value()
   {
-    // Arrange
     string pattern = "server --port {num:int}";
 
-    // Act
     string result = ValidateRouteTool.ValidateRoute(pattern);
 
-    // Assert
     result.ShouldContain("--port");
     result.ShouldContain("num");
     result.ShouldContain("int");
@@ -150,13 +131,10 @@ public class RouteValidationTests
 
   public static async Task Should_show_option_aliases()
   {
-    // Arrange
     string pattern = "build --verbose,-v";
 
-    // Act
     string result = ValidateRouteTool.ValidateRoute(pattern);
 
-    // Assert
     result.ShouldContain("--verbose");
     result.ShouldContain("-v");
 
@@ -165,13 +143,10 @@ public class RouteValidationTests
 
   public static async Task Should_detect_unclosed_brace()
   {
-    // Arrange
     string pattern = "deploy {env";
 
-    // Act
     string result = ValidateRouteTool.ValidateRoute(pattern);
 
-    // Assert
     result.ShouldContain("deploy {env");
     (result.Contains("Error") || result.Contains("unclosed") || result.Contains("NURU_")).ShouldBeTrue();
 
@@ -180,13 +155,10 @@ public class RouteValidationTests
 
   public static async Task Should_detect_invalid_angle_brackets()
   {
-    // Arrange
     string pattern = "prompt <input>";
 
-    // Act
     string result = ValidateRouteTool.ValidateRoute(pattern);
 
-    // Assert
     result.ShouldContain("prompt <input>");
     (result.Contains("Error") || result.Contains("Invalid") || result.Contains("NURU_")).ShouldBeTrue();
 
@@ -194,4 +166,4 @@ public class RouteValidationTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Mcp
+}

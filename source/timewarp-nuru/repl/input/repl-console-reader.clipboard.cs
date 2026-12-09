@@ -9,6 +9,12 @@
 // editing. Text goes to tools via stdin, not argv, to avoid quoting problems.
 // Linux probes pwsh, then Windows tools for WSL, then xclip, then xsel; clip.exe is write-only,
 // so only the setter uses it. Tool availability is probed once and cached in ClipboardToolCache.
+// - Windows uses PowerShell Get-Clipboard/Set-Clipboard with -NoProfile (a chatty profile would
+//   pollute the clipboard read and slow every call). Text is piped via stdin; building the whole
+//   invocation as one argv element makes PowerShell ignore the -Command switch.
+// - macOS uses pbpaste/pbcopy. Linux fallback order for reading is pwsh, powershell.exe (WSL),
+//   xclip, xsel; for writing it is pwsh, clip.exe (WSL), xclip, xsel. Linux-only tools are probed
+//   only when running on Linux.
 #endregion
 
 namespace TimeWarp.Nuru;
@@ -16,24 +22,8 @@ namespace TimeWarp.Nuru;
 #pragma warning disable CA1031 // Do not catch general exception types - clipboard access can fail for many OS-specific reasons
 #pragma warning disable RCS1075 // Avoid empty catch clause - clipboard failures are intentionally swallowed
 
-/// <summary>
-/// Platform-specific clipboard operations for the REPL console reader.
-/// </summary>
-/// <remarks>
-/// Provides cross-platform clipboard access using native tools:
-/// <list type="bullet">
-/// <item>Windows: PowerShell Get-Clipboard/Set-Clipboard</item>
-/// <item>macOS: pbpaste/pbcopy</item>
-/// <item>Linux: pwsh, powershell.exe (WSL), xclip, xsel, wl-clipboard</item>
-/// </list>
-/// Tool availability is cached on first use to avoid repeated process spawning.
-/// </remarks>
 public sealed partial class ReplConsoleReader
 {
-  /// <summary>
-  /// Gets text from the system clipboard.
-  /// </summary>
-  /// <returns>The clipboard text, or null if unavailable.</returns>
   private static async Task<string?> GetClipboardTextAsync()
   {
     try
@@ -53,16 +43,11 @@ public sealed partial class ReplConsoleReader
     }
     catch (Exception)
     {
-      // Ignore clipboard errors - clipboard access may fail in headless environments
     }
 
     return null;
   }
 
-  /// <summary>
-  /// Sets text to the system clipboard.
-  /// </summary>
-  /// <param name="text">The text to copy to clipboard.</param>
   private static async Task SetClipboardTextAsync(string text)
   {
     if (string.IsNullOrEmpty(text))
@@ -85,18 +70,11 @@ public sealed partial class ReplConsoleReader
     }
     catch (Exception)
     {
-      // Ignore clipboard errors - clipboard access may fail in headless environments
     }
   }
 
-  // ============================================================================
-  // Windows Clipboard
-  // ============================================================================
-
   private static async Task<string?> GetWindowsClipboardAsync()
   {
-    // -NoProfile: a chatty profile would pollute stdout (corrupting the clipboard read)
-    // and slow every call.
     CommandOutput output = await Shell.Builder("powershell")
       .WithArguments("-NoProfile", "-Command", "Get-Clipboard")
       .WithNoValidation()
@@ -107,10 +85,6 @@ public sealed partial class ReplConsoleReader
 
   private static async Task SetWindowsClipboardAsync(string text)
   {
-    // Pipe the text via stdin (mirrors SetLinuxClipboardAsync's pwsh branch): no argv
-    // quoting/escaping issues for quotes, apostrophes, newlines, or long content.
-    // Previously the whole invocation was glued into ONE argv element, so PowerShell
-    // never saw a valid -Command switch and the copy silently did nothing (M16).
     await Shell.Builder("powershell")
       .WithArguments("-NoProfile", "-Command", "$input | Set-Clipboard")
       .WithStandardInput(text)
@@ -118,10 +92,6 @@ public sealed partial class ReplConsoleReader
       .RunAsync()
       .ConfigureAwait(false);
   }
-
-  // ============================================================================
-  // macOS Clipboard
-  // ============================================================================
 
   private static async Task<string?> GetMacOSClipboardAsync()
   {
@@ -141,19 +111,8 @@ public sealed partial class ReplConsoleReader
       .ConfigureAwait(false);
   }
 
-  // ============================================================================
-  // Linux Clipboard
-  // ============================================================================
-
   private static async Task<string?> GetLinuxClipboardAsync()
   {
-    // Try methods in order of preference:
-    // 1. pwsh (PowerShell Core - cross-platform)
-    // 2. powershell.exe (WSL → Windows clipboard)
-    // 3. xclip (X11)
-    // 4. xsel (X11 fallback)
-
-    // Try pwsh (PowerShell Core)
     if (ClipboardToolCache.HasPwsh)
     {
       CommandOutput output = await Shell.Builder("pwsh")
@@ -165,7 +124,6 @@ public sealed partial class ReplConsoleReader
         return output.Stdout.TrimEnd('\r', '\n');
     }
 
-    // Try powershell.exe (WSL → Windows clipboard)
     if (ClipboardToolCache.HasPowershellExe)
     {
       CommandOutput output = await Shell.Builder("powershell.exe")
@@ -177,7 +135,6 @@ public sealed partial class ReplConsoleReader
         return output.Stdout.TrimEnd('\r', '\n');
     }
 
-    // Try xclip
     if (ClipboardToolCache.HasXclip)
     {
       CommandOutput output = await Shell.Builder("xclip")
@@ -189,7 +146,6 @@ public sealed partial class ReplConsoleReader
         return output.Stdout;
     }
 
-    // Try xsel as final fallback
     if (ClipboardToolCache.HasXsel)
     {
       CommandOutput output = await Shell.Builder("xsel")
@@ -206,13 +162,6 @@ public sealed partial class ReplConsoleReader
 
   private static async Task SetLinuxClipboardAsync(string text)
   {
-    // Try methods in order of preference:
-    // 1. pwsh (PowerShell Core - cross-platform)
-    // 2. clip.exe (WSL → Windows clipboard)
-    // 3. xclip (X11)
-    // 4. xsel (X11 fallback)
-
-    // Try pwsh (PowerShell Core)
     if (ClipboardToolCache.HasPwsh)
     {
       CommandOutput output = await Shell.Builder("pwsh")
@@ -225,7 +174,6 @@ public sealed partial class ReplConsoleReader
         return;
     }
 
-    // Try clip.exe (WSL → Windows clipboard)
     if (ClipboardToolCache.HasClipExe)
     {
       CommandOutput output = await Shell.Builder("clip.exe")
@@ -237,7 +185,6 @@ public sealed partial class ReplConsoleReader
         return;
     }
 
-    // Try xclip
     if (ClipboardToolCache.HasXclip)
     {
       CommandOutput output = await Shell.Builder("xclip")
@@ -250,7 +197,6 @@ public sealed partial class ReplConsoleReader
         return;
     }
 
-    // Try xsel as final fallback
     if (ClipboardToolCache.HasXsel)
     {
       await Shell.Builder("xsel")
@@ -262,13 +208,6 @@ public sealed partial class ReplConsoleReader
     }
   }
 
-  // ============================================================================
-  // Clipboard Tool Cache
-  // ============================================================================
-
-  /// <summary>
-  /// Caches clipboard tool availability to avoid repeated process spawning.
-  /// </summary>
   private static class ClipboardToolCache
   {
     private static bool Initialized;
@@ -289,7 +228,6 @@ public sealed partial class ReplConsoleReader
       if (Initialized)
         return;
 
-      // Only check Linux-specific tools when running on Linux
       if (OperatingSystem.IsLinux())
       {
         PwshAvailable = IsCommandAvailable("pwsh");

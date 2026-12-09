@@ -8,39 +8,12 @@
 // and the vocabulary is trimming-safe. GetAvailableActions lists names for config authors and
 // omits aliases such as TabComplete:reverse. Handlers are resolved through a factory per reader
 // because they are instance methods; DigitArgument:N covers digits 0 to 9 with one registration loop.
+// TabComplete:reverse is an alias of TabCompleteReverse. ToggleInsertMode switches the reader into
+// overwrite mode; overwrite typing is not a separate action.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Maps key binding action names to <see cref="ReplConsoleReader"/> handlers.
-/// </summary>
-/// <remarks>
-/// <para>
-/// Names are case-insensitive. <c>TabComplete:reverse</c> is an alias of <c>TabCompleteReverse</c>.
-/// Digit arguments are <c>DigitArgument:0</c> through <c>DigitArgument:9</c>.
-/// </para>
-/// <para>
-/// Cursor movement: BackwardChar, ForwardChar, BackwardWord, ForwardWord, BeginningOfLine, EndOfLine.
-/// History: PreviousHistory, NextHistory, BeginningOfHistory, EndOfHistory, HistorySearchBackward,
-/// HistorySearchForward, ReverseSearchHistory, ForwardSearchHistory.
-/// Editing: BackwardDeleteChar, DeleteChar, DeleteCharOrExit, Escape, KillLine, DeleteWordBackward,
-/// DeleteToLineStart, ClearScreen, ToggleInsertMode.
-/// Words: UpcaseWord, DowncaseWord, CapitalizeWord, SwapCharacters, DeleteWord, BackwardDeleteWord.
-/// Selection: SelectBackwardChar, SelectForwardChar, SelectBackwardWord, SelectNextWord,
-/// SelectBackwardsLine, SelectLine, SelectAll, CopyOrCancelLine, Cut, Paste, DeleteSelection.
-/// Kill ring: KillLineToRing, BackwardKillInput, UnixWordRubout, KillWord, BackwardKillWord, Yank, YankPop.
-/// Yank arguments: YankLastArg, YankNthArg, DigitArgument:0 through DigitArgument:9.
-/// Undo: Undo, Redo, RevertLine.
-/// Completion: TabComplete, TabCompleteReverse, PossibleCompletions.
-/// Multiline: AddLine.
-/// Submit: Enter.
-/// </para>
-/// <para>
-/// Overwrite typing is not a separate action. <c>ToggleInsertMode</c> switches the reader into
-/// overwrite, and ordinary character input then replaces the character at the cursor.
-/// </para>
-/// </remarks>
 public static class KeyBindingActionRegistry
 {
   private static readonly (Dictionary<string, Func<ReplConsoleReader, Func<Task>>> Actions, string[] Names) Registry =
@@ -138,15 +111,6 @@ public static class KeyBindingActionRegistry
     return (actions, [.. names]);
   }
 
-  /// <summary>
-  /// Creates the handler for an action name.
-  /// </summary>
-  /// <param name="name">The action name, for example <c>BackwardChar</c> or <c>DigitArgument:3</c>.</param>
-  /// <param name="reader">The reader whose handler will run.</param>
-  /// <returns>The async handler.</returns>
-  /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is null or empty.</exception>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="reader"/> is null.</exception>
-  /// <exception cref="KeyBindingConfigException">Thrown when the action name is unknown.</exception>
   public static Func<Task> GetAction(string name, ReplConsoleReader reader)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -163,21 +127,12 @@ public static class KeyBindingActionRegistry
     return factory(reader);
   }
 
-  /// <summary>
-  /// Returns the canonical action names, in registry order.
-  /// </summary>
-  /// <returns>The action names users can put in a config file.</returns>
   [SuppressMessage(
     "Design",
     "CA1024:Use properties where appropriate",
     Justification = "GetAvailableActions is the discoverability method for config authors.")]
   public static IReadOnlyList<string> GetAvailableActions() => Registry.Names;
 
-  /// <summary>
-  /// Returns whether <paramref name="name"/> is a known action or alias.
-  /// </summary>
-  /// <param name="name">The action name to test.</param>
-  /// <returns><c>true</c> when the registry can create a handler for the name.</returns>
   public static bool IsKnownAction(string name) =>
     !string.IsNullOrWhiteSpace(name) && Registry.Actions.ContainsKey(name.Trim());
 

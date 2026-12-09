@@ -12,14 +12,9 @@
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Holds an app's exclusive gate until disposed. Generated code and hosts take it with
-/// <see cref="EnterAsync"/>.
-/// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class NuruExclusiveLease : IAsyncDisposable
 {
-  /// <summary>A lease that holds nothing, for a call that does not take the gate.</summary>
   public static NuruExclusiveLease None { get; } = new(null, null);
 
   private readonly SemaphoreSlim? Gate;
@@ -31,28 +26,12 @@ public sealed class NuruExclusiveLease : IAsyncDisposable
     Holder = holder;
   }
 
-  /// <summary>
-  /// Waits until no other exclusive call of <paramref name="app"/> runs, then holds the gate for the
-  /// current call. Returns at once outside a call context or when the current call already holds it.
-  /// </summary>
-  /// <param name="app">The app whose gate to take.</param>
-  /// <param name="cancellationToken">Cancels the wait.</param>
-  /// <returns>A lease that releases the gate when disposed.</returns>
   public static Task<NuruExclusiveLease> EnterAsync(NuruApp app, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(app);
     return NuruCallContext.Current is { } context ? EnterAsync(app, context, cancellationToken) : Task.FromResult(None);
   }
 
-  /// <summary>
-  /// Waits until no other exclusive call of <paramref name="app"/> runs, then holds the gate for the call
-  /// <paramref name="context"/> runs. A host takes it this way before it starts the call. Returns at once
-  /// when that call already holds it.
-  /// </summary>
-  /// <param name="app">The app whose gate to take.</param>
-  /// <param name="context">The call that holds the gate.</param>
-  /// <param name="cancellationToken">Cancels the wait.</param>
-  /// <returns>A lease that releases the gate when disposed.</returns>
   public static async Task<NuruExclusiveLease> EnterAsync(NuruApp app, NuruCallContext context, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(app);
@@ -65,7 +44,6 @@ public sealed class NuruExclusiveLease : IAsyncDisposable
     return new NuruExclusiveLease(app.ExclusiveGate, context);
   }
 
-  /// <inheritdoc />
   public ValueTask DisposeAsync()
   {
     if (Interlocked.Exchange(ref Holder, null) is { } holder)

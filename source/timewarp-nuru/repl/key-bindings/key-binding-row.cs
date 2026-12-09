@@ -2,15 +2,13 @@
 // One REPL key binding row: chord, function, description, and category.
 #endregion
 
+#region Design
+// Key is the printed chord (for example Ctrl+a or LeftArrow); Function is the handler name (for
+// example BeginningOfLine); Category is the function group (for example Cursor movement functions).
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// One key binding in a profile listing.
-/// </summary>
-/// <param name="Key">The chord, for example <c>Ctrl+a</c> or <c>LeftArrow</c>.</param>
-/// <param name="Function">The handler name, for example <c>BeginningOfLine</c>.</param>
-/// <param name="Description">What the handler does.</param>
-/// <param name="Category">The function group, for example <c>Cursor movement functions</c>.</param>
 public sealed record KeyBindingRow
 (
   string Key,

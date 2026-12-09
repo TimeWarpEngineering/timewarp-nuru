@@ -65,6 +65,12 @@ NuruApp.CreateBuilder()
 | `KeyBindingProfile` | `object?` | `null` | Custom key binding profile instance |
 | `AutoStartWhenEmpty` | `bool` | `false` | Start the REPL when the app is run with no arguments |
 
+`HistoryIgnorePatterns` entries support the wildcards `*` (any characters) and `?` (one
+character). Set the property to null or empty to save every command. The default list is
+`*password*`, `*secret*`, `*token*`, `*apikey*`, `*api_key*`, `*api-key*`, `*credential*`,
+`*bearer*`, `*authorization*`, `*sk-*` and `clear-history`. Patterns are best-effort; for hard
+control set `PersistHistory` to `false`.
+
 See [REPL Key Bindings](../features/repl-key-bindings.md) for keyboard shortcuts and customization.
 
 ## UseTelemetry

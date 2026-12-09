@@ -107,6 +107,18 @@ There is no fixed delay. The whole flush waits at most 2 seconds, or `OTEL_EXPOR
 milliseconds when that is set. A collector that does not answer (a dropped or firewalled address)
 costs a run at most that time, and telemetry not exported by then is dropped.
 
+`RunAsync` is the only entry point that flushes on its own. After `ExecuteAsync`, call
+`FlushTelemetryAsync` yourself:
+
+```csharp
+await app.FlushTelemetryAsync();                 // OTEL_EXPORTER_OTLP_TIMEOUT, else 2000 ms
+await app.FlushTelemetryAsync(5000);             // wait at most 5 seconds
+await app.FlushTelemetryAsync(Timeout.Infinite); // wait for the export to finish
+```
+
+It returns at once when no telemetry provider was created. `NuruApp.DefaultTelemetryFlushTimeoutMs`
+is the 2000 ms default, and a timeout below -1 throws `ArgumentOutOfRangeException`.
+
 ### Endpoint paths
 
 The endpoint, from `OTEL_EXPORTER_OTLP_ENDPOINT` or the `OtlpEndpoint` option, is a **base URL**.

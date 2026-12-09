@@ -46,6 +46,10 @@ These methods are called on the `EndpointBuilder` returned by `.Map()`:
 |--------|-------------|
 | `.WithHandler(delegate)` | Attach the handler (lambda, method group, or delegate) |
 | `.WithDescription(text)` | Add help text for the route |
+| `.WithAlias(alias)` | Add an alias that matches the route in place of its leading literals. The alias text is verbatim, with the same parameter and option syntax as the route |
+| `.WithExample(command, description?)` | Declare a usage example, shown in per-route help and the `--capabilities` JSON. Call it more than once for several examples |
+| `.LocalOnly()` | Keep the route in the CLI process: a served app (`AddServeRoute()`) never forwards it. Fluent form of `[LocalOnly]` |
+| `.Exclusive()` | Run the route one call at a time against other exclusive calls, for a handler that is not thread-safe. Fluent form of `[Exclusive]` |
 | `.AsQuery()` | Mark as read-only operation (safe to retry) |
 | `.AsCommand()` | Mark as state-changing operation (default) |
 | `.AsIdempotentCommand()` | Mark as repeatable state-changing operation |
@@ -240,6 +244,19 @@ Methods available on `NuruApp` after building:
 |--------|-------------|
 | `.RunAsync(args)` | Run the app with command-line arguments |
 | `.RunReplAsync(token)` | Run in REPL mode (requires `.AddRepl()`) |
+| `.ExecuteAsync(args, token)` | Run one call without the CLI shell: a handler exception propagates, no signal handling, no telemetry flush |
+| `.ExecuteAsync(args, context, token)` | Run one call in a `NuruCallContext` you create (see [Served apps](../features/served-apps.md#creating-a-call-context)) |
+| `.FlushTelemetryAsync(timeoutMs?)` | Flush and shut down telemetry. `RunAsync` calls it; call it yourself after `ExecuteAsync` |
+| `.ProcessTerminationTimeout` | How long `RunAsync` waits for the handler after Ctrl+C or SIGTERM. Default two seconds; `null` turns signal handling off |
+
+### Entry point paths for file-based apps
+
+`AppContext.EntryPointFilePath()` and `AppContext.EntryPointFileDirectoryPath()` return the
+entry-point source file and its directory while running `dotnet run file.cs`, and `null` otherwise
+(publish and pack do not set them). `Path.EntryPointFilePath()` and
+`Path.EntryPointFileDirectoryPath()` capture the same paths at compile time through
+`CallerFilePath`, so they also work in a published executable, but they report the build
+machine's path.
 
 ### Exit Codes
 

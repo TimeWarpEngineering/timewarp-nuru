@@ -2,15 +2,16 @@
 // Allocation-free LoggerMessage definitions for REPL operations.
 #endregion
 
+#region Design
+// LoggerMessage.Define avoids allocations when the level is disabled. Event ids are grouped by area:
+// 2000-2099 input, 2100-2199 completion, 2200-2299 history, 2300-2399 syntax highlighting,
+// 2400-2499 display, 2500-2509 key binding configuration.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// High-performance logger message definitions for REPL operations using LoggerMessage.Define
-/// to avoid allocations when logging is disabled.
-/// </summary>
 internal static class ReplLoggerMessages
 {
-  // ===== REPL Input Messages (2000-2099) =====
   internal static readonly Action<ILogger, string, int, Exception?> ReadLineStarted =
     LoggerMessage.Define<string, int>(
       LogLevel.Trace,
@@ -47,7 +48,6 @@ internal static class ReplLoggerMessages
       new EventId(2005, "DeletePressed"),
       "Delete pressed at position: {Position}");
 
-  // ===== REPL Completion Messages (2100-2199) =====
   internal static readonly Action<ILogger, string, int, string[], Exception?> TabCompletionTriggered =
     LoggerMessage.Define<string, int, string[]>(
       LogLevel.Debug,
@@ -84,7 +84,6 @@ internal static class ReplLoggerMessages
       new EventId(2105, "CompletionCycling"),
       "Cycling completion: Index={CompletionIndex}, Total={TotalCandidates}");
 
-  // ===== REPL History Messages (2200-2299) =====
   internal static readonly Action<ILogger, int, int, Exception?> HistoryNavigation =
     LoggerMessage.Define<int, int>(
       LogLevel.Trace,
@@ -97,7 +96,6 @@ internal static class ReplLoggerMessages
       new EventId(2201, "HistoryEntryLoaded"),
       "Loaded history entry: '{Entry}'");
 
-  // ===== REPL Syntax Highlighting Messages (2300-2399) =====
   internal static readonly Action<ILogger, string, Exception?> SyntaxHighlightingStarted =
     LoggerMessage.Define<string>(
       LogLevel.Trace,
@@ -128,7 +126,6 @@ internal static class ReplLoggerMessages
       new EventId(2304, "HighlightedTextGenerated"),
       "Generated highlighted text: '{HighlightedText}'");
 
-  // ===== REPL Display Messages (2400-2499) =====
   internal static readonly Action<ILogger, string, Exception?> LineRedrawn =
     LoggerMessage.Define<string>(
       LogLevel.Trace,
@@ -147,7 +144,6 @@ internal static class ReplLoggerMessages
       new EventId(2402, "ShowCompletionCandidatesStarted"),
       "Showing completion candidates for input: '{Input}'");
 
-  // ===== REPL Key Binding Config (2500-2509) =====
   internal static readonly Action<ILogger, string, Exception?> KeyBindingConfigLoaded =
     LoggerMessage.Define<string>(
       LogLevel.Debug,

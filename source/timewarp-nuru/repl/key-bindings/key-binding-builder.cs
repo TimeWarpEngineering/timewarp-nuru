@@ -9,55 +9,17 @@
 // LoadFrom clears first, so starting from a profile replaces any earlier state instead of merging.
 // Build copies both collections; later changes to the builder do not reach an already built result.
 // Profile actions are bound to a ReplConsoleReader, which is why LoadFrom takes the reader.
+// Build returns copies, so later builder changes do not alter an already built result.
+// Build's result supports tuple deconstruction into (bindings, exitKeys).
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Fluent builder for creating custom key binding configurations.
-/// </summary>
-/// <remarks>
-/// <para>
-/// KeyBindingBuilder allows you to create key binding configurations from scratch
-/// or start from an existing profile and modify it. The builder produces the raw
-/// bindings dictionary and exit keys set that can be used with CustomKeyBindingProfile.
-/// </para>
-/// <para>
-/// All methods return <c>this</c> to enable fluent chaining.
-/// </para>
-/// <para>
-/// This class is part of the key binding builder family:
-/// <list type="bullet">
-/// <item><description>key-binding-builder.cs: Main builder class (this file)</description></item>
-/// <item><description>key-binding-result.cs: Result container with tuple deconstruction</description></item>
-/// <item><description>nested-key-binding-builder.cs: Nested builder for parent-child patterns</description></item>
-/// <item><description>ikey-binding-builder.cs: Common interface for fluent operations</description></item>
-/// </list>
-/// </para>
-/// </remarks>
-/// <example>
-/// <code>
-/// // Build from scratch
-/// KeyBindingBuilder builder = new KeyBindingBuilder()
-///   .Bind(ConsoleKey.LeftArrow, () => MoveLeft())
-///   .Bind(ConsoleKey.RightArrow, () => MoveRight())
-///   .BindExit(ConsoleKey.Enter, () => Submit());
-///
-/// (Dictionary&lt;(ConsoleKey, ConsoleModifiers), Action&gt; bindings, HashSet&lt;ConsoleKey&gt; exitKeys) = builder.Build();
-///
-/// // Start from existing profile and modify
-/// KeyBindingBuilder customBuilder = new KeyBindingBuilder()
-///   .LoadFrom(new DefaultKeyBindingProfile(), reader)
-///   .Remove(ConsoleKey.D, ConsoleModifiers.Control)
-///   .Bind(ConsoleKey.Q, ConsoleModifiers.Control, () => Quit());
-/// </code>
-/// </example>
 public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, IBuilder<KeyBindingResult>
 {
   private readonly Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> Bindings = [];
   private readonly HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> ExitKeys = [];
 
-  /// <inheritdoc />
   public KeyBindingBuilder Bind(ConsoleKey key, Func<Task> action)
   {
     ArgumentNullException.ThrowIfNull(action);
@@ -65,7 +27,6 @@ public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, I
     return this;
   }
 
-  /// <inheritdoc />
   public KeyBindingBuilder Bind(ConsoleKey key, ConsoleModifiers modifiers, Func<Task> action)
   {
     ArgumentNullException.ThrowIfNull(action);
@@ -73,7 +34,6 @@ public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, I
     return this;
   }
 
-  /// <inheritdoc />
   public KeyBindingBuilder BindExit(ConsoleKey key, Func<Task> action)
   {
     ArgumentNullException.ThrowIfNull(action);
@@ -83,7 +43,6 @@ public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, I
     return this;
   }
 
-  /// <inheritdoc />
   public KeyBindingBuilder BindExit(ConsoleKey key, ConsoleModifiers modifiers, Func<Task> action)
   {
     ArgumentNullException.ThrowIfNull(action);
@@ -93,7 +52,6 @@ public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, I
     return this;
   }
 
-  /// <inheritdoc />
   public KeyBindingBuilder Remove(ConsoleKey key)
   {
     (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (key, ConsoleModifiers.None);
@@ -102,7 +60,6 @@ public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, I
     return this;
   }
 
-  /// <inheritdoc />
   public KeyBindingBuilder Remove(ConsoleKey key, ConsoleModifiers modifiers)
   {
     (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (key, modifiers);
@@ -111,7 +68,6 @@ public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, I
     return this;
   }
 
-  /// <inheritdoc />
   public KeyBindingBuilder Clear()
   {
     Bindings.Clear();
@@ -119,7 +75,6 @@ public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, I
     return this;
   }
 
-  /// <inheritdoc />
   public KeyBindingBuilder LoadFrom(IKeyBindingProfile profile, ReplConsoleReader reader)
   {
     ArgumentNullException.ThrowIfNull(profile);
@@ -141,7 +96,6 @@ public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, I
     return this;
   }
 
-  /// <inheritdoc />
   public KeyBindingBuilder MarkAsExit(ConsoleKey key)
   {
     (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (key, ConsoleModifiers.None);
@@ -154,7 +108,6 @@ public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, I
     return this;
   }
 
-  /// <inheritdoc />
   public KeyBindingBuilder MarkAsExit(ConsoleKey key, ConsoleModifiers modifiers)
   {
     (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (key, modifiers);
@@ -167,52 +120,33 @@ public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, I
     return this;
   }
 
-  /// <inheritdoc />
   public KeyBindingBuilder UnmarkAsExit(ConsoleKey key)
   {
     ExitKeys.Remove((key, ConsoleModifiers.None));
     return this;
   }
 
-  /// <inheritdoc />
   public KeyBindingBuilder UnmarkAsExit(ConsoleKey key, ConsoleModifiers modifiers)
   {
     ExitKeys.Remove((key, modifiers));
     return this;
   }
 
-  /// <summary>
-  /// Builds the final key bindings configuration.
-  /// </summary>
-  /// <returns>
-  /// A <see cref="KeyBindingResult"/> containing the bindings dictionary and exit keys set.
-  /// Supports tuple deconstruction for backward compatibility.
-  /// </returns>
-  /// <remarks>
-  /// The returned collections are copies; further modifications to the builder
-  /// will not affect the built result.
-  /// </remarks>
   public KeyBindingResult Build() => new()
   {
     Bindings = [with(Bindings)],
     ExitKeys = [.. ExitKeys]
   };
 
-  /// <inheritdoc />
   public int BindingCount => Bindings.Count;
 
-  /// <inheritdoc />
   public int ExitKeyCount => ExitKeys.Count;
 
-  /// <inheritdoc />
   public bool IsBound(ConsoleKey key) => Bindings.ContainsKey((key, ConsoleModifiers.None));
 
-  /// <inheritdoc />
   public bool IsBound(ConsoleKey key, ConsoleModifiers modifiers) => Bindings.ContainsKey((key, modifiers));
 
-  /// <inheritdoc />
   public bool IsExitKey(ConsoleKey key) => ExitKeys.Contains((key, ConsoleModifiers.None));
 
-  /// <inheritdoc />
   public bool IsExitKey(ConsoleKey key, ConsoleModifiers modifiers) => ExitKeys.Contains((key, modifiers));
 }

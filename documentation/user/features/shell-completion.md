@@ -51,45 +51,7 @@ return await app.RunAsync(args);
 
 ### Customizing Completion Sources
 
-Pass a `configure` callback to `EnableCompletion` to register custom completion sources:
-
-```csharp
-NuruApp app = NuruApp.CreateBuilder()
-  .Map("deploy {env} --version {tag}")
-    .WithHandler((string env, string tag) => Deploy(env, tag))
-    .AsCommand()
-    .Done()
-  .EnableCompletion(configure: registry =>
-  {
-    // Complete "env" from your ICompletionSource. The package has no StaticCompletionSource.
-    registry.RegisterForParameter("env", new EnvironmentCompletionSource());
-
-    // Complete "tag" parameter dynamically (could query Git, Docker registry, etc.)
-    registry.RegisterForParameter("tag", new TagCompletionSource());
-  })
-  .Build();
-
-sealed class EnvironmentCompletionSource : ICompletionSource
-{
-  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context)
-  {
-    _ = context;
-    yield return new CompletionCandidate("dev", "Development", CompletionType.Parameter);
-    yield return new CompletionCandidate("staging", "Staging", CompletionType.Parameter);
-    yield return new CompletionCandidate("prod", "Production", CompletionType.Parameter);
-  }
-}
-
-// Another ICompletionSource you write. This one is a stand-in for a Git or registry query.
-sealed class TagCompletionSource : ICompletionSource
-{
-  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context)
-  {
-    _ = context;
-    yield return new CompletionCandidate("v1.2.3", "Current release", CompletionType.Parameter);
-  }
-}
-```
+Pass a `configure` callback to `EnableCompletion` to register custom completion sources. [Custom Completion Sources](custom-completion-sources.md) shows a full `ICompletionSource` and the `CompletionDirective` flags.
 
 ### 3. Install Shell Completion
 
@@ -669,7 +631,7 @@ NuruApp.CreateBuilder()
     registry.RegisterForType(typeof(LogLevel), new EnumCompletionSource<LogLevel>());
   });
 
-// EnvironmentCompletionSource is the user type shown under Customizing Completion Sources.
+// EnvironmentCompletionSource is the user type shown in custom-completion-sources.md.
 // EnumCompletionSource<TEnum> is built in. Its candidates are the enum names.
 ```
 
@@ -684,6 +646,7 @@ NuruApp.CreateBuilder()
 ## Related Documentation
 
 - **[Same CLI, every shell](../../posts/blogs/2026-10-18-same-cli-every-shell.md)** - Walkthrough with video: install completion in bash, zsh, fish and PowerShell from one app, every command included
+- **[Custom Completion Sources](custom-completion-sources.md)** - `ICompletionSource` registration and `CompletionDirective` flags
 - **[Getting Started](../getting-started.md#shell-completion-tab-completion)** - Quick setup guide
 - **[Shell Completion Example](../../../samples/shell-completion-example/)** - Complete working example
 - **[Task 026: Dynamic Completion](../../../kanban/backlog/026-dynamic-shell-completion-optional.md)** - Optional runtime-computed completions

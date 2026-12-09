@@ -2,11 +2,13 @@
 // Colors REPL input as the user types, using the route patterns the generator supplied.
 #endregion
 
+#region Design
+// Whitespace is not colored. An argument is colored as a command when it matches a known command,
+// as a parameter when it contains special characters, otherwise with the default argument color.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Provides syntax highlighting for command line input based on route patterns.
-/// </summary>
 internal sealed class SyntaxHighlighter
 {
   private readonly IReplRouteProvider RouteProvider;
@@ -50,20 +52,18 @@ internal sealed class SyntaxHighlighter
       ReplTokenType.LongOption => token.Text.WithStyle(SyntaxColors.KeywordColor),
       ReplTokenType.ShortOption => token.Text.WithStyle(SyntaxColors.OperatorColor),
       ReplTokenType.Argument => DetermineArgumentHighlighting(token),
-      ReplTokenType.Whitespace => token.Text, // No coloring for whitespace
+      ReplTokenType.Whitespace => token.Text,
       _ => token.Text
     };
   }
 
   private string DetermineArgumentHighlighting(CommandLineToken token)
   {
-    // Check if this argument is actually a command
     if (RouteProvider.IsKnownCommand(token.Text))
     {
       return token.Text.WithStyle(SyntaxColors.CommandColor);
     }
 
-    // Check if it looks like a parameter (contains special chars)
     if
     (
       token.Text.Contains('{', StringComparison.Ordinal) ||
@@ -74,7 +74,6 @@ internal sealed class SyntaxHighlighter
       return token.Text.WithStyle(SyntaxColors.ParameterColor);
     }
 
-    // Default argument coloring
     return token.Text.WithStyle(SyntaxColors.DefaultTokenColor);
   }
 }

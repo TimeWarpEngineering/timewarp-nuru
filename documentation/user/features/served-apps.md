@@ -118,6 +118,23 @@ Each call runs in its own `NuruCallContext` (core). Nothing on the call path cha
 
 `NuruCallContext.CurrentExitCode`, `CurrentDirectory` and `GetFullPath` work outside a server too: in a plain CLI run they read and write `Environment.ExitCode` and `Environment.CurrentDirectory`. `NuruCallContext.Current` is the running call's context, or null in a plain CLI run.
 
+### Creating a call context
+
+To run a call in a context you create, pass it to `NuruApp.ExecuteAsync(args, context)` or
+`InvokeAsync(request, context)`:
+
+```csharp
+NuruCallContext context = new(terminal, workingDirectory: "/work/project") { CaptureConsole = true };
+int exitCode = await app.ExecuteAsync(args, context);
+```
+
+| Member | Meaning |
+|--------|---------|
+| `new NuruCallContext(terminal, workingDirectory = null)` | `terminal` is where the call writes (`NuruApp.Terminal` and an injected `ITerminal` return it). `workingDirectory` is the caller's directory; null uses the current call's directory, else the process directory, and a relative path is resolved against that. |
+| `WorkingDirectory` | The caller's absolute directory. |
+| `ExitCode` | The call's exit code. Starts at 0; problem details and handlers set it. |
+| `CaptureConsole` | Default `false`. When `true`, text a handler writes to `Console.Out` or `Console.Error` during the call goes to the terminal's `Out` and `Error` instead of the process streams. |
+
 ### What a handler must not do in a served app
 
 - **Set `Environment.ExitCode`.** It is process-wide, so the server ignores it for the call (another call could be changing it). Set `NuruCallContext.CurrentExitCode`, or return `OneOf<T, SharedProblemDetails>`. Both work in the CLI too, and `RunAsync` still returns the exit code and leaves it in `Environment.ExitCode` for a plain CLI run.

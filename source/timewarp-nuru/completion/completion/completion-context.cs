@@ -2,14 +2,14 @@
 // Record describing what the user has typed so far when a completion request arrives.
 #endregion
 
+#region Design
+// - CursorPosition is the zero-based index of the argument being completed; Args are the words
+//   typed so far.
+// - HasTrailingSpace means the input ends in whitespace, so the user is completing the next word.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Represents the context for a completion request.
-/// </summary>
-/// <param name="Args">The arguments typed so far on the command line.</param>
-/// <param name="CursorPosition">The index of the argument being completed (zero-based).</param>
-/// <param name="HasTrailingSpace">True if the input ends with whitespace, indicating user wants to complete the next word.</param>
 [SuppressMessage
 (
   "Performance",

@@ -9,50 +9,26 @@
 // Everything defaults to hidden so help lists only user routes; REPL, completion and per-command
 // help routes still work, they are just not listed. ExcludePatterns uses a settable collection so a
 // lambda can assign a collection expression.
+// - ShowPerCommandHelpRoutes hides routes like "blog --help?"; ShowReplCommandsInCli hides exit,
+//   quit, q, clear, cls, clear-history, history, key-bindings and literal help from CLI --help (the
+//   REPL help command still shows them); ShowCompletionRoutes hides __complete, --generate-completion
+//   and --install-completion. All default to false.
+// - ExcludePatterns takes route patterns where * matches any characters (for example "*-debug").
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Configuration options for help output filtering and display.
-/// Controls which routes appear in help listings.
-/// </summary>
 public sealed class HelpOptions
 {
-  /// <summary>
-  /// Whether to show auto-generated per-command help routes in help output.
-  /// When false, routes like "blog --help?" are hidden from listings.
-  /// The routes still work, they're just not displayed.
-  /// Default: false
-  /// </summary>
   public bool ShowPerCommandHelpRoutes { get; set; }
 
-  /// <summary>
-  /// Whether to show REPL-specific commands in CLI help output.
-  /// REPL commands: exit, quit, q, clear, cls, clear-history, history, key-bindings, help (literal)
-  /// When false, these are hidden from CLI --help but shown in REPL's help command.
-  /// Default: false
-  /// </summary>
   public bool ShowReplCommandsInCli { get; set; }
 
-  /// <summary>
-  /// Whether to show shell completion infrastructure routes in help output.
-  /// Completion routes: __complete, --generate-completion, --install-completion
-  /// Default: false
-  /// </summary>
   public bool ShowCompletionRoutes { get; set; }
 
-  /// <summary>
-  /// Additional route patterns to exclude from help output.
-  /// Supports wildcards: * matches any characters.
-  /// Example: ["*-debug", "*-internal"]
-  /// </summary>
   [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA2227:Collection properties should be read only", Justification = "ConfigureHelp lambdas assign a collection expression.")]
   public IList<string>? ExcludePatterns { get; set; }
 
-  /// <summary>
-  /// Known REPL command patterns that are hidden in CLI mode by default.
-  /// </summary>
   internal static readonly HashSet<string> ReplCommandPatterns =
   [
     with(StringComparer.OrdinalIgnoreCase),
@@ -64,12 +40,9 @@ public sealed class HelpOptions
     "clear-history",
     "history",
     "key-bindings",
-    "help"  // literal help (without dash)
+    "help"
   ];
 
-  /// <summary>
-  /// Known completion route prefixes.
-  /// </summary>
   internal static readonly string[] CompletionRoutePrefixes =
   [
     "__complete",

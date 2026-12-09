@@ -11,18 +11,18 @@
 //   the `--` separator.
 // - `HasEndOfOptions` means the `--` must be present in the input and is matched as part of the route.
 // - `HasRawCatchAll` (`{**name}`) hands the handler every remaining token, including option-shaped ones.
-// - `Implements` declares filter interfaces for delegate routes (`.Implements<T>()`); for endpoints the
+// - `ImplementsEquatableArray` declares filter interfaces for delegate routes (`.Implements<T>()`); for endpoints the
 //   command class's own interfaces are used.
 // - `Destructive` and `OpenWorld` are the endpoint class's `TimeWarp.Contracts` attribute values; null means
 //   the attribute is absent (`Destructive` can also be an explicit false).
 // - `IsLocalOnly` means a served app never forwards the route; `IsExclusive` means its calls take the app's
 //   exclusive gate.
-// - `GroupPath` holds metadata-only group segments from `[Operation(Group = ...)]` and is not part of the
+// - `GroupPathEquatableArray` holds metadata-only group segments from `[Operation(Group = ...)]` and is not part of the
 //   pattern; `CatalogGroupPath` uses it when set, otherwise the `GroupPrefix` words.
 // - `Title` is the operation's title or the route class's `[DisplayName]`; null when unset or blank.
-// - `GroupDescriptions` are keyed by each group's full prefix, root to leaf; `FindGroupDescription` compares
+// - `GroupDescriptionsEquatableArray` are keyed by each group's full prefix, root to leaf; `FindGroupDescription` compares
 //   ignoring case.
-// - `WithStrippedGroupPrefix` drops leading prefix words for subset CLI editions; `GroupDescriptions` keys
+// - `WithStrippedGroupPrefix` drops leading prefix words for subset CLI editions; `GroupDescriptionsEquatableArray` keys
 //   drop the same words and a group whose prefix is dropped entirely loses its description.
 // - `IsExplicitOnly` marks a referenced-assembly endpoint found only through `Map<T>()`;
 //   `DiscoverEndpoints()` skips it.
@@ -32,78 +32,78 @@ namespace TimeWarp.Nuru.Generators;
 
 public sealed record RouteDefinition(
   string OriginalPattern,
-  EquatableArray<SegmentDefinition> Segments,
+  EquatableArray<SegmentDefinition> SegmentsEquatableArray,
   string MessageType,
   string? Description,
-  HandlerDefinition Handler,
-  PipelineDefinition? Pipeline,
-  EquatableArray<string> Aliases,
+  HandlerDefinition HandlerDefinition,
+  PipelineDefinition? PipelineDefinition,
+  EquatableArray<string> AliasesEquatableArray,
   string? GroupPrefix,
   int ComputedSpecificity,
   int Order,
-  EquatableArray<InterfaceImplementationDefinition> Implements = default,
-  EquatableArray<string> GroupTypeHierarchy = default,
-  EquatableArray<ExampleDefinition> Examples = default,
+  EquatableArray<InterfaceImplementationDefinition> ImplementsEquatableArray = default,
+  EquatableArray<string> GroupTypeHierarchyEquatableArray = default,
+  EquatableArray<ExampleDefinition> ExamplesEquatableArray = default,
   bool? Destructive = null,
   bool IsLocalOnly = false,
-  EquatableArray<string> GroupPath = default,
+  EquatableArray<string> GroupPathEquatableArray = default,
   bool IsExclusive = false,
   bool? OpenWorld = null,
   string? Title = null,
   bool IsExplicitOnly = false,
-  EquatableArray<GroupDescriptionDefinition> GroupDescriptions = default)
+  EquatableArray<GroupDescriptionDefinition> GroupDescriptionsEquatableArray = default)
 {
   public static RouteDefinition Create(
     string originalPattern,
-    EquatableArray<SegmentDefinition> segments,
-    HandlerDefinition handler,
+    EquatableArray<SegmentDefinition> segmentsEquatableArray,
+    HandlerDefinition handlerDefinition,
     string messageType = "Unspecified",
     string? description = null,
-    PipelineDefinition? pipeline = null,
-    EquatableArray<string>? aliases = null,
+    PipelineDefinition? pipelineDefinition = null,
+    EquatableArray<string>? aliasesEquatableArray = null,
     string? groupPrefix = null,
     int computedSpecificity = 0,
     int order = 0,
-    EquatableArray<InterfaceImplementationDefinition>? implements = null,
-    EquatableArray<string>? groupTypeHierarchy = null,
-    EquatableArray<ExampleDefinition>? examples = null,
+    EquatableArray<InterfaceImplementationDefinition>? implementsEquatableArray = null,
+    EquatableArray<string>? groupTypeHierarchyEquatableArray = null,
+    EquatableArray<ExampleDefinition>? examplesEquatableArray = null,
     bool? destructive = null,
     bool isLocalOnly = false,
-    EquatableArray<string>? groupPath = null,
+    EquatableArray<string>? groupPathEquatableArray = null,
     bool isExclusive = false,
     bool? openWorld = null,
     string? title = null,
-    EquatableArray<GroupDescriptionDefinition>? groupDescriptions = null)
+    EquatableArray<GroupDescriptionDefinition>? groupDescriptionsEquatableArray = null)
   {
     return new RouteDefinition(
       OriginalPattern: originalPattern,
-      Segments: segments,
+      SegmentsEquatableArray: segmentsEquatableArray,
       MessageType: messageType,
       Description: description,
-      Handler: handler,
-      Pipeline: pipeline,
-      Aliases: aliases ?? [],
+      HandlerDefinition: handlerDefinition,
+      PipelineDefinition: pipelineDefinition,
+      AliasesEquatableArray: aliasesEquatableArray ?? [],
       GroupPrefix: groupPrefix,
       ComputedSpecificity: computedSpecificity,
       Order: order,
-      Implements: implements ?? [],
-      GroupTypeHierarchy: groupTypeHierarchy ?? [],
-      Examples: examples ?? [],
+      ImplementsEquatableArray: implementsEquatableArray ?? [],
+      GroupTypeHierarchyEquatableArray: groupTypeHierarchyEquatableArray ?? [],
+      ExamplesEquatableArray: examplesEquatableArray ?? [],
       Destructive: destructive,
       IsLocalOnly: isLocalOnly,
-      GroupPath: groupPath ?? [],
+      GroupPathEquatableArray: groupPathEquatableArray ?? [],
       IsExclusive: isExclusive,
       OpenWorld: openWorld,
       Title: title,
-      GroupDescriptions: groupDescriptions ?? []);
+      GroupDescriptionsEquatableArray: groupDescriptionsEquatableArray ?? []);
   }
 
   public IReadOnlyList<string> CatalogGroupPath
   {
     get
     {
-      if (!GroupPath.IsDefaultOrEmpty)
-        return GroupPath;
+      if (!GroupPathEquatableArray.IsDefaultOrEmpty)
+        return GroupPathEquatableArray;
 
       return string.IsNullOrEmpty(GroupPrefix)
         ? []
@@ -113,13 +113,13 @@ public sealed record RouteDefinition(
 
   public string? FindGroupDescription(string prefix)
   {
-    if (GroupDescriptions.IsDefaultOrEmpty)
+    if (GroupDescriptionsEquatableArray.IsDefaultOrEmpty)
       return null;
 
-    foreach (GroupDescriptionDefinition group in GroupDescriptions)
+    foreach (GroupDescriptionDefinition groupDescriptionDefinition in GroupDescriptionsEquatableArray)
     {
-      if (string.Equals(group.Prefix, prefix, StringComparison.OrdinalIgnoreCase))
-        return group.Description;
+      if (string.Equals(groupDescriptionDefinition.Prefix, prefix, StringComparison.OrdinalIgnoreCase))
+        return groupDescriptionDefinition.Description;
     }
 
     return null;
@@ -128,18 +128,18 @@ public sealed record RouteDefinition(
   public RouteDefinition WithStrippedGroupPrefix(string? effectivePrefix)
   {
     int removed = CountWords(GroupPrefix) - CountWords(effectivePrefix);
-    if (GroupDescriptions.IsDefaultOrEmpty || removed <= 0)
+    if (GroupDescriptionsEquatableArray.IsDefaultOrEmpty || removed <= 0)
       return this with { GroupPrefix = effectivePrefix };
 
-    ImmutableArray<GroupDescriptionDefinition>.Builder kept = ImmutableArray.CreateBuilder<GroupDescriptionDefinition>();
-    foreach (GroupDescriptionDefinition group in GroupDescriptions)
+    ImmutableArray<GroupDescriptionDefinition>.Builder keptBuilder = ImmutableArray.CreateBuilder<GroupDescriptionDefinition>();
+    foreach (GroupDescriptionDefinition groupDescriptionDefinition in GroupDescriptionsEquatableArray)
     {
-      string[] words = group.Prefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+      string[] words = groupDescriptionDefinition.Prefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
       if (words.Length > removed)
-        kept.Add(group with { Prefix = string.Join(" ", words[removed..]) });
+        keptBuilder.Add(groupDescriptionDefinition with { Prefix = string.Join(" ", words[removed..]) });
     }
 
-    return this with { GroupPrefix = effectivePrefix, GroupDescriptions = kept.ToImmutable() };
+    return this with { GroupPrefix = effectivePrefix, GroupDescriptionsEquatableArray = keptBuilder.ToImmutable() };
   }
 
   private static int CountWords(string? prefix) =>
@@ -153,36 +153,36 @@ public sealed record RouteDefinition(
   {
     get
     {
-      StringBuilder sb = new();
+      StringBuilder stringBuilder = new();
 
       if (!string.IsNullOrEmpty(GroupPrefix))
       {
-        sb.Append(GroupPrefix);
+        stringBuilder.Append(GroupPrefix);
       }
 
-      foreach (SegmentDefinition segment in Segments)
+      foreach (SegmentDefinition segmentDefinition in SegmentsEquatableArray)
       {
-        if (sb.Length > 0)
-          sb.Append(' ');
+        if (stringBuilder.Length > 0)
+          stringBuilder.Append(' ');
 
-        switch (segment)
+        switch (segmentDefinition)
         {
-          case LiteralDefinition literal:
-            sb.Append(literal.Value);
+          case LiteralDefinition literalDefinition:
+            stringBuilder.Append(literalDefinition.Value);
             break;
-          case ParameterDefinition param:
-            sb.Append(param.PatternSyntax);
+          case ParameterDefinition parameterDefinition:
+            stringBuilder.Append(parameterDefinition.PatternSyntax);
             break;
-          case OptionDefinition option:
-            sb.Append(option.PatternSyntax);
+          case OptionDefinition optionDefinition:
+            stringBuilder.Append(optionDefinition.PatternSyntax);
             break;
           case EndOfOptionsSeparatorDefinition:
-            sb.Append("--");
+            stringBuilder.Append("--");
             break;
         }
       }
 
-      return sb.ToString();
+      return stringBuilder.ToString();
     }
   }
 
@@ -200,9 +200,9 @@ public sealed record RouteDefinition(
         }
       }
 
-      foreach (LiteralDefinition literal in Segments.OfType<LiteralDefinition>())
+      foreach (LiteralDefinition literalDefinition in SegmentsEquatableArray.OfType<LiteralDefinition>())
       {
-        yield return new LiteralDefinition(position++, literal.Value);
+        yield return new LiteralDefinition(position++, literalDefinition.Value);
       }
     }
   }
@@ -221,12 +221,12 @@ public sealed record RouteDefinition(
         }
       }
 
-      foreach (SegmentDefinition segment in Segments)
+      foreach (SegmentDefinition segmentDefinition in SegmentsEquatableArray)
       {
-        switch (segment)
+        switch (segmentDefinition)
         {
-          case LiteralDefinition literal:
-            yield return new LiteralDefinition(position++, literal.Value);
+          case LiteralDefinition literalDefinition:
+            yield return new LiteralDefinition(position++, literalDefinition.Value);
             break;
           case EndOfOptionsSeparatorDefinition:
             yield return new EndOfOptionsSeparatorDefinition(position++);
@@ -237,10 +237,10 @@ public sealed record RouteDefinition(
   }
 
   public IEnumerable<ParameterDefinition> Parameters =>
-    Segments.OfType<ParameterDefinition>();
+    SegmentsEquatableArray.OfType<ParameterDefinition>();
 
   public IEnumerable<OptionDefinition> Options =>
-    Segments.OfType<OptionDefinition>();
+    SegmentsEquatableArray.OfType<OptionDefinition>();
 
   public bool HasRequiredParameters =>
     Parameters.Any(p => !p.IsOptional);
@@ -257,14 +257,14 @@ public sealed record RouteDefinition(
     Parameters.Any(p => p.IsOptional && !p.IsCatchAll);
 
   public bool HasEndOfOptions =>
-    Segments.OfType<EndOfOptionsSeparatorDefinition>().Any();
+    SegmentsEquatableArray.OfType<EndOfOptionsSeparatorDefinition>().Any();
 
   public IEnumerable<string> ImplementedInterfaces =>
-    Implements.IsDefaultOrEmpty
+    ImplementsEquatableArray.IsDefaultOrEmpty
       ? []
-      : Implements.Select(i => i.FullInterfaceTypeName);
+      : ImplementsEquatableArray.Select(i => i.FullInterfaceTypeName);
 
-  public bool HasImplements => !Implements.IsDefaultOrEmpty && Implements.Length > 0;
+  public bool HasImplements => !ImplementsEquatableArray.IsDefaultOrEmpty && ImplementsEquatableArray.Length > 0;
 
-  public bool HasExamples => !Examples.IsDefaultOrEmpty && Examples.Length > 0;
+  public bool HasExamples => !ExamplesEquatableArray.IsDefaultOrEmpty && ExamplesEquatableArray.Length > 0;
 }

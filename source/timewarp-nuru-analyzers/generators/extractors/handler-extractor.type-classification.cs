@@ -27,83 +27,83 @@ internal static partial class HandlerExtractor
            typeName == "System.Threading.CancellationToken";
   }
 
-  internal static bool IsEnumBindableType(ITypeSymbol type)
+  internal static bool IsEnumBindableType(ITypeSymbol typeSymbol)
   {
-    if (type is INamedTypeSymbol nullableType &&
-        nullableType.ConstructedFrom.SpecialType == SpecialType.System_Nullable_T &&
-        nullableType.TypeArguments.Length == 1)
+    if (typeSymbol is INamedTypeSymbol nullableNamedTypeSymbol &&
+        nullableNamedTypeSymbol.ConstructedFrom.SpecialType == SpecialType.System_Nullable_T &&
+        nullableNamedTypeSymbol.TypeArguments.Length == 1)
     {
-      type = nullableType.TypeArguments[0];
+      typeSymbol = nullableNamedTypeSymbol.TypeArguments[0];
     }
 
-    if (type.TypeKind == TypeKind.Enum)
+    if (typeSymbol.TypeKind == TypeKind.Enum)
       return true;
 
-    if (type is IArrayTypeSymbol arrayType)
-      return IsEnumBindableType(arrayType.ElementType);
+    if (typeSymbol is IArrayTypeSymbol arrayTypeSymbol)
+      return IsEnumBindableType(arrayTypeSymbol.ElementType);
 
-    if (type is INamedTypeSymbol namedType &&
-        IsCollectionInterface(namedType) &&
-        namedType.TypeArguments.Length == 1)
+    if (typeSymbol is INamedTypeSymbol namedTypeSymbol &&
+        IsCollectionInterface(namedTypeSymbol) &&
+        namedTypeSymbol.TypeArguments.Length == 1)
     {
-      return IsEnumBindableType(namedType.TypeArguments[0]);
+      return IsEnumBindableType(namedTypeSymbol.TypeArguments[0]);
     }
 
     return false;
   }
 
-  private static bool IsServiceType(ITypeSymbol type)
+  private static bool IsServiceType(ITypeSymbol typeSymbol)
   {
-    if (IsBuiltInRouteBindableType(type))
+    if (IsBuiltInRouteBindableType(typeSymbol))
       return false;
 
-    if (type is INamedTypeSymbol namedCollection &&
-        IsCollectionInterface(namedCollection) &&
-        namedCollection.TypeArguments.Length == 1)
+    if (typeSymbol is INamedTypeSymbol collectionNamedTypeSymbol &&
+        IsCollectionInterface(collectionNamedTypeSymbol) &&
+        collectionNamedTypeSymbol.TypeArguments.Length == 1)
     {
-      return IsServiceType(namedCollection.TypeArguments[0]);
+      return IsServiceType(collectionNamedTypeSymbol.TypeArguments[0]);
     }
 
-    string? namespaceName = type.ContainingNamespace?.ToDisplayString();
+    string? namespaceName = typeSymbol.ContainingNamespace?.ToDisplayString();
     if (namespaceName?.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal) == true)
       return true;
 
-    if (IsLoggerOrServiceProvider(type))
+    if (IsLoggerOrServiceProvider(typeSymbol))
       return true;
 
-    foreach (INamedTypeSymbol iface in type.AllInterfaces)
+    foreach (INamedTypeSymbol interfaceNamedTypeSymbol in typeSymbol.AllInterfaces)
     {
-      if (IsLoggerOrServiceProvider(iface))
+      if (IsLoggerOrServiceProvider(interfaceNamedTypeSymbol))
         return true;
     }
 
-    return type.TypeKind == TypeKind.Interface;
+    return typeSymbol.TypeKind == TypeKind.Interface;
   }
 
-  private static bool IsCollectionInterface(INamedTypeSymbol type)
+  private static bool IsCollectionInterface(INamedTypeSymbol namedTypeSymbol)
   {
-    if (type.TypeKind != TypeKind.Interface)
+    if (namedTypeSymbol.TypeKind != TypeKind.Interface)
       return false;
 
-    if (type.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T)
+    if (namedTypeSymbol.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T)
       return true;
 
-    if (type.OriginalDefinition.ContainingNamespace?.ToDisplayString() != "System.Collections.Generic")
+    if (namedTypeSymbol.OriginalDefinition.ContainingNamespace?.ToDisplayString() != "System.Collections.Generic")
       return false;
 
-    return type.OriginalDefinition.Name is "IList" or "ICollection";
+    return namedTypeSymbol.OriginalDefinition.Name is "IList" or "ICollection";
   }
 
-  private static bool IsLoggerOrServiceProvider(ITypeSymbol type)
+  private static bool IsLoggerOrServiceProvider(ITypeSymbol typeSymbol)
   {
-    if (type is not INamedTypeSymbol namedType)
+    if (typeSymbol is not INamedTypeSymbol namedTypeSymbol)
       return false;
 
-    INamedTypeSymbol original = namedType.OriginalDefinition;
-    return original.Name switch
+    INamedTypeSymbol originalNamedTypeSymbol = namedTypeSymbol.OriginalDefinition;
+    return originalNamedTypeSymbol.Name switch
     {
-      "ILogger" => original.ContainingNamespace?.ToDisplayString() == "Microsoft.Extensions.Logging",
-      "IServiceProvider" => original.ContainingNamespace?.ToDisplayString() == "System",
+      "ILogger" => originalNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == "Microsoft.Extensions.Logging",
+      "IServiceProvider" => originalNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == "System",
       _ => false
     };
   }
@@ -129,9 +129,9 @@ internal static partial class HandlerExtractor
     return false;
   }
 
-  private static bool IsBuiltInRouteBindableType(ITypeSymbol type)
+  private static bool IsBuiltInRouteBindableType(ITypeSymbol typeSymbol)
   {
-    switch (type.SpecialType)
+    switch (typeSymbol.SpecialType)
     {
       case SpecialType.System_Int32:
       case SpecialType.System_Int64:
@@ -150,7 +150,7 @@ internal static partial class HandlerExtractor
         return true;
     }
 
-    string fullyQualifiedName = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string fullyQualifiedName = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     return IsBuiltInRouteBindableType(fullyQualifiedName);
   }
 

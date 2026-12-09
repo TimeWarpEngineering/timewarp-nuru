@@ -42,25 +42,25 @@ internal static class ServiceRegistrationMethods
 
   internal static bool IsSpecialCased(string methodName) => SpecialCased.Contains(methodName);
 
-  internal static bool TryGetLifetime(string methodName, out ServiceLifetime lifetime, out bool isTryAdd)
+  internal static bool TryGetLifetime(string methodName, out ServiceLifetime serviceLifetime, out bool isTryAdd)
   {
     isTryAdd = IsTryAdd(methodName);
     if (!IsLifetimeAdd(methodName) && !isTryAdd)
     {
-      lifetime = ServiceLifetime.Transient;
+      serviceLifetime = ServiceLifetime.Transient;
       return false;
     }
 
     if (methodName.Contains("SessionScoped", StringComparison.Ordinal))
-      lifetime = ServiceLifetime.SessionScoped;
+      serviceLifetime = ServiceLifetime.SessionScoped;
     else if (methodName.Contains("CommandScoped", StringComparison.Ordinal))
-      lifetime = ServiceLifetime.CommandScoped;
+      serviceLifetime = ServiceLifetime.CommandScoped;
     else if (methodName.Contains("Singleton", StringComparison.Ordinal))
-      lifetime = ServiceLifetime.Singleton;
+      serviceLifetime = ServiceLifetime.Singleton;
     else if (methodName.Contains("Scoped", StringComparison.Ordinal))
-      lifetime = ServiceLifetime.Scoped;
+      serviceLifetime = ServiceLifetime.Scoped;
     else
-      lifetime = ServiceLifetime.Transient;
+      serviceLifetime = ServiceLifetime.Transient;
 
     return true;
   }

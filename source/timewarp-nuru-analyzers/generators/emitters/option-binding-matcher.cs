@@ -13,42 +13,42 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class OptionBindingMatcher
 {
-  internal static OptionDefinition? Match(RouteDefinition route, ParameterBinding param)
+  internal static OptionDefinition? Match(RouteDefinition routeDefinition, ParameterBinding parameterBinding)
   {
-    if (!IsOptionBinding(param))
+    if (!IsOptionBinding(parameterBinding))
       return null;
 
-    foreach (OptionDefinition option in route.Options)
+    foreach (OptionDefinition optionDefinition in routeDefinition.Options)
     {
-      if (Matches(option, param, StringComparison.Ordinal))
-        return option;
+      if (Matches(optionDefinition, parameterBinding, StringComparison.Ordinal))
+        return optionDefinition;
     }
 
-    foreach (OptionDefinition option in route.Options)
+    foreach (OptionDefinition optionDefinition in routeDefinition.Options)
     {
-      if (Matches(option, param, StringComparison.OrdinalIgnoreCase) && !ClaimedByOther(route, option, param))
-        return option;
+      if (Matches(optionDefinition, parameterBinding, StringComparison.OrdinalIgnoreCase) && !ClaimedByOther(routeDefinition, optionDefinition, parameterBinding))
+        return optionDefinition;
     }
 
     return null;
   }
 
-  private static bool ClaimedByOther(RouteDefinition route, OptionDefinition option, ParameterBinding param)
+  private static bool ClaimedByOther(RouteDefinition routeDefinition, OptionDefinition optionDefinition, ParameterBinding parameterBinding)
   {
-    foreach (ParameterBinding other in route.Handler.Parameters)
+    foreach (ParameterBinding otherParameterBinding in routeDefinition.HandlerDefinition.ParametersEquatableArray)
     {
-      if (!ReferenceEquals(other, param) && IsOptionBinding(other) && Matches(option, other, StringComparison.Ordinal))
+      if (!ReferenceEquals(otherParameterBinding, parameterBinding) && IsOptionBinding(otherParameterBinding) && Matches(optionDefinition, otherParameterBinding, StringComparison.Ordinal))
         return true;
     }
 
     return false;
   }
 
-  private static bool IsOptionBinding(ParameterBinding param) =>
-    param.Source is BindingSource.Option or BindingSource.Flag;
+  private static bool IsOptionBinding(ParameterBinding parameterBinding) =>
+    parameterBinding.BindingSource is BindingSource.Option or BindingSource.Flag;
 
-  private static bool Matches(OptionDefinition option, ParameterBinding param, StringComparison comparison) =>
-    string.Equals(option.LongForm, param.SourceName, comparison)
-    || string.Equals(option.ShortForm, param.SourceName, comparison)
-    || string.Equals(option.ParameterName, param.ParameterName, comparison);
+  private static bool Matches(OptionDefinition optionDefinition, ParameterBinding parameterBinding, StringComparison stringComparison) =>
+    string.Equals(optionDefinition.LongForm, parameterBinding.SourceName, stringComparison)
+    || string.Equals(optionDefinition.ShortForm, parameterBinding.SourceName, stringComparison)
+    || string.Equals(optionDefinition.ParameterName, parameterBinding.ParameterName, stringComparison);
 }

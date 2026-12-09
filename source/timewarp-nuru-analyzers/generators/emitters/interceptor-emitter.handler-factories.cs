@@ -30,10 +30,10 @@ internal static partial class InterceptorEmitter
 {
   private const string HandlerFactoryHelper = "__UseHandlerFactory";
 
-  private static ImmutableArray<HandlerDefinition> CollectHandlerFactories(GeneratorModel model) =>
+  private static ImmutableArray<HandlerDefinition> CollectHandlerFactories(GeneratorModel generatorModel) =>
   [
-    .. model.AllRoutes
-      .Select(static route => route.Handler)
+    .. generatorModel.AllRoutes
+      .Select(static route => route.HandlerDefinition)
       .Where(static handler => handler.HandlerKind == HandlerKind.Command
         && handler.NestedHandlerTypeName is not null
         && handler.NestedHandlerFactoryConstructible)
@@ -41,39 +41,39 @@ internal static partial class InterceptorEmitter
       .OrderBy(static handler => handler.NestedHandlerTypeName, StringComparer.Ordinal)
   ];
 
-  private static void EmitHandlerFactoryHelper(StringBuilder sb)
+  private static void EmitHandlerFactoryHelper(StringBuilder stringBuilder)
   {
     const string Di = "global::Microsoft.Extensions.DependencyInjection";
 
-    sb.AppendLine("  // Swaps the generated mediator's reflection-activated handler registration for an explicit");
-    sb.AppendLine("  // constructor call with the same lifetime, so code analysis (CA1812) sees the handler built.");
-    sb.AppendLine($"  private static void {HandlerFactoryHelper}<THandler>({Di}.IServiceCollection services, global::System.Func<global::System.IServiceProvider, THandler> factory)");
-    sb.AppendLine("    where THandler : class");
-    sb.AppendLine("  {");
-    sb.AppendLine("    for (int i = services.Count - 1; i >= 0; i--)");
-    sb.AppendLine("    {");
-    sb.AppendLine($"      {Di}.ServiceDescriptor descriptor = services[i];");
-    sb.AppendLine("      if (descriptor.ServiceType != typeof(THandler) || descriptor.IsKeyedService || descriptor.ImplementationType != typeof(THandler))");
-    sb.AppendLine("        continue;");
-    sb.AppendLine();
-    sb.AppendLine($"      services[i] = new {Di}.ServiceDescriptor(typeof(THandler), factory, descriptor.Lifetime);");
-    sb.AppendLine("      return;");
-    sb.AppendLine("    }");
-    sb.AppendLine("  }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("  // Swaps the generated mediator's reflection-activated handler registration for an explicit");
+    stringBuilder.AppendLine("  // constructor call with the same lifetime, so code analysis (CA1812) sees the handler built.");
+    stringBuilder.AppendLine($"  private static void {HandlerFactoryHelper}<THandler>({Di}.IServiceCollection services, global::System.Func<global::System.IServiceProvider, THandler> factory)");
+    stringBuilder.AppendLine("    where THandler : class");
+    stringBuilder.AppendLine("  {");
+    stringBuilder.AppendLine("    for (int i = services.Count - 1; i >= 0; i--)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine($"      {Di}.ServiceDescriptor descriptor = services[i];");
+    stringBuilder.AppendLine("      if (descriptor.ServiceType != typeof(THandler) || descriptor.IsKeyedService || descriptor.ImplementationType != typeof(THandler))");
+    stringBuilder.AppendLine("        continue;");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine($"      services[i] = new {Di}.ServiceDescriptor(typeof(THandler), factory, descriptor.Lifetime);");
+    stringBuilder.AppendLine("      return;");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine();
   }
 
-  private static void EmitHandlerFactoryRegistrations(StringBuilder sb, ImmutableArray<HandlerDefinition> handlers, string indent)
+  private static void EmitHandlerFactoryRegistrations(StringBuilder stringBuilder, ImmutableArray<HandlerDefinition> handlers, string indent)
   {
     const string Resolve = "global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService";
 
-    foreach (HandlerDefinition handler in handlers)
+    foreach (HandlerDefinition handlerDefinition in handlers)
     {
-      ImmutableArray<ParameterBinding> dependencies = handler.ConstructorDependencies;
+      ImmutableArray<ParameterBinding> dependencies = handlerDefinition.ConstructorDependenciesEquatableArray;
       string lambdaParameter = dependencies.Length == 0 ? "_" : "sp";
       string arguments = string.Join(", ", dependencies.Select(static dependency => $"{Resolve}<{dependency.ParameterTypeName}>(sp)"));
 
-      sb.AppendLine($"{indent}{HandlerFactoryHelper}<{handler.NestedHandlerTypeName}>(services, static {lambdaParameter} => new {handler.NestedHandlerTypeName}({arguments}));");
+      stringBuilder.AppendLine($"{indent}{HandlerFactoryHelper}<{handlerDefinition.NestedHandlerTypeName}>(services, static {lambdaParameter} => new {handlerDefinition.NestedHandlerTypeName}({arguments}));");
     }
   }
 }

@@ -29,67 +29,67 @@ namespace TimeWarp.Nuru.Generators;
 
 public sealed partial class DslInterpreter
 {
-  private object? DispatchAddBehavior(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchAddBehavior(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
-        $"AddBehavior() must be called on an app builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"AddBehavior() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    ArgumentListSyntax? args = invocation.ArgumentList;
-    if (args is null || args.Arguments.Count == 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax is null || argumentListSyntax.Arguments.Count == 0)
     {
       throw new InvalidOperationException(
-        $"AddBehavior() requires a type argument. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"AddBehavior() requires a type argument. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    ExpressionSyntax argExpression = args.Arguments[0].Expression;
-    if (argExpression is TypeOfExpressionSyntax typeofExpr)
+    ExpressionSyntax argumentExpressionSyntax = argumentListSyntax.Arguments[0].Expression;
+    if (argumentExpressionSyntax is TypeOfExpressionSyntax typeOfExpressionSyntax)
     {
-      ITypeSymbol? behaviorType = TypeSyntaxResolver.ResolveType(SemanticModel, typeofExpr.Type, CancellationToken);
-      if (behaviorType is INamedTypeSymbol namedType)
+      ITypeSymbol? behaviorTypeSymbol = TypeSyntaxResolver.ResolveType(SemanticModel, typeOfExpressionSyntax.Type, CancellationToken);
+      if (behaviorTypeSymbol is INamedTypeSymbol namedTypeSymbol)
       {
-        string typeName = namedType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        string typeName = namedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-        ImmutableArray<ParameterBinding> constructorDeps = ExtractBehaviorConstructorDependencies(namedType);
+        ImmutableArray<ParameterBinding> constructorDeps = ExtractBehaviorConstructorDependencies(namedTypeSymbol);
 
-        string? stateTypeName = FindNestedStateClass(namedType);
+        string? stateTypeName = FindNestedStateClass(namedTypeSymbol);
 
-        string? filterTypeName = ExtractBehaviorFilterType(namedType, invocation);
+        string? filterTypeName = ExtractBehaviorFilterType(namedTypeSymbol, invocationExpressionSyntax);
 
-        BehaviorDefinition behavior = filterTypeName is not null
+        BehaviorDefinition behaviorDefinition = filterTypeName is not null
           ? BehaviorDefinition.ForFilter(
               typeName,
               filterTypeName,
               order: 0,
-              constructorDependencies: constructorDeps,
+              constructorDependenciesEquatableArray: constructorDeps,
               stateTypeName: stateTypeName)
           : BehaviorDefinition.ForAll(
               typeName,
               order: 0,
-              constructorDependencies: constructorDeps,
+              constructorDependenciesEquatableArray: constructorDeps,
               stateTypeName: stateTypeName);
 
-        return appBuilder.AddBehavior(behavior);
+        return irAppBuilder.AddBehavior(behaviorDefinition);
       }
     }
 
-    return appBuilder;
+    return irAppBuilder;
   }
 
-  private static string? ExtractBehaviorFilterType(INamedTypeSymbol behaviorType, InvocationExpressionSyntax invocation)
+  private static string? ExtractBehaviorFilterType(INamedTypeSymbol behaviorNamedTypeSymbol, InvocationExpressionSyntax invocationExpressionSyntax)
   {
     List<string> filterTypes = [];
 
-    foreach (INamedTypeSymbol iface in behaviorType.AllInterfaces)
+    foreach (INamedTypeSymbol interfaceNamedTypeSymbol in behaviorNamedTypeSymbol.AllInterfaces)
     {
-      if (iface.IsGenericType &&
-          iface.Name == "INuruBehavior" &&
-          iface.ContainingNamespace.ToDisplayString() == "TimeWarp.Nuru" &&
-          iface.TypeArguments.Length == 1)
+      if (interfaceNamedTypeSymbol.IsGenericType &&
+          interfaceNamedTypeSymbol.Name == "INuruBehavior" &&
+          interfaceNamedTypeSymbol.ContainingNamespace.ToDisplayString() == "TimeWarp.Nuru" &&
+          interfaceNamedTypeSymbol.TypeArguments.Length == 1)
       {
-        string filterTypeName = iface.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        string filterTypeName = interfaceNamedTypeSymbol.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         filterTypes.Add(filterTypeName);
       }
     }
@@ -97,49 +97,49 @@ public sealed partial class DslInterpreter
     if (filterTypes.Count > 1)
     {
       throw new InvalidOperationException(
-        $"Behavior '{behaviorType.Name}' implements multiple INuruBehavior<T> interfaces ({string.Join(", ", filterTypes)}). " +
-        $"A behavior may only implement one filtered interface. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"Behavior '{behaviorNamedTypeSymbol.Name}' implements multiple INuruBehavior<T> interfaces ({string.Join(", ", filterTypes)}). " +
+        $"A behavior may only implement one filtered interface. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
     return filterTypes.Count == 1 ? filterTypes[0] : null;
   }
 
-  private static ImmutableArray<ParameterBinding> ExtractBehaviorConstructorDependencies(INamedTypeSymbol behaviorType)
+  private static ImmutableArray<ParameterBinding> ExtractBehaviorConstructorDependencies(INamedTypeSymbol behaviorNamedTypeSymbol)
   {
-    IMethodSymbol? constructor = behaviorType.Constructors
+    IMethodSymbol? constructorMethodSymbol = behaviorNamedTypeSymbol.Constructors
       .FirstOrDefault(c => !c.IsImplicitlyDeclared && c.DeclaredAccessibility == Accessibility.Public);
 
-    if (constructor is null || constructor.Parameters.Length == 0)
+    if (constructorMethodSymbol is null || constructorMethodSymbol.Parameters.Length == 0)
       return [];
 
-    ImmutableArray<ParameterBinding>.Builder deps = ImmutableArray.CreateBuilder<ParameterBinding>();
+    ImmutableArray<ParameterBinding>.Builder dependenciesBuilder = ImmutableArray.CreateBuilder<ParameterBinding>();
 
-    foreach (IParameterSymbol param in constructor.Parameters)
+    foreach (IParameterSymbol parameterSymbol in constructorMethodSymbol.Parameters)
     {
-      string paramTypeName = param.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-      deps.Add(ParameterBinding.FromService(param.Name, paramTypeName));
+      string paramTypeName = parameterSymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+      dependenciesBuilder.Add(ParameterBinding.FromService(parameterSymbol.Name, paramTypeName));
     }
 
-    return deps.ToImmutable();
+    return dependenciesBuilder.ToImmutable();
   }
 
-  private static string? FindNestedStateClass(INamedTypeSymbol behaviorType)
+  private static string? FindNestedStateClass(INamedTypeSymbol behaviorNamedTypeSymbol)
   {
-    INamedTypeSymbol? stateType = behaviorType.GetTypeMembers("State").FirstOrDefault();
+    INamedTypeSymbol? stateNamedTypeSymbol = behaviorNamedTypeSymbol.GetTypeMembers("State").FirstOrDefault();
 
-    if (stateType is null)
+    if (stateNamedTypeSymbol is null)
       return null;
 
-    INamedTypeSymbol? baseType = stateType.BaseType;
-    while (baseType is not null)
+    INamedTypeSymbol? baseNamedTypeSymbol = stateNamedTypeSymbol.BaseType;
+    while (baseNamedTypeSymbol is not null)
     {
-      if (baseType.Name == "BehaviorContext" &&
-          baseType.ContainingNamespace.ToDisplayString() == "TimeWarp.Nuru")
+      if (baseNamedTypeSymbol.Name == "BehaviorContext" &&
+          baseNamedTypeSymbol.ContainingNamespace.ToDisplayString() == "TimeWarp.Nuru")
       {
-        return stateType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        return stateNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
       }
 
-      baseType = baseType.BaseType;
+      baseNamedTypeSymbol = baseNamedTypeSymbol.BaseType;
     }
 
     return null;
@@ -147,127 +147,127 @@ public sealed partial class DslInterpreter
 
   private static object? DispatchUseTerminal(object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException("UseTerminal() must be called on an app builder.");
     }
 
-    return appBuilder.UseTerminal();
+    return irAppBuilder.UseTerminal();
   }
 
-  private object? DispatchUseTelemetry(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchUseTelemetry(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException("UseTelemetry() must be called on an app builder.");
     }
 
-    ArgumentListSyntax? args = invocation.ArgumentList;
-    if (args?.Arguments.Count > 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax?.Arguments.Count > 0)
     {
-      TelemetryModel? customOptions = TelemetryOptionsExtractor.Extract(invocation, SemanticModel, CollectedDiagnostics, CancellationToken);
-      if (customOptions is not null)
+      TelemetryModel? customOptionsTelemetryModel = TelemetryOptionsExtractor.Extract(invocationExpressionSyntax, SemanticModel, CollectedDiagnostics, CancellationToken);
+      if (customOptionsTelemetryModel is not null)
       {
-        return appBuilder.UseTelemetry(customOptions);
+        return irAppBuilder.UseTelemetry(customOptionsTelemetryModel);
       }
     }
 
-    return appBuilder.UseTelemetry();
+    return irAppBuilder.UseTelemetry();
   }
 
   private static object? DispatchUseMicrosoftDependencyInjection(object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException("UseMicrosoftDependencyInjection() must be called on an app builder.");
     }
 
-    return appBuilder.UseMicrosoftDependencyInjection();
+    return irAppBuilder.UseMicrosoftDependencyInjection();
   }
 
   private static object? DispatchUseDirectInvoke(object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
       throw new InvalidOperationException("UseDirectInvoke() must be called on an app builder.");
 
-    return appBuilder.UseDirectInvoke();
+    return irAppBuilder.UseDirectInvoke();
   }
 
   private static object? DispatchUseVerbatimRendererOutput(object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
       throw new InvalidOperationException("UseVerbatimRendererOutput() must be called on an app builder.");
 
-    return appBuilder.UseVerbatimRendererOutput();
+    return irAppBuilder.UseVerbatimRendererOutput();
   }
 
   private static object? DispatchUseProblemRendererForErrors(object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
       throw new InvalidOperationException("UseProblemRendererForErrors() must be called on an app builder.");
 
-    return appBuilder.UseProblemRendererForErrors();
+    return irAppBuilder.UseProblemRendererForErrors();
   }
 
   private static object? DispatchEnableCompletion(object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException("EnableCompletion() must be called on an app builder.");
     }
 
-    return appBuilder.EnableCompletion();
+    return irAppBuilder.EnableCompletion();
   }
 
-  private object? DispatchAddTypeConverter(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchAddTypeConverter(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException("AddTypeConverter() must be called on an app builder.");
     }
 
-    ArgumentSyntax? arg = invocation.ArgumentList.Arguments.FirstOrDefault();
-    if (arg?.Expression is ObjectCreationExpressionSyntax objectCreation)
+    ArgumentSyntax? argumentSyntax = invocationExpressionSyntax.ArgumentList.Arguments.FirstOrDefault();
+    if (argumentSyntax?.Expression is ObjectCreationExpressionSyntax objectCreationExpressionSyntax)
     {
       string converterTypeName;
       string targetTypeName = "";
       string? constraintAlias;
 
-      INamedTypeSymbol? resolvedType =
-        TypeSyntaxResolver.ResolveType(SemanticModel, objectCreation.Type, CancellationToken) as INamedTypeSymbol;
+      INamedTypeSymbol? resolvedNamedTypeSymbol =
+        TypeSyntaxResolver.ResolveType(SemanticModel, objectCreationExpressionSyntax.Type, CancellationToken) as INamedTypeSymbol;
 
-      if (resolvedType is not null)
+      if (resolvedNamedTypeSymbol is not null)
       {
-        converterTypeName = resolvedType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        converterTypeName = resolvedNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-        if (resolvedType.IsGenericType && resolvedType.TypeArguments.Length > 0)
+        if (resolvedNamedTypeSymbol.IsGenericType && resolvedNamedTypeSymbol.TypeArguments.Length > 0)
         {
-          ITypeSymbol targetType = resolvedType.TypeArguments[0];
-          targetTypeName = targetType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+          ITypeSymbol targetTypeSymbol = resolvedNamedTypeSymbol.TypeArguments[0];
+          targetTypeName = targetTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         }
         else
         {
-          targetTypeName = ReadConverterTargetTypeName(resolvedType) ?? "";
+          targetTypeName = ReadConverterTargetTypeName(resolvedNamedTypeSymbol) ?? "";
         }
 
-        constraintAlias = ReadConverterConstraintAlias(resolvedType);
+        constraintAlias = ReadConverterConstraintAlias(resolvedNamedTypeSymbol);
       }
       else
       {
         CollectedDiagnostics.Add(Diagnostic.Create(
-          DiagnosticDescriptors.UnresolvedTypeConverterType,
-          objectCreation.Type.GetLocation()));
-        return appBuilder;
+          DiagnosticDescriptors.UnresolvedTypeConverterTypeDiagnosticDescriptor,
+          objectCreationExpressionSyntax.Type.GetLocation()));
+        return irAppBuilder;
       }
 
-      CustomConverterDefinition converter = new(
+      CustomConverterDefinition customConverterDefinition = new(
         ConverterTypeName: converterTypeName,
         TargetTypeName: targetTypeName,
         ConstraintAlias: constraintAlias);
 
-      return appBuilder.AddTypeConverter(converter);
+      return irAppBuilder.AddTypeConverter(customConverterDefinition);
     }
 
-    return appBuilder;
+    return irAppBuilder;
   }
 }

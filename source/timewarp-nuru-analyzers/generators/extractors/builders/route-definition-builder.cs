@@ -22,8 +22,8 @@ internal sealed class RouteDefinitionBuilder
   private ImmutableArray<SegmentDefinition> Segments = [];
   private string MessageType = "Unspecified";
   private string? Description;
-  private HandlerDefinition? Handler;
-  private PipelineDefinition? Pipeline;
+  private HandlerDefinition? HandlerDefinition;
+  private PipelineDefinition? PipelineDefinition;
   private ImmutableArray<string> Aliases = [];
   private string? GroupPrefix;
   private int Specificity;
@@ -57,15 +57,15 @@ internal sealed class RouteDefinitionBuilder
     return this;
   }
 
-  public RouteDefinitionBuilder WithHandler(HandlerDefinition handler)
+  public RouteDefinitionBuilder WithHandler(HandlerDefinition handlerDefinition)
   {
-    Handler = handler;
+    HandlerDefinition = handlerDefinition;
     return this;
   }
 
-  public RouteDefinitionBuilder WithPipeline(PipelineDefinition? pipeline)
+  public RouteDefinitionBuilder WithPipeline(PipelineDefinition? pipelineDefinition)
   {
-    Pipeline = pipeline;
+    PipelineDefinition = pipelineDefinition;
     return this;
   }
 
@@ -99,9 +99,9 @@ internal sealed class RouteDefinitionBuilder
     return this;
   }
 
-  public RouteDefinitionBuilder WithImplements(InterfaceImplementationDefinition implementation)
+  public RouteDefinitionBuilder WithImplements(InterfaceImplementationDefinition interfaceImplementationDefinition)
   {
-    Implements = Implements.Add(implementation);
+    Implements = Implements.Add(interfaceImplementationDefinition);
     return this;
   }
 
@@ -111,9 +111,9 @@ internal sealed class RouteDefinitionBuilder
     return this;
   }
 
-  public RouteDefinitionBuilder WithExample(ExampleDefinition example)
+  public RouteDefinitionBuilder WithExample(ExampleDefinition exampleDefinition)
   {
-    Examples = Examples.Add(example);
+    Examples = Examples.Add(exampleDefinition);
     return this;
   }
 
@@ -136,38 +136,38 @@ internal sealed class RouteDefinitionBuilder
       throw new InvalidOperationException("Pattern is required. Call WithPattern() before Build().");
     }
 
-    if (Handler is null)
+    if (HandlerDefinition is null)
     {
       throw new InvalidOperationException("Handler is required. Call WithHandler() before Build().");
     }
 
-    HandlerDefinition reboundHandler = RebindHandlerParameters(Handler, Segments);
+    HandlerDefinition reboundHandlerDefinition = RebindHandlerParameters(HandlerDefinition, Segments);
 
     return new RouteDefinition
     (
       OriginalPattern: Pattern,
-      Segments: Segments,
+      SegmentsEquatableArray: Segments,
       MessageType: MessageType,
       Description: Description,
-      Handler: reboundHandler,
-      Pipeline: Pipeline,
-      Aliases: Aliases,
+      HandlerDefinition: reboundHandlerDefinition,
+      PipelineDefinition: PipelineDefinition,
+      AliasesEquatableArray: Aliases,
       GroupPrefix: GroupPrefix,
       ComputedSpecificity: Specificity,
       Order: Order,
-      Implements: Implements,
-      Examples: Examples,
+      ImplementsEquatableArray: Implements,
+      ExamplesEquatableArray: Examples,
       IsLocalOnly: LocalOnly,
       IsExclusive: Exclusive
     );
   }
 
-  private static HandlerDefinition RebindHandlerParameters(HandlerDefinition handler, ImmutableArray<SegmentDefinition> segments)
+  private static HandlerDefinition RebindHandlerParameters(HandlerDefinition handlerDefinition, ImmutableArray<SegmentDefinition> segments)
   {
     ImmutableArray<(string Name, string TypeName, bool IsOptional, bool IsEnumType)> handlerParams =
     [
-      .. handler.Parameters
-        .Where(p => p.Source is BindingSource.Parameter or BindingSource.CatchAll or BindingSource.Option or BindingSource.Flag)
+      .. handlerDefinition.ParametersEquatableArray
+        .Where(p => p.BindingSource is BindingSource.Parameter or BindingSource.CatchAll or BindingSource.Option or BindingSource.Flag)
         .Select(p => (p.ParameterName, p.ParameterTypeName, p.IsOptional, p.IsEnumType))
     ];
 
@@ -176,11 +176,11 @@ internal sealed class RouteDefinitionBuilder
     List<ParameterBinding> finalParams = [];
     int reboundIndex = 0;
 
-    foreach (ParameterBinding original in handler.Parameters)
+    foreach (ParameterBinding originalParameterBinding in handlerDefinition.ParametersEquatableArray)
     {
-      if (original.Source is BindingSource.Service or BindingSource.CancellationToken)
+      if (originalParameterBinding.BindingSource is BindingSource.Service or BindingSource.CancellationToken)
       {
-        finalParams.Add(original);
+        finalParams.Add(originalParameterBinding);
       }
       else if (reboundIndex < reboundParams.Length)
       {
@@ -191,18 +191,18 @@ internal sealed class RouteDefinitionBuilder
       {
         string segmentNames = string.Join(", ", segments.Select(s => s switch
         {
-          OptionDefinition o => $"--{o.LongForm ?? o.ShortForm}",
-          ParameterDefinition p => $"{{{p.Name}}}",
-          LiteralDefinition l => l.Value,
+          OptionDefinition optionDefinition => $"--{optionDefinition.LongForm ?? optionDefinition.ShortForm}",
+          ParameterDefinition parameterDefinition => $"{{{parameterDefinition.Name}}}",
+          LiteralDefinition literalDefinition => literalDefinition.Value,
           _ => s.ToString() ?? "?"
         }));
         throw new HandlerParameterMismatchException(
-          original.ParameterName,
-          original.ParameterTypeName,
+          originalParameterBinding.ParameterName,
+          originalParameterBinding.ParameterTypeName,
           segmentNames);
       }
     }
 
-    return handler with { Parameters = [.. finalParams] };
+    return handlerDefinition with { ParametersEquatableArray = [.. finalParams] };
   }
 }

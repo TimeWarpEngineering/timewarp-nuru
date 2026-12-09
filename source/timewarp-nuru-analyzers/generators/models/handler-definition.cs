@@ -15,9 +15,9 @@
 //   visible at build time.
 // - `ProblemRendererTypeName` is the one visible `IResponseRenderer<SharedProblemDetails>` for a problem
 //   pair, used when no renderer is registered.
-// - `SuccessValueKind` records whether a problem pair's success type can be null or is an enum;
-//   `RenderedValueKind` picks that for a problem pair and the (awaited) return type's kind otherwise.
-// - `HandlerReturnType.ValueKind` comes from the semantic model (can be null, or is an enum);
+// - `SuccessResultValueKind` records whether a problem pair's success type can be null or is an enum;
+//   `RenderedResultValueKind` picks that for a problem pair and the (awaited) return type's kind otherwise.
+// - `HandlerReturnType.ResultValueKind` comes from the semantic model (can be null, or is an enum);
 //   `UnwrappedTypeName` is the T of `Task<T>`, null for void and plain Task, so `HasValue` is false for
 //   those.
 // - `RouteParameters` excludes service-sourced parameters; `ServiceParameters` are resolved from the service
@@ -32,27 +32,27 @@ public sealed record HandlerDefinition(
   string? MethodName,
   string? LambdaBodySource,
   bool IsExpressionBody,
-  EquatableArray<ParameterBinding> Parameters,
-  HandlerReturnType ReturnType,
+  EquatableArray<ParameterBinding> ParametersEquatableArray,
+  HandlerReturnType HandlerReturnType,
   bool IsAsync,
   bool RequiresCancellationToken,
   bool RequiresServiceProvider,
   string? NestedHandlerTypeName = null,
-  EquatableArray<ParameterBinding> ConstructorDependencies = default,
+  EquatableArray<ParameterBinding> ConstructorDependenciesEquatableArray = default,
   bool HasAsyncModifier = false,
   bool HandlerVisible = true,
   string? HandlerInterfaceName = null,
   bool ReturnsProblemPair = false,
   string? SuccessTypeName = null,
   string? RendererTypeName = null,
-  EquatableArray<string> ConstructorArguments = default,
+  EquatableArray<string> ConstructorArgumentsEquatableArray = default,
   string? ProblemRendererTypeName = null,
   bool NestedHandlerFactoryConstructible = false,
-  ResultValueKind SuccessValueKind = ResultValueKind.MaybeNull)
+  ResultValueKind SuccessResultValueKind = ResultValueKind.MaybeNull)
 {
   public static HandlerDefinition ForDelegate(
-    EquatableArray<ParameterBinding> parameters,
-    HandlerReturnType returnType,
+    EquatableArray<ParameterBinding> parametersEquatableArray,
+    HandlerReturnType handlerReturnType,
     bool isAsync,
     string? lambdaBodySource = null,
     bool isExpressionBody = true,
@@ -64,8 +64,8 @@ public sealed record HandlerDefinition(
       MethodName: null,
       LambdaBodySource: lambdaBodySource,
       IsExpressionBody: isExpressionBody,
-      Parameters: parameters,
-      ReturnType: returnType,
+      ParametersEquatableArray: parametersEquatableArray,
+      HandlerReturnType: handlerReturnType,
       IsAsync: isAsync,
       RequiresCancellationToken: requiresCancellationToken,
       RequiresServiceProvider: false);
@@ -74,9 +74,9 @@ public sealed record HandlerDefinition(
   public static HandlerDefinition ForCommand(
     string commandTypeName,
     string nestedHandlerTypeName,
-    EquatableArray<ParameterBinding> propertyBindings,
-    EquatableArray<ParameterBinding> constructorDependencies,
-    HandlerReturnType returnType)
+    EquatableArray<ParameterBinding> propertyBindingsEquatableArray,
+    EquatableArray<ParameterBinding> constructorDependenciesEquatableArray,
+    HandlerReturnType handlerReturnType)
   {
     return new HandlerDefinition(
       HandlerKind: HandlerKind.Command,
@@ -84,27 +84,27 @@ public sealed record HandlerDefinition(
       MethodName: null,
       LambdaBodySource: null,
       IsExpressionBody: false,
-      Parameters: propertyBindings,
-      ReturnType: returnType,
+      ParametersEquatableArray: propertyBindingsEquatableArray,
+      HandlerReturnType: handlerReturnType,
       IsAsync: true,
       RequiresCancellationToken: true,
-      RequiresServiceProvider: constructorDependencies.Length > 0,
+      RequiresServiceProvider: constructorDependenciesEquatableArray.Length > 0,
       NestedHandlerTypeName: nestedHandlerTypeName,
-      ConstructorDependencies: constructorDependencies);
+      ConstructorDependenciesEquatableArray: constructorDependenciesEquatableArray);
   }
 
   public static HandlerDefinition ForMediator(
     string commandTypeName,
-    EquatableArray<ParameterBinding> propertyBindings,
-    HandlerReturnType returnType,
+    EquatableArray<ParameterBinding> propertyBindingsEquatableArray,
+    HandlerReturnType handlerReturnType,
     bool handlerVisible,
     string? handlerInterfaceName,
     bool returnsProblemPair,
     string? successTypeName,
     string? rendererTypeName,
-    EquatableArray<string> constructorArguments = default,
+    EquatableArray<string> constructorArgumentsEquatableArray = default,
     string? problemRendererTypeName = null,
-    ResultValueKind successValueKind = ResultValueKind.MaybeNull)
+    ResultValueKind successResultValueKind = ResultValueKind.MaybeNull)
   {
     return new HandlerDefinition(
       HandlerKind: HandlerKind.Command,
@@ -112,8 +112,8 @@ public sealed record HandlerDefinition(
       MethodName: null,
       LambdaBodySource: null,
       IsExpressionBody: false,
-      Parameters: propertyBindings,
-      ReturnType: returnType,
+      ParametersEquatableArray: propertyBindingsEquatableArray,
+      HandlerReturnType: handlerReturnType,
       IsAsync: true,
       RequiresCancellationToken: true,
       RequiresServiceProvider: false,
@@ -123,16 +123,16 @@ public sealed record HandlerDefinition(
       ReturnsProblemPair: returnsProblemPair,
       SuccessTypeName: successTypeName,
       RendererTypeName: rendererTypeName,
-      ConstructorArguments: constructorArguments,
+      ConstructorArgumentsEquatableArray: constructorArgumentsEquatableArray,
       ProblemRendererTypeName: problemRendererTypeName,
-      SuccessValueKind: successValueKind);
+      SuccessResultValueKind: successResultValueKind);
   }
 
   public static HandlerDefinition ForMethod(
     string fullTypeName,
     string methodName,
-    EquatableArray<ParameterBinding> parameters,
-    HandlerReturnType returnType,
+    EquatableArray<ParameterBinding> parametersEquatableArray,
+    HandlerReturnType handlerReturnType,
     bool isAsync,
     bool requiresCancellationToken = false,
     bool requiresServiceProvider = false)
@@ -143,23 +143,23 @@ public sealed record HandlerDefinition(
       MethodName: methodName,
       LambdaBodySource: null,
       IsExpressionBody: false,
-      Parameters: parameters,
-      ReturnType: returnType,
+      ParametersEquatableArray: parametersEquatableArray,
+      HandlerReturnType: handlerReturnType,
       IsAsync: isAsync,
       RequiresCancellationToken: requiresCancellationToken,
       RequiresServiceProvider: requiresServiceProvider);
   }
 
-  public ResultValueKind RenderedValueKind =>
-    ReturnsProblemPair && SuccessTypeName is not null ? SuccessValueKind : ReturnType.ValueKind;
+  public ResultValueKind RenderedResultValueKind =>
+    ReturnsProblemPair && SuccessTypeName is not null ? SuccessResultValueKind : HandlerReturnType.ResultValueKind;
 
-  public bool HasParameters => Parameters.Length > 0;
+  public bool HasParameters => ParametersEquatableArray.Length > 0;
 
   public IEnumerable<ParameterBinding> RouteParameters =>
-    Parameters.Where(p => p.Source != BindingSource.Service);
+    ParametersEquatableArray.Where(p => p.BindingSource != BindingSource.Service);
 
   public IEnumerable<ParameterBinding> ServiceParameters =>
-    Parameters.Where(p => p.Source == BindingSource.Service);
+    ParametersEquatableArray.Where(p => p.BindingSource == BindingSource.Service);
 }
 
 public enum HandlerKind
@@ -177,16 +177,16 @@ public sealed record HandlerReturnType(
   bool IsVoid,
   bool IsTask,
   string? UnwrappedTypeName,
-  ResultValueKind ValueKind = ResultValueKind.MaybeNull)
+  ResultValueKind ResultValueKind = ResultValueKind.MaybeNull)
 {
-  public static readonly HandlerReturnType Void = new(
+  public static readonly HandlerReturnType VoidHandlerReturnType = new(
     FullTypeName: "void",
     ShortTypeName: "void",
     IsVoid: true,
     IsTask: false,
     UnwrappedTypeName: null);
 
-  public static readonly HandlerReturnType Task = new(
+  public static readonly HandlerReturnType TaskHandlerReturnType = new(
     FullTypeName: "global::System.Threading.Tasks.Task",
     ShortTypeName: "Task",
     IsVoid: false,
@@ -196,24 +196,24 @@ public sealed record HandlerReturnType(
   public static HandlerReturnType TaskOf(
     string innerTypeName,
     string shortInnerTypeName,
-    ResultValueKind valueKind = ResultValueKind.MaybeNull) => new(
+    ResultValueKind resultValueKind = ResultValueKind.MaybeNull) => new(
     FullTypeName: $"global::System.Threading.Tasks.Task<{innerTypeName}>",
     ShortTypeName: $"Task<{shortInnerTypeName}>",
     IsVoid: false,
     IsTask: true,
     UnwrappedTypeName: innerTypeName,
-    ValueKind: valueKind);
+    ResultValueKind: resultValueKind);
 
   public static HandlerReturnType Of(
     string fullTypeName,
     string shortTypeName,
-    ResultValueKind valueKind = ResultValueKind.MaybeNull) => new(
+    ResultValueKind resultValueKind = ResultValueKind.MaybeNull) => new(
     FullTypeName: fullTypeName,
     ShortTypeName: shortTypeName,
     IsVoid: false,
     IsTask: false,
     UnwrappedTypeName: null,
-    ValueKind: valueKind);
+    ResultValueKind: resultValueKind);
 
   public bool HasValue => !IsVoid && (!IsTask || UnwrappedTypeName is not null);
 }

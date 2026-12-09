@@ -20,52 +20,52 @@ namespace TimeWarp.Nuru.Generators;
 internal static partial class RouteMatcherEmitter
 {
   private static void EmitUnresolvedParameter(
-    StringBuilder sb,
-    RouteDefinition route,
-    ParameterDefinition param,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
+    ParameterDefinition parameterDefinition,
     string varName,
     string uniqueVarName,
     string indentStr)
   {
-    string rawType = param.IsCatchAll ? "string[]" : "string?";
-    EmitUnresolvedDeclaration(sb, indentStr, param.TypeConstraint!, FindPositionalBinding(route, param), varName, rawType, uniqueVarName);
+    string rawType = parameterDefinition.IsCatchAll ? "string[]" : "string?";
+    EmitUnresolvedDeclaration(stringBuilder, indentStr, parameterDefinition.TypeConstraint!, FindPositionalBinding(routeDefinition, parameterDefinition), varName, rawType, uniqueVarName);
   }
 
   private static void EmitUnresolvedOption(
-    StringBuilder sb,
-    RouteDefinition route,
-    OptionDefinition option,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
+    OptionDefinition optionDefinition,
     string varName,
     string rawType,
     string rawExpression)
   {
-    EmitUnresolvedDeclaration(sb, "      ", option.TypeConstraint!, FindOptionBinding(route, option), varName, rawType, rawExpression);
+    EmitUnresolvedDeclaration(stringBuilder, "      ", optionDefinition.TypeConstraint!, FindOptionBinding(routeDefinition, optionDefinition), varName, rawType, rawExpression);
   }
 
   private static void EmitUnresolvedDeclaration(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     string indentStr,
     string typeConstraint,
-    ParameterBinding? handlerParam,
+    ParameterBinding? handlerParameterBinding,
     string varName,
     string rawType,
     string rawExpression)
   {
-    sb.AppendLine($"{indentStr}// NURU_S010: no conversion for type constraint '{typeConstraint.TrimEnd('?')}'. The build reports the route;");
-    sb.AppendLine($"{indentStr}// this declaration only keeps the generated code compiling.");
-    if (handlerParam is not null)
-      sb.AppendLine($"{indentStr}{handlerParam.ParameterTypeName} {varName} = default!;");
+    stringBuilder.AppendLine($"{indentStr}// NURU_S010: no conversion for type constraint '{typeConstraint.TrimEnd('?')}'. The build reports the route;");
+    stringBuilder.AppendLine($"{indentStr}// this declaration only keeps the generated code compiling.");
+    if (handlerParameterBinding is not null)
+      stringBuilder.AppendLine($"{indentStr}{handlerParameterBinding.ParameterTypeName} {varName} = default!;");
     else
-      sb.AppendLine($"{indentStr}{rawType} {varName} = {rawExpression};");
+      stringBuilder.AppendLine($"{indentStr}{rawType} {varName} = {rawExpression};");
   }
 
-  private static ParameterBinding? FindPositionalBinding(RouteDefinition route, ParameterDefinition param)
+  private static ParameterBinding? FindPositionalBinding(RouteDefinition routeDefinition, ParameterDefinition parameterDefinition)
   {
     int routeIndex = -1;
     int index = 0;
-    foreach (ParameterDefinition candidate in route.Parameters)
+    foreach (ParameterDefinition candidateParameterDefinition in routeDefinition.Parameters)
     {
-      if (ReferenceEquals(candidate, param))
+      if (ReferenceEquals(candidateParameterDefinition, parameterDefinition))
       {
         routeIndex = index;
         break;
@@ -78,13 +78,13 @@ internal static partial class RouteMatcherEmitter
       return null;
 
     int position = 0;
-    foreach (ParameterBinding binding in route.Handler.Parameters)
+    foreach (ParameterBinding parameterBinding in routeDefinition.HandlerDefinition.ParametersEquatableArray)
     {
-      if (binding.Source is not (BindingSource.Parameter or BindingSource.CatchAll))
+      if (parameterBinding.BindingSource is not (BindingSource.Parameter or BindingSource.CatchAll))
         continue;
 
       if (position == routeIndex)
-        return binding;
+        return parameterBinding;
 
       position++;
     }
@@ -92,14 +92,14 @@ internal static partial class RouteMatcherEmitter
     return null;
   }
 
-  private static ParameterBinding? FindOptionBinding(RouteDefinition route, OptionDefinition option) =>
-    route.Handler.Parameters.FirstOrDefault(binding =>
-      binding.Source is BindingSource.Option or BindingSource.Flag &&
-      ReferenceEquals(route.Options.FirstOrDefault(candidate => OptionNamesMatch(candidate, binding.ParameterName)), option));
+  private static ParameterBinding? FindOptionBinding(RouteDefinition routeDefinition, OptionDefinition optionDefinition) =>
+    routeDefinition.HandlerDefinition.ParametersEquatableArray.FirstOrDefault(binding =>
+      binding.BindingSource is BindingSource.Option or BindingSource.Flag &&
+      ReferenceEquals(routeDefinition.Options.FirstOrDefault(candidate => OptionNamesMatch(candidate, binding.ParameterName)), optionDefinition));
 
-  private static bool OptionNamesMatch(OptionDefinition option, string parameterName) =>
-    string.Equals(option.ParameterName, parameterName, StringComparison.OrdinalIgnoreCase) ||
-    string.Equals(option.LongForm, parameterName, StringComparison.OrdinalIgnoreCase) ||
-    string.Equals(option.ShortForm, parameterName, StringComparison.OrdinalIgnoreCase) ||
-    ToCamelCase(option.LongForm ?? "").Equals(parameterName, StringComparison.OrdinalIgnoreCase);
+  private static bool OptionNamesMatch(OptionDefinition optionDefinition, string parameterName) =>
+    string.Equals(optionDefinition.ParameterName, parameterName, StringComparison.OrdinalIgnoreCase) ||
+    string.Equals(optionDefinition.LongForm, parameterName, StringComparison.OrdinalIgnoreCase) ||
+    string.Equals(optionDefinition.ShortForm, parameterName, StringComparison.OrdinalIgnoreCase) ||
+    ToCamelCase(optionDefinition.LongForm ?? "").Equals(parameterName, StringComparison.OrdinalIgnoreCase);
 }

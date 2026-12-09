@@ -52,9 +52,9 @@ public sealed partial class DslInterpreter
     CancellationToken = cancellationToken;
   }
 
-  public IReadOnlyList<AppModel> Interpret(BlockSyntax block)
+  public IReadOnlyList<AppModel> Interpret(BlockSyntax blockSyntax)
   {
-    ArgumentNullException.ThrowIfNull(block);
+    ArgumentNullException.ThrowIfNull(blockSyntax);
 
     VariableState = [with(SymbolEqualityComparer.Default)];
     BuiltApps = [];
@@ -65,18 +65,18 @@ public sealed partial class DslInterpreter
 
     try
     {
-      ProcessBlock(block);
+      ProcessBlock(blockSyntax);
     }
-    catch (Exception ex) when (ex is not OperationCanceledException)
+    catch (Exception exception) when (exception is not OperationCanceledException)
     {
     }
 
     return BuiltApps.ConvertAll(app => app.FinalizeModel());
   }
 
-  public IReadOnlyList<AppModel> InterpretTopLevelStatements(CompilationUnitSyntax compilationUnit)
+  public IReadOnlyList<AppModel> InterpretTopLevelStatements(CompilationUnitSyntax compilationUnitSyntax)
   {
-    ArgumentNullException.ThrowIfNull(compilationUnit);
+    ArgumentNullException.ThrowIfNull(compilationUnitSyntax);
 
     VariableState = [with(SymbolEqualityComparer.Default)];
     BuiltApps = [];
@@ -87,26 +87,26 @@ public sealed partial class DslInterpreter
 
     try
     {
-      foreach (MemberDeclarationSyntax member in compilationUnit.Members)
+      foreach (MemberDeclarationSyntax memberDeclarationSyntax in compilationUnitSyntax.Members)
       {
         CancellationToken.ThrowIfCancellationRequested();
 
-        if (member is GlobalStatementSyntax globalStatement)
+        if (memberDeclarationSyntax is GlobalStatementSyntax globalStatementSyntax)
         {
-          ProcessStatement(globalStatement.Statement);
+          ProcessStatement(globalStatementSyntax.Statement);
         }
       }
     }
-    catch (Exception ex) when (ex is not OperationCanceledException)
+    catch (Exception exception) when (exception is not OperationCanceledException)
     {
     }
 
     return BuiltApps.ConvertAll(app => app.FinalizeModel());
   }
 
-  public ExtractionResult InterpretBuildCall(RoslynSyntaxNode? scope, InvocationExpressionSyntax buildInvocation)
+  public ExtractionResult InterpretBuildCall(RoslynSyntaxNode? scopeSyntaxNode, InvocationExpressionSyntax buildInvocationExpressionSyntax)
   {
-    ArgumentNullException.ThrowIfNull(buildInvocation);
+    ArgumentNullException.ThrowIfNull(buildInvocationExpressionSyntax);
 
     VariableState = [with(SymbolEqualityComparer.Default)];
     BuiltApps = [];
@@ -117,46 +117,46 @@ public sealed partial class DslInterpreter
 
     try
     {
-      switch (scope)
+      switch (scopeSyntaxNode)
       {
-        case BlockSyntax block:
-          ProcessBlock(block);
+        case BlockSyntax blockSyntax:
+          ProcessBlock(blockSyntax);
           break;
 
-        case CompilationUnitSyntax compilationUnit:
-          foreach (MemberDeclarationSyntax member in compilationUnit.Members)
+        case CompilationUnitSyntax compilationUnitSyntax:
+          foreach (MemberDeclarationSyntax memberDeclarationSyntax in compilationUnitSyntax.Members)
           {
             CancellationToken.ThrowIfCancellationRequested();
 
-            if (member is GlobalStatementSyntax globalStatement)
+            if (memberDeclarationSyntax is GlobalStatementSyntax globalStatementSyntax)
             {
-              ProcessStatement(globalStatement.Statement);
+              ProcessStatement(globalStatementSyntax.Statement);
             }
           }
 
           break;
       }
 
-      if (FindBuiltApp(buildInvocation) is null)
-        EvaluateExpression(buildInvocation);
+      if (FindBuiltApp(buildInvocationExpressionSyntax) is null)
+        EvaluateExpression(buildInvocationExpressionSyntax);
 
-      RegisterEntryPointCalls(scope ?? EnclosingMember(buildInvocation));
+      RegisterEntryPointCalls(scopeSyntaxNode ?? EnclosingMember(buildInvocationExpressionSyntax));
     }
-    catch (Exception ex) when (ex is not OperationCanceledException)
+    catch (Exception exception) when (exception is not OperationCanceledException)
     {
-      CollectedDiagnostics.Add(CreateDiagnosticFromException(ex, (scope ?? buildInvocation).GetLocation()));
+      CollectedDiagnostics.Add(CreateDiagnosticFromException(exception, (scopeSyntaxNode ?? buildInvocationExpressionSyntax).GetLocation()));
     }
 
-    AppModel? model = FindBuiltApp(buildInvocation)?.FinalizeModel();
-    return new ExtractionResult(model, [.. CollectedDiagnostics]);
+    AppModel? appModel = FindBuiltApp(buildInvocationExpressionSyntax)?.FinalizeModel();
+    return new ExtractionResult(appModel, [.. CollectedDiagnostics]);
   }
 
   private const int DefaultServeIdleTimeoutSeconds = 600;
 
-  private sealed record AppAssignment(SyntaxTree Tree, int Position, IrAppBuilder? App);
+  private sealed record AppAssignment(SyntaxTree SyntaxTree, int Position, IrAppBuilder? IrAppBuilder);
 
-  private sealed class BuiltAppMarker(IIrAppBuilder builder)
+  private sealed class BuiltAppMarker(IIrAppBuilder irAppBuilder)
   {
-    public IIrAppBuilder Builder { get; } = builder;
+    public IIrAppBuilder IrAppBuilder { get; } = irAppBuilder;
   }
 }

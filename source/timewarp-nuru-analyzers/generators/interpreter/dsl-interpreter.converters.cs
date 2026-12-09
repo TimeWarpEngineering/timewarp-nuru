@@ -22,56 +22,56 @@ public sealed partial class DslInterpreter
   private const string ConstraintAliasPropertyName = "ConstraintAlias";
   private const string TargetTypePropertyName = "TargetType";
 
-  private string? ReadConverterConstraintAlias(INamedTypeSymbol converterType)
+  private string? ReadConverterConstraintAlias(INamedTypeSymbol converterNamedTypeSymbol)
   {
-    if (FindConverterPropertyExpression(converterType, ConstraintAliasPropertyName) is not { } found)
+    if (FindConverterPropertyExpression(converterNamedTypeSymbol, ConstraintAliasPropertyName) is not { } found)
       return null;
 
-    Optional<object?> constant = found.Model.GetConstantValue(found.Expression, CancellationToken);
-    return constant.HasValue && constant.Value is string alias && alias.Length > 0 ? alias : null;
+    Optional<object?> constantOptional = found.Model.GetConstantValue(found.Expression, CancellationToken);
+    return constantOptional.HasValue && constantOptional.Value is string alias && alias.Length > 0 ? alias : null;
   }
 
-  private string? ReadConverterTargetTypeName(INamedTypeSymbol converterType)
+  private string? ReadConverterTargetTypeName(INamedTypeSymbol converterNamedTypeSymbol)
   {
-    if (FindConverterPropertyExpression(converterType, TargetTypePropertyName) is not { } found)
+    if (FindConverterPropertyExpression(converterNamedTypeSymbol, TargetTypePropertyName) is not { } found)
       return null;
 
-    if (found.Expression is not TypeOfExpressionSyntax typeOf)
+    if (found.Expression is not TypeOfExpressionSyntax typeOfExpressionSyntax)
       return null;
 
-    ITypeSymbol? targetType = TypeSyntaxResolver.ResolveType(found.Model, typeOf.Type, CancellationToken);
-    if (targetType is null || targetType.TypeKind == TypeKind.TypeParameter)
+    ITypeSymbol? targetTypeSymbol = TypeSyntaxResolver.ResolveType(found.Model, typeOfExpressionSyntax.Type, CancellationToken);
+    if (targetTypeSymbol is null || targetTypeSymbol.TypeKind == TypeKind.TypeParameter)
       return null;
 
-    return targetType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    return targetTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
   }
 
   private (ExpressionSyntax Expression, SemanticModel Model)? FindConverterPropertyExpression
   (
-    INamedTypeSymbol converterType,
+    INamedTypeSymbol converterNamedTypeSymbol,
     string propertyName
   )
   {
-    for (INamedTypeSymbol? type = converterType; type is not null; type = type.BaseType)
+    for (INamedTypeSymbol? namedTypeSymbol = converterNamedTypeSymbol; namedTypeSymbol is not null; namedTypeSymbol = namedTypeSymbol.BaseType)
     {
-      foreach (ISymbol member in type.GetMembers())
+      foreach (ISymbol memberSymbol in namedTypeSymbol.GetMembers())
       {
-        if (member is not IPropertySymbol property || !IsConverterProperty(property, propertyName))
+        if (memberSymbol is not IPropertySymbol propertySymbol || !IsConverterProperty(propertySymbol, propertyName))
           continue;
 
-        foreach (SyntaxReference reference in property.DeclaringSyntaxReferences)
+        foreach (SyntaxReference syntaxReference in propertySymbol.DeclaringSyntaxReferences)
         {
-          if (reference.GetSyntax(CancellationToken) is not PropertyDeclarationSyntax declaration)
+          if (syntaxReference.GetSyntax(CancellationToken) is not PropertyDeclarationSyntax propertyDeclarationSyntax)
             continue;
 
-          ExpressionSyntax? expression = GetPropertyValueExpression(declaration);
-          if (expression is null)
+          ExpressionSyntax? expressionSyntax = GetPropertyValueExpression(propertyDeclarationSyntax);
+          if (expressionSyntax is null)
             continue;
 
-          SemanticModel model = declaration.SyntaxTree == SemanticModel.SyntaxTree
+          SemanticModel semanticModel = propertyDeclarationSyntax.SyntaxTree == SemanticModel.SyntaxTree
             ? SemanticModel
-            : SemanticModel.Compilation.GetSemanticModel(declaration.SyntaxTree);
-          return (expression, model);
+            : SemanticModel.Compilation.GetSemanticModel(propertyDeclarationSyntax.SyntaxTree);
+          return (expressionSyntax, semanticModel);
         }
 
         return null;
@@ -81,38 +81,38 @@ public sealed partial class DslInterpreter
     return null;
   }
 
-  private static bool IsConverterProperty(IPropertySymbol property, string propertyName)
+  private static bool IsConverterProperty(IPropertySymbol propertySymbol, string propertyName)
   {
-    if (string.Equals(property.Name, propertyName, StringComparison.Ordinal))
+    if (string.Equals(propertySymbol.Name, propertyName, StringComparison.Ordinal))
       return true;
 
-    foreach (IPropertySymbol implemented in property.ExplicitInterfaceImplementations)
+    foreach (IPropertySymbol implementedPropertySymbol in propertySymbol.ExplicitInterfaceImplementations)
     {
-      if (string.Equals(implemented.Name, propertyName, StringComparison.Ordinal))
+      if (string.Equals(implementedPropertySymbol.Name, propertyName, StringComparison.Ordinal))
         return true;
     }
 
     return false;
   }
 
-  private static ExpressionSyntax? GetPropertyValueExpression(PropertyDeclarationSyntax declaration)
+  private static ExpressionSyntax? GetPropertyValueExpression(PropertyDeclarationSyntax propertyDeclarationSyntax)
   {
-    if (declaration.ExpressionBody is { } expressionBody)
-      return expressionBody.Expression;
+    if (propertyDeclarationSyntax.ExpressionBody is { } bodyArrowExpressionClauseSyntax)
+      return bodyArrowExpressionClauseSyntax.Expression;
 
-    if (declaration.Initializer is { } initializer)
-      return initializer.Value;
+    if (propertyDeclarationSyntax.Initializer is { } initializerEqualsValueClauseSyntax)
+      return initializerEqualsValueClauseSyntax.Value;
 
-    AccessorDeclarationSyntax? getter = declaration.AccessorList?.Accessors
+    AccessorDeclarationSyntax? getterAccessorDeclarationSyntax = propertyDeclarationSyntax.AccessorList?.Accessors
       .FirstOrDefault(static a => a.IsKind(SyntaxKind.GetAccessorDeclaration));
-    if (getter is null)
+    if (getterAccessorDeclarationSyntax is null)
       return null;
 
-    if (getter.ExpressionBody is { } getterExpression)
-      return getterExpression.Expression;
+    if (getterAccessorDeclarationSyntax.ExpressionBody is { } getterArrowExpressionClauseSyntax)
+      return getterArrowExpressionClauseSyntax.Expression;
 
-    if (getter.Body is { Statements: [ReturnStatementSyntax { Expression: { } returned }] })
-      return returned;
+    if (getterAccessorDeclarationSyntax.Body is { Statements: [ReturnStatementSyntax { Expression: { } returnedExpressionSyntax }] })
+      return returnedExpressionSyntax;
 
     return null;
   }

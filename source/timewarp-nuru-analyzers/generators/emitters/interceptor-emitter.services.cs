@@ -35,7 +35,7 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class InterceptorEmitter
 {
-  private static void EmitServiceFields(StringBuilder sb, IEnumerable<ServiceDefinition> services, bool requiresMediator, string? generatedMediatorNamespace, string? loggerFactoryFieldName, ImmutableArray<HttpClientConfiguration> httpClientConfigurations, ImmutableArray<BehaviorDefinition> behaviors, ImmutableArray<ServiceDefinition> behaviorServices, ImmutableArray<HandlerDefinition> handlerFactories, ImmutableArray<ParameterBinding> endpointOptionsBindings)
+  private static void EmitServiceFields(StringBuilder stringBuilder, IEnumerable<ServiceDefinition> services, bool requiresMediator, string? generatedMediatorNamespace, string? loggerFactoryFieldName, ImmutableArray<HttpClientConfiguration> httpClientConfigurations, ImmutableArray<BehaviorDefinition> behaviors, ImmutableArray<ServiceDefinition> behaviorServices, ImmutableArray<HandlerDefinition> handlerFactories, ImmutableArray<ParameterBinding> endpointOptionsBindings)
   {
     ImmutableArray<ServiceDefinition> allServices = [.. services];
 
@@ -44,21 +44,21 @@ internal static partial class InterceptorEmitter
     ServiceDefinition[] processServices =
     [
       .. allServices
-        .Where(static service => service.Lifetime is ServiceLifetime.Singleton or ServiceLifetime.Scoped)
+        .Where(static service => service.ServiceLifetime is ServiceLifetime.Singleton or ServiceLifetime.Scoped)
         .DistinctBy(static service => service.ImplementationTypeName)
     ];
 
     ServiceDefinition[] sessionServices =
     [
       .. allServices
-        .Where(static service => service.Lifetime == ServiceLifetime.SessionScoped)
+        .Where(static service => service.ServiceLifetime == ServiceLifetime.SessionScoped)
         .DistinctBy(static service => service.ImplementationTypeName)
     ];
 
     ServiceDefinition[] commandServices =
     [
       .. allServices
-        .Where(static service => service.Lifetime == ServiceLifetime.CommandScoped)
+        .Where(static service => service.ServiceLifetime == ServiceLifetime.CommandScoped)
         .DistinctBy(static service => service.ImplementationTypeName)
     ];
 
@@ -70,10 +70,10 @@ internal static partial class InterceptorEmitter
       .. sortedProcessServices.Where(service => !ServiceScopeExpressions.IsPerRun(service, allServices))
     ];
 
-    sb.AppendLine("  // Static service fields, built on first read by their __Resolve accessors");
+    stringBuilder.AppendLine("  // Static service fields, built on first read by their __Resolve accessors");
 
-    sb.AppendLine("  private static global::TimeWarp.Terminal.ITerminal? __fw_ITerminal;");
-    sb.AppendLine("  private static global::TimeWarp.Nuru.NuruApp? __fw_NuruApp;");
+    stringBuilder.AppendLine("  private static global::TimeWarp.Terminal.ITerminal? __fw_ITerminal;");
+    stringBuilder.AppendLine("  private static global::TimeWarp.Nuru.NuruApp? __fw_NuruApp;");
 
     HashSet<string> frameworkFieldNames = [with(StringComparer.Ordinal), "__fw_ITerminal", "__fw_NuruApp"];
     foreach (string frameworkType in frameworkServiceTypes)
@@ -82,17 +82,17 @@ internal static partial class InterceptorEmitter
       if (!frameworkFieldNames.Add(fieldName))
         continue;
 
-      sb.AppendLine($"  private static {frameworkType}? {fieldName};");
+      stringBuilder.AppendLine($"  private static {frameworkType}? {fieldName};");
     }
 
     if (loggerFactoryFieldName is not null)
-      sb.AppendLine($"  private static global::Microsoft.Extensions.Logging.ILoggerFactory? {loggerFactoryFieldName};");
+      stringBuilder.AppendLine($"  private static global::Microsoft.Extensions.Logging.ILoggerFactory? {loggerFactoryFieldName};");
 
-    foreach (ServiceDefinition service in cachedProcessServices)
+    foreach (ServiceDefinition serviceDefinition in cachedProcessServices)
     {
-      string fieldName = GetServiceFieldName(service.ImplementationTypeName);
-      sb.AppendLine(
-        $"  private static {service.ImplementationTypeName}? {fieldName};");
+      string fieldName = GetServiceFieldName(serviceDefinition.ImplementationTypeName);
+      stringBuilder.AppendLine(
+        $"  private static {serviceDefinition.ImplementationTypeName}? {fieldName};");
     }
 
     List<(string TypeName, string Name)> callFields =
@@ -100,106 +100,106 @@ internal static partial class InterceptorEmitter
       .. sessionServices.Select(static service => (service.ImplementationTypeName, ServiceScopeExpressions.SessionField(service.ImplementationTypeName))),
       .. commandServices.Select(static service => (service.ImplementationTypeName, ServiceScopeExpressions.CommandField(service.ImplementationTypeName))),
       .. sortedProcessServices
-        .Where(static service => service.Lifetime == ServiceLifetime.Scoped)
+        .Where(static service => service.ServiceLifetime == ServiceLifetime.Scoped)
         .Select(static service => (service.ImplementationTypeName, ServiceScopeExpressions.CommandField(service.ImplementationTypeName)))
     ];
 
-    sb.AppendLine("  private sealed partial class __NuruCall");
-    sb.AppendLine("  {");
-    sb.AppendLine("    public bool ReplCommandActive;");
-    sb.AppendLine("    public readonly global::System.Collections.Generic.List<object> CommandDisposables = new();");
-    sb.AppendLine("    public readonly global::System.Collections.Generic.List<object> SessionDisposables = new();");
+    stringBuilder.AppendLine("  private sealed partial class __NuruCall");
+    stringBuilder.AppendLine("  {");
+    stringBuilder.AppendLine("    public bool ReplCommandActive;");
+    stringBuilder.AppendLine("    public readonly global::System.Collections.Generic.List<object> CommandDisposables = new();");
+    stringBuilder.AppendLine("    public readonly global::System.Collections.Generic.List<object> SessionDisposables = new();");
     foreach ((string typeName, string name) in callFields)
-      sb.AppendLine($"    public {typeName}? {name};");
-    sb.AppendLine("  }");
-    sb.AppendLine();
-    sb.AppendLine("  private static readonly __NuruCall __nuruProcessCall = new();");
-    sb.AppendLine("  private static readonly global::System.Threading.AsyncLocal<__NuruCall?> __nuruCall = new();");
-    sb.AppendLine("  private static readonly global::System.Threading.Lock __nuruInitLock = new();");
-    sb.AppendLine("  private static __NuruCall __CurrentCall => __nuruCall.Value ?? __nuruProcessCall;");
+      stringBuilder.AppendLine($"    public {typeName}? {name};");
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("  private static readonly __NuruCall __nuruProcessCall = new();");
+    stringBuilder.AppendLine("  private static readonly global::System.Threading.AsyncLocal<__NuruCall?> __nuruCall = new();");
+    stringBuilder.AppendLine("  private static readonly global::System.Threading.Lock __nuruInitLock = new();");
+    stringBuilder.AppendLine("  private static __NuruCall __CurrentCall => __nuruCall.Value ?? __nuruProcessCall;");
     foreach ((string typeName, string name) in callFields)
-      sb.AppendLine($"  private static {typeName}? {name} {{ get => __CurrentCall.{name}; set => __CurrentCall.{name} = value; }}");
+      stringBuilder.AppendLine($"  private static {typeName}? {name} {{ get => __CurrentCall.{name}; set => __CurrentCall.{name} = value; }}");
 
-    sb.AppendLine("  private static bool __replCommandActive { get => __CurrentCall.ReplCommandActive; set => __CurrentCall.ReplCommandActive = value; }");
-    sb.AppendLine("  private static global::System.Collections.Generic.List<object> __commandDisposables => __CurrentCall.CommandDisposables;");
-    sb.AppendLine("  private static global::System.Collections.Generic.List<object> __sessionDisposables => __CurrentCall.SessionDisposables;");
+    stringBuilder.AppendLine("  private static bool __replCommandActive { get => __CurrentCall.ReplCommandActive; set => __CurrentCall.ReplCommandActive = value; }");
+    stringBuilder.AppendLine("  private static global::System.Collections.Generic.List<object> __commandDisposables => __CurrentCall.CommandDisposables;");
+    stringBuilder.AppendLine("  private static global::System.Collections.Generic.List<object> __sessionDisposables => __CurrentCall.SessionDisposables;");
 
-    sb.AppendLine();
+    stringBuilder.AppendLine();
 
-    EmitEnsureServicesInitialized(sb, cachedProcessServices, frameworkServiceTypes, requiresMediator, loggerFactoryFieldName, behaviors, behaviorServices);
-    EmitSourceGenScopeMethods(sb, allServices, cachedProcessServices);
+    EmitEnsureServicesInitialized(stringBuilder, cachedProcessServices, frameworkServiceTypes, requiresMediator, loggerFactoryFieldName, behaviors, behaviorServices);
+    EmitSourceGenScopeMethods(stringBuilder, allServices, cachedProcessServices);
 
     if (requiresMediator)
-      EmitSourceGenMediator(sb, allServices, generatedMediatorNamespace, loggerFactoryFieldName, httpClientConfigurations, handlerFactories, endpointOptionsBindings);
+      EmitSourceGenMediator(stringBuilder, allServices, generatedMediatorNamespace, loggerFactoryFieldName, httpClientConfigurations, handlerFactories, endpointOptionsBindings);
   }
 
-  private static void EmitSourceGenMediator(StringBuilder sb, ImmutableArray<ServiceDefinition> allServices, string? generatedMediatorNamespace, string? loggerFactoryFieldName, ImmutableArray<HttpClientConfiguration> httpClientConfigurations = default, ImmutableArray<HandlerDefinition> handlerFactories = default, ImmutableArray<ParameterBinding> endpointOptionsBindings = default)
+  private static void EmitSourceGenMediator(StringBuilder stringBuilder, ImmutableArray<ServiceDefinition> allServices, string? generatedMediatorNamespace, string? loggerFactoryFieldName, ImmutableArray<HttpClientConfiguration> httpClientConfigurations = default, ImmutableArray<HandlerDefinition> handlerFactories = default, ImmutableArray<ParameterBinding> endpointOptionsBindings = default)
   {
     const string Sce = "global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions";
 
-    sb.AppendLine("  // Source-gen DI: ISender / IPublisher / IMediator from the TimeWarp.Mediator generated mediator");
-    sb.AppendLine("  private static global::Microsoft.Extensions.Configuration.IConfigurationRoot? __mediatorConfiguration;");
-    sb.AppendLine("  private static global::System.IServiceProvider? __mediatorServiceProvider;");
-    sb.AppendLine();
-    sb.AppendLine("  private static global::TimeWarp.Mediator.IMediator __GetMediator()");
-    sb.AppendLine("  {");
+    stringBuilder.AppendLine("  // Source-gen DI: ISender / IPublisher / IMediator from the TimeWarp.Mediator generated mediator");
+    stringBuilder.AppendLine("  private static global::Microsoft.Extensions.Configuration.IConfigurationRoot? __mediatorConfiguration;");
+    stringBuilder.AppendLine("  private static global::System.IServiceProvider? __mediatorServiceProvider;");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("  private static global::TimeWarp.Mediator.IMediator __GetMediator()");
+    stringBuilder.AppendLine("  {");
 
     if (generatedMediatorNamespace is null)
     {
-      sb.AppendLine("    throw new global::System.InvalidOperationException(\"The TimeWarp.Mediator generated mediator is not available in this compilation.\");");
-      sb.AppendLine("  }");
-      sb.AppendLine();
+      stringBuilder.AppendLine("    throw new global::System.InvalidOperationException(\"The TimeWarp.Mediator generated mediator is not available in this compilation.\");");
+      stringBuilder.AppendLine("  }");
+      stringBuilder.AppendLine();
       return;
     }
 
-    sb.AppendLine("    if (__mediatorServiceProvider is null)");
-    sb.AppendLine("    lock (__nuruInitLock)");
-    sb.AppendLine("    if (__mediatorServiceProvider is null)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      var services = new global::Microsoft.Extensions.DependencyInjection.ServiceCollection();");
-    sb.AppendLine($"      {Sce}.AddTransient<global::TimeWarp.Terminal.ITerminal>(services, static _ => __fw_ITerminal!);");
-    sb.AppendLine($"      {Sce}.AddTransient<global::TimeWarp.Nuru.NuruApp>(services, static _ => __fw_NuruApp!);");
-    sb.AppendLine($"      {Sce}.AddTransient<global::Microsoft.Extensions.Configuration.IConfigurationRoot>(services, static _ => __mediatorConfiguration!);");
-    sb.AppendLine($"      {Sce}.AddTransient<global::Microsoft.Extensions.Configuration.IConfiguration>(services, static _ => __mediatorConfiguration!);");
+    stringBuilder.AppendLine("    if (__mediatorServiceProvider is null)");
+    stringBuilder.AppendLine("    lock (__nuruInitLock)");
+    stringBuilder.AppendLine("    if (__mediatorServiceProvider is null)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      var services = new global::Microsoft.Extensions.DependencyInjection.ServiceCollection();");
+    stringBuilder.AppendLine($"      {Sce}.AddTransient<global::TimeWarp.Terminal.ITerminal>(services, static _ => __fw_ITerminal!);");
+    stringBuilder.AppendLine($"      {Sce}.AddTransient<global::TimeWarp.Nuru.NuruApp>(services, static _ => __fw_NuruApp!);");
+    stringBuilder.AppendLine($"      {Sce}.AddTransient<global::Microsoft.Extensions.Configuration.IConfigurationRoot>(services, static _ => __mediatorConfiguration!);");
+    stringBuilder.AppendLine($"      {Sce}.AddTransient<global::Microsoft.Extensions.Configuration.IConfiguration>(services, static _ => __mediatorConfiguration!);");
 
     string loggerFactoryExpression = LoggerExpressions.Resolve("global::Microsoft.Extensions.Logging.ILoggerFactory", loggerFactoryFieldName);
-    sb.AppendLine($"      {Sce}.AddTransient<global::Microsoft.Extensions.Logging.ILoggerFactory>(services, static _ => {loggerFactoryExpression});");
-    sb.AppendLine($"      {Sce}.AddSingleton(services, typeof(global::Microsoft.Extensions.Logging.ILogger<>), typeof(global::Microsoft.Extensions.Logging.Logger<>));");
+    stringBuilder.AppendLine($"      {Sce}.AddTransient<global::Microsoft.Extensions.Logging.ILoggerFactory>(services, static _ => {loggerFactoryExpression});");
+    stringBuilder.AppendLine($"      {Sce}.AddSingleton(services, typeof(global::Microsoft.Extensions.Logging.ILogger<>), typeof(global::Microsoft.Extensions.Logging.Logger<>));");
 
-    foreach (ServiceDefinition service in allServices.DistinctBy(s => s.ServiceTypeName))
+    foreach (ServiceDefinition serviceDefinition in allServices.DistinctBy(s => s.ServiceTypeName))
     {
-      string factory = service.Lifetime == ServiceLifetime.Transient
-        ? ServiceScopeExpressions.Construct(service, allServices, ServiceResolveMode.Command)
-        : ServiceScopeExpressions.Read(service, allServices, ServiceResolveMode.Command);
-      sb.AppendLine($"      {Sce}.AddTransient<{service.ServiceTypeName}>(services, static _ => {factory});");
+      string factory = serviceDefinition.ServiceLifetime == ServiceLifetime.Transient
+        ? ServiceScopeExpressions.Construct(serviceDefinition, allServices, ServiceResolveMode.Command)
+        : ServiceScopeExpressions.Read(serviceDefinition, allServices, ServiceResolveMode.Command);
+      stringBuilder.AppendLine($"      {Sce}.AddTransient<{serviceDefinition.ServiceTypeName}>(services, static _ => {factory});");
     }
 
     if (!httpClientConfigurations.IsDefaultOrEmpty)
     {
-      foreach (HttpClientConfiguration config in httpClientConfigurations)
+      foreach (HttpClientConfiguration httpClientConfiguration in httpClientConfigurations)
       {
-        if (config.ServiceTypeName is null || config.ImplementationTypeName is null)
+        if (httpClientConfiguration.ServiceTypeName is null || httpClientConfiguration.ImplementationTypeName is null)
           continue;
 
-        string httpClientField = GetHttpClientFieldName(config.ServiceTypeName);
-        sb.AppendLine($"      {Sce}.AddTransient<{config.ServiceTypeName}>(services, static _ => new {config.ImplementationTypeName}({httpClientField}));");
+        string httpClientField = GetHttpClientFieldName(httpClientConfiguration.ServiceTypeName);
+        stringBuilder.AppendLine($"      {Sce}.AddTransient<{httpClientConfiguration.ServiceTypeName}>(services, static _ => new {httpClientConfiguration.ImplementationTypeName}({httpClientField}));");
       }
     }
 
-    EmitEndpointOptionsRegistrations(sb, endpointOptionsBindings, "      ");
-    sb.AppendLine($"      {GeneratedMediatorDetector.RegistrationMethod(generatedMediatorNamespace)}(services);");
+    EmitEndpointOptionsRegistrations(stringBuilder, endpointOptionsBindings, "      ");
+    stringBuilder.AppendLine($"      {GeneratedMediatorDetector.RegistrationMethod(generatedMediatorNamespace)}(services);");
     if (!handlerFactories.IsDefaultOrEmpty)
-      EmitHandlerFactoryRegistrations(sb, handlerFactories, "      ");
-    sb.AppendLine("      __mediatorServiceProvider = global::Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);");
-    sb.AppendLine("    }");
-    sb.AppendLine();
-    sb.AppendLine("    return global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<global::TimeWarp.Mediator.IMediator>(__mediatorServiceProvider);");
-    sb.AppendLine("  }");
-    sb.AppendLine();
+      EmitHandlerFactoryRegistrations(stringBuilder, handlerFactories, "      ");
+    stringBuilder.AppendLine("      __mediatorServiceProvider = global::Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    return global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<global::TimeWarp.Mediator.IMediator>(__mediatorServiceProvider);");
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine();
   }
 
   private static void EmitEndpointOptionsRegistrations(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     ImmutableArray<ParameterBinding> bindings,
     string indent)
   {
@@ -209,25 +209,25 @@ internal static partial class InterceptorEmitter
     const string Sce = "global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions";
     const string Resolve = "global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService";
 
-    foreach (ParameterBinding binding in bindings)
+    foreach (ParameterBinding parameterBinding in bindings)
     {
-      if (!ServiceResolverEmitter.TryDescribeBoundOptions(binding, out string innerTypeName, out string sectionKey))
+      if (!ServiceResolverEmitter.TryDescribeBoundOptions(parameterBinding, out string innerTypeName, out string sectionKey))
         continue;
 
       string bodyIndent = indent + "  ";
-      sb.AppendLine($"{indent}{Sce}.AddTransient<{binding.ParameterTypeName}>(services, static sp =>");
-      sb.AppendLine($"{indent}{{");
-      sb.AppendLine($"{bodyIndent}global::Microsoft.Extensions.Configuration.IConfiguration configuration = {Resolve}<global::Microsoft.Extensions.Configuration.IConfiguration>(sp);");
+      stringBuilder.AppendLine($"{indent}{Sce}.AddTransient<{parameterBinding.ParameterTypeName}>(services, static sp =>");
+      stringBuilder.AppendLine($"{indent}{{");
+      stringBuilder.AppendLine($"{bodyIndent}global::Microsoft.Extensions.Configuration.IConfiguration configuration = {Resolve}<global::Microsoft.Extensions.Configuration.IConfiguration>(sp);");
       ServiceResolverEmitter.EmitOptionsBinding(
-        sb,
-        binding.ParameterTypeName,
+        stringBuilder,
+        parameterBinding.ParameterTypeName,
         innerTypeName,
         "__resolved",
         sectionKey,
-        binding.ValidatorTypeName,
+        parameterBinding.ValidatorTypeName,
         bodyIndent);
-      sb.AppendLine($"{bodyIndent}return __resolved;");
-      sb.AppendLine($"{indent}}});");
+      stringBuilder.AppendLine($"{bodyIndent}return __resolved;");
+      stringBuilder.AppendLine($"{indent}}});");
     }
   }
 
@@ -235,22 +235,22 @@ internal static partial class InterceptorEmitter
   {
     HashSet<string> frameworkTypes = [with(StringComparer.Ordinal)];
 
-    foreach (ServiceDefinition service in services)
+    foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (!service.ConstructorParameters.IsDefaultOrEmpty)
+      if (!serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty)
       {
-        foreach (ConstructorParameter param in service.ConstructorParameters)
+        foreach (ConstructorParameter constructorParameter in serviceDefinition.ConstructorParametersEquatableArray)
         {
-          if (FrameworkServices.IsFrameworkServiceType(param.TypeName))
+          if (FrameworkServices.IsFrameworkServiceType(constructorParameter.TypeName))
           {
-            frameworkTypes.Add(param.TypeName);
+            frameworkTypes.Add(constructorParameter.TypeName);
           }
         }
       }
 
-      if (!service.ConstructorDependencyTypes.IsDefaultOrEmpty)
+      if (!serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
       {
-        foreach (string depType in service.ConstructorDependencyTypes)
+        foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
         {
           if (FrameworkServices.IsFrameworkServiceType(depType))
           {
@@ -263,37 +263,37 @@ internal static partial class InterceptorEmitter
     return frameworkTypes;
   }
 
-  private static void EmitEnsureServicesInitialized(StringBuilder sb, ImmutableArray<ServiceDefinition> sortedServices, HashSet<string> frameworkServiceTypes, bool requiresMediator, string? loggerFactoryFieldName, ImmutableArray<BehaviorDefinition> behaviors, ImmutableArray<ServiceDefinition> behaviorServices)
+  private static void EmitEnsureServicesInitialized(StringBuilder stringBuilder, ImmutableArray<ServiceDefinition> sortedServices, HashSet<string> frameworkServiceTypes, bool requiresMediator, string? loggerFactoryFieldName, ImmutableArray<BehaviorDefinition> behaviors, ImmutableArray<ServiceDefinition> behaviorServices)
   {
     string loggerFactoryParameter = loggerFactoryFieldName is null
       ? ""
       : ", global::Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory";
     string loggerFactoryArgument = loggerFactoryFieldName is null ? "" : ", loggerFactory";
 
-    sb.AppendLine($"  private static void EnsureServicesInitialized(NuruApp app, global::Microsoft.Extensions.Configuration.IConfigurationRoot? configuration{loggerFactoryParameter})");
-    sb.AppendLine("  {");
-    sb.AppendLine("    lock (__nuruInitLock)");
-    sb.AppendLine($"      EnsureServicesInitializedLocked(app, configuration{loggerFactoryArgument});");
-    sb.AppendLine("  }");
-    sb.AppendLine();
-    sb.AppendLine($"  private static void EnsureServicesInitializedLocked(NuruApp app, global::Microsoft.Extensions.Configuration.IConfigurationRoot? configuration{loggerFactoryParameter})");
-    sb.AppendLine("  {");
-    sb.AppendLine("    if (__fw_NuruApp == app)");
-    sb.AppendLine("      return;");
-    sb.AppendLine();
+    stringBuilder.AppendLine($"  private static void EnsureServicesInitialized(NuruApp app, global::Microsoft.Extensions.Configuration.IConfigurationRoot? configuration{loggerFactoryParameter})");
+    stringBuilder.AppendLine("  {");
+    stringBuilder.AppendLine("    lock (__nuruInitLock)");
+    stringBuilder.AppendLine($"      EnsureServicesInitializedLocked(app, configuration{loggerFactoryArgument});");
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine($"  private static void EnsureServicesInitializedLocked(NuruApp app, global::Microsoft.Extensions.Configuration.IConfigurationRoot? configuration{loggerFactoryParameter})");
+    stringBuilder.AppendLine("  {");
+    stringBuilder.AppendLine("    if (__fw_NuruApp == app)");
+    stringBuilder.AppendLine("      return;");
+    stringBuilder.AppendLine();
     if (loggerFactoryFieldName is not null)
     {
-      sb.AppendLine("    // Logging: the running app's factory, or null (NullLogger) when it configures none");
-      sb.AppendLine($"    {loggerFactoryFieldName} = loggerFactory;");
+      stringBuilder.AppendLine("    // Logging: the running app's factory, or null (NullLogger) when it configures none");
+      stringBuilder.AppendLine($"    {loggerFactoryFieldName} = loggerFactory;");
     }
 
-    sb.AppendLine("    // Framework services");
-    sb.AppendLine("    __fw_NuruApp = app;");
-    sb.AppendLine("    __fw_ITerminal = new global::TimeWarp.Nuru.NuruCallTerminal(app);");
+    stringBuilder.AppendLine("    // Framework services");
+    stringBuilder.AppendLine("    __fw_NuruApp = app;");
+    stringBuilder.AppendLine("    __fw_ITerminal = new global::TimeWarp.Nuru.NuruCallTerminal(app);");
     if (requiresMediator)
     {
-      sb.AppendLine("    __mediatorConfiguration = configuration;");
-      sb.AppendLine("    __mediatorServiceProvider = null;");
+      stringBuilder.AppendLine("    __mediatorConfiguration = configuration;");
+      stringBuilder.AppendLine("    __mediatorServiceProvider = null;");
     }
 
     HashSet<string> frameworkFieldNames = [with(StringComparer.Ordinal), "__fw_ITerminal", "__fw_NuruApp"];
@@ -309,18 +309,18 @@ internal static partial class InterceptorEmitter
       if (initExpr == "configuration")
         initExpr = "configuration ?? new global::Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()";
 
-      sb.AppendLine($"    {fieldName} = {initExpr};");
+      stringBuilder.AppendLine($"    {fieldName} = {initExpr};");
     }
 
-    sb.AppendLine();
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("    // User services: built on first read; a new app drops the previous app's instances");
-    foreach (ServiceDefinition service in sortedServices)
-      sb.AppendLine($"    {GetServiceFieldName(service.ImplementationTypeName)} = null;");
+    stringBuilder.AppendLine("    // User services: built on first read; a new app drops the previous app's instances");
+    foreach (ServiceDefinition serviceDefinition in sortedServices)
+      stringBuilder.AppendLine($"    {GetServiceFieldName(serviceDefinition.ImplementationTypeName)} = null;");
 
-    BehaviorEmitter.EmitLoggingBehaviorResets(sb, behaviors, behaviorServices, loggerFactoryFieldName);
+    BehaviorEmitter.EmitLoggingBehaviorResets(stringBuilder, behaviors, behaviorServices, loggerFactoryFieldName);
 
-    sb.AppendLine("  }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine();
   }
 }

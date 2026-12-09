@@ -25,11 +25,11 @@ internal static class GeneratedMediatorDetector
 
   public const string DefaultNamespace = "TimeWarp.Mediator.Generated";
 
-  public static string? Detect(Compilation compilation, AnalyzerConfigOptionsProvider optionsProvider)
+  public static string? Detect(Compilation compilation, AnalyzerConfigOptionsProvider analyzerConfigOptionsProvider)
   {
-    AnalyzerConfigOptions options = optionsProvider.GlobalOptions;
+    AnalyzerConfigOptions analyzerConfigOptions = analyzerConfigOptionsProvider.GlobalOptions;
 
-    if (!options.TryGetValue(GeneratorPropertyName, out string? isGenerator) ||
+    if (!analyzerConfigOptions.TryGetValue(GeneratorPropertyName, out string? isGenerator) ||
         !string.Equals(isGenerator, "true", StringComparison.OrdinalIgnoreCase))
     {
       return null;
@@ -38,7 +38,7 @@ internal static class GeneratedMediatorDetector
     if (compilation.GetTypeByMetadataName(SenderMetadataName) is null)
       return null;
 
-    return options.TryGetValue(NamespacePropertyName, out string? generatedNamespace) &&
+    return analyzerConfigOptions.TryGetValue(NamespacePropertyName, out string? generatedNamespace) &&
       !string.IsNullOrWhiteSpace(generatedNamespace)
         ? generatedNamespace.Trim()
         : DefaultNamespace;

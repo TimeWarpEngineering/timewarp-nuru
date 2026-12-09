@@ -11,22 +11,22 @@ internal static class OptionAttributeLocator
   private const string AttributeName = "Option";
   private const string AttributeFullName = "OptionAttribute";
 
-  public static bool IsPotentialMatch(RoslynSyntaxNode node)
+  public static bool IsPotentialMatch(RoslynSyntaxNode syntaxNode)
   {
-    if (node is not PropertyDeclarationSyntax propDecl)
+    if (syntaxNode is not PropertyDeclarationSyntax propertyDeclarationSyntax)
       return false;
 
-    if (propDecl.AttributeLists.Count == 0)
+    if (propertyDeclarationSyntax.AttributeLists.Count == 0)
       return false;
 
-    foreach (AttributeListSyntax attrList in propDecl.AttributeLists)
+    foreach (AttributeListSyntax attributeListSyntax in propertyDeclarationSyntax.AttributeLists)
     {
-      foreach (AttributeSyntax attr in attrList.Attributes)
+      foreach (AttributeSyntax attributeSyntax in attributeListSyntax.Attributes)
       {
-        string? name = attr.Name switch
+        string? name = attributeSyntax.Name switch
         {
-          IdentifierNameSyntax id => id.Identifier.ValueText,
-          QualifiedNameSyntax qn => qn.Right.Identifier.ValueText,
+          IdentifierNameSyntax identifierNameSyntax => identifierNameSyntax.Identifier.ValueText,
+          QualifiedNameSyntax qualifiedNameSyntax => qualifiedNameSyntax.Right.Identifier.ValueText,
           _ => null
         };
 
@@ -40,23 +40,23 @@ internal static class OptionAttributeLocator
 
   public static PropertyDeclarationSyntax? Extract
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not PropertyDeclarationSyntax propDecl)
+    if (generatorSyntaxContext.Node is not PropertyDeclarationSyntax propertyDeclarationSyntax)
       return null;
 
-    foreach (AttributeListSyntax attrList in propDecl.AttributeLists)
+    foreach (AttributeListSyntax attributeListSyntax in propertyDeclarationSyntax.AttributeLists)
     {
-      foreach (AttributeSyntax attr in attrList.Attributes)
+      foreach (AttributeSyntax attributeSyntax in attributeListSyntax.Attributes)
       {
-        SymbolInfo symbolInfo = context.SemanticModel.GetSymbolInfo(attr, cancellationToken);
+        SymbolInfo symbolInfo = generatorSyntaxContext.SemanticModel.GetSymbolInfo(attributeSyntax, cancellationToken);
 
-        if (symbolInfo.Symbol is IMethodSymbol ctorSymbol)
+        if (symbolInfo.Symbol is IMethodSymbol constructorMethodSymbol)
         {
-          if (ctorSymbol.ContainingType.Name == AttributeFullName)
-            return propDecl;
+          if (constructorMethodSymbol.ContainingType.Name == AttributeFullName)
+            return propertyDeclarationSyntax;
         }
       }
     }

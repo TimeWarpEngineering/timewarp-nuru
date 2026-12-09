@@ -10,30 +10,30 @@ internal static class WithHandlerLocator
 {
   private const string MethodName = "WithHandler";
 
-  public static bool IsPotentialMatch(RoslynSyntaxNode node)
+  public static bool IsPotentialMatch(RoslynSyntaxNode syntaxNode)
   {
-    if (node is not InvocationExpressionSyntax invocation)
+    if (syntaxNode is not InvocationExpressionSyntax invocationExpressionSyntax)
       return false;
 
-    if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
+    if (invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return false;
 
-    if (memberAccess.Name.Identifier.ValueText != MethodName)
+    if (memberAccessExpressionSyntax.Name.Identifier.ValueText != MethodName)
       return false;
 
-    return invocation.ArgumentList.Arguments.Count == 1;
+    return invocationExpressionSyntax.ArgumentList.Arguments.Count == 1;
   }
 
   public static (InvocationExpressionSyntax Invocation, ExpressionSyntax Handler)? Extract
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not InvocationExpressionSyntax invocation)
+    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax invocationExpressionSyntax)
       return null;
 
-    SymbolInfo symbolInfo = context.SemanticModel.GetSymbolInfo(invocation, cancellationToken);
+    SymbolInfo symbolInfo = generatorSyntaxContext.SemanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
 
     if (symbolInfo.Symbol is not IMethodSymbol methodSymbol)
       return null;
@@ -41,10 +41,10 @@ internal static class WithHandlerLocator
     if (methodSymbol.Name != MethodName)
       return null;
 
-    ArgumentSyntax? handlerArg = invocation.ArgumentList.Arguments.FirstOrDefault();
-    if (handlerArg is null)
+    ArgumentSyntax? handlerArgumentSyntax = invocationExpressionSyntax.ArgumentList.Arguments.FirstOrDefault();
+    if (handlerArgumentSyntax is null)
       return null;
 
-    return (invocation, handlerArg.Expression);
+    return (invocationExpressionSyntax, handlerArgumentSyntax.Expression);
   }
 }

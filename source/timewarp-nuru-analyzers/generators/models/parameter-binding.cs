@@ -18,7 +18,7 @@ namespace TimeWarp.Nuru.Generators;
 public sealed record ParameterBinding(
   string ParameterName,
   string ParameterTypeName,
-  BindingSource Source,
+  BindingSource BindingSource,
   string SourceName,
   bool IsOptional,
   bool IsArray,
@@ -40,7 +40,7 @@ public sealed record ParameterBinding(
     return new ParameterBinding(
       ParameterName: parameterName,
       ParameterTypeName: typeName,
-      Source: BindingSource.Parameter,
+      BindingSource: BindingSource.Parameter,
       SourceName: segmentName,
       IsOptional: isOptional,
       IsArray: false,
@@ -63,7 +63,7 @@ public sealed record ParameterBinding(
     return new ParameterBinding(
       ParameterName: parameterName,
       ParameterTypeName: typeName,
-      Source: BindingSource.Option,
+      BindingSource: BindingSource.Option,
       SourceName: optionName,
       IsOptional: isOptional,
       IsArray: isArray,
@@ -80,7 +80,7 @@ public sealed record ParameterBinding(
     return new ParameterBinding(
       ParameterName: parameterName,
       ParameterTypeName: "global::System.Boolean",
-      Source: BindingSource.Flag,
+      BindingSource: BindingSource.Flag,
       SourceName: optionName,
       IsOptional: true,
       IsArray: false,
@@ -99,7 +99,7 @@ public sealed record ParameterBinding(
     return new ParameterBinding(
       ParameterName: parameterName,
       ParameterTypeName: serviceTypeName,
-      Source: BindingSource.Service,
+      BindingSource: BindingSource.Service,
       SourceName: configurationKey ?? serviceTypeName,
       IsOptional: isOptional,
       IsArray: false,
@@ -114,7 +114,7 @@ public sealed record ParameterBinding(
     return new ParameterBinding(
       ParameterName: parameterName,
       ParameterTypeName: "global::System.Threading.CancellationToken",
-      Source: BindingSource.CancellationToken,
+      BindingSource: BindingSource.CancellationToken,
       SourceName: "CancellationToken",
       IsOptional: false,
       IsArray: false,
@@ -131,7 +131,7 @@ public sealed record ParameterBinding(
     return new ParameterBinding(
       ParameterName: parameterName,
       ParameterTypeName: typeName,
-      Source: BindingSource.CatchAll,
+      BindingSource: BindingSource.CatchAll,
       SourceName: segmentName,
       IsOptional: true,
       IsArray: true,
@@ -142,7 +142,7 @@ public sealed record ParameterBinding(
 
   public bool HasDefaultValue => DefaultValueExpression is not null;
 
-  public bool IsFromRoute => Source is BindingSource.Parameter
+  public bool IsFromRoute => BindingSource is BindingSource.Parameter
     or BindingSource.Option
     or BindingSource.Flag
     or BindingSource.CatchAll;

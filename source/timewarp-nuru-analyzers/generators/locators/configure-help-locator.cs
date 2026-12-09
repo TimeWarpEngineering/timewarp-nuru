@@ -11,27 +11,27 @@ internal static class ConfigureHelpLocator
 {
   private const string MethodName = "ConfigureHelp";
 
-  public static bool IsPotentialMatch(RoslynSyntaxNode node)
+  public static bool IsPotentialMatch(RoslynSyntaxNode syntaxNode)
   {
-    if (node is not InvocationExpressionSyntax invocation)
+    if (syntaxNode is not InvocationExpressionSyntax invocationExpressionSyntax)
       return false;
 
-    if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
+    if (invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return false;
 
-    return memberAccess.Name.Identifier.ValueText == MethodName;
+    return memberAccessExpressionSyntax.Name.Identifier.ValueText == MethodName;
   }
 
   public static InvocationExpressionSyntax? Extract
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not InvocationExpressionSyntax invocation)
+    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax invocationExpressionSyntax)
       return null;
 
-    SymbolInfo symbolInfo = context.SemanticModel.GetSymbolInfo(invocation, cancellationToken);
+    SymbolInfo symbolInfo = generatorSyntaxContext.SemanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
 
     if (symbolInfo.Symbol is not IMethodSymbol methodSymbol)
       return null;
@@ -39,6 +39,6 @@ internal static class ConfigureHelpLocator
     if (methodSymbol.Name != MethodName)
       return null;
 
-    return invocation;
+    return invocationExpressionSyntax;
   }
 }

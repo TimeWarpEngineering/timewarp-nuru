@@ -44,279 +44,279 @@ internal static partial class AppExtractor
 
   public static AppModel? Extract
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not InvocationExpressionSyntax runAsyncInvocation)
+    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax runAsyncInvocationExpressionSyntax)
       return null;
 
-    CompilationUnitSyntax? compilationUnit = FindCompilationUnit(runAsyncInvocation);
-    if (compilationUnit is null)
+    CompilationUnitSyntax? compilationUnitSyntax = FindCompilationUnit(runAsyncInvocationExpressionSyntax);
+    if (compilationUnitSyntax is null)
       return null;
 
-    DslInterpreter interpreter = new(context.SemanticModel, cancellationToken);
+    DslInterpreter dslInterpreter = new(generatorSyntaxContext.SemanticModel, cancellationToken);
     IReadOnlyList<AppModel> models;
 
-    BlockSyntax? block = FindContainingBlock(runAsyncInvocation);
-    if (block is not null)
+    BlockSyntax? blockSyntax = FindContainingBlock(runAsyncInvocationExpressionSyntax);
+    if (blockSyntax is not null)
     {
-      models = interpreter.Interpret(block);
+      models = dslInterpreter.Interpret(blockSyntax);
     }
     else
     {
-      models = interpreter.InterpretTopLevelStatements(compilationUnit);
+      models = dslInterpreter.InterpretTopLevelStatements(compilationUnitSyntax);
     }
 
     if (models.Count == 0)
       return null;
 
-    ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnit);
+    ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax);
 
     if (models.Count == 1)
-      return models[0] with { UserUsings = userUsings };
+      return models[0] with { UserUsingsEquatableArray = userUsings };
 
-    InterceptSiteModel? currentSite = InterceptSiteExtractor.Extract(context.SemanticModel, runAsyncInvocation);
-    if (currentSite is null)
-      return models[0] with { UserUsings = userUsings };
+    InterceptSiteModel? currentInterceptSiteModel = InterceptSiteExtractor.Extract(generatorSyntaxContext.SemanticModel, runAsyncInvocationExpressionSyntax);
+    if (currentInterceptSiteModel is null)
+      return models[0] with { UserUsingsEquatableArray = userUsings };
 
-    foreach (AppModel model in models)
+    foreach (AppModel appModel in models)
     {
-      if (!model.InterceptSitesByMethod.TryGetSites("RunAsync", out EquatableArray<InterceptSiteModel> sites))
+      if (!appModel.InterceptSitesByMethodEquatableArray.TryGetSites("RunAsync", out EquatableArray<InterceptSiteModel> sitesEquatableArray))
         continue;
 
-      foreach (InterceptSiteModel site in sites)
+      foreach (InterceptSiteModel interceptSiteModel in sitesEquatableArray)
       {
-        if (site.FilePath == currentSite.FilePath &&
-            site.Line == currentSite.Line &&
-            site.Column == currentSite.Column)
+        if (interceptSiteModel.FilePath == currentInterceptSiteModel.FilePath &&
+            interceptSiteModel.Line == currentInterceptSiteModel.Line &&
+            interceptSiteModel.Column == currentInterceptSiteModel.Column)
         {
-          return model with { UserUsings = userUsings };
+          return appModel with { UserUsingsEquatableArray = userUsings };
         }
       }
     }
 
-    return models[0] with { UserUsings = userUsings };
+    return models[0] with { UserUsingsEquatableArray = userUsings };
   }
 
   public static AppModel? ExtractWithEndpoints
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     ImmutableArray<RouteDefinition> endpoints,
     CancellationToken cancellationToken
   )
   {
-    AppModel? baseModel = Extract(context, cancellationToken);
-    if (baseModel is null)
+    AppModel? baseAppModel = Extract(generatorSyntaxContext, cancellationToken);
+    if (baseAppModel is null)
       return null;
 
     if (endpoints.Length == 0)
-      return baseModel;
+      return baseAppModel;
 
-    ImmutableArray<RouteDefinition> mergedRoutes = baseModel.Routes.AddRange(endpoints);
+    ImmutableArray<RouteDefinition> mergedRoutes = baseAppModel.RoutesEquatableArray.AddRange(endpoints);
 
-    return baseModel with { Routes = mergedRoutes };
+    return baseAppModel with { RoutesEquatableArray = mergedRoutes };
   }
 
   public static ExtractionResult ExtractWithDiagnostics
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not InvocationExpressionSyntax runAsyncInvocation)
-      return ExtractionResult.Empty;
+    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax runAsyncInvocationExpressionSyntax)
+      return ExtractionResult.EmptyExtractionResult;
 
-    CompilationUnitSyntax? compilationUnit = FindCompilationUnit(runAsyncInvocation);
-    if (compilationUnit is null)
-      return ExtractionResult.Empty;
+    CompilationUnitSyntax? compilationUnitSyntax = FindCompilationUnit(runAsyncInvocationExpressionSyntax);
+    if (compilationUnitSyntax is null)
+      return ExtractionResult.EmptyExtractionResult;
 
-    DslInterpreter interpreter = new(context.SemanticModel, cancellationToken);
-    ExtractionResult result = interpreter.ExtractFromEntryPointCall(runAsyncInvocation, isReplCall: false);
+    DslInterpreter dslInterpreter = new(generatorSyntaxContext.SemanticModel, cancellationToken);
+    ExtractionResult extractionResult = dslInterpreter.ExtractFromEntryPointCall(runAsyncInvocationExpressionSyntax, isReplCall: false);
 
-    if (result.Model is not null)
+    if (extractionResult.AppModel is not null)
     {
-      ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnit);
-      AppModel modelWithUsings = result.Model with { UserUsings = userUsings };
-      return new ExtractionResult(modelWithUsings, result.Diagnostics);
+      ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax);
+      AppModel withUsingsAppModel = extractionResult.AppModel with { UserUsingsEquatableArray = userUsings };
+      return new ExtractionResult(withUsingsAppModel, extractionResult.Diagnostics);
     }
 
-    return result;
+    return extractionResult;
   }
 
   public static ExtractionResult ExtractRunReplAsyncWithDiagnostics
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not InvocationExpressionSyntax runReplAsyncInvocation)
-      return ExtractionResult.Empty;
+    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax runReplAsyncInvocationExpressionSyntax)
+      return ExtractionResult.EmptyExtractionResult;
 
-    CompilationUnitSyntax? compilationUnit = FindCompilationUnit(runReplAsyncInvocation);
-    if (compilationUnit is null)
-      return ExtractionResult.Empty;
+    CompilationUnitSyntax? compilationUnitSyntax = FindCompilationUnit(runReplAsyncInvocationExpressionSyntax);
+    if (compilationUnitSyntax is null)
+      return ExtractionResult.EmptyExtractionResult;
 
-    DslInterpreter interpreter = new(context.SemanticModel, cancellationToken);
-    ExtractionResult result = interpreter.ExtractFromEntryPointCall(runReplAsyncInvocation, isReplCall: true);
+    DslInterpreter dslInterpreter = new(generatorSyntaxContext.SemanticModel, cancellationToken);
+    ExtractionResult extractionResult = dslInterpreter.ExtractFromEntryPointCall(runReplAsyncInvocationExpressionSyntax, isReplCall: true);
 
-    if (result.Model is not null)
+    if (extractionResult.AppModel is not null)
     {
-      ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnit);
-      AppModel modelWithUsings = result.Model with { UserUsings = userUsings };
-      return new ExtractionResult(modelWithUsings, result.Diagnostics);
+      ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax);
+      AppModel withUsingsAppModel = extractionResult.AppModel with { UserUsingsEquatableArray = userUsings };
+      return new ExtractionResult(withUsingsAppModel, extractionResult.Diagnostics);
     }
 
-    return result;
+    return extractionResult;
   }
 
   public static ExtractionResult ExtractFromBuildCall
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not InvocationExpressionSyntax buildInvocation)
-      return ExtractionResult.Empty;
+    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax buildInvocationExpressionSyntax)
+      return ExtractionResult.EmptyExtractionResult;
 
-    if (!BuildLocator.IsConfirmedBuildCall(buildInvocation, context.SemanticModel, cancellationToken))
-      return ExtractionResult.Empty;
+    if (!BuildLocator.IsConfirmedBuildCall(buildInvocationExpressionSyntax, generatorSyntaxContext.SemanticModel, cancellationToken))
+      return ExtractionResult.EmptyExtractionResult;
 
-    CompilationUnitSyntax? compilationUnit = FindCompilationUnit(buildInvocation);
-    if (compilationUnit is null)
-      return ExtractionResult.Empty;
+    CompilationUnitSyntax? compilationUnitSyntax = FindCompilationUnit(buildInvocationExpressionSyntax);
+    if (compilationUnitSyntax is null)
+      return ExtractionResult.EmptyExtractionResult;
 
-    DslInterpreter interpreter = new(context.SemanticModel, cancellationToken);
-    RoslynSyntaxNode? scope = (RoslynSyntaxNode?)FindContainingBlock(buildInvocation)
-      ?? (IsInTopLevelStatement(buildInvocation) ? compilationUnit : null);
-    ExtractionResult result = interpreter.InterpretBuildCall(scope, buildInvocation);
+    DslInterpreter dslInterpreter = new(generatorSyntaxContext.SemanticModel, cancellationToken);
+    RoslynSyntaxNode? scopeSyntaxNode = (RoslynSyntaxNode?)FindContainingBlock(buildInvocationExpressionSyntax)
+      ?? (IsInTopLevelStatement(buildInvocationExpressionSyntax) ? compilationUnitSyntax : null);
+    ExtractionResult extractionResult = dslInterpreter.InterpretBuildCall(scopeSyntaxNode, buildInvocationExpressionSyntax);
 
-    if (result.Model is not null)
+    if (extractionResult.AppModel is not null)
     {
-      ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnit);
-      string buildLocation = buildInvocation.GetLocation().GetLineSpan().ToString();
+      ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax);
+      string buildLocation = buildInvocationExpressionSyntax.GetLocation().GetLineSpan().ToString();
 
-      EquatableArray<InterceptSiteGroup> interceptSites = result.Model.InterceptSitesByMethod;
-      IFieldSymbol? fieldSymbol = FindFieldAssignmentTarget(buildInvocation, context.SemanticModel);
+      EquatableArray<InterceptSiteGroup> interceptSitesEquatableArray = extractionResult.AppModel.InterceptSitesByMethodEquatableArray;
+      IFieldSymbol? fieldSymbol = FindFieldAssignmentTarget(buildInvocationExpressionSyntax, generatorSyntaxContext.SemanticModel);
 
-      List<Diagnostic> diagnostics = [.. result.Diagnostics];
+      List<Diagnostic> diagnostics = [.. extractionResult.Diagnostics];
 
       if (fieldSymbol is not null)
       {
         ImmutableArray<(string MethodName, InterceptSiteModel Site)> additionalSites =
-          FindEntryPointCallsOnField(fieldSymbol, context.SemanticModel, cancellationToken);
+          FindEntryPointCallsOnField(fieldSymbol, generatorSyntaxContext.SemanticModel, cancellationToken);
 
         Dictionary<string, List<InterceptSiteModel>> siteMap =
-          interceptSites.ToDictionary(g => g.MethodName, g => g.Sites.ToList());
-        foreach ((string methodName, InterceptSiteModel site) in additionalSites)
+          interceptSitesEquatableArray.ToDictionary(g => g.MethodName, g => g.SitesEquatableArray.ToList());
+        foreach ((string methodName, InterceptSiteModel interceptSiteModel) in additionalSites)
         {
           if (siteMap.TryGetValue(methodName, out List<InterceptSiteModel>? existingSites))
           {
-            if (!existingSites.Any(s => s.FilePath == site.FilePath && s.Line == site.Line && s.Column == site.Column))
+            if (!existingSites.Any(s => s.FilePath == interceptSiteModel.FilePath && s.Line == interceptSiteModel.Line && s.Column == interceptSiteModel.Column))
             {
-              existingSites.Add(site);
+              existingSites.Add(interceptSiteModel);
             }
           }
           else
           {
-            siteMap[methodName] = [site];
+            siteMap[methodName] = [interceptSiteModel];
           }
         }
 
-        interceptSites = [.. siteMap.Select(kvp => new InterceptSiteGroup(kvp.Key, [.. kvp.Value]))];
+        interceptSitesEquatableArray = [.. siteMap.Select(kvp => new InterceptSiteGroup(kvp.Key, [.. kvp.Value]))];
       }
 
-      AppModel modelWithMetadata = result.Model with
+      AppModel withMetadataAppModel = extractionResult.AppModel with
       {
-        UserUsings = userUsings,
+        UserUsingsEquatableArray = userUsings,
         BuildLocation = buildLocation,
-        BuildFilePath = buildInvocation.SyntaxTree.FilePath,
-        InterceptSitesByMethod = interceptSites
+        BuildFilePath = buildInvocationExpressionSyntax.SyntaxTree.FilePath,
+        InterceptSitesByMethodEquatableArray = interceptSitesEquatableArray
       };
-      return new ExtractionResult(modelWithMetadata, [.. diagnostics]);
+      return new ExtractionResult(withMetadataAppModel, [.. diagnostics]);
     }
 
-    return ExtractionResult.Failure(result.Diagnostics);
+    return ExtractionResult.Failure(extractionResult.Diagnostics);
   }
 
-  private static IFieldSymbol? FindFieldAssignmentTarget(InvocationExpressionSyntax buildInvocation, SemanticModel semanticModel)
+  private static IFieldSymbol? FindFieldAssignmentTarget(InvocationExpressionSyntax buildInvocationExpressionSyntax, SemanticModel semanticModel)
   {
-    RoslynSyntaxNode? current = buildInvocation.Parent;
-    while (current is not null)
+    RoslynSyntaxNode? currentSyntaxNode = buildInvocationExpressionSyntax.Parent;
+    while (currentSyntaxNode is not null)
     {
-      if (current is AssignmentExpressionSyntax assignment)
+      if (currentSyntaxNode is AssignmentExpressionSyntax assignmentExpressionSyntax)
       {
-        ISymbol? leftSymbol = semanticModel.GetSymbolInfo(assignment.Left).Symbol;
+        ISymbol? leftSymbol = semanticModel.GetSymbolInfo(assignmentExpressionSyntax.Left).Symbol;
         if (leftSymbol is IFieldSymbol fieldSymbol)
           return fieldSymbol;
         break;
       }
 
-      if (current is StatementSyntax)
+      if (currentSyntaxNode is StatementSyntax)
         break;
 
-      current = current.Parent;
+      currentSyntaxNode = currentSyntaxNode.Parent;
     }
 
     return null;
   }
 
   private static ImmutableArray<(string MethodName, InterceptSiteModel Site)> FindEntryPointCallsOnField(
-    IFieldSymbol field,
+    IFieldSymbol fieldSymbol,
     SemanticModel semanticModel,
     CancellationToken cancellationToken)
   {
-    ImmutableArray<(string, InterceptSiteModel)>.Builder sites = ImmutableArray.CreateBuilder<(string, InterceptSiteModel)>();
+    ImmutableArray<(string, InterceptSiteModel)>.Builder sitesBuilder = ImmutableArray.CreateBuilder<(string, InterceptSiteModel)>();
 
-    INamedTypeSymbol? containingType = field.ContainingType;
-    if (containingType is null)
+    INamedTypeSymbol? containingNamedTypeSymbol = fieldSymbol.ContainingType;
+    if (containingNamedTypeSymbol is null)
       return [];
 
-    foreach (SyntaxReference syntaxRef in containingType.DeclaringSyntaxReferences)
+    foreach (SyntaxReference syntaxReference in containingNamedTypeSymbol.DeclaringSyntaxReferences)
     {
-      RoslynSyntaxNode typeSyntax = syntaxRef.GetSyntax(cancellationToken);
+      RoslynSyntaxNode typeSyntaxNode = syntaxReference.GetSyntax(cancellationToken);
 
-      foreach (InvocationExpressionSyntax invocation in typeSyntax.DescendantNodes().OfType<InvocationExpressionSyntax>())
+      foreach (InvocationExpressionSyntax invocationExpressionSyntax in typeSyntaxNode.DescendantNodes().OfType<InvocationExpressionSyntax>())
       {
-        if (!RunAsyncLocator.TryGetMemberCall(invocation, out SimpleNameSyntax name, out ExpressionSyntax receiver))
+        if (!RunAsyncLocator.TryGetMemberCall(invocationExpressionSyntax, out SimpleNameSyntax simpleNameSyntax, out ExpressionSyntax receiverExpressionSyntax))
           continue;
 
-        string methodName = name.Identifier.Text;
+        string methodName = simpleNameSyntax.Identifier.Text;
         if (methodName is not ("RunAsync" or "RunReplAsync"))
           continue;
 
-        ISymbol? receiverSymbol = semanticModel.GetSymbolInfo(receiver, cancellationToken).Symbol;
-        if (receiverSymbol is null || !SymbolEqualityComparer.Default.Equals(receiverSymbol, field))
+        ISymbol? receiverSymbol = semanticModel.GetSymbolInfo(receiverExpressionSyntax, cancellationToken).Symbol;
+        if (receiverSymbol is null || !SymbolEqualityComparer.Default.Equals(receiverSymbol, fieldSymbol))
           continue;
 
-        InterceptSiteModel? site = InterceptSiteExtractor.Extract(semanticModel, invocation);
-        if (site is not null)
+        InterceptSiteModel? interceptSiteModel = InterceptSiteExtractor.Extract(semanticModel, invocationExpressionSyntax);
+        if (interceptSiteModel is not null)
         {
-          sites.Add((methodName, site));
+          sitesBuilder.Add((methodName, interceptSiteModel));
         }
       }
     }
 
-    return sites.ToImmutable();
+    return sitesBuilder.ToImmutable();
   }
 
   public static ExtractionResult ExtractWithEndpointsAndDiagnostics
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     ImmutableArray<RouteDefinition> endpoints,
     CancellationToken cancellationToken
   )
   {
-    ExtractionResult baseResult = ExtractWithDiagnostics(context, cancellationToken);
-    if (baseResult.Model is null)
-      return baseResult;
+    ExtractionResult baseExtractionResult = ExtractWithDiagnostics(generatorSyntaxContext, cancellationToken);
+    if (baseExtractionResult.AppModel is null)
+      return baseExtractionResult;
 
     if (endpoints.Length == 0)
-      return baseResult;
+      return baseExtractionResult;
 
-    ImmutableArray<RouteDefinition> mergedRoutes = baseResult.Model.Routes.AddRange(endpoints);
-    AppModel mergedModel = baseResult.Model with { Routes = mergedRoutes };
+    ImmutableArray<RouteDefinition> mergedRoutes = baseExtractionResult.AppModel.RoutesEquatableArray.AddRange(endpoints);
+    AppModel mergedAppModel = baseExtractionResult.AppModel with { RoutesEquatableArray = mergedRoutes };
 
-    return new ExtractionResult(mergedModel, baseResult.Diagnostics);
+    return new ExtractionResult(mergedAppModel, baseExtractionResult.Diagnostics);
   }
 }

@@ -25,119 +25,119 @@ internal static class TelemetryOptionsExtractor
 {
   public static TelemetryModel? Extract
   (
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     SemanticModel semanticModel,
     ICollection<Diagnostic> diagnostics,
     CancellationToken cancellationToken
   )
   {
-    ArgumentListSyntax? args = invocation.ArgumentList;
-    if (args is null || args.Arguments.Count == 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax is null || argumentListSyntax.Arguments.Count == 0)
       return null;
 
-    ExpressionSyntax configureExpression = args.Arguments[0].Expression;
+    ExpressionSyntax configureExpressionSyntax = argumentListSyntax.Arguments[0].Expression;
 
-    if (configureExpression is LambdaExpressionSyntax lambda)
+    if (configureExpressionSyntax is LambdaExpressionSyntax lambdaExpressionSyntax)
     {
-      return ExtractFromLambda(lambda, TelemetryModel.Default, semanticModel, diagnostics, cancellationToken);
+      return ExtractFromLambda(lambdaExpressionSyntax, TelemetryModel.DefaultTelemetryModel, semanticModel, diagnostics, cancellationToken);
     }
 
-    diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.TelemetryConfigureNotLambda, configureExpression.GetLocation()));
+    diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.TelemetryConfigureNotLambdaDiagnosticDescriptor, configureExpressionSyntax.GetLocation()));
     return null;
   }
 
   private static TelemetryModel ExtractFromLambda
   (
-    LambdaExpressionSyntax lambda,
-    TelemetryModel baseOptions,
+    LambdaExpressionSyntax lambdaExpressionSyntax,
+    TelemetryModel baseOptionsTelemetryModel,
     SemanticModel semanticModel,
     ICollection<Diagnostic> diagnostics,
     CancellationToken cancellationToken
   )
   {
-    string? parameterName = lambda switch
+    string? parameterName = lambdaExpressionSyntax switch
     {
-      SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.Text,
-      ParenthesizedLambdaExpressionSyntax paren when paren.ParameterList.Parameters.Count > 0
-        => paren.ParameterList.Parameters[0].Identifier.Text,
+      SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax => simpleLambdaExpressionSyntax.Parameter.Identifier.Text,
+      ParenthesizedLambdaExpressionSyntax parenthesizedLambdaExpressionSyntax when parenthesizedLambdaExpressionSyntax.ParameterList.Parameters.Count > 0
+        => parenthesizedLambdaExpressionSyntax.ParameterList.Parameters[0].Identifier.Text,
       _ => null
     };
 
     if (parameterName is null)
-      return baseOptions;
+      return baseOptionsTelemetryModel;
 
-    TelemetryModel options = baseOptions;
-    switch (lambda.Body)
+    TelemetryModel optionsTelemetryModel = baseOptionsTelemetryModel;
+    switch (lambdaExpressionSyntax.Body)
     {
-      case BlockSyntax block:
-        foreach (StatementSyntax statement in block.Statements)
+      case BlockSyntax blockSyntax:
+        foreach (StatementSyntax statementSyntax in blockSyntax.Statements)
         {
-          if (statement is ExpressionStatementSyntax exprStmt)
-            options = Apply(exprStmt.Expression, options, parameterName, semanticModel, diagnostics, cancellationToken);
+          if (statementSyntax is ExpressionStatementSyntax expressionStatementSyntax)
+            optionsTelemetryModel = Apply(expressionStatementSyntax.Expression, optionsTelemetryModel, parameterName, semanticModel, diagnostics, cancellationToken);
         }
 
         break;
-      case ExpressionSyntax expression:
-        options = Apply(expression, options, parameterName, semanticModel, diagnostics, cancellationToken);
+      case ExpressionSyntax expressionSyntax:
+        optionsTelemetryModel = Apply(expressionSyntax, optionsTelemetryModel, parameterName, semanticModel, diagnostics, cancellationToken);
         break;
     }
 
-    return options;
+    return optionsTelemetryModel;
   }
 
   private static TelemetryModel Apply
   (
-    ExpressionSyntax expression,
-    TelemetryModel options,
+    ExpressionSyntax expressionSyntax,
+    TelemetryModel optionsTelemetryModel,
     string parameterName,
     SemanticModel semanticModel,
     ICollection<Diagnostic> diagnostics,
     CancellationToken cancellationToken
   )
   {
-    return expression switch
+    return expressionSyntax switch
     {
-      AssignmentExpressionSyntax assignment
-        => ApplyAssignment(assignment, options, parameterName, semanticModel, diagnostics, cancellationToken),
-      InvocationExpressionSyntax invocation
-        => ApplyAdd(invocation, options, parameterName, semanticModel, diagnostics, cancellationToken),
-      _ => options
+      AssignmentExpressionSyntax assignmentExpressionSyntax
+        => ApplyAssignment(assignmentExpressionSyntax, optionsTelemetryModel, parameterName, semanticModel, diagnostics, cancellationToken),
+      InvocationExpressionSyntax invocationExpressionSyntax
+        => ApplyAdd(invocationExpressionSyntax, optionsTelemetryModel, parameterName, semanticModel, diagnostics, cancellationToken),
+      _ => optionsTelemetryModel
     };
   }
 
   private static TelemetryModel ApplyAssignment
   (
-    AssignmentExpressionSyntax assignment,
-    TelemetryModel options,
+    AssignmentExpressionSyntax assignmentExpressionSyntax,
+    TelemetryModel optionsTelemetryModel,
     string parameterName,
     SemanticModel semanticModel,
     ICollection<Diagnostic> diagnostics,
     CancellationToken cancellationToken
   )
   {
-    if (!IsParameterProperty(assignment.Left, parameterName, out string? propertyName))
-      return options;
+    if (!IsParameterProperty(assignmentExpressionSyntax.Left, parameterName, out string? propertyName))
+      return optionsTelemetryModel;
 
     string? fallback = AssignmentFallback(propertyName);
     if (fallback is null)
-      return options;
+      return optionsTelemetryModel;
 
-    Optional<object?> constant = semanticModel.GetConstantValue(assignment.Right, cancellationToken);
-    if (!constant.HasValue)
+    Optional<object?> constantOptional = semanticModel.GetConstantValue(assignmentExpressionSyntax.Right, cancellationToken);
+    if (!constantOptional.HasValue)
     {
-      ReportNotConstant(diagnostics, assignment.Right, propertyName!, fallback);
-      return options;
+      ReportNotConstant(diagnostics, assignmentExpressionSyntax.Right, propertyName!, fallback);
+      return optionsTelemetryModel;
     }
 
-    return (propertyName, constant.Value) switch
+    return (propertyName, constantOptional.Value) switch
     {
-      ("ServiceName", string name) => options with { ServiceName = name },
-      ("ServiceVersion", string version) => options with { ServiceVersion = version },
-      ("EnableTracing", bool tracing) => options with { EnableTracing = tracing },
-      ("EnableMetrics", bool metrics) => options with { EnableMetrics = metrics },
-      ("EnableLogging", bool logging) => options with { EnableLogging = logging },
-      ("OtlpEndpoint", string endpoint) => options with { OtlpEndpoint = endpoint },
-      _ => options
+      ("ServiceName", string name) => optionsTelemetryModel with { ServiceName = name },
+      ("ServiceVersion", string version) => optionsTelemetryModel with { ServiceVersion = version },
+      ("EnableTracing", bool tracing) => optionsTelemetryModel with { EnableTracing = tracing },
+      ("EnableMetrics", bool metrics) => optionsTelemetryModel with { EnableMetrics = metrics },
+      ("EnableLogging", bool logging) => optionsTelemetryModel with { EnableLogging = logging },
+      ("OtlpEndpoint", string endpoint) => optionsTelemetryModel with { OtlpEndpoint = endpoint },
+      _ => optionsTelemetryModel
     };
   }
 
@@ -153,75 +153,75 @@ internal static class TelemetryOptionsExtractor
   private static void ReportNotConstant
   (
     ICollection<Diagnostic> diagnostics,
-    ExpressionSyntax value,
+    ExpressionSyntax valueExpressionSyntax,
     string optionName,
     string fallback
   ) =>
-    diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.TelemetryOptionNotConstant, value.GetLocation(), optionName, fallback));
+    diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.TelemetryOptionNotConstantDiagnosticDescriptor, valueExpressionSyntax.GetLocation(), optionName, fallback));
 
   private static TelemetryModel ApplyAdd
   (
-    InvocationExpressionSyntax invocation,
-    TelemetryModel options,
+    InvocationExpressionSyntax invocationExpressionSyntax,
+    TelemetryModel optionsTelemetryModel,
     string parameterName,
     SemanticModel semanticModel,
     ICollection<Diagnostic> diagnostics,
     CancellationToken cancellationToken
   )
   {
-    if (invocation.Expression is not MemberAccessExpressionSyntax { Name.Identifier.Text: "Add" } addAccess)
-      return options;
+    if (invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax { Name.Identifier.Text: "Add" } addMemberAccessExpressionSyntax)
+      return optionsTelemetryModel;
 
-    if (!IsParameterProperty(addAccess.Expression, parameterName, out string? propertyName))
-      return options;
+    if (!IsParameterProperty(addMemberAccessExpressionSyntax.Expression, parameterName, out string? propertyName))
+      return optionsTelemetryModel;
 
     if (propertyName is not ("ActivitySources" or "Meters"))
-      return options;
+      return optionsTelemetryModel;
 
-    if (invocation.ArgumentList.Arguments.Count != 1)
-      return options;
+    if (invocationExpressionSyntax.ArgumentList.Arguments.Count != 1)
+      return optionsTelemetryModel;
 
-    ExpressionSyntax argument = invocation.ArgumentList.Arguments[0].Expression;
-    Optional<object?> constant = semanticModel.GetConstantValue(argument, cancellationToken);
-    if (!constant.HasValue)
+    ExpressionSyntax argumentExpressionSyntax = invocationExpressionSyntax.ArgumentList.Arguments[0].Expression;
+    Optional<object?> constantOptional = semanticModel.GetConstantValue(argumentExpressionSyntax, cancellationToken);
+    if (!constantOptional.HasValue)
     {
-      ReportNotConstant(diagnostics, argument, $"{propertyName}.Add", "The name is not added");
-      return options;
+      ReportNotConstant(diagnostics, argumentExpressionSyntax, $"{propertyName}.Add", "The name is not added");
+      return optionsTelemetryModel;
     }
 
-    if (constant.Value is not string name || string.IsNullOrWhiteSpace(name))
-      return options;
+    if (constantOptional.Value is not string name || string.IsNullOrWhiteSpace(name))
+      return optionsTelemetryModel;
 
     return propertyName switch
     {
-      "ActivitySources" => options with { ActivitySources = AddDistinct(options.ActivitySources, name) },
-      "Meters" => options with { Meters = AddDistinct(options.Meters, name) },
-      _ => options
+      "ActivitySources" => optionsTelemetryModel with { ActivitySourcesEquatableArray = AddDistinct(optionsTelemetryModel.ActivitySourcesEquatableArray, name) },
+      "Meters" => optionsTelemetryModel with { MetersEquatableArray = AddDistinct(optionsTelemetryModel.MetersEquatableArray, name) },
+      _ => optionsTelemetryModel
     };
   }
 
-  private static EquatableArray<string> AddDistinct(EquatableArray<string> names, string name) =>
-    names.Contains(name, StringComparer.Ordinal) ? names : names.AddRange([name]);
+  private static EquatableArray<string> AddDistinct(EquatableArray<string> namesEquatableArray, string name) =>
+    namesEquatableArray.Contains(name, StringComparer.Ordinal) ? namesEquatableArray : namesEquatableArray.AddRange([name]);
 
   private static bool IsParameterProperty
   (
-    ExpressionSyntax expression,
+    ExpressionSyntax expressionSyntax,
     string parameterName,
     out string? propertyName
   )
   {
     propertyName = null;
 
-    if (expression is not MemberAccessExpressionSyntax memberAccess)
+    if (expressionSyntax is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return false;
 
-    if (memberAccess.Expression is not IdentifierNameSyntax identifier)
+    if (memberAccessExpressionSyntax.Expression is not IdentifierNameSyntax identifierNameSyntax)
       return false;
 
-    if (identifier.Identifier.Text != parameterName)
+    if (identifierNameSyntax.Identifier.Text != parameterName)
       return false;
 
-    propertyName = memberAccess.Name.Identifier.Text;
+    propertyName = memberAccessExpressionSyntax.Name.Identifier.Text;
     return true;
   }
 }

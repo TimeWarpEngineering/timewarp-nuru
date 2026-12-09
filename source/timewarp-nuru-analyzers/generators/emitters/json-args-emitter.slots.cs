@@ -14,7 +14,7 @@ namespace TimeWarp.Nuru.Generators;
 internal static partial class JsonArgsEmitter
 {
   private static List<Slot> BuildSlots(
-    RouteDefinition route,
+    RouteDefinition routeDefinition,
     int routeIndex,
     ImmutableArray<CustomConverterDefinition> converters)
   {
@@ -23,63 +23,63 @@ internal static partial class JsonArgsEmitter
 
     List<Slot> slots = [];
     HashSet<string> ids = [with(StringComparer.Ordinal)];
-    foreach (ParameterDefinition param in route.Parameters)
+    foreach (ParameterDefinition parameterDefinition in routeDefinition.Parameters)
     {
-      slots.Add(CreateParameterSlot(route, param, converters, ids));
+      slots.Add(CreateParameterSlot(routeDefinition, parameterDefinition, converters, ids));
     }
 
-    foreach (OptionDefinition option in route.Options)
+    foreach (OptionDefinition optionDefinition in routeDefinition.Options)
     {
-      slots.Add(CreateOptionSlot(route, option, converters, ids));
+      slots.Add(CreateOptionSlot(routeDefinition, optionDefinition, converters, ids));
     }
 
-    AssignVariables(route, routeIndex, slots);
+    AssignVariables(routeDefinition, routeIndex, slots);
     return slots;
   }
 
   private static Slot CreateParameterSlot(
-    RouteDefinition route,
-    ParameterDefinition param,
+    RouteDefinition routeDefinition,
+    ParameterDefinition parameterDefinition,
     ImmutableArray<CustomConverterDefinition> converters,
     HashSet<string> ids)
   {
-    string? constraint = StripQuestion(param.TypeConstraint);
-    bool nullable = (param.TypeConstraint?.EndsWith('?', StringComparison.Ordinal) ?? false);
-    ValueShape shape = ShapeFor(constraint, isFlag: false, isList: param.IsCatchAll, isEnum: false, converters: converters);
-    if (param.IsCatchAll && shape == ValueShape.Text)
-      shape = ValueShape.TextList;
+    string? constraint = StripQuestion(parameterDefinition.TypeConstraint);
+    bool nullable = (parameterDefinition.TypeConstraint?.EndsWith('?', StringComparison.Ordinal) ?? false);
+    ValueShape valueShape = ShapeFor(constraint, isFlag: false, isList: parameterDefinition.IsCatchAll, isEnum: false, converters: converters);
+    if (parameterDefinition.IsCatchAll && valueShape == ValueShape.Text)
+      valueShape = ValueShape.TextList;
 
-    CustomConverterDefinition? converter = FindConverter(constraint, converters);
+    CustomConverterDefinition? customConverterDefinition = FindConverter(constraint, converters);
     return new Slot
     {
-      Key = param.Name,
-      Id = AllocId(param.Name, ids),
+      Key = parameterDefinition.Name,
+      Id = AllocId(parameterDefinition.Name, ids),
       IsOption = false,
       IsFlag = false,
-      IsList = param.IsCatchAll,
-      IsCatchAll = param.IsCatchAll,
-      Required = !param.IsOptional && !param.IsCatchAll,
+      IsList = parameterDefinition.IsCatchAll,
+      IsCatchAll = parameterDefinition.IsCatchAll,
+      Required = !parameterDefinition.IsOptional && !parameterDefinition.IsCatchAll,
       RequiredFlag = false,
       IsNullable = nullable,
       BaseConstraint = constraint,
       NumberClr = NumberClr(constraint),
       NumberKeyword = NumberClr(constraint),
-      Converter = converter,
-      Shape = shape,
-      ExpectedType = Expected(constraint, shape, null),
-      Parameter = param,
-      Unresolved = UnknownTypeConstraintValidator.IsUnresolved(route, param, converters)
+      CustomConverterDefinition = customConverterDefinition,
+      ValueShape = valueShape,
+      ExpectedType = Expected(constraint, valueShape, null),
+      ParameterDefinition = parameterDefinition,
+      Unresolved = UnknownTypeConstraintValidator.IsUnresolved(routeDefinition, parameterDefinition, converters)
     };
   }
 
   private static Slot CreateOptionSlot(
-    RouteDefinition route,
-    OptionDefinition option,
+    RouteDefinition routeDefinition,
+    OptionDefinition optionDefinition,
     ImmutableArray<CustomConverterDefinition> converters,
     HashSet<string> ids)
   {
-    string key = option.LongForm ?? option.ShortForm ?? "option";
-    if (option.IsJsonValue)
+    string key = optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "option";
+    if (optionDefinition.IsJsonValue)
     {
       return new Slot
       {
@@ -89,32 +89,32 @@ internal static partial class JsonArgsEmitter
         IsFlag = false,
         IsList = false,
         IsCatchAll = false,
-        Required = option.CapabilityRequired == true,
+        Required = optionDefinition.CapabilityRequired == true,
         RequiredFlag = false,
-        IsNullable = option.ParameterIsOptional,
-        DeclaredType = option.ResolvedClrTypeName,
-        Option = option,
-        Shape = ValueShape.Json,
-        ExpectedType = option.IsJsonStringValue ? "string" : "json"
+        IsNullable = optionDefinition.ParameterIsOptional,
+        DeclaredType = optionDefinition.ResolvedClrTypeName,
+        OptionDefinition = optionDefinition,
+        ValueShape = ValueShape.Json,
+        ExpectedType = optionDefinition.IsJsonStringValue ? "string" : "json"
       };
     }
 
-    string? constraint = StripQuestion(option.TypeConstraint);
-    bool nullable = (option.TypeConstraint?.EndsWith('?', StringComparison.Ordinal) ?? false) || option.ParameterIsOptional;
-    bool requiredFlag = option.IsFlag && !option.IsOptional && !option.IsFlagBound(route);
-    bool isList = option.IsRepeated;
-    ValueShape shape;
-    if (option.IsFlag)
+    string? constraint = StripQuestion(optionDefinition.TypeConstraint);
+    bool nullable = (optionDefinition.TypeConstraint?.EndsWith('?', StringComparison.Ordinal) ?? false) || optionDefinition.ParameterIsOptional;
+    bool requiredFlag = optionDefinition.IsFlag && !optionDefinition.IsOptional && !optionDefinition.IsFlagBound(routeDefinition);
+    bool isList = optionDefinition.IsRepeated;
+    ValueShape valueShape;
+    if (optionDefinition.IsFlag)
     {
-      shape = ValueShape.Bool;
+      valueShape = ValueShape.Bool;
     }
     else
     {
-      shape = ShapeFor(constraint, isFlag: false, isList: isList, isEnum: false, converters: converters);
-      if (isList && shape == ValueShape.Text)
-        shape = ValueShape.TextList;
-      if (isList && shape == ValueShape.Number)
-        shape = ValueShape.NumberList;
+      valueShape = ShapeFor(constraint, isFlag: false, isList: isList, isEnum: false, converters: converters);
+      if (isList && valueShape == ValueShape.Text)
+        valueShape = ValueShape.TextList;
+      if (isList && valueShape == ValueShape.Number)
+        valueShape = ValueShape.NumberList;
     }
 
     return new Slot
@@ -122,78 +122,78 @@ internal static partial class JsonArgsEmitter
       Key = key,
       Id = AllocId(key, ids),
       IsOption = true,
-      IsFlag = option.IsFlag,
+      IsFlag = optionDefinition.IsFlag,
       IsList = isList,
       IsCatchAll = false,
-      Required = !option.IsFlag && !option.IsOptional && !option.ParameterIsOptional,
+      Required = !optionDefinition.IsFlag && !optionDefinition.IsOptional && !optionDefinition.ParameterIsOptional,
       RequiredFlag = requiredFlag,
-      IsNullable = nullable && !option.IsFlag,
-      BaseConstraint = option.IsFlag ? "bool" : constraint,
+      IsNullable = nullable && !optionDefinition.IsFlag,
+      BaseConstraint = optionDefinition.IsFlag ? "bool" : constraint,
       NumberClr = NumberClr(constraint),
       NumberKeyword = NumberClr(constraint),
-      Converter = FindConverter(constraint, converters),
-      Option = option,
-      Shape = shape,
-      ExpectedType = option.IsFlag ? "bool" : Expected(constraint, shape, null),
-      Unresolved = UnknownTypeConstraintValidator.IsUnresolved(route, option, converters)
+      CustomConverterDefinition = FindConverter(constraint, converters),
+      OptionDefinition = optionDefinition,
+      ValueShape = valueShape,
+      ExpectedType = optionDefinition.IsFlag ? "bool" : Expected(constraint, valueShape, null),
+      Unresolved = UnknownTypeConstraintValidator.IsUnresolved(routeDefinition, optionDefinition, converters)
     };
   }
 
-  private static void AssignVariables(RouteDefinition route, int routeIndex, List<Slot> slots)
+  private static void AssignVariables(RouteDefinition routeDefinition, int routeIndex, List<Slot> slots)
   {
-    if (route.Handler.Parameters.IsDefaultOrEmpty)
+    if (routeDefinition.HandlerDefinition.ParametersEquatableArray.IsDefaultOrEmpty)
       return;
 
-    List<ParameterDefinition> routeParams = [.. route.Parameters];
+    List<ParameterDefinition> routeParams = [.. routeDefinition.Parameters];
     int routeParamIndex = 0;
-    foreach (ParameterBinding param in route.Handler.Parameters)
+    foreach (ParameterBinding parameterBinding in routeDefinition.HandlerDefinition.ParametersEquatableArray)
     {
-      if (param.Source is BindingSource.Service or BindingSource.CancellationToken)
+      if (parameterBinding.BindingSource is BindingSource.Service or BindingSource.CancellationToken)
         continue;
 
       Slot? slot = null;
-      ParameterDefinition? routeParam = null;
-      OptionDefinition? option = null;
-      if (param.Source is BindingSource.Parameter or BindingSource.CatchAll)
+      ParameterDefinition? routeParameterDefinition = null;
+      OptionDefinition? optionDefinition = null;
+      if (parameterBinding.BindingSource is BindingSource.Parameter or BindingSource.CatchAll)
       {
         if (routeParamIndex < routeParams.Count)
         {
-          routeParam = routeParams[routeParamIndex];
-          slot = slots.FirstOrDefault(s => !s.IsOption && ReferenceEquals(s.Parameter, routeParam));
+          routeParameterDefinition = routeParams[routeParamIndex];
+          slot = slots.FirstOrDefault(s => !s.IsOption && ReferenceEquals(s.ParameterDefinition, routeParameterDefinition));
           routeParamIndex++;
         }
       }
-      else if (param.Source is BindingSource.Option or BindingSource.Flag)
+      else if (parameterBinding.BindingSource is BindingSource.Option or BindingSource.Flag)
       {
-        OptionDefinition? matched = OptionBindingMatcher.Match(route, param);
-        slot = matched is not null
-          ? slots.FirstOrDefault(s => s.IsOption && ReferenceEquals(s.Option, matched))
+        OptionDefinition? matchedOptionDefinition = OptionBindingMatcher.Match(routeDefinition, parameterBinding);
+        slot = matchedOptionDefinition is not null
+          ? slots.FirstOrDefault(s => s.IsOption && ReferenceEquals(s.OptionDefinition, matchedOptionDefinition))
           : null;
-        slot ??= slots.FirstOrDefault(s => s.IsOption && OptionSlotMatches(s, param, StringComparison.Ordinal))
+        slot ??= slots.FirstOrDefault(s => s.IsOption && OptionSlotMatches(s, parameterBinding, StringComparison.Ordinal))
           ?? slots.FirstOrDefault(s =>
-            s.IsOption && s.VariableName is null && OptionSlotMatches(s, param, StringComparison.OrdinalIgnoreCase));
-        option = slot?.Option;
+            s.IsOption && s.VariableName is null && OptionSlotMatches(s, parameterBinding, StringComparison.OrdinalIgnoreCase));
+        optionDefinition = slot?.OptionDefinition;
       }
 
       if (slot is null)
         continue;
 
-      string variable = CaptureName(route, routeIndex, param, routeParam, option);
-      bool isEnum = param.IsEnumType;
-      string? enumType = isEnum ? StripQuestion(param.ParameterTypeName) : slot.EnumTypeName;
+      string variable = CaptureName(routeDefinition, routeIndex, parameterBinding, routeParameterDefinition, optionDefinition);
+      bool isEnum = parameterBinding.IsEnumType;
+      string? enumType = isEnum ? StripQuestion(parameterBinding.ParameterTypeName) : slot.EnumTypeName;
       if (isEnum && slot.IsList)
       {
-        enumType = StripQuestion(UnwrapElement(param.ParameterTypeName ?? string.Empty));
+        enumType = StripQuestion(UnwrapElement(parameterBinding.ParameterTypeName ?? string.Empty));
       }
 
-      ValueShape shape = slot.Shape;
+      ValueShape valueShape = slot.ValueShape;
       if (isEnum)
       {
-        shape = slot.IsList ? ValueShape.EnumList : ValueShape.Enum;
+        valueShape = slot.IsList ? ValueShape.EnumList : ValueShape.Enum;
       }
 
-      bool nullable = slot.IsNullable || (param.ParameterTypeName?.EndsWith('?', StringComparison.Ordinal) ?? false);
-      string? declared = param.ParameterTypeName ?? slot.DeclaredType ?? "string";
+      bool nullable = slot.IsNullable || (parameterBinding.ParameterTypeName?.EndsWith('?', StringComparison.Ordinal) ?? false);
+      string? declared = parameterBinding.ParameterTypeName ?? slot.DeclaredType ?? "string";
       string? constraint = slot.BaseConstraint;
       if (isEnum)
         constraint ??= enumType;
@@ -203,9 +203,9 @@ internal static partial class JsonArgsEmitter
         Key = slot.Key,
         Id = slot.Id,
         IsOption = slot.IsOption,
-        IsFlag = slot.IsFlag || param.Source == BindingSource.Flag,
-        IsList = slot.IsList || param.IsArray,
-        IsCatchAll = slot.IsCatchAll || param.Source == BindingSource.CatchAll,
+        IsFlag = slot.IsFlag || parameterBinding.BindingSource == BindingSource.Flag,
+        IsList = slot.IsList || parameterBinding.IsArray,
+        IsCatchAll = slot.IsCatchAll || parameterBinding.BindingSource == BindingSource.CatchAll,
         Required = slot.Required,
         RequiredFlag = slot.RequiredFlag,
         IsNullable = nullable,
@@ -215,38 +215,38 @@ internal static partial class JsonArgsEmitter
         EnumTypeName = enumType,
         NumberClr = slot.NumberClr ?? NumberClr(StripQuestion(declared)),
         NumberKeyword = slot.NumberKeyword ?? NumberClr(StripQuestion(declared)),
-        Converter = slot.Converter ?? FindConverter(StripQuestion(declared), []),
-        Option = slot.Option,
-        Shape = shape,
+        CustomConverterDefinition = slot.CustomConverterDefinition ?? FindConverter(StripQuestion(declared), []),
+        OptionDefinition = slot.OptionDefinition,
+        ValueShape = valueShape,
         ExpectedType = isEnum ? (enumType ?? "enum") : slot.ExpectedType,
-        Parameter = slot.Parameter,
+        ParameterDefinition = slot.ParameterDefinition,
         Unresolved = slot.Unresolved
       };
     }
   }
 
-  private static bool OptionSlotMatches(Slot slot, ParameterBinding param, StringComparison comparison)
+  private static bool OptionSlotMatches(Slot slot, ParameterBinding parameterBinding, StringComparison stringComparison)
   {
-    return string.Equals(slot.Key, param.SourceName, comparison)
-      || string.Equals(slot.Option?.ShortForm, param.SourceName, comparison)
-      || string.Equals(slot.Option?.ParameterName, param.ParameterName, comparison);
+    return string.Equals(slot.Key, parameterBinding.SourceName, stringComparison)
+      || string.Equals(slot.OptionDefinition?.ShortForm, parameterBinding.SourceName, stringComparison)
+      || string.Equals(slot.OptionDefinition?.ParameterName, parameterBinding.ParameterName, stringComparison);
   }
 
-  private static bool NeedsJsonSuppliedFlag(RouteDefinition route, OptionDefinition option)
+  private static bool NeedsJsonSuppliedFlag(RouteDefinition routeDefinition, OptionDefinition optionDefinition)
   {
-    if (option.DefaultValueLiteral != EndpointExtractor.UnemittableDefaultLiteral || option.IsRequiredMember)
+    if (optionDefinition.DefaultValueLiteral != EndpointExtractor.UnemittableDefaultLiteral || optionDefinition.IsRequiredMember)
       return false;
 
-    ParameterBinding? match = route.Handler.RouteParameters.FirstOrDefault(param =>
-      ReferenceEquals(OptionBindingMatcher.Match(route, param), option));
-    if (match is null)
+    ParameterBinding? matchParameterBinding = routeDefinition.HandlerDefinition.RouteParameters.FirstOrDefault(param =>
+      ReferenceEquals(OptionBindingMatcher.Match(routeDefinition, param), optionDefinition));
+    if (matchParameterBinding is null)
       return false;
 
-    if (!route.Handler.ConstructorArguments.IsDefaultOrEmpty)
+    if (!routeDefinition.HandlerDefinition.ConstructorArgumentsEquatableArray.IsDefaultOrEmpty)
     {
-      foreach (string propertyName in route.Handler.ConstructorArguments)
+      foreach (string propertyName in routeDefinition.HandlerDefinition.ConstructorArgumentsEquatableArray)
       {
-        if (string.Equals(match.ParameterName, propertyName, StringComparison.Ordinal))
+        if (string.Equals(matchParameterBinding.ParameterName, propertyName, StringComparison.Ordinal))
           return false;
       }
     }
@@ -255,49 +255,49 @@ internal static partial class JsonArgsEmitter
   }
 
   private static string CaptureName(
-    RouteDefinition route,
+    RouteDefinition routeDefinition,
     int routeIndex,
-    ParameterBinding param,
-    ParameterDefinition? routeParam,
-    OptionDefinition? option)
+    ParameterBinding parameterBinding,
+    ParameterDefinition? routeParameterDefinition,
+    OptionDefinition? optionDefinition)
   {
-    if (route.Handler.HandlerKind == HandlerKind.Method)
-      return CSharpIdentifierUtils.EscapeIfKeyword(param.ParameterName);
+    if (routeDefinition.HandlerDefinition.HandlerKind == HandlerKind.Method)
+      return CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName);
 
-    if (route.Handler.HandlerKind == HandlerKind.Command)
+    if (routeDefinition.HandlerDefinition.HandlerKind == HandlerKind.Command)
     {
-      return param.Source switch
+      return parameterBinding.BindingSource switch
       {
-        BindingSource.CatchAll => $"__{CSharpIdentifierUtils.ToCamelCase(param.SourceName)}_{routeIndex}",
-        BindingSource.Parameter => CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(param.SourceName)),
-        BindingSource.Flag => CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(param.SourceName)),
-        BindingSource.Option => CSharpIdentifierUtils.EscapeIfKeyword(param.ParameterName.ToLowerInvariant()),
-        _ => CSharpIdentifierUtils.EscapeIfKeyword(param.ParameterName.ToLowerInvariant())
+        BindingSource.CatchAll => $"__{CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)}_{routeIndex}",
+        BindingSource.Parameter => CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)),
+        BindingSource.Flag => CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)),
+        BindingSource.Option => CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName.ToLowerInvariant()),
+        _ => CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName.ToLowerInvariant())
       };
     }
 
-    if (param.Source is BindingSource.Parameter or BindingSource.CatchAll)
+    if (parameterBinding.BindingSource is BindingSource.Parameter or BindingSource.CatchAll)
     {
-      if (routeParam is null)
-        return CSharpIdentifierUtils.EscapeIfKeyword(param.ParameterName);
+      if (routeParameterDefinition is null)
+        return CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName);
 
-      bool isStringTypedCatchAll = routeParam.IsCatchAll
-        && TypeConversionMap.IsStringConstraint(routeParam.TypeConstraint);
-      if (routeParam.IsCatchAll && (!routeParam.HasTypeConstraint || isStringTypedCatchAll))
-        return $"__{routeParam.CamelCaseName}_{routeIndex}";
+      bool isStringTypedCatchAll = routeParameterDefinition.IsCatchAll
+        && TypeConversionMap.IsStringConstraint(routeParameterDefinition.TypeConstraint);
+      if (routeParameterDefinition.IsCatchAll && (!routeParameterDefinition.HasTypeConstraint || isStringTypedCatchAll))
+        return $"__{routeParameterDefinition.CamelCaseName}_{routeIndex}";
 
-      return CSharpIdentifierUtils.EscapeIfKeyword(routeParam.CamelCaseName);
+      return CSharpIdentifierUtils.EscapeIfKeyword(routeParameterDefinition.CamelCaseName);
     }
 
-    if (option is not null)
+    if (optionDefinition is not null)
     {
-      string optVarName = option.ExpectsValue
-        ? CSharpIdentifierUtils.ToCamelCase(option.ParameterName ?? option.LongForm ?? option.ShortForm ?? param.ParameterName)
-        : CSharpIdentifierUtils.ToCamelCase(option.LongForm ?? option.ShortForm ?? param.ParameterName);
+      string optVarName = optionDefinition.ExpectsValue
+        ? CSharpIdentifierUtils.ToCamelCase(optionDefinition.ParameterName ?? optionDefinition.LongForm ?? optionDefinition.ShortForm ?? parameterBinding.ParameterName)
+        : CSharpIdentifierUtils.ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? parameterBinding.ParameterName);
       return CSharpIdentifierUtils.EscapeIfKeyword(optVarName);
     }
 
-    return CSharpIdentifierUtils.EscapeIfKeyword(param.ParameterName);
+    return CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName);
   }
 
   private static ValueShape ShapeFor(

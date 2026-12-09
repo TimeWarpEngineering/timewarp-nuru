@@ -16,21 +16,21 @@ namespace TimeWarp.Nuru.Generators;
 
 public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuilder<TSelf>
 {
-  public TSelf AddBehavior(BehaviorDefinition behavior)
+  public TSelf AddBehavior(BehaviorDefinition behaviorDefinition)
   {
-    Behaviors.Add(behavior);
+    Behaviors.Add(behaviorDefinition);
     return (TSelf)this;
   }
 
-  public TSelf AddService(ServiceDefinition service)
+  public TSelf AddService(ServiceDefinition serviceDefinition)
   {
-    Services.Add(service);
+    Services.Add(serviceDefinition);
     return (TSelf)this;
   }
 
-  public TSelf AddExtensionMethodCall(ExtensionMethodCall extensionMethod)
+  public TSelf AddExtensionMethodCall(ExtensionMethodCall extensionMethodCall)
   {
-    ExtensionMethods.Add(extensionMethod);
+    ExtensionMethods.Add(extensionMethodCall);
     return (TSelf)this;
   }
 
@@ -42,14 +42,14 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
   public TSelf UseTelemetry()
   {
     TelemetryEnabled = true;
-    TelemetryOptions = TelemetryModel.Default;
+    OptionsTelemetryModel = TelemetryModel.DefaultTelemetryModel;
     return (TSelf)this;
   }
 
-  public TSelf UseTelemetry(TelemetryModel telemetryOptions)
+  public TSelf UseTelemetry(TelemetryModel optionsTelemetryModel)
   {
     TelemetryEnabled = true;
-    TelemetryOptions = telemetryOptions;
+    OptionsTelemetryModel = optionsTelemetryModel;
     return (TSelf)this;
   }
 
@@ -89,9 +89,9 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     return (TSelf)this;
   }
 
-  public TSelf AddTypeConverter(CustomConverterDefinition converter)
+  public TSelf AddTypeConverter(CustomConverterDefinition customConverterDefinition)
   {
-    CustomConverters.Add(converter);
+    CustomConverters.Add(customConverterDefinition);
     return (TSelf)this;
   }
 }

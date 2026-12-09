@@ -7,22 +7,22 @@ namespace TimeWarp.Nuru.Validation;
 internal static class ReservedJsonArgsValidator
 {
   public static ImmutableArray<Diagnostic> Validate(
-    AppModel model,
+    AppModel appModel,
     IReadOnlyDictionary<string, Location> routeLocations)
   {
     List<Diagnostic> diagnostics = [];
 
-    foreach (RouteDefinition route in model.Routes)
+    foreach (RouteDefinition routeDefinition in appModel.RoutesEquatableArray)
     {
-      foreach (OptionDefinition option in route.Options)
+      foreach (OptionDefinition optionDefinition in routeDefinition.Options)
       {
-        if (!string.Equals(option.LongForm, "json-args", StringComparison.Ordinal))
+        if (!string.Equals(optionDefinition.LongForm, "json-args", StringComparison.Ordinal))
           continue;
 
         diagnostics.Add(Diagnostic.Create(
-          DiagnosticDescriptors.ReservedJsonArgsOption,
-          RouteLocationLookup.FindOrNone(route, routeLocations),
-          route.FullPattern));
+          DiagnosticDescriptors.ReservedJsonArgumentsOptionDiagnosticDescriptor,
+          RouteLocationLookup.FindOrNone(routeDefinition, routeLocations),
+          routeDefinition.FullPattern));
       }
     }
 

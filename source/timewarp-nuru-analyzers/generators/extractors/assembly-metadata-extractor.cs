@@ -16,26 +16,26 @@ internal static class AssemblyMetadataExtractor
 {
   public static AssemblyMetadata Extract(Compilation compilation)
   {
-    IAssemblySymbol assembly = compilation.Assembly;
+    IAssemblySymbol assemblySymbol = compilation.Assembly;
 
     string? version = null;
     string? commitHash = null;
     string? commitDate = null;
 
-    foreach (AttributeData attr in assembly.GetAttributes())
+    foreach (AttributeData attributeData in assemblySymbol.GetAttributes())
     {
-      string? attrName = attr.AttributeClass?.Name;
+      string? attrName = attributeData.AttributeClass?.Name;
 
       if (attrName == "AssemblyInformationalVersionAttribute" &&
-          attr.ConstructorArguments.Length > 0)
+          attributeData.ConstructorArguments.Length > 0)
       {
-        version = attr.ConstructorArguments[0].Value as string;
+        version = attributeData.ConstructorArguments[0].Value as string;
       }
       else if (attrName == "AssemblyMetadataAttribute" &&
-               attr.ConstructorArguments.Length >= 2)
+               attributeData.ConstructorArguments.Length >= 2)
       {
-        string? key = attr.ConstructorArguments[0].Value as string;
-        string? value = attr.ConstructorArguments[1].Value as string;
+        string? key = attributeData.ConstructorArguments[0].Value as string;
+        string? value = attributeData.ConstructorArguments[1].Value as string;
 
         if (key == "CommitHash")
           commitHash = value;
@@ -44,7 +44,7 @@ internal static class AssemblyMetadataExtractor
       }
     }
 
-    version ??= assembly.Identity.Version.ToString();
+    version ??= assemblySymbol.Identity.Version.ToString();
 
     return new AssemblyMetadata(version, commitHash, commitDate);
   }

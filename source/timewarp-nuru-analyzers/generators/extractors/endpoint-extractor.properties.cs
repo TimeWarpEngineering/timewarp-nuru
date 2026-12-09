@@ -28,17 +28,17 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
-  private static string InferMessageType(INamedTypeSymbol classSymbol)
+  private static string InferMessageType(INamedTypeSymbol classNamedTypeSymbol)
   {
     bool isCommand = false;
     bool isIdempotent = false;
 
-    foreach (INamedTypeSymbol iface in classSymbol.AllInterfaces)
+    foreach (INamedTypeSymbol interfaceNamedTypeSymbol in classNamedTypeSymbol.AllInterfaces)
     {
-      if (!IsMediatorInterface(iface))
+      if (!IsMediatorInterface(interfaceNamedTypeSymbol))
         continue;
 
-      switch (iface.Name)
+      switch (interfaceNamedTypeSymbol.Name)
       {
         case "IQuery":
           return "Query";
@@ -61,111 +61,111 @@ internal static partial class EndpointExtractor
     return isIdempotent ? "IdempotentCommand" : "Command";
   }
 
-  private static bool IsMediatorInterface(INamedTypeSymbol iface) =>
-    iface.ContainingNamespace?.ToDisplayString() == MediatorNamespace;
+  private static bool IsMediatorInterface(INamedTypeSymbol interfaceNamedTypeSymbol) =>
+    interfaceNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == MediatorNamespace;
 
   private static ImmutableArray<SegmentDefinition> ExtractSegmentsFromProperties
   (
-    INamedTypeSymbol classSymbol,
+    INamedTypeSymbol classNamedTypeSymbol,
     Compilation compilation,
-    ImmutableArray<Diagnostic>.Builder diagnostics,
+    ImmutableArray<Diagnostic>.Builder diagnosticsBuilder,
     bool deriveUnmarkedMembers,
     CancellationToken cancellationToken
   )
   {
-    ImmutableArray<SegmentDefinition>.Builder segments = ImmutableArray.CreateBuilder<SegmentDefinition>();
+    ImmutableArray<SegmentDefinition>.Builder segmentsBuilder = ImmutableArray.CreateBuilder<SegmentDefinition>();
     List<PendingParameter> pendingParameters = [];
     int position = 100;
     int declarationIndex = 0;
 
     HashSet<string> seenPropertyNames = [with(StringComparer.Ordinal)];
 
-    foreach (IPropertySymbol propertySymbol in classSymbol.GetMembers().OfType<IPropertySymbol>())
+    foreach (IPropertySymbol propertySymbol in classNamedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
     {
       seenPropertyNames.Add(propertySymbol.Name);
-      SegmentDefinition? segment = ExtractSegmentFromPropertySymbol(
+      SegmentDefinition? segmentDefinition = ExtractSegmentFromPropertySymbol(
         propertySymbol,
         position++,
         compilation,
-        diagnostics,
+        diagnosticsBuilder,
         out int parameterOrder,
         out bool isParameter,
         cancellationToken);
-      if (segment is null && deriveUnmarkedMembers)
-        segment = TryDeriveSegment(propertySymbol, position - 1, compilation, cancellationToken);
-      if (segment is null)
+      if (segmentDefinition is null && deriveUnmarkedMembers)
+        segmentDefinition = TryDeriveSegment(propertySymbol, position - 1, compilation, cancellationToken);
+      if (segmentDefinition is null)
         continue;
 
       if (isParameter)
       {
         pendingParameters.Add(new PendingParameter(
-          segments.Count,
+          segmentsBuilder.Count,
           parameterOrder,
           declarationIndex,
-          segment is ParameterDefinition { IsCatchAll: true },
+          segmentDefinition is ParameterDefinition { IsCatchAll: true },
           propertySymbol.Name,
           propertySymbol.Locations.FirstOrDefault() ?? Location.None));
         declarationIndex++;
       }
 
-      segments.Add(segment);
+      segmentsBuilder.Add(segmentDefinition);
     }
 
     if (deriveUnmarkedMembers)
     {
-      for (INamedTypeSymbol? baseType = classSymbol.BaseType;
-           baseType is not null && baseType.SpecialType != SpecialType.System_Object;
-           baseType = baseType.BaseType)
+      for (INamedTypeSymbol? baseNamedTypeSymbol = classNamedTypeSymbol.BaseType;
+           baseNamedTypeSymbol is not null && baseNamedTypeSymbol.SpecialType != SpecialType.System_Object;
+           baseNamedTypeSymbol = baseNamedTypeSymbol.BaseType)
       {
-        if (HasNuruRouteGroup(baseType))
+        if (HasNuruRouteGroup(baseNamedTypeSymbol))
           continue;
 
-        foreach (IPropertySymbol propertySymbol in baseType.GetMembers().OfType<IPropertySymbol>())
+        foreach (IPropertySymbol propertySymbol in baseNamedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
         {
           if (!seenPropertyNames.Add(propertySymbol.Name))
             continue;
 
-          SegmentDefinition? inherited = TryDeriveSegment(
+          SegmentDefinition? inheritedSegmentDefinition = TryDeriveSegment(
             propertySymbol,
             position,
             compilation,
             cancellationToken);
-          if (inherited is null)
+          if (inheritedSegmentDefinition is null)
             continue;
 
-          segments.Add(inherited);
+          segmentsBuilder.Add(inheritedSegmentDefinition);
           position++;
         }
       }
     }
 
     ImmutableArray<SegmentDefinition> groupOptions = ExtractGroupOptionsFromBaseClasses(
-      classSymbol,
+      classNamedTypeSymbol,
       compilation,
       position,
       cancellationToken);
-    segments.AddRange(groupOptions);
+    segmentsBuilder.AddRange(groupOptions);
 
-    ReportMissingParameterOrder(pendingParameters, diagnostics);
-    ReorderParametersByOrder(segments, pendingParameters);
-    ReportRawCatchAllNotAlone(classSymbol, segments, diagnostics);
-    return segments.ToImmutable();
+    ReportMissingParameterOrder(pendingParameters, diagnosticsBuilder);
+    ReorderParametersByOrder(segmentsBuilder, pendingParameters);
+    ReportRawCatchAllNotAlone(classNamedTypeSymbol, segmentsBuilder, diagnosticsBuilder);
+    return segmentsBuilder.ToImmutable();
   }
 
   private static void ReportRawCatchAllNotAlone(
-    INamedTypeSymbol classSymbol,
-    ImmutableArray<SegmentDefinition>.Builder segments,
-    ImmutableArray<Diagnostic>.Builder diagnostics)
+    INamedTypeSymbol classNamedTypeSymbol,
+    ImmutableArray<SegmentDefinition>.Builder segmentsBuilder,
+    ImmutableArray<Diagnostic>.Builder diagnosticsBuilder)
   {
     List<ParameterDefinition> parameters = [];
     bool hasOption = false;
     bool hasEndOfOptions = false;
-    foreach (SegmentDefinition segment in segments)
+    foreach (SegmentDefinition segmentDefinition in segmentsBuilder)
     {
-      switch (segment)
+      switch (segmentDefinition)
       {
-        case ParameterDefinition parameter:
-          parameters.Add(parameter);
+        case ParameterDefinition parameterDefinition:
+          parameters.Add(parameterDefinition);
           break;
         case OptionDefinition:
           hasOption = true;
@@ -176,30 +176,30 @@ internal static partial class EndpointExtractor
       }
     }
 
-    foreach (ParameterDefinition raw in parameters)
+    foreach (ParameterDefinition rawParameterDefinition in parameters)
     {
-      if (!raw.IsRaw)
+      if (!rawParameterDefinition.IsRaw)
         continue;
 
-      if (parameters.Count == 1 && !hasOption && !hasEndOfOptions && !raw.HasTypeConstraint && raw.IsCatchAll)
+      if (parameters.Count == 1 && !hasOption && !hasEndOfOptions && !rawParameterDefinition.HasTypeConstraint && rawParameterDefinition.IsCatchAll)
         continue;
 
-      diagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.RawCatchAllNotAlone,
-        LocationForRawParameter(classSymbol, raw.Name),
-        raw.Name));
+      diagnosticsBuilder.Add(Diagnostic.Create(
+        DiagnosticDescriptors.RawCatchAllNotAloneDiagnosticDescriptor,
+        LocationForRawParameter(classNamedTypeSymbol, rawParameterDefinition.Name),
+        rawParameterDefinition.Name));
     }
   }
 
-  private static Location LocationForRawParameter(INamedTypeSymbol classSymbol, string parameterName)
+  private static Location LocationForRawParameter(INamedTypeSymbol classNamedTypeSymbol, string parameterName)
   {
-    foreach (IPropertySymbol property in classSymbol.GetMembers().OfType<IPropertySymbol>())
+    foreach (IPropertySymbol propertySymbol in classNamedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
     {
-      if (string.Equals(property.Name, parameterName, StringComparison.OrdinalIgnoreCase))
-        return property.Locations.FirstOrDefault() ?? Location.None;
+      if (string.Equals(propertySymbol.Name, parameterName, StringComparison.OrdinalIgnoreCase))
+        return propertySymbol.Locations.FirstOrDefault() ?? Location.None;
     }
 
-    return classSymbol.Locations.FirstOrDefault() ?? Location.None;
+    return classNamedTypeSymbol.Locations.FirstOrDefault() ?? Location.None;
   }
 
   private readonly record struct PendingParameter(
@@ -212,25 +212,25 @@ internal static partial class EndpointExtractor
 
   private static void ReportMissingParameterOrder(
     List<PendingParameter> parameters,
-    ImmutableArray<Diagnostic>.Builder diagnostics)
+    ImmutableArray<Diagnostic>.Builder diagnosticsBuilder)
   {
     if (parameters.Count < 2)
       return;
 
-    foreach (PendingParameter parameter in parameters)
+    foreach (PendingParameter pendingParameter in parameters)
     {
-      if (parameter.Order >= 0)
+      if (pendingParameter.Order >= 0)
         continue;
 
-      diagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.MultipleParametersRequireOrder,
-        parameter.Location,
-        parameter.PropertyName));
+      diagnosticsBuilder.Add(Diagnostic.Create(
+        DiagnosticDescriptors.MultipleParametersRequireOrderDiagnosticDescriptor,
+        pendingParameter.Location,
+        pendingParameter.PropertyName));
     }
   }
 
   private static void ReorderParametersByOrder(
-    ImmutableArray<SegmentDefinition>.Builder segments,
+    ImmutableArray<SegmentDefinition>.Builder segmentsBuilder,
     List<PendingParameter> parameters)
   {
     if (parameters.Count < 2)
@@ -253,13 +253,13 @@ internal static partial class EndpointExtractor
     int[] slots = new int[parameters.Count];
     for (int i = 0; i < sorted.Count; i++)
     {
-      ordered[i] = segments[sorted[i].SegmentIndex];
+      ordered[i] = segmentsBuilder[sorted[i].SegmentIndex];
       slots[i] = parameters[i].SegmentIndex;
     }
 
     Array.Sort(slots);
     for (int i = 0; i < slots.Length; i++)
-      segments[slots[i]] = ordered[i];
+      segmentsBuilder[slots[i]] = ordered[i];
   }
 
   private static SegmentDefinition? ExtractSegmentFromPropertySymbol
@@ -267,7 +267,7 @@ internal static partial class EndpointExtractor
     IPropertySymbol propertySymbol,
     int position,
     Compilation? compilation,
-    ImmutableArray<Diagnostic>.Builder diagnostics,
+    ImmutableArray<Diagnostic>.Builder diagnosticsBuilder,
     out int parameterOrder,
     out bool isParameter,
     CancellationToken cancellationToken
@@ -276,19 +276,19 @@ internal static partial class EndpointExtractor
     parameterOrder = -1;
     isParameter = false;
 
-    foreach (AttributeData attribute in propertySymbol.GetAttributes())
+    foreach (AttributeData attributeData in propertySymbol.GetAttributes())
     {
-      string? attributeName = attribute.AttributeClass?.Name;
+      string? attributeName = attributeData.AttributeClass?.Name;
 
       if (attributeName == ParameterAttributeName || attributeName == $"{ParameterAttributeName}Attribute")
       {
         isParameter = true;
-        return ExtractParameterFromAttribute(propertySymbol, attribute, position, diagnostics, out parameterOrder);
+        return ExtractParameterFromAttribute(propertySymbol, attributeData, position, diagnosticsBuilder, out parameterOrder);
       }
 
       if (attributeName == OptionAttributeName || attributeName == $"{OptionAttributeName}Attribute")
       {
-        return ExtractOptionFromAttribute(propertySymbol, attribute, position, compilation, diagnostics, cancellationToken);
+        return ExtractOptionFromAttribute(propertySymbol, attributeData, position, compilation, diagnosticsBuilder, cancellationToken);
       }
     }
 
@@ -297,45 +297,45 @@ internal static partial class EndpointExtractor
 
   private static ParameterDefinition ExtractParameterFromAttribute
   (
-    IPropertySymbol property,
-    AttributeData attribute,
+    IPropertySymbol propertySymbol,
+    AttributeData attributeData,
     int position,
-    ImmutableArray<Diagnostic>.Builder diagnostics,
+    ImmutableArray<Diagnostic>.Builder diagnosticsBuilder,
     out int order
   )
   {
     string? description = null;
     bool isCatchAll = false;
     bool isRaw = false;
-    bool isOptional = property.NullableAnnotation == NullableAnnotation.Annotated;
+    bool isOptional = propertySymbol.NullableAnnotation == NullableAnnotation.Annotated;
     order = -1;
 
-    foreach (KeyValuePair<string, TypedConstant> namedArg in attribute.NamedArguments)
+    foreach (KeyValuePair<string, TypedConstant> namedArgumentKeyValuePair in attributeData.NamedArguments)
     {
-      switch (namedArg.Key)
+      switch (namedArgumentKeyValuePair.Key)
       {
         case "Description":
-          description = namedArg.Value.Value as string;
+          description = namedArgumentKeyValuePair.Value.Value as string;
           break;
         case "IsCatchAll":
-          isCatchAll = namedArg.Value.Value is true;
+          isCatchAll = namedArgumentKeyValuePair.Value.Value is true;
           break;
         case "IsRaw":
-          isRaw = namedArg.Value.Value is true;
+          isRaw = namedArgumentKeyValuePair.Value.Value is true;
           break;
         case "Order":
-          if (namedArg.Value.Value is int orderValue)
+          if (namedArgumentKeyValuePair.Value.Value is int orderValue)
             order = orderValue;
           break;
       }
     }
 
-    string typeName = property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string typeName = propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     string? typeConstraint = GetTypeConstraintFromClrType(typeName);
 
     return new ParameterDefinition(
       Position: position,
-      Name: ParameterSegmentName(attribute, property, diagnostics),
+      Name: ParameterSegmentName(attributeData, propertySymbol, diagnosticsBuilder),
       TypeConstraint: typeConstraint,
       Description: description,
       IsOptional: isOptional,
@@ -346,30 +346,30 @@ internal static partial class EndpointExtractor
 
   private static string ParameterSegmentName
   (
-    AttributeData attribute,
-    IPropertySymbol property,
-    ImmutableArray<Diagnostic>.Builder? diagnostics
+    AttributeData attributeData,
+    IPropertySymbol propertySymbol,
+    ImmutableArray<Diagnostic>.Builder? diagnosticsBuilder
   )
   {
-    foreach (KeyValuePair<string, TypedConstant> namedArg in attribute.NamedArguments)
+    foreach (KeyValuePair<string, TypedConstant> namedArgumentKeyValuePair in attributeData.NamedArguments)
     {
-      if (namedArg.Key == "Name" && namedArg.Value.Value is string name && !string.IsNullOrWhiteSpace(name))
+      if (namedArgumentKeyValuePair.Key == "Name" && namedArgumentKeyValuePair.Value.Value is string name && !string.IsNullOrWhiteSpace(name))
       {
         string trimmed = name.Trim();
         if (!IsValidParameterName(trimmed))
         {
-          diagnostics?.Add(Diagnostic.Create(
-            DiagnosticDescriptors.InvalidParameterName,
-            property.Locations.FirstOrDefault() ?? Location.None,
+          diagnosticsBuilder?.Add(Diagnostic.Create(
+            DiagnosticDescriptors.InvalidParameterNameDiagnosticDescriptor,
+            propertySymbol.Locations.FirstOrDefault() ?? Location.None,
             trimmed));
-          return property.Name.ToLowerInvariant();
+          return propertySymbol.Name.ToLowerInvariant();
         }
 
         return trimmed.ToLowerInvariant();
       }
     }
 
-    return property.Name.ToLowerInvariant();
+    return propertySymbol.Name.ToLowerInvariant();
   }
 
   private static bool IsValidParameterName(string name)

@@ -27,59 +27,59 @@ namespace TimeWarp.Nuru.Validation;
 internal static partial class ServiceValidator
 {
   public static ImmutableArray<Diagnostic> Validate(
-    AppModel app,
+    AppModel appModel,
     IReadOnlyDictionary<string, Location>? routeLocations = null,
     bool hasGeneratedMediator = false,
     Compilation? compilation = null)
   {
-    if (app.UseMicrosoftDependencyInjection)
+    if (appModel.UseMicrosoftDependencyInjection)
       return [];
 
     List<Diagnostic> diagnostics = [];
 
-    HashSet<string> registeredServices = BuildRegisteredServiceSet(app.Services);
+    HashSet<string> registeredServices = BuildRegisteredServiceSet(appModel.ServicesEquatableArray);
 
     if (hasGeneratedMediator)
       AddMediatorServices(registeredServices);
 
-    if (!app.HttpClientConfigurations.IsDefaultOrEmpty)
+    if (!appModel.HttpClientConfigurationsEquatableArray.IsDefaultOrEmpty)
     {
-      foreach (HttpClientConfiguration httpConfig in app.HttpClientConfigurations)
+      foreach (HttpClientConfiguration httpClientConfiguration in appModel.HttpClientConfigurationsEquatableArray)
       {
-        if (httpConfig.ServiceTypeName is not null)
+        if (httpClientConfiguration.ServiceTypeName is not null)
         {
-          registeredServices.Add(httpConfig.ServiceTypeName);
-          registeredServices.Add(NormalizeTypeName(httpConfig.ServiceTypeName));
+          registeredServices.Add(httpClientConfiguration.ServiceTypeName);
+          registeredServices.Add(NormalizeTypeName(httpClientConfiguration.ServiceTypeName));
         }
       }
     }
 
     Dictionary<string, Location> serviceLocationByImpl = [with(StringComparer.Ordinal)];
     Dictionary<string, Location> serviceLocationByShortImpl = [with(StringComparer.Ordinal)];
-    if (!app.Services.IsDefaultOrEmpty)
+    if (!appModel.ServicesEquatableArray.IsDefaultOrEmpty)
     {
-      foreach (ServiceDefinition service in app.Services)
+      foreach (ServiceDefinition serviceDefinition in appModel.ServicesEquatableArray)
       {
-        Location? loc = service.RegistrationLocation?.ToLocation(compilation);
-        if (loc is null)
+        Location? location = serviceDefinition.RegistrationLocationInfo?.ToLocation(compilation);
+        if (location is null)
           continue;
 
-        serviceLocationByImpl.TryAdd(NormalizeTypeName(service.ImplementationTypeName), loc);
-        serviceLocationByShortImpl.TryAdd(service.ShortImplementationTypeName, loc);
+        serviceLocationByImpl.TryAdd(NormalizeTypeName(serviceDefinition.ImplementationTypeName), location);
+        serviceLocationByShortImpl.TryAdd(serviceDefinition.ShortImplementationTypeName, location);
       }
     }
 
-    ValidateHandlerServiceRequirements(app, registeredServices, routeLocations, diagnostics);
+    ValidateHandlerServiceRequirements(appModel, registeredServices, routeLocations, diagnostics);
 
-    ValidateServiceConstructorDependencies(app.Services, registeredServices, diagnostics, compilation);
+    ValidateServiceConstructorDependencies(appModel.ServicesEquatableArray, registeredServices, diagnostics, compilation);
 
-    ValidateFactoryRegistrations(app.Services, diagnostics, compilation);
+    ValidateFactoryRegistrations(appModel.ServicesEquatableArray, diagnostics, compilation);
 
-    ValidateTypeAccessibility(app.Services, diagnostics, compilation);
+    ValidateTypeAccessibility(appModel.ServicesEquatableArray, diagnostics, compilation);
 
-    ValidateCircularDependencies(app.Services, serviceLocationByImpl, diagnostics);
+    ValidateCircularDependencies(appModel.ServicesEquatableArray, serviceLocationByImpl, diagnostics);
 
-    ValidateLifetimeMismatches(app.Services, serviceLocationByShortImpl, diagnostics);
+    ValidateLifetimeMismatches(appModel.ServicesEquatableArray, serviceLocationByShortImpl, diagnostics);
 
     return [.. diagnostics];
   }
@@ -98,8 +98,8 @@ internal static partial class ServiceValidator
     return [.. extensionMethods
       .Where(ext => !WhitelistedExtensionMethods.Contains(ext.MethodName))
       .Select(ext => Diagnostic.Create(
-        DiagnosticDescriptors.ExtensionMethodRegistration,
-        ext.Location?.ToLocation(compilation) ?? Location.None,
+        DiagnosticDescriptors.ExtensionMethodRegistrationDiagnosticDescriptor,
+        ext.LocationInfo?.ToLocation(compilation) ?? Location.None,
         ext.MethodName))];
   }
 
@@ -109,10 +109,10 @@ internal static partial class ServiceValidator
 
     if (!services.IsDefaultOrEmpty)
     {
-      foreach (ServiceDefinition service in services)
+      foreach (ServiceDefinition serviceDefinition in services)
       {
-        set.Add(service.ServiceTypeName);
-        set.Add(NormalizeTypeName(service.ServiceTypeName));
+        set.Add(serviceDefinition.ServiceTypeName);
+        set.Add(NormalizeTypeName(serviceDefinition.ServiceTypeName));
       }
     }
 
@@ -154,43 +154,43 @@ internal static partial class ServiceValidator
   }
 
   private static void ValidateHandlerServiceRequirements(
-    AppModel app,
+    AppModel appModel,
     HashSet<string> registeredServices,
     IReadOnlyDictionary<string, Location>? routeLocations,
     List<Diagnostic> diagnostics)
   {
-    if (app.Routes.IsDefaultOrEmpty)
+    if (appModel.RoutesEquatableArray.IsDefaultOrEmpty)
       return;
 
-    foreach (RouteDefinition route in app.Routes)
+    foreach (RouteDefinition routeDefinition in appModel.RoutesEquatableArray)
     {
       Location routeLocation = routeLocations is not null
-        ? RouteLocationLookup.FindOrNone(route, routeLocations)
+        ? RouteLocationLookup.FindOrNone(routeDefinition, routeLocations)
         : Location.None;
 
-      foreach (ParameterBinding param in route.Handler.ServiceParameters)
+      foreach (ParameterBinding parameterBinding in routeDefinition.HandlerDefinition.ServiceParameters)
       {
-        ValidateServiceRequirement(param.ParameterTypeName, registeredServices, routeLocation, diagnostics, onlyBoundOptionsResolve: true);
+        ValidateServiceRequirement(parameterBinding.ParameterTypeName, registeredServices, routeLocation, diagnostics, onlyBoundOptionsResolve: true);
       }
 
-      if (!route.Handler.ConstructorDependencies.IsDefaultOrEmpty)
+      if (!routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray.IsDefaultOrEmpty)
       {
-        foreach (ParameterBinding dep in route.Handler.ConstructorDependencies)
+        foreach (ParameterBinding dependencyParameterBinding in routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray)
         {
-          ValidateServiceRequirement(dep.ParameterTypeName, registeredServices, routeLocation, diagnostics, onlyBoundOptionsResolve: true);
+          ValidateServiceRequirement(dependencyParameterBinding.ParameterTypeName, registeredServices, routeLocation, diagnostics, onlyBoundOptionsResolve: true);
         }
       }
     }
 
-    if (!app.Behaviors.IsDefaultOrEmpty)
+    if (!appModel.BehaviorsEquatableArray.IsDefaultOrEmpty)
     {
-      foreach (BehaviorDefinition behavior in app.Behaviors)
+      foreach (BehaviorDefinition behaviorDefinition in appModel.BehaviorsEquatableArray)
       {
-        if (!behavior.ConstructorDependencies.IsDefaultOrEmpty)
+        if (!behaviorDefinition.ConstructorDependenciesEquatableArray.IsDefaultOrEmpty)
         {
-          foreach (ParameterBinding dep in behavior.ConstructorDependencies)
+          foreach (ParameterBinding dependencyParameterBinding in behaviorDefinition.ConstructorDependenciesEquatableArray)
           {
-            ValidateServiceRequirement(dep.ParameterTypeName, registeredServices, Location.None, diagnostics);
+            ValidateServiceRequirement(dependencyParameterBinding.ParameterTypeName, registeredServices, Location.None, diagnostics);
           }
         }
       }
@@ -216,7 +216,7 @@ internal static partial class ServiceValidator
     if (!IsServiceRegistered(typeName, registeredServices))
     {
       diagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.UnregisteredService,
+        DiagnosticDescriptors.UnregisteredServiceDiagnosticDescriptor,
         location,
         GetShortTypeName(typeName)));
     }
@@ -231,13 +231,13 @@ internal static partial class ServiceValidator
     if (services.IsDefaultOrEmpty)
       return;
 
-    foreach (ServiceDefinition service in services)
+    foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (!service.HasConstructorDependencies)
+      if (!serviceDefinition.HasConstructorDependencies)
         continue;
 
       List<string> missingDeps = [];
-      foreach (string depType in service.ConstructorDependencyTypes)
+      foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
       {
         if (!IsServiceRegistered(depType, registeredServices))
         {
@@ -256,12 +256,12 @@ internal static partial class ServiceValidator
 
       if (missingDeps.Count > 0)
       {
-        Location location = service.RegistrationLocation?.ToLocation(compilation) ?? Location.None;
+        Location location = serviceDefinition.RegistrationLocationInfo?.ToLocation(compilation) ?? Location.None;
 
         diagnostics.Add(Diagnostic.Create(
-          DiagnosticDescriptors.ServiceHasConstructorDependencies,
+          DiagnosticDescriptors.ServiceHasConstructorDependenciesDiagnosticDescriptor,
           location,
-          GetShortTypeName(service.ImplementationTypeName),
+          GetShortTypeName(serviceDefinition.ImplementationTypeName),
           string.Join(", ", missingDeps)));
       }
     }
@@ -275,17 +275,17 @@ internal static partial class ServiceValidator
     if (services.IsDefaultOrEmpty)
       return;
 
-    foreach (ServiceDefinition service in services)
+    foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (!service.IsFactoryRegistration)
+      if (!serviceDefinition.IsFactoryRegistration)
         continue;
 
-      Location location = service.RegistrationLocation?.ToLocation(compilation) ?? Location.None;
+      Location location = serviceDefinition.RegistrationLocationInfo?.ToLocation(compilation) ?? Location.None;
 
       diagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.FactoryDelegateNotSupported,
+        DiagnosticDescriptors.FactoryDelegateNotSupportedDiagnosticDescriptor,
         location,
-        GetShortTypeName(service.ServiceTypeName)));
+        GetShortTypeName(serviceDefinition.ServiceTypeName)));
     }
   }
 
@@ -297,17 +297,17 @@ internal static partial class ServiceValidator
     if (services.IsDefaultOrEmpty)
       return;
 
-    foreach (ServiceDefinition service in services)
+    foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (!service.IsInternalType)
+      if (!serviceDefinition.IsInternalType)
         continue;
 
-      Location location = service.RegistrationLocation?.ToLocation(compilation) ?? Location.None;
+      Location location = serviceDefinition.RegistrationLocationInfo?.ToLocation(compilation) ?? Location.None;
 
       diagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.InternalTypeNotAccessible,
+        DiagnosticDescriptors.InternalTypeNotAccessibleDiagnosticDescriptor,
         location,
-        GetShortTypeName(service.ImplementationTypeName)));
+        GetShortTypeName(serviceDefinition.ImplementationTypeName)));
     }
   }
 
@@ -326,15 +326,15 @@ internal static partial class ServiceValidator
       Location location = Location.None;
       foreach (string node in cycles)
       {
-        if (serviceLocationByImpl.TryGetValue(NormalizeTypeName(node), out Location? loc))
+        if (serviceLocationByImpl.TryGetValue(NormalizeTypeName(node), out Location? foundLocation))
         {
-          location = loc;
+          location = foundLocation;
           break;
         }
       }
 
       diagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.CircularDependency,
+        DiagnosticDescriptors.CircularDependencyDiagnosticDescriptor,
         location,
         string.Join(" -> ", cycles)));
     }
@@ -355,12 +355,12 @@ internal static partial class ServiceValidator
     {
       foreach ((string dependentService, string dependencyService, string dependentLifetime, string dependencyLifetime) in mismatches)
       {
-        Location location = serviceLocationByShortImpl.TryGetValue(dependentService, out Location? loc)
-          ? loc
+        Location location = serviceLocationByShortImpl.TryGetValue(dependentService, out Location? foundLocation)
+          ? foundLocation
           : Location.None;
 
         diagnostics.Add(Diagnostic.Create(
-          DiagnosticDescriptors.LifetimeMismatch,
+          DiagnosticDescriptors.LifetimeMismatchDiagnosticDescriptor,
           location,
           dependentService,
           dependentLifetime,

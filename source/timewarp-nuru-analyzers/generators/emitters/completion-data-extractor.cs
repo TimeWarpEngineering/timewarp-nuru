@@ -19,19 +19,19 @@ internal static class CompletionDataExtractor
   {
     HashSet<string> prefixes = [with(StringComparer.OrdinalIgnoreCase)];
 
-    foreach (RouteDefinition route in routes)
+    foreach (RouteDefinition routeDefinition in routes)
     {
-      StringBuilder prefix = new();
+      StringBuilder prefixStringBuilder = new();
 
-      foreach (LiteralDefinition literal in route.Literals)
+      foreach (LiteralDefinition literalDefinition in routeDefinition.Literals)
       {
-        if (prefix.Length > 0)
-          prefix.Append(' ');
-        prefix.Append(literal.Value);
+        if (prefixStringBuilder.Length > 0)
+          prefixStringBuilder.Append(' ');
+        prefixStringBuilder.Append(literalDefinition.Value);
       }
 
-      if (prefix.Length > 0)
-        prefixes.Add(prefix.ToString());
+      if (prefixStringBuilder.Length > 0)
+        prefixes.Add(prefixStringBuilder.ToString());
     }
 
     return [.. prefixes];
@@ -41,11 +41,11 @@ internal static class CompletionDataExtractor
   {
     List<OptionInfo> options = [];
 
-    foreach (RouteDefinition route in routes)
+    foreach (RouteDefinition routeDefinition in routes)
     {
-      foreach (OptionDefinition opt in route.Options)
+      foreach (OptionDefinition optionDefinition in routeDefinition.Options)
       {
-        options.Add(new OptionInfo(opt.LongForm, opt.ShortForm, opt.Description, opt.ExpectsValue, opt.TypeConstraint));
+        options.Add(new OptionInfo(optionDefinition.LongForm, optionDefinition.ShortForm, optionDefinition.Description, optionDefinition.ExpectsValue, optionDefinition.TypeConstraint));
       }
     }
 
@@ -56,19 +56,19 @@ internal static class CompletionDataExtractor
   {
     List<RouteOptionInfo> routeOptions = [];
 
-    foreach (RouteDefinition route in routes)
+    foreach (RouteDefinition routeDefinition in routes)
     {
-      if (!route.Options.Any())
+      if (!routeDefinition.Options.Any())
         continue;
 
-      string cmdPrefix = string.Join(" ", route.Literals.Select(l => l.Value));
+      string cmdPrefix = string.Join(" ", routeDefinition.Literals.Select(l => l.Value));
       if (string.IsNullOrEmpty(cmdPrefix))
         continue;
 
       List<OptionInfo> options = [];
-      foreach (OptionDefinition opt in route.Options)
+      foreach (OptionDefinition optionDefinition in routeDefinition.Options)
       {
-        options.Add(new OptionInfo(opt.LongForm, opt.ShortForm, opt.Description, opt.ExpectsValue, opt.TypeConstraint));
+        options.Add(new OptionInfo(optionDefinition.LongForm, optionDefinition.ShortForm, optionDefinition.Description, optionDefinition.ExpectsValue, optionDefinition.TypeConstraint));
       }
 
       routeOptions.Add(new RouteOptionInfo(cmdPrefix, options));
@@ -81,20 +81,20 @@ internal static class CompletionDataExtractor
   {
     List<ParameterInfo> parameters = [];
 
-    foreach (RouteDefinition route in routes)
+    foreach (RouteDefinition routeDefinition in routes)
     {
-      string cmdPrefix = string.Join(" ", route.Literals.Select(l => l.Value));
+      string cmdPrefix = string.Join(" ", routeDefinition.Literals.Select(l => l.Value));
 
       int position = 0;
-      foreach (ParameterDefinition param in route.Parameters)
+      foreach (ParameterDefinition parameterDefinition in routeDefinition.Parameters)
       {
-        string? clrTypeName = route.Handler?.Parameters
+        string? clrTypeName = routeDefinition.HandlerDefinition?.ParametersEquatableArray
           .FirstOrDefault(p =>
-            p.Source is BindingSource.Parameter or BindingSource.CatchAll &&
-            string.Equals(p.SourceName, param.Name, StringComparison.OrdinalIgnoreCase))
+            p.BindingSource is BindingSource.Parameter or BindingSource.CatchAll &&
+            string.Equals(p.SourceName, parameterDefinition.Name, StringComparison.OrdinalIgnoreCase))
           ?.ParameterTypeName;
 
-        parameters.Add(new ParameterInfo(param.Name, param.TypeConstraint, param.Description, cmdPrefix, position, param.IsCatchAll, clrTypeName));
+        parameters.Add(new ParameterInfo(parameterDefinition.Name, parameterDefinition.TypeConstraint, parameterDefinition.Description, cmdPrefix, position, parameterDefinition.IsCatchAll, clrTypeName));
         position++;
       }
     }
@@ -106,23 +106,23 @@ internal static class CompletionDataExtractor
   {
     List<EnumParameterInfo> result = [];
 
-    foreach (RouteDefinition route in routes)
+    foreach (RouteDefinition routeDefinition in routes)
     {
-      if (route.Handler is null)
+      if (routeDefinition.HandlerDefinition is null)
         continue;
 
-      string cmdPrefix = string.Join(" ", route.Literals.Select(l => l.Value));
+      string cmdPrefix = string.Join(" ", routeDefinition.Literals.Select(l => l.Value));
       if (string.IsNullOrEmpty(cmdPrefix))
         continue;
 
       int position = 0;
-      foreach (ParameterBinding param in route.Handler.Parameters.Where(p => p.Source == BindingSource.Parameter))
+      foreach (ParameterBinding parameterBinding in routeDefinition.HandlerDefinition.ParametersEquatableArray.Where(p => p.BindingSource == BindingSource.Parameter))
       {
-        string typeName = EnumInfoExtractor.Normalize(param.ParameterTypeName);
+        string typeName = EnumInfoExtractor.Normalize(parameterBinding.ParameterTypeName);
 
         if (enumValues.TryGetValue(typeName, out ImmutableArray<string> members) && members.Length > 0)
         {
-          result.Add(new EnumParameterInfo(cmdPrefix, position, param.ParameterName, [.. members]));
+          result.Add(new EnumParameterInfo(cmdPrefix, position, parameterBinding.ParameterName, [.. members]));
         }
 
         position++;

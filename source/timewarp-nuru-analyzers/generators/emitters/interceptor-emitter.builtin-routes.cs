@@ -18,222 +18,222 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class InterceptorEmitter
 {
-  private static void EmitBuiltInFlags(StringBuilder sb, AppModel app, string methodSuffix)
+  private static void EmitBuiltInFlags(StringBuilder stringBuilder, AppModel appModel, string methodSuffix)
   {
-    if (app.HasHelp)
+    if (appModel.HasHelp)
     {
-      sb.AppendLine("    // Built-in: --help");
-      sb.AppendLine($"    if (routeArgs is [{string.Join(" or ", BuiltInFlags.HelpForms.Select(f => $"\"{f}\""))}])");
-      sb.AppendLine("    {");
-      sb.AppendLine($"      PrintHelp{methodSuffix}(app.Terminal);");
-      sb.AppendLine("      return 0;");
-      sb.AppendLine("    }");
-      sb.AppendLine();
+      stringBuilder.AppendLine("    // Built-in: --help");
+      stringBuilder.AppendLine($"    if (routeArgs is [{string.Join(" or ", BuiltInFlags.HelpForms.Select(f => $"\"{f}\""))}])");
+      stringBuilder.AppendLine("    {");
+      stringBuilder.AppendLine($"      PrintHelp{methodSuffix}(app.Terminal);");
+      stringBuilder.AppendLine("      return 0;");
+      stringBuilder.AppendLine("    }");
+      stringBuilder.AppendLine();
     }
 
-    sb.AppendLine("    // Built-in: --version");
-    sb.AppendLine($"    if (routeArgs is [{string.Join(" or ", BuiltInFlags.VersionForms.Select(f => $"\"{f}\""))}])");
-    sb.AppendLine("    {");
-    sb.AppendLine("      PrintVersion(app.Terminal);");
-    sb.AppendLine("      return 0;");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    // Built-in: --version");
+    stringBuilder.AppendLine($"    if (routeArgs is [{string.Join(" or ", BuiltInFlags.VersionForms.Select(f => $"\"{f}\""))}])");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      PrintVersion(app.Terminal);");
+    stringBuilder.AppendLine("      return 0;");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("    // Built-in: --capabilities --search <query> --group-filter <group>");
-    sb.AppendLine("    if (routeArgs.Length == 5 && routeArgs[0] == \"--capabilities\" && (routeArgs[1] == \"--search\" || routeArgs[1] == \"-s\") && (routeArgs[3] == \"--group-filter\" || routeArgs[3] == \"-g\"))");
-    sb.AppendLine("    {");
-    sb.AppendLine($"      return await SearchCapabilitiesAsync{methodSuffix}(app.Terminal, query: routeArgs[2], groupFilter: routeArgs[4]).ConfigureAwait(false);");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    // Built-in: --capabilities --search <query> --group-filter <group>");
+    stringBuilder.AppendLine("    if (routeArgs.Length == 5 && routeArgs[0] == \"--capabilities\" && (routeArgs[1] == \"--search\" || routeArgs[1] == \"-s\") && (routeArgs[3] == \"--group-filter\" || routeArgs[3] == \"-g\"))");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine($"      return await SearchCapabilitiesAsync{methodSuffix}(app.Terminal, query: routeArgs[2], groupFilter: routeArgs[4]).ConfigureAwait(false);");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("    // Built-in: --capabilities --group-filter <group> --search <query>");
-    sb.AppendLine("    if (routeArgs.Length == 5 && routeArgs[0] == \"--capabilities\" && (routeArgs[1] == \"--group-filter\" || routeArgs[1] == \"-g\") && (routeArgs[3] == \"--search\" || routeArgs[3] == \"-s\"))");
-    sb.AppendLine("    {");
-    sb.AppendLine($"      return await SearchCapabilitiesAsync{methodSuffix}(app.Terminal, query: routeArgs[4], groupFilter: routeArgs[2]).ConfigureAwait(false);");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    // Built-in: --capabilities --group-filter <group> --search <query>");
+    stringBuilder.AppendLine("    if (routeArgs.Length == 5 && routeArgs[0] == \"--capabilities\" && (routeArgs[1] == \"--group-filter\" || routeArgs[1] == \"-g\") && (routeArgs[3] == \"--search\" || routeArgs[3] == \"-s\"))");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine($"      return await SearchCapabilitiesAsync{methodSuffix}(app.Terminal, query: routeArgs[4], groupFilter: routeArgs[2]).ConfigureAwait(false);");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("    // Built-in: --capabilities --search <query>");
-    sb.AppendLine("    if (routeArgs.Length == 3 && routeArgs[0] == \"--capabilities\" && (routeArgs[1] == \"--search\" || routeArgs[1] == \"-s\"))");
-    sb.AppendLine("    {");
-    sb.AppendLine($"      return await SearchCapabilitiesAsync{methodSuffix}(app.Terminal, query: routeArgs[2]).ConfigureAwait(false);");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    // Built-in: --capabilities --search <query>");
+    stringBuilder.AppendLine("    if (routeArgs.Length == 3 && routeArgs[0] == \"--capabilities\" && (routeArgs[1] == \"--search\" || routeArgs[1] == \"-s\"))");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine($"      return await SearchCapabilitiesAsync{methodSuffix}(app.Terminal, query: routeArgs[2]).ConfigureAwait(false);");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("    // Built-in: --capabilities with --group-filter (for AI tools)");
-    sb.AppendLine("    if (routeArgs.Length == 3 && routeArgs[0] == \"--capabilities\" && (routeArgs[1] == \"--group-filter\" || routeArgs[1] == \"-g\"))");
-    sb.AppendLine("    {");
-    sb.AppendLine($"      PrintCapabilities{methodSuffix}(app.Terminal, groupFilter: routeArgs[2]);");
-    sb.AppendLine("      return 0;");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    // Built-in: --capabilities with --group-filter (for AI tools)");
+    stringBuilder.AppendLine("    if (routeArgs.Length == 3 && routeArgs[0] == \"--capabilities\" && (routeArgs[1] == \"--group-filter\" || routeArgs[1] == \"-g\"))");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine($"      PrintCapabilities{methodSuffix}(app.Terminal, groupFilter: routeArgs[2]);");
+    stringBuilder.AppendLine("      return 0;");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("    // Built-in: --capabilities (for AI tools)");
-    sb.AppendLine($"    if (routeArgs is [{string.Join(" or ", BuiltInFlags.CapabilitiesForms.Select(f => $"\"{f}\""))}])");
-    sb.AppendLine("    {");
-    sb.AppendLine($"      PrintCapabilities{methodSuffix}(app.Terminal);");
-    sb.AppendLine("      return 0;");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    // Built-in: --capabilities (for AI tools)");
+    stringBuilder.AppendLine($"    if (routeArgs is [{string.Join(" or ", BuiltInFlags.CapabilitiesForms.Select(f => $"\"{f}\""))}])");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine($"      PrintCapabilities{methodSuffix}(app.Terminal);");
+    stringBuilder.AppendLine("      return 0;");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
 
-    if (app.HasCheckUpdatesRoute)
+    if (appModel.HasCheckUpdatesRoute)
     {
-      sb.AppendLine("    // Built-in: --check-updates (opt-in via AddCheckUpdatesRoute())");
-      sb.AppendLine("    if (routeArgs is [\"--check-updates\"])");
-      sb.AppendLine("    {");
-      sb.AppendLine("      await CheckForUpdatesAsync(app.Terminal).ConfigureAwait(false);");
-      sb.AppendLine("      return 0;");
-      sb.AppendLine("    }");
-      sb.AppendLine();
+      stringBuilder.AppendLine("    // Built-in: --check-updates (opt-in via AddCheckUpdatesRoute())");
+      stringBuilder.AppendLine("    if (routeArgs is [\"--check-updates\"])");
+      stringBuilder.AppendLine("    {");
+      stringBuilder.AppendLine("      await CheckForUpdatesAsync(app.Terminal).ConfigureAwait(false);");
+      stringBuilder.AppendLine("      return 0;");
+      stringBuilder.AppendLine("    }");
+      stringBuilder.AppendLine();
     }
 
-    if (app.McpRoute is McpRouteModel mcpRoute)
+    if (appModel.McpRouteModel is McpRouteModel mcpRouteModel)
     {
-      EmitMcpRoute(sb, mcpRoute);
+      EmitMcpRoute(stringBuilder, mcpRouteModel);
     }
 
-    if (app.ServeRoute is not null)
+    if (appModel.ServeRouteModel is not null)
     {
-      EmitServeRoute(sb, methodSuffix);
+      EmitServeRoute(stringBuilder, methodSuffix);
     }
 
-    if (app.HasCompletion)
+    if (appModel.HasCompletion)
     {
-      EmitCompletionRoutes(sb, methodSuffix);
+      EmitCompletionRoutes(stringBuilder, methodSuffix);
     }
   }
 
-  private static void EmitMcpRoute(StringBuilder sb, McpRouteModel mcpRoute)
+  private static void EmitMcpRoute(StringBuilder stringBuilder, McpRouteModel mcpRouteModel)
   {
-    string instructions = mcpRoute.Instructions is null
+    string instructions = mcpRouteModel.Instructions is null
       ? "null"
-      : $"\"{EmitterStringUtils.EscapeForStringLiteral(mcpRoute.Instructions)}\"";
-    string groupFilter = mcpRoute.GroupFilter is null
+      : $"\"{EmitterStringUtils.EscapeForStringLiteral(mcpRouteModel.Instructions)}\"";
+    string groupFilter = mcpRouteModel.GroupFilter is null
       ? "null"
-      : $"\"{EmitterStringUtils.EscapeForStringLiteral(mcpRoute.GroupFilter)}\"";
+      : $"\"{EmitterStringUtils.EscapeForStringLiteral(mcpRouteModel.GroupFilter)}\"";
 
-    sb.AppendLine("    // Built-in: mcp (opt-in via AddMcpRoute())");
-    sb.AppendLine($"    if (routeArgs is [\"{BuiltInFlags.McpRouteForm}\"])");
-    sb.AppendLine("    {");
-    sb.AppendLine("      global::TimeWarp.Nuru.McpHost.NuruMcpHostOptions __mcpOptions = new()");
-    sb.AppendLine("      {");
-    sb.AppendLine($"        Instructions = {instructions},");
-    sb.AppendLine($"        GroupFilter = {groupFilter},");
-    sb.AppendLine($"        ContentFormat = (global::TimeWarp.Nuru.McpHost.NuruMcpContentFormat){mcpRoute.ContentFormat.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
-    sb.AppendLine("      };");
-    sb.AppendLine("      return await global::TimeWarp.Nuru.McpHost.NuruMcpServer.RunStdioAsync(app, __mcpOptions, cancellationToken).ConfigureAwait(false);");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    // Built-in: mcp (opt-in via AddMcpRoute())");
+    stringBuilder.AppendLine($"    if (routeArgs is [\"{BuiltInFlags.McpRouteForm}\"])");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      global::TimeWarp.Nuru.McpHost.NuruMcpHostOptions __mcpOptions = new()");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine($"        Instructions = {instructions},");
+    stringBuilder.AppendLine($"        GroupFilter = {groupFilter},");
+    stringBuilder.AppendLine($"        ContentFormat = (global::TimeWarp.Nuru.McpHost.NuruMcpContentFormat){mcpRouteModel.ContentFormat.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+    stringBuilder.AppendLine("      };");
+    stringBuilder.AppendLine("      return await global::TimeWarp.Nuru.McpHost.NuruMcpServer.RunStdioAsync(app, __mcpOptions, cancellationToken).ConfigureAwait(false);");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
   }
 
-  private static void EmitServeRoute(StringBuilder sb, string methodSuffix)
+  private static void EmitServeRoute(StringBuilder stringBuilder, string methodSuffix)
   {
     string form = BuiltInFlags.ServeRouteForm;
-    sb.AppendLine("    // Built-in: serve, serve --status, serve --stop (opt-in via AddServeRoute())");
-    sb.AppendLine($"    if (routeArgs is [\"{form}\"])");
-    sb.AppendLine($"      return await global::TimeWarp.Nuru.Daemon.NuruDaemonServer.RunAsync(app, __DaemonOptions{methodSuffix}(), cancellationToken).ConfigureAwait(false);");
-    sb.AppendLine($"    if (routeArgs is [\"{form}\", \"--status\"])");
-    sb.AppendLine($"      return await global::TimeWarp.Nuru.Daemon.NuruDaemonServer.StatusAsync(app, __DaemonOptions{methodSuffix}(), cancellationToken).ConfigureAwait(false);");
-    sb.AppendLine($"    if (routeArgs is [\"{form}\", \"--stop\"])");
-    sb.AppendLine($"      return await global::TimeWarp.Nuru.Daemon.NuruDaemonServer.StopAsync(app, __DaemonOptions{methodSuffix}(), cancellationToken).ConfigureAwait(false);");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    // Built-in: serve, serve --status, serve --stop (opt-in via AddServeRoute())");
+    stringBuilder.AppendLine($"    if (routeArgs is [\"{form}\"])");
+    stringBuilder.AppendLine($"      return await global::TimeWarp.Nuru.Daemon.NuruDaemonServer.RunAsync(app, __DaemonOptions{methodSuffix}(), cancellationToken).ConfigureAwait(false);");
+    stringBuilder.AppendLine($"    if (routeArgs is [\"{form}\", \"--status\"])");
+    stringBuilder.AppendLine($"      return await global::TimeWarp.Nuru.Daemon.NuruDaemonServer.StatusAsync(app, __DaemonOptions{methodSuffix}(), cancellationToken).ConfigureAwait(false);");
+    stringBuilder.AppendLine($"    if (routeArgs is [\"{form}\", \"--stop\"])");
+    stringBuilder.AppendLine($"      return await global::TimeWarp.Nuru.Daemon.NuruDaemonServer.StopAsync(app, __DaemonOptions{methodSuffix}(), cancellationToken).ConfigureAwait(false);");
+    stringBuilder.AppendLine();
   }
 
-  private static void EmitCompletionRoutes(StringBuilder sb, string methodSuffix)
+  private static void EmitCompletionRoutes(StringBuilder stringBuilder, string methodSuffix)
   {
-    sb.AppendLine("    // Built-in: __complete (shell completion callback)");
-    sb.AppendLine("    if (routeArgs.Length >= 2 && routeArgs[0] == \"__complete\" && int.TryParse(routeArgs[1], out int completionIndex))");
-    sb.AppendLine("    {");
-    sb.AppendLine("      string[] completionWords = routeArgs.Length > 2 ? routeArgs[2..] : [];");
-    sb.AppendLine("      var completionContext = new global::TimeWarp.Nuru.CompletionContext(completionWords, completionIndex);");
-    sb.AppendLine("      return global::TimeWarp.Nuru.DynamicCompletionHandler.HandleCompletion(completionContext, app.CompletionSourceRegistry, app.ShellCompletionProvider ?? global::TimeWarp.Nuru.EmptyShellCompletionProvider.Instance, app.Terminal);");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    // Built-in: __complete (shell completion callback)");
+    stringBuilder.AppendLine("    if (routeArgs.Length >= 2 && routeArgs[0] == \"__complete\" && int.TryParse(routeArgs[1], out int completionIndex))");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      string[] completionWords = routeArgs.Length > 2 ? routeArgs[2..] : [];");
+    stringBuilder.AppendLine("      var completionContext = new global::TimeWarp.Nuru.CompletionContext(completionWords, completionIndex);");
+    stringBuilder.AppendLine("      return global::TimeWarp.Nuru.DynamicCompletionHandler.HandleCompletion(completionContext, app.CompletionSourceRegistry, app.ShellCompletionProvider ?? global::TimeWarp.Nuru.EmptyShellCompletionProvider.Instance, app.Terminal);");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("    // Built-in: --generate-completion (generates shell script)");
-    sb.AppendLine("    if (routeArgs is [\"--generate-completion\", var genShell])");
-    sb.AppendLine("    {");
-    sb.AppendLine("      string appName = global::System.IO.Path.GetFileNameWithoutExtension(global::System.Environment.ProcessPath ?? \"app\");");
-    sb.AppendLine("      string script = genShell.ToLowerInvariant() switch");
-    sb.AppendLine("      {");
-    sb.AppendLine("        \"bash\" => global::TimeWarp.Nuru.DynamicCompletionScriptGenerator.GenerateBash(appName),");
-    sb.AppendLine("        \"zsh\" => global::TimeWarp.Nuru.DynamicCompletionScriptGenerator.GenerateZsh(appName),");
-    sb.AppendLine("        \"fish\" => global::TimeWarp.Nuru.DynamicCompletionScriptGenerator.GenerateFish(appName),");
-    sb.AppendLine("        \"pwsh\" or \"powershell\" => global::TimeWarp.Nuru.DynamicCompletionScriptGenerator.GeneratePowerShell(appName),");
-    sb.AppendLine("        _ => throw new global::System.ArgumentException($\"Unknown shell: {genShell}. Supported: bash, zsh, fish, pwsh\")");
-    sb.AppendLine("      };");
-    sb.AppendLine("      await app.Terminal.WriteLineAsync(script).ConfigureAwait(false);");
-    sb.AppendLine("      return 0;");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    // Built-in: --generate-completion (generates shell script)");
+    stringBuilder.AppendLine("    if (routeArgs is [\"--generate-completion\", var genShell])");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      string appName = global::System.IO.Path.GetFileNameWithoutExtension(global::System.Environment.ProcessPath ?? \"app\");");
+    stringBuilder.AppendLine("      string script = genShell.ToLowerInvariant() switch");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine("        \"bash\" => global::TimeWarp.Nuru.DynamicCompletionScriptGenerator.GenerateBash(appName),");
+    stringBuilder.AppendLine("        \"zsh\" => global::TimeWarp.Nuru.DynamicCompletionScriptGenerator.GenerateZsh(appName),");
+    stringBuilder.AppendLine("        \"fish\" => global::TimeWarp.Nuru.DynamicCompletionScriptGenerator.GenerateFish(appName),");
+    stringBuilder.AppendLine("        \"pwsh\" or \"powershell\" => global::TimeWarp.Nuru.DynamicCompletionScriptGenerator.GeneratePowerShell(appName),");
+    stringBuilder.AppendLine("        _ => throw new global::System.ArgumentException($\"Unknown shell: {genShell}. Supported: bash, zsh, fish, pwsh\")");
+    stringBuilder.AppendLine("      };");
+    stringBuilder.AppendLine("      await app.Terminal.WriteLineAsync(script).ConfigureAwait(false);");
+    stringBuilder.AppendLine("      return 0;");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("    // Built-in: --install-completion --dry-run (preview installation)");
-    sb.AppendLine("    if (routeArgs is [\"--install-completion\", \"--dry-run\"])");
-    sb.AppendLine("    {");
-    sb.AppendLine("      string appName = global::System.IO.Path.GetFileNameWithoutExtension(global::System.Environment.ProcessPath ?? \"app\");");
-    sb.AppendLine("      return global::TimeWarp.Nuru.InstallCompletionHandler.Install(app.Terminal, appName, null, dryRun: true);");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    // Built-in: --install-completion --dry-run (preview installation)");
+    stringBuilder.AppendLine("    if (routeArgs is [\"--install-completion\", \"--dry-run\"])");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      string appName = global::System.IO.Path.GetFileNameWithoutExtension(global::System.Environment.ProcessPath ?? \"app\");");
+    stringBuilder.AppendLine("      return global::TimeWarp.Nuru.InstallCompletionHandler.Install(app.Terminal, appName, null, dryRun: true);");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("    if (routeArgs is [\"--install-completion\", \"--dry-run\", var dryRunShell])");
-    sb.AppendLine("    {");
-    sb.AppendLine("      string appName = global::System.IO.Path.GetFileNameWithoutExtension(global::System.Environment.ProcessPath ?? \"app\");");
-    sb.AppendLine("      return global::TimeWarp.Nuru.InstallCompletionHandler.Install(app.Terminal, appName, dryRunShell, dryRun: true);");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    if (routeArgs is [\"--install-completion\", \"--dry-run\", var dryRunShell])");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      string appName = global::System.IO.Path.GetFileNameWithoutExtension(global::System.Environment.ProcessPath ?? \"app\");");
+    stringBuilder.AppendLine("      return global::TimeWarp.Nuru.InstallCompletionHandler.Install(app.Terminal, appName, dryRunShell, dryRun: true);");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("    // Built-in: --install-completion (installs shell script)");
-    sb.AppendLine("    if (routeArgs is [\"--install-completion\"])");
-    sb.AppendLine("    {");
-    sb.AppendLine("      string appName = global::System.IO.Path.GetFileNameWithoutExtension(global::System.Environment.ProcessPath ?? \"app\");");
-    sb.AppendLine("      return global::TimeWarp.Nuru.InstallCompletionHandler.Install(app.Terminal, appName, null, dryRun: false);");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    // Built-in: --install-completion (installs shell script)");
+    stringBuilder.AppendLine("    if (routeArgs is [\"--install-completion\"])");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      string appName = global::System.IO.Path.GetFileNameWithoutExtension(global::System.Environment.ProcessPath ?? \"app\");");
+    stringBuilder.AppendLine("      return global::TimeWarp.Nuru.InstallCompletionHandler.Install(app.Terminal, appName, null, dryRun: false);");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("    if (routeArgs is [\"--install-completion\", var installShell])");
-    sb.AppendLine("    {");
-    sb.AppendLine("      string appName = global::System.IO.Path.GetFileNameWithoutExtension(global::System.Environment.ProcessPath ?? \"app\");");
-    sb.AppendLine("      return global::TimeWarp.Nuru.InstallCompletionHandler.Install(app.Terminal, appName, installShell, dryRun: false);");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    if (routeArgs is [\"--install-completion\", var installShell])");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      string appName = global::System.IO.Path.GetFileNameWithoutExtension(global::System.Environment.ProcessPath ?? \"app\");");
+    stringBuilder.AppendLine("      return global::TimeWarp.Nuru.InstallCompletionHandler.Install(app.Terminal, appName, installShell, dryRun: false);");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
   }
 
-  private static void EmitInteractiveFlag(StringBuilder sb, AppModel app, string methodSuffix)
+  private static void EmitInteractiveFlag(StringBuilder stringBuilder, AppModel appModel, string methodSuffix)
   {
-    if (app.HasRepl)
+    if (appModel.HasRepl)
     {
-      bool autoStartWhenEmpty = app.ReplOptions?.AutoStartWhenEmpty ?? false;
+      bool autoStartWhenEmpty = appModel.OptionsReplModel?.AutoStartWhenEmpty ?? false;
 
-      sb.AppendLine("    // Built-in: --interactive / -i (REPL mode, opt-in via AddRepl())");
-      sb.AppendLine("    // Emitted BEFORE user routes so catch-all routes don't intercept it");
-      sb.AppendLine("    if (routeArgs is [\"--interactive\"] or [\"-i\"])");
-      sb.AppendLine("    {");
-      sb.AppendLine($"      return await RunReplAsync{methodSuffix}(app, cancellationToken).ConfigureAwait(false);");
-      sb.AppendLine("    }");
-      sb.AppendLine();
+      stringBuilder.AppendLine("    // Built-in: --interactive / -i (REPL mode, opt-in via AddRepl())");
+      stringBuilder.AppendLine("    // Emitted BEFORE user routes so catch-all routes don't intercept it");
+      stringBuilder.AppendLine("    if (routeArgs is [\"--interactive\"] or [\"-i\"])");
+      stringBuilder.AppendLine("    {");
+      stringBuilder.AppendLine($"      return await RunReplAsync{methodSuffix}(app, cancellationToken).ConfigureAwait(false);");
+      stringBuilder.AppendLine("    }");
+      stringBuilder.AppendLine();
 
       if (autoStartWhenEmpty)
       {
-        sb.AppendLine("    // Auto-start REPL when no arguments provided (AutoStartWhenEmpty = true)");
-        sb.AppendLine("    if (routeArgs.Length == 0)");
-        sb.AppendLine("    {");
-        sb.AppendLine($"      return await RunReplAsync{methodSuffix}(app, cancellationToken).ConfigureAwait(false);");
-        sb.AppendLine("    }");
-        sb.AppendLine();
+        stringBuilder.AppendLine("    // Auto-start REPL when no arguments provided (AutoStartWhenEmpty = true)");
+        stringBuilder.AppendLine("    if (routeArgs.Length == 0)");
+        stringBuilder.AppendLine("    {");
+        stringBuilder.AppendLine($"      return await RunReplAsync{methodSuffix}(app, cancellationToken).ConfigureAwait(false);");
+        stringBuilder.AppendLine("    }");
+        stringBuilder.AppendLine();
       }
     }
   }
 
-  private static void EmitNoMatch(StringBuilder sb)
+  private static void EmitNoMatch(StringBuilder stringBuilder)
   {
-    sb.AppendLine("    // No route matched. A command that matched apart from an undeclared option names that option.");
-    sb.AppendLine("    if (__unknownOption is not null)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      await app.Terminal.WriteErrorLineAsync(global::TimeWarp.Nuru.NuruUnknownOption.FormatMessage(__unknownOption, __unknownOptionForms)).ConfigureAwait(false);");
-    sb.AppendLine("      return 1;");
-    sb.AppendLine("    }");
-    sb.AppendLine();
-    sb.AppendLine("    await app.Terminal.WriteErrorLineAsync(\"Unknown command. Use --help for usage.\").ConfigureAwait(false);");
-    sb.AppendLine("    return 1;");
+    stringBuilder.AppendLine("    // No route matched. A command that matched apart from an undeclared option names that option.");
+    stringBuilder.AppendLine("    if (__unknownOption is not null)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      await app.Terminal.WriteErrorLineAsync(global::TimeWarp.Nuru.NuruUnknownOption.FormatMessage(__unknownOption, __unknownOptionForms)).ConfigureAwait(false);");
+    stringBuilder.AppendLine("      return 1;");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    await app.Terminal.WriteErrorLineAsync(\"Unknown command. Use --help for usage.\").ConfigureAwait(false);");
+    stringBuilder.AppendLine("    return 1;");
   }
 }

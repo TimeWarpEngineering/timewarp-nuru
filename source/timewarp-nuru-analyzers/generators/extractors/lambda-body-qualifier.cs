@@ -38,192 +38,192 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 internal static class LambdaBodyQualifier
 {
-  public static string Qualify(RoslynSyntaxNode body, SemanticModel semanticModel, CancellationToken cancellationToken)
+  public static string Qualify(RoslynSyntaxNode bodySyntaxNode, SemanticModel semanticModel, CancellationToken cancellationToken)
   {
-    ArgumentNullException.ThrowIfNull(body);
+    ArgumentNullException.ThrowIfNull(bodySyntaxNode);
     ArgumentNullException.ThrowIfNull(semanticModel);
 
-    if (body.SyntaxTree != semanticModel.SyntaxTree)
+    if (bodySyntaxNode.SyntaxTree != semanticModel.SyntaxTree)
     {
-      if (!semanticModel.Compilation.ContainsSyntaxTree(body.SyntaxTree))
-        return body.ToFullString();
+      if (!semanticModel.Compilation.ContainsSyntaxTree(bodySyntaxNode.SyntaxTree))
+        return bodySyntaxNode.ToFullString();
 
-      semanticModel = semanticModel.Compilation.GetSemanticModel(body.SyntaxTree);
+      semanticModel = semanticModel.Compilation.GetSemanticModel(bodySyntaxNode.SyntaxTree);
     }
 
     Dictionary<RoslynSyntaxNode, Func<RoslynSyntaxNode, RoslynSyntaxNode?>> replacements = [];
 
-    foreach (RoslynSyntaxNode node in body.DescendantNodesAndSelf())
+    foreach (RoslynSyntaxNode syntaxNode in bodySyntaxNode.DescendantNodesAndSelf())
     {
       cancellationToken.ThrowIfCancellationRequested();
 
-      switch (node)
+      switch (syntaxNode)
       {
-        case SimpleNameSyntax name:
-          string? prefix = GetQualifyingPrefix(name, semanticModel, cancellationToken, out bool replaceWhole);
+        case SimpleNameSyntax simpleNameSyntax:
+          string? prefix = GetQualifyingPrefix(simpleNameSyntax, semanticModel, cancellationToken, out bool replaceWhole);
           if (prefix is not null)
-            replacements[name] = rewritten => QualifyName((SimpleNameSyntax)rewritten, prefix, replaceWhole);
+            replacements[simpleNameSyntax] = rewritten => QualifyName((SimpleNameSyntax)rewritten, prefix, replaceWhole);
           break;
 
-        case InvocationExpressionSyntax invocation:
-          string? extensionType = GetExtensionContainingType(invocation, semanticModel, cancellationToken);
+        case InvocationExpressionSyntax invocationExpressionSyntax:
+          string? extensionType = GetExtensionContainingType(invocationExpressionSyntax, semanticModel, cancellationToken);
           if (extensionType is not null)
-            replacements[invocation] = rewritten => ToStaticExtensionCall((InvocationExpressionSyntax)rewritten, extensionType);
+            replacements[invocationExpressionSyntax] = rewritten => ToStaticExtensionCall((InvocationExpressionSyntax)rewritten, extensionType);
           break;
       }
     }
 
     if (replacements.Count == 0)
-      return body.ToFullString();
+      return bodySyntaxNode.ToFullString();
 
-    WrapQualifiedInterpolations(body, replacements);
+    WrapQualifiedInterpolations(bodySyntaxNode, replacements);
 
-    RoslynSyntaxNode result = body.ReplaceNodes(
+    RoslynSyntaxNode resultSyntaxNode = bodySyntaxNode.ReplaceNodes(
       replacements.Keys,
       (original, rewritten) => replacements[original](rewritten) ?? rewritten);
 
-    return result.ToFullString();
+    return resultSyntaxNode.ToFullString();
   }
 
-  private static void WrapQualifiedInterpolations(RoslynSyntaxNode body, Dictionary<RoslynSyntaxNode, Func<RoslynSyntaxNode, RoslynSyntaxNode?>> replacements)
+  private static void WrapQualifiedInterpolations(RoslynSyntaxNode bodySyntaxNode, Dictionary<RoslynSyntaxNode, Func<RoslynSyntaxNode, RoslynSyntaxNode?>> replacements)
   {
     InterpolationSyntax[] holes =
     [
-      .. body.DescendantNodes()
+      .. bodySyntaxNode.DescendantNodes()
         .OfType<InterpolationSyntax>()
         .Where(hole => hole.Expression is not ParenthesizedExpressionSyntax
           && hole.Expression.DescendantNodesAndSelf().Any(replacements.ContainsKey))
     ];
 
-    foreach (InterpolationSyntax hole in holes)
+    foreach (InterpolationSyntax holeInterpolationSyntax in holes)
     {
-      replacements[hole] = rewritten =>
+      replacements[holeInterpolationSyntax] = rewritten =>
       {
-        InterpolationSyntax interpolation = (InterpolationSyntax)rewritten;
-        return interpolation.WithExpression(
-          SyntaxFactory.ParenthesizedExpression(interpolation.Expression.WithoutTrivia())
-            .WithTriviaFrom(interpolation.Expression));
+        InterpolationSyntax interpolationSyntax = (InterpolationSyntax)rewritten;
+        return interpolationSyntax.WithExpression(
+          SyntaxFactory.ParenthesizedExpression(interpolationSyntax.Expression.WithoutTrivia())
+            .WithTriviaFrom(interpolationSyntax.Expression));
       };
     }
   }
 
-  private static string? GetQualifyingPrefix(SimpleNameSyntax name, SemanticModel semanticModel, CancellationToken cancellationToken, out bool replaceWhole)
+  private static string? GetQualifyingPrefix(SimpleNameSyntax simpleNameSyntax, SemanticModel semanticModel, CancellationToken cancellationToken, out bool replaceWhole)
   {
     replaceWhole = false;
 
-    if (!IsUnqualifiedPosition(name))
+    if (!IsUnqualifiedPosition(simpleNameSyntax))
       return null;
 
-    if (name is IdentifierNameSyntax { IsVar: true })
+    if (simpleNameSyntax is IdentifierNameSyntax { IsVar: true })
       return null;
 
-    ISymbol? symbol = GetSymbol(name, semanticModel, cancellationToken);
+    ISymbol? symbol = GetSymbol(simpleNameSyntax, semanticModel, cancellationToken);
 
     switch (symbol)
     {
-      case INamespaceSymbol ns when !ns.IsGlobalNamespace:
+      case INamespaceSymbol namespaceSymbol when !namespaceSymbol.IsGlobalNamespace:
         replaceWhole = true;
-        return ns.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        return namespaceSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-      case INamedTypeSymbol type when type.TypeKind is not TypeKind.Error and not TypeKind.Dynamic:
-        if (name is GenericNameSyntax)
-          return GetContainerText(type);
+      case INamedTypeSymbol namedTypeSymbol when namedTypeSymbol.TypeKind is not TypeKind.Error and not TypeKind.Dynamic:
+        if (simpleNameSyntax is GenericNameSyntax)
+          return GetContainerText(namedTypeSymbol);
 
         replaceWhole = true;
-        return type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        return namedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
       case IFieldSymbol or IPropertySymbol or IEventSymbol or IMethodSymbol
-        when symbol.IsStatic && symbol.ContainingSymbol is INamedTypeSymbol containingType && IsMember(symbol):
-        return containingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        when symbol.IsStatic && symbol.ContainingSymbol is INamedTypeSymbol containingNamedTypeSymbol && IsMember(symbol):
+        return containingNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
       default:
         return null;
     }
   }
 
-  private static bool IsUnqualifiedPosition(SimpleNameSyntax name) =>
-    name.Parent switch
+  private static bool IsUnqualifiedPosition(SimpleNameSyntax simpleNameSyntax) =>
+    simpleNameSyntax.Parent switch
     {
-      MemberAccessExpressionSyntax memberAccess => memberAccess.Expression == name,
-      QualifiedNameSyntax qualified => qualified.Left == name,
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax => memberAccessExpressionSyntax.Expression == simpleNameSyntax,
+      QualifiedNameSyntax qualifiedNameSyntax => qualifiedNameSyntax.Left == simpleNameSyntax,
       MemberBindingExpressionSyntax => false,
       AliasQualifiedNameSyntax => false,
       NameColonSyntax => false,
       NameEqualsSyntax => false,
-      AssignmentExpressionSyntax { Parent: InitializerExpressionSyntax } assignment => assignment.Left != name,
+      AssignmentExpressionSyntax { Parent: InitializerExpressionSyntax } assignmentExpressionSyntax => assignmentExpressionSyntax.Left != simpleNameSyntax,
       _ => true
     };
 
-  private static ISymbol? GetSymbol(RoslynSyntaxNode node, SemanticModel semanticModel, CancellationToken cancellationToken)
+  private static ISymbol? GetSymbol(RoslynSyntaxNode syntaxNode, SemanticModel semanticModel, CancellationToken cancellationToken)
   {
-    SymbolInfo info = semanticModel.GetSymbolInfo(node, cancellationToken);
-    if (info.Symbol is not null)
-      return info.Symbol;
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(syntaxNode, cancellationToken);
+    if (symbolInfo.Symbol is not null)
+      return symbolInfo.Symbol;
 
-    ImmutableArray<ISymbol> candidates = info.CandidateSymbols;
+    ImmutableArray<ISymbol> candidates = symbolInfo.CandidateSymbols;
     if (candidates.IsEmpty)
       return null;
 
-    ISymbol first = candidates[0];
-    return candidates.All(c => c.Kind == first.Kind
-        && c.IsStatic == first.IsStatic
-        && SymbolEqualityComparer.Default.Equals(c.ContainingSymbol, first.ContainingSymbol))
-      ? first
+    ISymbol firstSymbol = candidates[0];
+    return candidates.All(c => c.Kind == firstSymbol.Kind
+        && c.IsStatic == firstSymbol.IsStatic
+        && SymbolEqualityComparer.Default.Equals(c.ContainingSymbol, firstSymbol.ContainingSymbol))
+      ? firstSymbol
       : null;
   }
 
   private static bool IsMember(ISymbol symbol) =>
-    symbol is not IMethodSymbol method || method.MethodKind == MethodKind.Ordinary;
+    symbol is not IMethodSymbol methodSymbol || methodSymbol.MethodKind == MethodKind.Ordinary;
 
-  private static string GetContainerText(INamedTypeSymbol type)
+  private static string GetContainerText(INamedTypeSymbol namedTypeSymbol)
   {
-    if (type.ContainingType is not null)
-      return type.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    if (namedTypeSymbol.ContainingType is not null)
+      return namedTypeSymbol.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-    return type.ContainingNamespace is null or { IsGlobalNamespace: true }
+    return namedTypeSymbol.ContainingNamespace is null or { IsGlobalNamespace: true }
       ? "global::"
-      : type.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+      : namedTypeSymbol.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
   }
 
-  private static TypeSyntax QualifyName(SimpleNameSyntax rewritten, string prefix, bool replaceWhole)
+  private static TypeSyntax QualifyName(SimpleNameSyntax rewrittenSimpleNameSyntax, string prefix, bool replaceWhole)
   {
     string separator = prefix.EndsWith("::", StringComparison.Ordinal) ? "" : ".";
     string text = replaceWhole
       ? prefix
-      : prefix + separator + rewritten.WithoutTrivia().ToFullString();
+      : prefix + separator + rewrittenSimpleNameSyntax.WithoutTrivia().ToFullString();
 
-    return SyntaxFactory.ParseTypeName(text).WithTriviaFrom(rewritten);
+    return SyntaxFactory.ParseTypeName(text).WithTriviaFrom(rewrittenSimpleNameSyntax);
   }
 
-  private static string? GetExtensionContainingType(InvocationExpressionSyntax invocation, SemanticModel semanticModel, CancellationToken cancellationToken)
+  private static string? GetExtensionContainingType(InvocationExpressionSyntax invocationExpressionSyntax, SemanticModel semanticModel, CancellationToken cancellationToken)
   {
-    if (invocation.Expression is not MemberAccessExpressionSyntax { RawKind: (int)SyntaxKind.SimpleMemberAccessExpression } memberAccess)
+    if (invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax { RawKind: (int)SyntaxKind.SimpleMemberAccessExpression } memberAccessExpressionSyntax)
       return null;
 
-    if (GetSymbol(invocation, semanticModel, cancellationToken) is not IMethodSymbol { MethodKind: MethodKind.ReducedExtension } method)
+    if (GetSymbol(invocationExpressionSyntax, semanticModel, cancellationToken) is not IMethodSymbol { MethodKind: MethodKind.ReducedExtension } methodSymbol)
       return null;
 
-    IMethodSymbol? reducedFrom = method.ReducedFrom;
-    if (reducedFrom?.Parameters.IsEmpty != false || reducedFrom.Parameters[0].RefKind != RefKind.None)
+    IMethodSymbol? reducedFromMethodSymbol = methodSymbol.ReducedFrom;
+    if (reducedFromMethodSymbol?.Parameters.IsEmpty != false || reducedFromMethodSymbol.Parameters[0].RefKind != RefKind.None)
       return null;
 
-    if (memberAccess.Name is GenericNameSyntax && reducedFrom.TypeParameters.Length != method.TypeParameters.Length)
+    if (memberAccessExpressionSyntax.Name is GenericNameSyntax && reducedFromMethodSymbol.TypeParameters.Length != methodSymbol.TypeParameters.Length)
       return null;
 
-    return method.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    return methodSymbol.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
   }
 
-  private static ExpressionSyntax? ToStaticExtensionCall(InvocationExpressionSyntax rewritten, string containingType)
+  private static ExpressionSyntax? ToStaticExtensionCall(InvocationExpressionSyntax rewrittenInvocationExpressionSyntax, string containingType)
   {
-    if (rewritten.Expression is not MemberAccessExpressionSyntax memberAccess)
+    if (rewrittenInvocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return null;
 
-    string receiver = memberAccess.Expression.WithoutTrivia().ToFullString();
-    SeparatedSyntaxList<ArgumentSyntax> arguments = rewritten.ArgumentList.Arguments;
-    string rest = arguments.Count == 0 ? "" : ", " + arguments.ToFullString();
+    string receiver = memberAccessExpressionSyntax.Expression.WithoutTrivia().ToFullString();
+    SeparatedSyntaxList<ArgumentSyntax> argumentsSeparatedSyntaxList = rewrittenInvocationExpressionSyntax.ArgumentList.Arguments;
+    string rest = argumentsSeparatedSyntaxList.Count == 0 ? "" : ", " + argumentsSeparatedSyntaxList.ToFullString();
 
-    string text = $"{containingType}.{memberAccess.Name.WithoutTrivia().ToFullString()}({receiver}{rest})";
+    string text = $"{containingType}.{memberAccessExpressionSyntax.Name.WithoutTrivia().ToFullString()}({receiver}{rest})";
 
-    return SyntaxFactory.ParseExpression(text).WithTriviaFrom(rewritten);
+    return SyntaxFactory.ParseExpression(text).WithTriviaFrom(rewrittenInvocationExpressionSyntax);
   }
 }

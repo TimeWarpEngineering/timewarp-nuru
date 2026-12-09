@@ -10,28 +10,28 @@ internal static class BuildLocator
 {
   private const string MethodName = "Build";
 
-  public static bool IsPotentialMatch(RoslynSyntaxNode node)
+  public static bool IsPotentialMatch(RoslynSyntaxNode syntaxNode)
   {
-    if (node is not InvocationExpressionSyntax invocation)
+    if (syntaxNode is not InvocationExpressionSyntax invocationExpressionSyntax)
       return false;
 
-    if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
+    if (invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return false;
 
-    return memberAccess.Name.Identifier.ValueText == MethodName
-        && invocation.ArgumentList.Arguments.Count == 0;
+    return memberAccessExpressionSyntax.Name.Identifier.ValueText == MethodName
+        && invocationExpressionSyntax.ArgumentList.Arguments.Count == 0;
   }
 
   public static InvocationExpressionSyntax? Extract
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not InvocationExpressionSyntax invocation)
+    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax invocationExpressionSyntax)
       return null;
 
-    SymbolInfo symbolInfo = context.SemanticModel.GetSymbolInfo(invocation, cancellationToken);
+    SymbolInfo symbolInfo = generatorSyntaxContext.SemanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
 
     if (symbolInfo.Symbol is not IMethodSymbol methodSymbol)
       return null;
@@ -42,20 +42,20 @@ internal static class BuildLocator
     if (methodSymbol.ReturnType.Name != "NuruApp")
       return null;
 
-    return invocation;
+    return invocationExpressionSyntax;
   }
 
   public static bool IsConfirmedBuildCall
   (
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    if (!IsPotentialMatch(invocation))
+    if (!IsPotentialMatch(invocationExpressionSyntax))
       return false;
 
-    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(invocation, cancellationToken);
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
 
     if (symbolInfo.Symbol is not IMethodSymbol methodSymbol)
       return false;

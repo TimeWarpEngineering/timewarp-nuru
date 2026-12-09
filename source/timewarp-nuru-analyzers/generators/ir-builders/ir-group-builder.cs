@@ -31,8 +31,8 @@ public sealed class IrGroupBuilder<TParent> : IIrGroupBuilder
 
   public IIrRouteBuilder Map(string pattern)
   {
-    PatternParseResult parseResult = PatternStringExtractor.ExtractSegmentsWithErrors(pattern);
-    return new IrRouteBuilder<IrGroupBuilder<TParent>>(this, pattern, parseResult.Segments, RegisterRoute, AccumulatedPrefix, parseResult.Success);
+    PatternParseResult patternParseResult = PatternStringExtractor.ExtractSegmentsWithErrors(pattern);
+    return new IrRouteBuilder<IrGroupBuilder<TParent>>(this, pattern, patternParseResult.Segments, RegisterRoute, AccumulatedPrefix, patternParseResult.Success);
   }
 
   public IIrGroupBuilder WithGroupPrefix(string prefix)

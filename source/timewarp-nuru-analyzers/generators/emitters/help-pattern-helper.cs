@@ -7,76 +7,76 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class HelpPatternHelper
 {
-  public static string BuildPatternDisplay(RouteDefinition route)
+  public static string BuildPatternDisplay(RouteDefinition routeDefinition)
   {
-    StringBuilder pattern = new();
+    StringBuilder patternStringBuilder = new();
 
-    if (!string.IsNullOrEmpty(route.GroupPrefix))
+    if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix))
     {
-      pattern.Append(route.GroupPrefix);
-      pattern.Append(' ');
+      patternStringBuilder.Append(routeDefinition.GroupPrefix);
+      patternStringBuilder.Append(' ');
     }
 
-    foreach (SegmentDefinition segment in route.Segments)
+    foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
     {
-      switch (segment)
+      switch (segmentDefinition)
       {
-        case LiteralDefinition literal:
-          pattern.Append(literal.Value);
-          pattern.Append(' ');
+        case LiteralDefinition literalDefinition:
+          patternStringBuilder.Append(literalDefinition.Value);
+          patternStringBuilder.Append(' ');
           break;
 
-        case ParameterDefinition param:
-          if (param.IsRaw)
+        case ParameterDefinition parameterDefinition:
+          if (parameterDefinition.IsRaw)
           {
-            pattern.Append($"{{**{param.Name}}} ");
+            patternStringBuilder.Append($"{{**{parameterDefinition.Name}}} ");
           }
-          else if (param.IsCatchAll)
+          else if (parameterDefinition.IsCatchAll)
           {
-            pattern.Append($"{{*{param.Name}}} ");
+            patternStringBuilder.Append($"{{*{parameterDefinition.Name}}} ");
           }
-          else if (param.IsOptional)
+          else if (parameterDefinition.IsOptional)
           {
-            pattern.Append($"[{param.Name}] ");
+            patternStringBuilder.Append($"[{parameterDefinition.Name}] ");
           }
           else
           {
-            pattern.Append($"{{{param.Name}}} ");
+            patternStringBuilder.Append($"{{{parameterDefinition.Name}}} ");
           }
 
           break;
 
-        case OptionDefinition option:
-          string optionDisplay = (option.LongForm, option.ShortForm) switch
+        case OptionDefinition optionDefinition:
+          string optionDisplay = (optionDefinition.LongForm, optionDefinition.ShortForm) switch
           {
-            (not null, not null) => $"--{option.LongForm},-{option.ShortForm}",
-            (not null, null) => $"--{option.LongForm}",
-            (null, not null) => $"-{option.ShortForm}",
+            (not null, not null) => $"--{optionDefinition.LongForm},-{optionDefinition.ShortForm}",
+            (not null, null) => $"--{optionDefinition.LongForm}",
+            (null, not null) => $"-{optionDefinition.ShortForm}",
             _ => "[invalid option]"
           };
 
-          if (option.ExpectsValue)
+          if (optionDefinition.ExpectsValue)
           {
-            optionDisplay += $" {{{option.ParameterName ?? "value"}}}";
+            optionDisplay += $" {{{optionDefinition.ParameterName ?? "value"}}}";
           }
 
-          if (option.IsOptional)
+          if (optionDefinition.IsOptional)
           {
-            pattern.Append($"[{optionDisplay}] ");
+            patternStringBuilder.Append($"[{optionDisplay}] ");
           }
           else
           {
-            pattern.Append($"{optionDisplay} ");
+            patternStringBuilder.Append($"{optionDisplay} ");
           }
 
           break;
 
         case EndOfOptionsSeparatorDefinition:
-          pattern.Append("-- ");
+          patternStringBuilder.Append("-- ");
           break;
       }
     }
 
-    return pattern.ToString().Trim();
+    return patternStringBuilder.ToString().Trim();
   }
 }

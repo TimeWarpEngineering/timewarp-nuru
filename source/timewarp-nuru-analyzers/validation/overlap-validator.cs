@@ -40,9 +40,9 @@ internal static class OverlapValidator
 
     Dictionary<string, List<RouteDefinition>> routesBySignature = [];
 
-    foreach (RouteDefinition route in routes)
+    foreach (RouteDefinition routeDefinition in routes)
     {
-      string signature = ComputeStructureSignature(route);
+      string signature = ComputeStructureSignature(routeDefinition);
 
       if (!routesBySignature.TryGetValue(signature, out List<RouteDefinition>? group))
       {
@@ -50,12 +50,12 @@ internal static class OverlapValidator
         routesBySignature[signature] = group;
       }
 
-      group.Add(route);
+      group.Add(routeDefinition);
     }
 
-    foreach (KeyValuePair<string, List<RouteDefinition>> entry in routesBySignature)
+    foreach (KeyValuePair<string, List<RouteDefinition>> entryKeyValuePair in routesBySignature)
     {
-      List<RouteDefinition> group = entry.Value;
+      List<RouteDefinition> group = entryKeyValuePair.Value;
       if (group.Count < 2)
         continue;
 
@@ -69,67 +69,67 @@ internal static class OverlapValidator
     return [.. diagnostics];
   }
 
-  private static string ComputeStructureSignature(RouteDefinition route)
+  private static string ComputeStructureSignature(RouteDefinition routeDefinition)
   {
-    StringBuilder signature = new();
+    StringBuilder signatureStringBuilder = new();
 
-    if (!string.IsNullOrEmpty(route.GroupPrefix))
+    if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix))
     {
-      signature.Append(route.GroupPrefix);
+      signatureStringBuilder.Append(routeDefinition.GroupPrefix);
     }
 
-    foreach (SegmentDefinition segment in route.Segments)
+    foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
     {
-      if (signature.Length > 0)
-        signature.Append(' ');
+      if (signatureStringBuilder.Length > 0)
+        signatureStringBuilder.Append(' ');
 
-      switch (segment)
+      switch (segmentDefinition)
       {
-        case LiteralDefinition literal:
-          signature.Append(literal.Value);
+        case LiteralDefinition literalDefinition:
+          signatureStringBuilder.Append(literalDefinition.Value);
           break;
 
-        case ParameterDefinition param:
-          if (param.IsCatchAll)
+        case ParameterDefinition parameterDefinition:
+          if (parameterDefinition.IsCatchAll)
           {
-            signature.Append("{*}");
+            signatureStringBuilder.Append("{*}");
           }
-          else if (param.IsOptional)
+          else if (parameterDefinition.IsOptional)
           {
-            signature.Append("{P?}");
+            signatureStringBuilder.Append("{P?}");
           }
           else
           {
-            signature.Append("{P}");
+            signatureStringBuilder.Append("{P}");
           }
 
           break;
 
-        case OptionDefinition option:
-          string optionName = option.LongFormWithPrefix ?? option.ShortFormWithPrefix ?? "--option";
-          signature.Append(optionName);
+        case OptionDefinition optionDefinition:
+          string optionName = optionDefinition.LongFormWithPrefix ?? optionDefinition.ShortFormWithPrefix ?? "--option";
+          signatureStringBuilder.Append(optionName);
 
-          if (option.ExpectsValue)
+          if (optionDefinition.ExpectsValue)
           {
-            if (option.ParameterIsOptional)
+            if (optionDefinition.ParameterIsOptional)
             {
-              signature.Append(" {P?}");
+              signatureStringBuilder.Append(" {P?}");
             }
             else
             {
-              signature.Append(" {P}");
+              signatureStringBuilder.Append(" {P}");
             }
           }
 
           break;
 
         case EndOfOptionsSeparatorDefinition:
-          signature.Append("--");
+          signatureStringBuilder.Append("--");
           break;
       }
     }
 
-    return signature.ToString();
+    return signatureStringBuilder.ToString();
   }
 
   private static ImmutableArray<Diagnostic> CheckGroupForTypeConflicts(
@@ -142,31 +142,31 @@ internal static class OverlapValidator
     {
       for (int j = i + 1; j < group.Count; j++)
       {
-        RouteDefinition route1 = group[i];
-        RouteDefinition route2 = group[j];
+        RouteDefinition firstRouteDefinition = group[i];
+        RouteDefinition secondRouteDefinition = group[j];
 
-        if (route1.EffectivePattern == route2.EffectivePattern)
+        if (firstRouteDefinition.EffectivePattern == secondRouteDefinition.EffectivePattern)
         {
-          Location location = RouteLocationLookup.FindOrNone(route1, routeLocations);
+          Location location = RouteLocationLookup.FindOrNone(firstRouteDefinition, routeLocations);
 
           Diagnostic diagnostic = Diagnostic.Create(
-            DiagnosticDescriptors.DuplicateRoutePattern,
+            DiagnosticDescriptors.DuplicateRoutePatternDiagnosticDescriptor,
             location,
-            route1.EffectivePattern);
+            firstRouteDefinition.EffectivePattern);
 
           diagnostics.Add(diagnostic);
           continue;
         }
 
-        if (HaveDifferentTypeConstraints(route1, route2))
+        if (HaveDifferentTypeConstraints(firstRouteDefinition, secondRouteDefinition))
         {
-          Location location = RouteLocationLookup.FindOrNone(route1, routeLocations);
+          Location location = RouteLocationLookup.FindOrNone(firstRouteDefinition, routeLocations);
 
           Diagnostic diagnostic = Diagnostic.Create(
-            DiagnosticDescriptors.OverlappingTypeConstraints,
+            DiagnosticDescriptors.OverlappingTypeConstraintsDiagnosticDescriptor,
             location,
-            route1.EffectivePattern,
-            route2.EffectivePattern);
+            firstRouteDefinition.EffectivePattern,
+            secondRouteDefinition.EffectivePattern);
 
           diagnostics.Add(diagnostic);
         }
@@ -176,53 +176,53 @@ internal static class OverlapValidator
     return [.. diagnostics];
   }
 
-  private static bool HaveDifferentTypeConstraints(RouteDefinition route1, RouteDefinition route2)
+  private static bool HaveDifferentTypeConstraints(RouteDefinition firstRouteDefinition, RouteDefinition secondRouteDefinition)
   {
-    List<ParameterDefinition> params1 = [.. route1.Parameters];
-    List<ParameterDefinition> params2 = [.. route2.Parameters];
+    List<ParameterDefinition> params1 = [.. firstRouteDefinition.Parameters];
+    List<ParameterDefinition> params2 = [.. secondRouteDefinition.Parameters];
 
     if (params1.Count != params2.Count)
       return false;
 
     for (int i = 0; i < params1.Count; i++)
     {
-      ParameterDefinition p1 = params1[i];
-      ParameterDefinition p2 = params2[i];
+      ParameterDefinition firstParameterDefinition = params1[i];
+      ParameterDefinition secondParameterDefinition = params2[i];
 
-      bool p1HasType = !string.IsNullOrEmpty(p1.TypeConstraint);
-      bool p2HasType = !string.IsNullOrEmpty(p2.TypeConstraint);
+      bool p1HasType = !string.IsNullOrEmpty(firstParameterDefinition.TypeConstraint);
+      bool p2HasType = !string.IsNullOrEmpty(secondParameterDefinition.TypeConstraint);
 
       if (p1HasType != p2HasType)
       {
         return true;
       }
 
-      if (p1HasType && p2HasType && p1.TypeConstraint != p2.TypeConstraint)
+      if (p1HasType && p2HasType && firstParameterDefinition.TypeConstraint != secondParameterDefinition.TypeConstraint)
       {
         return true;
       }
     }
 
-    List<OptionDefinition> opts1 = [.. route1.Options];
-    List<OptionDefinition> opts2 = [.. route2.Options];
+    List<OptionDefinition> opts1 = [.. firstRouteDefinition.Options];
+    List<OptionDefinition> opts2 = [.. secondRouteDefinition.Options];
 
-    foreach (OptionDefinition opt1 in opts1)
+    foreach (OptionDefinition firstOptionDefinition in opts1)
     {
-      OptionDefinition? opt2 = opts2.FirstOrDefault(o =>
-        o.LongForm == opt1.LongForm || o.ShortForm == opt1.ShortForm);
+      OptionDefinition? secondOptionDefinition = opts2.FirstOrDefault(o =>
+        o.LongForm == firstOptionDefinition.LongForm || o.ShortForm == firstOptionDefinition.ShortForm);
 
-      if (opt2 is null)
+      if (secondOptionDefinition is null)
         continue;
 
-      if (opt1.ExpectsValue && opt2.ExpectsValue)
+      if (firstOptionDefinition.ExpectsValue && secondOptionDefinition.ExpectsValue)
       {
-        bool opt1HasType = !string.IsNullOrEmpty(opt1.TypeConstraint);
-        bool opt2HasType = !string.IsNullOrEmpty(opt2.TypeConstraint);
+        bool opt1HasType = !string.IsNullOrEmpty(firstOptionDefinition.TypeConstraint);
+        bool opt2HasType = !string.IsNullOrEmpty(secondOptionDefinition.TypeConstraint);
 
         if (opt1HasType != opt2HasType)
           return true;
 
-        if (opt1HasType && opt2HasType && opt1.TypeConstraint != opt2.TypeConstraint)
+        if (opt1HasType && opt2HasType && firstOptionDefinition.TypeConstraint != secondOptionDefinition.TypeConstraint)
           return true;
       }
     }
@@ -230,53 +230,53 @@ internal static class OverlapValidator
     return false;
   }
 
-  private static string ComputeRequiredSignature(RouteDefinition route)
+  private static string ComputeRequiredSignature(RouteDefinition routeDefinition)
   {
-    StringBuilder signature = new();
+    StringBuilder signatureStringBuilder = new();
 
-    if (!string.IsNullOrEmpty(route.GroupPrefix))
+    if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix))
     {
-      signature.Append(route.GroupPrefix);
+      signatureStringBuilder.Append(routeDefinition.GroupPrefix);
     }
 
-    foreach (SegmentDefinition segment in route.Segments)
+    foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
     {
-      switch (segment)
+      switch (segmentDefinition)
       {
-        case LiteralDefinition literal:
-          if (signature.Length > 0)
-            signature.Append(' ');
-          signature.Append(literal.Value);
+        case LiteralDefinition literalDefinition:
+          if (signatureStringBuilder.Length > 0)
+            signatureStringBuilder.Append(' ');
+          signatureStringBuilder.Append(literalDefinition.Value);
           break;
 
-        case ParameterDefinition param when !param.IsOptional && !param.IsCatchAll:
-          if (signature.Length > 0)
-            signature.Append(' ');
-          signature.Append("{P}");
+        case ParameterDefinition parameterDefinition when !parameterDefinition.IsOptional && !parameterDefinition.IsCatchAll:
+          if (signatureStringBuilder.Length > 0)
+            signatureStringBuilder.Append(' ');
+          signatureStringBuilder.Append("{P}");
           break;
 
-        case OptionDefinition option when option.IsFlag && !option.IsOptional && !option.IsFlagBound(route):
-          if (signature.Length > 0)
-            signature.Append(' ');
-          signature.Append(option.LongFormWithPrefix ?? option.ShortFormWithPrefix ?? "--opt");
+        case OptionDefinition optionDefinition when optionDefinition.IsFlag && !optionDefinition.IsOptional && !optionDefinition.IsFlagBound(routeDefinition):
+          if (signatureStringBuilder.Length > 0)
+            signatureStringBuilder.Append(' ');
+          signatureStringBuilder.Append(optionDefinition.LongFormWithPrefix ?? optionDefinition.ShortFormWithPrefix ?? "--opt");
           break;
 
-        case OptionDefinition option when !option.IsOptional && option.ExpectsValue:
-          if (signature.Length > 0)
-            signature.Append(' ');
-          signature.Append(option.LongFormWithPrefix ?? option.ShortFormWithPrefix ?? "--opt");
-          signature.Append(option.ParameterIsOptional ? " {P?}" : " {P}");
+        case OptionDefinition optionDefinition when !optionDefinition.IsOptional && optionDefinition.ExpectsValue:
+          if (signatureStringBuilder.Length > 0)
+            signatureStringBuilder.Append(' ');
+          signatureStringBuilder.Append(optionDefinition.LongFormWithPrefix ?? optionDefinition.ShortFormWithPrefix ?? "--opt");
+          signatureStringBuilder.Append(optionDefinition.ParameterIsOptional ? " {P?}" : " {P}");
           break;
 
         case EndOfOptionsSeparatorDefinition:
-          if (signature.Length > 0)
-            signature.Append(' ');
-          signature.Append("--");
+          if (signatureStringBuilder.Length > 0)
+            signatureStringBuilder.Append(' ');
+          signatureStringBuilder.Append("--");
           break;
       }
     }
 
-    return signature.ToString();
+    return signatureStringBuilder.ToString();
   }
 
   private static ImmutableArray<Diagnostic> CheckForUnreachableRoutes(
@@ -287,9 +287,9 @@ internal static class OverlapValidator
 
     Dictionary<string, List<RouteDefinition>> routesByRequiredSignature = [];
 
-    foreach (RouteDefinition route in routes)
+    foreach (RouteDefinition routeDefinition in routes)
     {
-      string requiredSig = ComputeRequiredSignature(route);
+      string requiredSig = ComputeRequiredSignature(routeDefinition);
 
       if (!routesByRequiredSignature.TryGetValue(requiredSig, out List<RouteDefinition>? group))
       {
@@ -297,12 +297,12 @@ internal static class OverlapValidator
         routesByRequiredSignature[requiredSig] = group;
       }
 
-      group.Add(route);
+      group.Add(routeDefinition);
     }
 
-    foreach (KeyValuePair<string, List<RouteDefinition>> entry in routesByRequiredSignature)
+    foreach (KeyValuePair<string, List<RouteDefinition>> entryKeyValuePair in routesByRequiredSignature)
     {
-      List<RouteDefinition> group = entry.Value;
+      List<RouteDefinition> group = entryKeyValuePair.Value;
       if (group.Count < 2)
         continue;
 
@@ -312,22 +312,22 @@ internal static class OverlapValidator
 
       for (int i = 0; i < sortedGroup.Count; i++)
       {
-        RouteDefinition higherRoute = sortedGroup[i];
+        RouteDefinition higherRouteDefinition = sortedGroup[i];
 
         for (int j = i + 1; j < sortedGroup.Count; j++)
         {
-          RouteDefinition lowerRoute = sortedGroup[j];
+          RouteDefinition lowerRouteDefinition = sortedGroup[j];
 
-          if (higherRoute.EffectivePattern == lowerRoute.EffectivePattern)
+          if (higherRouteDefinition.EffectivePattern == lowerRouteDefinition.EffectivePattern)
             continue;
 
-          if (reportedUnreachable.Contains(lowerRoute.EffectivePattern))
+          if (reportedUnreachable.Contains(lowerRouteDefinition.EffectivePattern))
             continue;
 
           {
-            Location location = RouteLocationLookup.FindOrNone(lowerRoute, routeLocations);
+            Location location = RouteLocationLookup.FindOrNone(lowerRouteDefinition, routeLocations);
 
-            Location? higherLocation = RouteLocationLookup.Find(higherRoute, routeLocations);
+            Location? higherLocation = RouteLocationLookup.Find(higherRouteDefinition, routeLocations);
 
             IEnumerable<Location> additionalLocations = higherLocation is not null
               ? [higherLocation]
@@ -336,17 +336,17 @@ internal static class OverlapValidator
             string higherLocationString = FormatLocation(higherLocation);
 
             Diagnostic diagnostic = Diagnostic.Create(
-              DiagnosticDescriptors.UnreachableRoute,
+              DiagnosticDescriptors.UnreachableRouteDiagnosticDescriptor,
               location,
               additionalLocations,
-              lowerRoute.EffectivePattern,
-              higherRoute.EffectivePattern,
-              higherRoute.ComputedSpecificity,
-              lowerRoute.ComputedSpecificity,
+              lowerRouteDefinition.EffectivePattern,
+              higherRouteDefinition.EffectivePattern,
+              higherRouteDefinition.ComputedSpecificity,
+              lowerRouteDefinition.ComputedSpecificity,
               higherLocationString);
 
             diagnostics.Add(diagnostic);
-            reportedUnreachable.Add(lowerRoute.EffectivePattern);
+            reportedUnreachable.Add(lowerRouteDefinition.EffectivePattern);
           }
         }
       }
@@ -360,12 +360,12 @@ internal static class OverlapValidator
     if (location is null || location == Location.None)
       return "unknown location";
 
-    FileLinePositionSpan lineSpan = location.GetLineSpan();
-    if (!lineSpan.IsValid)
+    FileLinePositionSpan fileLinePositionSpan = location.GetLineSpan();
+    if (!fileLinePositionSpan.IsValid)
       return "unknown location";
 
-    string filePath = lineSpan.Path;
-    int line = lineSpan.StartLinePosition.Line + 1;
+    string filePath = fileLinePositionSpan.Path;
+    int line = fileLinePositionSpan.StartLinePosition.Line + 1;
 
     string fileName = Path.GetFileName(filePath);
 

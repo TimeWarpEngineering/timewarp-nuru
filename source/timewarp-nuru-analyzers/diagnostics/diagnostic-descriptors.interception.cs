@@ -8,7 +8,7 @@ internal static partial class DiagnosticDescriptors
 {
   internal const string InterceptionCategory = "Interception";
 
-  public static readonly DiagnosticDescriptor RunAsyncNotIntercepted = new(
+  public static readonly DiagnosticDescriptor RunAsyncNotInterceptedDiagnosticDescriptor = new(
       id: "NURU_I001",
       title: "RunAsync() call is not intercepted",
       messageFormat: "This RunAsync() call is not intercepted and throws at runtime. The generator could not trace '{0}' to a NuruApp built in this compilation.",

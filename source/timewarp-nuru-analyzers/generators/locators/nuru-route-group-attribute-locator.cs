@@ -11,22 +11,22 @@ internal static class NuruRouteGroupAttributeLocator
   private const string AttributeName = "NuruRouteGroup";
   private const string AttributeFullName = "NuruRouteGroupAttribute";
 
-  public static bool IsPotentialMatch(RoslynSyntaxNode node)
+  public static bool IsPotentialMatch(RoslynSyntaxNode syntaxNode)
   {
-    if (node is not ClassDeclarationSyntax classDecl)
+    if (syntaxNode is not ClassDeclarationSyntax classDeclarationSyntax)
       return false;
 
-    if (classDecl.AttributeLists.Count == 0)
+    if (classDeclarationSyntax.AttributeLists.Count == 0)
       return false;
 
-    foreach (AttributeListSyntax attrList in classDecl.AttributeLists)
+    foreach (AttributeListSyntax attributeListSyntax in classDeclarationSyntax.AttributeLists)
     {
-      foreach (AttributeSyntax attr in attrList.Attributes)
+      foreach (AttributeSyntax attributeSyntax in attributeListSyntax.Attributes)
       {
-        string? name = attr.Name switch
+        string? name = attributeSyntax.Name switch
         {
-          IdentifierNameSyntax id => id.Identifier.ValueText,
-          QualifiedNameSyntax qn => qn.Right.Identifier.ValueText,
+          IdentifierNameSyntax identifierNameSyntax => identifierNameSyntax.Identifier.ValueText,
+          QualifiedNameSyntax qualifiedNameSyntax => qualifiedNameSyntax.Right.Identifier.ValueText,
           _ => null
         };
 
@@ -40,23 +40,23 @@ internal static class NuruRouteGroupAttributeLocator
 
   public static ClassDeclarationSyntax? Extract
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not ClassDeclarationSyntax classDecl)
+    if (generatorSyntaxContext.Node is not ClassDeclarationSyntax classDeclarationSyntax)
       return null;
 
-    foreach (AttributeListSyntax attrList in classDecl.AttributeLists)
+    foreach (AttributeListSyntax attributeListSyntax in classDeclarationSyntax.AttributeLists)
     {
-      foreach (AttributeSyntax attr in attrList.Attributes)
+      foreach (AttributeSyntax attributeSyntax in attributeListSyntax.Attributes)
       {
-        SymbolInfo symbolInfo = context.SemanticModel.GetSymbolInfo(attr, cancellationToken);
+        SymbolInfo symbolInfo = generatorSyntaxContext.SemanticModel.GetSymbolInfo(attributeSyntax, cancellationToken);
 
-        if (symbolInfo.Symbol is IMethodSymbol ctorSymbol)
+        if (symbolInfo.Symbol is IMethodSymbol constructorMethodSymbol)
         {
-          if (ctorSymbol.ContainingType.Name == AttributeFullName)
-            return classDecl;
+          if (constructorMethodSymbol.ContainingType.Name == AttributeFullName)
+            return classDeclarationSyntax;
         }
       }
     }

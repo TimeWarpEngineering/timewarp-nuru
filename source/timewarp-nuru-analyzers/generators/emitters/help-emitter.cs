@@ -22,138 +22,138 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class HelpEmitter
 {
-  public static void Emit(StringBuilder sb, AppModel model, string methodSuffix = "")
+  public static void Emit(StringBuilder stringBuilder, AppModel appModel, string methodSuffix = "")
   {
-    sb.AppendLine($"  private static void PrintHelp{methodSuffix}(ITerminal terminal)");
-    sb.AppendLine("  {");
+    stringBuilder.AppendLine($"  private static void PrintHelp{methodSuffix}(ITerminal terminal)");
+    stringBuilder.AppendLine("  {");
 
-    sb.AppendLine("    // Get app name: explicit > assembly name > \"app\"");
-    if (model.Name is not null)
+    stringBuilder.AppendLine("    // Get app name: explicit > assembly name > \"app\"");
+    if (appModel.Name is not null)
     {
-      sb.AppendLine($"    string __appName = \"{EmitterStringUtils.EscapeForStringLiteral(model.Name)}\";");
+      stringBuilder.AppendLine($"    string __appName = \"{EmitterStringUtils.EscapeForStringLiteral(appModel.Name)}\";");
     }
     else
     {
-      sb.AppendLine("    string __appName = global::System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name ?? \"app\";");
+      stringBuilder.AppendLine("    string __appName = global::System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name ?? \"app\";");
     }
 
-    HelpModel helpOptions = model.HelpOptions ?? HelpModel.Default;
-    List<RouteDefinition> visibleRoutes = [.. model.Routes.Where(route => ShouldListRoute(route, helpOptions))];
+    HelpModel optionsHelpModel = appModel.OptionsHelpModel ?? HelpModel.DefaultHelpModel;
+    List<RouteDefinition> visibleRoutes = [.. appModel.RoutesEquatableArray.Where(route => ShouldListRoute(route, optionsHelpModel))];
     List<RouteDefinition> promotedRoutes = [.. visibleRoutes.Where(IsPromotedRootDefault)];
     bool hasOtherCommands = visibleRoutes.Count > promotedRoutes.Count;
 
-    EmitHeader(sb, model);
-    EmitUsage(sb, promotedRoutes, hasOtherCommands);
-    EmitPromotedDescriptions(sb, promotedRoutes);
-    EmitPromotedParameters(sb, promotedRoutes);
-    EmitOptions(sb, model, promotedRoutes);
-    EmitPromotedExamples(sb, promotedRoutes);
-    EmitCommands(sb, model, visibleRoutes);
+    EmitHeader(stringBuilder, appModel);
+    EmitUsage(stringBuilder, promotedRoutes, hasOtherCommands);
+    EmitPromotedDescriptions(stringBuilder, promotedRoutes);
+    EmitPromotedParameters(stringBuilder, promotedRoutes);
+    EmitOptions(stringBuilder, appModel, promotedRoutes);
+    EmitPromotedExamples(stringBuilder, promotedRoutes);
+    EmitCommands(stringBuilder, appModel, visibleRoutes);
 
-    sb.AppendLine("  }");
+    stringBuilder.AppendLine("  }");
   }
 
-  private static void EmitHeader(StringBuilder sb, AppModel model)
+  private static void EmitHeader(StringBuilder stringBuilder, AppModel appModel)
   {
-    string version = model.Version ?? "1.0.0";
-    sb.AppendLine("    terminal.WriteLine(\"Version:\".BrightCyan().Bold());");
-    sb.AppendLine($"    terminal.WriteLine(\"  v{EmitterStringUtils.EscapeForStringLiteral(version)}\".BrightCyan().Bold());");
-    sb.AppendLine("    terminal.WriteLine();");
+    string version = appModel.Version ?? "1.0.0";
+    stringBuilder.AppendLine("    terminal.WriteLine(\"Version:\".BrightCyan().Bold());");
+    stringBuilder.AppendLine($"    terminal.WriteLine(\"  v{EmitterStringUtils.EscapeForStringLiteral(version)}\".BrightCyan().Bold());");
+    stringBuilder.AppendLine("    terminal.WriteLine();");
 
-    if (model.Description is not null)
+    if (appModel.Description is not null)
     {
-      sb.AppendLine("    terminal.WriteLine(\"Description:\");");
-      sb.AppendLine($"    terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(model.Description)}\");");
+      stringBuilder.AppendLine("    terminal.WriteLine(\"Description:\");");
+      stringBuilder.AppendLine($"    terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(appModel.Description)}\");");
     }
 
-    sb.AppendLine("    terminal.WriteLine();");
+    stringBuilder.AppendLine("    terminal.WriteLine();");
   }
 
-  private static void EmitUsage(StringBuilder sb, List<RouteDefinition> promotedRoutes, bool hasOtherCommands)
+  private static void EmitUsage(StringBuilder stringBuilder, List<RouteDefinition> promotedRoutes, bool hasOtherCommands)
   {
-    sb.AppendLine("    terminal.WriteLine(\"Usage:\".Yellow());");
-    foreach (RouteDefinition route in promotedRoutes)
+    stringBuilder.AppendLine("    terminal.WriteLine(\"Usage:\".Yellow());");
+    foreach (RouteDefinition routeDefinition in promotedRoutes)
     {
-      string pattern = HelpPatternHelper.BuildPatternDisplay(route);
+      string pattern = HelpPatternHelper.BuildPatternDisplay(routeDefinition);
       if (pattern.Length == 0)
       {
         continue;
       }
 
       string escaped = EmitterStringUtils.EscapeForStringLiteral(pattern);
-      sb.AppendLine($"    terminal.WriteLine((\"  \" + __appName + \" {escaped}\").Yellow());");
+      stringBuilder.AppendLine($"    terminal.WriteLine((\"  \" + __appName + \" {escaped}\").Yellow());");
     }
 
     if (promotedRoutes.Count == 0 || hasOtherCommands)
     {
-      sb.AppendLine("    terminal.WriteLine($\"  {__appName} [command] [options]\".Yellow());");
+      stringBuilder.AppendLine("    terminal.WriteLine($\"  {__appName} [command] [options]\".Yellow());");
     }
     else
     {
-      sb.AppendLine("    terminal.WriteLine($\"  {__appName} [options]\".Yellow());");
+      stringBuilder.AppendLine("    terminal.WriteLine($\"  {__appName} [options]\".Yellow());");
     }
 
-    sb.AppendLine("    terminal.WriteLine();");
+    stringBuilder.AppendLine("    terminal.WriteLine();");
   }
 
-  private static void EmitCommands(StringBuilder sb, AppModel model, List<RouteDefinition> visibleRoutes)
+  private static void EmitCommands(StringBuilder stringBuilder, AppModel appModel, List<RouteDefinition> visibleRoutes)
   {
-    HelpModel helpOptions = model.HelpOptions ?? HelpModel.Default;
+    HelpModel optionsHelpModel = appModel.OptionsHelpModel ?? HelpModel.DefaultHelpModel;
     List<RouteDefinition> commandRoutes = [.. visibleRoutes.Where(route => !IsPromotedRootDefault(route))];
 
     bool hasUserCommands = commandRoutes.Count > 0;
-    bool showReplCommands = helpOptions.ShowReplCommandsInCli && model.HasRepl;
+    bool showReplCommands = optionsHelpModel.ShowReplCommandsInCli && appModel.HasRepl;
     if (!hasUserCommands && !showReplCommands)
     {
       return;
     }
 
-    sb.AppendLine("    terminal.WriteLine();");
+    stringBuilder.AppendLine("    terminal.WriteLine();");
 
     IEnumerable<IGrouping<string, RouteDefinition>> groups = commandRoutes
       .GroupBy(r => r.GroupPrefix ?? "")
       .OrderBy(g => g.Key);
 
     bool firstGroup = true;
-    foreach (IGrouping<string, RouteDefinition> group in groups)
+    foreach (IGrouping<string, RouteDefinition> grouping in groups)
     {
-      string categoryName = string.IsNullOrEmpty(group.Key)
+      string categoryName = string.IsNullOrEmpty(grouping.Key)
         ? "Commands"
-        : group.Key;
+        : grouping.Key;
 
       if (!firstGroup)
       {
-        sb.AppendLine("    terminal.WriteLine();");
+        stringBuilder.AppendLine("    terminal.WriteLine();");
       }
 
-      sb.AppendLine($"    terminal.WriteLine(\"{EmitterStringUtils.EscapeForStringLiteral(categoryName)}:\".Cyan().Bold());");
+      stringBuilder.AppendLine($"    terminal.WriteLine(\"{EmitterStringUtils.EscapeForStringLiteral(categoryName)}:\".Cyan().Bold());");
 
-      string? groupDescription = string.IsNullOrEmpty(group.Key)
+      string? groupDescription = string.IsNullOrEmpty(grouping.Key)
         ? null
-        : group.Select(route => route.FindGroupDescription(group.Key)).FirstOrDefault(description => description is not null);
+        : grouping.Select(route => route.FindGroupDescription(grouping.Key)).FirstOrDefault(description => description is not null);
       if (groupDescription is not null)
       {
-        sb.AppendLine($"    terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(groupDescription)}\");");
+        stringBuilder.AppendLine($"    terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(groupDescription)}\");");
       }
 
-      sb.AppendLine("    terminal.WriteTable(table => table");
-      sb.AppendLine("      .AddKeyColumn(\"Command\")");
-      sb.AppendLine("      .AddTextColumn(\"Description\")");
+      stringBuilder.AppendLine("    terminal.WriteTable(table => table");
+      stringBuilder.AppendLine("      .AddKeyColumn(\"Command\")");
+      stringBuilder.AppendLine("      .AddTextColumn(\"Description\")");
 
-      foreach (RouteDefinition route in group)
+      foreach (RouteDefinition routeDefinition in grouping)
       {
-        string commandName = GetCommandName(route);
-        string description = route.Description ?? "";
-        sb.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(commandName)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
+        string commandName = GetCommandName(routeDefinition);
+        string description = routeDefinition.Description ?? "";
+        stringBuilder.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(commandName)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
 
-        if (helpOptions.ShowPerCommandHelpRoutes)
+        if (optionsHelpModel.ShowPerCommandHelpRoutes)
         {
-          sb.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(commandName)} --help\", \"Show help for this command\")");
+          stringBuilder.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(commandName)} --help\", \"Show help for this command\")");
         }
       }
 
-      sb.AppendLine("      .HideHeaders()         // ← Remove headers");
-      sb.AppendLine("    );");
+      stringBuilder.AppendLine("      .HideHeaders()         // ← Remove headers");
+      stringBuilder.AppendLine("    );");
       firstGroup = false;
     }
 
@@ -161,86 +161,86 @@ internal static class HelpEmitter
     {
       if (!firstGroup)
       {
-        sb.AppendLine("    terminal.WriteLine();");
+        stringBuilder.AppendLine("    terminal.WriteLine();");
       }
 
-      sb.AppendLine("    terminal.WriteLine(\"REPL:\".Cyan().Bold());");
-      sb.AppendLine("    terminal.WriteTable(table => table");
-      sb.AppendLine("      .AddKeyColumn(\"Command\")");
-      sb.AppendLine("      .AddTextColumn(\"Description\")");
-      sb.AppendLine("      .AddRow(\"exit\", \"Exit the REPL\")");
-      sb.AppendLine("      .AddRow(\"quit\", \"Exit the REPL\")");
-      sb.AppendLine("      .AddRow(\"q\", \"Exit the REPL\")");
-      sb.AppendLine("      .AddRow(\"clear\", \"Clear the screen\")");
-      sb.AppendLine("      .AddRow(\"cls\", \"Clear the screen\")");
-      sb.AppendLine("      .AddRow(\"clear-history\", \"Clear command history\")");
-      sb.AppendLine("      .AddRow(\"history\", \"Show command history\")");
-      sb.AppendLine("      .AddRow(\"key-bindings\", \"Show REPL key bindings\")");
-      sb.AppendLine("      .AddRow(\"help\", \"Show REPL help\")");
-      sb.AppendLine("      .HideHeaders()");
-      sb.AppendLine("    );");
+      stringBuilder.AppendLine("    terminal.WriteLine(\"REPL:\".Cyan().Bold());");
+      stringBuilder.AppendLine("    terminal.WriteTable(table => table");
+      stringBuilder.AppendLine("      .AddKeyColumn(\"Command\")");
+      stringBuilder.AppendLine("      .AddTextColumn(\"Description\")");
+      stringBuilder.AppendLine("      .AddRow(\"exit\", \"Exit the REPL\")");
+      stringBuilder.AppendLine("      .AddRow(\"quit\", \"Exit the REPL\")");
+      stringBuilder.AppendLine("      .AddRow(\"q\", \"Exit the REPL\")");
+      stringBuilder.AppendLine("      .AddRow(\"clear\", \"Clear the screen\")");
+      stringBuilder.AppendLine("      .AddRow(\"cls\", \"Clear the screen\")");
+      stringBuilder.AppendLine("      .AddRow(\"clear-history\", \"Clear command history\")");
+      stringBuilder.AppendLine("      .AddRow(\"history\", \"Show command history\")");
+      stringBuilder.AppendLine("      .AddRow(\"key-bindings\", \"Show REPL key bindings\")");
+      stringBuilder.AppendLine("      .AddRow(\"help\", \"Show REPL help\")");
+      stringBuilder.AppendLine("      .HideHeaders()");
+      stringBuilder.AppendLine("    );");
     }
   }
 
-  private static string GetCommandName(RouteDefinition route)
+  private static string GetCommandName(RouteDefinition routeDefinition)
   {
-    if (!string.IsNullOrEmpty(route.GroupPrefix))
+    if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix))
     {
-      return route.FullPattern;
+      return routeDefinition.FullPattern;
     }
 
-    foreach (SegmentDefinition segment in route.Segments)
+    foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
     {
-      if (segment is LiteralDefinition literal)
+      if (segmentDefinition is LiteralDefinition literalDefinition)
       {
-        return literal.Value;
+        return literalDefinition.Value;
       }
     }
 
-    return route.FullPattern;
+    return routeDefinition.FullPattern;
   }
 
-  private static bool IsRootDefaultRoute(RouteDefinition route)
+  private static bool IsRootDefaultRoute(RouteDefinition routeDefinition)
   {
-    if (!string.IsNullOrEmpty(route.GroupPrefix))
+    if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix))
     {
       return false;
     }
 
-    return string.IsNullOrWhiteSpace(GetCommandName(route));
+    return string.IsNullOrWhiteSpace(GetCommandName(routeDefinition));
   }
 
-  private static bool IsPromotedRootDefault(RouteDefinition route)
+  private static bool IsPromotedRootDefault(RouteDefinition routeDefinition)
   {
-    if (!IsRootDefaultRoute(route))
+    if (!IsRootDefaultRoute(routeDefinition))
     {
       return false;
     }
 
-    return route.Parameters.Any() || route.Options.Any() || route.HasExamples;
+    return routeDefinition.Parameters.Any() || routeDefinition.Options.Any() || routeDefinition.HasExamples;
   }
 
-  private static void EmitPromotedDescriptions(StringBuilder sb, List<RouteDefinition> promotedRoutes)
+  private static void EmitPromotedDescriptions(StringBuilder stringBuilder, List<RouteDefinition> promotedRoutes)
   {
     bool wroteDescription = false;
-    foreach (RouteDefinition route in promotedRoutes)
+    foreach (RouteDefinition routeDefinition in promotedRoutes)
     {
-      if (string.IsNullOrEmpty(route.Description))
+      if (string.IsNullOrEmpty(routeDefinition.Description))
       {
         continue;
       }
 
-      sb.AppendLine($"    terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(route.Description)}\");");
+      stringBuilder.AppendLine($"    terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(routeDefinition.Description)}\");");
       wroteDescription = true;
     }
 
     if (wroteDescription)
     {
-      sb.AppendLine("    terminal.WriteLine();");
+      stringBuilder.AppendLine("    terminal.WriteLine();");
     }
   }
 
-  private static void EmitPromotedParameters(StringBuilder sb, List<RouteDefinition> promotedRoutes)
+  private static void EmitPromotedParameters(StringBuilder stringBuilder, List<RouteDefinition> promotedRoutes)
   {
     List<ParameterDefinition> parameters = [.. promotedRoutes.SelectMany(route => route.Parameters)];
     if (parameters.Count == 0)
@@ -250,51 +250,51 @@ internal static class HelpEmitter
 
     bool anyDescriptions = parameters.Any(parameter => !string.IsNullOrEmpty(parameter.Description));
 
-    sb.AppendLine("    terminal.WriteLine(\"Parameters:\".Cyan().Bold());");
-    sb.AppendLine("    terminal.WriteTable(table => table");
-    sb.AppendLine("      .AddKeyColumn(\"Name\")");
-    sb.AppendLine("      .AddKeyColumn(\"Required\")");
-    sb.AppendLine("      .AddKeyColumn(\"Type\")");
+    stringBuilder.AppendLine("    terminal.WriteLine(\"Parameters:\".Cyan().Bold());");
+    stringBuilder.AppendLine("    terminal.WriteTable(table => table");
+    stringBuilder.AppendLine("      .AddKeyColumn(\"Name\")");
+    stringBuilder.AppendLine("      .AddKeyColumn(\"Required\")");
+    stringBuilder.AppendLine("      .AddKeyColumn(\"Type\")");
     if (anyDescriptions)
     {
-      sb.AppendLine("      .AddTextColumn(\"Description\")");
+      stringBuilder.AppendLine("      .AddTextColumn(\"Description\")");
     }
 
-    foreach (ParameterDefinition parameter in parameters)
+    foreach (ParameterDefinition parameterDefinition in parameters)
     {
       string name;
-      if (parameter.IsRaw)
-        name = $"**{parameter.Name}";
-      else if (parameter.IsCatchAll)
-        name = $"*{parameter.Name}";
+      if (parameterDefinition.IsRaw)
+        name = $"**{parameterDefinition.Name}";
+      else if (parameterDefinition.IsCatchAll)
+        name = $"*{parameterDefinition.Name}";
       else
-        name = parameter.Name;
+        name = parameterDefinition.Name;
 
-      string required = parameter.IsOptional ? "No" : "Yes";
+      string required = parameterDefinition.IsOptional ? "No" : "Yes";
       string type;
-      if (parameter.IsRaw && !parameter.HasTypeConstraint)
+      if (parameterDefinition.IsRaw && !parameterDefinition.HasTypeConstraint)
         type = "string[]";
-      else if (parameter.HasTypeConstraint && parameter.TypeConstraint is not null)
-        type = parameter.TypeConstraint;
+      else if (parameterDefinition.HasTypeConstraint && parameterDefinition.TypeConstraint is not null)
+        type = parameterDefinition.TypeConstraint;
       else
         type = "string";
 
       if (anyDescriptions)
       {
-        string description = parameter.Description ?? "";
-        sb.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(name)}\", \"{EmitterStringUtils.EscapeForStringLiteral(required)}\", \"{EmitterStringUtils.EscapeForStringLiteral(type)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
+        string description = parameterDefinition.Description ?? "";
+        stringBuilder.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(name)}\", \"{EmitterStringUtils.EscapeForStringLiteral(required)}\", \"{EmitterStringUtils.EscapeForStringLiteral(type)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
       }
       else
       {
-        sb.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(name)}\", \"{EmitterStringUtils.EscapeForStringLiteral(required)}\", \"{EmitterStringUtils.EscapeForStringLiteral(type)}\")");
+        stringBuilder.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(name)}\", \"{EmitterStringUtils.EscapeForStringLiteral(required)}\", \"{EmitterStringUtils.EscapeForStringLiteral(type)}\")");
       }
     }
 
-    sb.AppendLine("    );");
-    sb.AppendLine("    terminal.WriteLine();");
+    stringBuilder.AppendLine("    );");
+    stringBuilder.AppendLine("    terminal.WriteLine();");
   }
 
-  private static void EmitPromotedExamples(StringBuilder sb, List<RouteDefinition> promotedRoutes)
+  private static void EmitPromotedExamples(StringBuilder stringBuilder, List<RouteDefinition> promotedRoutes)
   {
     bool anyExamples = promotedRoutes.Any(route => route.HasExamples);
     if (!anyExamples)
@@ -302,105 +302,105 @@ internal static class HelpEmitter
       return;
     }
 
-    sb.AppendLine("    terminal.WriteLine();");
-    sb.AppendLine("    terminal.WriteLine(\"Examples:\".Cyan().Bold());");
-    foreach (RouteDefinition route in promotedRoutes)
+    stringBuilder.AppendLine("    terminal.WriteLine();");
+    stringBuilder.AppendLine("    terminal.WriteLine(\"Examples:\".Cyan().Bold());");
+    foreach (RouteDefinition routeDefinition in promotedRoutes)
     {
-      if (!route.HasExamples)
+      if (!routeDefinition.HasExamples)
       {
         continue;
       }
 
-      foreach (ExampleDefinition example in route.Examples)
+      foreach (ExampleDefinition exampleDefinition in routeDefinition.ExamplesEquatableArray)
       {
-        sb.AppendLine($"    terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(example.Command)}\");");
-        if (!string.IsNullOrEmpty(example.Description))
+        stringBuilder.AppendLine($"    terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(exampleDefinition.Command)}\");");
+        if (!string.IsNullOrEmpty(exampleDefinition.Description))
         {
-          sb.AppendLine($"    terminal.WriteLine(\"    \" + \"{EmitterStringUtils.EscapeForStringLiteral(example.Description)}\".Dim());");
+          stringBuilder.AppendLine($"    terminal.WriteLine(\"    \" + \"{EmitterStringUtils.EscapeForStringLiteral(exampleDefinition.Description)}\".Dim());");
         }
       }
     }
   }
 
-  private static string FormatOptionDisplay(OptionDefinition option)
+  private static string FormatOptionDisplay(OptionDefinition optionDefinition)
   {
-    string optionDisplay = (option.LongForm, option.ShortForm) switch
+    string optionDisplay = (optionDefinition.LongForm, optionDefinition.ShortForm) switch
     {
-      (not null, not null) => $"--{option.LongForm}, -{option.ShortForm}",
-      (not null, null) => $"--{option.LongForm}",
-      (null, not null) => $"-{option.ShortForm}",
+      (not null, not null) => $"--{optionDefinition.LongForm}, -{optionDefinition.ShortForm}",
+      (not null, null) => $"--{optionDefinition.LongForm}",
+      (null, not null) => $"-{optionDefinition.ShortForm}",
       _ => "[invalid]"
     };
 
-    if (!option.ExpectsValue)
+    if (!optionDefinition.ExpectsValue)
     {
       return optionDisplay;
     }
 
-    string valueName = option.ParameterName ?? "value";
-    return option.ParameterIsOptional
+    string valueName = optionDefinition.ParameterName ?? "value";
+    return optionDefinition.ParameterIsOptional
       ? $"{optionDisplay} [{valueName}]"
       : $"{optionDisplay} <{valueName}>";
   }
 
-  private static void EmitOptions(StringBuilder sb, AppModel model, List<RouteDefinition> promotedRoutes)
+  private static void EmitOptions(StringBuilder stringBuilder, AppModel appModel, List<RouteDefinition> promotedRoutes)
   {
-    HelpModel helpOptions = model.HelpOptions ?? HelpModel.Default;
+    HelpModel optionsHelpModel = appModel.OptionsHelpModel ?? HelpModel.DefaultHelpModel;
 
-    sb.AppendLine("    terminal.WriteLine(\"Options:\".Cyan().Bold());");
-    sb.AppendLine("    terminal.WriteTable(table => table");
-    sb.AppendLine("      .AddKeyColumn(\"Option\")");
-    sb.AppendLine("      .AddTextColumn(\"Description\")");
-    foreach (RouteDefinition route in promotedRoutes)
+    stringBuilder.AppendLine("    terminal.WriteLine(\"Options:\".Cyan().Bold());");
+    stringBuilder.AppendLine("    terminal.WriteTable(table => table");
+    stringBuilder.AppendLine("      .AddKeyColumn(\"Option\")");
+    stringBuilder.AppendLine("      .AddTextColumn(\"Description\")");
+    foreach (RouteDefinition routeDefinition in promotedRoutes)
     {
-      foreach (OptionDefinition option in route.Options)
+      foreach (OptionDefinition optionDefinition in routeDefinition.Options)
       {
-        string optionDisplay = FormatOptionDisplay(option);
-        string description = option.Description ?? (option.IsOptional ? "(optional)" : "");
-        sb.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(optionDisplay)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
+        string optionDisplay = FormatOptionDisplay(optionDefinition);
+        string description = optionDefinition.Description ?? (optionDefinition.IsOptional ? "(optional)" : "");
+        stringBuilder.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(optionDisplay)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
       }
     }
 
-    sb.AppendLine("      .AddRow(\"--help, -h\", \"Show this help message\")");
-    sb.AppendLine("      .AddRow(\"--version\", \"Show version information\")");
-    sb.AppendLine("      .AddRow(\"--capabilities\", \"Show capabilities for AI tools\")");
-    sb.AppendLine("      .AddRow(\"--capabilities --group-filter <group>\", \"Filter capabilities by group prefix\")");
-    sb.AppendLine("      .AddRow(\"--capabilities --search <query>\", \"Search capabilities using nuru\")");
-    sb.AppendLine("      .AddRow(\"--json-args <value>\", \"Bind arguments from -, @path, or an inline JSON object\")");
-    if (model.McpRoute is not null)
+    stringBuilder.AppendLine("      .AddRow(\"--help, -h\", \"Show this help message\")");
+    stringBuilder.AppendLine("      .AddRow(\"--version\", \"Show version information\")");
+    stringBuilder.AppendLine("      .AddRow(\"--capabilities\", \"Show capabilities for AI tools\")");
+    stringBuilder.AppendLine("      .AddRow(\"--capabilities --group-filter <group>\", \"Filter capabilities by group prefix\")");
+    stringBuilder.AppendLine("      .AddRow(\"--capabilities --search <query>\", \"Search capabilities using nuru\")");
+    stringBuilder.AppendLine("      .AddRow(\"--json-args <value>\", \"Bind arguments from -, @path, or an inline JSON object\")");
+    if (appModel.McpRouteModel is not null)
     {
-      sb.AppendLine($"      .AddRow(\"{BuiltInFlags.McpRouteForm}\", \"Serve the routes as MCP tools over stdio\")");
+      stringBuilder.AppendLine($"      .AddRow(\"{BuiltInFlags.McpRouteForm}\", \"Serve the routes as MCP tools over stdio\")");
     }
 
-    if (model.ServeRoute is not null)
+    if (appModel.ServeRouteModel is not null)
     {
-      sb.AppendLine($"      .AddRow(\"{BuiltInFlags.ServeRouteForm}\", \"Serve the routes from a local server that later calls forward to\")");
-      sb.AppendLine($"      .AddRow(\"{BuiltInFlags.ServeRouteForm} --status | --stop\", \"Report or stop the running server\")");
-      sb.AppendLine("      .AddRow(\"--daemon | --no-daemon\", \"Forward this call to the server (starting it) or run it here\")");
+      stringBuilder.AppendLine($"      .AddRow(\"{BuiltInFlags.ServeRouteForm}\", \"Serve the routes from a local server that later calls forward to\")");
+      stringBuilder.AppendLine($"      .AddRow(\"{BuiltInFlags.ServeRouteForm} --status | --stop\", \"Report or stop the running server\")");
+      stringBuilder.AppendLine("      .AddRow(\"--daemon | --no-daemon\", \"Forward this call to the server (starting it) or run it here\")");
     }
 
-    if (helpOptions.ShowCompletionRoutes && model.HasCompletion)
+    if (optionsHelpModel.ShowCompletionRoutes && appModel.HasCompletion)
     {
-      sb.AppendLine("      .AddRow(\"__complete\", \"Shell completion callback\")");
-      sb.AppendLine("      .AddRow(\"--generate-completion\", \"Generate a shell completion script\")");
-      sb.AppendLine("      .AddRow(\"--install-completion\", \"Install shell completion\")");
+      stringBuilder.AppendLine("      .AddRow(\"__complete\", \"Shell completion callback\")");
+      stringBuilder.AppendLine("      .AddRow(\"--generate-completion\", \"Generate a shell completion script\")");
+      stringBuilder.AppendLine("      .AddRow(\"--install-completion\", \"Install shell completion\")");
     }
 
-    sb.AppendLine("      .HideHeaders()         // ← Remove headers");
-    sb.AppendLine("    );");
+    stringBuilder.AppendLine("      .HideHeaders()         // ← Remove headers");
+    stringBuilder.AppendLine("    );");
   }
 
-  private static bool ShouldListRoute(RouteDefinition route, HelpModel helpOptions)
+  private static bool ShouldListRoute(RouteDefinition routeDefinition, HelpModel optionsHelpModel)
   {
-    if (!helpOptions.ShowPerCommandHelpRoutes && IsPerCommandHelpRoute(route))
+    if (!optionsHelpModel.ShowPerCommandHelpRoutes && IsPerCommandHelpRoute(routeDefinition))
     {
       return false;
     }
 
-    string commandName = GetCommandName(route);
-    foreach (string pattern in helpOptions.ExcludePatterns)
+    string commandName = GetCommandName(routeDefinition);
+    foreach (string pattern in optionsHelpModel.ExcludePatternsEquatableArray)
     {
-      if (MatchesWildcard(commandName, pattern) || MatchesWildcard(route.FullPattern, pattern) || MatchesWildcard(route.OriginalPattern, pattern))
+      if (MatchesWildcard(commandName, pattern) || MatchesWildcard(routeDefinition.FullPattern, pattern) || MatchesWildcard(routeDefinition.OriginalPattern, pattern))
       {
         return false;
       }
@@ -409,13 +409,13 @@ internal static class HelpEmitter
     return true;
   }
 
-  private static bool IsPerCommandHelpRoute(RouteDefinition route)
+  private static bool IsPerCommandHelpRoute(RouteDefinition routeDefinition)
   {
-    foreach (SegmentDefinition segment in route.Segments)
+    foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
     {
-      if (segment is OptionDefinition option
-        && !option.ExpectsValue
-        && option.LongForm is "help")
+      if (segmentDefinition is OptionDefinition optionDefinition
+        && !optionDefinition.ExpectsValue
+        && optionDefinition.LongForm is "help")
       {
         return true;
       }

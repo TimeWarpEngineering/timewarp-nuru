@@ -15,14 +15,14 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 internal static partial class AppExtractor
 {
-  private static BlockSyntax? FindContainingBlock(RoslynSyntaxNode node)
+  private static BlockSyntax? FindContainingBlock(RoslynSyntaxNode syntaxNode)
   {
-    RoslynSyntaxNode? current = node.Parent;
-    while (current is not null)
+    RoslynSyntaxNode? currentSyntaxNode = syntaxNode.Parent;
+    while (currentSyntaxNode is not null)
     {
-      if (current is BlockSyntax block)
+      if (currentSyntaxNode is BlockSyntax blockSyntax)
       {
-        if (block.Parent is MethodDeclarationSyntax or
+        if (blockSyntax.Parent is MethodDeclarationSyntax or
             LocalFunctionStatementSyntax or
             AccessorDeclarationSyntax or
             ConstructorDeclarationSyntax or
@@ -33,56 +33,56 @@ internal static partial class AppExtractor
             ParenthesizedLambdaExpressionSyntax or
             SimpleLambdaExpressionSyntax)
         {
-          return block;
+          return blockSyntax;
         }
       }
 
-      current = current.Parent;
+      currentSyntaxNode = currentSyntaxNode.Parent;
     }
 
     return null;
   }
 
-  private static bool IsInTopLevelStatement(RoslynSyntaxNode node) =>
-    node.FirstAncestorOrSelf<GlobalStatementSyntax>() is not null;
+  private static bool IsInTopLevelStatement(RoslynSyntaxNode syntaxNode) =>
+    syntaxNode.FirstAncestorOrSelf<GlobalStatementSyntax>() is not null;
 
-  private static CompilationUnitSyntax? FindCompilationUnit(RoslynSyntaxNode node)
+  private static CompilationUnitSyntax? FindCompilationUnit(RoslynSyntaxNode syntaxNode)
   {
-    RoslynSyntaxNode? current = node.Parent;
-    while (current is not null)
+    RoslynSyntaxNode? currentSyntaxNode = syntaxNode.Parent;
+    while (currentSyntaxNode is not null)
     {
-      if (current is CompilationUnitSyntax compilationUnit)
-        return compilationUnit;
+      if (currentSyntaxNode is CompilationUnitSyntax compilationUnitSyntax)
+        return compilationUnitSyntax;
 
-      current = current.Parent;
+      currentSyntaxNode = currentSyntaxNode.Parent;
     }
 
     return null;
   }
 
-  private static ImmutableArray<string> ExtractUserUsings(CompilationUnitSyntax compilationUnit)
+  private static ImmutableArray<string> ExtractUserUsings(CompilationUnitSyntax compilationUnitSyntax)
   {
-    ImmutableArray<string>.Builder usings = ImmutableArray.CreateBuilder<string>();
+    ImmutableArray<string>.Builder usingsBuilder = ImmutableArray.CreateBuilder<string>();
 
-    foreach (UsingDirectiveSyntax usingDirective in compilationUnit.Usings)
+    foreach (UsingDirectiveSyntax usingDirectiveSyntax in compilationUnitSyntax.Usings)
     {
-      if (usingDirective.Alias is not null)
+      if (usingDirectiveSyntax.Alias is not null)
         continue;
 
-      string? namespaceName = usingDirective.Name?.ToString();
+      string? namespaceName = usingDirectiveSyntax.Name?.ToString();
       if (string.IsNullOrEmpty(namespaceName))
         continue;
 
       if (DefaultUsings.Contains(namespaceName))
         continue;
 
-      string globalUsing = usingDirective.StaticKeyword != default
+      string globalUsing = usingDirectiveSyntax.StaticKeyword != default
         ? $"using static global::{namespaceName};"
         : $"using global::{namespaceName};";
 
-      usings.Add(globalUsing);
+      usingsBuilder.Add(globalUsing);
     }
 
-    return usings.ToImmutable();
+    return usingsBuilder.ToImmutable();
   }
 }

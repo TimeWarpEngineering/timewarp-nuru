@@ -16,25 +16,25 @@ internal static partial class ServiceExtractor
 {
   public static ImmutableArray<HttpClientConfiguration> ExtractHttpClientConfigurations
   (
-    InvocationExpressionSyntax configureServicesInvocation,
+    InvocationExpressionSyntax configureServicesInvocationExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    ArgumentListSyntax? args = configureServicesInvocation.ArgumentList;
-    if (args is null || args.Arguments.Count == 0)
+    ArgumentListSyntax? argumentListSyntax = configureServicesInvocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax is null || argumentListSyntax.Arguments.Count == 0)
       return [];
 
-    ExpressionSyntax configureExpression = args.Arguments[0].Expression;
+    ExpressionSyntax configureExpressionSyntax = argumentListSyntax.Arguments[0].Expression;
 
-    if (configureExpression is LambdaExpressionSyntax lambda)
+    if (configureExpressionSyntax is LambdaExpressionSyntax lambdaExpressionSyntax)
     {
-      return ExtractHttpClientsFromLambdaBody(lambda.Body, semanticModel, cancellationToken);
+      return ExtractHttpClientsFromLambdaBody(lambdaExpressionSyntax.Body, semanticModel, cancellationToken);
     }
 
-    if (configureExpression is IdentifierNameSyntax or MemberAccessExpressionSyntax)
+    if (configureExpressionSyntax is IdentifierNameSyntax or MemberAccessExpressionSyntax)
     {
-      return ExtractHttpClientsFromMethodGroup(configureExpression, semanticModel, cancellationToken);
+      return ExtractHttpClientsFromMethodGroup(configureExpressionSyntax, semanticModel, cancellationToken);
     }
 
     return [];
@@ -42,40 +42,40 @@ internal static partial class ServiceExtractor
 
   private static ImmutableArray<HttpClientConfiguration> ExtractHttpClientsFromLambdaBody
   (
-    CSharpSyntaxNode body,
+    CSharpSyntaxNode bodyCSharpSyntaxNode,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    ImmutableArray<HttpClientConfiguration>.Builder configs = ImmutableArray.CreateBuilder<HttpClientConfiguration>();
+    ImmutableArray<HttpClientConfiguration>.Builder configsBuilder = ImmutableArray.CreateBuilder<HttpClientConfiguration>();
 
-    IEnumerable<InvocationExpressionSyntax> invocations = body.DescendantNodesAndSelf()
+    IEnumerable<InvocationExpressionSyntax> invocations = bodyCSharpSyntaxNode.DescendantNodesAndSelf()
       .OfType<InvocationExpressionSyntax>();
 
-    foreach (InvocationExpressionSyntax invocation in invocations)
+    foreach (InvocationExpressionSyntax invocationExpressionSyntax in invocations)
     {
-      string? methodName = GetMethodName(invocation);
+      string? methodName = GetMethodName(invocationExpressionSyntax);
       if (methodName == "AddHttpClient")
       {
-        HttpClientConfiguration? config = ExtractHttpClientConfiguration(invocation, semanticModel, cancellationToken);
-        if (config is not null)
+        HttpClientConfiguration? httpClientConfiguration = ExtractHttpClientConfiguration(invocationExpressionSyntax, semanticModel, cancellationToken);
+        if (httpClientConfiguration is not null)
         {
-          configs.Add(config);
+          configsBuilder.Add(httpClientConfiguration);
         }
       }
     }
 
-    return configs.ToImmutable();
+    return configsBuilder.ToImmutable();
   }
 
   private static ImmutableArray<HttpClientConfiguration> ExtractHttpClientsFromMethodGroup
   (
-    ExpressionSyntax methodGroupExpression,
+    ExpressionSyntax methodGroupExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(methodGroupExpression, cancellationToken);
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(methodGroupExpressionSyntax, cancellationToken);
 
     IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
       ?? symbolInfo.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
@@ -83,32 +83,32 @@ internal static partial class ServiceExtractor
     if (methodSymbol is null)
       return [];
 
-    SyntaxReference? syntaxRef = methodSymbol.DeclaringSyntaxReferences.FirstOrDefault();
-    if (syntaxRef is null)
+    SyntaxReference? syntaxReference = methodSymbol.DeclaringSyntaxReferences.FirstOrDefault();
+    if (syntaxReference is null)
       return [];
 
-    Microsoft.CodeAnalysis.SyntaxNode? methodSyntax = syntaxRef.GetSyntax(cancellationToken);
+    Microsoft.CodeAnalysis.SyntaxNode? methodSyntaxNode = syntaxReference.GetSyntax(cancellationToken);
 
-    CSharpSyntaxNode? methodBody = methodSyntax switch
+    CSharpSyntaxNode? methodBodyCSharpSyntaxNode = methodSyntaxNode switch
     {
-      MethodDeclarationSyntax method => (CSharpSyntaxNode?)method.Body ?? method.ExpressionBody?.Expression,
-      LocalFunctionStatementSyntax localFunc => (CSharpSyntaxNode?)localFunc.Body ?? localFunc.ExpressionBody?.Expression,
+      MethodDeclarationSyntax methodDeclarationSyntax => (CSharpSyntaxNode?)methodDeclarationSyntax.Body ?? methodDeclarationSyntax.ExpressionBody?.Expression,
+      LocalFunctionStatementSyntax localFunctionStatementSyntax => (CSharpSyntaxNode?)localFunctionStatementSyntax.Body ?? localFunctionStatementSyntax.ExpressionBody?.Expression,
       _ => null
     };
 
-    if (methodBody is null)
+    if (methodBodyCSharpSyntaxNode is null)
       return [];
 
-    SemanticModel methodSemanticModel = methodSyntax.SyntaxTree == semanticModel.SyntaxTree
+    SemanticModel methodSemanticModel = methodSyntaxNode.SyntaxTree == semanticModel.SyntaxTree
       ? semanticModel
-      : semanticModel.Compilation.GetSemanticModel(methodSyntax.SyntaxTree);
+      : semanticModel.Compilation.GetSemanticModel(methodSyntaxNode.SyntaxTree);
 
-    return ExtractHttpClientsFromLambdaBody(methodBody, methodSemanticModel, cancellationToken);
+    return ExtractHttpClientsFromLambdaBody(methodBodyCSharpSyntaxNode, methodSemanticModel, cancellationToken);
   }
 
   private static HttpClientConfiguration? ExtractHttpClientConfiguration
   (
-    InvocationExpressionSyntax addHttpClientInvocation,
+    InvocationExpressionSyntax addHttpClientInvocationExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
@@ -116,7 +116,7 @@ internal static partial class ServiceExtractor
     string? serviceTypeName = null;
     string? implementationTypeName = null;
 
-    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(addHttpClientInvocation, cancellationToken);
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(addHttpClientInvocationExpressionSyntax, cancellationToken);
     if (symbolInfo.Symbol is IMethodSymbol methodSymbol && methodSymbol.IsGenericMethod)
     {
       if (methodSymbol.TypeArguments.Length >= 1)
@@ -132,26 +132,26 @@ internal static partial class ServiceExtractor
 
     if (serviceTypeName is null)
     {
-      (serviceTypeName, implementationTypeName) = ExtractHttpClientTypesSyntactically(addHttpClientInvocation, semanticModel, cancellationToken);
+      (serviceTypeName, implementationTypeName) = ExtractHttpClientTypesSyntactically(addHttpClientInvocationExpressionSyntax, semanticModel, cancellationToken);
     }
 
     string? lambdaBody = null;
     string lambdaParamName = "client";
 
-    ArgumentListSyntax? args = addHttpClientInvocation.ArgumentList;
-    if (args?.Arguments.Count > 0)
+    ArgumentListSyntax? argumentListSyntax = addHttpClientInvocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax?.Arguments.Count > 0)
     {
-      ExpressionSyntax lastArg = args.Arguments[^1].Expression;
+      ExpressionSyntax lastArgumentExpressionSyntax = argumentListSyntax.Arguments[^1].Expression;
 
-      if (lastArg is LambdaExpressionSyntax lambda)
+      if (lastArgumentExpressionSyntax is LambdaExpressionSyntax lambdaExpressionSyntax)
       {
-        lambdaBody = lambda.Body.ToFullString().Trim();
+        lambdaBody = lambdaExpressionSyntax.Body.ToFullString().Trim();
 
-        lambdaParamName = lambda switch
+        lambdaParamName = lambdaExpressionSyntax switch
         {
-          SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.Text,
-          ParenthesizedLambdaExpressionSyntax paren when paren.ParameterList.Parameters.Count == 1
-            => paren.ParameterList.Parameters[0].Identifier.Text,
+          SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax => simpleLambdaExpressionSyntax.Parameter.Identifier.Text,
+          ParenthesizedLambdaExpressionSyntax parenthesizedLambdaExpressionSyntax when parenthesizedLambdaExpressionSyntax.ParameterList.Parameters.Count == 1
+            => parenthesizedLambdaExpressionSyntax.ParameterList.Parameters[0].Identifier.Text,
           _ => "client"
         };
       }
@@ -171,31 +171,31 @@ internal static partial class ServiceExtractor
 
   private static (string? ServiceType, string? ImplementationType) ExtractHttpClientTypesSyntactically
   (
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    GenericNameSyntax? genericName = invocation.Expression switch
+    GenericNameSyntax? genericNameSyntax = invocationExpressionSyntax.Expression switch
     {
-      MemberAccessExpressionSyntax memberAccess => memberAccess.Name as GenericNameSyntax,
-      GenericNameSyntax g => g,
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax => memberAccessExpressionSyntax.Name as GenericNameSyntax,
+      GenericNameSyntax gGenericNameSyntax => gGenericNameSyntax,
       _ => null
     };
 
-    if (genericName?.TypeArgumentList.Arguments.Count is null or 0)
+    if (genericNameSyntax?.TypeArgumentList.Arguments.Count is null or 0)
       return (null, null);
 
-    TypeArgumentListSyntax typeArgs = genericName.TypeArgumentList;
+    TypeArgumentListSyntax typeArgumentListSyntax = genericNameSyntax.TypeArgumentList;
 
-    TypeSyntax serviceTypeSyntax = typeArgs.Arguments[0];
+    TypeSyntax serviceTypeSyntax = typeArgumentListSyntax.Arguments[0];
     ITypeSymbol? serviceTypeSymbol = TypeSyntaxResolver.ResolveType(semanticModel, serviceTypeSyntax, cancellationToken);
     string? serviceTypeName = serviceTypeSymbol?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     string? implTypeName = null;
-    if (typeArgs.Arguments.Count > 1)
+    if (typeArgumentListSyntax.Arguments.Count > 1)
     {
-      TypeSyntax implTypeSyntax = typeArgs.Arguments[1];
+      TypeSyntax implTypeSyntax = typeArgumentListSyntax.Arguments[1];
       ITypeSymbol? implTypeSymbol = TypeSyntaxResolver.ResolveType(semanticModel, implTypeSyntax, cancellationToken);
       implTypeName = implTypeSymbol?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     }

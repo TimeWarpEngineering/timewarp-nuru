@@ -51,26 +51,26 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    IncrementalValuesProvider<ExtractionResult> buildExtractionResults = context.SyntaxProvider
+    IncrementalValuesProvider<ExtractionResult> buildExtractionResultsIncrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider(
         predicate: static (node, _) => BuildLocator.IsPotentialMatch(node),
         transform: static (ctx, ct) => AppExtractor.ExtractFromBuildCall(ctx, ct));
 
-    IncrementalValuesProvider<EndpointWithLocationAndDiagnostics?> routeEndpoints = context.SyntaxProvider
+    IncrementalValuesProvider<EndpointWithLocationAndDiagnostics?> routeEndpointsIncrementalValuesProvider = context.SyntaxProvider
       .ForAttributeWithMetadataName(
         NuruRouteAttributeFullName,
         predicate: static (node, _) => IsRouteTypeDeclaration(node),
         transform: static (ctx, ct) => ExtractEndpointWithLocation(ctx, ct))
       .Where(static result => result is not null);
 
-    IncrementalValuesProvider<EndpointWithLocationAndDiagnostics?> operationEndpoints = context.SyntaxProvider
+    IncrementalValuesProvider<EndpointWithLocationAndDiagnostics?> operationEndpointsIncrementalValuesProvider = context.SyntaxProvider
       .ForAttributeWithMetadataName(
         OperationAttributeFullName,
         predicate: static (node, _) => IsRouteTypeDeclaration(node),
         transform: static (ctx, ct) => HasNuruRouteAttribute(ctx) ? null : ExtractEndpointWithLocation(ctx, ct))
       .Where(static result => result is not null);
 
-    IncrementalValuesProvider<EndpointWithLocationAndDiagnostics?> assemblyEndpoints = context.SyntaxProvider
+    IncrementalValuesProvider<EndpointWithLocationAndDiagnostics?> assemblyEndpointsIncrementalValuesProvider = context.SyntaxProvider
       .ForAttributeWithMetadataName(
         ReferencedEndpointLocator.AssemblyAttributeMetadataName,
         predicate: static (node, _) => node is CompilationUnitSyntax,
@@ -78,70 +78,70 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       .SelectMany(static (endpoints, _) => endpoints)
       .Where(static result => result is not null);
 
-    IncrementalValuesProvider<EndpointWithLocationAndDiagnostics?> mappedReferencedEndpoints = context.SyntaxProvider
+    IncrementalValuesProvider<EndpointWithLocationAndDiagnostics?> mappedReferencedEndpointsIncrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider(
         predicate: static (node, _) => ReferencedEndpointLocator.IsGenericMapCall(node),
         transform: static (ctx, ct) => ExtractMappedReferencedEndpoint(ctx, ct))
       .Where(static result => result is not null);
 
-    IncrementalValuesProvider<EndpointWithLocationAndDiagnostics?> endpointsWithDiagnostics = routeEndpoints
+    IncrementalValuesProvider<EndpointWithLocationAndDiagnostics?> endpointsWithDiagnosticsIncrementalValuesProvider = routeEndpointsIncrementalValuesProvider
       .Collect()
-      .Combine(operationEndpoints.Collect())
+      .Combine(operationEndpointsIncrementalValuesProvider.Collect())
       .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
-      .Combine(assemblyEndpoints.Collect())
+      .Combine(assemblyEndpointsIncrementalValuesProvider.Collect())
       .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
-      .Combine(mappedReferencedEndpoints.Collect())
+      .Combine(mappedReferencedEndpointsIncrementalValuesProvider.Collect())
       .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
       .SelectMany(static (endpoints, _) => endpoints);
 
-    IncrementalValueProvider<ImmutableArray<RouteDefinition?>> collectedEndpoints =
-      endpointsWithDiagnostics
-        .Select(static (r, _) => r?.Route)
+    IncrementalValueProvider<ImmutableArray<RouteDefinition?>> collectedEndpointsIncrementalValueProvider =
+      endpointsWithDiagnosticsIncrementalValuesProvider
+        .Select(static (r, _) => r?.RouteDefinition)
         .Collect();
 
-    IncrementalValueProvider<ImmutableArray<Diagnostic>> endpointDiagnostics =
-      endpointsWithDiagnostics
+    IncrementalValueProvider<ImmutableArray<Diagnostic>> endpointDiagnosticsIncrementalValueProvider =
+      endpointsWithDiagnosticsIncrementalValuesProvider
         .SelectMany(static (r, _) => r?.Diagnostics ?? [])
         .Collect();
 
-    IncrementalValuesProvider<RouteWithLocation?> fluentRouteLocations = context.SyntaxProvider
+    IncrementalValuesProvider<RouteWithLocation?> fluentRouteLocationsIncrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider(
         predicate: static (node, _) => IsMapInvocation(node),
         transform: static (ctx, ct) => GetFluentRouteLocation(ctx, ct))
       .Where(static info => info is not null);
 
-    IncrementalValueProvider<ImmutableDictionary<string, Location>> routeLocations =
-      fluentRouteLocations
+    IncrementalValueProvider<ImmutableDictionary<string, Location>> routeLocationsIncrementalValueProvider =
+      fluentRouteLocationsIncrementalValuesProvider
         .Collect()
-        .Combine(endpointsWithDiagnostics.Collect())
+        .Combine(endpointsWithDiagnosticsIncrementalValuesProvider.Collect())
         .Select(static (data, _) =>
         {
           ImmutableDictionary<string, Location>.Builder builder =
             ImmutableDictionary.CreateBuilder<string, Location>();
 
-          foreach (RouteWithLocation? route in data.Left)
+          foreach (RouteWithLocation? routeWithLocation in data.Left)
           {
-            if (route is not null && !builder.ContainsKey(route.Pattern))
-              builder[route.Pattern] = route.Location;
+            if (routeWithLocation is not null && !builder.ContainsKey(routeWithLocation.Pattern))
+              builder[routeWithLocation.Pattern] = routeWithLocation.Location;
           }
 
-          foreach (EndpointWithLocationAndDiagnostics? endpoint in data.Right)
+          foreach (EndpointWithLocationAndDiagnostics? endpointWithLocationAndDiagnostics in data.Right)
           {
-            if (endpoint?.Pattern is not null && !builder.ContainsKey(endpoint.Pattern))
-              builder[endpoint.Pattern] = endpoint.Location;
+            if (endpointWithLocationAndDiagnostics?.Pattern is not null && !builder.ContainsKey(endpointWithLocationAndDiagnostics.Pattern))
+              builder[endpointWithLocationAndDiagnostics.Pattern] = endpointWithLocationAndDiagnostics.Location;
           }
 
           return builder.ToImmutable();
         });
 
-    IncrementalValueProvider<AssemblyMetadata> assemblyMetadata = context.CompilationProvider
+    IncrementalValueProvider<AssemblyMetadata> assemblyMetadataIncrementalValueProvider = context.CompilationProvider
       .Select(static (compilation, _) => AssemblyMetadataExtractor.Extract(compilation));
 
-    IncrementalValueProvider<string?> generatedMediatorNamespace = context.CompilationProvider
+    IncrementalValueProvider<string?> generatedMediatorNamespaceIncrementalValueProvider = context.CompilationProvider
       .Combine(context.AnalyzerConfigOptionsProvider)
       .Select(static (data, _) => GeneratedMediatorDetector.Detect(data.Left, data.Right));
 
-    IncrementalValueProvider<bool> hasConfiguration = context.SyntaxProvider
+    IncrementalValueProvider<bool> hasConfigurationIncrementalValueProvider = context.SyntaxProvider
       .CreateSyntaxProvider(
         predicate: static (node, _) => AddConfigurationLocator.IsPotentialMatch(node),
         transform: static (ctx, ct) => AddConfigurationLocator.UsesConfiguration(ctx, ct))
@@ -149,14 +149,14 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       .Collect()
       .Select(static (matches, _) => matches.Length > 0);
 
-    IncrementalValueProvider<GeneratorModelWithDiagnostics?> generatorModelWithDiagnostics = buildExtractionResults
+    IncrementalValueProvider<GeneratorModelWithDiagnostics?> generatorModelWithDiagnosticsIncrementalValueProvider = buildExtractionResultsIncrementalValuesProvider
       .Collect()
-      .Combine(collectedEndpoints)
-      .Combine(routeLocations)
-      .Combine(endpointDiagnostics)
-      .Combine(assemblyMetadata)
-      .Combine(generatedMediatorNamespace)
-      .Combine(hasConfiguration)
+      .Combine(collectedEndpointsIncrementalValueProvider)
+      .Combine(routeLocationsIncrementalValueProvider)
+      .Combine(endpointDiagnosticsIncrementalValueProvider)
+      .Combine(assemblyMetadataIncrementalValueProvider)
+      .Combine(generatedMediatorNamespaceIncrementalValueProvider)
+      .Combine(hasConfigurationIncrementalValueProvider)
       .Combine(context.CompilationProvider)
       .Select(static (data, ct) => CreateGeneratorModelWithValidation(
         data.Left.Left.Left.Left.Left.Left.Left,
@@ -169,19 +169,19 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         data.Right,
         ct));
 
-    IncrementalValueProvider<GeneratorModel?> modelProvider =
-      generatorModelWithDiagnostics
-        .Select(static (modelWithDiags, _) => modelWithDiags?.Model)
+    IncrementalValueProvider<GeneratorModel?> modelIncrementalValueProvider =
+      generatorModelWithDiagnosticsIncrementalValueProvider
+        .Select(static (modelWithDiags, _) => modelWithDiags?.GeneratorModel)
         .WithTrackingName("NuruGeneratorModel");
 
-    IncrementalValueProvider<EquatableArray<EnumInfo>> enumInfoProvider =
-      modelProvider
+    IncrementalValueProvider<EquatableArray<EnumInfo>> enumInfoIncrementalValueProvider =
+      modelIncrementalValueProvider
         .Combine(context.CompilationProvider)
         .Select(static (data, ct) => EnumInfoExtractor.Resolve(data.Left, data.Right, ct))
         .WithTrackingName("NuruEnumInfo");
 
     context.RegisterSourceOutput(
-      generatorModelWithDiagnostics,
+      generatorModelWithDiagnosticsIncrementalValueProvider,
       static (ctx, modelWithDiags) =>
       {
         if (modelWithDiags is null)
@@ -192,13 +192,13 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
           ctx.ReportDiagnostic(diagnostic);
         }
 
-        if (modelWithDiags.Model is null)
+        if (modelWithDiags.GeneratorModel is null)
           return;
 
-        ReportLoggerWithoutConfigurationWarnings(ctx, modelWithDiags.Model);
+        ReportLoggerWithoutConfigurationWarnings(ctx, modelWithDiags.GeneratorModel);
       });
 
-    IncrementalValueProvider<ImmutableArray<RunAsyncCall>> runAsyncCalls = context.SyntaxProvider
+    IncrementalValueProvider<ImmutableArray<RunAsyncCall>> runAsyncCallsIncrementalValueProvider = context.SyntaxProvider
       .CreateSyntaxProvider(
         predicate: static (node, _) => RunAsyncLocator.IsPotentialMatch(node),
         transform: static (ctx, ct) => RunAsyncLocator.LocateCall(ctx, ct))
@@ -207,60 +207,60 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       .Collect();
 
     context.RegisterSourceOutput(
-      runAsyncCalls.Combine(generatorModelWithDiagnostics),
+      runAsyncCallsIncrementalValueProvider.Combine(generatorModelWithDiagnosticsIncrementalValueProvider),
       static (ctx, data) => ReportRunAsyncNotIntercepted(ctx, data.Left, data.Right));
 
     context.RegisterSourceOutput(
-      modelProvider.Combine(enumInfoProvider),
+      modelIncrementalValueProvider.Combine(enumInfoIncrementalValueProvider),
       static (ctx, data) =>
       {
-        (GeneratorModel? model, EquatableArray<EnumInfo> enumInfo) = data;
+        (GeneratorModel? generatorModel, EquatableArray<EnumInfo> enumInfoEquatableArray) = data;
 
-        if (model is null)
+        if (generatorModel is null)
           return;
 
-        string source = InterceptorEmitter.Emit(model, enumInfo);
+        string source = InterceptorEmitter.Emit(generatorModel, enumInfoEquatableArray);
         ctx.AddSource("NuruGenerated.g.cs", source);
       });
   }
 
-  private static bool IsMapInvocation(RoslynSyntaxNode node)
+  private static bool IsMapInvocation(RoslynSyntaxNode syntaxNode)
   {
-    if (node is not InvocationExpressionSyntax invocation)
+    if (syntaxNode is not InvocationExpressionSyntax invocationExpressionSyntax)
       return false;
 
-    if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
+    if (invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return false;
 
-    return memberAccess.Name.Identifier.Text == "Map";
+    return memberAccessExpressionSyntax.Name.Identifier.Text == "Map";
   }
 
-  private static RouteWithLocation? GetFluentRouteLocation(GeneratorSyntaxContext context, CancellationToken cancellationToken)
+  private static RouteWithLocation? GetFluentRouteLocation(GeneratorSyntaxContext generatorSyntaxContext, CancellationToken cancellationToken)
   {
     _ = cancellationToken;
 
-    if (context.Node is not InvocationExpressionSyntax invocation)
+    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax invocationExpressionSyntax)
       return null;
 
-    ArgumentListSyntax? argumentList = invocation.ArgumentList;
-    if (argumentList is null || argumentList.Arguments.Count == 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax is null || argumentListSyntax.Arguments.Count == 0)
       return null;
 
-    ArgumentSyntax firstArgument = argumentList.Arguments[0];
-    ExpressionSyntax? expression = firstArgument.Expression;
+    ArgumentSyntax firstArgumentSyntax = argumentListSyntax.Arguments[0];
+    ExpressionSyntax? expressionSyntax = firstArgumentSyntax.Expression;
 
-    if (expression is not LiteralExpressionSyntax literal ||
-        !literal.IsKind(SyntaxKind.StringLiteralExpression))
+    if (expressionSyntax is not LiteralExpressionSyntax literalExpressionSyntax ||
+        !literalExpressionSyntax.IsKind(SyntaxKind.StringLiteralExpression))
     {
       return null;
     }
 
-    string? pattern = literal.Token.ValueText;
+    string? pattern = literalExpressionSyntax.Token.ValueText;
     if (pattern is null)
       return null;
 
-    Location location = literal.GetLocation();
+    Location location = literalExpressionSyntax.GetLocation();
 
-    return new RouteWithLocation(pattern, location, Route: null);
+    return new RouteWithLocation(pattern, location, RouteDefinition: null);
   }
 }

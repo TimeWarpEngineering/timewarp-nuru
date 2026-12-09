@@ -19,54 +19,54 @@ internal static class RunAsyncLocator
 {
   private const string MethodName = "RunAsync";
 
-  public static bool IsPotentialMatch(RoslynSyntaxNode node)
+  public static bool IsPotentialMatch(RoslynSyntaxNode syntaxNode)
   {
-    if (node is not InvocationExpressionSyntax invocation)
+    if (syntaxNode is not InvocationExpressionSyntax invocationExpressionSyntax)
       return false;
 
-    SimpleNameSyntax? name = invocation.Expression switch
+    SimpleNameSyntax? simpleNameSyntax = invocationExpressionSyntax.Expression switch
     {
-      MemberAccessExpressionSyntax memberAccess => memberAccess.Name,
-      MemberBindingExpressionSyntax memberBinding => memberBinding.Name,
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax => memberAccessExpressionSyntax.Name,
+      MemberBindingExpressionSyntax memberBindingExpressionSyntax => memberBindingExpressionSyntax.Name,
       _ => null
     };
 
-    return name?.Identifier.ValueText == MethodName;
+    return simpleNameSyntax?.Identifier.ValueText == MethodName;
   }
 
-  public static bool TryGetMemberCall(InvocationExpressionSyntax invocation, out SimpleNameSyntax name, out ExpressionSyntax receiver)
+  public static bool TryGetMemberCall(InvocationExpressionSyntax invocationExpressionSyntax, out SimpleNameSyntax simpleNameSyntax, out ExpressionSyntax receiverExpressionSyntax)
   {
-    switch (invocation.Expression)
+    switch (invocationExpressionSyntax.Expression)
     {
-      case MemberAccessExpressionSyntax memberAccess:
-        name = memberAccess.Name;
-        receiver = memberAccess.Expression;
+      case MemberAccessExpressionSyntax memberAccessExpressionSyntax:
+        simpleNameSyntax = memberAccessExpressionSyntax.Name;
+        receiverExpressionSyntax = memberAccessExpressionSyntax.Expression;
         return true;
 
-      case MemberBindingExpressionSyntax memberBinding when FindConditionalAccess(invocation) is { } conditionalAccess:
-        name = memberBinding.Name;
-        receiver = conditionalAccess.Expression;
+      case MemberBindingExpressionSyntax memberBindingExpressionSyntax when FindConditionalAccess(invocationExpressionSyntax) is { } conditionalAccessExpressionSyntax:
+        simpleNameSyntax = memberBindingExpressionSyntax.Name;
+        receiverExpressionSyntax = conditionalAccessExpressionSyntax.Expression;
         return true;
 
       default:
-        name = null!;
-        receiver = null!;
+        simpleNameSyntax = null!;
+        receiverExpressionSyntax = null!;
         return false;
     }
   }
 
-  public static RoslynSyntaxNode EntryPointScope(RoslynSyntaxNode node)
+  public static RoslynSyntaxNode EntryPointScope(RoslynSyntaxNode syntaxNode)
   {
-    MemberDeclarationSyntax? member = node.FirstAncestorOrSelf<MemberDeclarationSyntax>();
-    return member is null or GlobalStatementSyntax ? node.SyntaxTree.GetRoot() : member;
+    MemberDeclarationSyntax? memberDeclarationSyntax = syntaxNode.FirstAncestorOrSelf<MemberDeclarationSyntax>();
+    return memberDeclarationSyntax is null or GlobalStatementSyntax ? syntaxNode.SyntaxTree.GetRoot() : memberDeclarationSyntax;
   }
 
-  private static ConditionalAccessExpressionSyntax? FindConditionalAccess(InvocationExpressionSyntax invocation)
+  private static ConditionalAccessExpressionSyntax? FindConditionalAccess(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    for (RoslynSyntaxNode node = invocation; node.Parent is not null; node = node.Parent)
+    for (RoslynSyntaxNode syntaxNode = invocationExpressionSyntax; syntaxNode.Parent is not null; syntaxNode = syntaxNode.Parent)
     {
-      if (node.Parent is ConditionalAccessExpressionSyntax conditionalAccess && conditionalAccess.WhenNotNull == node)
-        return conditionalAccess;
+      if (syntaxNode.Parent is ConditionalAccessExpressionSyntax conditionalAccessExpressionSyntax && conditionalAccessExpressionSyntax.WhenNotNull == syntaxNode)
+        return conditionalAccessExpressionSyntax;
     }
 
     return null;
@@ -74,56 +74,56 @@ internal static class RunAsyncLocator
 
   public static InterceptSiteModel? Extract
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not InvocationExpressionSyntax invocation)
+    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax invocationExpressionSyntax)
       return null;
 
-    if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
+    if (invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return null;
 
-    SymbolInfo symbolInfo = context.SemanticModel.GetSymbolInfo(invocation, cancellationToken);
+    SymbolInfo symbolInfo = generatorSyntaxContext.SemanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
 
     if (symbolInfo.Symbol is not IMethodSymbol methodSymbol)
       return null;
 
-    INamedTypeSymbol? containingType = methodSymbol.ContainingType;
-    if (containingType?.Name != "NuruApp")
+    INamedTypeSymbol? containingNamedTypeSymbol = methodSymbol.ContainingType;
+    if (containingNamedTypeSymbol?.Name != "NuruApp")
       return null;
 
-    return InterceptSiteExtractor.Extract(context.SemanticModel, invocation);
+    return InterceptSiteExtractor.Extract(generatorSyntaxContext.SemanticModel, invocationExpressionSyntax);
   }
 
   public static RunAsyncCall? LocateCall
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not InvocationExpressionSyntax invocation)
+    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax invocationExpressionSyntax)
       return null;
 
-    if (!TryGetMemberCall(invocation, out SimpleNameSyntax name, out ExpressionSyntax receiver))
+    if (!TryGetMemberCall(invocationExpressionSyntax, out SimpleNameSyntax simpleNameSyntax, out ExpressionSyntax receiverExpressionSyntax))
       return null;
 
-    if (context.SemanticModel.GetSymbolInfo(invocation, cancellationToken).Symbol is not IMethodSymbol { ContainingType.Name: "NuruApp" })
+    if (generatorSyntaxContext.SemanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken).Symbol is not IMethodSymbol { ContainingType.Name: "NuruApp" })
       return null;
 
     return new RunAsyncCall(
-      InterceptSiteExtractor.Extract(context.SemanticModel, invocation),
-      name.GetLocation(),
-      EntryPointScope(invocation).GetLocation(),
-      DescribeReceiver(receiver));
+      InterceptSiteExtractor.Extract(generatorSyntaxContext.SemanticModel, invocationExpressionSyntax),
+      simpleNameSyntax.GetLocation(),
+      EntryPointScope(invocationExpressionSyntax).GetLocation(),
+      DescribeReceiver(receiverExpressionSyntax));
   }
 
-  private static string DescribeReceiver(ExpressionSyntax receiver)
+  private static string DescribeReceiver(ExpressionSyntax receiverExpressionSyntax)
   {
     const int MaxLength = 60;
-    string text = string.Join(" ", receiver.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    string text = string.Join(" ", receiverExpressionSyntax.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     return text.Length <= MaxLength ? text : text[..(MaxLength - 3)] + "...";
   }
 }
 
-internal sealed record RunAsyncCall(InterceptSiteModel? Site, Location Location, Location Scope, string ReceiverText);
+internal sealed record RunAsyncCall(InterceptSiteModel? InterceptSiteModel, Location Location, Location ScopeLocation, string ReceiverText);

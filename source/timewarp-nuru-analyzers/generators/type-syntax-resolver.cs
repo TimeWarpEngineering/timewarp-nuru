@@ -20,12 +20,12 @@ internal static class TypeSyntaxResolver
     CancellationToken cancellationToken = default
   )
   {
-    ITypeSymbol? resolved = semanticModel.GetSymbolInfo(typeSyntax, cancellationToken).Symbol as ITypeSymbol;
-    resolved ??= semanticModel.GetTypeInfo(typeSyntax, cancellationToken).Type;
+    ITypeSymbol? resolvedTypeSymbol = semanticModel.GetSymbolInfo(typeSyntax, cancellationToken).Symbol as ITypeSymbol;
+    resolvedTypeSymbol ??= semanticModel.GetTypeInfo(typeSyntax, cancellationToken).Type;
 
-    if (resolved is null || resolved.TypeKind == TypeKind.Error)
+    if (resolvedTypeSymbol is null || resolvedTypeSymbol.TypeKind == TypeKind.Error)
       return null;
 
-    return resolved;
+    return resolvedTypeSymbol;
   }
 }

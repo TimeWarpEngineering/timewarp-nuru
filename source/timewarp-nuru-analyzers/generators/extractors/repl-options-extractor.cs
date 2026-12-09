@@ -19,22 +19,22 @@ internal static class ReplOptionsExtractor
 {
   public static ReplModel? Extract
   (
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    ArgumentListSyntax? args = invocation.ArgumentList;
-    if (args is null || args.Arguments.Count == 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax is null || argumentListSyntax.Arguments.Count == 0)
       return null;
 
-    ExpressionSyntax configureExpression = args.Arguments[0].Expression;
+    ExpressionSyntax configureExpressionSyntax = argumentListSyntax.Arguments[0].Expression;
 
-    ReplModel options = ReplModel.Default;
+    ReplModel optionsReplModel = ReplModel.DefaultReplModel;
 
-    if (configureExpression is LambdaExpressionSyntax lambda)
+    if (configureExpressionSyntax is LambdaExpressionSyntax lambdaExpressionSyntax)
     {
-      return ExtractFromLambda(lambda, options, semanticModel, cancellationToken);
+      return ExtractFromLambda(lambdaExpressionSyntax, optionsReplModel, semanticModel, cancellationToken);
     }
 
     return null;
@@ -42,52 +42,52 @@ internal static class ReplOptionsExtractor
 
   private static ReplModel ExtractFromLambda
   (
-    LambdaExpressionSyntax lambda,
-    ReplModel baseOptions,
+    LambdaExpressionSyntax lambdaExpressionSyntax,
+    ReplModel baseOptionsReplModel,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    string? parameterName = lambda switch
+    string? parameterName = lambdaExpressionSyntax switch
     {
-      SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.Text,
-      ParenthesizedLambdaExpressionSyntax paren when paren.ParameterList.Parameters.Count > 0
-        => paren.ParameterList.Parameters[0].Identifier.Text,
+      SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax => simpleLambdaExpressionSyntax.Parameter.Identifier.Text,
+      ParenthesizedLambdaExpressionSyntax parenthesizedLambdaExpressionSyntax when parenthesizedLambdaExpressionSyntax.ParameterList.Parameters.Count > 0
+        => parenthesizedLambdaExpressionSyntax.ParameterList.Parameters[0].Identifier.Text,
       _ => null
     };
 
     if (parameterName is null)
-      return baseOptions;
+      return baseOptionsReplModel;
 
-    return lambda.Body switch
+    return lambdaExpressionSyntax.Body switch
     {
-      BlockSyntax block => ExtractFromBlock(block, baseOptions, parameterName),
-      ExpressionSyntax expression => ExtractFromExpression(expression, baseOptions, parameterName),
-      _ => baseOptions
+      BlockSyntax blockSyntax => ExtractFromBlock(blockSyntax, baseOptionsReplModel, parameterName),
+      ExpressionSyntax expressionSyntax => ExtractFromExpression(expressionSyntax, baseOptionsReplModel, parameterName),
+      _ => baseOptionsReplModel
     };
   }
 
   private static ReplModel ExtractFromBlock
   (
-    BlockSyntax block,
-    ReplModel baseOptions,
+    BlockSyntax blockSyntax,
+    ReplModel baseOptionsReplModel,
     string parameterName
   )
   {
-    bool autoStartWhenEmpty = baseOptions.AutoStartWhenEmpty;
+    bool autoStartWhenEmpty = baseOptionsReplModel.AutoStartWhenEmpty;
 
-    foreach (StatementSyntax statement in block.Statements)
+    foreach (StatementSyntax statementSyntax in blockSyntax.Statements)
     {
-      if (statement is not ExpressionStatementSyntax exprStmt)
+      if (statementSyntax is not ExpressionStatementSyntax expressionStatementSyntax)
         continue;
 
-      if (exprStmt.Expression is not AssignmentExpressionSyntax assignment)
+      if (expressionStatementSyntax.Expression is not AssignmentExpressionSyntax assignmentExpressionSyntax)
         continue;
 
-      if (!IsParameterPropertyAssignment(assignment.Left, parameterName, out string? propertyName))
+      if (!IsParameterPropertyAssignment(assignmentExpressionSyntax.Left, parameterName, out string? propertyName))
         continue;
 
-      object? value = ExtractConstantValue(assignment.Right);
+      object? value = ExtractConstantValue(assignmentExpressionSyntax.Right);
       if (value is null)
         continue;
 
@@ -99,7 +99,7 @@ internal static class ReplOptionsExtractor
       }
     }
 
-    return baseOptions with
+    return baseOptionsReplModel with
     {
       AutoStartWhenEmpty = autoStartWhenEmpty
     };
@@ -107,18 +107,18 @@ internal static class ReplOptionsExtractor
 
   private static ReplModel ExtractFromExpression
   (
-    ExpressionSyntax expression,
-    ReplModel baseOptions,
+    ExpressionSyntax expressionSyntax,
+    ReplModel baseOptionsReplModel,
     string parameterName
   )
   {
-    bool autoStartWhenEmpty = baseOptions.AutoStartWhenEmpty;
+    bool autoStartWhenEmpty = baseOptionsReplModel.AutoStartWhenEmpty;
 
-    if (expression is AssignmentExpressionSyntax assignment)
+    if (expressionSyntax is AssignmentExpressionSyntax assignmentExpressionSyntax)
     {
-      if (IsParameterPropertyAssignment(assignment.Left, parameterName, out string? propertyName))
+      if (IsParameterPropertyAssignment(assignmentExpressionSyntax.Left, parameterName, out string? propertyName))
       {
-        object? value = ExtractConstantValue(assignment.Right);
+        object? value = ExtractConstantValue(assignmentExpressionSyntax.Right);
         if (value is not null)
         {
           switch (propertyName)
@@ -131,7 +131,7 @@ internal static class ReplOptionsExtractor
       }
     }
 
-    return baseOptions with
+    return baseOptionsReplModel with
     {
       AutoStartWhenEmpty = autoStartWhenEmpty
     };
@@ -139,31 +139,31 @@ internal static class ReplOptionsExtractor
 
   private static bool IsParameterPropertyAssignment
   (
-    ExpressionSyntax expression,
+    ExpressionSyntax expressionSyntax,
     string parameterName,
     out string? propertyName
   )
   {
     propertyName = null;
 
-    if (expression is not MemberAccessExpressionSyntax memberAccess)
+    if (expressionSyntax is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return false;
 
-    if (memberAccess.Expression is not IdentifierNameSyntax identifier)
+    if (memberAccessExpressionSyntax.Expression is not IdentifierNameSyntax identifierNameSyntax)
       return false;
 
-    if (identifier.Identifier.Text != parameterName)
+    if (identifierNameSyntax.Identifier.Text != parameterName)
       return false;
 
-    propertyName = memberAccess.Name.Identifier.Text;
+    propertyName = memberAccessExpressionSyntax.Name.Identifier.Text;
     return true;
   }
 
-  private static object? ExtractConstantValue(ExpressionSyntax expression)
+  private static object? ExtractConstantValue(ExpressionSyntax expressionSyntax)
   {
-    return expression switch
+    return expressionSyntax switch
     {
-      LiteralExpressionSyntax literal => literal.Token.Value,
+      LiteralExpressionSyntax literalExpressionSyntax => literalExpressionSyntax.Token.Value,
       _ => null
     };
   }

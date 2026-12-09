@@ -33,52 +33,52 @@ internal static class ServiceScopeExpressions
 
   internal static string ResolverName(string fieldName) => "__Resolve" + fieldName;
 
-  internal static bool IsPerRun(ServiceDefinition service, ImmutableArray<ServiceDefinition> services) =>
-    service.Lifetime is ServiceLifetime.SessionScoped or ServiceLifetime.CommandScoped ||
-    (service.Lifetime == ServiceLifetime.Scoped && DependencyGraphBuilder.DependsOnInvocationScope(service, services));
+  internal static bool IsPerRun(ServiceDefinition serviceDefinition, ImmutableArray<ServiceDefinition> services) =>
+    serviceDefinition.ServiceLifetime is ServiceLifetime.SessionScoped or ServiceLifetime.CommandScoped ||
+    (serviceDefinition.ServiceLifetime == ServiceLifetime.Scoped && DependencyGraphBuilder.DependsOnInvocationScope(serviceDefinition, services));
 
   internal static string Read
   (
-    ServiceDefinition service,
+    ServiceDefinition serviceDefinition,
     ImmutableArray<ServiceDefinition> services,
-    ServiceResolveMode mode
+    ServiceResolveMode serviceResolveMode
   )
   {
-    if (mode == ServiceResolveMode.ProcessInit && IsPerRun(service, services))
-      return Construct(service, services, mode);
+    if (serviceResolveMode == ServiceResolveMode.ProcessInit && IsPerRun(serviceDefinition, services))
+      return Construct(serviceDefinition, services, serviceResolveMode);
 
-    string implementationTypeName = service.ImplementationTypeName;
+    string implementationTypeName = serviceDefinition.ImplementationTypeName;
     string processRead = ResolveCall(InterceptorEmitter.GetServiceFieldName(implementationTypeName));
-    return service.Lifetime switch
+    return serviceDefinition.ServiceLifetime switch
     {
       ServiceLifetime.Singleton => processRead,
       ServiceLifetime.SessionScoped => ResolveCall(SessionField(implementationTypeName)),
       ServiceLifetime.CommandScoped => ResolveCall(CommandField(implementationTypeName)),
-      ServiceLifetime.Scoped when IsPerRun(service, services) => ResolveCall(CommandField(implementationTypeName)),
-      ServiceLifetime.Scoped => mode == ServiceResolveMode.Command
+      ServiceLifetime.Scoped when IsPerRun(serviceDefinition, services) => ResolveCall(CommandField(implementationTypeName)),
+      ServiceLifetime.Scoped => serviceResolveMode == ServiceResolveMode.Command
         ? $"(__replCommandActive ? {ResolveCall(CommandField(implementationTypeName))} : {processRead})"
         : processRead,
-      _ => throw new InvalidOperationException($"Service lifetime {service.Lifetime} is constructed, not read.")
+      _ => throw new InvalidOperationException($"Service lifetime {serviceDefinition.ServiceLifetime} is constructed, not read.")
     };
   }
 
   internal static string Construct
   (
-    ServiceDefinition service,
+    ServiceDefinition serviceDefinition,
     ImmutableArray<ServiceDefinition> services,
-    ServiceResolveMode mode
+    ServiceResolveMode serviceResolveMode
   )
   {
-    string args = ServiceResolverEmitter.ResolveConstructorArguments(service, services, mode);
+    string args = ServiceResolverEmitter.ResolveConstructorArguments(serviceDefinition, services, serviceResolveMode);
     string created = args.Length == 0
-      ? $"new {service.ImplementationTypeName}()"
-      : $"new {service.ImplementationTypeName}({args})";
+      ? $"new {serviceDefinition.ImplementationTypeName}()"
+      : $"new {serviceDefinition.ImplementationTypeName}({args})";
 
-    string track = TrackMethod(mode);
+    string track = TrackMethod(serviceResolveMode);
     return track.Length == 0 ? created : $"{track}({created})";
   }
 
-  internal static string TrackMethod(ServiceResolveMode mode) => mode switch
+  internal static string TrackMethod(ServiceResolveMode serviceResolveMode) => serviceResolveMode switch
   {
     ServiceResolveMode.Command => "__TrackCommand",
     ServiceResolveMode.Session => "__TrackSession",

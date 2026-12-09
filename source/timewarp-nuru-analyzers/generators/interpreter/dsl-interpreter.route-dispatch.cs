@@ -16,104 +16,104 @@ namespace TimeWarp.Nuru.Generators;
 
 public sealed partial class DslInterpreter
 {
-  private object? DispatchDiscoverEndpoints(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchDiscoverEndpoints(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
         "DiscoverEndpoints() must be called on an app builder.");
     }
 
-    ArgumentListSyntax? args = invocation.ArgumentList;
-    if (args?.Arguments.Count > 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax?.Arguments.Count > 0)
     {
-      ImmutableArray<string>.Builder typeNames = ImmutableArray.CreateBuilder<string>();
-      foreach (ArgumentSyntax arg in args.Arguments)
+      ImmutableArray<string>.Builder typeNamesBuilder = ImmutableArray.CreateBuilder<string>();
+      foreach (ArgumentSyntax argumentSyntax in argumentListSyntax.Arguments)
       {
-        if (arg.Expression is TypeOfExpressionSyntax typeofExpr)
+        if (argumentSyntax.Expression is TypeOfExpressionSyntax typeOfExpressionSyntax)
         {
-          SymbolInfo symbolInfo = SemanticModel.GetSymbolInfo(typeofExpr.Type);
-          if (symbolInfo.Symbol is INamedTypeSymbol typeSymbol)
+          SymbolInfo symbolInfo = SemanticModel.GetSymbolInfo(typeOfExpressionSyntax.Type);
+          if (symbolInfo.Symbol is INamedTypeSymbol namedTypeSymbol)
           {
-            string typeName = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            typeNames.Add(typeName);
+            string typeName = namedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            typeNamesBuilder.Add(typeName);
           }
         }
       }
 
-      return appBuilder.DiscoverEndpoints(typeNames.ToImmutable());
+      return irAppBuilder.DiscoverEndpoints(typeNamesBuilder.ToImmutable());
     }
 
-    LocationInfo? callLocation = invocation.Expression is MemberAccessExpressionSyntax memberAccess
+    LocationInfo? callLocationInfo = invocationExpressionSyntax.Expression is MemberAccessExpressionSyntax memberAccessExpressionSyntax
       ? LocationInfo.CreateFrom(Location.Create(
-          invocation.SyntaxTree,
-          TextSpan.FromBounds(memberAccess.Name.SpanStart, invocation.Span.End)))
-      : LocationInfo.CreateFrom(invocation.GetLocation());
+          invocationExpressionSyntax.SyntaxTree,
+          TextSpan.FromBounds(memberAccessExpressionSyntax.Name.SpanStart, invocationExpressionSyntax.Span.End)))
+      : LocationInfo.CreateFrom(invocationExpressionSyntax.GetLocation());
 
-    return appBuilder.DiscoverEndpoints(callLocation);
+    return irAppBuilder.DiscoverEndpoints(callLocationInfo);
   }
 
-  private object? DispatchMapEndpoint(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchMapEndpoint(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
-        $"Map<T>() must be called on an app builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"Map<T>() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    string? typeName = ExtractGenericTypeArgument(invocation);
+    string? typeName = ExtractGenericTypeArgument(invocationExpressionSyntax);
     if (typeName is null)
     {
       throw new InvalidOperationException(
-        $"Map<T>() requires a type argument. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"Map<T>() requires a type argument. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    return appBuilder.MapEndpoint(typeName);
+    return irAppBuilder.MapEndpoint(typeName);
   }
 
-  private string? ExtractGenericTypeArgument(InvocationExpressionSyntax invocation)
+  private string? ExtractGenericTypeArgument(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
+    if (invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return null;
 
-    if (memberAccess.Name is not GenericNameSyntax genericName)
+    if (memberAccessExpressionSyntax.Name is not GenericNameSyntax genericNameSyntax)
       return null;
 
-    TypeArgumentListSyntax? typeArgs = genericName.TypeArgumentList;
-    if (typeArgs.Arguments.Count != 1)
+    TypeArgumentListSyntax? typeArgumentListSyntax = genericNameSyntax.TypeArgumentList;
+    if (typeArgumentListSyntax.Arguments.Count != 1)
       return null;
 
-    TypeSyntax typeSyntax = typeArgs.Arguments[0];
+    TypeSyntax typeSyntax = typeArgumentListSyntax.Arguments[0];
     ITypeSymbol? typeSymbol = TypeSyntaxResolver.ResolveType(SemanticModel, typeSyntax, CancellationToken);
 
     return typeSymbol?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
   }
 
-  private object? DispatchMap(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchMap(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrRouteSource source)
+    if (receiver is not IIrRouteSource irRouteSource)
     {
       throw new InvalidOperationException(
-        $"Map() must be called on an app or group builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"Map() must be called on an app or group builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    string? pattern = ExtractStringArgument(invocation);
+    string? pattern = ExtractStringArgument(invocationExpressionSyntax);
     if (pattern is null)
     {
       throw new InvalidOperationException(
-        $"Map() requires a pattern string. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"Map() requires a pattern string. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    Location patternLocation = GetPatternLocation(invocation);
-    PatternParseResult parseResult = PatternStringExtractor.ExtractSegmentsWithErrors(pattern);
+    Location patternLocation = GetPatternLocation(invocationExpressionSyntax);
+    PatternParseResult patternParseResult = PatternStringExtractor.ExtractSegmentsWithErrors(pattern);
 
-    if (!parseResult.Success)
+    if (!patternParseResult.Success)
     {
-      if (parseResult.ParseErrors is not null)
+      if (patternParseResult.ParseErrors is not null)
       {
-        foreach (ParseError error in parseResult.ParseErrors)
+        foreach (ParseError parseError in patternParseResult.ParseErrors)
         {
-          Diagnostic? diagnostic = MapParseErrorToDiagnostic(error, pattern, patternLocation);
+          Diagnostic? diagnostic = MapParseErrorToDiagnostic(parseError, pattern, patternLocation);
           if (diagnostic is not null)
           {
             CollectedDiagnostics.Add(diagnostic);
@@ -121,11 +121,11 @@ public sealed partial class DslInterpreter
         }
       }
 
-      if (parseResult.SemanticErrors is not null)
+      if (patternParseResult.SemanticErrors is not null)
       {
-        foreach (SemanticError error in parseResult.SemanticErrors)
+        foreach (SemanticError semanticError in patternParseResult.SemanticErrors)
         {
-          Diagnostic? diagnostic = MapSemanticErrorToDiagnostic(error, pattern, patternLocation);
+          Diagnostic? diagnostic = MapSemanticErrorToDiagnostic(semanticError, pattern, patternLocation);
           if (diagnostic is not null)
           {
             CollectedDiagnostics.Add(diagnostic);
@@ -134,184 +134,184 @@ public sealed partial class DslInterpreter
       }
     }
 
-    return source.Map(pattern);
+    return irRouteSource.Map(pattern);
   }
 
-  private static Location GetPatternLocation(InvocationExpressionSyntax invocation)
+  private static Location GetPatternLocation(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    ArgumentListSyntax? argumentList = invocation.ArgumentList;
-    if (argumentList?.Arguments.Count > 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax?.Arguments.Count > 0)
     {
-      return argumentList.Arguments[0].Expression.GetLocation();
+      return argumentListSyntax.Arguments[0].Expression.GetLocation();
     }
 
-    return invocation.GetLocation();
+    return invocationExpressionSyntax.GetLocation();
   }
 
-  private static Diagnostic? MapParseErrorToDiagnostic(ParseError error, string pattern, Location location)
+  private static Diagnostic? MapParseErrorToDiagnostic(ParseError parseError, string pattern, Location location)
   {
-    return error switch
+    return parseError switch
     {
-      InvalidParameterSyntaxError e =>
-        Diagnostic.Create(DiagnosticDescriptors.InvalidParameterSyntax, location, e.InvalidSyntax, e.Suggestion),
+      InvalidParameterSyntaxError eInvalidParameterSyntaxError =>
+        Diagnostic.Create(DiagnosticDescriptors.InvalidParameterSyntaxDiagnosticDescriptor, location, eInvalidParameterSyntaxError.InvalidSyntax, eInvalidParameterSyntaxError.Suggestion),
 
-      UnbalancedBracesError e =>
-        Diagnostic.Create(DiagnosticDescriptors.UnbalancedBraces, location, e.Pattern),
+      UnbalancedBracesError eUnbalancedBracesError =>
+        Diagnostic.Create(DiagnosticDescriptors.UnbalancedBracesDiagnosticDescriptor, location, eUnbalancedBracesError.Pattern),
 
-      InvalidOptionFormatError e =>
-        Diagnostic.Create(DiagnosticDescriptors.InvalidOptionFormat, location, e.InvalidOption),
+      InvalidOptionFormatError eInvalidOptionFormatError =>
+        Diagnostic.Create(DiagnosticDescriptors.InvalidOptionFormatDiagnosticDescriptor, location, eInvalidOptionFormatError.InvalidOption),
 
-      InvalidTypeConstraintError e =>
-        Diagnostic.Create(DiagnosticDescriptors.InvalidTypeConstraint, location, e.InvalidType),
+      InvalidTypeConstraintError eInvalidTypeConstraintError =>
+        Diagnostic.Create(DiagnosticDescriptors.InvalidTypeConstraintDiagnosticDescriptor, location, eInvalidTypeConstraintError.InvalidType),
 
-      InvalidCharacterError e =>
-        Diagnostic.Create(DiagnosticDescriptors.InvalidCharacter, location, e.Character),
+      InvalidCharacterError eInvalidCharacterError =>
+        Diagnostic.Create(DiagnosticDescriptors.InvalidCharacterDiagnosticDescriptor, location, eInvalidCharacterError.Character),
 
-      UnexpectedTokenError e =>
-        Diagnostic.Create(DiagnosticDescriptors.UnexpectedToken, location, e.Expected, e.Found),
+      UnexpectedTokenError eUnexpectedTokenError =>
+        Diagnostic.Create(DiagnosticDescriptors.UnexpectedTokenDiagnosticDescriptor, location, eUnexpectedTokenError.Expected, eUnexpectedTokenError.Found),
 
       NullPatternError =>
-        Diagnostic.Create(DiagnosticDescriptors.NullPattern, location),
+        Diagnostic.Create(DiagnosticDescriptors.NullPatternDiagnosticDescriptor, location),
 
-      InvalidIdentifierError e =>
-        Diagnostic.Create(DiagnosticDescriptors.InvalidIdentifier, location, e.InvalidIdentifier),
+      InvalidIdentifierError eInvalidIdentifierError =>
+        Diagnostic.Create(DiagnosticDescriptors.InvalidIdentifierDiagnosticDescriptor, location, eInvalidIdentifierError.InvalidIdentifier),
 
-      InvalidModifierCombinationError e =>
-        Diagnostic.Create(DiagnosticDescriptors.InvalidModifierCombination, location, e.ParameterName),
+      InvalidModifierCombinationError eInvalidModifierCombinationError =>
+        Diagnostic.Create(DiagnosticDescriptors.InvalidModifierCombinationDiagnosticDescriptor, location, eInvalidModifierCombinationError.ParameterName),
 
       AdjacentParametersError =>
-        Diagnostic.Create(DiagnosticDescriptors.AdjacentParameters, location, "{a} {b}", "{a}{b}"),
+        Diagnostic.Create(DiagnosticDescriptors.AdjacentParametersDiagnosticDescriptor, location, "{a} {b}", "{a}{b}"),
 
       _ => null
     };
   }
 
-  private static Diagnostic? MapSemanticErrorToDiagnostic(SemanticError error, string pattern, Location location)
+  private static Diagnostic? MapSemanticErrorToDiagnostic(SemanticError semanticError, string pattern, Location location)
   {
-    return error switch
+    return semanticError switch
     {
-      DuplicateParameterNamesError e =>
-        Diagnostic.Create(DiagnosticDescriptors.DuplicateParameterNames, location, e.ParameterName),
+      DuplicateParameterNamesError eDuplicateParameterNamesError =>
+        Diagnostic.Create(DiagnosticDescriptors.DuplicateParameterNamesDiagnosticDescriptor, location, eDuplicateParameterNamesError.ParameterName),
 
-      ConflictingOptionalParametersError e =>
-        Diagnostic.Create(DiagnosticDescriptors.ConflictingOptionalParameters, location, string.Join(", ", e.ConflictingParameters)),
+      ConflictingOptionalParametersError eConflictingOptionalParametersError =>
+        Diagnostic.Create(DiagnosticDescriptors.ConflictingOptionalParametersDiagnosticDescriptor, location, string.Join(", ", eConflictingOptionalParametersError.ConflictingParameters)),
 
-      CatchAllNotAtEndError e =>
-        Diagnostic.Create(DiagnosticDescriptors.CatchAllNotAtEnd, location, e.CatchAllParameter, e.FollowingSegment),
+      CatchAllNotAtEndError eCatchAllNotAtEndError =>
+        Diagnostic.Create(DiagnosticDescriptors.CatchAllNotAtEndDiagnosticDescriptor, location, eCatchAllNotAtEndError.CatchAllParameter, eCatchAllNotAtEndError.FollowingSegment),
 
-      MixedCatchAllWithOptionalError e =>
-        Diagnostic.Create(DiagnosticDescriptors.MixedCatchAllWithOptional, location, string.Join(", ", e.OptionalParams), e.CatchAllParam),
+      MixedCatchAllWithOptionalError eMixedCatchAllWithOptionalError =>
+        Diagnostic.Create(DiagnosticDescriptors.MixedCatchAllWithOptionalDiagnosticDescriptor, location, string.Join(", ", eMixedCatchAllWithOptionalError.OptionalParams), eMixedCatchAllWithOptionalError.CatchAllParam),
 
-      DuplicateOptionAliasError e =>
-        Diagnostic.Create(DiagnosticDescriptors.DuplicateOptionAlias, location, e.Alias, string.Join(", ", e.ConflictingOptions)),
+      DuplicateOptionAliasError eDuplicateOptionAliasError =>
+        Diagnostic.Create(DiagnosticDescriptors.DuplicateOptionAliasDiagnosticDescriptor, location, eDuplicateOptionAliasError.Alias, string.Join(", ", eDuplicateOptionAliasError.ConflictingOptions)),
 
-      OptionalBeforeRequiredError e =>
-        Diagnostic.Create(DiagnosticDescriptors.OptionalBeforeRequired, location, e.OptionalParam, e.RequiredParam),
+      OptionalBeforeRequiredError eOptionalBeforeRequiredError =>
+        Diagnostic.Create(DiagnosticDescriptors.OptionalBeforeRequiredDiagnosticDescriptor, location, eOptionalBeforeRequiredError.OptionalParam, eOptionalBeforeRequiredError.RequiredParam),
 
-      InvalidEndOfOptionsSeparatorError e =>
-        Diagnostic.Create(DiagnosticDescriptors.InvalidEndOfOptionsSeparator, location, e.Reason),
+      InvalidEndOfOptionsSeparatorError eInvalidEndOfOptionsSeparatorError =>
+        Diagnostic.Create(DiagnosticDescriptors.InvalidEndOfOptionsSeparatorDiagnosticDescriptor, location, eInvalidEndOfOptionsSeparatorError.Reason),
 
-      OptionsAfterEndOfOptionsSeparatorError e =>
-        Diagnostic.Create(DiagnosticDescriptors.OptionsAfterEndOfOptionsSeparator, location, e.Option),
+      OptionsAfterEndOfOptionsSeparatorError eOptionsAfterEndOfOptionsSeparatorError =>
+        Diagnostic.Create(DiagnosticDescriptors.OptionsAfterEndOfOptionsSeparatorDiagnosticDescriptor, location, eOptionsAfterEndOfOptionsSeparatorError.Option),
 
-      RawCatchAllNotAloneError e =>
-        Diagnostic.Create(DiagnosticDescriptors.RawCatchAllNotAlone, location, e.CatchAllParam),
+      RawCatchAllNotAloneError eRawCatchAllNotAloneError =>
+        Diagnostic.Create(DiagnosticDescriptors.RawCatchAllNotAloneDiagnosticDescriptor, location, eRawCatchAllNotAloneError.CatchAllParam),
 
       _ => null
     };
   }
 
-  private object? DispatchWithGroupPrefix(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchWithGroupPrefix(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (!IsDslBuilderMethod(invocation)) return null;
+    if (!IsDslBuilderMethod(invocationExpressionSyntax)) return null;
 
-    if (receiver is not IIrRouteSource source)
+    if (receiver is not IIrRouteSource irRouteSource)
     {
       throw new InvalidOperationException(
-        $"WithGroupPrefix() must be called on an app or group builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"WithGroupPrefix() must be called on an app or group builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    string? prefix = ExtractStringArgument(invocation);
+    string? prefix = ExtractStringArgument(invocationExpressionSyntax);
     if (prefix is null)
     {
       throw new InvalidOperationException(
-        $"WithGroupPrefix() requires a prefix string. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"WithGroupPrefix() requires a prefix string. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    return source.WithGroupPrefix(prefix);
+    return irRouteSource.WithGroupPrefix(prefix);
   }
 
-  private object? DispatchWithHandler(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchWithHandler(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrRouteBuilder routeBuilder)
+    if (receiver is not IIrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException(
-        $"WithHandler() must be called on a route builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"WithHandler() must be called on a route builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    ArgumentListSyntax? args = invocation.ArgumentList;
-    if (args?.Arguments.Count > 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax?.Arguments.Count > 0)
     {
-      ExpressionSyntax handlerExpression = args.Arguments[0].Expression;
+      ExpressionSyntax handlerExpressionSyntax = argumentListSyntax.Arguments[0].Expression;
       ImmutableArray<Diagnostic> handlerDiagnostics = Validation.HandlerValidator.Validate(
-        handlerExpression,
+        handlerExpressionSyntax,
         SemanticModel,
-        handlerExpression.GetLocation());
+        handlerExpressionSyntax.GetLocation());
 
       CollectedDiagnostics.AddRange(handlerDiagnostics);
     }
 
-    HandlerDefinition? handler = HandlerExtractor.Extract(invocation, SemanticModel, CancellationToken);
-    if (handler is null)
+    HandlerDefinition? handlerDefinition = HandlerExtractor.Extract(invocationExpressionSyntax, SemanticModel, CancellationToken);
+    if (handlerDefinition is null)
     {
       throw new InvalidOperationException(
-        $"Could not extract handler from WithHandler(). Location: {invocation.GetLocation().GetLineSpan()}");
+        $"Could not extract handler from WithHandler(). Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    return routeBuilder.WithHandler(handler);
+    return irRouteBuilder.WithHandler(handlerDefinition);
   }
 
-  private object? DispatchWithDescription(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchWithDescription(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (!IsDslBuilderMethod(invocation)) return null;
+    if (!IsDslBuilderMethod(invocationExpressionSyntax)) return null;
 
-    string? description = ExtractStringArgument(invocation);
+    string? description = ExtractStringArgument(invocationExpressionSyntax);
 
     return receiver switch
     {
-      IIrRouteBuilder routeBuilder => routeBuilder.WithDescription(description ?? ""),
-      IIrAppBuilder appBuilder => appBuilder.WithDescription(description ?? ""),
+      IIrRouteBuilder irRouteBuilder => irRouteBuilder.WithDescription(description ?? ""),
+      IIrAppBuilder irAppBuilder => irAppBuilder.WithDescription(description ?? ""),
       _ => throw new InvalidOperationException(
-        $"WithDescription() must be called on an app or route builder. Location: {invocation.GetLocation().GetLineSpan()}")
+        $"WithDescription() must be called on an app or route builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}")
     };
   }
 
-  private object? DispatchWithName(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchWithName(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (!IsDslBuilderMethod(invocation))
+    if (!IsDslBuilderMethod(invocationExpressionSyntax))
     {
       return null;
     }
 
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
-        $"WithName() must be called on an app builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"WithName() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    string? name = ExtractStringArgument(invocation);
-    return appBuilder.WithName(name ?? "");
+    string? name = ExtractStringArgument(invocationExpressionSyntax);
+    return irAppBuilder.WithName(name ?? "");
   }
 
-  private static object? DispatchWithAiPrompt(InvocationExpressionSyntax invocation, object? receiver)
+  private static object? DispatchWithAiPrompt(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
-        $"WithAiPrompt() must be called on an app builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"WithAiPrompt() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    string? aiPrompt = ExtractStringArgument(invocation);
-    return appBuilder.WithAiPrompt(aiPrompt ?? "");
+    string? aiPrompt = ExtractStringArgument(invocationExpressionSyntax);
+    return irAppBuilder.WithAiPrompt(aiPrompt ?? "");
   }
 }

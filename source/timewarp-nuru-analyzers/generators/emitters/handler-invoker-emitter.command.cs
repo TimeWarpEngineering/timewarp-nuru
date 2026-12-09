@@ -32,50 +32,50 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class HandlerInvokerEmitter
 {
-  private static void EmitCommandInvocation(StringBuilder sb, RouteDefinition route, int routeIndex, ImmutableArray<ServiceDefinition> services, string indent, bool commandAlreadyCreated = false, string? loggerFactoryFieldName = null, bool useRuntimeDI = false, string runtimeDISuffix = "", ImmutableArray<HttpClientConfiguration> httpClientConfigurations = default, bool useDirectInvoke = false, bool hasGeneratedMediator = false, bool jsonArgsPath = false, string? captureResultInto = null, bool verbatimRendererOutput = false)
+  private static void EmitCommandInvocation(StringBuilder stringBuilder, RouteDefinition routeDefinition, int routeIndex, ImmutableArray<ServiceDefinition> services, string indent, bool commandAlreadyCreated = false, string? loggerFactoryFieldName = null, bool useRuntimeDI = false, string runtimeDISuffix = "", ImmutableArray<HttpClientConfiguration> httpClientConfigurations = default, bool useDirectInvoke = false, bool hasGeneratedMediator = false, bool jsonArgsPath = false, string? captureResultInto = null, bool verbatimRendererOutput = false)
   {
-    HandlerDefinition handler = route.Handler;
-    string commandTypeName = handler.FullTypeName ?? "UnknownCommand";
-    string handlerTypeName = handler.NestedHandlerTypeName ?? $"{commandTypeName}.Handler";
-    bool directInvoke = handler.NestedHandlerTypeName is not null
+    HandlerDefinition handlerDefinition = routeDefinition.HandlerDefinition;
+    string commandTypeName = handlerDefinition.FullTypeName ?? "UnknownCommand";
+    string handlerTypeName = handlerDefinition.NestedHandlerTypeName ?? $"{commandTypeName}.Handler";
+    bool directInvoke = handlerDefinition.NestedHandlerTypeName is not null
       && (useDirectInvoke || !hasGeneratedMediator);
 
     if (!commandAlreadyCreated)
-      CommandConstructionEmitter.Emit(sb, route, routeIndex, indent, jsonArgsPath);
+      CommandConstructionEmitter.Emit(stringBuilder, routeDefinition, routeIndex, indent, jsonArgsPath);
 
     if (directInvoke)
     {
-      if (handler.ConstructorDependencies.Length > 0)
+      if (handlerDefinition.ConstructorDependenciesEquatableArray.Length > 0)
       {
-        sb.AppendLine($"{indent}// Resolve handler constructor dependencies");
-        foreach (ParameterBinding dep in handler.ConstructorDependencies)
+        stringBuilder.AppendLine($"{indent}// Resolve handler constructor dependencies");
+        foreach (ParameterBinding dependencyParameterBinding in handlerDefinition.ConstructorDependenciesEquatableArray)
         {
-          if (!useRuntimeDI && ServiceResolverEmitter.TryEmitConstructorOptions(sb, dep, indent))
+          if (!useRuntimeDI && ServiceResolverEmitter.TryEmitConstructorOptions(stringBuilder, dependencyParameterBinding, indent))
             continue;
 
-          string resolution = ResolveServiceForCommand(dep.ParameterTypeName, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix);
-          sb.AppendLine(
-            $"{indent}{dep.ParameterTypeName} __{dep.ParameterName} = {resolution};");
+          string resolution = ResolveServiceForCommand(dependencyParameterBinding.ParameterTypeName, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix);
+          stringBuilder.AppendLine(
+            $"{indent}{dependencyParameterBinding.ParameterTypeName} __{dependencyParameterBinding.ParameterName} = {resolution};");
         }
 
-        sb.AppendLine();
+        stringBuilder.AppendLine();
       }
 
-      sb.AppendLine($"{indent}// Create handler and invoke");
-      string constructorArgs = string.Join(", ", handler.ConstructorDependencies.Select(d => $"__{d.ParameterName}"));
-      sb.AppendLine(
+      stringBuilder.AppendLine($"{indent}// Create handler and invoke");
+      string constructorArgs = string.Join(", ", handlerDefinition.ConstructorDependenciesEquatableArray.Select(d => $"__{d.ParameterName}"));
+      stringBuilder.AppendLine(
         $"{indent}{handlerTypeName} __handler = new({constructorArgs});");
 
-      if (handler.ReturnType.HasValue)
+      if (handlerDefinition.HandlerReturnType.HasValue)
       {
-        string resultTypeName = handler.ReturnType.UnwrappedTypeName ?? handler.ReturnType.FullTypeName;
-        sb.AppendLine(
+        string resultTypeName = handlerDefinition.HandlerReturnType.UnwrappedTypeName ?? handlerDefinition.HandlerReturnType.FullTypeName;
+        stringBuilder.AppendLine(
           $"{indent}{resultTypeName} result = await __handler.Handle(__command, cancellationToken);");
-        EmitCommandResultOrCapture(sb, indent, handler, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, captureResultInto, verbatimRendererOutput);
+        EmitCommandResultOrCapture(stringBuilder, indent, handlerDefinition, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, captureResultInto, verbatimRendererOutput);
       }
       else
       {
-        sb.AppendLine(
+        stringBuilder.AppendLine(
           $"{indent}await __handler.Handle(__command, cancellationToken);");
       }
 
@@ -84,38 +84,38 @@ internal static partial class HandlerInvokerEmitter
 
     if (!useRuntimeDI && !hasGeneratedMediator)
     {
-      sb.AppendLine($"{indent}// Unreachable: exited 1 before dispatch (no generated mediator).");
+      stringBuilder.AppendLine($"{indent}// Unreachable: exited 1 before dispatch (no generated mediator).");
       return;
     }
 
-    if (InterceptorEmitter.IsMissingHandler(handler))
+    if (InterceptorEmitter.IsMissingHandler(handlerDefinition))
     {
-      sb.AppendLine($"{indent}// Unreachable: exited 1 before dispatch (no visible handler).");
+      stringBuilder.AppendLine($"{indent}// Unreachable: exited 1 before dispatch (no visible handler).");
       return;
     }
 
     string mediatorExpression = useRuntimeDI
       ? $"global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<global::TimeWarp.Mediator.IMediator>(GetResolutionProvider{runtimeDISuffix}(app))"
       : "__GetMediator()";
-    sb.AppendLine($"{indent}global::TimeWarp.Mediator.IMediator __mediator = {mediatorExpression};");
-    if (handler.ReturnType.HasValue)
+    stringBuilder.AppendLine($"{indent}global::TimeWarp.Mediator.IMediator __mediator = {mediatorExpression};");
+    if (handlerDefinition.HandlerReturnType.HasValue)
     {
-      string resultTypeName = handler.ReturnType.UnwrappedTypeName ?? handler.ReturnType.FullTypeName;
-      sb.AppendLine(
+      string resultTypeName = handlerDefinition.HandlerReturnType.UnwrappedTypeName ?? handlerDefinition.HandlerReturnType.FullTypeName;
+      stringBuilder.AppendLine(
         $"{indent}{resultTypeName} result = await __mediator.Send(__command, cancellationToken);");
-      EmitCommandResultOrCapture(sb, indent, handler, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, captureResultInto, verbatimRendererOutput);
+      EmitCommandResultOrCapture(stringBuilder, indent, handlerDefinition, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, captureResultInto, verbatimRendererOutput);
     }
     else
     {
-      sb.AppendLine(
+      stringBuilder.AppendLine(
         $"{indent}await __mediator.Send(__command, cancellationToken);");
     }
   }
 
   private static void EmitCommandResultOrCapture(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     string indent,
-    HandlerDefinition handler,
+    HandlerDefinition handlerDefinition,
     ImmutableArray<ServiceDefinition> services,
     ImmutableArray<HttpClientConfiguration> httpClientConfigurations,
     string? loggerFactoryFieldName,
@@ -126,17 +126,17 @@ internal static partial class HandlerInvokerEmitter
   {
     if (captureResultInto is not null)
     {
-      sb.AppendLine($"{indent}{captureResultInto} = result;");
+      stringBuilder.AppendLine($"{indent}{captureResultInto} = result;");
       return;
     }
 
-    EmitCommandResult(sb, indent, handler, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, verbatimRendererOutput: verbatimRendererOutput);
+    EmitCommandResult(stringBuilder, indent, handlerDefinition, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, verbatimRendererOutput: verbatimRendererOutput);
   }
 
   private static void EmitCommandResult(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     string indent,
-    HandlerDefinition handler,
+    HandlerDefinition handlerDefinition,
     ImmutableArray<ServiceDefinition> services,
     ImmutableArray<HttpClientConfiguration> httpClientConfigurations,
     string? loggerFactoryFieldName,
@@ -145,104 +145,104 @@ internal static partial class HandlerInvokerEmitter
     string terminal = "app.Terminal",
     bool verbatimRendererOutput = false)
   {
-    if (!handler.ReturnType.HasValue)
+    if (!handlerDefinition.HandlerReturnType.HasValue)
       return;
 
-    string resultTypeName = handler.ReturnType.UnwrappedTypeName ?? handler.ReturnType.FullTypeName;
+    string resultTypeName = handlerDefinition.HandlerReturnType.UnwrappedTypeName ?? handlerDefinition.HandlerReturnType.FullTypeName;
     string valueName = "result";
     string valueType = resultTypeName;
-    ResultValueKind valueKind = handler.ReturnType.ValueKind;
-    RendererLookup lookup = new(services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix);
+    ResultValueKind resultValueKind = handlerDefinition.HandlerReturnType.ResultValueKind;
+    RendererLookup rendererLookup = new(services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix);
 
     string bodyIndent = indent;
     bool problemPair = false;
-    if (handler.ReturnsProblemPair && handler.SuccessTypeName is string successType)
+    if (handlerDefinition.ReturnsProblemPair && handlerDefinition.SuccessTypeName is string successType)
     {
       problemPair = true;
-      sb.AppendLine($"{indent}if (result.IsT1)");
-      sb.AppendLine($"{indent}{{");
-      sb.AppendLine($"{indent}  {ProblemDetailsTypeName} __problem = result.AsT1;");
+      stringBuilder.AppendLine($"{indent}if (result.IsT1)");
+      stringBuilder.AppendLine($"{indent}{{");
+      stringBuilder.AppendLine($"{indent}  {ProblemDetailsTypeName} __problem = result.AsT1;");
       string writeProblem = verbatimRendererOutput ? $"{terminal}.Error.Write" : $"{terminal}.WriteErrorLine";
       EmitRendererOrFallback(
-        sb,
+        stringBuilder,
         indent + "  ",
-        lookup,
+        rendererLookup,
         ProblemDetailsTypeName,
-        handler.ProblemRendererTypeName,
+        handlerDefinition.ProblemRendererTypeName,
         "__problem",
         "__problemRenderer",
         writeProblem,
         fallbackIndent =>
         {
-          sb.AppendLine($"{fallbackIndent}{terminal}.WriteErrorLine($\"{{__problem.Type}} {{__problem.Title}}\");");
-          sb.AppendLine($"{fallbackIndent}if (!string.IsNullOrEmpty(__problem.Detail))");
-          sb.AppendLine($"{fallbackIndent}  {terminal}.WriteErrorLine(__problem.Detail);");
+          stringBuilder.AppendLine($"{fallbackIndent}{terminal}.WriteErrorLine($\"{{__problem.Type}} {{__problem.Title}}\");");
+          stringBuilder.AppendLine($"{fallbackIndent}if (!string.IsNullOrEmpty(__problem.Detail))");
+          stringBuilder.AppendLine($"{fallbackIndent}  {terminal}.WriteErrorLine(__problem.Detail);");
         });
-      sb.AppendLine($"{indent}  int __status = __problem.Status is >= 1 and <= 255 ? __problem.Status.Value : 1;");
-      sb.AppendLine($"{indent}  global::TimeWarp.Nuru.NuruCallContext.CurrentExitCode = __status;");
-      sb.AppendLine($"{indent}}}");
-      sb.AppendLine($"{indent}else");
-      sb.AppendLine($"{indent}{{");
+      stringBuilder.AppendLine($"{indent}  int __status = __problem.Status is >= 1 and <= 255 ? __problem.Status.Value : 1;");
+      stringBuilder.AppendLine($"{indent}  global::TimeWarp.Nuru.NuruCallContext.CurrentExitCode = __status;");
+      stringBuilder.AppendLine($"{indent}}}");
+      stringBuilder.AppendLine($"{indent}else");
+      stringBuilder.AppendLine($"{indent}{{");
       bodyIndent = indent + "  ";
-      sb.AppendLine($"{bodyIndent}{successType} __success = result.AsT0;");
+      stringBuilder.AppendLine($"{bodyIndent}{successType} __success = result.AsT0;");
       valueName = "__success";
       valueType = successType;
-      valueKind = handler.SuccessValueKind;
+      resultValueKind = handlerDefinition.SuccessResultValueKind;
     }
 
     string writeSuccess = verbatimRendererOutput ? $"{terminal}.Write" : $"{terminal}.WriteLine";
     EmitRendererOrFallback(
-      sb,
+      stringBuilder,
       bodyIndent,
-      lookup,
+      rendererLookup,
       valueType,
-      handler.RendererTypeName,
+      handlerDefinition.RendererTypeName,
       valueName,
       "__renderer",
       writeSuccess,
-      fallbackIndent => EmitResultOutput(sb, fallbackIndent, valueType, valueKind, valueName, terminal));
+      fallbackIndent => EmitResultOutput(stringBuilder, fallbackIndent, valueType, resultValueKind, valueName, terminal));
 
     if (problemPair)
-      sb.AppendLine($"{indent}}}");
+      stringBuilder.AppendLine($"{indent}}}");
   }
 
-  internal static bool HasProblemRenderer(AppModel app, string? visibleRendererTypeName) =>
-    app.UseMicrosoftDependencyInjection
+  internal static bool HasProblemRenderer(AppModel appModel, string? visibleRendererTypeName) =>
+    appModel.UseMicrosoftDependencyInjection
     || visibleRendererTypeName is not null
-    || FindRegisteredService(ProblemRendererServiceTypeName, app.Services) is not null;
+    || FindRegisteredService(ProblemRendererServiceTypeName, appModel.ServicesEquatableArray) is not null;
 
-  internal static void EmitProblemRendererMethod(StringBuilder sb, AppModel app, string methodSuffix, string? visibleRendererTypeName)
+  internal static void EmitProblemRendererMethod(StringBuilder stringBuilder, AppModel appModel, string methodSuffix, string? visibleRendererTypeName)
   {
-    ImmutableArray<ServiceDefinition> services = app.Services;
-    sb.AppendLine($"  private static string? __RenderProblem{methodSuffix}(NuruApp app, {ProblemDetailsTypeName} __problem)");
-    sb.AppendLine("  {");
-    if (app.UseMicrosoftDependencyInjection)
+    ImmutableArray<ServiceDefinition> services = appModel.ServicesEquatableArray;
+    stringBuilder.AppendLine($"  private static string? __RenderProblem{methodSuffix}(NuruApp app, {ProblemDetailsTypeName} __problem)");
+    stringBuilder.AppendLine("  {");
+    if (appModel.UseMicrosoftDependencyInjection)
     {
-      sb.AppendLine($"    {ProblemRendererServiceTypeName}? __problemRenderer = global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<{ProblemRendererServiceTypeName}>(GetResolutionProvider{methodSuffix}(app));");
-      sb.AppendLine("    if (__problemRenderer is not null)");
-      sb.AppendLine("      return __problemRenderer.Render(__problem);");
+      stringBuilder.AppendLine($"    {ProblemRendererServiceTypeName}? __problemRenderer = global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<{ProblemRendererServiceTypeName}>(GetResolutionProvider{methodSuffix}(app));");
+      stringBuilder.AppendLine("    if (__problemRenderer is not null)");
+      stringBuilder.AppendLine("      return __problemRenderer.Render(__problem);");
     }
-    else if (FindRegisteredService(ProblemRendererServiceTypeName, services) is ServiceDefinition registered)
+    else if (FindRegisteredService(ProblemRendererServiceTypeName, services) is ServiceDefinition registeredServiceDefinition)
     {
-      string renderer = registered.Lifetime == ServiceLifetime.Transient
-        ? ServiceScopeExpressions.Construct(registered, services, ServiceResolveMode.ProcessInit)
-        : ServiceScopeExpressions.Read(registered, services, ServiceResolveMode.ProcessInit);
-      sb.AppendLine("    _ = app;");
-      sb.AppendLine($"    return {renderer}.Render(__problem);");
-      sb.AppendLine("  }");
-      sb.AppendLine();
+      string renderer = registeredServiceDefinition.ServiceLifetime == ServiceLifetime.Transient
+        ? ServiceScopeExpressions.Construct(registeredServiceDefinition, services, ServiceResolveMode.ProcessInit)
+        : ServiceScopeExpressions.Read(registeredServiceDefinition, services, ServiceResolveMode.ProcessInit);
+      stringBuilder.AppendLine("    _ = app;");
+      stringBuilder.AppendLine($"    return {renderer}.Render(__problem);");
+      stringBuilder.AppendLine("  }");
+      stringBuilder.AppendLine();
       return;
     }
     else
     {
-      sb.AppendLine("    _ = app;");
+      stringBuilder.AppendLine("    _ = app;");
     }
 
-    sb.AppendLine(visibleRendererTypeName is not null
+    stringBuilder.AppendLine(visibleRendererTypeName is not null
       ? $"    return new {visibleRendererTypeName}().Render(__problem);"
       : "    return null;");
-    sb.AppendLine("  }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine();
   }
 
   private static ServiceDefinition? FindRegisteredService(string serviceTypeName, ImmutableArray<ServiceDefinition> services)
@@ -267,9 +267,9 @@ internal static partial class HandlerInvokerEmitter
     string RuntimeDISuffix);
 
   private static void EmitRendererOrFallback(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     string indent,
-    RendererLookup lookup,
+    RendererLookup rendererLookup,
     string valueType,
     string? visibleRendererTypeName,
     string valueName,
@@ -278,34 +278,34 @@ internal static partial class HandlerInvokerEmitter
     Action<string> emitFallback)
   {
     string rendererService = $"global::TimeWarp.Contracts.IResponseRenderer<{valueType}>";
-    if (lookup.UseRuntimeDI)
+    if (rendererLookup.UseRuntimeDI)
     {
-      sb.AppendLine($"{indent}{rendererService}? {rendererLocal} = global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<{rendererService}>(GetResolutionProvider{lookup.RuntimeDISuffix}(app));");
-      sb.AppendLine($"{indent}if ({rendererLocal} is not null)");
-      sb.AppendLine($"{indent}{{");
-      sb.AppendLine($"{indent}  {write}({rendererLocal}.Render({valueName}));");
-      sb.AppendLine($"{indent}}}");
-      sb.AppendLine($"{indent}else");
-      sb.AppendLine($"{indent}{{");
+      stringBuilder.AppendLine($"{indent}{rendererService}? {rendererLocal} = global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<{rendererService}>(GetResolutionProvider{rendererLookup.RuntimeDISuffix}(app));");
+      stringBuilder.AppendLine($"{indent}if ({rendererLocal} is not null)");
+      stringBuilder.AppendLine($"{indent}{{");
+      stringBuilder.AppendLine($"{indent}  {write}({rendererLocal}.Render({valueName}));");
+      stringBuilder.AppendLine($"{indent}}}");
+      stringBuilder.AppendLine($"{indent}else");
+      stringBuilder.AppendLine($"{indent}{{");
       if (visibleRendererTypeName is not null)
-        sb.AppendLine($"{indent}  {write}(new {visibleRendererTypeName}().Render({valueName}));");
+        stringBuilder.AppendLine($"{indent}  {write}(new {visibleRendererTypeName}().Render({valueName}));");
       else
         emitFallback(indent + "  ");
-      sb.AppendLine($"{indent}}}");
+      stringBuilder.AppendLine($"{indent}}}");
       return;
     }
 
     string? registeredRenderer = TryResolveRegisteredService(
       rendererService,
-      lookup.Services,
-      lookup.HttpClientConfigurations,
-      lookup.LoggerFactoryFieldName,
+      rendererLookup.Services,
+      rendererLookup.HttpClientConfigurations,
+      rendererLookup.LoggerFactoryFieldName,
       useRuntimeDI: false,
-      lookup.RuntimeDISuffix);
+      rendererLookup.RuntimeDISuffix);
     if (registeredRenderer is not null)
-      sb.AppendLine($"{indent}{write}({registeredRenderer}.Render({valueName}));");
+      stringBuilder.AppendLine($"{indent}{write}({registeredRenderer}.Render({valueName}));");
     else if (visibleRendererTypeName is not null)
-      sb.AppendLine($"{indent}{write}(new {visibleRendererTypeName}().Render({valueName}));");
+      stringBuilder.AppendLine($"{indent}{write}(new {visibleRendererTypeName}().Render({valueName}));");
     else
       emitFallback(indent);
   }
@@ -353,37 +353,37 @@ internal static partial class HandlerInvokerEmitter
     return ServiceResolverEmitter.ResolveServiceExpression(serviceTypeName, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix);
   }
 
-  private static void EmitMethodInvocation(StringBuilder sb, RouteDefinition route, string indent, string? captureResultInto)
+  private static void EmitMethodInvocation(StringBuilder stringBuilder, RouteDefinition routeDefinition, string indent, string? captureResultInto)
   {
-    HandlerDefinition handler = route.Handler;
-    string typeName = handler.FullTypeName ?? "UnknownHandler";
-    string methodName = handler.MethodName ?? "Handle";
-    string args = BuildArgumentList(handler);
-    string awaitKeyword = handler.IsAsync ? "await " : "";
+    HandlerDefinition handlerDefinition = routeDefinition.HandlerDefinition;
+    string typeName = handlerDefinition.FullTypeName ?? "UnknownHandler";
+    string methodName = handlerDefinition.MethodName ?? "Handle";
+    string args = BuildArgumentList(handlerDefinition);
+    string awaitKeyword = handlerDefinition.IsAsync ? "await " : "";
 
-    if (handler.ReturnType.HasValue)
+    if (handlerDefinition.HandlerReturnType.HasValue)
     {
-      string resultTypeName = handler.ReturnType.UnwrappedTypeName ?? handler.ReturnType.FullTypeName;
+      string resultTypeName = handlerDefinition.HandlerReturnType.UnwrappedTypeName ?? handlerDefinition.HandlerReturnType.FullTypeName;
 
-      sb.AppendLine(
+      stringBuilder.AppendLine(
         $"{indent}{resultTypeName} result = {awaitKeyword}{typeName}.{methodName}({args});");
-      EmitResultOrCapture(sb, indent, resultTypeName, handler.ReturnType.ValueKind, captureResultInto);
+      EmitResultOrCapture(stringBuilder, indent, resultTypeName, handlerDefinition.HandlerReturnType.ResultValueKind, captureResultInto);
     }
     else
     {
-      sb.AppendLine(
+      stringBuilder.AppendLine(
         $"{indent}{awaitKeyword}{typeName}.{methodName}({args});");
     }
   }
 
-  private static void EmitResultOrCapture(StringBuilder sb, string indent, string? resultTypeName, ResultValueKind valueKind, string? captureResultInto)
+  private static void EmitResultOrCapture(StringBuilder stringBuilder, string indent, string? resultTypeName, ResultValueKind resultValueKind, string? captureResultInto)
   {
     if (captureResultInto is not null)
     {
-      sb.AppendLine($"{indent}{captureResultInto} = result;");
+      stringBuilder.AppendLine($"{indent}{captureResultInto} = result;");
       return;
     }
 
-    EmitResultOutput(sb, indent, resultTypeName, valueKind);
+    EmitResultOutput(stringBuilder, indent, resultTypeName, resultValueKind);
   }
 }

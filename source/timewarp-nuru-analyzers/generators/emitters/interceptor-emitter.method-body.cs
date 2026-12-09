@@ -55,150 +55,150 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class InterceptorEmitter
 {
-  private static void EmitMethodBody(StringBuilder sb, StringBuilder deferred, AppModel app, int appIndex, GeneratorModel model, string? loggerFactoryFieldName)
+  private static void EmitMethodBody(StringBuilder stringBuilder, StringBuilder deferredStringBuilder, AppModel appModel, int appIndex, GeneratorModel generatorModel, string? loggerFactoryFieldName)
   {
-    sb.AppendLine("    bool __isolatedCall = !fromRepl && global::TimeWarp.Nuru.NuruCallContext.Current is not null;");
-    sb.AppendLine("    if (__isolatedCall)");
-    sb.AppendLine("      __nuruCall.Value = new __NuruCall();");
-    sb.AppendLine("    __replCommandActive = fromRepl || __isolatedCall;");
+    stringBuilder.AppendLine("    bool __isolatedCall = !fromRepl && global::TimeWarp.Nuru.NuruCallContext.Current is not null;");
+    stringBuilder.AppendLine("    if (__isolatedCall)");
+    stringBuilder.AppendLine("      __nuruCall.Value = new __NuruCall();");
+    stringBuilder.AppendLine("    __replCommandActive = fromRepl || __isolatedCall;");
 
-    List<RouteDefinition> allRoutesOrdered = RoutesInIndexOrder(app, model);
-    JsonArgsEmitter.EmitPrepare(sb, app, allRoutesOrdered);
+    List<RouteDefinition> allRoutesOrdered = RoutesInIndexOrder(appModel, generatorModel);
+    JsonArgsEmitter.EmitPrepare(stringBuilder, appModel, allRoutesOrdered);
 
     int blankConfigurationAt = -1;
-    if (app.HasConfiguration)
+    if (appModel.HasConfiguration)
     {
-      ConfigurationEmitter.Emit(sb);
+      ConfigurationEmitter.Emit(stringBuilder);
     }
-    else if (model.SourceGenDIRequiresMediator || model.UsesMicrosoftDependencyInjection)
+    else if (generatorModel.SourceGenDIRequiresMediator || generatorModel.UsesMicrosoftDependencyInjection)
     {
-      EmitBlankConfiguration(sb);
+      EmitBlankConfiguration(stringBuilder);
     }
     else
     {
-      blankConfigurationAt = sb.Length;
+      blankConfigurationAt = stringBuilder.Length;
     }
 
-    string enteringRepl = EnteringReplExpression(app);
-    sb.AppendLine("    // Initialize services with the running app");
-    sb.AppendLine($"    bool __enteringRepl = __invocation is null && ({enteringRepl});");
-    string scopeSuffix = model.Apps.Length > 1 ? $"_{appIndex}" : "";
+    string enteringRepl = EnteringReplExpression(appModel);
+    stringBuilder.AppendLine("    // Initialize services with the running app");
+    stringBuilder.AppendLine($"    bool __enteringRepl = __invocation is null && ({enteringRepl});");
+    string scopeSuffix = generatorModel.AppsEquatableArray.Length > 1 ? $"_{appIndex}" : "";
     string configurationArgument = blankConfigurationAt < 0 ? "configuration" : ConfigurationArgumentPlaceholder;
-    string ensureArgs = model.Apps.Any(HasLoggerFactorySource)
+    string ensureArgs = generatorModel.AppsEquatableArray.Any(HasLoggerFactorySource)
       ? $"app, {configurationArgument}, {loggerFactoryFieldName ?? "null"}"
       : $"app, {configurationArgument}";
-    if (app.UseMicrosoftDependencyInjection)
+    if (appModel.UseMicrosoftDependencyInjection)
     {
-      sb.AppendLine($"    EnsureServicesInitialized({ensureArgs});");
-      sb.AppendLine($"    await using global::TimeWarp.Nuru.NuruCommandLease __nuruLease = global::TimeWarp.Nuru.NuruCommandLease.Enter(GetServiceProvider{scopeSuffix}(app), fromRepl, static scope => __commandScope{scopeSuffix} = scope, hostRepl: __enteringRepl, isolatedCall: __isolatedCall);");
+      stringBuilder.AppendLine($"    EnsureServicesInitialized({ensureArgs});");
+      stringBuilder.AppendLine($"    await using global::TimeWarp.Nuru.NuruCommandLease __nuruLease = global::TimeWarp.Nuru.NuruCommandLease.Enter(GetServiceProvider{scopeSuffix}(app), fromRepl, static scope => __commandScope{scopeSuffix} = scope, hostRepl: __enteringRepl, isolatedCall: __isolatedCall);");
     }
     else
     {
-      sb.AppendLine($"    EnsureServicesInitialized({ensureArgs});");
-      sb.AppendLine("    await using global::TimeWarp.Nuru.NuruAsyncLease __nuruLease = __enteringRepl");
-      sb.AppendLine("      ? global::TimeWarp.Nuru.NuruAsyncLease.Idle()");
-      sb.AppendLine("      : global::TimeWarp.Nuru.NuruAsyncLease.For(fromRepl, EndReplCommandServicesAsync, EndSingleRunServicesAsync);");
+      stringBuilder.AppendLine($"    EnsureServicesInitialized({ensureArgs});");
+      stringBuilder.AppendLine("    await using global::TimeWarp.Nuru.NuruAsyncLease __nuruLease = __enteringRepl");
+      stringBuilder.AppendLine("      ? global::TimeWarp.Nuru.NuruAsyncLease.Idle()");
+      stringBuilder.AppendLine("      : global::TimeWarp.Nuru.NuruAsyncLease.For(fromRepl, EndReplCommandServicesAsync, EndSingleRunServicesAsync);");
     }
 
-    sb.AppendLine();
+    stringBuilder.AppendLine();
 
-    string methodSuffix = model.Apps.Length > 1 ? $"_{appIndex}" : "";
+    string methodSuffix = generatorModel.AppsEquatableArray.Length > 1 ? $"_{appIndex}" : "";
 
-    ImmutableArray<RouteDefinition> endpointsForApp = FilterEndpointsForApp(app, model.Endpoints);
-    IEnumerable<RouteDefinition> allRoutes = app.RoutesBySpecificity.Concat(endpointsForApp);
+    ImmutableArray<RouteDefinition> endpointsForApp = FilterEndpointsForApp(appModel, generatorModel.EndpointsEquatableArray);
+    IEnumerable<RouteDefinition> allRoutes = appModel.RoutesBySpecificity.Concat(endpointsForApp);
 
-    StringBuilder invocationBody = new();
-    JsonArgsEmitter.EmitInvocationDispatch(invocationBody, allRoutesOrdered, app, methodSuffix, loggerFactoryFieldName, model.HasGeneratedMediator);
-    StringBuilder jsonBody = new();
-    JsonArgsEmitter.EmitDispatch(jsonBody, allRoutesOrdered, app, methodSuffix, loggerFactoryFieldName, model.HasGeneratedMediator, forwardRoutes: app.ServeRoute is not null);
-    string forwardArgument = app.ServeRoute is not null ? ", __forwardMode" : "";
-    sb.AppendLine("    if (__invocation is not null)");
-    sb.AppendLine($"      return await {InvocationDispatchMethodName}{methodSuffix}(app, args, routeArgs, cancellationToken, fromRepl, {configurationArgument}, __invocation{forwardArgument}).ConfigureAwait(false);");
-    sb.AppendLine();
-    sb.AppendLine("    if (__jsonDoc is not null)");
-    sb.AppendLine($"      return await {JsonDispatchMethodName}{methodSuffix}(app, args, routeArgs, cancellationToken, fromRepl, {configurationArgument}, __jsonDoc{forwardArgument}).ConfigureAwait(false);");
-    sb.AppendLine();
-    EmitDeferredDispatchMethod(deferred, InvocationDispatchMethodName + methodSuffix, "global::TimeWarp.Nuru.NuruInvocation __invocation", app, invocationBody);
-    EmitDeferredDispatchMethod(deferred, JsonDispatchMethodName + methodSuffix, "global::System.Text.Json.JsonDocument __jsonDoc", app, jsonBody);
+    StringBuilder invocationBodyStringBuilder = new();
+    JsonArgsEmitter.EmitInvocationDispatch(invocationBodyStringBuilder, allRoutesOrdered, appModel, methodSuffix, loggerFactoryFieldName, generatorModel.HasGeneratedMediator);
+    StringBuilder jsonBodyStringBuilder = new();
+    JsonArgsEmitter.EmitDispatch(jsonBodyStringBuilder, allRoutesOrdered, appModel, methodSuffix, loggerFactoryFieldName, generatorModel.HasGeneratedMediator, forwardRoutes: appModel.ServeRouteModel is not null);
+    string forwardArgument = appModel.ServeRouteModel is not null ? ", __forwardMode" : "";
+    stringBuilder.AppendLine("    if (__invocation is not null)");
+    stringBuilder.AppendLine($"      return await {InvocationDispatchMethodName}{methodSuffix}(app, args, routeArgs, cancellationToken, fromRepl, {configurationArgument}, __invocation{forwardArgument}).ConfigureAwait(false);");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    if (__jsonDoc is not null)");
+    stringBuilder.AppendLine($"      return await {JsonDispatchMethodName}{methodSuffix}(app, args, routeArgs, cancellationToken, fromRepl, {configurationArgument}, __jsonDoc{forwardArgument}).ConfigureAwait(false);");
+    stringBuilder.AppendLine();
+    EmitDeferredDispatchMethod(deferredStringBuilder, InvocationDispatchMethodName + methodSuffix, "global::TimeWarp.Nuru.NuruInvocation __invocation", appModel, invocationBodyStringBuilder);
+    EmitDeferredDispatchMethod(deferredStringBuilder, JsonDispatchMethodName + methodSuffix, "global::System.Text.Json.JsonDocument __jsonDoc", appModel, jsonBodyStringBuilder);
 
-    sb.AppendLine("    string? __unknownOption = null;");
-    sb.AppendLine("    global::System.Collections.Generic.HashSet<string> __unknownOptionForms = [];");
-    sb.AppendLine("    if (!__jsonBuiltInOnly)");
-    sb.AppendLine("    {");
+    stringBuilder.AppendLine("    string? __unknownOption = null;");
+    stringBuilder.AppendLine("    global::System.Collections.Generic.HashSet<string> __unknownOptionForms = [];");
+    stringBuilder.AppendLine("    if (!__jsonBuiltInOnly)");
+    stringBuilder.AppendLine("    {");
 
-    EmitInteractiveFlag(sb, app, methodSuffix);
+    EmitInteractiveFlag(stringBuilder, appModel, methodSuffix);
 
     HashSet<RouteDefinition> sharedPrefixHelpRoutes =
-      RouteHelpEmitter.EmitSharedPrefixHelpChecks(sb, allRoutesOrdered, 4);
+      RouteHelpEmitter.EmitSharedPrefixHelpChecks(stringBuilder, allRoutesOrdered, 4);
 
-    RouteHelpEmitter.EmitGroupHelpChecks(sb, allRoutesOrdered, 4);
+    RouteHelpEmitter.EmitGroupHelpChecks(stringBuilder, allRoutesOrdered, 4);
 
-    foreach (RouteDefinition route in allRoutes.OrderByDescending(r => r.ComputedSpecificity))
+    foreach (RouteDefinition routeDefinition in allRoutes.OrderByDescending(r => r.ComputedSpecificity))
     {
-      int routeIndex = allRoutesOrdered.FindIndex(r => ReferenceEquals(r, route));
+      int routeIndex = allRoutesOrdered.FindIndex(r => ReferenceEquals(r, routeDefinition));
       if (routeIndex < 0)
       {
         routeIndex = allRoutesOrdered.Count;
-        allRoutesOrdered.Add(route);
+        allRoutesOrdered.Add(routeDefinition);
       }
 
-      RouteMatcherEmitter.Emit(sb, route, routeIndex, app.Services, app.Behaviors, app.CustomConverters, loggerFactoryFieldName, app.UseMicrosoftDependencyInjection, methodSuffix, app.HttpClientConfigurations, sharedPrefixHelpRoutes, app.UseDirectInvoke, model.HasGeneratedMediator, forwardRoutes: app.ServeRoute is not null, verbatimRendererOutput: app.VerbatimRendererOutput);
+      RouteMatcherEmitter.Emit(stringBuilder, routeDefinition, routeIndex, appModel.ServicesEquatableArray, appModel.BehaviorsEquatableArray, appModel.CustomConvertersEquatableArray, loggerFactoryFieldName, appModel.UseMicrosoftDependencyInjection, methodSuffix, appModel.HttpClientConfigurationsEquatableArray, sharedPrefixHelpRoutes, appModel.UseDirectInvoke, generatorModel.HasGeneratedMediator, forwardRoutes: appModel.ServeRouteModel is not null, verbatimRendererOutput: appModel.VerbatimRendererOutput);
     }
 
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
 
-    EmitBuiltInFlags(sb, app, methodSuffix);
+    EmitBuiltInFlags(stringBuilder, appModel, methodSuffix);
 
-    EmitNoMatch(sb);
+    EmitNoMatch(stringBuilder);
 
     if (blankConfigurationAt >= 0)
-      ResolveBlankConfiguration(sb, blankConfigurationAt, invocationBody.ToString(), jsonBody.ToString());
+      ResolveBlankConfiguration(stringBuilder, blankConfigurationAt, invocationBodyStringBuilder.ToString(), jsonBodyStringBuilder.ToString());
   }
 
   private const string InvocationDispatchMethodName = "__DispatchInvocationAsync";
   private const string JsonDispatchMethodName = "__DispatchJsonArgsAsync";
 
-  private static void EmitDeferredDispatchMethod(StringBuilder deferred, string methodName, string subjectParameter, AppModel app, StringBuilder body)
+  private static void EmitDeferredDispatchMethod(StringBuilder deferredStringBuilder, string methodName, string subjectParameter, AppModel appModel, StringBuilder bodyStringBuilder)
   {
-    string forwardParameter = app.ServeRoute is not null ? ", global::TimeWarp.Nuru.NuruForwardMode __forwardMode" : "";
-    deferred.AppendLine($"  private static async Task<int> {methodName}");
-    deferred.AppendLine("  (");
-    deferred.AppendLine("    NuruApp app,");
-    deferred.AppendLine("    string[] args,");
-    deferred.AppendLine("    string[] routeArgs,");
-    deferred.AppendLine("    global::System.Threading.CancellationToken cancellationToken,");
-    deferred.AppendLine("    bool fromRepl,");
-    deferred.AppendLine("    global::Microsoft.Extensions.Configuration.IConfigurationRoot? configuration,");
-    deferred.AppendLine($"    {subjectParameter}{forwardParameter}");
-    deferred.AppendLine("  )");
-    deferred.AppendLine("  {");
-    deferred.Append(body);
-    deferred.AppendLine("  }");
-    deferred.AppendLine();
+    string forwardParameter = appModel.ServeRouteModel is not null ? ", global::TimeWarp.Nuru.NuruForwardMode __forwardMode" : "";
+    deferredStringBuilder.AppendLine($"  private static async Task<int> {methodName}");
+    deferredStringBuilder.AppendLine("  (");
+    deferredStringBuilder.AppendLine("    NuruApp app,");
+    deferredStringBuilder.AppendLine("    string[] args,");
+    deferredStringBuilder.AppendLine("    string[] routeArgs,");
+    deferredStringBuilder.AppendLine("    global::System.Threading.CancellationToken cancellationToken,");
+    deferredStringBuilder.AppendLine("    bool fromRepl,");
+    deferredStringBuilder.AppendLine("    global::Microsoft.Extensions.Configuration.IConfigurationRoot? configuration,");
+    deferredStringBuilder.AppendLine($"    {subjectParameter}{forwardParameter}");
+    deferredStringBuilder.AppendLine("  )");
+    deferredStringBuilder.AppendLine("  {");
+    deferredStringBuilder.Append(bodyStringBuilder);
+    deferredStringBuilder.AppendLine("  }");
+    deferredStringBuilder.AppendLine();
   }
 
   private const string ConfigurationArgumentPlaceholder = "\u0001NuruConfigurationArgument\u0001";
 
-  private static void EmitBlankConfiguration(StringBuilder sb)
+  private static void EmitBlankConfiguration(StringBuilder stringBuilder)
   {
-    sb.AppendLine("    // Minimal configuration for service initialization");
-    sb.AppendLine("    global::Microsoft.Extensions.Configuration.IConfigurationRoot configuration =");
-    sb.AppendLine("      new global::Microsoft.Extensions.Configuration.ConfigurationBuilder().Build();");
+    stringBuilder.AppendLine("    // Minimal configuration for service initialization");
+    stringBuilder.AppendLine("    global::Microsoft.Extensions.Configuration.IConfigurationRoot configuration =");
+    stringBuilder.AppendLine("      new global::Microsoft.Extensions.Configuration.ConfigurationBuilder().Build();");
   }
 
-  private static void ResolveBlankConfiguration(StringBuilder sb, int start, params string[] deferredBodies)
+  private static void ResolveBlankConfiguration(StringBuilder stringBuilder, int start, params string[] deferredBodies)
   {
-    string body = sb.ToString(start, sb.Length - start);
+    string body = stringBuilder.ToString(start, stringBuilder.Length - start);
     bool readsConfiguration = ReadsIdentifier(body.Replace(ConfigurationArgumentPlaceholder, string.Empty, StringComparison.Ordinal), "configuration")
       || deferredBodies.Any(deferredBody => ReadsIdentifier(deferredBody, "configuration"));
-    sb.Replace(ConfigurationArgumentPlaceholder, readsConfiguration ? "configuration" : "null", start, sb.Length - start);
+    stringBuilder.Replace(ConfigurationArgumentPlaceholder, readsConfiguration ? "configuration" : "null", start, stringBuilder.Length - start);
     if (!readsConfiguration)
       return;
 
-    StringBuilder declaration = new();
-    EmitBlankConfiguration(declaration);
-    sb.Insert(start, declaration.ToString());
+    StringBuilder declarationStringBuilder = new();
+    EmitBlankConfiguration(declarationStringBuilder);
+    stringBuilder.Insert(start, declarationStringBuilder.ToString());
   }
 
   internal static bool ReadsIdentifier(string text, string identifier)
@@ -220,84 +220,84 @@ internal static partial class InterceptorEmitter
 
   private static bool IsIdentifierChar(char c) => char.IsLetterOrDigit(c) || c == '_';
 
-  internal static void EmitExclusiveGate(StringBuilder sb, RouteDefinition route, string indent, bool openBlock = false)
+  internal static void EmitExclusiveGate(StringBuilder stringBuilder, RouteDefinition routeDefinition, string indent, bool openBlock = false)
   {
-    if (!route.IsExclusive)
+    if (!routeDefinition.IsExclusive)
       return;
 
     if (openBlock)
-      sb.AppendLine($"{indent}{{");
-    sb.AppendLine($"{indent}await using global::TimeWarp.Nuru.NuruExclusiveLease __exclusive = await global::TimeWarp.Nuru.NuruExclusiveLease.EnterAsync(app, cancellationToken).ConfigureAwait(false);");
+      stringBuilder.AppendLine($"{indent}{{");
+    stringBuilder.AppendLine($"{indent}await using global::TimeWarp.Nuru.NuruExclusiveLease __exclusive = await global::TimeWarp.Nuru.NuruExclusiveLease.EnterAsync(app, cancellationToken).ConfigureAwait(false);");
   }
 
-  internal static void EmitExclusiveGateEnd(StringBuilder sb, RouteDefinition route, string indent)
+  internal static void EmitExclusiveGateEnd(StringBuilder stringBuilder, RouteDefinition routeDefinition, string indent)
   {
-    if (route.IsExclusive)
-      sb.AppendLine($"{indent}}}");
+    if (routeDefinition.IsExclusive)
+      stringBuilder.AppendLine($"{indent}}}");
   }
 
   internal static void EmitMissingHandlerOnDispatch(
-    StringBuilder sb,
-    RouteDefinition route,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
     bool useRuntimeDI,
     bool hasGeneratedMediator,
     string indent)
   {
-    if (route.Handler.HandlerKind == HandlerKind.Command
-        && route.Handler.HandlerVisible
-        && route.Handler.NestedHandlerTypeName is null
+    if (routeDefinition.HandlerDefinition.HandlerKind == HandlerKind.Command
+        && routeDefinition.HandlerDefinition.HandlerVisible
+        && routeDefinition.HandlerDefinition.NestedHandlerTypeName is null
         && !useRuntimeDI
         && !hasGeneratedMediator)
     {
-      sb.AppendLine($"{indent}app.Terminal.WriteErrorLine(\"The TimeWarp.Mediator generated mediator is not available in this compilation.\");");
-      sb.AppendLine($"{indent}return 1;");
+      stringBuilder.AppendLine($"{indent}app.Terminal.WriteErrorLine(\"The TimeWarp.Mediator generated mediator is not available in this compilation.\");");
+      stringBuilder.AppendLine($"{indent}return 1;");
       return;
     }
 
-    if (!IsMissingHandler(route.Handler))
+    if (!IsMissingHandler(routeDefinition.HandlerDefinition))
       return;
 
-    string typeName = route.Handler.FullTypeName ?? route.OriginalPattern;
-    sb.AppendLine($"{indent}// {typeName} had no visible handler at build time.");
-    sb.AppendLine($"{indent}app.Terminal.WriteErrorLine(\"No handler is registered for {typeName}.\");");
-    sb.AppendLine($"{indent}return 1;");
+    string typeName = routeDefinition.HandlerDefinition.FullTypeName ?? routeDefinition.OriginalPattern;
+    stringBuilder.AppendLine($"{indent}// {typeName} had no visible handler at build time.");
+    stringBuilder.AppendLine($"{indent}app.Terminal.WriteErrorLine(\"No handler is registered for {typeName}.\");");
+    stringBuilder.AppendLine($"{indent}return 1;");
   }
 
-  internal static bool IsMissingHandler(HandlerDefinition handler) =>
-    !handler.HandlerVisible && !string.IsNullOrEmpty(handler.HandlerInterfaceName);
+  internal static bool IsMissingHandler(HandlerDefinition handlerDefinition) =>
+    !handlerDefinition.HandlerVisible && !string.IsNullOrEmpty(handlerDefinition.HandlerInterfaceName);
 
   private static ImmutableArray<RouteDefinition> FilterEndpointsForApp
   (
-    AppModel app,
+    AppModel appModel,
     ImmutableArray<RouteDefinition> allEndpoints
   )
   {
-    if (!app.FilterGroupTypeNames.IsDefaultOrEmpty && app.FilterGroupTypeNames.Length > 0)
+    if (!appModel.FilterGroupTypeNamesEquatableArray.IsDefaultOrEmpty && appModel.FilterGroupTypeNamesEquatableArray.Length > 0)
     {
       return
       [
         .. allEndpoints
-          .Where(e => !e.IsExplicitOnly && MatchesFilterGroupType(e, app.FilterGroupTypeNames))
-          .Select(e => StripGroupPrefixAboveMatchedType(e, app.FilterGroupTypeNames))
+          .Where(e => !e.IsExplicitOnly && MatchesFilterGroupType(e, appModel.FilterGroupTypeNamesEquatableArray))
+          .Select(e => StripGroupPrefixAboveMatchedType(e, appModel.FilterGroupTypeNamesEquatableArray))
       ];
     }
 
-    if (!app.ExplicitEndpointTypes.IsDefaultOrEmpty && app.ExplicitEndpointTypes.Length > 0)
+    if (!appModel.ExplicitEndpointTypesEquatableArray.IsDefaultOrEmpty && appModel.ExplicitEndpointTypesEquatableArray.Length > 0)
     {
       return
       [
         .. allEndpoints.Where
         (
-          e => app.ExplicitEndpointTypes.Any
+          e => appModel.ExplicitEndpointTypesEquatableArray.Any
           (
-            t => e.Handler.FullTypeName?.EndsWith(t, StringComparison.Ordinal) == true ||
-                 e.Handler.FullTypeName == t
+            t => e.HandlerDefinition.FullTypeName?.EndsWith(t, StringComparison.Ordinal) == true ||
+                 e.HandlerDefinition.FullTypeName == t
           )
         )
       ];
     }
 
-    if (app.DiscoverEndpoints)
+    if (appModel.DiscoverEndpoints)
       return [.. allEndpoints.Where(static e => !e.IsExplicitOnly)];
 
     return [];
@@ -305,33 +305,33 @@ internal static partial class InterceptorEmitter
 
   private static bool MatchesFilterGroupType
   (
-    RouteDefinition endpoint,
+    RouteDefinition endpointRouteDefinition,
     ImmutableArray<string> filterTypeNames
   )
   {
-    if (endpoint.GroupTypeHierarchy.IsDefaultOrEmpty)
+    if (endpointRouteDefinition.GroupTypeHierarchyEquatableArray.IsDefaultOrEmpty)
       return false;
 
-    return endpoint.GroupTypeHierarchy.Any(typeName =>
+    return endpointRouteDefinition.GroupTypeHierarchyEquatableArray.Any(typeName =>
       filterTypeNames.Any(filterType =>
         string.Equals(filterType, typeName, StringComparison.OrdinalIgnoreCase)));
   }
 
   private static RouteDefinition StripGroupPrefixAboveMatchedType
   (
-    RouteDefinition endpoint,
+    RouteDefinition endpointRouteDefinition,
     ImmutableArray<string> filterTypeNames
   )
   {
-    if (endpoint.GroupTypeHierarchy.IsDefaultOrEmpty || string.IsNullOrEmpty(endpoint.GroupPrefix))
+    if (endpointRouteDefinition.GroupTypeHierarchyEquatableArray.IsDefaultOrEmpty || string.IsNullOrEmpty(endpointRouteDefinition.GroupPrefix))
     {
-      return endpoint;
+      return endpointRouteDefinition;
     }
 
     int? matchedIndex = null;
-    for (int i = 0; i < endpoint.GroupTypeHierarchy.Length; i++)
+    for (int i = 0; i < endpointRouteDefinition.GroupTypeHierarchyEquatableArray.Length; i++)
     {
-      string typeName = endpoint.GroupTypeHierarchy[i];
+      string typeName = endpointRouteDefinition.GroupTypeHierarchyEquatableArray[i];
       if (filterTypeNames.Any(filterType =>
         string.Equals(filterType, typeName, StringComparison.OrdinalIgnoreCase)))
       {
@@ -342,14 +342,14 @@ internal static partial class InterceptorEmitter
 
     if (matchedIndex is null)
     {
-      return endpoint;
+      return endpointRouteDefinition;
     }
 
-    string[] allPrefixes = endpoint.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    string[] allPrefixes = endpointRouteDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     if (matchedIndex.Value >= allPrefixes.Length)
     {
-      return endpoint.WithStrippedGroupPrefix(null);
+      return endpointRouteDefinition.WithStrippedGroupPrefix(null);
     }
 
     int startIndex = matchedIndex.Value == 0
@@ -360,6 +360,6 @@ internal static partial class InterceptorEmitter
       ? string.Join(" ", effectivePrefixes)
       : null;
 
-    return endpoint.WithStrippedGroupPrefix(effectivePrefix);
+    return endpointRouteDefinition.WithStrippedGroupPrefix(effectivePrefix);
   }
 }

@@ -11,14 +11,14 @@
 namespace TimeWarp.Nuru.Generators;
 
 public sealed record EndpointExtractionResult(
-  RouteDefinition? Route,
+  RouteDefinition? RouteDefinition,
   ImmutableArray<Diagnostic> Diagnostics)
 {
-  public static EndpointExtractionResult Success(RouteDefinition route) =>
-    new(route, []);
+  public static EndpointExtractionResult Success(RouteDefinition routeDefinition) =>
+    new(routeDefinition, []);
 
-  public static EndpointExtractionResult SuccessWithDiagnostics(RouteDefinition route, ImmutableArray<Diagnostic> diagnostics) =>
-    new(route, diagnostics);
+  public static EndpointExtractionResult SuccessWithDiagnostics(RouteDefinition routeDefinition, ImmutableArray<Diagnostic> diagnostics) =>
+    new(routeDefinition, diagnostics);
 
   public static EndpointExtractionResult Failure(Diagnostic diagnostic) =>
     new(null, [diagnostic]);
@@ -26,9 +26,9 @@ public sealed record EndpointExtractionResult(
   public static EndpointExtractionResult Failure(ImmutableArray<Diagnostic> diagnostics) =>
     new(null, diagnostics);
 
-  public static EndpointExtractionResult Empty => new(null, []);
+  public static EndpointExtractionResult EmptyEndpointExtractionResult => new(null, []);
 
-  public bool IsSuccess => Route is not null;
+  public bool IsSuccess => RouteDefinition is not null;
 
   public bool HasDiagnostics => Diagnostics.Length > 0;
 

@@ -14,19 +14,19 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class CompletionEmitter
 {
-  public static void Emit(StringBuilder sb, AppModel app, string methodSuffix, ImmutableArray<RouteDefinition> endpoints, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
+  public static void Emit(StringBuilder stringBuilder, AppModel appModel, string methodSuffix, ImmutableArray<RouteDefinition> endpoints, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
   {
-    sb.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
-    sb.AppendLine("  // SHELL COMPLETION SUPPORT (source-generated static data)");
-    sb.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
-    sb.AppendLine();
+    stringBuilder.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
+    stringBuilder.AppendLine("  // SHELL COMPLETION SUPPORT (source-generated static data)");
+    stringBuilder.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
+    stringBuilder.AppendLine();
 
-    EmitGeneratedShellCompletionProvider(sb, app, methodSuffix, endpoints, enumValues);
+    EmitGeneratedShellCompletionProvider(stringBuilder, appModel, methodSuffix, endpoints, enumValues);
   }
 
-  private static void EmitGeneratedShellCompletionProvider(StringBuilder sb, AppModel app, string methodSuffix, ImmutableArray<RouteDefinition> endpoints, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
+  private static void EmitGeneratedShellCompletionProvider(StringBuilder stringBuilder, AppModel appModel, string methodSuffix, ImmutableArray<RouteDefinition> endpoints, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
   {
-    IEnumerable<RouteDefinition> allRoutes = app.Routes
+    IEnumerable<RouteDefinition> allRoutes = appModel.RoutesEquatableArray
       .Concat(endpoints)
       .Where(r => !r.OriginalPattern.StartsWith("__complete", StringComparison.Ordinal) &&
                   !r.OriginalPattern.StartsWith("--generate-completion", StringComparison.Ordinal) &&
@@ -40,222 +40,222 @@ internal static class CompletionEmitter
 
     string className = $"GeneratedShellCompletionProvider{methodSuffix}";
 
-    sb.AppendLine($"  private sealed class {className} : global::TimeWarp.Nuru.IShellCompletionProvider");
-    sb.AppendLine("  {");
+    stringBuilder.AppendLine($"  private sealed class {className} : global::TimeWarp.Nuru.IShellCompletionProvider");
+    stringBuilder.AppendLine("  {");
 
-    sb.AppendLine("    private static readonly string[] CommandPrefixes =");
-    sb.AppendLine("    [");
+    stringBuilder.AppendLine("    private static readonly string[] CommandPrefixes =");
+    stringBuilder.AppendLine("    [");
     foreach (string prefix in commandPrefixes.OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
     {
-      sb.AppendLine($"      \"{EmitterStringUtils.EscapeForStringLiteral(prefix)}\",");
+      stringBuilder.AppendLine($"      \"{EmitterStringUtils.EscapeForStringLiteral(prefix)}\",");
     }
 
-    sb.AppendLine("    ];");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    ];");
+    stringBuilder.AppendLine();
 
-    EmitGetCompletionsMethod(sb, commandPrefixes, options, routeOptions, parameters, enumParameters);
-    sb.AppendLine();
+    EmitGetCompletionsMethod(stringBuilder, commandPrefixes, options, routeOptions, parameters, enumParameters);
+    stringBuilder.AppendLine();
 
-    EmitTryGetParameterInfoMethod(sb, parameters, enumParameters);
+    EmitTryGetParameterInfoMethod(stringBuilder, parameters, enumParameters);
 
-    sb.AppendLine("  }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine($"  private static readonly global::TimeWarp.Nuru.IShellCompletionProvider __shellCompletionProvider{methodSuffix} = new {className}();");
+    stringBuilder.AppendLine($"  private static readonly global::TimeWarp.Nuru.IShellCompletionProvider __shellCompletionProvider{methodSuffix} = new {className}();");
   }
 
   private static void EmitGetCompletionsMethod(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     List<string> commandPrefixes,
     List<CompletionDataExtractor.OptionInfo> options,
     List<CompletionDataExtractor.RouteOptionInfo> routeOptions,
     List<CompletionDataExtractor.ParameterInfo> parameters,
     List<CompletionDataExtractor.EnumParameterInfo> enumParameters)
   {
-    sb.AppendLine("    public global::System.Collections.Generic.IEnumerable<global::TimeWarp.Nuru.CompletionCandidate> GetCompletions(int cursorIndex, string[] words)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      // Convert shell completion args to REPL-style format");
-    sb.AppendLine("      // Shell: cursorIndex is 1-based position in words array (including app name)");
-    sb.AppendLine("      // Words array: [appName, word1, word2, ...]");
-    sb.AppendLine("      string[] args = words.Length > 1 ? words[1..] : [];");
-    sb.AppendLine("      bool hasTrailingSpace = cursorIndex >= words.Length;");
-    sb.AppendLine();
-    sb.AppendLine("      // Determine current input context");
-    sb.AppendLine("      string currentInput = args.Length > 0 && !hasTrailingSpace ? args[^1] : \"\";");
-    sb.AppendLine("      string prefix = args.Length > 0 ? string.Join(\" \", hasTrailingSpace ? args : args[..^1]) : \"\";");
-    sb.AppendLine();
-    sb.AppendLine("      // Track yielded completions to prevent duplicates");
-    sb.AppendLine("      global::System.Collections.Generic.HashSet<string> yielded = new(global::System.StringComparer.OrdinalIgnoreCase);");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    public global::System.Collections.Generic.IEnumerable<global::TimeWarp.Nuru.CompletionCandidate> GetCompletions(int cursorIndex, string[] words)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      // Convert shell completion args to REPL-style format");
+    stringBuilder.AppendLine("      // Shell: cursorIndex is 1-based position in words array (including app name)");
+    stringBuilder.AppendLine("      // Words array: [appName, word1, word2, ...]");
+    stringBuilder.AppendLine("      string[] args = words.Length > 1 ? words[1..] : [];");
+    stringBuilder.AppendLine("      bool hasTrailingSpace = cursorIndex >= words.Length;");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      // Determine current input context");
+    stringBuilder.AppendLine("      string currentInput = args.Length > 0 && !hasTrailingSpace ? args[^1] : \"\";");
+    stringBuilder.AppendLine("      string prefix = args.Length > 0 ? string.Join(\" \", hasTrailingSpace ? args : args[..^1]) : \"\";");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      // Track yielded completions to prevent duplicates");
+    stringBuilder.AppendLine("      global::System.Collections.Generic.HashSet<string> yielded = new(global::System.StringComparer.OrdinalIgnoreCase);");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("      // Command prefix completions");
-    sb.AppendLine("      foreach (string cmd in CommandPrefixes)");
-    sb.AppendLine("      {");
-    sb.AppendLine("        if (!string.IsNullOrEmpty(prefix))");
-    sb.AppendLine("        {");
-    sb.AppendLine("          string prefixWithSpace = prefix + \" \";");
-    sb.AppendLine("          if (cmd.StartsWith(prefixWithSpace, global::System.StringComparison.OrdinalIgnoreCase))");
-    sb.AppendLine("          {");
-    sb.AppendLine("            string nextWord = cmd[prefixWithSpace.Length..];");
-    sb.AppendLine("            int spaceIdx = nextWord.IndexOf(' ');");
-    sb.AppendLine("            if (spaceIdx >= 0) nextWord = nextWord[..spaceIdx];");
-    sb.AppendLine();
-    sb.AppendLine("            if (nextWord.StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase) && yielded.Add(nextWord))");
-    sb.AppendLine("            {");
-    sb.AppendLine("              yield return new global::TimeWarp.Nuru.CompletionCandidate(nextWord, null, global::TimeWarp.Nuru.CompletionType.Command);");
-    sb.AppendLine("            }");
-    sb.AppendLine("          }");
-    sb.AppendLine("        }");
-    sb.AppendLine("        else if (args.Length <= 1)");
-    sb.AppendLine("        {");
-    sb.AppendLine("          string firstWord = cmd;");
-    sb.AppendLine("          int spaceIdx = cmd.IndexOf(' ');");
-    sb.AppendLine("          if (spaceIdx >= 0) firstWord = cmd[..spaceIdx];");
-    sb.AppendLine();
-    sb.AppendLine("          if (firstWord.StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase) && yielded.Add(firstWord))");
-    sb.AppendLine("          {");
-    sb.AppendLine("            yield return new global::TimeWarp.Nuru.CompletionCandidate(firstWord, null, global::TimeWarp.Nuru.CompletionType.Command);");
-    sb.AppendLine("          }");
-    sb.AppendLine("        }");
-    sb.AppendLine("      }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("      // Command prefix completions");
+    stringBuilder.AppendLine("      foreach (string cmd in CommandPrefixes)");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine("        if (!string.IsNullOrEmpty(prefix))");
+    stringBuilder.AppendLine("        {");
+    stringBuilder.AppendLine("          string prefixWithSpace = prefix + \" \";");
+    stringBuilder.AppendLine("          if (cmd.StartsWith(prefixWithSpace, global::System.StringComparison.OrdinalIgnoreCase))");
+    stringBuilder.AppendLine("          {");
+    stringBuilder.AppendLine("            string nextWord = cmd[prefixWithSpace.Length..];");
+    stringBuilder.AppendLine("            int spaceIdx = nextWord.IndexOf(' ');");
+    stringBuilder.AppendLine("            if (spaceIdx >= 0) nextWord = nextWord[..spaceIdx];");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("            if (nextWord.StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase) && yielded.Add(nextWord))");
+    stringBuilder.AppendLine("            {");
+    stringBuilder.AppendLine("              yield return new global::TimeWarp.Nuru.CompletionCandidate(nextWord, null, global::TimeWarp.Nuru.CompletionType.Command);");
+    stringBuilder.AppendLine("            }");
+    stringBuilder.AppendLine("          }");
+    stringBuilder.AppendLine("        }");
+    stringBuilder.AppendLine("        else if (args.Length <= 1)");
+    stringBuilder.AppendLine("        {");
+    stringBuilder.AppendLine("          string firstWord = cmd;");
+    stringBuilder.AppendLine("          int spaceIdx = cmd.IndexOf(' ');");
+    stringBuilder.AppendLine("          if (spaceIdx >= 0) firstWord = cmd[..spaceIdx];");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("          if (firstWord.StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase) && yielded.Add(firstWord))");
+    stringBuilder.AppendLine("          {");
+    stringBuilder.AppendLine("            yield return new global::TimeWarp.Nuru.CompletionCandidate(firstWord, null, global::TimeWarp.Nuru.CompletionType.Command);");
+    stringBuilder.AppendLine("          }");
+    stringBuilder.AppendLine("        }");
+    stringBuilder.AppendLine("      }");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("      // --help is always available");
-    sb.AppendLine("      if ((string.IsNullOrEmpty(currentInput) || \"--help\".StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase)) && yielded.Add(\"--help\"))");
-    sb.AppendLine("        yield return new global::TimeWarp.Nuru.CompletionCandidate(\"--help\", \"Show help for this command\", global::TimeWarp.Nuru.CompletionType.Option);");
-    sb.AppendLine();
+    stringBuilder.AppendLine("      // --help is always available");
+    stringBuilder.AppendLine("      if ((string.IsNullOrEmpty(currentInput) || \"--help\".StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase)) && yielded.Add(\"--help\"))");
+    stringBuilder.AppendLine("        yield return new global::TimeWarp.Nuru.CompletionCandidate(\"--help\", \"Show help for this command\", global::TimeWarp.Nuru.CompletionType.Option);");
+    stringBuilder.AppendLine();
 
     if (enumParameters.Count > 0)
     {
-      sb.AppendLine("      // Enum parameter completions (position-aware)");
-      foreach (CompletionDataExtractor.EnumParameterInfo enumParam in enumParameters)
+      stringBuilder.AppendLine("      // Enum parameter completions (position-aware)");
+      foreach (CompletionDataExtractor.EnumParameterInfo enumParameterInfo in enumParameters)
       {
-        int cmdWordCount = enumParam.CommandPrefix.Split(' ').Length;
-        sb.AppendLine($"      // Enum completions for '{EmitterStringUtils.EscapeForStringLiteral(enumParam.CommandPrefix)}' parameter '{enumParam.ParameterName}' at position {enumParam.Position}");
-        sb.AppendLine($"      if (string.Equals(prefix, \"{EmitterStringUtils.EscapeForStringLiteral(enumParam.CommandPrefix)}\", global::System.StringComparison.OrdinalIgnoreCase) ||");
-        sb.AppendLine($"          prefix.StartsWith(\"{EmitterStringUtils.EscapeForStringLiteral(enumParam.CommandPrefix)} \", global::System.StringComparison.OrdinalIgnoreCase))");
-        sb.AppendLine("      {");
-        sb.AppendLine($"        int paramPos = args.Length - (hasTrailingSpace ? 0 : 1) - {cmdWordCount};");
-        sb.AppendLine($"        if (paramPos == {enumParam.Position})");
-        sb.AppendLine("        {");
-        foreach (string value in enumParam.Values)
+        int cmdWordCount = enumParameterInfo.CommandPrefix.Split(' ').Length;
+        stringBuilder.AppendLine($"      // Enum completions for '{EmitterStringUtils.EscapeForStringLiteral(enumParameterInfo.CommandPrefix)}' parameter '{enumParameterInfo.ParameterName}' at position {enumParameterInfo.Position}");
+        stringBuilder.AppendLine($"      if (string.Equals(prefix, \"{EmitterStringUtils.EscapeForStringLiteral(enumParameterInfo.CommandPrefix)}\", global::System.StringComparison.OrdinalIgnoreCase) ||");
+        stringBuilder.AppendLine($"          prefix.StartsWith(\"{EmitterStringUtils.EscapeForStringLiteral(enumParameterInfo.CommandPrefix)} \", global::System.StringComparison.OrdinalIgnoreCase))");
+        stringBuilder.AppendLine("      {");
+        stringBuilder.AppendLine($"        int paramPos = args.Length - (hasTrailingSpace ? 0 : 1) - {cmdWordCount};");
+        stringBuilder.AppendLine($"        if (paramPos == {enumParameterInfo.Position})");
+        stringBuilder.AppendLine("        {");
+        foreach (string value in enumParameterInfo.Values)
         {
-          sb.AppendLine($"          if (\"{value}\".StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase) && yielded.Add(\"{value}\"))");
-          sb.AppendLine($"            yield return new global::TimeWarp.Nuru.CompletionCandidate(\"{value}\", null, global::TimeWarp.Nuru.CompletionType.Enum);");
+          stringBuilder.AppendLine($"          if (\"{value}\".StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase) && yielded.Add(\"{value}\"))");
+          stringBuilder.AppendLine($"            yield return new global::TimeWarp.Nuru.CompletionCandidate(\"{value}\", null, global::TimeWarp.Nuru.CompletionType.Enum);");
         }
 
-        sb.AppendLine("        }");
-        sb.AppendLine("      }");
+        stringBuilder.AppendLine("        }");
+        stringBuilder.AppendLine("      }");
       }
 
-      sb.AppendLine();
+      stringBuilder.AppendLine();
     }
 
     if (routeOptions.Count > 0)
     {
-      sb.AppendLine("      // Context-aware route option completions");
-      foreach (CompletionDataExtractor.RouteOptionInfo routeOpt in routeOptions)
+      stringBuilder.AppendLine("      // Context-aware route option completions");
+      foreach (CompletionDataExtractor.RouteOptionInfo routeOptionInfo in routeOptions)
       {
-        sb.AppendLine($"      // Options for '{EmitterStringUtils.EscapeForStringLiteral(routeOpt.CommandPrefix)}'");
-        sb.AppendLine($"      if (string.Equals(prefix, \"{EmitterStringUtils.EscapeForStringLiteral(routeOpt.CommandPrefix)}\", global::System.StringComparison.OrdinalIgnoreCase) ||");
-        sb.AppendLine($"          prefix.StartsWith(\"{EmitterStringUtils.EscapeForStringLiteral(routeOpt.CommandPrefix)} \", global::System.StringComparison.OrdinalIgnoreCase))");
-        sb.AppendLine("      {");
-        foreach (CompletionDataExtractor.OptionInfo opt in routeOpt.Options)
+        stringBuilder.AppendLine($"      // Options for '{EmitterStringUtils.EscapeForStringLiteral(routeOptionInfo.CommandPrefix)}'");
+        stringBuilder.AppendLine($"      if (string.Equals(prefix, \"{EmitterStringUtils.EscapeForStringLiteral(routeOptionInfo.CommandPrefix)}\", global::System.StringComparison.OrdinalIgnoreCase) ||");
+        stringBuilder.AppendLine($"          prefix.StartsWith(\"{EmitterStringUtils.EscapeForStringLiteral(routeOptionInfo.CommandPrefix)} \", global::System.StringComparison.OrdinalIgnoreCase))");
+        stringBuilder.AppendLine("      {");
+        foreach (CompletionDataExtractor.OptionInfo optionInfo in routeOptionInfo.Options)
         {
-          if (opt.LongForm is not null)
+          if (optionInfo.LongForm is not null)
           {
-            string description = opt.Description is not null ? $"\"{EmitterStringUtils.EscapeForStringLiteral(opt.Description)}\"" : "null";
-            sb.AppendLine($"        if ((string.IsNullOrEmpty(currentInput) || \"--{opt.LongForm}\".StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase)) && yielded.Add(\"--{opt.LongForm}\"))");
-            sb.AppendLine($"          yield return new global::TimeWarp.Nuru.CompletionCandidate(\"--{opt.LongForm}\", {description}, global::TimeWarp.Nuru.CompletionType.Option);");
+            string description = optionInfo.Description is not null ? $"\"{EmitterStringUtils.EscapeForStringLiteral(optionInfo.Description)}\"" : "null";
+            stringBuilder.AppendLine($"        if ((string.IsNullOrEmpty(currentInput) || \"--{optionInfo.LongForm}\".StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase)) && yielded.Add(\"--{optionInfo.LongForm}\"))");
+            stringBuilder.AppendLine($"          yield return new global::TimeWarp.Nuru.CompletionCandidate(\"--{optionInfo.LongForm}\", {description}, global::TimeWarp.Nuru.CompletionType.Option);");
           }
 
-          if (opt.ShortForm is not null)
+          if (optionInfo.ShortForm is not null)
           {
-            string description = opt.Description is not null ? $"\"{EmitterStringUtils.EscapeForStringLiteral(opt.Description)}\"" : "null";
-            sb.AppendLine($"        if ((string.IsNullOrEmpty(currentInput) || \"-{opt.ShortForm}\".StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase)) && yielded.Add(\"-{opt.ShortForm}\"))");
-            sb.AppendLine($"          yield return new global::TimeWarp.Nuru.CompletionCandidate(\"-{opt.ShortForm}\", {description}, global::TimeWarp.Nuru.CompletionType.Option);");
+            string description = optionInfo.Description is not null ? $"\"{EmitterStringUtils.EscapeForStringLiteral(optionInfo.Description)}\"" : "null";
+            stringBuilder.AppendLine($"        if ((string.IsNullOrEmpty(currentInput) || \"-{optionInfo.ShortForm}\".StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase)) && yielded.Add(\"-{optionInfo.ShortForm}\"))");
+            stringBuilder.AppendLine($"          yield return new global::TimeWarp.Nuru.CompletionCandidate(\"-{optionInfo.ShortForm}\", {description}, global::TimeWarp.Nuru.CompletionType.Option);");
           }
         }
 
-        sb.AppendLine("      }");
+        stringBuilder.AppendLine("      }");
       }
 
-      sb.AppendLine();
+      stringBuilder.AppendLine();
     }
 
     if (options.Count > 0)
     {
-      sb.AppendLine("      // Global option completions (when typing - or --)");
-      sb.AppendLine("      if (currentInput.StartsWith(\"-\", global::System.StringComparison.Ordinal))");
-      sb.AppendLine("      {");
+      stringBuilder.AppendLine("      // Global option completions (when typing - or --)");
+      stringBuilder.AppendLine("      if (currentInput.StartsWith(\"-\", global::System.StringComparison.Ordinal))");
+      stringBuilder.AppendLine("      {");
 
-      foreach (CompletionDataExtractor.OptionInfo opt in options.DistinctBy(o => o.LongForm ?? o.ShortForm))
+      foreach (CompletionDataExtractor.OptionInfo optionInfo in options.DistinctBy(o => o.LongForm ?? o.ShortForm))
       {
-        if (opt.LongForm is not null)
+        if (optionInfo.LongForm is not null)
         {
-          string description = opt.Description is not null ? $"\"{EmitterStringUtils.EscapeForStringLiteral(opt.Description)}\"" : "null";
-          sb.AppendLine($"        if (\"--{opt.LongForm}\".StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase) && yielded.Add(\"--{opt.LongForm}\"))");
-          sb.AppendLine($"          yield return new global::TimeWarp.Nuru.CompletionCandidate(\"--{opt.LongForm}\", {description}, global::TimeWarp.Nuru.CompletionType.Option);");
+          string description = optionInfo.Description is not null ? $"\"{EmitterStringUtils.EscapeForStringLiteral(optionInfo.Description)}\"" : "null";
+          stringBuilder.AppendLine($"        if (\"--{optionInfo.LongForm}\".StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase) && yielded.Add(\"--{optionInfo.LongForm}\"))");
+          stringBuilder.AppendLine($"          yield return new global::TimeWarp.Nuru.CompletionCandidate(\"--{optionInfo.LongForm}\", {description}, global::TimeWarp.Nuru.CompletionType.Option);");
         }
 
-        if (opt.ShortForm is not null)
+        if (optionInfo.ShortForm is not null)
         {
-          string description = opt.Description is not null ? $"\"{EmitterStringUtils.EscapeForStringLiteral(opt.Description)}\"" : "null";
-          sb.AppendLine($"        if (\"-{opt.ShortForm}\".StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase) && yielded.Add(\"-{opt.ShortForm}\"))");
-          sb.AppendLine($"          yield return new global::TimeWarp.Nuru.CompletionCandidate(\"-{opt.ShortForm}\", {description}, global::TimeWarp.Nuru.CompletionType.Option);");
+          string description = optionInfo.Description is not null ? $"\"{EmitterStringUtils.EscapeForStringLiteral(optionInfo.Description)}\"" : "null";
+          stringBuilder.AppendLine($"        if (\"-{optionInfo.ShortForm}\".StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase) && yielded.Add(\"-{optionInfo.ShortForm}\"))");
+          stringBuilder.AppendLine($"          yield return new global::TimeWarp.Nuru.CompletionCandidate(\"-{optionInfo.ShortForm}\", {description}, global::TimeWarp.Nuru.CompletionType.Option);");
         }
       }
 
-      sb.AppendLine("      }");
+      stringBuilder.AppendLine("      }");
     }
 
-    sb.AppendLine("    }");
+    stringBuilder.AppendLine("    }");
   }
 
   private static void EmitTryGetParameterInfoMethod(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     List<CompletionDataExtractor.ParameterInfo> parameters,
     List<CompletionDataExtractor.EnumParameterInfo> enumParameters)
   {
-    sb.AppendLine("    public bool TryGetParameterInfo(int cursorIndex, string[] words, out string? parameterName, out global::System.Type? parameterType)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      parameterName = null;");
-    sb.AppendLine("      parameterType = null;");
-    sb.AppendLine();
-    sb.AppendLine("      if (words.Length < 2 || cursorIndex < 1) return false;");
-    sb.AppendLine();
-    sb.AppendLine("      // Words before the cursor (excluding app name)");
-    sb.AppendLine("      int precedingCount = global::System.Math.Min(cursorIndex - 1, words.Length - 1);");
-    sb.AppendLine("      string prefix = string.Join(\" \", words, 1, precedingCount);");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    public bool TryGetParameterInfo(int cursorIndex, string[] words, out string? parameterName, out global::System.Type? parameterType)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      parameterName = null;");
+    stringBuilder.AppendLine("      parameterType = null;");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      if (words.Length < 2 || cursorIndex < 1) return false;");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      // Words before the cursor (excluding app name)");
+    stringBuilder.AppendLine("      int precedingCount = global::System.Math.Min(cursorIndex - 1, words.Length - 1);");
+    stringBuilder.AppendLine("      string prefix = string.Join(\" \", words, 1, precedingCount);");
+    stringBuilder.AppendLine();
 
     IEnumerable<CompletionDataExtractor.ParameterInfo> orderedParameters = parameters
       .Where(p => !string.IsNullOrEmpty(p.CommandPrefix))
       .OrderByDescending(p => p.CommandPrefix.Split(' ').Length);
 
-    foreach (CompletionDataExtractor.ParameterInfo param in orderedParameters)
+    foreach (CompletionDataExtractor.ParameterInfo parameterInfo in orderedParameters)
     {
-      int cmdWordCount = param.CommandPrefix.Split(' ').Length;
-      string escapedPrefix = EmitterStringUtils.EscapeForStringLiteral(param.CommandPrefix);
+      int cmdWordCount = parameterInfo.CommandPrefix.Split(' ').Length;
+      string escapedPrefix = EmitterStringUtils.EscapeForStringLiteral(parameterInfo.CommandPrefix);
 
-      sb.AppendLine($"      // Parameter '{param.Name}' at position {param.Position} for command '{escapedPrefix}'");
-      sb.AppendLine($"      if (string.Equals(prefix, \"{escapedPrefix}\", global::System.StringComparison.OrdinalIgnoreCase) ||");
-      sb.AppendLine($"          prefix.StartsWith(\"{escapedPrefix} \", global::System.StringComparison.OrdinalIgnoreCase))");
-      sb.AppendLine("      {");
-      sb.AppendLine($"        int paramPos = cursorIndex - 1 - {cmdWordCount};");
-      string positionTest = param.IsCatchAll ? $"paramPos >= {param.Position}" : $"paramPos == {param.Position}";
-      sb.AppendLine($"        if ({positionTest})");
-      sb.AppendLine("        {");
-      sb.AppendLine($"          parameterName = \"{param.Name}\";");
-      sb.AppendLine($"          parameterType = {EmitTypeOf(param.ClrTypeName)};");
-      sb.AppendLine("          return true;");
-      sb.AppendLine("        }");
-      sb.AppendLine("      }");
+      stringBuilder.AppendLine($"      // Parameter '{parameterInfo.Name}' at position {parameterInfo.Position} for command '{escapedPrefix}'");
+      stringBuilder.AppendLine($"      if (string.Equals(prefix, \"{escapedPrefix}\", global::System.StringComparison.OrdinalIgnoreCase) ||");
+      stringBuilder.AppendLine($"          prefix.StartsWith(\"{escapedPrefix} \", global::System.StringComparison.OrdinalIgnoreCase))");
+      stringBuilder.AppendLine("      {");
+      stringBuilder.AppendLine($"        int paramPos = cursorIndex - 1 - {cmdWordCount};");
+      string positionTest = parameterInfo.IsCatchAll ? $"paramPos >= {parameterInfo.Position}" : $"paramPos == {parameterInfo.Position}";
+      stringBuilder.AppendLine($"        if ({positionTest})");
+      stringBuilder.AppendLine("        {");
+      stringBuilder.AppendLine($"          parameterName = \"{parameterInfo.Name}\";");
+      stringBuilder.AppendLine($"          parameterType = {EmitTypeOf(parameterInfo.ClrTypeName)};");
+      stringBuilder.AppendLine("          return true;");
+      stringBuilder.AppendLine("        }");
+      stringBuilder.AppendLine("      }");
     }
 
-    sb.AppendLine();
-    sb.AppendLine("      return false;");
-    sb.AppendLine("    }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      return false;");
+    stringBuilder.AppendLine("    }");
   }
 
   private static string EmitTypeOf(string? clrTypeName)

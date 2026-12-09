@@ -27,61 +27,61 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 public sealed partial class DslInterpreter
 {
-  private object? EvaluateExpression(ExpressionSyntax expression)
+  private object? EvaluateExpression(ExpressionSyntax expressionSyntax)
   {
-    return expression switch
+    return expressionSyntax switch
     {
-      InvocationExpressionSyntax invocation => EvaluateInvocation(invocation),
-      MemberAccessExpressionSyntax memberAccess => EvaluateMemberAccess(memberAccess),
-      IdentifierNameSyntax identifier => ResolveIdentifier(identifier),
-      AwaitExpressionSyntax awaitExpr => EvaluateExpression(awaitExpr.Expression),
-      ParenthesizedExpressionSyntax parenthesized => EvaluateExpression(parenthesized.Expression),
-      PostfixUnaryExpressionSyntax postfix when postfix.IsKind(SyntaxKind.SuppressNullableWarningExpression)
-        => EvaluateExpression(postfix.Operand),
-      AssignmentExpressionSyntax assignment => EvaluateAssignment(assignment),
+      InvocationExpressionSyntax invocationExpressionSyntax => EvaluateInvocation(invocationExpressionSyntax),
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax => EvaluateMemberAccess(memberAccessExpressionSyntax),
+      IdentifierNameSyntax identifierNameSyntax => ResolveIdentifier(identifierNameSyntax),
+      AwaitExpressionSyntax awaitExpressionSyntax => EvaluateExpression(awaitExpressionSyntax.Expression),
+      ParenthesizedExpressionSyntax parenthesizedExpressionSyntax => EvaluateExpression(parenthesizedExpressionSyntax.Expression),
+      PostfixUnaryExpressionSyntax postfixUnaryExpressionSyntax when postfixUnaryExpressionSyntax.IsKind(SyntaxKind.SuppressNullableWarningExpression)
+        => EvaluateExpression(postfixUnaryExpressionSyntax.Operand),
+      AssignmentExpressionSyntax assignmentExpressionSyntax => EvaluateAssignment(assignmentExpressionSyntax),
       _ => null
     };
   }
 
-  private object? EvaluateAssignment(AssignmentExpressionSyntax assignment)
+  private object? EvaluateAssignment(AssignmentExpressionSyntax assignmentExpressionSyntax)
   {
-    object? value = EvaluateExpression(assignment.Right);
+    object? value = EvaluateExpression(assignmentExpressionSyntax.Right);
 
-    ISymbol? leftSymbol = SemanticModel.GetSymbolInfo(assignment.Left).Symbol;
+    ISymbol? leftSymbol = SemanticModel.GetSymbolInfo(assignmentExpressionSyntax.Left).Symbol;
     if (leftSymbol is not null && value is not null)
     {
       VariableState[leftSymbol] = value;
     }
 
     if (leftSymbol is not null)
-      RecordAssignment(leftSymbol, assignment, value);
+      RecordAssignment(leftSymbol, assignmentExpressionSyntax, value);
 
     return value;
   }
 
-  private object? EvaluateInvocation(InvocationExpressionSyntax invocation)
+  private object? EvaluateInvocation(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    object? receiver = invocation.Expression switch
+    object? receiver = invocationExpressionSyntax.Expression switch
     {
-      MemberAccessExpressionSyntax memberAccess => EvaluateExpression(memberAccess.Expression),
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax => EvaluateExpression(memberAccessExpressionSyntax.Expression),
       _ => null
     };
 
-    string? methodName = GetMethodName(invocation);
+    string? methodName = GetMethodName(invocationExpressionSyntax);
     if (methodName is null)
       return null;
 
-    return DispatchMethodCall(invocation, receiver, methodName);
+    return DispatchMethodCall(invocationExpressionSyntax, receiver, methodName);
   }
 
-  private object? EvaluateMemberAccess(MemberAccessExpressionSyntax memberAccess)
+  private object? EvaluateMemberAccess(MemberAccessExpressionSyntax memberAccessExpressionSyntax)
   {
-    return EvaluateExpression(memberAccess.Expression);
+    return EvaluateExpression(memberAccessExpressionSyntax.Expression);
   }
 
-  private object? ResolveIdentifier(IdentifierNameSyntax identifier)
+  private object? ResolveIdentifier(IdentifierNameSyntax identifierNameSyntax)
   {
-    ISymbol? symbol = SemanticModel.GetSymbolInfo(identifier).Symbol;
+    ISymbol? symbol = SemanticModel.GetSymbolInfo(identifierNameSyntax).Symbol;
     if (symbol is null)
       return null;
 
@@ -92,11 +92,11 @@ public sealed partial class DslInterpreter
 
     if (symbol is ILocalSymbol localSymbol)
     {
-      SyntaxReference? syntaxRef = localSymbol.DeclaringSyntaxReferences.FirstOrDefault();
-      if (syntaxRef?.GetSyntax(CancellationToken) is VariableDeclaratorSyntax declarator
-          && declarator.Initializer?.Value is { } initializer)
+      SyntaxReference? syntaxReference = localSymbol.DeclaringSyntaxReferences.FirstOrDefault();
+      if (syntaxReference?.GetSyntax(CancellationToken) is VariableDeclaratorSyntax variableDeclaratorSyntax
+          && variableDeclaratorSyntax.Initializer?.Value is { } initializerExpressionSyntax)
       {
-        object? value = EvaluateExpression(initializer);
+        object? value = EvaluateExpression(initializerExpressionSyntax);
 
         VariableState[symbol] = value;
         return value;
@@ -115,22 +115,22 @@ public sealed partial class DslInterpreter
     return null;
   }
 
-  private object? FindFieldAssignmentInContainingType(IFieldSymbol field)
+  private object? FindFieldAssignmentInContainingType(IFieldSymbol fieldSymbol)
   {
-    INamedTypeSymbol? containingType = field.ContainingType;
-    if (containingType is null)
+    INamedTypeSymbol? containingNamedTypeSymbol = fieldSymbol.ContainingType;
+    if (containingNamedTypeSymbol is null)
       return null;
 
-    foreach (SyntaxReference syntaxRef in containingType.DeclaringSyntaxReferences)
+    foreach (SyntaxReference syntaxReference in containingNamedTypeSymbol.DeclaringSyntaxReferences)
     {
-      RoslynSyntaxNode typeSyntax = syntaxRef.GetSyntax(CancellationToken);
+      RoslynSyntaxNode typeSyntaxNode = syntaxReference.GetSyntax(CancellationToken);
 
-      foreach (AssignmentExpressionSyntax assignment in typeSyntax.DescendantNodes()
+      foreach (AssignmentExpressionSyntax assignmentExpressionSyntax in typeSyntaxNode.DescendantNodes()
         .OfType<AssignmentExpressionSyntax>())
       {
-        if (IsAssignmentToField(assignment, field))
+        if (IsAssignmentToField(assignmentExpressionSyntax, fieldSymbol))
         {
-          object? value = EvaluateExpression(assignment.Right);
+          object? value = EvaluateExpression(assignmentExpressionSyntax.Right);
           if (value is not null)
             return value;
         }
@@ -140,33 +140,33 @@ public sealed partial class DslInterpreter
     return null;
   }
 
-  private bool IsAssignmentToField(AssignmentExpressionSyntax assignment, IFieldSymbol field)
+  private bool IsAssignmentToField(AssignmentExpressionSyntax assignmentExpressionSyntax, IFieldSymbol fieldSymbol)
   {
-    ISymbol? leftSymbol = SemanticModel.GetSymbolInfo(assignment.Left).Symbol;
+    ISymbol? leftSymbol = SemanticModel.GetSymbolInfo(assignmentExpressionSyntax.Left).Symbol;
     if (leftSymbol is null)
       return false;
 
-    return SymbolEqualityComparer.Default.Equals(leftSymbol, field);
+    return SymbolEqualityComparer.Default.Equals(leftSymbol, fieldSymbol);
   }
 
   private object? DispatchMethodCall(
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     object? receiver,
     string methodName)
   {
     return methodName switch
     {
-      "CreateBuilder" when IsNuruAppCreateBuilder(invocation) => CreateNewAppBuilder(),
+      "CreateBuilder" when IsNuruAppCreateBuilder(invocationExpressionSyntax) => CreateNewAppBuilder(),
 
-      "Map" when IsGenericMapCall(invocation) => DispatchMapEndpoint(invocation, receiver),
+      "Map" when IsGenericMapCall(invocationExpressionSyntax) => DispatchMapEndpoint(invocationExpressionSyntax, receiver),
 
-      "Map" => DispatchMap(invocation, receiver),
+      "Map" => DispatchMap(invocationExpressionSyntax, receiver),
 
-      "WithGroupPrefix" => DispatchWithGroupPrefix(invocation, receiver),
+      "WithGroupPrefix" => DispatchWithGroupPrefix(invocationExpressionSyntax, receiver),
 
-      "WithHandler" => DispatchWithHandler(invocation, receiver),
+      "WithHandler" => DispatchWithHandler(invocationExpressionSyntax, receiver),
 
-      "WithDescription" => DispatchWithDescription(invocation, receiver),
+      "WithDescription" => DispatchWithDescription(invocationExpressionSyntax, receiver),
 
       "AsQuery" => DispatchAsQuery(receiver),
 
@@ -178,33 +178,33 @@ public sealed partial class DslInterpreter
 
       "Exclusive" => DispatchExclusive(receiver),
 
-      "Done" => DispatchDone(invocation, receiver),
+      "Done" => DispatchDone(invocationExpressionSyntax, receiver),
 
-      "Build" => DispatchBuild(invocation, receiver),
+      "Build" => DispatchBuild(invocationExpressionSyntax, receiver),
 
-      "WithName" => DispatchWithName(invocation, receiver),
+      "WithName" => DispatchWithName(invocationExpressionSyntax, receiver),
 
-      "WithAiPrompt" => DispatchWithAiPrompt(invocation, receiver),
+      "WithAiPrompt" => DispatchWithAiPrompt(invocationExpressionSyntax, receiver),
 
-      "ConfigureHelp" => DispatchConfigureHelp(invocation, receiver),
+      "ConfigureHelp" => DispatchConfigureHelp(invocationExpressionSyntax, receiver),
 
-      "AddRepl" => DispatchAddRepl(invocation, receiver),
+      "AddRepl" => DispatchAddRepl(invocationExpressionSyntax, receiver),
 
       "AddConfiguration" => DispatchAddConfiguration(receiver),
 
       "AddCheckUpdatesRoute" => DispatchAddCheckUpdatesRoute(receiver),
 
-      "AddMcpRoute" => DispatchAddMcpRoute(invocation, receiver),
+      "AddMcpRoute" => DispatchAddMcpRoute(invocationExpressionSyntax, receiver),
 
-      "AddServeRoute" => DispatchAddServeRoute(invocation, receiver),
+      "AddServeRoute" => DispatchAddServeRoute(invocationExpressionSyntax, receiver),
 
-      "ConfigureServices" => DispatchConfigureServices(invocation, receiver),
+      "ConfigureServices" => DispatchConfigureServices(invocationExpressionSyntax, receiver),
 
-      "AddBehavior" => DispatchAddBehavior(invocation, receiver),
+      "AddBehavior" => DispatchAddBehavior(invocationExpressionSyntax, receiver),
 
       "UseTerminal" => DispatchUseTerminal(receiver),
 
-      "UseTelemetry" => DispatchUseTelemetry(invocation, receiver),
+      "UseTelemetry" => DispatchUseTelemetry(invocationExpressionSyntax, receiver),
 
       "UseMicrosoftDependencyInjection" => DispatchUseMicrosoftDependencyInjection(receiver),
 
@@ -216,42 +216,42 @@ public sealed partial class DslInterpreter
 
       "EnableCompletion" => DispatchEnableCompletion(receiver),
 
-      "AddTypeConverter" => DispatchAddTypeConverter(invocation, receiver),
+      "AddTypeConverter" => DispatchAddTypeConverter(invocationExpressionSyntax, receiver),
 
-      "WithAlias" => DispatchWithAlias(invocation, receiver),
+      "WithAlias" => DispatchWithAlias(invocationExpressionSyntax, receiver),
 
-      "WithExample" => DispatchWithExample(invocation, receiver),
+      "WithExample" => DispatchWithExample(invocationExpressionSyntax, receiver),
 
-      "Implements" => DispatchImplements(invocation, receiver),
+      "Implements" => DispatchImplements(invocationExpressionSyntax, receiver),
 
-      "DiscoverEndpoints" => DispatchDiscoverEndpoints(invocation, receiver),
+      "DiscoverEndpoints" => DispatchDiscoverEndpoints(invocationExpressionSyntax, receiver),
 
-      "RunAsync" => DispatchRunAsyncCall(invocation, receiver),
+      "RunAsync" => DispatchRunAsyncCall(invocationExpressionSyntax, receiver),
 
-      "RunReplAsync" => DispatchRunReplAsyncCall(invocation, receiver),
+      "RunReplAsync" => DispatchRunReplAsyncCall(invocationExpressionSyntax, receiver),
 
-      _ => HandleNonDslMethod(invocation, receiver, methodName)
+      _ => HandleNonDslMethod(invocationExpressionSyntax, receiver, methodName)
     };
   }
 
   private static IrAppBuilder CreateNewAppBuilder() => new();
 
-  private bool IsNuruAppCreateBuilder(InvocationExpressionSyntax invocation)
+  private bool IsNuruAppCreateBuilder(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    SymbolInfo symbolInfo = SemanticModel.GetSymbolInfo(invocation, CancellationToken);
+    SymbolInfo symbolInfo = SemanticModel.GetSymbolInfo(invocationExpressionSyntax, CancellationToken);
     IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
       ?? symbolInfo.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
 
     if (methodSymbol is null)
-      return CreateBuilderLocator.IsPotentialMatch(invocation);
+      return CreateBuilderLocator.IsPotentialMatch(invocationExpressionSyntax);
 
-    INamedTypeSymbol? containingType = methodSymbol.ContainingType;
-    return containingType is { Name: "NuruApp" }
-      && containingType.ContainingNamespace?.ToDisplayString() == "TimeWarp.Nuru";
+    INamedTypeSymbol? containingNamedTypeSymbol = methodSymbol.ContainingType;
+    return containingNamedTypeSymbol is { Name: "NuruApp" }
+      && containingNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == "TimeWarp.Nuru";
   }
 
   private static object? HandleNonDslMethod(
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     object? receiver,
     string methodName)
   {
@@ -259,38 +259,38 @@ public sealed partial class DslInterpreter
     {
       throw new InvalidOperationException(
         $"Unrecognized DSL method: {methodName}. " +
-        $"Location: {invocation.GetLocation().GetLineSpan()}");
+        $"Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
     return null;
   }
 
-  private bool IsDslBuilderMethod(InvocationExpressionSyntax invocation)
+  private bool IsDslBuilderMethod(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    SymbolInfo symbolInfo = SemanticModel.GetSymbolInfo(invocation, CancellationToken);
+    SymbolInfo symbolInfo = SemanticModel.GetSymbolInfo(invocationExpressionSyntax, CancellationToken);
 
     if (symbolInfo.Symbol is not IMethodSymbol methodSymbol)
       return false;
 
-    INamedTypeSymbol? containingType = methodSymbol.ContainingType;
-    if (containingType is null)
+    INamedTypeSymbol? containingNamedTypeSymbol = methodSymbol.ContainingType;
+    if (containingNamedTypeSymbol is null)
       return false;
 
-    string? namespaceName = containingType.ContainingNamespace?.ToDisplayString();
+    string? namespaceName = containingNamedTypeSymbol.ContainingNamespace?.ToDisplayString();
     if (namespaceName is not "TimeWarp.Nuru" and not "TimeWarp.Nuru.Generators")
       return false;
 
-    string typeName = containingType.Name;
+    string typeName = containingNamedTypeSymbol.Name;
     return typeName is "NuruAppBuilder"
         or "EndpointBuilder" or "GroupBuilder" or "GroupEndpointBuilder"
         or "NestedCompiledRouteBuilder" or "NuruApp";
   }
 
-  private static bool IsGenericMapCall(InvocationExpressionSyntax invocation)
+  private static bool IsGenericMapCall(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    if (invocation.Expression is MemberAccessExpressionSyntax memberAccess)
+    if (invocationExpressionSyntax.Expression is MemberAccessExpressionSyntax memberAccessExpressionSyntax)
     {
-      return memberAccess.Name is GenericNameSyntax;
+      return memberAccessExpressionSyntax.Name is GenericNameSyntax;
     }
 
     return false;

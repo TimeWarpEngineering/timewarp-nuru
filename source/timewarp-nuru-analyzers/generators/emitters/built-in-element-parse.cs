@@ -34,7 +34,7 @@ internal static class BuiltInElementParse
   }
 
   public static bool TryEmit(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     string indent,
     string baseType,
     string inputExpression,
@@ -45,7 +45,7 @@ internal static class BuiltInElementParse
     if (clrType is null)
       return false;
 
-    sb.AppendLine($"{indent}{clrType} {parsedVarName};");
+    stringBuilder.AppendLine($"{indent}{clrType} {parsedVarName};");
 
     (string ClrType, string TryParseCondition)? tryParse =
       TypeConversionMap.GetBuiltInTryConversion(baseType, inputExpression, parsedVarName);
@@ -54,26 +54,26 @@ internal static class BuiltInElementParse
     {
       string condition = tryParse?.TryParseCondition
         ?? $"global::System.Uri.TryCreate({inputExpression}, global::System.UriKind.RelativeOrAbsolute, out {parsedVarName}) && {parsedVarName} is not null";
-      sb.AppendLine($"{indent}if (!({condition}))");
-      EmitFailBlock(sb, indent, failStatements);
+      stringBuilder.AppendLine($"{indent}if (!({condition}))");
+      EmitFailBlock(stringBuilder, indent, failStatements);
       return true;
     }
 
-    sb.AppendLine($"{indent}try");
-    sb.AppendLine($"{indent}{{");
-    sb.AppendLine($"{indent}  {parsedVarName} = new {clrType}({inputExpression});");
-    sb.AppendLine($"{indent}}}");
-    sb.AppendLine($"{indent}catch (global::System.Exception)");
-    EmitFailBlock(sb, indent, failStatements);
+    stringBuilder.AppendLine($"{indent}try");
+    stringBuilder.AppendLine($"{indent}{{");
+    stringBuilder.AppendLine($"{indent}  {parsedVarName} = new {clrType}({inputExpression});");
+    stringBuilder.AppendLine($"{indent}}}");
+    stringBuilder.AppendLine($"{indent}catch (global::System.Exception)");
+    EmitFailBlock(stringBuilder, indent, failStatements);
     return true;
   }
 
-  private static void EmitFailBlock(StringBuilder sb, string indent, IReadOnlyList<string> failStatements)
+  private static void EmitFailBlock(StringBuilder stringBuilder, string indent, IReadOnlyList<string> failStatements)
   {
-    sb.AppendLine($"{indent}{{");
+    stringBuilder.AppendLine($"{indent}{{");
     foreach (string statement in failStatements)
-      sb.AppendLine($"{indent}  {statement}");
+      stringBuilder.AppendLine($"{indent}  {statement}");
 
-    sb.AppendLine($"{indent}}}");
+    stringBuilder.AppendLine($"{indent}}}");
   }
 }

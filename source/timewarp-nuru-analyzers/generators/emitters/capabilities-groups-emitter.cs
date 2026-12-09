@@ -14,37 +14,37 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class CapabilitiesGroupsEmitter
 {
-  public static void Emit(StringBuilder sb, ImmutableArray<RouteDefinition> routes)
+  public static void Emit(StringBuilder stringBuilder, ImmutableArray<RouteDefinition> routes)
   {
     Dictionary<string, string> descriptions = [with(StringComparer.OrdinalIgnoreCase)];
-    foreach (RouteDefinition route in routes)
+    foreach (RouteDefinition routeDefinition in routes)
     {
-      if (route.GroupDescriptions.IsDefaultOrEmpty)
+      if (routeDefinition.GroupDescriptionsEquatableArray.IsDefaultOrEmpty)
         continue;
 
-      foreach (GroupDescriptionDefinition group in route.GroupDescriptions)
+      foreach (GroupDescriptionDefinition groupDescriptionDefinition in routeDefinition.GroupDescriptionsEquatableArray)
       {
-        if (!descriptions.ContainsKey(group.Prefix))
-          descriptions.Add(group.Prefix, group.Description);
+        if (!descriptions.ContainsKey(groupDescriptionDefinition.Prefix))
+          descriptions.Add(groupDescriptionDefinition.Prefix, groupDescriptionDefinition.Description);
       }
     }
 
     if (descriptions.Count == 0)
       return;
 
-    sb.AppendLine("      Groups =");
-    sb.AppendLine("      [");
-    foreach (KeyValuePair<string, string> group in descriptions.OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
+    stringBuilder.AppendLine("      Groups =");
+    stringBuilder.AppendLine("      [");
+    foreach (KeyValuePair<string, string> groupKeyValuePair in descriptions.OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
     {
-      string[] pathParts = group.Key.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+      string[] pathParts = groupKeyValuePair.Key.Split(' ', StringSplitOptions.RemoveEmptyEntries);
       string path = string.Join(", ", pathParts.Select(part => $"\"{EmitterStringUtils.EscapeForStringLiteral(part)}\""));
-      sb.AppendLine("        new global::TimeWarp.Nuru.GroupCapability");
-      sb.AppendLine("        {");
-      sb.AppendLine($"          Path = [{path}],");
-      sb.AppendLine($"          Description = \"{EmitterStringUtils.EscapeForStringLiteral(group.Value)}\"");
-      sb.AppendLine("        },");
+      stringBuilder.AppendLine("        new global::TimeWarp.Nuru.GroupCapability");
+      stringBuilder.AppendLine("        {");
+      stringBuilder.AppendLine($"          Path = [{path}],");
+      stringBuilder.AppendLine($"          Description = \"{EmitterStringUtils.EscapeForStringLiteral(groupKeyValuePair.Value)}\"");
+      stringBuilder.AppendLine("        },");
     }
 
-    sb.AppendLine("      ],");
+    stringBuilder.AppendLine("      ],");
   }
 }

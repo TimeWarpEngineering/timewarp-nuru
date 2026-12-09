@@ -34,12 +34,12 @@ internal static class ReferencedMethodDecompiler
     ArgumentNullException.ThrowIfNull(methodSymbol);
     ArgumentNullException.ThrowIfNull(compilation);
 
-    IMethodSymbol definition = (methodSymbol.ReducedFrom ?? methodSymbol).OriginalDefinition;
-    int token = definition.MetadataToken;
+    IMethodSymbol definitionMethodSymbol = (methodSymbol.ReducedFrom ?? methodSymbol).OriginalDefinition;
+    int token = definitionMethodSymbol.MetadataToken;
     if (token == 0)
       return new CachedDecompile(false, null);
 
-    string? implementationPath = ResolveImplementationAssemblyPath(compilation, definition.ContainingAssembly, token);
+    string? implementationPath = ResolveImplementationAssemblyPath(compilation, definitionMethodSymbol.ContainingAssembly, token);
     if (implementationPath is null)
       return new CachedDecompile(false, null);
 
@@ -48,11 +48,11 @@ internal static class ReferencedMethodDecompiler
       return new CachedDecompile(false, null);
 
     (Guid Mvid, int Token) cacheKey = (mvid.Value, token);
-    if (Cache.TryGetValue(cacheKey, out CachedDecompile? cached))
-      return cached;
+    if (Cache.TryGetValue(cacheKey, out CachedDecompile? cachedDecompile))
+      return cachedDecompile;
 
-    CachedDecompile produced = DecompileUncached(implementationPath, token, compilation);
-    return Cache.GetOrAdd(cacheKey, produced);
+    CachedDecompile producedCachedDecompile = DecompileUncached(implementationPath, token, compilation);
+    return Cache.GetOrAdd(cacheKey, producedCachedDecompile);
   }
 
   private static CachedDecompile DecompileUncached(string implementationPath, int token, Compilation compilation)
@@ -64,19 +64,19 @@ internal static class ReferencedMethodDecompiler
     {
       try
       {
-        UniversalAssemblyResolver resolver = new(
+        UniversalAssemblyResolver universalAssemblyResolver = new(
           implementationPath,
           throwOnError: false,
           targetFramework: null);
 
-        foreach (PortableExecutableReference peReference in compilation.References.OfType<PortableExecutableReference>())
+        foreach (PortableExecutableReference pePortableExecutableReference in compilation.References.OfType<PortableExecutableReference>())
         {
-          if (string.IsNullOrEmpty(peReference.FilePath))
+          if (string.IsNullOrEmpty(pePortableExecutableReference.FilePath))
             continue;
 
-          string? directory = Path.GetDirectoryName(peReference.FilePath);
+          string? directory = Path.GetDirectoryName(pePortableExecutableReference.FilePath);
           if (directory is not null)
-            resolver.AddSearchDirectory(directory);
+            universalAssemblyResolver.AddSearchDirectory(directory);
         }
 
         DecompilerSettings decompilerSettings = new()
@@ -87,9 +87,9 @@ internal static class ReferencedMethodDecompiler
           UseDebugSymbols = false
         };
 
-        CSharpDecompiler decompiler = new(implementationPath, resolver, decompilerSettings);
+        CSharpDecompiler cSharpDecompiler = new(implementationPath, universalAssemblyResolver, decompilerSettings);
         EntityHandle entityHandle = MetadataTokens.EntityHandle(token);
-        string source = decompiler.DecompileAsString(entityHandle);
+        string source = cSharpDecompiler.DecompileAsString(entityHandle);
         if (string.IsNullOrWhiteSpace(source) || LooksLikeStubBody(source))
           return new CachedDecompile(false, null);
 
@@ -105,10 +105,10 @@ internal static class ReferencedMethodDecompiler
   internal static string? ResolveImplementationAssemblyPath(Compilation compilation, IAssemblySymbol assemblySymbol, int methodToken)
   {
     MetadataReference? metadataReference = compilation.GetMetadataReference(assemblySymbol);
-    if (metadataReference is not PortableExecutableReference peReference || string.IsNullOrEmpty(peReference.FilePath))
+    if (metadataReference is not PortableExecutableReference pePortableExecutableReference || string.IsNullOrEmpty(pePortableExecutableReference.FilePath))
       return null;
 
-    string path = peReference.FilePath;
+    string path = pePortableExecutableReference.FilePath;
     if (IsReferenceAssemblyPath(path))
       return FindLibSibling(path, compilation, methodToken);
 
@@ -170,27 +170,27 @@ internal static class ReferencedMethodDecompiler
   {
     string? folder = Path.GetDirectoryName(libraryPath);
     string candidateTfm = folder is null ? string.Empty : Path.GetFileName(folder);
-    ParsedTfm? target = TryParseTfm(targetTfm);
-    ParsedTfm? candidate = TryParseTfm(candidateTfm);
-    if (target is null || candidate is null)
+    ParsedTfm? targetParsedTfm = TryParseTfm(targetTfm);
+    ParsedTfm? candidateParsedTfm = TryParseTfm(candidateTfm);
+    if (targetParsedTfm is null || candidateParsedTfm is null)
       return int.MaxValue;
 
-    int targetRank = FrameworkRank(target.Value);
-    int candidateRank = FrameworkRank(candidate.Value);
+    int targetRank = FrameworkRank(targetParsedTfm.Value);
+    int candidateRank = FrameworkRank(candidateParsedTfm.Value);
     if (candidateRank <= targetRank)
       return targetRank - candidateRank;
 
     return 10_000 + (candidateRank - targetRank);
   }
 
-  private static int FrameworkRank(ParsedTfm tfm)
+  private static int FrameworkRank(ParsedTfm parsedTfm)
   {
-    return tfm.Family switch
+    return parsedTfm.Family switch
     {
-      "netstandard" => (tfm.Major * 100) + tfm.Minor,
-      "netcoreapp" => 1000 + (tfm.Major * 100) + tfm.Minor,
-      "net" => 2000 + (tfm.Major * 100) + tfm.Minor,
-      "netfx" => 500 + (tfm.Major * 100) + tfm.Minor,
+      "netstandard" => (parsedTfm.Major * 100) + parsedTfm.Minor,
+      "netcoreapp" => 1000 + (parsedTfm.Major * 100) + parsedTfm.Minor,
+      "net" => 2000 + (parsedTfm.Major * 100) + parsedTfm.Minor,
+      "netfx" => 500 + (parsedTfm.Major * 100) + parsedTfm.Minor,
       _ => 0
     };
   }
@@ -260,15 +260,15 @@ internal static class ReferencedMethodDecompiler
 
   private static string? GetCompilationTargetFrameworkMoniker(Compilation compilation)
   {
-    foreach (AttributeData attribute in compilation.Assembly.GetAttributes())
+    foreach (AttributeData attributeData in compilation.Assembly.GetAttributes())
     {
-      if (attribute.AttributeClass?.Name != "TargetFrameworkAttribute")
+      if (attributeData.AttributeClass?.Name != "TargetFrameworkAttribute")
         continue;
 
-      if (attribute.ConstructorArguments.Length == 0)
+      if (attributeData.ConstructorArguments.Length == 0)
         continue;
 
-      if (attribute.ConstructorArguments[0].Value is not string frameworkName)
+      if (attributeData.ConstructorArguments[0].Value is not string frameworkName)
         continue;
 
       return FrameworkDisplayNameToTfm(frameworkName);
@@ -287,7 +287,7 @@ internal static class ReferencedMethodDecompiler
     {
       string version = frameworkName[NetCorePrefix.Length..];
       string parseText = version.Contains('.', StringComparison.Ordinal) ? version : version + ".0";
-      if (Version.TryParse(parseText, out Version? parsed) && parsed.Major >= 5)
+      if (Version.TryParse(parseText, out Version? parsedVersion) && parsedVersion.Major >= 5)
         return "net" + version;
 
       return "netcoreapp" + version;
@@ -333,24 +333,24 @@ internal static class ReferencedMethodDecompiler
     }
   }
 
-  private static string GetAttributeTypeName(MetadataReader metadataReader, EntityHandle constructor)
+  private static string GetAttributeTypeName(MetadataReader metadataReader, EntityHandle constructorEntityHandle)
   {
-    EntityHandle typeHandle = constructor.Kind switch
+    EntityHandle typeEntityHandle = constructorEntityHandle.Kind switch
     {
-      HandleKind.MethodDefinition => metadataReader.GetMethodDefinition((MethodDefinitionHandle)constructor).GetDeclaringType(),
-      HandleKind.MemberReference => metadataReader.GetMemberReference((MemberReferenceHandle)constructor).Parent,
+      HandleKind.MethodDefinition => metadataReader.GetMethodDefinition((MethodDefinitionHandle)constructorEntityHandle).GetDeclaringType(),
+      HandleKind.MemberReference => metadataReader.GetMemberReference((MemberReferenceHandle)constructorEntityHandle).Parent,
       _ => default
     };
 
-    if (typeHandle.Kind == HandleKind.TypeReference)
+    if (typeEntityHandle.Kind == HandleKind.TypeReference)
     {
-      TypeReference typeReference = metadataReader.GetTypeReference((TypeReferenceHandle)typeHandle);
+      TypeReference typeReference = metadataReader.GetTypeReference((TypeReferenceHandle)typeEntityHandle);
       return metadataReader.GetString(typeReference.Name);
     }
 
-    if (typeHandle.Kind == HandleKind.TypeDefinition)
+    if (typeEntityHandle.Kind == HandleKind.TypeDefinition)
     {
-      TypeDefinition typeDefinition = metadataReader.GetTypeDefinition((TypeDefinitionHandle)typeHandle);
+      TypeDefinition typeDefinition = metadataReader.GetTypeDefinition((TypeDefinitionHandle)typeEntityHandle);
       return metadataReader.GetString(typeDefinition.Name);
     }
 
@@ -395,18 +395,18 @@ internal static class ReferencedMethodDecompiler
         return true;
 
       MethodBodyBlock methodBodyBlock = peReader.GetMethodBody(relativeVirtualAddress);
-      BlobReader ilReader = methodBodyBlock.GetILReader();
-      int length = ilReader.RemainingBytes;
+      BlobReader ilBlobReader = methodBodyBlock.GetILReader();
+      int length = ilBlobReader.RemainingBytes;
       if (length == 0)
         return true;
 
-      if (length == 1 && ilReader.ReadByte() == 0x2A)
+      if (length == 1 && ilBlobReader.ReadByte() == 0x2A)
         return true;
 
       if (length == 2)
       {
-        byte first = ilReader.ReadByte();
-        byte second = ilReader.ReadByte();
+        byte first = ilBlobReader.ReadByte();
+        byte second = ilBlobReader.ReadByte();
         if (first == 0x14 && second == 0x7A)
           return true;
       }

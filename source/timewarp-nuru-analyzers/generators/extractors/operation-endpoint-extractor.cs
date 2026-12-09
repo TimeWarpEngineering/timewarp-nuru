@@ -59,12 +59,12 @@ internal static partial class EndpointExtractor
     string? RendererTypeName,
     string? HandlerInterfaceName,
     string? ProblemRendererTypeName,
-    ResultValueKind SuccessValueKind);
+    ResultValueKind SuccessResultValueKind);
 
-  private static bool IsMetadataAttribute(AttributeData attribute, string metadataName) =>
-    attribute.AttributeClass?.ToDisplayString() == metadataName;
+  private static bool IsMetadataAttribute(AttributeData attributeData, string metadataName) =>
+    attributeData.AttributeClass?.ToDisplayString() == metadataName;
 
-  private static RouteIdentity ResolveRouteIdentity(INamedTypeSymbol classSymbol, Compilation compilation, Location fallbackLocation)
+  private static RouteIdentity ResolveRouteIdentity(INamedTypeSymbol classNamedTypeSymbol, Compilation compilation, Location fallbackLocation)
   {
     string? routePattern = null;
     string? routeDescription = null;
@@ -76,24 +76,24 @@ internal static partial class EndpointExtractor
     Location operationLocation = Location.None;
     bool hasOperation = false;
 
-    foreach (AttributeData attribute in classSymbol.GetAttributes())
+    foreach (AttributeData attributeData in classNamedTypeSymbol.GetAttributes())
     {
-      if (IsMetadataAttribute(attribute, NuruRouteAttributeMetadataName))
+      if (IsMetadataAttribute(attributeData, NuruRouteAttributeMetadataName))
       {
         hasNuruRoute = true;
-        if (attribute.ConstructorArguments.Length > 0)
-          routePattern = attribute.ConstructorArguments[0].Value as string;
-        routeDescription = NamedString(attribute, "Description");
-        routeLocation = AttributeLocation(attribute, compilation, fallbackLocation);
+        if (attributeData.ConstructorArguments.Length > 0)
+          routePattern = attributeData.ConstructorArguments[0].Value as string;
+        routeDescription = NamedString(attributeData, "Description");
+        routeLocation = AttributeLocation(attributeData, compilation, fallbackLocation);
       }
-      else if (IsMetadataAttribute(attribute, OperationAttributeMetadataName))
+      else if (IsMetadataAttribute(attributeData, OperationAttributeMetadataName))
       {
         hasOperation = true;
-        if (attribute.ConstructorArguments.Length > 0)
-          operationName = attribute.ConstructorArguments[0].Value as string;
-        operationDescription = NamedString(attribute, "Description");
-        operationGroup = NamedString(attribute, "Group");
-        operationLocation = AttributeLocation(attribute, compilation, fallbackLocation);
+        if (attributeData.ConstructorArguments.Length > 0)
+          operationName = attributeData.ConstructorArguments[0].Value as string;
+        operationDescription = NamedString(attributeData, "Description");
+        operationGroup = NamedString(attributeData, "Group");
+        operationLocation = AttributeLocation(attributeData, compilation, fallbackLocation);
       }
     }
 
@@ -119,17 +119,17 @@ internal static partial class EndpointExtractor
   private static GroupInfo WithoutRoutePrefix(GroupInfo groupInfo) =>
     groupInfo with { FullPrefix = null, GroupAliases = [], GroupPrefixes = [], GroupDescriptions = [] };
 
-  private static GroupInfo ApplyCliBindingGroup(GroupInfo groupInfo, INamedTypeSymbol classSymbol)
+  private static GroupInfo ApplyCliBindingGroup(GroupInfo groupInfo, INamedTypeSymbol classNamedTypeSymbol)
   {
     if (!string.IsNullOrEmpty(groupInfo.FullPrefix))
       return groupInfo;
 
-    foreach (AttributeData attribute in classSymbol.GetAttributes())
+    foreach (AttributeData attributeData in classNamedTypeSymbol.GetAttributes())
     {
-      if (!IsMetadataAttribute(attribute, NuruCliBindingAttributeMetadataName))
+      if (!IsMetadataAttribute(attributeData, NuruCliBindingAttributeMetadataName))
         continue;
 
-      string? group = NamedString(attribute, "Group");
+      string? group = NamedString(attributeData, "Group");
       if (string.IsNullOrWhiteSpace(group))
         return groupInfo;
 
@@ -139,8 +139,8 @@ internal static partial class EndpointExtractor
     return groupInfo;
   }
 
-  private static readonly global::System.Runtime.CompilerServices.ConditionalWeakTable<Compilation, MediatorScan> MediatorScans = [];
+  private static readonly global::System.Runtime.CompilerServices.ConditionalWeakTable<Compilation, MediatorScan> MediatorScansConditionalWeakTable = [];
 
-  private static readonly SymbolDisplayFormat OmittedGlobalFormat =
+  private static readonly SymbolDisplayFormat OmittedGlobalSymbolDisplayFormat =
     SymbolDisplayFormat.FullyQualifiedFormat.WithGlobalNamespaceStyle(SymbolDisplayGlobalNamespaceStyle.Omitted);
 }

@@ -10,30 +10,30 @@ internal static class MapLocator
 {
   private const string MethodName = "Map";
 
-  public static bool IsPotentialMatch(RoslynSyntaxNode node)
+  public static bool IsPotentialMatch(RoslynSyntaxNode syntaxNode)
   {
-    if (node is not InvocationExpressionSyntax invocation)
+    if (syntaxNode is not InvocationExpressionSyntax invocationExpressionSyntax)
       return false;
 
-    if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
+    if (invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return false;
 
-    if (memberAccess.Name.Identifier.ValueText != MethodName)
+    if (memberAccessExpressionSyntax.Name.Identifier.ValueText != MethodName)
       return false;
 
-    return invocation.ArgumentList.Arguments.Count >= 1;
+    return invocationExpressionSyntax.ArgumentList.Arguments.Count >= 1;
   }
 
   public static (InvocationExpressionSyntax Invocation, string Pattern)? Extract
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not InvocationExpressionSyntax invocation)
+    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax invocationExpressionSyntax)
       return null;
 
-    SymbolInfo symbolInfo = context.SemanticModel.GetSymbolInfo(invocation, cancellationToken);
+    SymbolInfo symbolInfo = generatorSyntaxContext.SemanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
 
     if (symbolInfo.Symbol is not IMethodSymbol methodSymbol)
       return null;
@@ -41,13 +41,13 @@ internal static class MapLocator
     if (methodSymbol.Name != MethodName)
       return null;
 
-    ArgumentSyntax? patternArg = invocation.ArgumentList.Arguments.FirstOrDefault();
-    if (patternArg?.Expression is not LiteralExpressionSyntax literal)
+    ArgumentSyntax? patternArgumentSyntax = invocationExpressionSyntax.ArgumentList.Arguments.FirstOrDefault();
+    if (patternArgumentSyntax?.Expression is not LiteralExpressionSyntax literalExpressionSyntax)
       return null;
 
-    if (literal.Token.Value is not string pattern)
+    if (literalExpressionSyntax.Token.Value is not string pattern)
       return null;
 
-    return (invocation, pattern);
+    return (invocationExpressionSyntax, pattern);
   }
 }

@@ -14,34 +14,34 @@ namespace TimeWarp.Nuru.Validation;
 internal static class ModelValidator
 {
   public static ImmutableArray<Diagnostic> Validate(
-    AppModel model,
+    AppModel appModel,
     IReadOnlyDictionary<string, Location> routeLocations,
     ImmutableArray<ExtensionMethodCall> extensionMethods = default,
     bool hasGeneratedMediator = false,
     Compilation? compilation = null)
   {
-    ArgumentNullException.ThrowIfNull(model);
+    ArgumentNullException.ThrowIfNull(appModel);
     ArgumentNullException.ThrowIfNull(routeLocations);
 
     List<Diagnostic> diagnostics = [];
 
-    ImmutableArray<Diagnostic> overlapDiagnostics = OverlapValidator.Validate(model.Routes, routeLocations);
+    ImmutableArray<Diagnostic> overlapDiagnostics = OverlapValidator.Validate(appModel.RoutesEquatableArray, routeLocations);
     diagnostics.AddRange(overlapDiagnostics);
 
     ImmutableArray<Diagnostic> replDefaultRouteDiagnostics =
-      ReplDefaultRouteValidator.Validate(model, routeLocations);
+      ReplDefaultRouteValidator.Validate(appModel, routeLocations);
     diagnostics.AddRange(replDefaultRouteDiagnostics);
 
     ImmutableArray<Diagnostic> reservedJsonArgsDiagnostics =
-      ReservedJsonArgsValidator.Validate(model, routeLocations);
+      ReservedJsonArgsValidator.Validate(appModel, routeLocations);
     diagnostics.AddRange(reservedJsonArgsDiagnostics);
 
     ImmutableArray<Diagnostic> unknownConstraintDiagnostics =
-      UnknownTypeConstraintValidator.Validate(model, routeLocations);
+      UnknownTypeConstraintValidator.Validate(appModel, routeLocations);
     diagnostics.AddRange(unknownConstraintDiagnostics);
 
     ImmutableArray<Diagnostic> serviceDiagnostics = ServiceValidator.Validate(
-      model,
+      appModel,
       routeLocations,
       hasGeneratedMediator,
       compilation);
@@ -51,7 +51,7 @@ internal static class ModelValidator
     {
       ImmutableArray<Diagnostic> extensionDiagnostics = ServiceValidator.ValidateExtensionMethods(
         extensionMethods,
-        model.UseMicrosoftDependencyInjection,
+        appModel.UseMicrosoftDependencyInjection,
         compilation);
       diagnostics.AddRange(extensionDiagnostics);
     }

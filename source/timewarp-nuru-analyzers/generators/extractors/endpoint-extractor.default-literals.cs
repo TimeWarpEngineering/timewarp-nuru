@@ -13,58 +13,58 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
-  private static PropertyDefault ParameterDefault(IParameterSymbol parameter, ITypeSymbol propertyType)
+  private static PropertyDefault ParameterDefault(IParameterSymbol parameterSymbol, ITypeSymbol propertyTypeSymbol)
   {
-    if (!parameter.HasExplicitDefaultValue)
+    if (!parameterSymbol.HasExplicitDefaultValue)
       return default;
 
-    object? value = parameter.ExplicitDefaultValue;
+    object? value = parameterSymbol.ExplicitDefaultValue;
     if (value is not null
-        && UnwrapNullableType(propertyType) is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType)
+        && UnwrapNullableType(propertyTypeSymbol) is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumNamedTypeSymbol)
     {
-      return new PropertyDefault(FormatEnumCast(enumType, value), EnumDisplay(enumType, value));
+      return new PropertyDefault(FormatEnumCast(enumNamedTypeSymbol, value), EnumDisplay(enumNamedTypeSymbol, value));
     }
 
-    return FormatConstantLiteral(value, propertyType);
+    return FormatConstantLiteral(value, propertyTypeSymbol);
   }
 
-  private static bool ReferencesParameter(ExpressionSyntax initializer, SemanticModel semanticModel, CancellationToken cancellationToken)
+  private static bool ReferencesParameter(ExpressionSyntax initializerExpressionSyntax, SemanticModel semanticModel, CancellationToken cancellationToken)
   {
-    foreach (IdentifierNameSyntax identifier in initializer.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+    foreach (IdentifierNameSyntax identifierNameSyntax in initializerExpressionSyntax.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
     {
-      if (semanticModel.GetSymbolInfo(identifier, cancellationToken).Symbol is IParameterSymbol)
+      if (semanticModel.GetSymbolInfo(identifierNameSyntax, cancellationToken).Symbol is IParameterSymbol)
         return true;
     }
 
     return false;
   }
 
-  private static string EnumDisplay(INamedTypeSymbol enumType, object value)
+  private static string EnumDisplay(INamedTypeSymbol enumNamedTypeSymbol, object value)
   {
-    if (MatchingEnumMemberName(enumType, value) is { } memberName)
+    if (MatchingEnumMemberName(enumNamedTypeSymbol, value) is { } memberName)
       return memberName;
 
-    if (FlagsMemberNames(enumType, value) is { } flagNames)
+    if (FlagsMemberNames(enumNamedTypeSymbol, value) is { } flagNames)
       return flagNames;
 
     return IntegralDisplay(value);
   }
 
-  private static string? FlagsMemberNames(INamedTypeSymbol enumType, object value)
+  private static string? FlagsMemberNames(INamedTypeSymbol enumNamedTypeSymbol, object value)
   {
-    bool isFlags = enumType.GetAttributes().Any(attribute =>
+    bool isFlags = enumNamedTypeSymbol.GetAttributes().Any(attribute =>
       attribute.AttributeClass?.ToDisplayString() == "System.FlagsAttribute");
     if (!isFlags || !TryIntegralBits(UnwrapEnumBox(value), out ulong remaining) || remaining == 0)
       return null;
 
     List<(ulong Bits, string Name)> members = [];
-    foreach (IFieldSymbol field in enumType.GetMembers().OfType<IFieldSymbol>())
+    foreach (IFieldSymbol fieldSymbol in enumNamedTypeSymbol.GetMembers().OfType<IFieldSymbol>())
     {
-      if (field.HasConstantValue
-          && TryIntegralBits(UnwrapEnumBox(field.ConstantValue), out ulong bits)
+      if (fieldSymbol.HasConstantValue
+          && TryIntegralBits(UnwrapEnumBox(fieldSymbol.ConstantValue), out ulong bits)
           && bits != 0)
       {
-        members.Add((bits, field.Name));
+        members.Add((bits, fieldSymbol.Name));
       }
     }
 
@@ -85,26 +85,26 @@ internal static partial class EndpointExtractor
     return string.Join(", ", names);
   }
 
-  private static string? MatchingEnumMemberName(INamedTypeSymbol enumType, object? value)
+  private static string? MatchingEnumMemberName(INamedTypeSymbol enumNamedTypeSymbol, object? value)
   {
     if (value is null)
       return null;
 
-    foreach (IFieldSymbol field in enumType.GetMembers().OfType<IFieldSymbol>())
+    foreach (IFieldSymbol fieldSymbol in enumNamedTypeSymbol.GetMembers().OfType<IFieldSymbol>())
     {
-      if (!field.HasConstantValue || field.ConstantValue is null)
+      if (!fieldSymbol.HasConstantValue || fieldSymbol.ConstantValue is null)
         continue;
 
-      if (EnumBitsEqual(field.ConstantValue, value))
-        return field.Name;
+      if (EnumBitsEqual(fieldSymbol.ConstantValue, value))
+        return fieldSymbol.Name;
     }
 
     return null;
   }
 
-  private static string FormatEnumCast(INamedTypeSymbol enumType, object? value)
+  private static string FormatEnumCast(INamedTypeSymbol enumNamedTypeSymbol, object? value)
   {
-    string typeName = enumType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string typeName = enumNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     return $"({typeName}){FormatIntegralLiteral(value)}";
   }
 
@@ -144,11 +144,11 @@ internal static partial class EndpointExtractor
 
   private static object? UnwrapEnumBox(object? value)
   {
-    if (value is Enum enumValue)
+    if (value is Enum valueEnum)
     {
       return Convert.ChangeType(
-        enumValue,
-        Enum.GetUnderlyingType(enumValue.GetType()),
+        valueEnum,
+        Enum.GetUnderlyingType(valueEnum.GetType()),
         global::System.Globalization.CultureInfo.InvariantCulture);
     }
 
@@ -213,11 +213,11 @@ internal static partial class EndpointExtractor
     return text + suffix;
   }
 
-  private static string? ExtractPropertyDefaultValue(PropertyDeclarationSyntax property)
+  private static string? ExtractPropertyDefaultValue(PropertyDeclarationSyntax propertyDeclarationSyntax)
   {
-    if (property.Initializer?.Value is { } initializerValue)
+    if (propertyDeclarationSyntax.Initializer?.Value is { } initializerValueExpressionSyntax)
     {
-      return initializerValue.ToString();
+      return initializerValueExpressionSyntax.ToString();
     }
 
     return null;

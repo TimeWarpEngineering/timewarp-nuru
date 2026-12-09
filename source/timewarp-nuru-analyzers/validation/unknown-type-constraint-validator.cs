@@ -34,33 +34,33 @@ internal static class UnknownTypeConstraintValidator
     "is not a built-in type or an enum handler parameter; a repeated option does not convert through a custom converter";
 
   public static ImmutableArray<Diagnostic> Validate(
-    AppModel model,
+    AppModel appModel,
     IReadOnlyDictionary<string, Location> routeLocations)
   {
     List<Diagnostic> diagnostics = [];
-    EquatableArray<CustomConverterDefinition> converters = model.CustomConverters;
+    EquatableArray<CustomConverterDefinition> convertersEquatableArray = appModel.CustomConvertersEquatableArray;
 
-    foreach (RouteDefinition route in model.Routes)
+    foreach (RouteDefinition routeDefinition in appModel.RoutesEquatableArray)
     {
-      foreach (ParameterDefinition parameter in route.Parameters)
+      foreach (ParameterDefinition parameterDefinition in routeDefinition.Parameters)
       {
-        if (!IsUnresolved(route, parameter, converters))
+        if (!IsUnresolved(routeDefinition, parameterDefinition, convertersEquatableArray))
           continue;
 
-        (string subject, string reason) = parameter.IsCatchAll
-          ? ($"Catch-all parameter '{parameter.Name}'", CatchAllReason)
-          : ($"Parameter '{parameter.Name}'", ScalarReason);
-        diagnostics.Add(Create(route, routeLocations, subject, parameter.TypeConstraint!, reason));
+        (string subject, string reason) = parameterDefinition.IsCatchAll
+          ? ($"Catch-all parameter '{parameterDefinition.Name}'", CatchAllReason)
+          : ($"Parameter '{parameterDefinition.Name}'", ScalarReason);
+        diagnostics.Add(Create(routeDefinition, routeLocations, subject, parameterDefinition.TypeConstraint!, reason));
       }
 
-      foreach (OptionDefinition option in route.Options)
+      foreach (OptionDefinition optionDefinition in routeDefinition.Options)
       {
-        if (!IsUnresolved(route, option, converters))
+        if (!IsUnresolved(routeDefinition, optionDefinition, convertersEquatableArray))
           continue;
 
-        string display = option.LongFormWithPrefix ?? option.ShortFormWithPrefix!;
-        string reason = option.IsRepeated ? RepeatedOptionReason : ScalarReason;
-        diagnostics.Add(Create(route, routeLocations, $"Option '{display}'", option.TypeConstraint!, reason));
+        string display = optionDefinition.LongFormWithPrefix ?? optionDefinition.ShortFormWithPrefix!;
+        string reason = optionDefinition.IsRepeated ? RepeatedOptionReason : ScalarReason;
+        diagnostics.Add(Create(routeDefinition, routeLocations, $"Option '{display}'", optionDefinition.TypeConstraint!, reason));
       }
     }
 
@@ -68,37 +68,37 @@ internal static class UnknownTypeConstraintValidator
   }
 
   internal static bool IsUnresolved(
-    RouteDefinition route,
-    ParameterDefinition parameter,
+    RouteDefinition routeDefinition,
+    ParameterDefinition parameterDefinition,
     IEnumerable<CustomConverterDefinition>? converters)
   {
-    if (route.Handler.HandlerKind == HandlerKind.Command)
+    if (routeDefinition.HandlerDefinition.HandlerKind == HandlerKind.Command)
       return false;
 
-    if (parameter.IsCatchAll)
-      return !IsKnownListElement(parameter.TypeConstraint, allowEnum: false, [], route);
+    if (parameterDefinition.IsCatchAll)
+      return !IsKnownListElement(parameterDefinition.TypeConstraint, allowEnum: false, [], routeDefinition);
 
-    return !IsKnown(parameter.TypeConstraint, [parameter.Name], route, converters);
+    return !IsKnown(parameterDefinition.TypeConstraint, [parameterDefinition.Name], routeDefinition, converters);
   }
 
   internal static bool IsUnresolved(
-    RouteDefinition route,
-    OptionDefinition option,
+    RouteDefinition routeDefinition,
+    OptionDefinition optionDefinition,
     IEnumerable<CustomConverterDefinition>? converters)
   {
-    if (route.Handler.HandlerKind == HandlerKind.Command || option.IsFlag || option.IsJsonValue)
+    if (routeDefinition.HandlerDefinition.HandlerKind == HandlerKind.Command || optionDefinition.IsFlag || optionDefinition.IsJsonValue)
       return false;
 
-    string?[] names = [option.LongForm, option.ShortForm, option.ParameterName];
-    return option.IsRepeated
-      ? !IsKnownListElement(option.TypeConstraint, allowEnum: true, names, route)
-      : !IsKnown(option.TypeConstraint, names, route, converters);
+    string?[] names = [optionDefinition.LongForm, optionDefinition.ShortForm, optionDefinition.ParameterName];
+    return optionDefinition.IsRepeated
+      ? !IsKnownListElement(optionDefinition.TypeConstraint, allowEnum: true, names, routeDefinition)
+      : !IsKnown(optionDefinition.TypeConstraint, names, routeDefinition, converters);
   }
 
   private static bool IsKnown(
     string? typeConstraint,
     string?[] boundNames,
-    RouteDefinition route,
+    RouteDefinition routeDefinition,
     IEnumerable<CustomConverterDefinition>? converters)
   {
     if (string.IsNullOrEmpty(typeConstraint))
@@ -111,10 +111,10 @@ internal static class UnknownTypeConstraintValidator
     if (CustomConverterMatcher.Find(baseType, converters) is not null)
       return true;
 
-    return IsEnumBound(boundNames, route);
+    return IsEnumBound(boundNames, routeDefinition);
   }
 
-  private static bool IsKnownListElement(string? typeConstraint, bool allowEnum, string?[] boundNames, RouteDefinition route)
+  private static bool IsKnownListElement(string? typeConstraint, bool allowEnum, string?[] boundNames, RouteDefinition routeDefinition)
   {
     if (string.IsNullOrEmpty(typeConstraint))
       return true;
@@ -123,25 +123,25 @@ internal static class UnknownTypeConstraintValidator
     if (TypeConversionMap.IsBuiltInType(baseType))
       return true;
 
-    return allowEnum && IsEnumBound(boundNames, route);
+    return allowEnum && IsEnumBound(boundNames, routeDefinition);
   }
 
-  private static bool IsEnumBound(string?[] boundNames, RouteDefinition route) =>
-    route.Handler.Parameters.Any(p =>
+  private static bool IsEnumBound(string?[] boundNames, RouteDefinition routeDefinition) =>
+    routeDefinition.HandlerDefinition.ParametersEquatableArray.Any(p =>
       p.IsEnumType &&
       boundNames.Any(name => string.Equals(p.SourceName, name, StringComparison.OrdinalIgnoreCase)));
 
   private static Diagnostic Create(
-    RouteDefinition route,
+    RouteDefinition routeDefinition,
     IReadOnlyDictionary<string, Location> routeLocations,
     string subject,
     string typeConstraint,
     string reason) =>
     Diagnostic.Create(
-      DiagnosticDescriptors.UnknownTypeConstraint,
-      RouteLocationLookup.FindOrNone(route, routeLocations),
+      DiagnosticDescriptors.UnknownTypeConstraintDiagnosticDescriptor,
+      RouteLocationLookup.FindOrNone(routeDefinition, routeLocations),
       subject,
       typeConstraint.TrimEnd('?'),
-      route.FullPattern,
+      routeDefinition.FullPattern,
       reason);
 }

@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// - `Default` is prompt `> `, continuation `... `, exit commands exit/quit/q, history 100, highlighting and
+// - `DefaultReplModel` is prompt `> `, continuation `... `, exit commands exit/quit/q, history 100, highlighting and
 //   auto-complete on, and no auto-start when no args are given.
 #endregion
 
@@ -12,16 +12,16 @@ namespace TimeWarp.Nuru.Generators;
 public sealed record ReplModel(
   string Prompt,
   string ContinuationPrompt,
-  EquatableArray<string> ExitCommands,
+  EquatableArray<string> ExitCommandsEquatableArray,
   int HistorySize,
   bool EnableSyntaxHighlighting,
   bool EnableAutoComplete,
   bool AutoStartWhenEmpty)
 {
-  public static readonly ReplModel Default = new(
+  public static readonly ReplModel DefaultReplModel = new(
     Prompt: "> ",
     ContinuationPrompt: "... ",
-    ExitCommands: ["exit", "quit", "q"],
+    ExitCommandsEquatableArray: ["exit", "quit", "q"],
     HistorySize: 100,
     EnableSyntaxHighlighting: true,
     EnableAutoComplete: true,

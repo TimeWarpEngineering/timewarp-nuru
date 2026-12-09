@@ -18,7 +18,7 @@ namespace TimeWarp.Nuru.Generators;
 
 public interface IIrRouteBuilder
 {
-  IIrRouteBuilder WithHandler(HandlerDefinition handler);
+  IIrRouteBuilder WithHandler(HandlerDefinition handlerDefinition);
 
   IIrRouteBuilder WithDescription(string description);
 
@@ -34,7 +34,7 @@ public interface IIrRouteBuilder
 
   IIrRouteBuilder Exclusive();
 
-  IIrRouteBuilder AddImplementation(InterfaceImplementationDefinition implementation);
+  IIrRouteBuilder AddImplementation(InterfaceImplementationDefinition interfaceImplementationDefinition);
 
   IIrRouteBuilder WithExample(string command, string? description);
 

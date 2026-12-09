@@ -26,42 +26,42 @@ internal static partial class ServiceExtractor
     CancellationToken cancellationToken
   )
   {
-    ServiceExtractionResult result = ServiceExtractionResult.Empty;
+    ServiceExtractionResult serviceExtractionResult = ServiceExtractionResult.EmptyServiceExtractionResult;
 
-    foreach (InvocationExpressionSyntax invocation in builderChain)
+    foreach (InvocationExpressionSyntax invocationExpressionSyntax in builderChain)
     {
-      string? methodName = GetMethodName(invocation);
+      string? methodName = GetMethodName(invocationExpressionSyntax);
       if (methodName == "ConfigureServices")
       {
-        ServiceExtractionResult extracted = Extract(invocation, semanticModel, cancellationToken);
-        result = result.Merge(extracted);
+        ServiceExtractionResult extractedServiceExtractionResult = Extract(invocationExpressionSyntax, semanticModel, cancellationToken);
+        serviceExtractionResult = serviceExtractionResult.Merge(extractedServiceExtractionResult);
       }
     }
 
-    return result;
+    return serviceExtractionResult;
   }
 
   public static LoggingConfiguration? ExtractLoggingConfiguration
   (
-    InvocationExpressionSyntax configureServicesInvocation,
+    InvocationExpressionSyntax configureServicesInvocationExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    ArgumentListSyntax? args = configureServicesInvocation.ArgumentList;
-    if (args is null || args.Arguments.Count == 0)
+    ArgumentListSyntax? argumentListSyntax = configureServicesInvocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax is null || argumentListSyntax.Arguments.Count == 0)
       return null;
 
-    ExpressionSyntax configureExpression = args.Arguments[0].Expression;
+    ExpressionSyntax configureExpressionSyntax = argumentListSyntax.Arguments[0].Expression;
 
-    if (configureExpression is LambdaExpressionSyntax lambda)
+    if (configureExpressionSyntax is LambdaExpressionSyntax lambdaExpressionSyntax)
     {
-      return ExtractLoggingFromLambdaBody(lambda.Body, semanticModel, cancellationToken);
+      return ExtractLoggingFromLambdaBody(lambdaExpressionSyntax.Body, semanticModel, cancellationToken);
     }
 
-    if (configureExpression is IdentifierNameSyntax or MemberAccessExpressionSyntax)
+    if (configureExpressionSyntax is IdentifierNameSyntax or MemberAccessExpressionSyntax)
     {
-      return ExtractLoggingFromMethodGroup(configureExpression, semanticModel, cancellationToken);
+      return ExtractLoggingFromMethodGroup(configureExpressionSyntax, semanticModel, cancellationToken);
     }
 
     return null;
@@ -69,43 +69,43 @@ internal static partial class ServiceExtractor
 
   private static LoggingConfiguration? ExtractLoggingFromLambdaBody
   (
-    CSharpSyntaxNode body,
+    CSharpSyntaxNode bodyCSharpSyntaxNode,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    IEnumerable<InvocationExpressionSyntax> invocations = body.DescendantNodesAndSelf()
+    IEnumerable<InvocationExpressionSyntax> invocations = bodyCSharpSyntaxNode.DescendantNodesAndSelf()
       .OfType<InvocationExpressionSyntax>();
 
-    foreach (InvocationExpressionSyntax invocation in invocations)
+    foreach (InvocationExpressionSyntax invocationExpressionSyntax in invocations)
     {
-      if (semanticModel.GetOperation(invocation, cancellationToken) is not IInvocationOperation operation
-        || !IsAddLoggingMethod(operation.TargetMethod))
+      if (semanticModel.GetOperation(invocationExpressionSyntax, cancellationToken) is not IInvocationOperation invocationOperation
+        || !IsAddLoggingMethod(invocationOperation.TargetMethod))
       {
         continue;
       }
 
-      return ExtractLoggingLambdaBody(operation);
+      return ExtractLoggingLambdaBody(invocationOperation);
     }
 
     return null;
   }
 
-  private static bool IsAddLoggingMethod(IMethodSymbol method)
+  private static bool IsAddLoggingMethod(IMethodSymbol methodSymbol)
   {
-    IMethodSymbol target = method.ReducedFrom ?? method;
-    return target.Name == "AddLogging"
-      && target.ContainingType?.ToDisplayString() == "Microsoft.Extensions.DependencyInjection.LoggingServiceCollectionExtensions";
+    IMethodSymbol targetMethodSymbol = methodSymbol.ReducedFrom ?? methodSymbol;
+    return targetMethodSymbol.Name == "AddLogging"
+      && targetMethodSymbol.ContainingType?.ToDisplayString() == "Microsoft.Extensions.DependencyInjection.LoggingServiceCollectionExtensions";
   }
 
   private static LoggingConfiguration? ExtractLoggingFromMethodGroup
   (
-    ExpressionSyntax methodGroupExpression,
+    ExpressionSyntax methodGroupExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(methodGroupExpression, cancellationToken);
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(methodGroupExpressionSyntax, cancellationToken);
 
     IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
       ?? symbolInfo.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
@@ -113,59 +113,59 @@ internal static partial class ServiceExtractor
     if (methodSymbol is null)
       return null;
 
-    SyntaxReference? syntaxRef = methodSymbol.DeclaringSyntaxReferences.FirstOrDefault();
-    if (syntaxRef is null)
+    SyntaxReference? syntaxReference = methodSymbol.DeclaringSyntaxReferences.FirstOrDefault();
+    if (syntaxReference is null)
       return null;
 
-    Microsoft.CodeAnalysis.SyntaxNode? methodSyntax = syntaxRef.GetSyntax(cancellationToken);
+    Microsoft.CodeAnalysis.SyntaxNode? methodSyntaxNode = syntaxReference.GetSyntax(cancellationToken);
 
-    CSharpSyntaxNode? methodBody = methodSyntax switch
+    CSharpSyntaxNode? methodBodyCSharpSyntaxNode = methodSyntaxNode switch
     {
-      MethodDeclarationSyntax method => (CSharpSyntaxNode?)method.Body ?? method.ExpressionBody?.Expression,
-      LocalFunctionStatementSyntax localFunc => (CSharpSyntaxNode?)localFunc.Body ?? localFunc.ExpressionBody?.Expression,
+      MethodDeclarationSyntax methodDeclarationSyntax => (CSharpSyntaxNode?)methodDeclarationSyntax.Body ?? methodDeclarationSyntax.ExpressionBody?.Expression,
+      LocalFunctionStatementSyntax localFunctionStatementSyntax => (CSharpSyntaxNode?)localFunctionStatementSyntax.Body ?? localFunctionStatementSyntax.ExpressionBody?.Expression,
       _ => null
     };
 
-    if (methodBody is null)
+    if (methodBodyCSharpSyntaxNode is null)
       return null;
 
-    SemanticModel methodSemanticModel = methodSyntax.SyntaxTree == semanticModel.SyntaxTree
+    SemanticModel methodSemanticModel = methodSyntaxNode.SyntaxTree == semanticModel.SyntaxTree
       ? semanticModel
-      : semanticModel.Compilation.GetSemanticModel(methodSyntax.SyntaxTree);
+      : semanticModel.Compilation.GetSemanticModel(methodSyntaxNode.SyntaxTree);
 
-    return ExtractLoggingFromLambdaBody(methodBody, methodSemanticModel, cancellationToken);
+    return ExtractLoggingFromLambdaBody(methodBodyCSharpSyntaxNode, methodSemanticModel, cancellationToken);
   }
 
-  private static LoggingConfiguration? ExtractLoggingLambdaBody(IInvocationOperation addLoggingOperation)
+  private static LoggingConfiguration? ExtractLoggingLambdaBody(IInvocationOperation addLoggingInvocationOperation)
   {
-    IArgumentOperation? configureArgument = addLoggingOperation.Arguments.FirstOrDefault(argument =>
+    IArgumentOperation? configureArgumentOperation = addLoggingInvocationOperation.Arguments.FirstOrDefault(argument =>
       argument.Parameter?.Type is INamedTypeSymbol { Name: "Action", TypeArguments: [{ Name: "ILoggingBuilder" }] });
 
-    if (configureArgument is null)
+    if (configureArgumentOperation is null)
       return new LoggingConfiguration(string.Empty);
 
-    Microsoft.CodeAnalysis.SyntaxNode configureSyntax = configureArgument.Value.Syntax;
+    Microsoft.CodeAnalysis.SyntaxNode configureSyntaxNode = configureArgumentOperation.Value.Syntax;
 
-    if (configureSyntax is LambdaExpressionSyntax lambda)
+    if (configureSyntaxNode is LambdaExpressionSyntax lambdaExpressionSyntax)
     {
-      string bodyText = lambda.Body.ToFullString().Trim();
+      string bodyText = lambdaExpressionSyntax.Body.ToFullString().Trim();
 
-      string parameterName = lambda switch
+      string parameterName = lambdaExpressionSyntax switch
       {
-        SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.Text,
-        ParenthesizedLambdaExpressionSyntax paren when paren.ParameterList.Parameters.Count == 1
-          => paren.ParameterList.Parameters[0].Identifier.Text,
+        SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax => simpleLambdaExpressionSyntax.Parameter.Identifier.Text,
+        ParenthesizedLambdaExpressionSyntax parenthesizedLambdaExpressionSyntax when parenthesizedLambdaExpressionSyntax.ParameterList.Parameters.Count == 1
+          => parenthesizedLambdaExpressionSyntax.ParameterList.Parameters[0].Identifier.Text,
         _ => "builder"
       };
 
       return new LoggingConfiguration(bodyText, parameterName);
     }
 
-    if (configureSyntax is AnonymousMethodExpressionSyntax { ParameterList.Parameters.Count: 1 } anonymousMethod)
+    if (configureSyntaxNode is AnonymousMethodExpressionSyntax { ParameterList.Parameters.Count: 1 } anonymousMethodExpressionSyntax)
     {
       return new LoggingConfiguration(
-        anonymousMethod.Block.ToFullString().Trim(),
-        anonymousMethod.ParameterList.Parameters[0].Identifier.Text);
+        anonymousMethodExpressionSyntax.Block.ToFullString().Trim(),
+        anonymousMethodExpressionSyntax.ParameterList.Parameters[0].Identifier.Text);
     }
 
     return null;

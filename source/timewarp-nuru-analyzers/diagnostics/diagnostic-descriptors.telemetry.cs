@@ -17,7 +17,7 @@ internal static partial class DiagnosticDescriptors
 {
   internal const string TelemetryCategory = "Telemetry";
 
-  public static readonly DiagnosticDescriptor TelemetryOptionNotConstant = new(
+  public static readonly DiagnosticDescriptor TelemetryOptionNotConstantDiagnosticDescriptor = new(
       id: "NURU_T001",
       title: "UseTelemetry option value is not a compile-time constant",
       messageFormat: "UseTelemetry ignores this value for '{0}' because it is not a compile-time constant. Use a literal or a const. {1}.",
@@ -26,7 +26,7 @@ internal static partial class DiagnosticDescriptors
       isEnabledByDefault: true,
       description: "The source generator reads the UseTelemetry configure lambda at compile time and emits each option as a literal, so nothing is resolved at run time (AOT and trim safe). A value it cannot evaluate as a constant, such as a local variable, a method call, or a non-const field or property, is ignored. For OtlpEndpoint the app then reads OTEL_EXPORTER_OTLP_ENDPOINT; set that variable to choose the endpoint at run time, or assign a string literal or a const.");
 
-  public static readonly DiagnosticDescriptor TelemetryConfigureNotLambda = new(
+  public static readonly DiagnosticDescriptor TelemetryConfigureNotLambdaDiagnosticDescriptor = new(
       id: "NURU_T002",
       title: "UseTelemetry configure argument is not a lambda",
       messageFormat: "UseTelemetry ignores this configure delegate because it is not an inline lambda. The default telemetry options apply, and OtlpEndpoint is read from OTEL_EXPORTER_OTLP_ENDPOINT.",

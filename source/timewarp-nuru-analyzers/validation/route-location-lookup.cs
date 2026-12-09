@@ -16,27 +16,27 @@ namespace TimeWarp.Nuru.Validation;
 
 internal static class RouteLocationLookup
 {
-  public static Location? Find(RouteDefinition route, IReadOnlyDictionary<string, Location> routeLocations)
+  public static Location? Find(RouteDefinition routeDefinition, IReadOnlyDictionary<string, Location> routeLocations)
   {
-    if (route.Handler.HandlerKind == HandlerKind.Command)
+    if (routeDefinition.HandlerDefinition.HandlerKind == HandlerKind.Command)
     {
-      return routeLocations.TryGetValue(route.EffectivePattern, out Location? endpointLocation)
+      return routeLocations.TryGetValue(routeDefinition.EffectivePattern, out Location? endpointLocation)
         ? endpointLocation
         : null;
     }
 
-    if (routeLocations.TryGetValue(route.OriginalPattern, out Location? original))
-      return original;
+    if (routeLocations.TryGetValue(routeDefinition.OriginalPattern, out Location? originalLocation))
+      return originalLocation;
 
-    if (routeLocations.TryGetValue(route.FullPattern, out Location? full))
-      return full;
+    if (routeLocations.TryGetValue(routeDefinition.FullPattern, out Location? fullLocation))
+      return fullLocation;
 
-    if (routeLocations.TryGetValue(route.EffectivePattern, out Location? effective))
-      return effective;
+    if (routeLocations.TryGetValue(routeDefinition.EffectivePattern, out Location? effectiveLocation))
+      return effectiveLocation;
 
     return null;
   }
 
-  public static Location FindOrNone(RouteDefinition route, IReadOnlyDictionary<string, Location> routeLocations) =>
-    Find(route, routeLocations) ?? Location.None;
+  public static Location FindOrNone(RouteDefinition routeDefinition, IReadOnlyDictionary<string, Location> routeLocations) =>
+    Find(routeDefinition, routeLocations) ?? Location.None;
 }

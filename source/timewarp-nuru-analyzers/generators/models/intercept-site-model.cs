@@ -29,33 +29,33 @@ public sealed record InterceptSiteModel(
   {
     ArgumentNullException.ThrowIfNull(interceptableLocation);
     ArgumentNullException.ThrowIfNull(location);
-    FileLinePositionSpan lineSpan = location.GetLineSpan();
+    FileLinePositionSpan fileLinePositionSpan = location.GetLineSpan();
     return new InterceptSiteModel(
       AttributeSyntax: interceptableLocation.GetInterceptsLocationAttributeSyntax(),
-      FilePath: lineSpan.Path,
-      Line: lineSpan.StartLinePosition.Line + 1,
-      Column: lineSpan.StartLinePosition.Character + 1);
+      FilePath: fileLinePositionSpan.Path,
+      Line: fileLinePositionSpan.StartLinePosition.Line + 1,
+      Column: fileLinePositionSpan.StartLinePosition.Character + 1);
   }
 }
 
-public sealed record BuildInterceptSite(InterceptSiteModel Site, string ReceiverTypeName);
+public sealed record BuildInterceptSite(InterceptSiteModel InterceptSiteModel, string ReceiverTypeName);
 
-public sealed record InterceptSiteGroup(string MethodName, EquatableArray<InterceptSiteModel> Sites);
+public sealed record InterceptSiteGroup(string MethodName, EquatableArray<InterceptSiteModel> SitesEquatableArray);
 
 public static class InterceptSiteGroupExtensions
 {
-  public static bool TryGetSites(this EquatableArray<InterceptSiteGroup> groups, string methodName, out EquatableArray<InterceptSiteModel> sites)
+  public static bool TryGetSites(this EquatableArray<InterceptSiteGroup> groupsEquatableArray, string methodName, out EquatableArray<InterceptSiteModel> sitesEquatableArray)
   {
-    foreach (InterceptSiteGroup group in groups)
+    foreach (InterceptSiteGroup interceptSiteGroup in groupsEquatableArray)
     {
-      if (group.MethodName == methodName)
+      if (interceptSiteGroup.MethodName == methodName)
       {
-        sites = group.Sites;
+        sitesEquatableArray = interceptSiteGroup.SitesEquatableArray;
         return true;
       }
     }
 
-    sites = [];
+    sitesEquatableArray = [];
     return false;
   }
 }

@@ -19,7 +19,7 @@ internal static partial class ExtensionMethodLowerer
 {
   internal static bool TryLower
   (
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     SemanticModel semanticModel,
     IReadOnlyList<ServiceDefinition> alreadyRegistered,
     Location userFacingLocation,
@@ -28,16 +28,16 @@ internal static partial class ExtensionMethodLowerer
   )
   {
     services = [];
-    ArgumentNullException.ThrowIfNull(invocation);
+    ArgumentNullException.ThrowIfNull(invocationExpressionSyntax);
     ArgumentNullException.ThrowIfNull(semanticModel);
     ArgumentNullException.ThrowIfNull(alreadyRegistered);
 
-    IMethodSymbol? methodSymbol = GetMethodSymbol(invocation, semanticModel, cancellationToken);
+    IMethodSymbol? methodSymbol = GetMethodSymbol(invocationExpressionSyntax, semanticModel, cancellationToken);
     if (methodSymbol is null)
       return false;
 
-    IMethodSymbol unreduced = methodSymbol.ReducedFrom ?? methodSymbol;
-    if (!IsVoidOrServiceCollection(unreduced.ReturnType))
+    IMethodSymbol unreducedMethodSymbol = methodSymbol.ReducedFrom ?? methodSymbol;
+    if (!IsVoidOrServiceCollection(unreducedMethodSymbol.ReturnType))
       return false;
 
     List<ServiceDefinition> accumulator = [.. alreadyRegistered];
@@ -46,7 +46,7 @@ internal static partial class ExtensionMethodLowerer
 
     ImmutableDictionary<string, ITypeSymbol> emptyTypeArgs = [];
     if (!TryLowerMethod(
-      unreduced,
+      unreducedMethodSymbol,
       methodSymbol,
       semanticModel.Compilation,
       emptyTypeArgs,
@@ -64,8 +64,8 @@ internal static partial class ExtensionMethodLowerer
 
   private static bool TryLowerMethod
   (
-    IMethodSymbol unreduced,
-    IMethodSymbol constructed,
+    IMethodSymbol unreducedMethodSymbol,
+    IMethodSymbol constructedMethodSymbol,
     Compilation compilation,
     ImmutableDictionary<string, ITypeSymbol> parentTypeArgs,
     List<ServiceDefinition> accumulator,
@@ -74,20 +74,20 @@ internal static partial class ExtensionMethodLowerer
     CancellationToken cancellationToken
   )
   {
-    IMethodSymbol identity = unreduced.OriginalDefinition;
-    if (!visiting.Add(identity))
+    IMethodSymbol identityMethodSymbol = unreducedMethodSymbol.OriginalDefinition;
+    if (!visiting.Add(identityMethodSymbol))
       return false;
 
     try
     {
-      ImmutableDictionary<string, ITypeSymbol> typeArgs = MapTypeArguments(identity, constructed, parentTypeArgs);
+      ImmutableDictionary<string, ITypeSymbol> typeArgs = MapTypeArguments(identityMethodSymbol, constructedMethodSymbol, parentTypeArgs);
 
-      SyntaxReference? syntaxReference = identity.DeclaringSyntaxReferences.FirstOrDefault();
+      SyntaxReference? syntaxReference = identityMethodSymbol.DeclaringSyntaxReferences.FirstOrDefault();
       if (syntaxReference is not null)
       {
         return TryLowerFromSyntax(
           syntaxReference,
-          identity,
+          identityMethodSymbol,
           compilation,
           typeArgs,
           accumulator,
@@ -97,7 +97,7 @@ internal static partial class ExtensionMethodLowerer
       }
 
       return TryLowerFromDecompile(
-        identity,
+        identityMethodSymbol,
         compilation,
         typeArgs,
         accumulator,
@@ -107,14 +107,14 @@ internal static partial class ExtensionMethodLowerer
     }
     finally
     {
-      visiting.Remove(identity);
+      visiting.Remove(identityMethodSymbol);
     }
   }
 
   private static bool TryLowerFromSyntax
   (
     SyntaxReference syntaxReference,
-    IMethodSymbol identity,
+    IMethodSymbol identityMethodSymbol,
     Compilation compilation,
     ImmutableDictionary<string, ITypeSymbol> typeArgs,
     List<ServiceDefinition> accumulator,
@@ -123,24 +123,24 @@ internal static partial class ExtensionMethodLowerer
     CancellationToken cancellationToken
   )
   {
-    Microsoft.CodeAnalysis.SyntaxNode methodSyntax = syntaxReference.GetSyntax(cancellationToken);
-    CSharpSyntaxNode? body = methodSyntax switch
+    Microsoft.CodeAnalysis.SyntaxNode methodSyntaxNode = syntaxReference.GetSyntax(cancellationToken);
+    CSharpSyntaxNode? bodyCSharpSyntaxNode = methodSyntaxNode switch
     {
-      MethodDeclarationSyntax methodDeclaration => (CSharpSyntaxNode?)methodDeclaration.Body ?? methodDeclaration.ExpressionBody?.Expression,
-      LocalFunctionStatementSyntax localFunction => (CSharpSyntaxNode?)localFunction.Body ?? localFunction.ExpressionBody?.Expression,
+      MethodDeclarationSyntax methodDeclarationSyntax => (CSharpSyntaxNode?)methodDeclarationSyntax.Body ?? methodDeclarationSyntax.ExpressionBody?.Expression,
+      LocalFunctionStatementSyntax localFunctionStatementSyntax => (CSharpSyntaxNode?)localFunctionStatementSyntax.Body ?? localFunctionStatementSyntax.ExpressionBody?.Expression,
       _ => null
     };
 
-    if (body is null)
+    if (bodyCSharpSyntaxNode is null)
       return false;
 
-    SemanticModel semanticModel = compilation.GetSemanticModel(methodSyntax.SyntaxTree);
-    string? collectionParameterName = GetCollectionParameterName(identity);
+    SemanticModel semanticModel = compilation.GetSemanticModel(methodSyntaxNode.SyntaxTree);
+    string? collectionParameterName = GetCollectionParameterName(identityMethodSymbol);
     return TryLowerBody(
-      body,
+      bodyCSharpSyntaxNode,
       semanticModel,
       compilation,
-      identity,
+      identityMethodSymbol,
       typeArgs,
       collectionParameterName,
       accumulator,
@@ -151,7 +151,7 @@ internal static partial class ExtensionMethodLowerer
 
   private static bool TryLowerFromDecompile
   (
-    IMethodSymbol identity,
+    IMethodSymbol identityMethodSymbol,
     Compilation compilation,
     ImmutableDictionary<string, ITypeSymbol> typeArgs,
     List<ServiceDefinition> accumulator,
@@ -160,47 +160,47 @@ internal static partial class ExtensionMethodLowerer
     CancellationToken cancellationToken
   )
   {
-    ReferencedMethodDecompiler.CachedDecompile decompiled = ReferencedMethodDecompiler.Decompile(identity, compilation);
-    if (!decompiled.Success || string.IsNullOrWhiteSpace(decompiled.Source))
+    ReferencedMethodDecompiler.CachedDecompile decompiledCachedDecompile = ReferencedMethodDecompiler.Decompile(identityMethodSymbol, compilation);
+    if (!decompiledCachedDecompile.Success || string.IsNullOrWhiteSpace(decompiledCachedDecompile.Source))
       return false;
 
-    string containingNamespace = identity.ContainingNamespace.IsGlobalNamespace
+    string containingNamespace = identityMethodSymbol.ContainingNamespace.IsGlobalNamespace
       ? string.Empty
-      : identity.ContainingNamespace.ToDisplayString();
+      : identityMethodSymbol.ContainingNamespace.ToDisplayString();
 
-    string wrapper = WrapDecompiledMethod(decompiled.Source, containingNamespace);
+    string wrapper = WrapDecompiledMethod(decompiledCachedDecompile.Source, containingNamespace);
     SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(wrapper, cancellationToken: cancellationToken);
-    CSharpCompilation dummyCompilation = CSharpCompilation.Create(
+    CSharpCompilation dummyCSharpCompilation = CSharpCompilation.Create(
       assemblyName: "NuruDecompiledAddX",
       syntaxTrees: [syntaxTree],
       references: compilation.References,
       options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-    SemanticModel dummyModel = dummyCompilation.GetSemanticModel(syntaxTree);
-    MethodDeclarationSyntax? methodDeclaration = syntaxTree.GetRoot(cancellationToken)
+    SemanticModel dummySemanticModel = dummyCSharpCompilation.GetSemanticModel(syntaxTree);
+    MethodDeclarationSyntax? methodDeclarationSyntax = syntaxTree.GetRoot(cancellationToken)
       .DescendantNodes()
       .OfType<MethodDeclarationSyntax>()
       .FirstOrDefault();
 
-    if (methodDeclaration is null)
+    if (methodDeclarationSyntax is null)
       return false;
 
-    CSharpSyntaxNode? body = (CSharpSyntaxNode?)methodDeclaration.Body ?? methodDeclaration.ExpressionBody?.Expression;
-    if (body is null)
+    CSharpSyntaxNode? bodyCSharpSyntaxNode = (CSharpSyntaxNode?)methodDeclarationSyntax.Body ?? methodDeclarationSyntax.ExpressionBody?.Expression;
+    if (bodyCSharpSyntaxNode is null)
       return false;
 
-    string? collectionParameterName = methodDeclaration.ParameterList.Parameters
+    string? collectionParameterName = methodDeclarationSyntax.ParameterList.Parameters
       .Select(static p => p.Identifier.Text)
       .FirstOrDefault();
 
     if (string.IsNullOrEmpty(collectionParameterName))
-      collectionParameterName = GetCollectionParameterName(identity);
+      collectionParameterName = GetCollectionParameterName(identityMethodSymbol);
 
     return TryLowerBody(
-      body,
-      dummyModel,
+      bodyCSharpSyntaxNode,
+      dummySemanticModel,
       compilation,
-      identity,
+      identityMethodSymbol,
       typeArgs,
       collectionParameterName,
       accumulator,
@@ -229,10 +229,10 @@ internal static partial class ExtensionMethodLowerer
 
   private static bool TryLowerBody
   (
-    CSharpSyntaxNode body,
+    CSharpSyntaxNode bodyCSharpSyntaxNode,
     SemanticModel semanticModel,
     Compilation compilation,
-    IMethodSymbol identity,
+    IMethodSymbol identityMethodSymbol,
     ImmutableDictionary<string, ITypeSymbol> typeArgs,
     string? collectionParameterName,
     List<ServiceDefinition> accumulator,
@@ -241,28 +241,28 @@ internal static partial class ExtensionMethodLowerer
     CancellationToken cancellationToken
   )
   {
-    if (body is ExpressionSyntax expression)
-      return TryLowerExpression(expression, semanticModel, compilation, identity, typeArgs, collectionParameterName, accumulator, visiting, userFacingLocation, cancellationToken);
+    if (bodyCSharpSyntaxNode is ExpressionSyntax expressionSyntax)
+      return TryLowerExpression(expressionSyntax, semanticModel, compilation, identityMethodSymbol, typeArgs, collectionParameterName, accumulator, visiting, userFacingLocation, cancellationToken);
 
-    if (body is not BlockSyntax block)
+    if (bodyCSharpSyntaxNode is not BlockSyntax blockSyntax)
       return false;
 
-    foreach (StatementSyntax statement in block.Statements)
+    foreach (StatementSyntax statementSyntax in blockSyntax.Statements)
     {
       cancellationToken.ThrowIfCancellationRequested();
 
-      switch (statement)
+      switch (statementSyntax)
       {
         case EmptyStatementSyntax:
           continue;
-        case ReturnStatementSyntax returnStatement:
-          if (returnStatement.Expression is null)
+        case ReturnStatementSyntax returnStatementSyntax:
+          if (returnStatementSyntax.Expression is null)
             continue;
-          if (!TryLowerExpression(returnStatement.Expression, semanticModel, compilation, identity, typeArgs, collectionParameterName, accumulator, visiting, userFacingLocation, cancellationToken))
+          if (!TryLowerExpression(returnStatementSyntax.Expression, semanticModel, compilation, identityMethodSymbol, typeArgs, collectionParameterName, accumulator, visiting, userFacingLocation, cancellationToken))
             return false;
           break;
-        case ExpressionStatementSyntax expressionStatement:
-          if (!TryLowerExpression(expressionStatement.Expression, semanticModel, compilation, identity, typeArgs, collectionParameterName, accumulator, visiting, userFacingLocation, cancellationToken))
+        case ExpressionStatementSyntax expressionStatementSyntax:
+          if (!TryLowerExpression(expressionStatementSyntax.Expression, semanticModel, compilation, identityMethodSymbol, typeArgs, collectionParameterName, accumulator, visiting, userFacingLocation, cancellationToken))
             return false;
           break;
         default:
@@ -275,10 +275,10 @@ internal static partial class ExtensionMethodLowerer
 
   private static bool TryLowerExpression
   (
-    ExpressionSyntax expression,
+    ExpressionSyntax expressionSyntax,
     SemanticModel semanticModel,
     Compilation compilation,
-    IMethodSymbol identity,
+    IMethodSymbol identityMethodSymbol,
     ImmutableDictionary<string, ITypeSymbol> typeArgs,
     string? collectionParameterName,
     List<ServiceDefinition> accumulator,
@@ -287,22 +287,22 @@ internal static partial class ExtensionMethodLowerer
     CancellationToken cancellationToken
   )
   {
-    if (expression is IdentifierNameSyntax identifier)
-      return collectionParameterName is not null && identifier.Identifier.Text == collectionParameterName;
+    if (expressionSyntax is IdentifierNameSyntax identifierNameSyntax)
+      return collectionParameterName is not null && identifierNameSyntax.Identifier.Text == collectionParameterName;
 
-    if (expression is not InvocationExpressionSyntax)
+    if (expressionSyntax is not InvocationExpressionSyntax)
       return false;
 
-    List<InvocationExpressionSyntax> chain = FlattenChain(expression);
+    List<InvocationExpressionSyntax> chain = FlattenChain(expressionSyntax);
     if (chain.Count == 0)
       return false;
 
     if (!ReceiverIsCollectionParameter(chain[0], collectionParameterName))
       return false;
 
-    foreach (InvocationExpressionSyntax invocation in chain)
+    foreach (InvocationExpressionSyntax invocationExpressionSyntax in chain)
     {
-      if (!TryLowerInvocation(invocation, semanticModel, compilation, identity, typeArgs, collectionParameterName, accumulator, visiting, userFacingLocation, cancellationToken))
+      if (!TryLowerInvocation(invocationExpressionSyntax, semanticModel, compilation, identityMethodSymbol, typeArgs, collectionParameterName, accumulator, visiting, userFacingLocation, cancellationToken))
         return false;
     }
 
@@ -311,10 +311,10 @@ internal static partial class ExtensionMethodLowerer
 
   private static bool TryLowerInvocation
   (
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     SemanticModel semanticModel,
     Compilation compilation,
-    IMethodSymbol enclosingMethod,
+    IMethodSymbol enclosingMethodSymbol,
     ImmutableDictionary<string, ITypeSymbol> typeArgs,
     string? collectionParameterName,
     List<ServiceDefinition> accumulator,
@@ -323,22 +323,22 @@ internal static partial class ExtensionMethodLowerer
     CancellationToken cancellationToken
   )
   {
-    string? methodName = ServiceExtractor.GetInvocationMethodName(invocation);
+    string? methodName = ServiceExtractor.GetInvocationMethodName(invocationExpressionSyntax);
     if (methodName is null)
       return false;
 
     if (ServiceRegistrationMethods.IsSpecialCased(methodName))
       return false;
 
-    if (ServiceRegistrationMethods.TryGetLifetime(methodName, out ServiceLifetime lifetime, out bool isTryAdd))
+    if (ServiceRegistrationMethods.TryGetLifetime(methodName, out ServiceLifetime serviceLifetime, out bool isTryAdd))
     {
       return TryAddLifetimeRegistration(
-        invocation,
+        invocationExpressionSyntax,
         semanticModel,
         compilation,
-        enclosingMethod,
+        enclosingMethodSymbol,
         typeArgs,
-        lifetime,
+        serviceLifetime,
         isTryAdd,
         collectionParameterName,
         accumulator,
@@ -346,20 +346,20 @@ internal static partial class ExtensionMethodLowerer
         cancellationToken);
     }
 
-    IMethodSymbol? helper = GetMethodSymbol(invocation, semanticModel, cancellationToken);
-    if (helper is null)
+    IMethodSymbol? helperMethodSymbol = GetMethodSymbol(invocationExpressionSyntax, semanticModel, cancellationToken);
+    if (helperMethodSymbol is null)
       return false;
 
-    IMethodSymbol unreducedHelper = helper.ReducedFrom ?? helper;
-    if (!SymbolEqualityComparer.Default.Equals(unreducedHelper.ContainingAssembly, enclosingMethod.ContainingAssembly))
+    IMethodSymbol unreducedHelperMethodSymbol = helperMethodSymbol.ReducedFrom ?? helperMethodSymbol;
+    if (!SymbolEqualityComparer.Default.Equals(unreducedHelperMethodSymbol.ContainingAssembly, enclosingMethodSymbol.ContainingAssembly))
       return false;
 
-    if (!IsVoidOrServiceCollection(unreducedHelper.ReturnType))
+    if (!IsVoidOrServiceCollection(unreducedHelperMethodSymbol.ReturnType))
       return false;
 
     return TryLowerMethod(
-      unreducedHelper,
-      helper,
+      unreducedHelperMethodSymbol,
+      helperMethodSymbol,
       compilation,
       typeArgs,
       accumulator,

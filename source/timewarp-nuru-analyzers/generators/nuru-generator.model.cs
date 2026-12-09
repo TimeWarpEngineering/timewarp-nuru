@@ -45,36 +45,36 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
     List<Diagnostic> allDiagnostics = [];
 
-    foreach (ExtractionResult result in extractionResults)
+    foreach (ExtractionResult extractionResult in extractionResults)
     {
-      allDiagnostics.AddRange(result.Diagnostics);
+      allDiagnostics.AddRange(extractionResult.Diagnostics);
     }
 
     allDiagnostics.AddRange(endpointDiagnostics);
 
     Dictionary<string, AppModel> uniqueApps = [];
 
-    foreach (ExtractionResult result in extractionResults)
+    foreach (ExtractionResult resultExtractionResult in extractionResults)
     {
-      if (result.Model is null || (result.Model.InterceptSitesByMethod.Length == 0 && result.Model.BuildSite is null))
+      if (resultExtractionResult.AppModel is null || (resultExtractionResult.AppModel.InterceptSitesByMethodEquatableArray.Length == 0 && resultExtractionResult.AppModel.BuildInterceptSite is null))
         continue;
 
-      string key = result.Model.BuildLocation ?? "unknown";
+      string key = resultExtractionResult.AppModel.BuildLocation ?? "unknown";
 
-      if (!uniqueApps.TryGetValue(key, out AppModel? existingApp))
+      if (!uniqueApps.TryGetValue(key, out AppModel? existingAppModel))
       {
-        AppModel enrichedModel = result.Model with
+        AppModel enrichedAppModel = resultExtractionResult.AppModel with
         {
           HasHelp = true,
-          HasConfiguration = result.Model.HasConfiguration || hasConfiguration
+          HasConfiguration = resultExtractionResult.AppModel.HasConfiguration || hasConfiguration
         };
-        uniqueApps[key] = enrichedModel;
+        uniqueApps[key] = enrichedAppModel;
       }
       else
       {
-        EquatableArray<InterceptSiteGroup> mergedSites =
-          MergeInterceptSites(existingApp.InterceptSitesByMethod, result.Model.InterceptSitesByMethod);
-        uniqueApps[key] = existingApp with { InterceptSitesByMethod = mergedSites };
+        EquatableArray<InterceptSiteGroup> mergedSitesEquatableArray =
+          MergeInterceptSites(existingAppModel.InterceptSitesByMethodEquatableArray, resultExtractionResult.AppModel.InterceptSitesByMethodEquatableArray);
+        uniqueApps[key] = existingAppModel with { InterceptSitesByMethodEquatableArray = mergedSitesEquatableArray };
       }
     }
 
@@ -82,79 +82,79 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       return new GeneratorModelWithDiagnostics(null, [.. allDiagnostics]);
 
     ImmutableArray<string> userUsings = [.. uniqueApps.Values
-      .SelectMany(a => a.UserUsings)
+      .SelectMany(a => a.UserUsingsEquatableArray)
       .Distinct()];
 
     ImmutableArray<RouteDefinition> allEndpoints = [.. endpoints
       .OfType<RouteDefinition>()
-      .DistinctBy(route => route.Handler.FullTypeName ?? route.EffectivePattern)];
+      .DistinctBy(route => route.HandlerDefinition.FullTypeName ?? route.EffectivePattern)];
 
     int appFileCount = DiscoverEndpointsValidator.CountAppFiles(uniqueApps.Values);
 
-    foreach (AppModel app in uniqueApps.Values)
+    foreach (AppModel appModel in uniqueApps.Values)
     {
-      ImmutableArray<RouteDefinition> endpointsForApp = FilterEndpointsForApp(app, allEndpoints);
+      ImmutableArray<RouteDefinition> endpointsForApp = FilterEndpointsForApp(appModel, allEndpoints);
 
       allDiagnostics.AddRange(
-        DiscoverEndpointsValidator.Validate(app, endpointsForApp.Length, appFileCount, compilation));
+        DiscoverEndpointsValidator.Validate(appModel, endpointsForApp.Length, appFileCount, compilation));
 
-      ImmutableArray<RouteDefinition> combinedRoutes = [.. app.Routes.Concat(endpointsForApp)];
+      ImmutableArray<RouteDefinition> combinedRoutes = [.. appModel.RoutesEquatableArray.Concat(endpointsForApp)];
 
       ImmutableArray<Diagnostic> validationDiagnostics = ModelValidator.Validate(
-        app with { Routes = combinedRoutes },
+        appModel with { RoutesEquatableArray = combinedRoutes },
         routeLocations,
-        app.ExtensionMethods,
+        appModel.ExtensionMethodsEquatableArray,
         hasGeneratedMediator,
         compilation);
 
       allDiagnostics.AddRange(validationDiagnostics);
     }
 
-    GeneratorModel model = new(
-      Apps: [.. uniqueApps.Values],
-      UserUsings: userUsings,
-      Endpoints: allEndpoints,
+    GeneratorModel generatorModel = new(
+      AppsEquatableArray: [.. uniqueApps.Values],
+      UserUsingsEquatableArray: userUsings,
+      EndpointsEquatableArray: allEndpoints,
       Version: assemblyMetadata.Version,
       CommitHash: assemblyMetadata.CommitHash,
       CommitDate: assemblyMetadata.CommitDate,
       GeneratedMediatorNamespace: generatedMediatorNamespace,
       ProblemRendererTypeName: EndpointExtractor.FindProblemRenderer(compilation));
 
-    return new GeneratorModelWithDiagnostics(model, [.. allDiagnostics]);
+    return new GeneratorModelWithDiagnostics(generatorModel, [.. allDiagnostics]);
   }
 
   private static ImmutableArray<RouteDefinition> FilterEndpointsForApp
   (
-    AppModel app,
+    AppModel appModel,
     ImmutableArray<RouteDefinition> allEndpoints
   )
   {
-    if (!app.FilterGroupTypeNames.IsDefaultOrEmpty && app.FilterGroupTypeNames.Length > 0)
+    if (!appModel.FilterGroupTypeNamesEquatableArray.IsDefaultOrEmpty && appModel.FilterGroupTypeNamesEquatableArray.Length > 0)
     {
       return
       [
         .. allEndpoints
-          .Where(e => !e.IsExplicitOnly && MatchesFilterGroupType(e, app.FilterGroupTypeNames))
-          .Select(e => StripGroupPrefixAboveMatchedType(e, app.FilterGroupTypeNames))
+          .Where(e => !e.IsExplicitOnly && MatchesFilterGroupType(e, appModel.FilterGroupTypeNamesEquatableArray))
+          .Select(e => StripGroupPrefixAboveMatchedType(e, appModel.FilterGroupTypeNamesEquatableArray))
       ];
     }
 
-    if (!app.ExplicitEndpointTypes.IsDefaultOrEmpty && app.ExplicitEndpointTypes.Length > 0)
+    if (!appModel.ExplicitEndpointTypesEquatableArray.IsDefaultOrEmpty && appModel.ExplicitEndpointTypesEquatableArray.Length > 0)
     {
       return
       [
         .. allEndpoints.Where
         (
-          e => app.ExplicitEndpointTypes.Any
+          e => appModel.ExplicitEndpointTypesEquatableArray.Any
           (
-            t => e.Handler.FullTypeName?.EndsWith(t, StringComparison.Ordinal) == true ||
-                 e.Handler.FullTypeName == t
+            t => e.HandlerDefinition.FullTypeName?.EndsWith(t, StringComparison.Ordinal) == true ||
+                 e.HandlerDefinition.FullTypeName == t
           )
         )
       ];
     }
 
-    if (app.DiscoverEndpoints)
+    if (appModel.DiscoverEndpoints)
       return [.. allEndpoints.Where(static e => !e.IsExplicitOnly)];
 
     return [];
@@ -162,33 +162,33 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
   private static bool MatchesFilterGroupType
   (
-    RouteDefinition endpoint,
+    RouteDefinition endpointRouteDefinition,
     ImmutableArray<string> filterTypeNames
   )
   {
-    if (endpoint.GroupTypeHierarchy.IsDefaultOrEmpty)
+    if (endpointRouteDefinition.GroupTypeHierarchyEquatableArray.IsDefaultOrEmpty)
       return false;
 
-    return endpoint.GroupTypeHierarchy.Any(typeName =>
+    return endpointRouteDefinition.GroupTypeHierarchyEquatableArray.Any(typeName =>
       filterTypeNames.Any(filterType =>
         string.Equals(filterType, typeName, StringComparison.OrdinalIgnoreCase)));
   }
 
   private static RouteDefinition StripGroupPrefixAboveMatchedType
   (
-    RouteDefinition endpoint,
+    RouteDefinition endpointRouteDefinition,
     ImmutableArray<string> filterTypeNames
   )
   {
-    if (endpoint.GroupTypeHierarchy.IsDefaultOrEmpty || string.IsNullOrEmpty(endpoint.GroupPrefix))
+    if (endpointRouteDefinition.GroupTypeHierarchyEquatableArray.IsDefaultOrEmpty || string.IsNullOrEmpty(endpointRouteDefinition.GroupPrefix))
     {
-      return endpoint;
+      return endpointRouteDefinition;
     }
 
     int? matchedIndex = null;
-    for (int i = 0; i < endpoint.GroupTypeHierarchy.Length; i++)
+    for (int i = 0; i < endpointRouteDefinition.GroupTypeHierarchyEquatableArray.Length; i++)
     {
-      string typeName = endpoint.GroupTypeHierarchy[i];
+      string typeName = endpointRouteDefinition.GroupTypeHierarchyEquatableArray[i];
       if (filterTypeNames.Any(filterType =>
         string.Equals(filterType, typeName, StringComparison.OrdinalIgnoreCase)))
       {
@@ -199,14 +199,14 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
     if (matchedIndex is null)
     {
-      return endpoint;
+      return endpointRouteDefinition;
     }
 
-    string[] allPrefixes = endpoint.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    string[] allPrefixes = endpointRouteDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     if (matchedIndex.Value >= allPrefixes.Length)
     {
-      return endpoint.WithStrippedGroupPrefix(null);
+      return endpointRouteDefinition.WithStrippedGroupPrefix(null);
     }
 
     int startIndex = matchedIndex.Value == 0
@@ -217,34 +217,34 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       ? string.Join(" ", effectivePrefixes)
       : null;
 
-    return endpoint.WithStrippedGroupPrefix(effectivePrefix);
+    return endpointRouteDefinition.WithStrippedGroupPrefix(effectivePrefix);
   }
 
   private static EquatableArray<InterceptSiteGroup> MergeInterceptSites(
-    EquatableArray<InterceptSiteGroup> a,
-    EquatableArray<InterceptSiteGroup> b)
+    EquatableArray<InterceptSiteGroup> aEquatableArray,
+    EquatableArray<InterceptSiteGroup> bEquatableArray)
   {
     Dictionary<string, EquatableArray<InterceptSiteModel>> merged = [];
-    foreach (InterceptSiteGroup group in a)
-      merged[group.MethodName] = group.Sites;
+    foreach (InterceptSiteGroup interceptSiteGroup in aEquatableArray)
+      merged[interceptSiteGroup.MethodName] = interceptSiteGroup.SitesEquatableArray;
 
-    foreach (InterceptSiteGroup group in b)
+    foreach (InterceptSiteGroup groupInterceptSiteGroup in bEquatableArray)
     {
-      merged[group.MethodName] = merged.TryGetValue(group.MethodName, out EquatableArray<InterceptSiteModel> existing)
-        ? existing.AddRange(group.Sites)
-        : group.Sites;
+      merged[groupInterceptSiteGroup.MethodName] = merged.TryGetValue(groupInterceptSiteGroup.MethodName, out EquatableArray<InterceptSiteModel> existingEquatableArray)
+        ? existingEquatableArray.AddRange(groupInterceptSiteGroup.SitesEquatableArray)
+        : groupInterceptSiteGroup.SitesEquatableArray;
     }
 
     return [.. merged.Select(kvp => new InterceptSiteGroup(kvp.Key, kvp.Value))];
   }
 
-  private sealed record RouteWithLocation(string Pattern, Location Location, RouteDefinition? Route);
+  private sealed record RouteWithLocation(string Pattern, Location Location, RouteDefinition? RouteDefinition);
 
   private sealed record EndpointWithLocationAndDiagnostics(
     string? Pattern,
     Location Location,
-    RouteDefinition? Route,
+    RouteDefinition? RouteDefinition,
     ImmutableArray<Diagnostic> Diagnostics);
 
-  private sealed record GeneratorModelWithDiagnostics(GeneratorModel? Model, ImmutableArray<Diagnostic> Diagnostics);
+  private sealed record GeneratorModelWithDiagnostics(GeneratorModel? GeneratorModel, ImmutableArray<Diagnostic> Diagnostics);
 }

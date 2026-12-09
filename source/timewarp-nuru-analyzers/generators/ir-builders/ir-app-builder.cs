@@ -34,13 +34,13 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
   private string? Description;
   private string? AiPrompt;
   private bool HasHelp;
-  private HelpModel? HelpOptions;
+  private HelpModel? OptionsHelpModel;
   private bool HasRepl;
-  private ReplModel? ReplOptions;
+  private ReplModel? OptionsReplModel;
   private bool HasConfiguration;
   private bool HasCheckUpdatesRoute;
-  private McpRouteModel? McpRoute;
-  private ServeRouteModel? ServeRoute;
+  private McpRouteModel? McpRouteModel;
+  private ServeRouteModel? ServeRouteModel;
   private LoggingConfiguration? LoggingConfiguration;
   private readonly List<RouteDefinition> Routes = [];
   private readonly List<BehaviorDefinition> Behaviors = [];
@@ -48,11 +48,11 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
   private readonly Dictionary<string, List<InterceptSiteModel>> InterceptSitesByMethod = [];
   private readonly List<CustomConverterDefinition> CustomConverters = [];
   private bool IsBuilt;
-  private BuildInterceptSite? BuildSite;
+  private BuildInterceptSite? BuildInterceptSite;
   private bool DiscoverEndpointsEnabled;
-  private LocationInfo? DiscoverEndpointsLocation;
+  private LocationInfo? DiscoverEndpointsLocationInfo;
   private bool TelemetryEnabled;
-  private TelemetryModel? TelemetryOptions;
+  private TelemetryModel? OptionsTelemetryModel;
   private bool CompletionEnabled;
   private bool MicrosoftDependencyInjectionEnabled;
   private bool DirectInvokeEnabled;
@@ -88,24 +88,24 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     return (TSelf)this;
   }
 
-  public TSelf ConfigureHelp(HelpModel helpOptions)
+  public TSelf ConfigureHelp(HelpModel optionsHelpModel)
   {
     HasHelp = true;
-    HelpOptions = helpOptions;
+    OptionsHelpModel = optionsHelpModel;
     return (TSelf)this;
   }
 
   public TSelf AddRepl()
   {
     HasRepl = true;
-    ReplOptions = ReplModel.Default;
+    OptionsReplModel = ReplModel.DefaultReplModel;
     return (TSelf)this;
   }
 
-  public TSelf AddRepl(ReplModel replOptions)
+  public TSelf AddRepl(ReplModel optionsReplModel)
   {
     HasRepl = true;
-    ReplOptions = replOptions;
+    OptionsReplModel = optionsReplModel;
     return (TSelf)this;
   }
 
@@ -115,15 +115,15 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     return (TSelf)this;
   }
 
-  public TSelf SetLoggingConfiguration(LoggingConfiguration config)
+  public TSelf SetLoggingConfiguration(LoggingConfiguration loggingConfiguration)
   {
-    LoggingConfiguration = config;
+    LoggingConfiguration = loggingConfiguration;
     return (TSelf)this;
   }
 
-  public TSelf AddHttpClientConfiguration(HttpClientConfiguration config)
+  public TSelf AddHttpClientConfiguration(HttpClientConfiguration httpClientConfiguration)
   {
-    HttpClientConfigurations.Add(config);
+    HttpClientConfigurations.Add(httpClientConfiguration);
     return (TSelf)this;
   }
 
@@ -133,22 +133,22 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     return (TSelf)this;
   }
 
-  public TSelf AddMcpRoute(McpRouteModel mcpRoute)
+  public TSelf AddMcpRoute(McpRouteModel mcpRouteModel)
   {
-    McpRoute = mcpRoute;
+    McpRouteModel = mcpRouteModel;
     return (TSelf)this;
   }
 
-  public TSelf AddServeRoute(ServeRouteModel serveRoute)
+  public TSelf AddServeRoute(ServeRouteModel serveRouteModel)
   {
-    ServeRoute = serveRoute;
+    ServeRouteModel = serveRouteModel;
     return (TSelf)this;
   }
 
   public IrRouteBuilder<TSelf> Map(string pattern)
   {
-    PatternParseResult parseResult = PatternStringExtractor.ExtractSegmentsWithErrors(pattern);
-    return new IrRouteBuilder<TSelf>((TSelf)this, pattern, parseResult.Segments, RegisterRoute, isValid: parseResult.Success);
+    PatternParseResult patternParseResult = PatternStringExtractor.ExtractSegmentsWithErrors(pattern);
+    return new IrRouteBuilder<TSelf>((TSelf)this, pattern, patternParseResult.Segments, RegisterRoute, isValid: patternParseResult.Success);
   }
 
   public IrGroupBuilder<TSelf> WithGroupPrefix(string prefix)
@@ -156,10 +156,10 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     return new IrGroupBuilder<TSelf>((TSelf)this, prefix, RegisterRoute);
   }
 
-  public TSelf DiscoverEndpoints(LocationInfo? callLocation = null)
+  public TSelf DiscoverEndpoints(LocationInfo? callLocationInfo = null)
   {
     DiscoverEndpointsEnabled = true;
-    DiscoverEndpointsLocation ??= callLocation;
+    DiscoverEndpointsLocationInfo ??= callLocationInfo;
     return (TSelf)this;
   }
 
@@ -176,7 +176,7 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     return (TSelf)this;
   }
 
-  public TSelf AddInterceptSite(string methodName, InterceptSiteModel site)
+  public TSelf AddInterceptSite(string methodName, InterceptSiteModel interceptSiteModel)
   {
     if (!InterceptSitesByMethod.TryGetValue(methodName, out List<InterceptSiteModel>? sites))
     {
@@ -184,16 +184,16 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
       InterceptSitesByMethod[methodName] = sites;
     }
 
-    if (!sites.Contains(site))
-      sites.Add(site);
+    if (!sites.Contains(interceptSiteModel))
+      sites.Add(interceptSiteModel);
 
     return (TSelf)this;
   }
 
-  public TSelf Build(BuildInterceptSite? buildSite = null)
+  public TSelf Build(BuildInterceptSite? buildInterceptSite = null)
   {
     IsBuilt = true;
-    BuildSite ??= buildSite;
+    BuildInterceptSite ??= buildInterceptSite;
     return (TSelf)this;
   }
 
@@ -213,42 +213,42 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
       CommitHash: null,
       CommitDate: null,
       HasHelp: HasHelp,
-      HelpOptions: HelpOptions,
+      OptionsHelpModel: OptionsHelpModel,
       HasRepl: HasRepl,
-      ReplOptions: ReplOptions,
+      OptionsReplModel: OptionsReplModel,
       HasConfiguration: HasConfiguration,
       HasCheckUpdatesRoute: HasCheckUpdatesRoute,
-      Routes: [.. Routes],
-      Behaviors: [.. EffectiveBehaviors()],
-      Services: [.. Services],
-      InterceptSitesByMethod: [.. InterceptSitesByMethod.Select(kvp => new InterceptSiteGroup(kvp.Key, [.. kvp.Value]))],
-      UserUsings: [],
-      CustomConverters: [.. CustomConverters],
+      RoutesEquatableArray: [.. Routes],
+      BehaviorsEquatableArray: [.. EffectiveBehaviors()],
+      ServicesEquatableArray: [.. Services],
+      InterceptSitesByMethodEquatableArray: [.. InterceptSitesByMethod.Select(kvp => new InterceptSiteGroup(kvp.Key, [.. kvp.Value]))],
+      UserUsingsEquatableArray: [],
+      CustomConvertersEquatableArray: [.. CustomConverters],
       LoggingConfiguration: LoggingConfiguration,
       DiscoverEndpoints: DiscoverEndpointsEnabled,
-      ExplicitEndpointTypes: [.. ExplicitEndpointTypes],
+      ExplicitEndpointTypesEquatableArray: [.. ExplicitEndpointTypes],
       HasTelemetry: TelemetryEnabled,
-      TelemetryOptions: TelemetryOptions,
+      OptionsTelemetryModel: OptionsTelemetryModel,
       HasCompletion: CompletionEnabled,
       UseMicrosoftDependencyInjection: MicrosoftDependencyInjectionEnabled,
       ConfigureServicesLambdaBody: ConfigureServicesBody,
-      ExtensionMethods: [.. ExtensionMethods],
-      HttpClientConfigurations: [.. HttpClientConfigurations],
-      FilterGroupTypeNames: [.. FilterGroupTypeNames],
+      ExtensionMethodsEquatableArray: [.. ExtensionMethods],
+      HttpClientConfigurationsEquatableArray: [.. HttpClientConfigurations],
+      FilterGroupTypeNamesEquatableArray: [.. FilterGroupTypeNames],
       UseDirectInvoke: DirectInvokeEnabled,
       VerbatimRendererOutput: VerbatimRendererOutputEnabled,
       ProblemRendererForErrors: ProblemRendererForErrorsEnabled,
-      BuildSite: BuildSite,
-      McpRoute: McpRoute,
-      ServeRoute: ServeRoute,
-      DiscoverEndpointsLocation: DiscoverEndpointsLocation);
+      BuildInterceptSite: BuildInterceptSite,
+      McpRouteModel: McpRouteModel,
+      ServeRouteModel: ServeRouteModel,
+      DiscoverEndpointsLocationInfo: DiscoverEndpointsLocationInfo);
   }
 
   private IEnumerable<BehaviorDefinition> EffectiveBehaviors()
   {
-    TelemetryModel telemetry = TelemetryOptions ?? TelemetryModel.Default;
+    TelemetryModel telemetryModel = OptionsTelemetryModel ?? TelemetryModel.DefaultTelemetryModel;
     bool addTelemetryBehavior = TelemetryEnabled
-      && (telemetry.EnableTracing || telemetry.EnableMetrics)
+      && (telemetryModel.EnableTracing || telemetryModel.EnableMetrics)
       && !Behaviors.Exists(static b => b.FullTypeName == TelemetryBehaviorTypeName);
 
     return addTelemetryBehavior
@@ -256,7 +256,7 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
       : Behaviors;
   }
 
-  private void RegisterRoute(RouteDefinition route) => Routes.Add(route);
+  private void RegisterRoute(RouteDefinition routeDefinition) => Routes.Add(routeDefinition);
 
   IIrRouteBuilder IIrRouteSource.Map(string pattern) => Map(pattern);
   IIrGroupBuilder IIrRouteSource.WithGroupPrefix(string prefix) => WithGroupPrefix(prefix);
@@ -265,29 +265,29 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
   IIrAppBuilder IIrAppBuilder.WithName(string name) => WithName(name);
   IIrAppBuilder IIrAppBuilder.WithDescription(string description) => WithDescription(description);
   IIrAppBuilder IIrAppBuilder.WithAiPrompt(string aiPrompt) => WithAiPrompt(aiPrompt);
-  IIrAppBuilder IIrAppBuilder.ConfigureHelp(HelpModel helpOptions) => ConfigureHelp(helpOptions);
+  IIrAppBuilder IIrAppBuilder.ConfigureHelp(HelpModel optionsHelpModel) => ConfigureHelp(optionsHelpModel);
   IIrAppBuilder IIrAppBuilder.AddRepl() => AddRepl();
-  IIrAppBuilder IIrAppBuilder.AddRepl(ReplModel replOptions) => AddRepl(replOptions);
+  IIrAppBuilder IIrAppBuilder.AddRepl(ReplModel optionsReplModel) => AddRepl(optionsReplModel);
   IIrAppBuilder IIrAppBuilder.AddConfiguration() => AddConfiguration();
-  IIrAppBuilder IIrAppBuilder.SetLoggingConfiguration(LoggingConfiguration config) => SetLoggingConfiguration(config);
-  IIrAppBuilder IIrAppBuilder.AddHttpClientConfiguration(HttpClientConfiguration config) => AddHttpClientConfiguration(config);
+  IIrAppBuilder IIrAppBuilder.SetLoggingConfiguration(LoggingConfiguration loggingConfiguration) => SetLoggingConfiguration(loggingConfiguration);
+  IIrAppBuilder IIrAppBuilder.AddHttpClientConfiguration(HttpClientConfiguration httpClientConfiguration) => AddHttpClientConfiguration(httpClientConfiguration);
   IIrAppBuilder IIrAppBuilder.AddCheckUpdatesRoute() => AddCheckUpdatesRoute();
-  IIrAppBuilder IIrAppBuilder.AddMcpRoute(McpRouteModel mcpRoute) => AddMcpRoute(mcpRoute);
-  IIrAppBuilder IIrAppBuilder.AddServeRoute(ServeRouteModel serveRoute) => AddServeRoute(serveRoute);
-  IIrAppBuilder IIrAppBuilder.AddBehavior(BehaviorDefinition behavior) => AddBehavior(behavior);
-  IIrAppBuilder IIrAppBuilder.AddService(ServiceDefinition service) => AddService(service);
-  IIrAppBuilder IIrAppBuilder.AddExtensionMethodCall(ExtensionMethodCall extensionMethod) => AddExtensionMethodCall(extensionMethod);
+  IIrAppBuilder IIrAppBuilder.AddMcpRoute(McpRouteModel mcpRouteModel) => AddMcpRoute(mcpRouteModel);
+  IIrAppBuilder IIrAppBuilder.AddServeRoute(ServeRouteModel serveRouteModel) => AddServeRoute(serveRouteModel);
+  IIrAppBuilder IIrAppBuilder.AddBehavior(BehaviorDefinition behaviorDefinition) => AddBehavior(behaviorDefinition);
+  IIrAppBuilder IIrAppBuilder.AddService(ServiceDefinition serviceDefinition) => AddService(serviceDefinition);
+  IIrAppBuilder IIrAppBuilder.AddExtensionMethodCall(ExtensionMethodCall extensionMethodCall) => AddExtensionMethodCall(extensionMethodCall);
   IIrAppBuilder IIrAppBuilder.UseTerminal() => UseTerminal();
   IIrAppBuilder IIrAppBuilder.UseTelemetry() => UseTelemetry();
-  IIrAppBuilder IIrAppBuilder.UseTelemetry(TelemetryModel telemetryOptions) => UseTelemetry(telemetryOptions);
+  IIrAppBuilder IIrAppBuilder.UseTelemetry(TelemetryModel optionsTelemetryModel) => UseTelemetry(optionsTelemetryModel);
   IIrAppBuilder IIrAppBuilder.UseMicrosoftDependencyInjection() => UseMicrosoftDependencyInjection();
   IIrAppBuilder IIrAppBuilder.UseDirectInvoke() => UseDirectInvoke();
   IIrAppBuilder IIrAppBuilder.UseVerbatimRendererOutput() => UseVerbatimRendererOutput();
   IIrAppBuilder IIrAppBuilder.UseProblemRendererForErrors() => UseProblemRendererForErrors();
   IIrAppBuilder IIrAppBuilder.SetConfigureServicesBody(string lambdaBody) => SetConfigureServicesBody(lambdaBody);
-  IIrAppBuilder IIrAppBuilder.AddTypeConverter(CustomConverterDefinition converter) => AddTypeConverter(converter);
-  IIrAppBuilder IIrAppBuilder.AddInterceptSite(string methodName, InterceptSiteModel site) => AddInterceptSite(methodName, site);
-  IIrAppBuilder IIrAppBuilder.DiscoverEndpoints(LocationInfo? callLocation) => DiscoverEndpoints(callLocation);
+  IIrAppBuilder IIrAppBuilder.AddTypeConverter(CustomConverterDefinition customConverterDefinition) => AddTypeConverter(customConverterDefinition);
+  IIrAppBuilder IIrAppBuilder.AddInterceptSite(string methodName, InterceptSiteModel interceptSiteModel) => AddInterceptSite(methodName, interceptSiteModel);
+  IIrAppBuilder IIrAppBuilder.DiscoverEndpoints(LocationInfo? callLocationInfo) => DiscoverEndpoints(callLocationInfo);
   IIrAppBuilder IIrAppBuilder.DiscoverEndpoints(ImmutableArray<string> groupTypeNames) => DiscoverEndpoints(groupTypeNames);
   IIrAppBuilder IIrAppBuilder.MapEndpoint(string endpointTypeName) => MapEndpoint(endpointTypeName);
   IIrAppBuilder IIrAppBuilder.EnableCompletion() => EnableCompletion();

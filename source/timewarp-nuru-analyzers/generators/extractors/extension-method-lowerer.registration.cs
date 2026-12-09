@@ -8,12 +8,12 @@ internal static partial class ExtensionMethodLowerer
 {
   private static bool TryAddLifetimeRegistration
   (
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     SemanticModel semanticModel,
     Compilation compilation,
-    IMethodSymbol enclosingMethod,
+    IMethodSymbol enclosingMethodSymbol,
     ImmutableDictionary<string, ITypeSymbol> typeArgs,
-    ServiceLifetime lifetime,
+    ServiceLifetime serviceLifetime,
     bool isTryAdd,
     string? collectionParameterName,
     List<ServiceDefinition> accumulator,
@@ -21,89 +21,89 @@ internal static partial class ExtensionMethodLowerer
     CancellationToken cancellationToken
   )
   {
-    if (HasUnlowerableArguments(invocation, collectionParameterName))
+    if (HasUnlowerableArguments(invocationExpressionSyntax, collectionParameterName))
       return false;
 
-    (ITypeSymbol? serviceType, ITypeSymbol? implementationType) = ResolveRegistrationTypes(
-      invocation,
+    (ITypeSymbol? serviceTypeSymbol, ITypeSymbol? implementationTypeSymbol) = ResolveRegistrationTypes(
+      invocationExpressionSyntax,
       semanticModel,
       compilation,
-      enclosingMethod.ContainingAssembly,
+      enclosingMethodSymbol.ContainingAssembly,
       typeArgs,
       cancellationToken);
 
-    if (serviceType is null || implementationType is null)
+    if (serviceTypeSymbol is null || implementationTypeSymbol is null)
       return false;
 
-    if (IsOpenGeneric(serviceType) || IsOpenGeneric(implementationType))
+    if (IsOpenGeneric(serviceTypeSymbol) || IsOpenGeneric(implementationTypeSymbol))
       return false;
 
-    if (serviceType is not INamedTypeSymbol namedService || implementationType is not INamedTypeSymbol namedImplementation)
+    if (serviceTypeSymbol is not INamedTypeSymbol serviceNamedTypeSymbol || implementationTypeSymbol is not INamedTypeSymbol implementationNamedTypeSymbol)
       return false;
 
-    string serviceTypeName = namedService.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    string implementationTypeName = namedImplementation.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string serviceTypeName = serviceNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string implementationTypeName = implementationNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     if (isTryAdd && AlreadyRegistered(accumulator, serviceTypeName))
       return true;
 
-    ImmutableArray<string> constructorDeps = ServiceExtractor.GetConstructorDependencyTypes(namedImplementation);
-    ImmutableArray<ConstructorParameter> constructorParams = ServiceExtractor.GetConstructorParameters(namedImplementation);
-    bool isInternalType = !compilation.IsSymbolAccessibleWithin(namedImplementation, compilation.Assembly);
+    ImmutableArray<string> constructorDeps = ServiceExtractor.GetConstructorDependencyTypes(implementationNamedTypeSymbol);
+    ImmutableArray<ConstructorParameter> constructorParams = ServiceExtractor.GetConstructorParameters(implementationNamedTypeSymbol);
+    bool isInternalType = !compilation.IsSymbolAccessibleWithin(implementationNamedTypeSymbol, compilation.Assembly);
 
     accumulator.Add(new ServiceDefinition(
       ServiceTypeName: serviceTypeName,
       ImplementationTypeName: implementationTypeName,
-      Lifetime: lifetime,
-      ConstructorDependencyTypes: constructorDeps,
-      ConstructorParameters: constructorParams,
+      ServiceLifetime: serviceLifetime,
+      ConstructorDependencyTypesEquatableArray: constructorDeps,
+      ConstructorParametersEquatableArray: constructorParams,
       IsFactoryRegistration: false,
       IsInternalType: isInternalType,
-      RegistrationLocation: LocationInfo.CreateFrom(userFacingLocation)));
+      RegistrationLocationInfo: LocationInfo.CreateFrom(userFacingLocation)));
 
     return true;
   }
 
   private static (ITypeSymbol? ServiceType, ITypeSymbol? ImplementationType) ResolveRegistrationTypes
   (
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     SemanticModel semanticModel,
     Compilation compilation,
-    IAssemblySymbol fallbackAssembly,
+    IAssemblySymbol fallbackAssemblySymbol,
     ImmutableDictionary<string, ITypeSymbol> typeArgs,
     CancellationToken cancellationToken
   )
   {
-    (string? serviceTypeName, string? implementationTypeName, INamedTypeSymbol? implementationSymbol) =
-      ServiceExtractor.GetServiceTypesWithSymbol(invocation, semanticModel, cancellationToken);
+    (string? serviceTypeName, string? implementationTypeName, INamedTypeSymbol? implementationNamedTypeSymbol) =
+      ServiceExtractor.GetServiceTypesWithSymbol(invocationExpressionSyntax, semanticModel, cancellationToken);
 
-    ITypeSymbol? serviceType = ResolveType(
+    ITypeSymbol? serviceTypeSymbol = ResolveType(
       serviceTypeName,
-      GetTypeArgumentSyntax(invocation, 0),
+      GetTypeArgumentSyntax(invocationExpressionSyntax, 0),
       compilation,
-      fallbackAssembly,
+      fallbackAssemblySymbol,
       typeArgs);
 
-    ITypeSymbol? implementationType = implementationSymbol as ITypeSymbol;
-    if (implementationType is ITypeParameterSymbol or null || implementationType.TypeKind == TypeKind.Error)
+    ITypeSymbol? implementationTypeSymbol = implementationNamedTypeSymbol as ITypeSymbol;
+    if (implementationTypeSymbol is ITypeParameterSymbol or null || implementationTypeSymbol.TypeKind == TypeKind.Error)
     {
-      implementationType = ResolveType(
+      implementationTypeSymbol = ResolveType(
         implementationTypeName ?? serviceTypeName,
-        GetTypeArgumentSyntax(invocation, 1) ?? GetTypeArgumentSyntax(invocation, 0),
+        GetTypeArgumentSyntax(invocationExpressionSyntax, 1) ?? GetTypeArgumentSyntax(invocationExpressionSyntax, 0),
         compilation,
-        fallbackAssembly,
+        fallbackAssemblySymbol,
         typeArgs);
     }
     else
     {
-      implementationType = SubstituteType(implementationType, typeArgs);
+      implementationTypeSymbol = SubstituteType(implementationTypeSymbol, typeArgs);
     }
 
-    serviceType = serviceType is null ? null : SubstituteType(serviceType, typeArgs);
-    if (implementationType is null && serviceType is not null)
-      implementationType = serviceType;
+    serviceTypeSymbol = serviceTypeSymbol is null ? null : SubstituteType(serviceTypeSymbol, typeArgs);
+    if (implementationTypeSymbol is null && serviceTypeSymbol is not null)
+      implementationTypeSymbol = serviceTypeSymbol;
 
-    return (serviceType, implementationType);
+    return (serviceTypeSymbol, implementationTypeSymbol);
   }
 
   private static ITypeSymbol? ResolveType
@@ -111,76 +111,76 @@ internal static partial class ExtensionMethodLowerer
     string? typeName,
     TypeSyntax? typeSyntax,
     Compilation compilation,
-    IAssemblySymbol fallbackAssembly,
+    IAssemblySymbol fallbackAssemblySymbol,
     ImmutableDictionary<string, ITypeSymbol> typeArgs
   )
   {
-    if (typeSyntax is IdentifierNameSyntax identifier
-        && typeArgs.TryGetValue(identifier.Identifier.Text, out ITypeSymbol? fromMap))
+    if (typeSyntax is IdentifierNameSyntax identifierNameSyntax
+        && typeArgs.TryGetValue(identifierNameSyntax.Identifier.Text, out ITypeSymbol? fromMapTypeSymbol))
     {
-      return fromMap;
+      return fromMapTypeSymbol;
     }
 
     string? metadataName = typeSyntax is not null
       ? ToMetadataName(typeSyntax)
       : NormalizeMetadataName(typeName);
 
-    if (metadataName is not null && typeArgs.TryGetValue(metadataName, out ITypeSymbol? mappedByName))
-      return mappedByName;
+    if (metadataName is not null && typeArgs.TryGetValue(metadataName, out ITypeSymbol? mappedByNameTypeSymbol))
+      return mappedByNameTypeSymbol;
 
     if (metadataName is not null)
     {
-      INamedTypeSymbol? byMetadata = compilation.GetTypeByMetadataName(metadataName);
-      if (byMetadata is not null)
-        return byMetadata;
+      INamedTypeSymbol? byMetadataNamedTypeSymbol = compilation.GetTypeByMetadataName(metadataName);
+      if (byMetadataNamedTypeSymbol is not null)
+        return byMetadataNamedTypeSymbol;
 
-      INamedTypeSymbol? inAssembly = FindTypeByMetadataOrName(fallbackAssembly.GlobalNamespace, metadataName);
-      if (inAssembly is not null)
-        return inAssembly;
+      INamedTypeSymbol? inAssemblyNamedTypeSymbol = FindTypeByMetadataOrName(fallbackAssemblySymbol.GlobalNamespace, metadataName);
+      if (inAssemblyNamedTypeSymbol is not null)
+        return inAssemblyNamedTypeSymbol;
 
-      INamedTypeSymbol? inCompilation = FindTypeByMetadataOrName(compilation.GlobalNamespace, metadataName);
-      if (inCompilation is not null)
-        return inCompilation;
+      INamedTypeSymbol? inCompilationNamedTypeSymbol = FindTypeByMetadataOrName(compilation.GlobalNamespace, metadataName);
+      if (inCompilationNamedTypeSymbol is not null)
+        return inCompilationNamedTypeSymbol;
     }
 
     return null;
   }
 
-  private static ITypeSymbol SubstituteType(ITypeSymbol type, ImmutableDictionary<string, ITypeSymbol> typeArgs)
+  private static ITypeSymbol SubstituteType(ITypeSymbol typeSymbol, ImmutableDictionary<string, ITypeSymbol> typeArgs)
   {
-    if (type is ITypeParameterSymbol typeParameter
-        && typeArgs.TryGetValue(typeParameter.Name, out ITypeSymbol? mapped))
+    if (typeSymbol is ITypeParameterSymbol typeParameterSymbol
+        && typeArgs.TryGetValue(typeParameterSymbol.Name, out ITypeSymbol? mappedTypeSymbol))
     {
-      return mapped;
+      return mappedTypeSymbol;
     }
 
-    return type;
+    return typeSymbol;
   }
 
-  private static TypeSyntax? GetTypeArgumentSyntax(InvocationExpressionSyntax invocation, int index)
+  private static TypeSyntax? GetTypeArgumentSyntax(InvocationExpressionSyntax invocationExpressionSyntax, int index)
   {
-    GenericNameSyntax? genericName = invocation.Expression switch
+    GenericNameSyntax? genericNameSyntax = invocationExpressionSyntax.Expression switch
     {
-      MemberAccessExpressionSyntax memberAccess => memberAccess.Name as GenericNameSyntax,
-      GenericNameSyntax g => g,
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax => memberAccessExpressionSyntax.Name as GenericNameSyntax,
+      GenericNameSyntax gGenericNameSyntax => gGenericNameSyntax,
       _ => null
     };
 
-    if (genericName is null || genericName.TypeArgumentList.Arguments.Count <= index)
+    if (genericNameSyntax is null || genericNameSyntax.TypeArgumentList.Arguments.Count <= index)
       return null;
 
-    return genericName.TypeArgumentList.Arguments[index];
+    return genericNameSyntax.TypeArgumentList.Arguments[index];
   }
 
   private static string? ToMetadataName(TypeSyntax typeSyntax)
   {
     return typeSyntax switch
     {
-      IdentifierNameSyntax identifier => identifier.Identifier.Text,
-      QualifiedNameSyntax qualified => $"{ToMetadataName(qualified.Left)}.{qualified.Right.Identifier.Text}",
-      AliasQualifiedNameSyntax alias => ToMetadataName(alias.Name),
+      IdentifierNameSyntax identifierNameSyntax => identifierNameSyntax.Identifier.Text,
+      QualifiedNameSyntax qualifiedNameSyntax => $"{ToMetadataName(qualifiedNameSyntax.Left)}.{qualifiedNameSyntax.Right.Identifier.Text}",
+      AliasQualifiedNameSyntax aliasQualifiedNameSyntax => ToMetadataName(aliasQualifiedNameSyntax.Name),
       GenericNameSyntax => null,
-      NullableTypeSyntax nullable => ToMetadataName(nullable.ElementType),
+      NullableTypeSyntax nullableTypeSyntax => ToMetadataName(nullableTypeSyntax.ElementType),
       _ => NormalizeMetadataName(typeSyntax.ToString())
     };
   }
@@ -209,18 +209,18 @@ internal static partial class ExtensionMethodLowerer
       return members.FirstOrDefault(static t => !t.IsGenericType || t.TypeArguments.All(static a => a.TypeKind != TypeKind.TypeParameter));
     }
 
-    foreach (INamedTypeSymbol type in namespaceSymbol.GetTypeMembers())
+    foreach (INamedTypeSymbol namedTypeSymbol in namespaceSymbol.GetTypeMembers())
     {
-      string display = type.ToDisplayString();
+      string display = namedTypeSymbol.ToDisplayString();
       if (string.Equals(display, name, StringComparison.Ordinal))
-        return type;
+        return namedTypeSymbol;
     }
 
-    foreach (INamespaceSymbol child in namespaceSymbol.GetNamespaceMembers())
+    foreach (INamespaceSymbol childNamespaceSymbol in namespaceSymbol.GetNamespaceMembers())
     {
-      INamedTypeSymbol? found = FindTypeByMetadataOrName(child, name);
-      if (found is not null)
-        return found;
+      INamedTypeSymbol? foundNamedTypeSymbol = FindTypeByMetadataOrName(childNamespaceSymbol, name);
+      if (foundNamedTypeSymbol is not null)
+        return foundNamedTypeSymbol;
     }
 
     return null;

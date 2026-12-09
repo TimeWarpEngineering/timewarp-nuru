@@ -20,8 +20,8 @@
 // - ISender, IPublisher and IMediator resolve to the generated mediator under source-gen DI.
 // - An unregistered service emits `default! /* ERROR ... */`; source-gen DI reports it (NURU050 for handler
 //   services, NURU051 for constructor dependencies).
-// - A constructor argument prefers `ConstructorParameters` (optional defaults) and falls back to
-//   `ConstructorDependencyTypes`; an optional parameter with a default uses it when nothing resolves.
+// - A constructor argument prefers `ConstructorParametersEquatableArray` (optional defaults) and falls back to
+//   `ConstructorDependencyTypesEquatableArray`; an optional parameter with a default uses it when nothing resolves.
 // - The default options section key is the class name minus a trailing `Options`.
 // - An options value local is `__name` for a constructor dependency and `__nameValue` for a delegate
 //   parameter; a keyword parameter arrives as `@type`, so the suffix goes on the identifier, not the token.
@@ -31,52 +31,52 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class ServiceResolverEmitter
 {
-  public static void Emit(StringBuilder sb, HandlerDefinition handler, ImmutableArray<ServiceDefinition> services, int indent = 6, bool useRuntimeDI = false, string runtimeDISuffix = "", string? loggerFactoryFieldName = null, ImmutableArray<HttpClientConfiguration> httpClientConfigurations = default)
+  public static void Emit(StringBuilder stringBuilder, HandlerDefinition handlerDefinition, ImmutableArray<ServiceDefinition> services, int indent = 6, bool useRuntimeDI = false, string runtimeDISuffix = "", string? loggerFactoryFieldName = null, ImmutableArray<HttpClientConfiguration> httpClientConfigurations = default)
   {
     string indentStr = new(' ', indent);
 
-    foreach (ParameterBinding param in handler.ServiceParameters)
+    foreach (ParameterBinding parameterBinding in handlerDefinition.ServiceParameters)
     {
-      EmitServiceResolution(sb, param, services, httpClientConfigurations, loggerFactoryFieldName, indentStr, useRuntimeDI, runtimeDISuffix);
+      EmitServiceResolution(stringBuilder, parameterBinding, services, httpClientConfigurations, loggerFactoryFieldName, indentStr, useRuntimeDI, runtimeDISuffix);
     }
   }
 
-  private static void EmitServiceResolution(StringBuilder sb, ParameterBinding param, ImmutableArray<ServiceDefinition> services, ImmutableArray<HttpClientConfiguration> httpClientConfigurations, string? loggerFactoryFieldName, string indent, bool useRuntimeDI, string runtimeDISuffix)
+  private static void EmitServiceResolution(StringBuilder stringBuilder, ParameterBinding parameterBinding, ImmutableArray<ServiceDefinition> services, ImmutableArray<HttpClientConfiguration> httpClientConfigurations, string? loggerFactoryFieldName, string indent, bool useRuntimeDI, string runtimeDISuffix)
   {
-    string typeName = param.ParameterTypeName;
-    string varName = CSharpIdentifierUtils.EscapeIfKeyword(param.ParameterName);
+    string typeName = parameterBinding.ParameterTypeName;
+    string varName = CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName);
 
     if (IsConfigurationType(typeName))
     {
       if (CSharpIdentifierUtils.Bare(varName) != "configuration")
-        sb.AppendLine($"{indent}{typeName} {varName} = configuration;");
+        stringBuilder.AppendLine($"{indent}{typeName} {varName} = configuration;");
 
       return;
     }
 
     if (IsTerminalType(typeName))
     {
-      sb.AppendLine(
+      stringBuilder.AppendLine(
         $"{indent}{typeName} {varName} = __fw_ITerminal;");
       return;
     }
 
     if (IsNuruAppType(typeName))
     {
-      sb.AppendLine(
+      stringBuilder.AppendLine(
         $"{indent}{typeName} {varName} = __fw_NuruApp;");
       return;
     }
 
     if (TryGetOptionsInnerType(typeName, out string? innerTypeName))
     {
-      string configurationKey = param.SourceName != typeName ? param.SourceName : GetConfigurationSectionKey(innerTypeName!);
-      EmitOptionsBinding(sb, typeName, innerTypeName!, varName, configurationKey, param.ValidatorTypeName, indent);
+      string configurationKey = parameterBinding.SourceName != typeName ? parameterBinding.SourceName : GetConfigurationSectionKey(innerTypeName!);
+      EmitOptionsBinding(stringBuilder, typeName, innerTypeName!, varName, configurationKey, parameterBinding.ValidatorTypeName, indent);
       return;
     }
 
     string expression = ResolveServiceExpression(typeName, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix);
-    sb.AppendLine(
+    stringBuilder.AppendLine(
       $"{indent}{typeName} {varName} = {expression};");
   }
 
@@ -95,8 +95,8 @@ internal static class ServiceResolverEmitter
 
     if (useRuntimeDI)
     {
-      ServiceDefinition? runtimeService = FindService(typeName, services);
-      string providerMethod = runtimeService?.Lifetime == ServiceLifetime.SessionScoped
+      ServiceDefinition? runtimeServiceDefinition = FindService(typeName, services);
+      string providerMethod = runtimeServiceDefinition?.ServiceLifetime == ServiceLifetime.SessionScoped
         ? $"GetServiceProvider{runtimeDISuffix}"
         : $"GetResolutionProvider{runtimeDISuffix}";
       return $"global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<{typeName}>({providerMethod}(app))";
@@ -105,24 +105,24 @@ internal static class ServiceResolverEmitter
     if (FrameworkServices.IsMediatorServiceType(typeName))
       return FrameworkServices.MediatorExpression;
 
-    ServiceDefinition? service = FindService(typeName, services);
-    if (service is not null)
+    ServiceDefinition? serviceDefinition = FindService(typeName, services);
+    if (serviceDefinition is not null)
     {
-      return service.Lifetime == ServiceLifetime.Transient
-        ? ServiceScopeExpressions.Construct(service, services, ServiceResolveMode.Command)
-        : ServiceScopeExpressions.Read(service, services, ServiceResolveMode.Command);
+      return serviceDefinition.ServiceLifetime == ServiceLifetime.Transient
+        ? ServiceScopeExpressions.Construct(serviceDefinition, services, ServiceResolveMode.Command)
+        : ServiceScopeExpressions.Read(serviceDefinition, services, ServiceResolveMode.Command);
     }
 
     if (!httpClientConfigurations.IsDefaultOrEmpty)
     {
       string normalizedTypeName = NormalizeTypeName(typeName);
-      HttpClientConfiguration? httpClientConfig = httpClientConfigurations.FirstOrDefault(c =>
+      HttpClientConfiguration? httpClientConfiguration = httpClientConfigurations.FirstOrDefault(c =>
         c.ServiceTypeName is not null && NormalizeTypeName(c.ServiceTypeName) == normalizedTypeName);
 
-      if (httpClientConfig?.ImplementationTypeName is not null)
+      if (httpClientConfiguration?.ImplementationTypeName is not null)
       {
-        string httpClientField = InterceptorEmitter.GetHttpClientFieldName(httpClientConfig.ServiceTypeName!);
-        return $"new {httpClientConfig.ImplementationTypeName}({httpClientField})";
+        string httpClientField = InterceptorEmitter.GetHttpClientFieldName(httpClientConfiguration.ServiceTypeName!);
+        return $"new {httpClientConfiguration.ImplementationTypeName}({httpClientField})";
       }
     }
 
@@ -131,21 +131,21 @@ internal static class ServiceResolverEmitter
 
   private static ServiceDefinition? FindService(string typeName, ImmutableArray<ServiceDefinition> services)
   {
-    foreach (ServiceDefinition service in services)
+    foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (service.IsInternalType)
+      if (serviceDefinition.IsInternalType)
         continue;
-      if (service.ServiceTypeName == typeName)
-        return service;
+      if (serviceDefinition.ServiceTypeName == typeName)
+        return serviceDefinition;
     }
 
     string normalizedTypeName = NormalizeTypeName(typeName);
-    foreach (ServiceDefinition service in services)
+    foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (service.IsInternalType)
+      if (serviceDefinition.IsInternalType)
         continue;
-      if (NormalizeTypeName(service.ServiceTypeName) == normalizedTypeName)
-        return service;
+      if (NormalizeTypeName(serviceDefinition.ServiceTypeName) == normalizedTypeName)
+        return serviceDefinition;
     }
 
     return null;
@@ -183,34 +183,34 @@ internal static class ServiceResolverEmitter
   }
 
   internal static bool TryDescribeBoundOptions(
-    ParameterBinding binding,
+    ParameterBinding parameterBinding,
     out string innerTypeName,
     out string sectionKey)
   {
     innerTypeName = "";
     sectionKey = "";
-    if (!TryGetOptionsInnerType(binding.ParameterTypeName, out string? inner) || inner is null)
+    if (!TryGetOptionsInnerType(parameterBinding.ParameterTypeName, out string? inner) || inner is null)
       return false;
 
     innerTypeName = inner;
-    sectionKey = binding.SourceName != binding.ParameterTypeName
-      ? binding.SourceName
+    sectionKey = parameterBinding.SourceName != parameterBinding.ParameterTypeName
+      ? parameterBinding.SourceName
       : GetConfigurationSectionKey(inner);
     return true;
   }
 
-  internal static bool TryEmitConstructorOptions(StringBuilder sb, ParameterBinding binding, string indent)
+  internal static bool TryEmitConstructorOptions(StringBuilder stringBuilder, ParameterBinding parameterBinding, string indent)
   {
-    if (!TryDescribeBoundOptions(binding, out string innerTypeName, out string sectionKey))
+    if (!TryDescribeBoundOptions(parameterBinding, out string innerTypeName, out string sectionKey))
       return false;
 
     EmitOptionsBinding(
-      sb,
-      binding.ParameterTypeName,
+      stringBuilder,
+      parameterBinding.ParameterTypeName,
       innerTypeName,
-      $"__{binding.ParameterName}",
+      $"__{parameterBinding.ParameterName}",
       sectionKey,
-      binding.ValidatorTypeName,
+      parameterBinding.ValidatorTypeName,
       indent);
     return true;
   }
@@ -239,7 +239,7 @@ internal static class ServiceResolverEmitter
   }
 
   internal static void EmitOptionsBinding(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     string optionsTypeName,
     string innerTypeName,
     string varName,
@@ -253,29 +253,29 @@ internal static class ServiceResolverEmitter
       ? $"{compoundName}Value"
       : $"__{compoundName}Value";
 
-    sb.AppendLine($"{indent}// Resolve {optionsTypeName} from configuration section \"{sectionKey}\"");
-    sb.AppendLine($"{indent}{innerTypeName} {valueVarName} = {configurationExpression}.GetSection(\"{sectionKey}\").Get<{innerTypeName}>() ?? new();");
+    stringBuilder.AppendLine($"{indent}// Resolve {optionsTypeName} from configuration section \"{sectionKey}\"");
+    stringBuilder.AppendLine($"{indent}{innerTypeName} {valueVarName} = {configurationExpression}.GetSection(\"{sectionKey}\").Get<{innerTypeName}>() ?? new();");
 
     if (validatorTypeName is not null)
     {
       string validatorVarName = $"__{compoundName}Validator";
       string resultVarName = $"__{compoundName}ValidationResult";
 
-      sb.AppendLine();
-      sb.AppendLine($"{indent}// Validate options using {validatorTypeName}");
-      sb.AppendLine($"{indent}var {validatorVarName} = new {validatorTypeName}();");
-      sb.AppendLine($"{indent}global::Microsoft.Extensions.Options.ValidateOptionsResult {resultVarName} = {validatorVarName}.Validate(null, {valueVarName});");
-      sb.AppendLine($"{indent}if ({resultVarName}.Failed)");
-      sb.AppendLine($"{indent}{{");
-      sb.AppendLine($"{indent}  throw new global::Microsoft.Extensions.Options.OptionsValidationException(");
-      sb.AppendLine($"{indent}    \"{GetShortTypeName(innerTypeName)}\",");
-      sb.AppendLine($"{indent}    typeof({innerTypeName}),");
-      sb.AppendLine($"{indent}    {resultVarName}.Failures ?? [{resultVarName}.FailureMessage ?? \"Validation failed\"]);");
-      sb.AppendLine($"{indent}}}");
-      sb.AppendLine();
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine($"{indent}// Validate options using {validatorTypeName}");
+      stringBuilder.AppendLine($"{indent}var {validatorVarName} = new {validatorTypeName}();");
+      stringBuilder.AppendLine($"{indent}global::Microsoft.Extensions.Options.ValidateOptionsResult {resultVarName} = {validatorVarName}.Validate(null, {valueVarName});");
+      stringBuilder.AppendLine($"{indent}if ({resultVarName}.Failed)");
+      stringBuilder.AppendLine($"{indent}{{");
+      stringBuilder.AppendLine($"{indent}  throw new global::Microsoft.Extensions.Options.OptionsValidationException(");
+      stringBuilder.AppendLine($"{indent}    \"{GetShortTypeName(innerTypeName)}\",");
+      stringBuilder.AppendLine($"{indent}    typeof({innerTypeName}),");
+      stringBuilder.AppendLine($"{indent}    {resultVarName}.Failures ?? [{resultVarName}.FailureMessage ?? \"Validation failed\"]);");
+      stringBuilder.AppendLine($"{indent}}}");
+      stringBuilder.AppendLine();
     }
 
-    sb.AppendLine($"{indent}{optionsTypeName} {varName} = global::Microsoft.Extensions.Options.Options.Create({valueVarName});");
+    stringBuilder.AppendLine($"{indent}{optionsTypeName} {varName} = global::Microsoft.Extensions.Options.Options.Create({valueVarName});");
   }
 
   private static string GetShortTypeName(string fullTypeName)
@@ -314,51 +314,51 @@ internal static class ServiceResolverEmitter
 
   internal static string ResolveConstructorArguments
   (
-    ServiceDefinition service,
+    ServiceDefinition serviceDefinition,
     ImmutableArray<ServiceDefinition> services,
-    ServiceResolveMode mode = ServiceResolveMode.Command
+    ServiceResolveMode serviceResolveMode = ServiceResolveMode.Command
   )
   {
-    if (!service.ConstructorParameters.IsDefaultOrEmpty && service.ConstructorParameters.Length > 0)
+    if (!serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty && serviceDefinition.ConstructorParametersEquatableArray.Length > 0)
     {
-      return string.Join(", ", service.ConstructorParameters
-        .Select(param => ResolveParameterExpression(param, services, mode)));
+      return string.Join(", ", serviceDefinition.ConstructorParametersEquatableArray
+        .Select(param => ResolveParameterExpression(param, services, serviceResolveMode)));
     }
 
-    if (service.ConstructorDependencyTypes.IsDefaultOrEmpty)
+    if (serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
       return "";
 
-    return string.Join(", ", service.ConstructorDependencyTypes.Select(dep => ResolveDepExpression(dep, services, mode)));
+    return string.Join(", ", serviceDefinition.ConstructorDependencyTypesEquatableArray.Select(dep => ResolveDepExpression(dep, services, serviceResolveMode)));
   }
 
-  private static string ResolveParameterExpression(ConstructorParameter param, ImmutableArray<ServiceDefinition> services, ServiceResolveMode mode)
+  private static string ResolveParameterExpression(ConstructorParameter constructorParameter, ImmutableArray<ServiceDefinition> services, ServiceResolveMode serviceResolveMode)
   {
-    if (FrameworkServices.IsFrameworkServiceType(param.TypeName))
+    if (FrameworkServices.IsFrameworkServiceType(constructorParameter.TypeName))
     {
-      return FrameworkServices.GetFieldName(param.TypeName);
+      return FrameworkServices.GetFieldName(constructorParameter.TypeName);
     }
 
-    if (FrameworkServices.IsMediatorServiceType(param.TypeName))
+    if (FrameworkServices.IsMediatorServiceType(constructorParameter.TypeName))
       return FrameworkServices.MediatorExpression;
 
-    ServiceDefinition? depService = FindService(param.TypeName, services);
-    if (depService is not null)
+    ServiceDefinition? dependencyServiceDefinition = FindService(constructorParameter.TypeName, services);
+    if (dependencyServiceDefinition is not null)
     {
-      if (depService.Lifetime == ServiceLifetime.Transient)
-        return ServiceScopeExpressions.Construct(depService, services, mode);
+      if (dependencyServiceDefinition.ServiceLifetime == ServiceLifetime.Transient)
+        return ServiceScopeExpressions.Construct(dependencyServiceDefinition, services, serviceResolveMode);
 
-      return ServiceScopeExpressions.Read(depService, services, mode);
+      return ServiceScopeExpressions.Read(dependencyServiceDefinition, services, serviceResolveMode);
     }
 
-    if (param.HasDefaultValue && param.DefaultValue is not null)
+    if (constructorParameter.HasDefaultValue && constructorParameter.DefaultValue is not null)
     {
-      return param.DefaultValue;
+      return constructorParameter.DefaultValue;
     }
 
-    return $"default! /* ERROR: Cannot resolve {param.TypeName} */";
+    return $"default! /* ERROR: Cannot resolve {constructorParameter.TypeName} */";
   }
 
-  private static string ResolveDepExpression(string depType, ImmutableArray<ServiceDefinition> services, ServiceResolveMode mode)
+  private static string ResolveDepExpression(string depType, ImmutableArray<ServiceDefinition> services, ServiceResolveMode serviceResolveMode)
   {
     if (FrameworkServices.IsFrameworkServiceType(depType))
     {
@@ -368,13 +368,13 @@ internal static class ServiceResolverEmitter
     if (FrameworkServices.IsMediatorServiceType(depType))
       return FrameworkServices.MediatorExpression;
 
-    ServiceDefinition? depService = FindService(depType, services);
-    if (depService is not null)
+    ServiceDefinition? dependencyServiceDefinition = FindService(depType, services);
+    if (dependencyServiceDefinition is not null)
     {
-      if (depService.Lifetime == ServiceLifetime.Transient)
-        return ServiceScopeExpressions.Construct(depService, services, mode);
+      if (dependencyServiceDefinition.ServiceLifetime == ServiceLifetime.Transient)
+        return ServiceScopeExpressions.Construct(dependencyServiceDefinition, services, serviceResolveMode);
 
-      return ServiceScopeExpressions.Read(depService, services, mode);
+      return ServiceScopeExpressions.Read(dependencyServiceDefinition, services, serviceResolveMode);
     }
 
     return $"default! /* ERROR: Cannot resolve {depType} */";

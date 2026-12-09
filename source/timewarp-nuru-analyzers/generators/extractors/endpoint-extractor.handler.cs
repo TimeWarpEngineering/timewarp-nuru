@@ -23,28 +23,28 @@ internal static partial class EndpointExtractor
 {
   private static HandlerDefinition? ExtractHandler
   (
-    INamedTypeSymbol classSymbol,
+    INamedTypeSymbol classNamedTypeSymbol,
     Compilation compilation,
     CancellationToken cancellationToken,
     bool hasOperation = false,
-    EquatableArray<string> constructorArguments = default
+    EquatableArray<string> constructorArgumentsEquatableArray = default
   )
   {
-    INamedTypeSymbol? handlerClass = FindNestedHandler(compilation, classSymbol);
-    if (handlerClass is null)
+    INamedTypeSymbol? handlerClassNamedTypeSymbol = FindNestedHandler(compilation, classNamedTypeSymbol);
+    if (handlerClassNamedTypeSymbol is null)
     {
       return null;
     }
 
-    string commandTypeName = classSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    string handlerTypeName = handlerClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string commandTypeName = classNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string handlerTypeName = handlerClassNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-    ImmutableArray<ParameterBinding> constructorDeps = ExtractConstructorDependencies(handlerClass, compilation);
+    ImmutableArray<ParameterBinding> constructorDeps = ExtractConstructorDependencies(handlerClassNamedTypeSymbol, compilation);
 
-    HandlerReturnType returnType = InferReturnTypeFromInterfaces(classSymbol);
-    ResponseShape shape = DescribeResponse(compilation, classSymbol);
+    HandlerReturnType handlerReturnType = InferReturnTypeFromInterfaces(classNamedTypeSymbol);
+    ResponseShape responseShape = DescribeResponse(compilation, classNamedTypeSymbol);
     ImmutableArray<ParameterBinding> propertyBindings = BuildPropertyBindings(
-      classSymbol,
+      classNamedTypeSymbol,
       hasOperation,
       compilation,
       cancellationToken);
@@ -52,34 +52,34 @@ internal static partial class EndpointExtractor
     return HandlerDefinition.ForCommand(
       commandTypeName: commandTypeName,
       nestedHandlerTypeName: handlerTypeName,
-      propertyBindings: propertyBindings,
-      constructorDependencies: constructorDeps,
-      returnType: returnType) with
+      propertyBindingsEquatableArray: propertyBindings,
+      constructorDependenciesEquatableArray: constructorDeps,
+      handlerReturnType: handlerReturnType) with
     {
-      HandlerInterfaceName = shape.HandlerInterfaceName,
-      ReturnsProblemPair = shape.ReturnsProblemPair,
-      SuccessTypeName = shape.SuccessTypeName,
-      RendererTypeName = shape.RendererTypeName,
-      ConstructorArguments = constructorArguments,
-      ProblemRendererTypeName = shape.ProblemRendererTypeName,
-      SuccessValueKind = shape.SuccessValueKind,
-      NestedHandlerFactoryConstructible = IsFactoryConstructible(compilation, classSymbol, handlerClass)
+      HandlerInterfaceName = responseShape.HandlerInterfaceName,
+      ReturnsProblemPair = responseShape.ReturnsProblemPair,
+      SuccessTypeName = responseShape.SuccessTypeName,
+      RendererTypeName = responseShape.RendererTypeName,
+      ConstructorArgumentsEquatableArray = constructorArgumentsEquatableArray,
+      ProblemRendererTypeName = responseShape.ProblemRendererTypeName,
+      SuccessResultValueKind = responseShape.SuccessResultValueKind,
+      NestedHandlerFactoryConstructible = IsFactoryConstructible(compilation, classNamedTypeSymbol, handlerClassNamedTypeSymbol)
     };
   }
 
-  private static bool IsFactoryConstructible(Compilation compilation, INamedTypeSymbol commandClass, INamedTypeSymbol handlerClass)
+  private static bool IsFactoryConstructible(Compilation compilation, INamedTypeSymbol commandClassNamedTypeSymbol, INamedTypeSymbol handlerClassNamedTypeSymbol)
   {
-    if (!IsDeclaredIn(compilation, handlerClass)
-        || handlerClass.IsAbstract
-        || handlerClass.IsGenericType
-        || commandClass.IsGenericType)
+    if (!IsDeclaredIn(compilation, handlerClassNamedTypeSymbol)
+        || handlerClassNamedTypeSymbol.IsAbstract
+        || handlerClassNamedTypeSymbol.IsGenericType
+        || commandClassNamedTypeSymbol.IsGenericType)
     {
       return false;
     }
 
     IMethodSymbol[] publicConstructors =
     [
-      .. handlerClass.InstanceConstructors.Where(c => c.DeclaredAccessibility == Accessibility.Public)
+      .. handlerClassNamedTypeSymbol.InstanceConstructors.Where(c => c.DeclaredAccessibility == Accessibility.Public)
     ];
 
     if (publicConstructors.Length != 1)
@@ -92,75 +92,75 @@ internal static partial class EndpointExtractor
   }
 
   private static ImmutableArray<ParameterBinding> ExtractConstructorDependencies(
-    INamedTypeSymbol handlerClass,
+    INamedTypeSymbol handlerClassNamedTypeSymbol,
     Compilation compilation)
   {
-    ImmutableArray<ParameterBinding>.Builder deps = ImmutableArray.CreateBuilder<ParameterBinding>();
+    ImmutableArray<ParameterBinding>.Builder dependenciesBuilder = ImmutableArray.CreateBuilder<ParameterBinding>();
 
-    IMethodSymbol? constructor = handlerClass.InstanceConstructors
+    IMethodSymbol? constructorMethodSymbol = handlerClassNamedTypeSymbol.InstanceConstructors
       .FirstOrDefault(c => c.DeclaredAccessibility == Accessibility.Public);
 
-    if (constructor is null)
-      return deps.ToImmutable();
+    if (constructorMethodSymbol is null)
+      return dependenciesBuilder.ToImmutable();
 
-    foreach (IParameterSymbol param in constructor.Parameters)
+    foreach (IParameterSymbol parameterSymbol in constructorMethodSymbol.Parameters)
     {
-      string typeName = param.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+      string typeName = parameterSymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-      deps.Add(HandlerExtractor.CreateServiceBinding(param, typeName, compilation));
+      dependenciesBuilder.Add(HandlerExtractor.CreateServiceBinding(parameterSymbol, typeName, compilation));
     }
 
-    return deps.ToImmutable();
+    return dependenciesBuilder.ToImmutable();
   }
 
-  private static HandlerReturnType InferReturnTypeFromInterfaces(INamedTypeSymbol classSymbol)
+  private static HandlerReturnType InferReturnTypeFromInterfaces(INamedTypeSymbol classNamedTypeSymbol)
   {
-    foreach (INamedTypeSymbol iface in classSymbol.AllInterfaces)
+    foreach (INamedTypeSymbol interfaceNamedTypeSymbol in classNamedTypeSymbol.AllInterfaces)
     {
-      if (!iface.IsGenericType || !IsMediatorInterface(iface))
+      if (!interfaceNamedTypeSymbol.IsGenericType || !IsMediatorInterface(interfaceNamedTypeSymbol))
         continue;
 
-      if (iface.Name is not ("IQuery" or "ICommand" or "IIdempotentCommand"))
+      if (interfaceNamedTypeSymbol.Name is not ("IQuery" or "ICommand" or "IIdempotentCommand"))
         continue;
 
-      if (iface.TypeArguments.Length > 0)
+      if (interfaceNamedTypeSymbol.TypeArguments.Length > 0)
       {
-        ITypeSymbol resultType = iface.TypeArguments[0];
-        string fullTypeName = resultType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        string shortTypeName = resultType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
-        return HandlerReturnType.TaskOf(fullTypeName, shortTypeName, ResultValueKinds.Of(resultType));
+        ITypeSymbol resultTypeSymbol = interfaceNamedTypeSymbol.TypeArguments[0];
+        string fullTypeName = resultTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        string shortTypeName = resultTypeSymbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+        return HandlerReturnType.TaskOf(fullTypeName, shortTypeName, ResultValueKinds.Of(resultTypeSymbol));
       }
     }
 
-    return HandlerReturnType.Task;
+    return HandlerReturnType.TaskHandlerReturnType;
   }
 
-  private static ImmutableArray<InterfaceImplementationDefinition> ExtractFilterInterfaces(INamedTypeSymbol classSymbol)
+  private static ImmutableArray<InterfaceImplementationDefinition> ExtractFilterInterfaces(INamedTypeSymbol classNamedTypeSymbol)
   {
-    ImmutableArray<InterfaceImplementationDefinition>.Builder filterInterfaces =
+    ImmutableArray<InterfaceImplementationDefinition>.Builder filterInterfacesBuilder =
       ImmutableArray.CreateBuilder<InterfaceImplementationDefinition>();
 
-    foreach (INamedTypeSymbol iface in classSymbol.AllInterfaces)
+    foreach (INamedTypeSymbol interfaceNamedTypeSymbol in classNamedTypeSymbol.AllInterfaces)
     {
-      if (IsMediatorInterface(iface))
+      if (IsMediatorInterface(interfaceNamedTypeSymbol))
         continue;
 
-      if (IsCommonDotNetInterface(iface))
+      if (IsCommonDotNetInterface(interfaceNamedTypeSymbol))
         continue;
 
-      string fullTypeName = iface.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+      string fullTypeName = interfaceNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-      filterInterfaces.Add(new InterfaceImplementationDefinition(
+      filterInterfacesBuilder.Add(new InterfaceImplementationDefinition(
         FullInterfaceTypeName: fullTypeName,
-        Properties: []));
+        PropertiesEquatableArray: []));
     }
 
-    return filterInterfaces.ToImmutable();
+    return filterInterfacesBuilder.ToImmutable();
   }
 
-  private static bool IsCommonDotNetInterface(INamedTypeSymbol iface)
+  private static bool IsCommonDotNetInterface(INamedTypeSymbol interfaceNamedTypeSymbol)
   {
-    string? containingNamespace = iface.ContainingNamespace?.ToDisplayString();
+    string? containingNamespace = interfaceNamedTypeSymbol.ContainingNamespace?.ToDisplayString();
 
     if (containingNamespace?.StartsWith("System", StringComparison.Ordinal) == true)
       return true;
@@ -183,32 +183,32 @@ internal static partial class EndpointExtractor
     if (patternSegments.Length == 0)
       return propertySegments;
 
-    ImmutableArray<SegmentDefinition>.Builder merged = ImmutableArray.CreateBuilder<SegmentDefinition>();
-    merged.AddRange(patternSegments);
+    ImmutableArray<SegmentDefinition>.Builder mergedBuilder = ImmutableArray.CreateBuilder<SegmentDefinition>();
+    mergedBuilder.AddRange(patternSegments);
 
     HashSet<string> existingNames = [];
 
-    foreach (SegmentDefinition segment in patternSegments)
+    foreach (SegmentDefinition segmentDefinition in patternSegments)
     {
-      if (segment is ParameterDefinition param)
-        existingNames.Add(param.Name.ToLowerInvariant());
-      else if (segment is OptionDefinition option)
-        existingNames.Add((option.LongForm ?? option.ShortForm ?? "").ToLowerInvariant());
+      if (segmentDefinition is ParameterDefinition parameterDefinition)
+        existingNames.Add(parameterDefinition.Name.ToLowerInvariant());
+      else if (segmentDefinition is OptionDefinition optionDefinition)
+        existingNames.Add((optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "").ToLowerInvariant());
     }
 
-    foreach (SegmentDefinition segment in propertySegments)
+    foreach (SegmentDefinition segmentDefinition in propertySegments)
     {
-      string name = segment switch
+      string name = segmentDefinition switch
       {
-        ParameterDefinition param => param.Name.ToLowerInvariant(),
-        OptionDefinition option => (option.LongForm ?? option.ShortForm ?? "").ToLowerInvariant(),
+        ParameterDefinition parameterDefinition => parameterDefinition.Name.ToLowerInvariant(),
+        OptionDefinition optionDefinition => (optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "").ToLowerInvariant(),
         _ => ""
       };
 
       if (!string.IsNullOrEmpty(name) && !existingNames.Contains(name))
-        merged.Add(segment);
+        mergedBuilder.Add(segmentDefinition);
     }
 
-    return merged.ToImmutable();
+    return mergedBuilder.ToImmutable();
   }
 }

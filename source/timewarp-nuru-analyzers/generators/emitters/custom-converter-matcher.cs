@@ -28,11 +28,11 @@ internal static class CustomConverterMatcher
     return converters.FirstOrDefault(c => Matches(c, constraint!));
   }
 
-  private static bool Matches(CustomConverterDefinition converter, string constraint) =>
-    string.Equals(converter.TargetTypeName, constraint, StringComparison.OrdinalIgnoreCase) ||
-    string.Equals(SimpleTypeName(converter.TargetTypeName), constraint, StringComparison.OrdinalIgnoreCase) ||
-    string.Equals(converter.ConstraintAlias, constraint, StringComparison.OrdinalIgnoreCase) ||
-    string.Equals(TargetTypeFromConverterName(converter.ConverterTypeName), constraint, StringComparison.OrdinalIgnoreCase);
+  private static bool Matches(CustomConverterDefinition customConverterDefinition, string constraint) =>
+    string.Equals(customConverterDefinition.TargetTypeName, constraint, StringComparison.OrdinalIgnoreCase) ||
+    string.Equals(SimpleTypeName(customConverterDefinition.TargetTypeName), constraint, StringComparison.OrdinalIgnoreCase) ||
+    string.Equals(customConverterDefinition.ConstraintAlias, constraint, StringComparison.OrdinalIgnoreCase) ||
+    string.Equals(TargetTypeFromConverterName(customConverterDefinition.ConverterTypeName), constraint, StringComparison.OrdinalIgnoreCase);
 
   public static string SimpleTypeName(string fullyQualifiedName)
   {

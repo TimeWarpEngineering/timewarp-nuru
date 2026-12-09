@@ -24,7 +24,7 @@ namespace TimeWarp.Nuru.Generators;
 internal static class BehaviorEmitter
 {
   public static void EmitBehaviorFields(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     ImmutableArray<BehaviorDefinition> behaviors,
     ImmutableArray<ServiceDefinition> services,
     string? loggerFactoryFieldName)
@@ -32,23 +32,23 @@ internal static class BehaviorEmitter
     if (behaviors.Length == 0)
       return;
 
-    sb.AppendLine("  // Static behavior fields (Singleton pattern with thread-safe lazy initialization)");
+    stringBuilder.AppendLine("  // Static behavior fields (Singleton pattern with thread-safe lazy initialization)");
 
-    foreach (BehaviorDefinition behavior in behaviors)
+    foreach (BehaviorDefinition behaviorDefinition in behaviors)
     {
-      string fieldName = GetBehaviorFieldName(behavior);
-      string constructorArgs = BuildConstructorArgs(behavior, services, loggerFactoryFieldName);
+      string fieldName = GetBehaviorFieldName(behaviorDefinition);
+      string constructorArgs = BuildConstructorArgs(behaviorDefinition, services, loggerFactoryFieldName);
 
-      string modifiers = HasLoggingDependency(behavior) ? "private static" : "private static readonly";
-      sb.AppendLine(
-        $"  {modifiers} global::System.Lazy<{behavior.FullTypeName}> {fieldName} = new(() => new {behavior.FullTypeName}({constructorArgs}));");
+      string modifiers = HasLoggingDependency(behaviorDefinition) ? "private static" : "private static readonly";
+      stringBuilder.AppendLine(
+        $"  {modifiers} global::System.Lazy<{behaviorDefinition.FullTypeName}> {fieldName} = new(() => new {behaviorDefinition.FullTypeName}({constructorArgs}));");
     }
 
-    sb.AppendLine();
+    stringBuilder.AppendLine();
   }
 
   public static void EmitLoggingBehaviorResets(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     ImmutableArray<BehaviorDefinition> behaviors,
     ImmutableArray<ServiceDefinition> services,
     string? loggerFactoryFieldName)
@@ -56,19 +56,19 @@ internal static class BehaviorEmitter
     if (loggerFactoryFieldName is null || behaviors.IsDefaultOrEmpty)
       return;
 
-    foreach (BehaviorDefinition behavior in behaviors.Where(HasLoggingDependency))
+    foreach (BehaviorDefinition behaviorDefinition in behaviors.Where(HasLoggingDependency))
     {
-      string constructorArgs = BuildConstructorArgs(behavior, services, loggerFactoryFieldName);
-      sb.AppendLine($"    {GetBehaviorFieldName(behavior)} = new(() => new {behavior.FullTypeName}({constructorArgs}));");
+      string constructorArgs = BuildConstructorArgs(behaviorDefinition, services, loggerFactoryFieldName);
+      stringBuilder.AppendLine($"    {GetBehaviorFieldName(behaviorDefinition)} = new(() => new {behaviorDefinition.FullTypeName}({constructorArgs}));");
     }
   }
 
-  private static bool HasLoggingDependency(BehaviorDefinition behavior) =>
-    behavior.ConstructorDependencies.Any(static dep => LoggerExpressions.IsLoggingServiceType(dep.ParameterTypeName));
+  private static bool HasLoggingDependency(BehaviorDefinition behaviorDefinition) =>
+    behaviorDefinition.ConstructorDependenciesEquatableArray.Any(static dep => LoggerExpressions.IsLoggingServiceType(dep.ParameterTypeName));
 
   public static void EmitPipelineWrapper(
-    StringBuilder sb,
-    RouteDefinition route,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
     int routeIndex,
     ImmutableArray<BehaviorDefinition> behaviors,
     ImmutableArray<ServiceDefinition> services,
@@ -85,136 +85,136 @@ internal static class BehaviorEmitter
 
     string ind = new(' ', indent);
 
-    ImmutableArray<BehaviorDefinition> applicableBehaviors = FilterBehaviorsForRoute(behaviors, route);
+    ImmutableArray<BehaviorDefinition> applicableBehaviors = FilterBehaviorsForRoute(behaviors, routeDefinition);
 
     if (applicableBehaviors.Length == 0)
     {
-      if (route.Handler.HandlerKind == HandlerKind.Command)
+      if (routeDefinition.HandlerDefinition.HandlerKind == HandlerKind.Command)
       {
-        EmitCommandCreation(sb, route, routeIndex, methodSuffix, ind, jsonArgsPath);
+        EmitCommandCreation(stringBuilder, routeDefinition, routeIndex, methodSuffix, ind, jsonArgsPath);
       }
 
       emitHandler();
       return;
     }
 
-    EmitCommandCreation(sb, route, routeIndex, methodSuffix, ind, jsonArgsPath);
+    EmitCommandCreation(stringBuilder, routeDefinition, routeIndex, methodSuffix, ind, jsonArgsPath);
 
-    EmitContextCreation(sb, route, routeIndex, methodSuffix, ind);
+    EmitContextCreation(stringBuilder, routeDefinition, routeIndex, methodSuffix, ind);
 
-    EmitNestedBehaviorChain(sb, applicableBehaviors, route, routeIndex, indent, emitHandler);
+    EmitNestedBehaviorChain(stringBuilder, applicableBehaviors, routeDefinition, routeIndex, indent, emitHandler);
   }
 
   private static ImmutableArray<BehaviorDefinition> FilterBehaviorsForRoute(
     ImmutableArray<BehaviorDefinition> behaviors,
-    RouteDefinition route)
+    RouteDefinition routeDefinition)
   {
-    HashSet<string> routeInterfaces = [.. route.ImplementedInterfaces];
+    HashSet<string> routeInterfaces = [.. routeDefinition.ImplementedInterfaces];
 
-    ImmutableArray<BehaviorDefinition>.Builder applicable = ImmutableArray.CreateBuilder<BehaviorDefinition>();
+    ImmutableArray<BehaviorDefinition>.Builder applicableBuilder = ImmutableArray.CreateBuilder<BehaviorDefinition>();
 
-    foreach (BehaviorDefinition behavior in behaviors)
+    foreach (BehaviorDefinition behaviorDefinition in behaviors)
     {
-      if (!behavior.IsFiltered)
+      if (!behaviorDefinition.IsFiltered)
       {
-        applicable.Add(behavior);
+        applicableBuilder.Add(behaviorDefinition);
       }
-      else if (routeInterfaces.Contains(behavior.FilterTypeName!))
+      else if (routeInterfaces.Contains(behaviorDefinition.FilterTypeName!))
       {
-        applicable.Add(behavior);
+        applicableBuilder.Add(behaviorDefinition);
       }
     }
 
-    return applicable.ToImmutable();
+    return applicableBuilder.ToImmutable();
   }
 
   private static void EmitCommandCreation(
-    StringBuilder sb,
-    RouteDefinition route,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
     int routeIndex,
     string methodSuffix,
     string indent,
     bool jsonArgsPath)
   {
-    if (CommandClassEmitter.HasCommandClass(route))
+    if (CommandClassEmitter.HasCommandClass(routeDefinition))
     {
       string className = CommandClassEmitter.GetCommandClassName(routeIndex, methodSuffix);
 
-      sb.AppendLine($"{indent}// Create command instance for behaviors");
-      sb.AppendLine($"{indent}var __command = new {className}");
-      sb.AppendLine($"{indent}{{");
+      stringBuilder.AppendLine($"{indent}// Create command instance for behaviors");
+      stringBuilder.AppendLine($"{indent}var __command = new {className}");
+      stringBuilder.AppendLine($"{indent}{{");
 
-      foreach (ParameterDefinition param in route.Parameters)
+      foreach (ParameterDefinition parameterDefinition in routeDefinition.Parameters)
       {
-        string propertyName = CommandClassEmitter.GetParameterPropertyName(param);
-        string varName = param.IsCatchAll
-          ? $"__{param.CamelCaseName}_{routeIndex}"
-          : CSharpIdentifierUtils.EscapeIfKeyword(param.CamelCaseName);
+        string propertyName = CommandClassEmitter.GetParameterPropertyName(parameterDefinition);
+        string varName = parameterDefinition.IsCatchAll
+          ? $"__{parameterDefinition.CamelCaseName}_{routeIndex}"
+          : CSharpIdentifierUtils.EscapeIfKeyword(parameterDefinition.CamelCaseName);
 
-        sb.AppendLine($"{indent}  {propertyName} = {varName},");
+        stringBuilder.AppendLine($"{indent}  {propertyName} = {varName},");
       }
 
-      foreach (OptionDefinition option in route.Options)
+      foreach (OptionDefinition optionDefinition in routeDefinition.Options)
       {
-        string propertyName = CommandClassEmitter.GetOptionPropertyName(option);
-        string varName = option.IsFlag
-          ? CSharpIdentifierUtils.EscapeIfKeyword(ToCamelCase(option.LongForm ?? option.ShortForm ?? "flag"))
-          : CSharpIdentifierUtils.EscapeIfKeyword(option.ParameterName ?? ToCamelCase(option.LongForm ?? option.ShortForm ?? "value"));
+        string propertyName = CommandClassEmitter.GetOptionPropertyName(optionDefinition);
+        string varName = optionDefinition.IsFlag
+          ? CSharpIdentifierUtils.EscapeIfKeyword(ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "flag"))
+          : CSharpIdentifierUtils.EscapeIfKeyword(optionDefinition.ParameterName ?? ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value"));
 
-        sb.AppendLine($"{indent}  {propertyName} = {varName},");
+        stringBuilder.AppendLine($"{indent}  {propertyName} = {varName},");
       }
 
-      sb.AppendLine($"{indent}}};");
-      sb.AppendLine();
+      stringBuilder.AppendLine($"{indent}}};");
+      stringBuilder.AppendLine();
     }
-    else if (route.Handler.HandlerKind == HandlerKind.Command)
+    else if (routeDefinition.HandlerDefinition.HandlerKind == HandlerKind.Command)
     {
-      CommandConstructionEmitter.Emit(sb, route, routeIndex, indent, jsonArgsPath);
+      CommandConstructionEmitter.Emit(stringBuilder, routeDefinition, routeIndex, indent, jsonArgsPath);
     }
   }
 
   private static void EmitContextCreation(
-    StringBuilder sb,
-    RouteDefinition route,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
     int routeIndex,
     string methodSuffix,
     string indent)
   {
-    string commandName = EmitterStringUtils.EscapeForStringLiteral(route.FullPattern);
-    string commandTypeName = CommandClassEmitter.HasCommandClass(route)
+    string commandName = EmitterStringUtils.EscapeForStringLiteral(routeDefinition.FullPattern);
+    string commandTypeName = CommandClassEmitter.HasCommandClass(routeDefinition)
       ? CommandClassEmitter.GetCommandClassName(routeIndex, methodSuffix)
-      : (route.Handler.FullTypeName ?? $"Route_{routeIndex}");
+      : (routeDefinition.HandlerDefinition.FullTypeName ?? $"Route_{routeIndex}");
 
-    sb.AppendLine($"{indent}// Create behavior context");
-    sb.AppendLine($"{indent}var __behaviorContext = new global::TimeWarp.Nuru.BehaviorContext");
-    sb.AppendLine($"{indent}{{");
-    sb.AppendLine($"{indent}  CommandName = \"{commandName}\",");
-    sb.AppendLine($"{indent}  CommandTypeName = \"{commandTypeName}\",");
-    sb.AppendLine($"{indent}  CancellationToken = cancellationToken,");
-    sb.AppendLine($"{indent}  Command = __command");
-    sb.AppendLine($"{indent}}};");
-    sb.AppendLine();
+    stringBuilder.AppendLine($"{indent}// Create behavior context");
+    stringBuilder.AppendLine($"{indent}var __behaviorContext = new global::TimeWarp.Nuru.BehaviorContext");
+    stringBuilder.AppendLine($"{indent}{{");
+    stringBuilder.AppendLine($"{indent}  CommandName = \"{commandName}\",");
+    stringBuilder.AppendLine($"{indent}  CommandTypeName = \"{commandTypeName}\",");
+    stringBuilder.AppendLine($"{indent}  CancellationToken = cancellationToken,");
+    stringBuilder.AppendLine($"{indent}  Command = __command");
+    stringBuilder.AppendLine($"{indent}}};");
+    stringBuilder.AppendLine();
   }
 
   private static void EmitNestedBehaviorChain(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     ImmutableArray<BehaviorDefinition> behaviors,
-    RouteDefinition route,
+    RouteDefinition routeDefinition,
     int routeIndex,
     int indent,
     Action emitHandler)
   {
     string ind = new(' ', indent);
 
-    sb.AppendLine($"{ind}// Execute pipeline: behaviors wrap handler");
+    stringBuilder.AppendLine($"{ind}// Execute pipeline: behaviors wrap handler");
 
-    EmitBehaviorCall(sb, behaviors, route, 0, routeIndex, indent, emitHandler);
+    EmitBehaviorCall(stringBuilder, behaviors, routeDefinition, 0, routeIndex, indent, emitHandler);
   }
 
   private static void EmitBehaviorCall(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     ImmutableArray<BehaviorDefinition> behaviors,
-    RouteDefinition route,
+    RouteDefinition routeDefinition,
     int behaviorIndex,
     int routeIndex,
     int indent,
@@ -228,49 +228,49 @@ internal static class BehaviorEmitter
       return;
     }
 
-    BehaviorDefinition behavior = behaviors[behaviorIndex];
-    string fieldName = GetBehaviorFieldName(behavior);
+    BehaviorDefinition behaviorDefinition = behaviors[behaviorIndex];
+    string fieldName = GetBehaviorFieldName(behaviorDefinition);
 
-    if (behavior.IsFiltered)
+    if (behaviorDefinition.IsFiltered)
     {
-      string filterType = behavior.FilterTypeName!;
+      string filterType = behaviorDefinition.FilterTypeName!;
 
-      sb.AppendLine($"{ind}// Create typed context for filtered behavior");
-      sb.AppendLine($"{ind}var __typedContext_{behaviorIndex} = new global::TimeWarp.Nuru.BehaviorContext<{filterType}>");
-      sb.AppendLine($"{ind}{{");
-      sb.AppendLine($"{ind}  CommandName = __behaviorContext.CommandName,");
-      sb.AppendLine($"{ind}  CommandTypeName = __behaviorContext.CommandTypeName,");
-      sb.AppendLine($"{ind}  CancellationToken = __behaviorContext.CancellationToken,");
-      sb.AppendLine($"{ind}  Command = ({filterType})__command");
-      sb.AppendLine($"{ind}}};");
+      stringBuilder.AppendLine($"{ind}// Create typed context for filtered behavior");
+      stringBuilder.AppendLine($"{ind}var __typedContext_{behaviorIndex} = new global::TimeWarp.Nuru.BehaviorContext<{filterType}>");
+      stringBuilder.AppendLine($"{ind}{{");
+      stringBuilder.AppendLine($"{ind}  CommandName = __behaviorContext.CommandName,");
+      stringBuilder.AppendLine($"{ind}  CommandTypeName = __behaviorContext.CommandTypeName,");
+      stringBuilder.AppendLine($"{ind}  CancellationToken = __behaviorContext.CancellationToken,");
+      stringBuilder.AppendLine($"{ind}  Command = ({filterType})__command");
+      stringBuilder.AppendLine($"{ind}}};");
 
-      sb.AppendLine($"{ind}await {fieldName}.Value.HandleAsync(__typedContext_{behaviorIndex}, async () =>");
+      stringBuilder.AppendLine($"{ind}await {fieldName}.Value.HandleAsync(__typedContext_{behaviorIndex}, async () =>");
     }
     else
     {
-      sb.AppendLine($"{ind}await {fieldName}.Value.HandleAsync(__behaviorContext, async () =>");
+      stringBuilder.AppendLine($"{ind}await {fieldName}.Value.HandleAsync(__behaviorContext, async () =>");
     }
 
-    sb.AppendLine($"{ind}{{");
+    stringBuilder.AppendLine($"{ind}{{");
 
-    EmitBehaviorCall(sb, behaviors, route, behaviorIndex + 1, routeIndex, indent + 2, emitHandler);
+    EmitBehaviorCall(stringBuilder, behaviors, routeDefinition, behaviorIndex + 1, routeIndex, indent + 2, emitHandler);
 
-    sb.AppendLine($"{ind}}}).ConfigureAwait(false);");
+    stringBuilder.AppendLine($"{ind}}}).ConfigureAwait(false);");
   }
 
   private static string BuildConstructorArgs(
-    BehaviorDefinition behavior,
+    BehaviorDefinition behaviorDefinition,
     ImmutableArray<ServiceDefinition> services,
     string? loggerFactoryFieldName)
   {
-    if (behavior.ConstructorDependencies.Length == 0)
+    if (behaviorDefinition.ConstructorDependenciesEquatableArray.Length == 0)
       return string.Empty;
 
     List<string> args = [];
 
-    foreach (ParameterBinding dep in behavior.ConstructorDependencies)
+    foreach (ParameterBinding dependencyParameterBinding in behaviorDefinition.ConstructorDependenciesEquatableArray)
     {
-      string resolution = ResolveServiceForBehavior(dep.ParameterTypeName, services, loggerFactoryFieldName);
+      string resolution = ResolveServiceForBehavior(dependencyParameterBinding.ParameterTypeName, services, loggerFactoryFieldName);
       args.Add(resolution);
     }
 
@@ -300,16 +300,16 @@ internal static class BehaviorEmitter
     if (FrameworkServices.IsMediatorServiceType(serviceTypeName))
       return FrameworkServices.MediatorExpression;
 
-    ServiceDefinition? service = services.FirstOrDefault(s =>
+    ServiceDefinition? serviceDefinition = services.FirstOrDefault(s =>
       s.ServiceTypeName == serviceTypeName ||
       NormalizeTypeName(s.ServiceTypeName) == NormalizeTypeName(serviceTypeName));
 
-    if (service is not null)
+    if (serviceDefinition is not null)
     {
-      if (service.Lifetime == ServiceLifetime.Transient)
-        return ServiceScopeExpressions.Construct(service, services, ServiceResolveMode.Command);
+      if (serviceDefinition.ServiceLifetime == ServiceLifetime.Transient)
+        return ServiceScopeExpressions.Construct(serviceDefinition, services, ServiceResolveMode.Command);
 
-      return ServiceScopeExpressions.Read(service, services, ServiceResolveMode.Command);
+      return ServiceScopeExpressions.Read(serviceDefinition, services, ServiceResolveMode.Command);
     }
 
     return $"default! /* ERROR: Service {serviceTypeName} not registered */";
@@ -322,9 +322,9 @@ internal static class BehaviorEmitter
       : typeName;
   }
 
-  internal static string GetBehaviorFieldName(BehaviorDefinition behavior)
+  internal static string GetBehaviorFieldName(BehaviorDefinition behaviorDefinition)
   {
-    return $"__behavior_{behavior.SafeIdentifierName}";
+    return $"__behavior_{behaviorDefinition.SafeIdentifierName}";
   }
 
   private static string ToCamelCase(string value) => CSharpIdentifierUtils.ToCamelCase(value);

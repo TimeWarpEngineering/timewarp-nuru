@@ -14,4 +14,4 @@ namespace TimeWarp.Nuru.Generators;
 
 public sealed record EnumInfo(
   string MetadataTypeName,
-  EquatableArray<string> MemberNames);
+  EquatableArray<string> MemberNamesEquatableArray);

@@ -25,231 +25,231 @@ namespace TimeWarp.Nuru.Generators;
 
 public sealed partial class DslInterpreter
 {
-  private object? DispatchWithAlias(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchWithAlias(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (!IsDslBuilderMethod(invocation)) return null;
+    if (!IsDslBuilderMethod(invocationExpressionSyntax)) return null;
 
-    if (receiver is not IIrRouteBuilder routeBuilder)
+    if (receiver is not IIrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException(
-        $"WithAlias() must be called on a route builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"WithAlias() must be called on a route builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    string? alias = ExtractStringArgument(invocation);
+    string? alias = ExtractStringArgument(invocationExpressionSyntax);
     if (alias is null)
     {
       throw new InvalidOperationException(
-        $"WithAlias() requires an alias string. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"WithAlias() requires an alias string. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    return routeBuilder.WithAlias(alias);
+    return irRouteBuilder.WithAlias(alias);
   }
 
-  private object? DispatchWithExample(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchWithExample(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (!IsDslBuilderMethod(invocation)) return null;
+    if (!IsDslBuilderMethod(invocationExpressionSyntax)) return null;
 
-    if (receiver is not IIrRouteBuilder routeBuilder)
+    if (receiver is not IIrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException(
-        $"WithExample() must be called on a route builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"WithExample() must be called on a route builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    ArgumentSyntax? commandArgument = ResolveArgumentAt(invocation, 0, "command");
-    if (commandArgument is null)
+    ArgumentSyntax? commandArgumentSyntax = ResolveArgumentAt(invocationExpressionSyntax, 0, "command");
+    if (commandArgumentSyntax is null)
     {
       throw new InvalidOperationException(
-        $"WithExample() requires a command string. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"WithExample() requires a command string. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    string? command = ExtractLiteralStringValue(commandArgument.Expression);
+    string? command = ExtractLiteralStringValue(commandArgumentSyntax.Expression);
     if (command is null)
     {
       throw new InvalidOperationException(
-        $"WithExample() requires a command string literal. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"WithExample() requires a command string literal. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
     if (command.Length == 0)
     {
-      return routeBuilder;
+      return irRouteBuilder;
     }
 
-    string? description = ExtractStringArgumentAt(invocation, 1, "description");
+    string? description = ExtractStringArgumentAt(invocationExpressionSyntax, 1, "description");
 
     if (string.IsNullOrEmpty(description))
       description = null;
 
-    return routeBuilder.WithExample(command, description);
+    return irRouteBuilder.WithExample(command, description);
   }
 
-  private object? DispatchImplements(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchImplements(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrRouteBuilder routeBuilder)
+    if (receiver is not IIrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException(
-        $"Implements<T>() must be called on a route builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"Implements<T>() must be called on a route builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    InterfaceImplementationDefinition? implementation = ImplementsExtractor.Extract(invocation, SemanticModel);
-    if (implementation is null)
+    InterfaceImplementationDefinition? interfaceImplementationDefinition = ImplementsExtractor.Extract(invocationExpressionSyntax, SemanticModel);
+    if (interfaceImplementationDefinition is null)
     {
       throw new InvalidOperationException(
-        $"Could not extract interface implementation from Implements<T>(). Location: {invocation.GetLocation().GetLineSpan()}");
+        $"Could not extract interface implementation from Implements<T>(). Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    return routeBuilder.AddImplementation(implementation);
+    return irRouteBuilder.AddImplementation(interfaceImplementationDefinition);
   }
 
   private static object? DispatchAsQuery(object? receiver)
   {
-    if (receiver is not IIrRouteBuilder routeBuilder)
+    if (receiver is not IIrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException("AsQuery() must be called on a route builder.");
     }
 
-    return routeBuilder.AsQuery();
+    return irRouteBuilder.AsQuery();
   }
 
   private static object? DispatchAsCommand(object? receiver)
   {
-    if (receiver is not IIrRouteBuilder routeBuilder)
+    if (receiver is not IIrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException("AsCommand() must be called on a route builder.");
     }
 
-    return routeBuilder.AsCommand();
+    return irRouteBuilder.AsCommand();
   }
 
   private static object? DispatchAsIdempotentCommand(object? receiver)
   {
-    if (receiver is not IIrRouteBuilder routeBuilder)
+    if (receiver is not IIrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException("AsIdempotentCommand() must be called on a route builder.");
     }
 
-    return routeBuilder.AsIdempotentCommand();
+    return irRouteBuilder.AsIdempotentCommand();
   }
 
   private static object? DispatchLocalOnly(object? receiver)
   {
-    if (receiver is not IIrRouteBuilder routeBuilder)
+    if (receiver is not IIrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException("LocalOnly() must be called on a route builder.");
     }
 
-    return routeBuilder.LocalOnly();
+    return irRouteBuilder.LocalOnly();
   }
 
   private static object? DispatchExclusive(object? receiver)
   {
-    if (receiver is not IIrRouteBuilder routeBuilder)
+    if (receiver is not IIrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException("Exclusive() must be called on a route builder.");
     }
 
-    return routeBuilder.Exclusive();
+    return irRouteBuilder.Exclusive();
   }
 
-  private object? DispatchDone(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchDone(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
     return receiver switch
     {
-      IIrRouteBuilder routeBuilder => TryDoneRoute(invocation, routeBuilder),
-      IIrGroupBuilder groupBuilder => groupBuilder.Done(),
+      IIrRouteBuilder irRouteBuilder => TryDoneRoute(invocationExpressionSyntax, irRouteBuilder),
+      IIrGroupBuilder irGroupBuilder => irGroupBuilder.Done(),
       _ => throw new InvalidOperationException("Done() must be called on a route or group builder.")
     };
   }
 
-  private object? TryDoneRoute(InvocationExpressionSyntax invocation, IIrRouteBuilder routeBuilder)
+  private object? TryDoneRoute(InvocationExpressionSyntax invocationExpressionSyntax, IIrRouteBuilder irRouteBuilder)
   {
     try
     {
-      return routeBuilder.Done();
+      return irRouteBuilder.Done();
     }
-    catch (HandlerParameterMismatchException ex)
+    catch (HandlerParameterMismatchException handlerParameterMismatchException)
     {
       CollectedDiagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.ParameterNameMismatch,
-        invocation.GetLocation(),
-        ex.ParameterName, ex.AvailableSegments));
-      return routeBuilder.DoneParent;
+        DiagnosticDescriptors.ParameterNameMismatchDiagnosticDescriptor,
+        invocationExpressionSyntax.GetLocation(),
+        handlerParameterMismatchException.ParameterName, handlerParameterMismatchException.AvailableSegments));
+      return irRouteBuilder.DoneParent;
     }
   }
 
-  private object? DispatchBuild(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchBuild(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is IIrRouteBuilder routeBuilder)
+    if (receiver is IIrRouteBuilder irRouteBuilder)
     {
-      receiver = TryDoneRoute(invocation, routeBuilder);
+      receiver = TryDoneRoute(invocationExpressionSyntax, irRouteBuilder);
     }
 
-    if (receiver is not IrAppBuilder appBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       return null;
     }
 
-    appBuilder.Build(ExtractBuildInterceptSite(invocation));
+    irAppBuilder.Build(ExtractBuildInterceptSite(invocationExpressionSyntax));
 
-    BuiltApps.Add(appBuilder);
-    BuildCalls[invocation] = appBuilder;
+    BuiltApps.Add(irAppBuilder);
+    BuildCalls[invocationExpressionSyntax] = irAppBuilder;
 
-    return new BuiltAppMarker(appBuilder);
+    return new BuiltAppMarker(irAppBuilder);
   }
 
-  private BuildInterceptSite? ExtractBuildInterceptSite(InvocationExpressionSyntax invocation)
+  private BuildInterceptSite? ExtractBuildInterceptSite(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    if (SemanticModel.GetSymbolInfo(invocation, CancellationToken).Symbol is not IMethodSymbol { ContainingType: INamedTypeSymbol containingType })
+    if (SemanticModel.GetSymbolInfo(invocationExpressionSyntax, CancellationToken).Symbol is not IMethodSymbol { ContainingType: INamedTypeSymbol containingNamedTypeSymbol })
       return null;
 
-    InterceptSiteModel? site = InterceptSiteExtractor.Extract(SemanticModel, invocation);
-    return site is null
+    InterceptSiteModel? interceptSiteModel = InterceptSiteExtractor.Extract(SemanticModel, invocationExpressionSyntax);
+    return interceptSiteModel is null
       ? null
-      : new BuildInterceptSite(site, containingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+      : new BuildInterceptSite(interceptSiteModel, containingNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
   }
 
-  private object? DispatchRunAsyncCall(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchRunAsyncCall(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    IrAppBuilder? appBuilder = receiver switch
+    IrAppBuilder? irAppBuilder = receiver switch
     {
-      BuiltAppMarker marker => (IrAppBuilder)marker.Builder,
-      IrAppBuilder builder => builder,
+      BuiltAppMarker builtAppMarker => (IrAppBuilder)builtAppMarker.IrAppBuilder,
+      IrAppBuilder builderIrAppBuilder => builderIrAppBuilder,
       _ => null
     };
 
-    if (appBuilder is null)
+    if (irAppBuilder is null)
     {
       return null;
     }
 
-    InterceptSiteModel? site = InterceptSiteExtractor.Extract(SemanticModel, invocation);
-    if (site is not null)
+    InterceptSiteModel? interceptSiteModel = InterceptSiteExtractor.Extract(SemanticModel, invocationExpressionSyntax);
+    if (interceptSiteModel is not null)
     {
-      appBuilder.AddInterceptSite("RunAsync", site);
-      BoundEntryPointCalls.Add(invocation);
+      irAppBuilder.AddInterceptSite("RunAsync", interceptSiteModel);
+      BoundEntryPointCalls.Add(invocationExpressionSyntax);
     }
 
     return null;
   }
 
-  private object? DispatchRunReplAsyncCall(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchRunReplAsyncCall(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    IrAppBuilder? appBuilder = receiver switch
+    IrAppBuilder? irAppBuilder = receiver switch
     {
-      BuiltAppMarker marker => (IrAppBuilder)marker.Builder,
-      IrAppBuilder builder => builder,
+      BuiltAppMarker builtAppMarker => (IrAppBuilder)builtAppMarker.IrAppBuilder,
+      IrAppBuilder builderIrAppBuilder => builderIrAppBuilder,
       _ => null
     };
 
-    if (appBuilder is null)
+    if (irAppBuilder is null)
     {
       return null;
     }
 
-    InterceptSiteModel? site = InterceptSiteExtractor.Extract(SemanticModel, invocation);
-    if (site is not null)
+    InterceptSiteModel? interceptSiteModel = InterceptSiteExtractor.Extract(SemanticModel, invocationExpressionSyntax);
+    if (interceptSiteModel is not null)
     {
-      appBuilder.AddInterceptSite("RunReplAsync", site);
-      BoundEntryPointCalls.Add(invocation);
+      irAppBuilder.AddInterceptSite("RunReplAsync", interceptSiteModel);
+      BoundEntryPointCalls.Add(invocationExpressionSyntax);
     }
 
     return null;

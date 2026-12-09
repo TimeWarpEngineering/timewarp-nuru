@@ -19,14 +19,14 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class InterceptSiteExtractor
 {
-  public static InterceptSiteModel? Extract(SemanticModel semanticModel, InvocationExpressionSyntax invocation)
+  public static InterceptSiteModel? Extract(SemanticModel semanticModel, InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    InterceptableLocation? interceptableLocation = semanticModel.GetInterceptableLocation(invocation);
+    InterceptableLocation? interceptableLocation = semanticModel.GetInterceptableLocation(invocationExpressionSyntax);
 
     if (interceptableLocation is null)
       return null;
 
-    Location? location = GetMethodNameLocation(invocation);
+    Location? location = GetMethodNameLocation(invocationExpressionSyntax);
     if (location is null)
       return null;
 
@@ -35,47 +35,47 @@ internal static class InterceptSiteExtractor
 
   public static InterceptSiteModel? Extract
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not InvocationExpressionSyntax invocation)
+    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax invocationExpressionSyntax)
       return null;
 
-    return Extract(context.SemanticModel, invocation);
+    return Extract(generatorSyntaxContext.SemanticModel, invocationExpressionSyntax);
   }
 
-  private static Location? GetMethodNameLocation(InvocationExpressionSyntax invocation)
+  private static Location? GetMethodNameLocation(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    return invocation.Expression switch
+    return invocationExpressionSyntax.Expression switch
     {
-      MemberAccessExpressionSyntax memberAccess => memberAccess.Name.GetLocation(),
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax => memberAccessExpressionSyntax.Name.GetLocation(),
 
-      IdentifierNameSyntax identifier => identifier.GetLocation(),
+      IdentifierNameSyntax identifierNameSyntax => identifierNameSyntax.GetLocation(),
 
-      MemberBindingExpressionSyntax memberBinding => memberBinding.Name.GetLocation(),
+      MemberBindingExpressionSyntax memberBindingExpressionSyntax => memberBindingExpressionSyntax.Name.GetLocation(),
 
-      _ => invocation.Expression.GetLocation()
+      _ => invocationExpressionSyntax.Expression.GetLocation()
     };
   }
 
-  public static bool IsValid(InterceptSiteModel site)
+  public static bool IsValid(InterceptSiteModel interceptSiteModel)
   {
-    if (string.IsNullOrEmpty(site.FilePath))
+    if (string.IsNullOrEmpty(interceptSiteModel.FilePath))
       return false;
 
-    if (site.Line < 1)
+    if (interceptSiteModel.Line < 1)
       return false;
 
-    if (site.Column < 1)
+    if (interceptSiteModel.Column < 1)
       return false;
 
     return true;
   }
 
-  public static string FormatForDiagnostic(InterceptSiteModel site)
+  public static string FormatForDiagnostic(InterceptSiteModel interceptSiteModel)
   {
-    string fileName = Path.GetFileName(site.FilePath);
-    return $"{fileName}({site.Line},{site.Column})";
+    string fileName = Path.GetFileName(interceptSiteModel.FilePath);
+    return $"{fileName}({interceptSiteModel.Line},{interceptSiteModel.Column})";
   }
 }

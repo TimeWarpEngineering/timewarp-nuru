@@ -10,28 +10,28 @@ internal static class WithAiPromptLocator
 {
   private const string MethodName = "WithAiPrompt";
 
-  public static bool IsPotentialMatch(RoslynSyntaxNode node)
+  public static bool IsPotentialMatch(RoslynSyntaxNode syntaxNode)
   {
-    if (node is not InvocationExpressionSyntax invocation)
+    if (syntaxNode is not InvocationExpressionSyntax invocationExpressionSyntax)
       return false;
 
-    if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
+    if (invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return false;
 
-    return memberAccess.Name.Identifier.ValueText == MethodName
-        && invocation.ArgumentList.Arguments.Count == 1;
+    return memberAccessExpressionSyntax.Name.Identifier.ValueText == MethodName
+        && invocationExpressionSyntax.ArgumentList.Arguments.Count == 1;
   }
 
   public static (InvocationExpressionSyntax Invocation, string AiPrompt)? Extract
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not InvocationExpressionSyntax invocation)
+    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax invocationExpressionSyntax)
       return null;
 
-    SymbolInfo symbolInfo = context.SemanticModel.GetSymbolInfo(invocation, cancellationToken);
+    SymbolInfo symbolInfo = generatorSyntaxContext.SemanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
 
     if (symbolInfo.Symbol is not IMethodSymbol methodSymbol)
       return null;
@@ -39,13 +39,13 @@ internal static class WithAiPromptLocator
     if (methodSymbol.Name != MethodName)
       return null;
 
-    ArgumentSyntax? arg = invocation.ArgumentList.Arguments.FirstOrDefault();
-    if (arg?.Expression is not LiteralExpressionSyntax literal)
+    ArgumentSyntax? argumentSyntax = invocationExpressionSyntax.ArgumentList.Arguments.FirstOrDefault();
+    if (argumentSyntax?.Expression is not LiteralExpressionSyntax literalExpressionSyntax)
       return null;
 
-    if (literal.Token.Value is not string aiPrompt)
+    if (literalExpressionSyntax.Token.Value is not string aiPrompt)
       return null;
 
-    return (invocation, aiPrompt);
+    return (invocationExpressionSyntax, aiPrompt);
   }
 }

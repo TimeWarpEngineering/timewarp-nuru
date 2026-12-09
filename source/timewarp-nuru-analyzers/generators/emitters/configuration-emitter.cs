@@ -16,80 +16,80 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class ConfigurationEmitter
 {
-  public static void Emit(StringBuilder sb, int indent = 4)
+  public static void Emit(StringBuilder stringBuilder, int indent = 4)
   {
     string ind = new(' ', indent);
 
-    sb.AppendLine($"{ind}// ═══════════════════════════════════════════════════════════════════════════════");
-    sb.AppendLine($"{ind}// CONFIGURATION (from AddConfiguration())");
-    sb.AppendLine($"{ind}// ═══════════════════════════════════════════════════════════════════════════════");
-    sb.AppendLine();
+    stringBuilder.AppendLine($"{ind}// ═══════════════════════════════════════════════════════════════════════════════");
+    stringBuilder.AppendLine($"{ind}// CONFIGURATION (from AddConfiguration())");
+    stringBuilder.AppendLine($"{ind}// ═══════════════════════════════════════════════════════════════════════════════");
+    stringBuilder.AppendLine();
 
-    EmitEnvironmentDetection(sb, ind);
-    sb.AppendLine();
+    EmitEnvironmentDetection(stringBuilder, ind);
+    stringBuilder.AppendLine();
 
-    EmitApplicationNameExtraction(sb, ind);
-    sb.AppendLine();
+    EmitApplicationNameExtraction(stringBuilder, ind);
+    stringBuilder.AppendLine();
 
-    EmitConfigurationBuilder(sb, ind);
-    sb.AppendLine();
+    EmitConfigurationBuilder(stringBuilder, ind);
+    stringBuilder.AppendLine();
   }
 
-  private static void EmitEnvironmentDetection(StringBuilder sb, string ind)
+  private static void EmitEnvironmentDetection(StringBuilder stringBuilder, string ind)
   {
-    sb.AppendLine($"{ind}// Determine environment");
-    sb.AppendLine($"{ind}string __configBasePath = global::System.AppContext.BaseDirectory;");
-    sb.AppendLine($"{ind}string __configEnv = global::System.Environment.GetEnvironmentVariable(\"DOTNET_ENVIRONMENT\")");
-    sb.AppendLine($"{ind}  ?? global::System.Environment.GetEnvironmentVariable(\"ASPNETCORE_ENVIRONMENT\")");
-    sb.AppendLine($"{ind}  ?? \"Production\";");
+    stringBuilder.AppendLine($"{ind}// Determine environment");
+    stringBuilder.AppendLine($"{ind}string __configBasePath = global::System.AppContext.BaseDirectory;");
+    stringBuilder.AppendLine($"{ind}string __configEnv = global::System.Environment.GetEnvironmentVariable(\"DOTNET_ENVIRONMENT\")");
+    stringBuilder.AppendLine($"{ind}  ?? global::System.Environment.GetEnvironmentVariable(\"ASPNETCORE_ENVIRONMENT\")");
+    stringBuilder.AppendLine($"{ind}  ?? \"Production\";");
   }
 
-  private static void EmitApplicationNameExtraction(StringBuilder sb, string ind)
+  private static void EmitApplicationNameExtraction(StringBuilder stringBuilder, string ind)
   {
-    sb.AppendLine($"{ind}// Get sanitized application name for app-specific config files");
-    sb.AppendLine($"{ind}string? __configAppName = global::System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name;");
-    sb.AppendLine($"{ind}if (!string.IsNullOrEmpty(__configAppName))");
-    sb.AppendLine($"{ind}{{");
-    sb.AppendLine($"{ind}  __configAppName = __configAppName");
-    sb.AppendLine($"{ind}    .Replace(global::System.IO.Path.DirectorySeparatorChar, '_')");
-    sb.AppendLine($"{ind}    .Replace(global::System.IO.Path.AltDirectorySeparatorChar, '_');");
-    sb.AppendLine($"{ind}}}");
+    stringBuilder.AppendLine($"{ind}// Get sanitized application name for app-specific config files");
+    stringBuilder.AppendLine($"{ind}string? __configAppName = global::System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name;");
+    stringBuilder.AppendLine($"{ind}if (!string.IsNullOrEmpty(__configAppName))");
+    stringBuilder.AppendLine($"{ind}{{");
+    stringBuilder.AppendLine($"{ind}  __configAppName = __configAppName");
+    stringBuilder.AppendLine($"{ind}    .Replace(global::System.IO.Path.DirectorySeparatorChar, '_')");
+    stringBuilder.AppendLine($"{ind}    .Replace(global::System.IO.Path.AltDirectorySeparatorChar, '_');");
+    stringBuilder.AppendLine($"{ind}}}");
   }
 
-  private static void EmitConfigurationBuilder(StringBuilder sb, string ind)
+  private static void EmitConfigurationBuilder(StringBuilder stringBuilder, string ind)
   {
-    sb.AppendLine($"{ind}// Build configuration from multiple sources");
-    sb.AppendLine($"{ind}global::Microsoft.Extensions.Configuration.IConfigurationBuilder __configBuilder =");
-    sb.AppendLine($"{ind}  new global::Microsoft.Extensions.Configuration.ConfigurationBuilder()");
-    sb.AppendLine($"{ind}    .SetBasePath(__configBasePath)");
-    sb.AppendLine($"{ind}    .AddJsonFile(\"appsettings.json\", optional: true, reloadOnChange: false)");
-    sb.AppendLine($"{ind}    .AddJsonFile($\"appsettings.{{__configEnv}}.json\", optional: true, reloadOnChange: false);");
-    sb.AppendLine();
+    stringBuilder.AppendLine($"{ind}// Build configuration from multiple sources");
+    stringBuilder.AppendLine($"{ind}global::Microsoft.Extensions.Configuration.IConfigurationBuilder __configBuilder =");
+    stringBuilder.AppendLine($"{ind}  new global::Microsoft.Extensions.Configuration.ConfigurationBuilder()");
+    stringBuilder.AppendLine($"{ind}    .SetBasePath(__configBasePath)");
+    stringBuilder.AppendLine($"{ind}    .AddJsonFile(\"appsettings.json\", optional: true, reloadOnChange: false)");
+    stringBuilder.AppendLine($"{ind}    .AddJsonFile($\"appsettings.{{__configEnv}}.json\", optional: true, reloadOnChange: false);");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine($"{ind}// Add application-specific settings files (.NET 10 convention)");
-    sb.AppendLine($"{ind}if (!string.IsNullOrEmpty(__configAppName))");
-    sb.AppendLine($"{ind}{{");
-    sb.AppendLine($"{ind}  __configBuilder");
-    sb.AppendLine($"{ind}    .AddJsonFile($\"{{__configAppName}}.settings.json\", optional: true, reloadOnChange: false)");
-    sb.AppendLine($"{ind}    .AddJsonFile($\"{{__configAppName}}.settings.{{__configEnv}}.json\", optional: true, reloadOnChange: false);");
-    sb.AppendLine($"{ind}}}");
-    sb.AppendLine();
+    stringBuilder.AppendLine($"{ind}// Add application-specific settings files (.NET 10 convention)");
+    stringBuilder.AppendLine($"{ind}if (!string.IsNullOrEmpty(__configAppName))");
+    stringBuilder.AppendLine($"{ind}{{");
+    stringBuilder.AppendLine($"{ind}  __configBuilder");
+    stringBuilder.AppendLine($"{ind}    .AddJsonFile($\"{{__configAppName}}.settings.json\", optional: true, reloadOnChange: false)");
+    stringBuilder.AppendLine($"{ind}    .AddJsonFile($\"{{__configAppName}}.settings.{{__configEnv}}.json\", optional: true, reloadOnChange: false);");
+    stringBuilder.AppendLine($"{ind}}}");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine($"{ind}// User secrets (Development/DEBUG only)");
-    sb.AppendLine("#if DEBUG");
-    sb.AppendLine($"{ind}if (__configEnv == \"Development\")");
-    sb.AppendLine($"{ind}{{");
-    sb.AppendLine($"{ind}  __configBuilder.AddUserSecrets(global::System.Reflection.Assembly.GetEntryAssembly()!, optional: true, reloadOnChange: false);");
-    sb.AppendLine($"{ind}}}");
-    sb.AppendLine("#endif");
-    sb.AppendLine();
+    stringBuilder.AppendLine($"{ind}// User secrets (Development/DEBUG only)");
+    stringBuilder.AppendLine("#if DEBUG");
+    stringBuilder.AppendLine($"{ind}if (__configEnv == \"Development\")");
+    stringBuilder.AppendLine($"{ind}{{");
+    stringBuilder.AppendLine($"{ind}  __configBuilder.AddUserSecrets(global::System.Reflection.Assembly.GetEntryAssembly()!, optional: true, reloadOnChange: false);");
+    stringBuilder.AppendLine($"{ind}}}");
+    stringBuilder.AppendLine("#endif");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine($"{ind}// Environment variables and command line arguments");
-    sb.AppendLine($"{ind}__configBuilder.AddEnvironmentVariables();");
-    sb.AppendLine($"{ind}__configBuilder.AddCommandLine([.. __configArgList]);");
-    sb.AppendLine();
+    stringBuilder.AppendLine($"{ind}// Environment variables and command line arguments");
+    stringBuilder.AppendLine($"{ind}__configBuilder.AddEnvironmentVariables();");
+    stringBuilder.AppendLine($"{ind}__configBuilder.AddCommandLine([.. __configArgList]);");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine($"{ind}// Build the configuration");
-    sb.AppendLine($"{ind}global::Microsoft.Extensions.Configuration.IConfigurationRoot configuration = __configBuilder.Build();");
+    stringBuilder.AppendLine($"{ind}// Build the configuration");
+    stringBuilder.AppendLine($"{ind}global::Microsoft.Extensions.Configuration.IConfigurationRoot configuration = __configBuilder.Build();");
   }
 }

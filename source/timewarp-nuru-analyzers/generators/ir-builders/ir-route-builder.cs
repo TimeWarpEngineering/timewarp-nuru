@@ -24,7 +24,7 @@ public sealed class IrRouteBuilder<TParent> : IIrRouteBuilder
 {
   private readonly TParent Parent;
   private readonly Action<RouteDefinition> RegisterRoute;
-  private readonly RouteDefinitionBuilder Builder = new();
+  private readonly RouteDefinitionBuilder RouteDefinitionBuilder = new();
   private readonly bool IsValid;
   private bool IsRegistered;
 
@@ -40,75 +40,75 @@ public sealed class IrRouteBuilder<TParent> : IIrRouteBuilder
     RegisterRoute = registerRoute;
     IsValid = isValid;
 
-    Builder.WithPattern(pattern);
-    Builder.WithSegments(segments);
+    RouteDefinitionBuilder.WithPattern(pattern);
+    RouteDefinitionBuilder.WithSegments(segments);
 
     if (groupPrefix is not null)
     {
-      Builder.WithGroupPrefix(groupPrefix);
+      RouteDefinitionBuilder.WithGroupPrefix(groupPrefix);
     }
 
     int specificity = segments.Sum(s => s.SpecificityContribution);
-    Builder.WithSpecificity(specificity);
+    RouteDefinitionBuilder.WithSpecificity(specificity);
   }
 
-  public IrRouteBuilder<TParent> WithHandler(HandlerDefinition handler)
+  public IrRouteBuilder<TParent> WithHandler(HandlerDefinition handlerDefinition)
   {
-    Builder.WithHandler(handler);
+    RouteDefinitionBuilder.WithHandler(handlerDefinition);
     return this;
   }
 
   public IrRouteBuilder<TParent> WithDescription(string description)
   {
-    Builder.WithDescription(description);
+    RouteDefinitionBuilder.WithDescription(description);
     return this;
   }
 
   public IrRouteBuilder<TParent> WithAlias(string alias)
   {
-    Builder.WithAlias(alias);
+    RouteDefinitionBuilder.WithAlias(alias);
     return this;
   }
 
   public IrRouteBuilder<TParent> AsQuery()
   {
-    Builder.WithMessageType("Query");
+    RouteDefinitionBuilder.WithMessageType("Query");
     return this;
   }
 
   public IrRouteBuilder<TParent> AsCommand()
   {
-    Builder.WithMessageType("Command");
+    RouteDefinitionBuilder.WithMessageType("Command");
     return this;
   }
 
   public IrRouteBuilder<TParent> AsIdempotentCommand()
   {
-    Builder.WithMessageType("IdempotentCommand");
+    RouteDefinitionBuilder.WithMessageType("IdempotentCommand");
     return this;
   }
 
   public IrRouteBuilder<TParent> LocalOnly()
   {
-    Builder.AsLocalOnly();
+    RouteDefinitionBuilder.AsLocalOnly();
     return this;
   }
 
   public IrRouteBuilder<TParent> Exclusive()
   {
-    Builder.AsExclusive();
+    RouteDefinitionBuilder.AsExclusive();
     return this;
   }
 
-  public IrRouteBuilder<TParent> AddImplementation(InterfaceImplementationDefinition implementation)
+  public IrRouteBuilder<TParent> AddImplementation(InterfaceImplementationDefinition interfaceImplementationDefinition)
   {
-    Builder.WithImplements(implementation);
+    RouteDefinitionBuilder.WithImplements(interfaceImplementationDefinition);
     return this;
   }
 
   public IrRouteBuilder<TParent> WithExample(string command, string? description)
   {
-    Builder.WithExample(new ExampleDefinition(command, description));
+    RouteDefinitionBuilder.WithExample(new ExampleDefinition(command, description));
     return this;
   }
 
@@ -116,15 +116,15 @@ public sealed class IrRouteBuilder<TParent> : IIrRouteBuilder
   {
     if (IsValid && !IsRegistered)
     {
-      RouteDefinition route = Builder.Build();
-      RegisterRoute(route);
+      RouteDefinition routeDefinition = RouteDefinitionBuilder.Build();
+      RegisterRoute(routeDefinition);
       IsRegistered = true;
     }
 
     return Parent;
   }
 
-  IIrRouteBuilder IIrRouteBuilder.WithHandler(HandlerDefinition handler) => WithHandler(handler);
+  IIrRouteBuilder IIrRouteBuilder.WithHandler(HandlerDefinition handlerDefinition) => WithHandler(handlerDefinition);
   IIrRouteBuilder IIrRouteBuilder.WithDescription(string description) => WithDescription(description);
   IIrRouteBuilder IIrRouteBuilder.WithAlias(string alias) => WithAlias(alias);
   IIrRouteBuilder IIrRouteBuilder.AsQuery() => AsQuery();
@@ -132,7 +132,7 @@ public sealed class IrRouteBuilder<TParent> : IIrRouteBuilder
   IIrRouteBuilder IIrRouteBuilder.AsIdempotentCommand() => AsIdempotentCommand();
   IIrRouteBuilder IIrRouteBuilder.LocalOnly() => LocalOnly();
   IIrRouteBuilder IIrRouteBuilder.Exclusive() => Exclusive();
-  IIrRouteBuilder IIrRouteBuilder.AddImplementation(InterfaceImplementationDefinition implementation) => AddImplementation(implementation);
+  IIrRouteBuilder IIrRouteBuilder.AddImplementation(InterfaceImplementationDefinition interfaceImplementationDefinition) => AddImplementation(interfaceImplementationDefinition);
   IIrRouteBuilder IIrRouteBuilder.WithExample(string command, string? description) => WithExample(command, description);
   object IIrRouteBuilder.Done() => Done()!;
   object IIrRouteBuilder.DoneParent => Parent!;

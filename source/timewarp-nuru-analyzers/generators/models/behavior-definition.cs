@@ -15,20 +15,20 @@ namespace TimeWarp.Nuru.Generators;
 public sealed record BehaviorDefinition(
   string FullTypeName,
   int Order,
-  BehaviorScope AppliesTo,
-  EquatableArray<ParameterBinding> ConstructorDependencies,
+  BehaviorScope AppliesToBehaviorScope,
+  EquatableArray<ParameterBinding> ConstructorDependenciesEquatableArray,
   string? StateTypeName,
   string? FilterTypeName = null)
 {
   public static BehaviorDefinition ForAll(
     string fullTypeName,
     int order = 0,
-    EquatableArray<ParameterBinding> constructorDependencies = default,
+    EquatableArray<ParameterBinding> constructorDependenciesEquatableArray = default,
     string? stateTypeName = null) => new(
     FullTypeName: fullTypeName,
     Order: order,
-    AppliesTo: BehaviorScope.All,
-    ConstructorDependencies: constructorDependencies.IsDefault ? [] : constructorDependencies,
+    AppliesToBehaviorScope: BehaviorScope.All,
+    ConstructorDependenciesEquatableArray: constructorDependenciesEquatableArray.IsDefault ? [] : constructorDependenciesEquatableArray,
     StateTypeName: stateTypeName,
     FilterTypeName: null);
 
@@ -36,36 +36,36 @@ public sealed record BehaviorDefinition(
     string fullTypeName,
     string filterTypeName,
     int order = 0,
-    EquatableArray<ParameterBinding> constructorDependencies = default,
+    EquatableArray<ParameterBinding> constructorDependenciesEquatableArray = default,
     string? stateTypeName = null) => new(
     FullTypeName: fullTypeName,
     Order: order,
-    AppliesTo: BehaviorScope.All,
-    ConstructorDependencies: constructorDependencies.IsDefault ? [] : constructorDependencies,
+    AppliesToBehaviorScope: BehaviorScope.All,
+    ConstructorDependenciesEquatableArray: constructorDependenciesEquatableArray.IsDefault ? [] : constructorDependenciesEquatableArray,
     StateTypeName: stateTypeName,
     FilterTypeName: filterTypeName);
 
   public static BehaviorDefinition ForCommands(
     string fullTypeName,
     int order = 0,
-    EquatableArray<ParameterBinding> constructorDependencies = default,
+    EquatableArray<ParameterBinding> constructorDependenciesEquatableArray = default,
     string? stateTypeName = null) => new(
     FullTypeName: fullTypeName,
     Order: order,
-    AppliesTo: BehaviorScope.Commands,
-    ConstructorDependencies: constructorDependencies.IsDefault ? [] : constructorDependencies,
+    AppliesToBehaviorScope: BehaviorScope.Commands,
+    ConstructorDependenciesEquatableArray: constructorDependenciesEquatableArray.IsDefault ? [] : constructorDependenciesEquatableArray,
     StateTypeName: stateTypeName,
     FilterTypeName: null);
 
   public static BehaviorDefinition ForQueries(
     string fullTypeName,
     int order = 0,
-    EquatableArray<ParameterBinding> constructorDependencies = default,
+    EquatableArray<ParameterBinding> constructorDependenciesEquatableArray = default,
     string? stateTypeName = null) => new(
     FullTypeName: fullTypeName,
     Order: order,
-    AppliesTo: BehaviorScope.Queries,
-    ConstructorDependencies: constructorDependencies.IsDefault ? [] : constructorDependencies,
+    AppliesToBehaviorScope: BehaviorScope.Queries,
+    ConstructorDependenciesEquatableArray: constructorDependenciesEquatableArray.IsDefault ? [] : constructorDependenciesEquatableArray,
     StateTypeName: stateTypeName,
     FilterTypeName: null);
 

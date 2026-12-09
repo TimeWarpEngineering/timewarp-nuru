@@ -17,40 +17,40 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 internal static class ImplementsExtractor
 {
   public static InterfaceImplementationDefinition? Extract(
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     SemanticModel semanticModel)
   {
-    string? filterTypeName = ExtractGenericTypeArgument(invocation, semanticModel);
+    string? filterTypeName = ExtractGenericTypeArgument(invocationExpressionSyntax, semanticModel);
     if (filterTypeName is null)
       return null;
 
-    ArgumentListSyntax? args = invocation.ArgumentList;
-    if (args is null || args.Arguments.Count == 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax is null || argumentListSyntax.Arguments.Count == 0)
       return null;
 
-    ExpressionSyntax argExpr = args.Arguments[0].Expression;
+    ExpressionSyntax argumentExpressionSyntax = argumentListSyntax.Arguments[0].Expression;
 
-    ImmutableArray<PropertyAssignment> properties = ExtractPropertyAssignments(argExpr, semanticModel);
+    ImmutableArray<PropertyAssignment> properties = ExtractPropertyAssignments(argumentExpressionSyntax, semanticModel);
 
     return new InterfaceImplementationDefinition(filterTypeName, properties);
   }
 
   private static string? ExtractGenericTypeArgument(
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     SemanticModel semanticModel)
   {
-    if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
+    if (invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return null;
 
-    if (memberAccess.Name is not GenericNameSyntax genericName)
+    if (memberAccessExpressionSyntax.Name is not GenericNameSyntax genericNameSyntax)
       return null;
 
-    TypeArgumentListSyntax? typeArgs = genericName.TypeArgumentList;
-    if (typeArgs is null || typeArgs.Arguments.Count == 0)
+    TypeArgumentListSyntax? typeArgumentListSyntax = genericNameSyntax.TypeArgumentList;
+    if (typeArgumentListSyntax is null || typeArgumentListSyntax.Arguments.Count == 0)
       return null;
 
-    TypeSyntax typeArg = typeArgs.Arguments[0];
-    ITypeSymbol? typeSymbol = TypeSyntaxResolver.ResolveType(semanticModel, typeArg);
+    TypeSyntax argumentTypeSyntax = typeArgumentListSyntax.Arguments[0];
+    ITypeSymbol? typeSymbol = TypeSyntaxResolver.ResolveType(semanticModel, argumentTypeSyntax);
     if (typeSymbol is null)
       return null;
 
@@ -58,48 +58,48 @@ internal static class ImplementsExtractor
   }
 
   private static ImmutableArray<PropertyAssignment> ExtractPropertyAssignments(
-    ExpressionSyntax expression,
+    ExpressionSyntax expressionSyntax,
     SemanticModel semanticModel)
   {
-    ImmutableArray<PropertyAssignment>.Builder properties = ImmutableArray.CreateBuilder<PropertyAssignment>();
+    ImmutableArray<PropertyAssignment>.Builder propertiesBuilder = ImmutableArray.CreateBuilder<PropertyAssignment>();
 
-    switch (expression)
+    switch (expressionSyntax)
     {
-      case SimpleLambdaExpressionSyntax simpleLambda:
-        ExtractFromBody(simpleLambda.Body, semanticModel, properties);
+      case SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax:
+        ExtractFromBody(simpleLambdaExpressionSyntax.Body, semanticModel, propertiesBuilder);
         break;
 
-      case ParenthesizedLambdaExpressionSyntax parenLambda:
-        ExtractFromBody(parenLambda.Body, semanticModel, properties);
+      case ParenthesizedLambdaExpressionSyntax parenthesizedLambdaExpressionSyntax:
+        ExtractFromBody(parenthesizedLambdaExpressionSyntax.Body, semanticModel, propertiesBuilder);
         break;
     }
 
-    return properties.ToImmutable();
+    return propertiesBuilder.ToImmutable();
   }
 
   private static void ExtractFromBody(
-    RoslynSyntaxNode body,
+    RoslynSyntaxNode bodySyntaxNode,
     SemanticModel semanticModel,
-    ImmutableArray<PropertyAssignment>.Builder properties)
+    ImmutableArray<PropertyAssignment>.Builder propertiesBuilder)
   {
-    switch (body)
+    switch (bodySyntaxNode)
     {
-      case AssignmentExpressionSyntax assignment:
-        PropertyAssignment? prop = ExtractSingleAssignment(assignment, semanticModel);
-        if (prop is not null)
-          properties.Add(prop);
+      case AssignmentExpressionSyntax assignmentExpressionSyntax:
+        PropertyAssignment? propertyAssignment = ExtractSingleAssignment(assignmentExpressionSyntax, semanticModel);
+        if (propertyAssignment is not null)
+          propertiesBuilder.Add(propertyAssignment);
 
         break;
 
-      case BlockSyntax block:
-        foreach (StatementSyntax statement in block.Statements)
+      case BlockSyntax blockSyntax:
+        foreach (StatementSyntax statementSyntax in blockSyntax.Statements)
         {
-          if (statement is ExpressionStatementSyntax exprStmt &&
-              exprStmt.Expression is AssignmentExpressionSyntax blockAssignment)
+          if (statementSyntax is ExpressionStatementSyntax expressionStatementSyntax &&
+              expressionStatementSyntax.Expression is AssignmentExpressionSyntax blockAssignmentExpressionSyntax)
           {
-            PropertyAssignment? blockProp = ExtractSingleAssignment(blockAssignment, semanticModel);
-            if (blockProp is not null)
-              properties.Add(blockProp);
+            PropertyAssignment? blockPropertyAssignment = ExtractSingleAssignment(blockAssignmentExpressionSyntax, semanticModel);
+            if (blockPropertyAssignment is not null)
+              propertiesBuilder.Add(blockPropertyAssignment);
           }
         }
 
@@ -108,62 +108,62 @@ internal static class ImplementsExtractor
   }
 
   private static PropertyAssignment? ExtractSingleAssignment(
-    AssignmentExpressionSyntax assignment,
+    AssignmentExpressionSyntax assignmentExpressionSyntax,
     SemanticModel semanticModel)
   {
-    if (assignment.Left is not MemberAccessExpressionSyntax memberAccess)
+    if (assignmentExpressionSyntax.Left is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return null;
 
-    string propertyName = memberAccess.Name.Identifier.Text;
+    string propertyName = memberAccessExpressionSyntax.Name.Identifier.Text;
 
-    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(memberAccess);
-    string propertyType = GetPropertyType(symbolInfo, memberAccess, semanticModel);
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(memberAccessExpressionSyntax);
+    string propertyType = GetPropertyType(symbolInfo, memberAccessExpressionSyntax, semanticModel);
 
-    string valueExpression = assignment.Right.ToFullString().Trim();
+    string valueExpression = assignmentExpressionSyntax.Right.ToFullString().Trim();
 
     return new PropertyAssignment(propertyName, propertyType, valueExpression);
   }
 
   private static string GetPropertyType(
     SymbolInfo symbolInfo,
-    MemberAccessExpressionSyntax memberAccess,
+    MemberAccessExpressionSyntax memberAccessExpressionSyntax,
     SemanticModel semanticModel)
   {
-    if (symbolInfo.Symbol is IPropertySymbol prop)
-      return prop.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    if (symbolInfo.Symbol is IPropertySymbol propertySymbol)
+      return propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     if (symbolInfo.CandidateSymbols.Length > 0 &&
-        symbolInfo.CandidateSymbols[0] is IPropertySymbol candidateProp)
+        symbolInfo.CandidateSymbols[0] is IPropertySymbol candidatePropertySymbol)
     {
-      return candidateProp.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+      return candidatePropertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     }
 
-    TypeInfo typeInfo = semanticModel.GetTypeInfo(memberAccess);
+    TypeInfo typeInfo = semanticModel.GetTypeInfo(memberAccessExpressionSyntax);
     if (typeInfo.Type is not null)
       return typeInfo.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-    if (memberAccess.Expression is IdentifierNameSyntax)
+    if (memberAccessExpressionSyntax.Expression is IdentifierNameSyntax)
     {
-      RoslynSyntaxNode? current = memberAccess.Parent;
-      while (current is not null)
+      RoslynSyntaxNode? currentSyntaxNode = memberAccessExpressionSyntax.Parent;
+      while (currentSyntaxNode is not null)
       {
-        if (current is InvocationExpressionSyntax invocation)
+        if (currentSyntaxNode is InvocationExpressionSyntax invocationExpressionSyntax)
         {
-          if (invocation.Expression is MemberAccessExpressionSyntax methodAccess &&
-              methodAccess.Name is GenericNameSyntax genericName &&
-              genericName.Identifier.Text == "Implements" &&
-              genericName.TypeArgumentList.Arguments.Count > 0)
+          if (invocationExpressionSyntax.Expression is MemberAccessExpressionSyntax methodMemberAccessExpressionSyntax &&
+              methodMemberAccessExpressionSyntax.Name is GenericNameSyntax genericNameSyntax &&
+              genericNameSyntax.Identifier.Text == "Implements" &&
+              genericNameSyntax.TypeArgumentList.Arguments.Count > 0)
           {
-            TypeSyntax interfaceTypeSyntax = genericName.TypeArgumentList.Arguments[0];
+            TypeSyntax interfaceTypeSyntax = genericNameSyntax.TypeArgumentList.Arguments[0];
             ITypeSymbol? interfaceTypeSymbol = TypeSyntaxResolver.ResolveType(semanticModel, interfaceTypeSyntax);
 
-            if (interfaceTypeSymbol is INamedTypeSymbol interfaceType)
+            if (interfaceTypeSymbol is INamedTypeSymbol interfaceNamedTypeSymbol)
             {
-              string propertyName = memberAccess.Name.Identifier.Text;
-              foreach (ISymbol member in interfaceType.GetMembers(propertyName))
+              string propertyName = memberAccessExpressionSyntax.Name.Identifier.Text;
+              foreach (ISymbol memberSymbol in interfaceNamedTypeSymbol.GetMembers(propertyName))
               {
-                if (member is IPropertySymbol interfaceProp)
-                  return interfaceProp.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                if (memberSymbol is IPropertySymbol interfacePropertySymbol)
+                  return interfacePropertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
               }
             }
           }
@@ -171,7 +171,7 @@ internal static class ImplementsExtractor
           break;
         }
 
-        current = current.Parent;
+        currentSyntaxNode = currentSyntaxNode.Parent;
       }
     }
 

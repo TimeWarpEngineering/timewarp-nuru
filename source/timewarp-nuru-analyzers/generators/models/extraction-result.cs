@@ -13,14 +13,14 @@
 namespace TimeWarp.Nuru.Generators;
 
 public sealed record ExtractionResult(
-  AppModel? Model,
+  AppModel? AppModel,
   ImmutableArray<Diagnostic> Diagnostics)
 {
-  public static ExtractionResult Success(AppModel model) =>
-    new(model, []);
+  public static ExtractionResult Success(AppModel appModel) =>
+    new(appModel, []);
 
-  public static ExtractionResult SuccessWithDiagnostics(AppModel model, ImmutableArray<Diagnostic> diagnostics) =>
-    new(model, diagnostics);
+  public static ExtractionResult SuccessWithDiagnostics(AppModel appModel, ImmutableArray<Diagnostic> diagnostics) =>
+    new(appModel, diagnostics);
 
   public static ExtractionResult Failure(Diagnostic diagnostic) =>
     new(null, [diagnostic]);
@@ -28,24 +28,24 @@ public sealed record ExtractionResult(
   public static ExtractionResult Failure(ImmutableArray<Diagnostic> diagnostics) =>
     new(null, diagnostics);
 
-  public static ExtractionResult Empty => new(null, []);
+  public static ExtractionResult EmptyExtractionResult => new(null, []);
 
-  public bool IsSuccess => Model is not null;
+  public bool IsSuccess => AppModel is not null;
 
   public bool HasDiagnostics => Diagnostics.Length > 0;
 
   public bool HasErrors => Diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error);
 
-  public ExtractionResult Merge(ExtractionResult other)
+  public ExtractionResult Merge(ExtractionResult otherExtractionResult)
   {
-    ArgumentNullException.ThrowIfNull(other);
+    ArgumentNullException.ThrowIfNull(otherExtractionResult);
 
-    AppModel? mergedModel = Model is not null && other.Model is not null
-      ? Model
+    AppModel? mergedAppModel = AppModel is not null && otherExtractionResult.AppModel is not null
+      ? AppModel
       : null;
 
-    ImmutableArray<Diagnostic> mergedDiagnostics = Diagnostics.AddRange(other.Diagnostics);
+    ImmutableArray<Diagnostic> mergedDiagnostics = Diagnostics.AddRange(otherExtractionResult.Diagnostics);
 
-    return new ExtractionResult(mergedModel, mergedDiagnostics);
+    return new ExtractionResult(mergedAppModel, mergedDiagnostics);
   }
 }

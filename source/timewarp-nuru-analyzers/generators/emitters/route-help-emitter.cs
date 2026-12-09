@@ -32,40 +32,40 @@ namespace TimeWarp.Nuru.Generators;
 internal static class RouteHelpEmitter
 {
   public static void EmitPerRouteHelpCheck(
-    StringBuilder sb,
-    RouteDefinition route,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
     int routeIndex,
     HashSet<RouteDefinition>? sharedPrefixHelpRoutes = null,
     int indent = 4)
   {
-    if (route.HasRawCatchAll)
+    if (routeDefinition.HasRawCatchAll)
       return;
 
-    if (sharedPrefixHelpRoutes?.Contains(route) == true)
+    if (sharedPrefixHelpRoutes?.Contains(routeDefinition) == true)
       return;
 
     string indentStr = new(' ', indent);
 
-    List<string> literalPrefix = GetLiteralPrefix(route);
+    List<string> literalPrefix = GetLiteralPrefix(routeDefinition);
 
     if (literalPrefix.Count == 0)
       return;
 
     string helpPattern = BuildHelpArgsPattern(literalPrefix);
 
-    sb.AppendLine($"{indentStr}// Per-route help [{routeIndex}]: {route.FullPattern} --help");
-    sb.AppendLine($"{indentStr}if (routeArgs is {helpPattern})");
-    sb.AppendLine($"{indentStr}" + "{");
+    stringBuilder.AppendLine($"{indentStr}// Per-route help [{routeIndex}]: {routeDefinition.FullPattern} --help");
+    stringBuilder.AppendLine($"{indentStr}if (routeArgs is {helpPattern})");
+    stringBuilder.AppendLine($"{indentStr}" + "{");
 
-    EmitRouteHelpContent(sb, route, indent + 2);
+    EmitRouteHelpContent(stringBuilder, routeDefinition, indent + 2);
 
-    sb.AppendLine($"{indentStr}  return 0;");
-    sb.AppendLine($"{indentStr}" + "}");
-    sb.AppendLine();
+    stringBuilder.AppendLine($"{indentStr}  return 0;");
+    stringBuilder.AppendLine($"{indentStr}" + "}");
+    stringBuilder.AppendLine();
   }
 
   public static HashSet<RouteDefinition> EmitSharedPrefixHelpChecks(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     IEnumerable<RouteDefinition> routes,
     int indent = 4)
   {
@@ -73,19 +73,19 @@ internal static class RouteHelpEmitter
     string indentStr = new(' ', indent);
 
     List<(RouteDefinition Route, string Key, List<string> Prefix)> prefixed = [];
-    foreach (RouteDefinition route in routes)
+    foreach (RouteDefinition routeDefinition in routes)
     {
-      List<string> prefix = GetLiteralPrefix(route);
-      if (route.HasRawCatchAll || prefix.Count == 0)
+      List<string> prefix = GetLiteralPrefix(routeDefinition);
+      if (routeDefinition.HasRawCatchAll || prefix.Count == 0)
         continue;
 
-      prefixed.Add((route, string.Join('\u001f', prefix), prefix));
+      prefixed.Add((routeDefinition, string.Join('\u001f', prefix), prefix));
     }
 
-    foreach (IGrouping<string, (RouteDefinition Route, string Key, List<string> Prefix)> group in
+    foreach (IGrouping<string, (RouteDefinition Route, string Key, List<string> Prefix)> grouping in
       prefixed.GroupBy(entry => entry.Key, StringComparer.Ordinal))
     {
-      List<(RouteDefinition Route, string Key, List<string> Prefix)> matches = [.. group];
+      List<(RouteDefinition Route, string Key, List<string> Prefix)> matches = [.. grouping];
       if (matches.Count < 2)
         continue;
 
@@ -99,22 +99,22 @@ internal static class RouteHelpEmitter
       string helpPattern = BuildHelpArgsPattern(matches[0].Prefix);
       string patterns = string.Join(", ", ordered.Select(route => route.FullPattern));
 
-      sb.AppendLine($"{indentStr}// Shared-prefix help: {patterns}");
-      sb.AppendLine($"{indentStr}if (routeArgs is {helpPattern})");
-      sb.AppendLine($"{indentStr}" + "{");
+      stringBuilder.AppendLine($"{indentStr}// Shared-prefix help: {patterns}");
+      stringBuilder.AppendLine($"{indentStr}if (routeArgs is {helpPattern})");
+      stringBuilder.AppendLine($"{indentStr}" + "{");
 
       for (int index = 0; index < ordered.Count; index++)
       {
         if (index > 0)
-          sb.AppendLine($"{indentStr}  app.Terminal.WriteLine();");
+          stringBuilder.AppendLine($"{indentStr}  app.Terminal.WriteLine();");
 
-        EmitRouteHelpContent(sb, ordered[index], indent + 2);
+        EmitRouteHelpContent(stringBuilder, ordered[index], indent + 2);
         covered.Add(ordered[index]);
       }
 
-      sb.AppendLine($"{indentStr}  return 0;");
-      sb.AppendLine($"{indentStr}" + "}");
-      sb.AppendLine();
+      stringBuilder.AppendLine($"{indentStr}  return 0;");
+      stringBuilder.AppendLine($"{indentStr}" + "}");
+      stringBuilder.AppendLine();
     }
 
     return covered;
@@ -122,32 +122,32 @@ internal static class RouteHelpEmitter
 
   private static string BuildHelpArgsPattern(IReadOnlyList<string> literalPrefix)
   {
-    StringBuilder patternBuilder = new();
-    patternBuilder.Append('[');
+    StringBuilder patternStringBuilder = new();
+    patternStringBuilder.Append('[');
     foreach (string literal in literalPrefix)
     {
-      patternBuilder.Append($"\"{EmitterStringUtils.EscapeForStringLiteral(literal)}\", ");
+      patternStringBuilder.Append($"\"{EmitterStringUtils.EscapeForStringLiteral(literal)}\", ");
     }
 
     string helpFormsPattern = string.Join(" or ", BuiltInFlags.HelpForms.Select(form => $"\"{form}\""));
-    patternBuilder.Append($"{helpFormsPattern}]");
-    return patternBuilder.ToString();
+    patternStringBuilder.Append($"{helpFormsPattern}]");
+    return patternStringBuilder.ToString();
   }
 
-  internal static List<string> GetLiteralPrefix(RouteDefinition route)
+  internal static List<string> GetLiteralPrefix(RouteDefinition routeDefinition)
   {
     List<string> literals = [];
 
-    if (!string.IsNullOrEmpty(route.GroupPrefix))
+    if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix))
     {
-      literals.AddRange(route.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+      literals.AddRange(routeDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 
-    foreach (SegmentDefinition segment in route.Segments)
+    foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
     {
-      if (segment is LiteralDefinition literal)
+      if (segmentDefinition is LiteralDefinition literalDefinition)
       {
-        literals.Add(literal.Value);
+        literals.Add(literalDefinition.Value);
       }
       else
       {
@@ -161,89 +161,89 @@ internal static class RouteHelpEmitter
   private static bool LiteralPrefixEquals(List<string> prefix, string[] words) =>
     prefix.Count == words.Length && prefix.SequenceEqual(words, StringComparer.OrdinalIgnoreCase);
 
-  private static void EmitRouteHelpContent(StringBuilder sb, RouteDefinition route, int indent)
+  private static void EmitRouteHelpContent(StringBuilder stringBuilder, RouteDefinition routeDefinition, int indent)
   {
     string indentStr = new(' ', indent);
 
-    string pattern = HelpPatternHelper.BuildPatternDisplay(route);
-    sb.AppendLine($"{indentStr}app.Terminal.WriteLine(\"{EmitterStringUtils.EscapeForStringLiteral(pattern)}\");");
+    string pattern = HelpPatternHelper.BuildPatternDisplay(routeDefinition);
+    stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine(\"{EmitterStringUtils.EscapeForStringLiteral(pattern)}\");");
 
-    if (!string.IsNullOrEmpty(route.Description))
+    if (!string.IsNullOrEmpty(routeDefinition.Description))
     {
-      sb.AppendLine($"{indentStr}app.Terminal.WriteLine();");
-      sb.AppendLine($"{indentStr}app.Terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(route.Description)}\");");
+      stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine();");
+      stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(routeDefinition.Description)}\");");
     }
 
-    List<ParameterDefinition> parameters = [.. route.Parameters];
+    List<ParameterDefinition> parameters = [.. routeDefinition.Parameters];
     if (parameters.Count > 0)
     {
       bool anyDescriptions = parameters.Any(p => !string.IsNullOrEmpty(p.Description));
 
-      sb.AppendLine($"{indentStr}app.Terminal.WriteLine();");
-      sb.AppendLine($"{indentStr}app.Terminal.WriteLine(\"Parameters:\");");
-      sb.AppendLine($"{indentStr}app.Terminal.WriteTable(table => table");
-      sb.AppendLine($"{indentStr}  .AddKeyColumn(\"Name\")");
-      sb.AppendLine($"{indentStr}  .AddKeyColumn(\"Required\")");
-      sb.AppendLine($"{indentStr}  .AddKeyColumn(\"Type\")");
+      stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine();");
+      stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine(\"Parameters:\");");
+      stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteTable(table => table");
+      stringBuilder.AppendLine($"{indentStr}  .AddKeyColumn(\"Name\")");
+      stringBuilder.AppendLine($"{indentStr}  .AddKeyColumn(\"Required\")");
+      stringBuilder.AppendLine($"{indentStr}  .AddKeyColumn(\"Type\")");
       if (anyDescriptions)
       {
-        sb.AppendLine($"{indentStr}  .AddTextColumn(\"Description\")");
+        stringBuilder.AppendLine($"{indentStr}  .AddTextColumn(\"Description\")");
       }
 
-      foreach (ParameterDefinition param in parameters)
+      foreach (ParameterDefinition parameterDefinition in parameters)
       {
-        string name = param.Name;
-        if (param.IsRaw)
+        string name = parameterDefinition.Name;
+        if (parameterDefinition.IsRaw)
           name = $"**{name}";
-        else if (param.IsCatchAll)
+        else if (parameterDefinition.IsCatchAll)
           name = $"*{name}";
 
-        string required = param.IsOptional ? "No" : "Yes";
+        string required = parameterDefinition.IsOptional ? "No" : "Yes";
         string type;
-        if (param.IsRaw && !param.HasTypeConstraint)
+        if (parameterDefinition.IsRaw && !parameterDefinition.HasTypeConstraint)
           type = "string[]";
-        else if (param.HasTypeConstraint && param.TypeConstraint is not null)
-          type = param.TypeConstraint;
+        else if (parameterDefinition.HasTypeConstraint && parameterDefinition.TypeConstraint is not null)
+          type = parameterDefinition.TypeConstraint;
         else
           type = "string";
 
         if (anyDescriptions)
         {
-          string description = param.Description ?? "";
-          sb.AppendLine($"{indentStr}  .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(name)}\", \"{EmitterStringUtils.EscapeForStringLiteral(required)}\", \"{EmitterStringUtils.EscapeForStringLiteral(type)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
+          string description = parameterDefinition.Description ?? "";
+          stringBuilder.AppendLine($"{indentStr}  .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(name)}\", \"{EmitterStringUtils.EscapeForStringLiteral(required)}\", \"{EmitterStringUtils.EscapeForStringLiteral(type)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
         }
         else
         {
-          sb.AppendLine($"{indentStr}  .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(name)}\", \"{EmitterStringUtils.EscapeForStringLiteral(required)}\", \"{EmitterStringUtils.EscapeForStringLiteral(type)}\")");
+          stringBuilder.AppendLine($"{indentStr}  .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(name)}\", \"{EmitterStringUtils.EscapeForStringLiteral(required)}\", \"{EmitterStringUtils.EscapeForStringLiteral(type)}\")");
         }
       }
 
-      sb.AppendLine($"{indentStr});");
+      stringBuilder.AppendLine($"{indentStr});");
     }
 
-    IEnumerable<OptionDefinition> options = route.Options.ToList();
+    IEnumerable<OptionDefinition> options = routeDefinition.Options.ToList();
     if (options.Any())
     {
-      sb.AppendLine($"{indentStr}app.Terminal.WriteLine();");
-      sb.AppendLine($"{indentStr}app.Terminal.WriteLine(\"Options:\");");
-      sb.AppendLine($"{indentStr}app.Terminal.WriteTable(table => table");
-      sb.AppendLine($"{indentStr}  .AddKeyColumn(\"Option\")");
-      sb.AppendLine($"{indentStr}  .AddTextColumn(\"Description\")");
+      stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine();");
+      stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine(\"Options:\");");
+      stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteTable(table => table");
+      stringBuilder.AppendLine($"{indentStr}  .AddKeyColumn(\"Option\")");
+      stringBuilder.AppendLine($"{indentStr}  .AddTextColumn(\"Description\")");
 
-      foreach (OptionDefinition option in options)
+      foreach (OptionDefinition optionDefinition in options)
       {
-        string optionDisplay = (option.LongForm, option.ShortForm) switch
+        string optionDisplay = (optionDefinition.LongForm, optionDefinition.ShortForm) switch
         {
-          (not null, not null) => $"--{option.LongForm}, -{option.ShortForm}",
-          (not null, null) => $"--{option.LongForm}",
-          (null, not null) => $"-{option.ShortForm}",
+          (not null, not null) => $"--{optionDefinition.LongForm}, -{optionDefinition.ShortForm}",
+          (not null, null) => $"--{optionDefinition.LongForm}",
+          (null, not null) => $"-{optionDefinition.ShortForm}",
           _ => "[invalid]"
         };
 
-        if (option.ExpectsValue)
+        if (optionDefinition.ExpectsValue)
         {
-          string valueName = option.ParameterName ?? "value";
-          if (option.ParameterIsOptional)
+          string valueName = optionDefinition.ParameterName ?? "value";
+          if (optionDefinition.ParameterIsOptional)
           {
             optionDisplay += $" [{valueName}]";
           }
@@ -253,36 +253,36 @@ internal static class RouteHelpEmitter
           }
         }
 
-        string description = option.Description ?? (option.IsOptional ? "(optional)" : "");
+        string description = optionDefinition.Description ?? (optionDefinition.IsOptional ? "(optional)" : "");
 
-        sb.AppendLine($"{indentStr}  .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(optionDisplay)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
+        stringBuilder.AppendLine($"{indentStr}  .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(optionDisplay)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
       }
 
-      sb.AppendLine($"{indentStr});");
+      stringBuilder.AppendLine($"{indentStr});");
     }
 
-    if (route.HasExamples)
+    if (routeDefinition.HasExamples)
     {
-      sb.AppendLine($"{indentStr}app.Terminal.WriteLine();");
-      sb.AppendLine($"{indentStr}app.Terminal.WriteLine(\"Examples:\");");
+      stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine();");
+      stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine(\"Examples:\");");
 
-      foreach (ExampleDefinition example in route.Examples)
+      foreach (ExampleDefinition exampleDefinition in routeDefinition.ExamplesEquatableArray)
       {
-        sb.AppendLine($"{indentStr}app.Terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(example.Command)}\");");
+        stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(exampleDefinition.Command)}\");");
 
-        if (!string.IsNullOrEmpty(example.Description))
+        if (!string.IsNullOrEmpty(exampleDefinition.Description))
         {
-          sb.AppendLine($"{indentStr}app.Terminal.WriteLine(\"    \" + \"{EmitterStringUtils.EscapeForStringLiteral(example.Description)}\".Dim());");
+          stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine(\"    \" + \"{EmitterStringUtils.EscapeForStringLiteral(exampleDefinition.Description)}\".Dim());");
         }
       }
     }
 
-    sb.AppendLine($"{indentStr}app.Terminal.WriteLine();");
-    sb.AppendLine($"{indentStr}app.Terminal.WriteLine(\"Values may come from --json-args.\");");
+    stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine();");
+    stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine(\"Values may come from --json-args.\");");
   }
 
   public static void EmitGroupHelpChecks(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     IEnumerable<RouteDefinition> routes,
     int indent = 4)
   {
@@ -292,10 +292,10 @@ internal static class RouteHelpEmitter
       .Where(r => !string.IsNullOrEmpty(r.GroupPrefix))
       .GroupBy(r => r.GroupPrefix!, StringComparer.OrdinalIgnoreCase);
 
-    foreach (IGrouping<string, RouteDefinition> group in groups)
+    foreach (IGrouping<string, RouteDefinition> grouping in groups)
     {
-      string groupPrefix = group.Key;
-      List<RouteDefinition> groupRoutes = [.. group];
+      string groupPrefix = grouping.Key;
+      List<RouteDefinition> groupRoutes = [.. grouping];
 
       string[] words = groupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
@@ -304,45 +304,45 @@ internal static class RouteHelpEmitter
 
       string helpPattern = BuildHelpArgsPattern(words);
 
-      sb.AppendLine($"{indentStr}// Group-level help: {groupPrefix} --help");
-      sb.AppendLine($"{indentStr}if (routeArgs is {helpPattern})");
-      sb.AppendLine($"{indentStr}" + "{");
+      stringBuilder.AppendLine($"{indentStr}// Group-level help: {groupPrefix} --help");
+      stringBuilder.AppendLine($"{indentStr}if (routeArgs is {helpPattern})");
+      stringBuilder.AppendLine($"{indentStr}" + "{");
 
-      EmitGroupHelpContent(sb, groupPrefix, groupRoutes, indent + 2);
+      EmitGroupHelpContent(stringBuilder, groupPrefix, groupRoutes, indent + 2);
 
-      sb.AppendLine($"{indentStr}  return 0;");
-      sb.AppendLine($"{indentStr}" + "}");
-      sb.AppendLine();
+      stringBuilder.AppendLine($"{indentStr}  return 0;");
+      stringBuilder.AppendLine($"{indentStr}" + "}");
+      stringBuilder.AppendLine();
     }
   }
 
   private static void EmitGroupHelpContent(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     string groupPrefix,
     List<RouteDefinition> routes,
     int indent)
   {
     string indentStr = new(' ', indent);
 
-    sb.AppendLine($"{indentStr}app.Terminal.WriteLine(\"{EmitterStringUtils.EscapeForStringLiteral(groupPrefix)} commands:\");");
+    stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine(\"{EmitterStringUtils.EscapeForStringLiteral(groupPrefix)} commands:\");");
 
     string? groupDescription = routes
       .Select(route => route.FindGroupDescription(groupPrefix))
       .FirstOrDefault(description => description is not null);
     if (groupDescription is not null)
     {
-      sb.AppendLine($"{indentStr}app.Terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(groupDescription)}\");");
+      stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(groupDescription)}\");");
     }
 
-    sb.AppendLine($"{indentStr}app.Terminal.WriteLine();");
+    stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine();");
 
-    sb.AppendLine($"{indentStr}app.Terminal.WriteTable(table => table");
-    sb.AppendLine($"{indentStr}  .AddKeyColumn(\"Command\")");
-    sb.AppendLine($"{indentStr}  .AddTextColumn(\"Description\")");
+    stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteTable(table => table");
+    stringBuilder.AppendLine($"{indentStr}  .AddKeyColumn(\"Command\")");
+    stringBuilder.AppendLine($"{indentStr}  .AddTextColumn(\"Description\")");
 
-    foreach (RouteDefinition route in routes)
+    foreach (RouteDefinition routeDefinition in routes)
     {
-      string pattern = HelpPatternHelper.BuildPatternDisplay(route);
+      string pattern = HelpPatternHelper.BuildPatternDisplay(routeDefinition);
 
       string displayPattern = pattern;
       if (displayPattern.StartsWith(groupPrefix, StringComparison.OrdinalIgnoreCase))
@@ -350,12 +350,12 @@ internal static class RouteHelpEmitter
         displayPattern = displayPattern[groupPrefix.Length..].TrimStart();
       }
 
-      string description = route.Description ?? "";
+      string description = routeDefinition.Description ?? "";
 
-      sb.AppendLine($"{indentStr}  .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(displayPattern)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
+      stringBuilder.AppendLine($"{indentStr}  .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(displayPattern)}\", \"{EmitterStringUtils.EscapeForStringLiteral(description)}\")");
     }
 
-    sb.AppendLine($"{indentStr});");
+    stringBuilder.AppendLine($"{indentStr});");
   }
 
 }

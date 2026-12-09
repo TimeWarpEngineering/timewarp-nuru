@@ -25,30 +25,30 @@ internal static partial class RouteMatcherEmitter
     CustomConverterMatcher.TargetTypeFromConverterName(converterTypeName);
 
   private static void EmitRepeatedOptionTypeConversion(
-    StringBuilder sb,
-    OptionDefinition option,
+    StringBuilder stringBuilder,
+    OptionDefinition optionDefinition,
     string varName,
     string listVarName,
     int routeIndex,
     ImmutableArray<CustomConverterDefinition> customConverters,
-    RouteDefinition route)
+    RouteDefinition routeDefinition)
   {
-    if (UnknownTypeConstraintValidator.IsUnresolved(route, option, customConverters))
+    if (UnknownTypeConstraintValidator.IsUnresolved(routeDefinition, optionDefinition, customConverters))
     {
-      EmitUnresolvedOption(sb, route, option, varName, "string[]", $"{listVarName}.ToArray()");
+      EmitUnresolvedOption(stringBuilder, routeDefinition, optionDefinition, varName, "string[]", $"{listVarName}.ToArray()");
       return;
     }
 
-    string typeConstraint = option.TypeConstraint ?? "";
+    string typeConstraint = optionDefinition.TypeConstraint ?? "";
     string baseType = typeConstraint.EndsWith('?', StringComparison.Ordinal) ? typeConstraint[..^1] : typeConstraint;
-    string optionDisplay = option.LongForm is not null ? $"--{option.LongForm}" : $"-{option.ShortForm}";
+    string optionDisplay = optionDefinition.LongForm is not null ? $"--{optionDefinition.LongForm}" : $"-{optionDefinition.ShortForm}";
 
     if (!string.IsNullOrEmpty(baseType))
     {
       string errorStatement =
         $"app.WriteArgumentError($\"Error: Invalid value in option '{optionDisplay}'. Expected: {baseType}\", \"{optionDisplay}\");";
       bool converted = EmitBuiltInArrayConversion(
-        sb,
+        stringBuilder,
         "      ",
         baseType,
         varName,
@@ -62,30 +62,30 @@ internal static partial class RouteMatcherEmitter
         return;
     }
 
-    string optionName = option.LongForm ?? option.ShortForm!;
-    ParameterBinding? handlerParam = route.Handler.Parameters
+    string optionName = optionDefinition.LongForm ?? optionDefinition.ShortForm!;
+    ParameterBinding? handlerParameterBinding = routeDefinition.HandlerDefinition.ParametersEquatableArray
       .FirstOrDefault(p =>
         string.Equals(p.SourceName, optionName, StringComparison.OrdinalIgnoreCase) &&
         p.IsEnumType);
 
-    if (handlerParam is not null)
+    if (handlerParameterBinding is not null)
     {
       EmitRepeatedOptionEnumTypeConversion(
-        sb,
-        option,
-        handlerParam.ParameterTypeName,
+        stringBuilder,
+        optionDefinition,
+        handlerParameterBinding.ParameterTypeName,
         varName,
         listVarName,
         routeIndex);
       return;
     }
 
-    sb.AppendLine($"      string[] {varName} = {listVarName}.ToArray();");
+    stringBuilder.AppendLine($"      string[] {varName} = {listVarName}.ToArray();");
   }
 
   private static void EmitRepeatedOptionEnumTypeConversion(
-    StringBuilder sb,
-    OptionDefinition option,
+    StringBuilder stringBuilder,
+    OptionDefinition optionDefinition,
     string parameterTypeName,
     string varName,
     string listVarName,
@@ -95,20 +95,20 @@ internal static partial class RouteMatcherEmitter
     string compoundName = CSharpIdentifierUtils.Bare(varName);
     string converterVarName = $"__enumConverter_{compoundName}_{routeIndex}";
     string tempVarName = $"__temp_{compoundName}_{routeIndex}";
-    string optionDisplay = option.LongForm is not null ? $"--{option.LongForm}" : $"-{option.ShortForm}";
+    string optionDisplay = optionDefinition.LongForm is not null ? $"--{optionDefinition.LongForm}" : $"-{optionDefinition.ShortForm}";
     string indexVarName = $"__i_{compoundName}_{routeIndex}";
 
-    sb.AppendLine($"      var {converterVarName} = new global::TimeWarp.Nuru.EnumTypeConverter<{baseEnumType}>();");
-    sb.AppendLine($"      {baseEnumType}[] {varName} = new {baseEnumType}[{listVarName}.Count];");
-    sb.AppendLine($"      for (int {indexVarName} = 0; {indexVarName} < {listVarName}.Count; {indexVarName}++)");
-    sb.AppendLine("      {");
-    sb.AppendLine($"        if (!{converterVarName}.TryConvert({listVarName}[{indexVarName}], out object? {tempVarName}))");
-    sb.AppendLine("        {");
-    sb.AppendLine($"          app.WriteArgumentError($\"Error: Invalid value '{{{listVarName}[{indexVarName}]}}' for option '{optionDisplay}'. {{{converterVarName}.GetValidValuesMessage()}}\", \"{optionDisplay}\");");
-    sb.AppendLine("          return 1;");
-    sb.AppendLine("        }");
-    sb.AppendLine($"        {varName}[{indexVarName}] = ({baseEnumType}){tempVarName}!;");
-    sb.AppendLine("      }");
+    stringBuilder.AppendLine($"      var {converterVarName} = new global::TimeWarp.Nuru.EnumTypeConverter<{baseEnumType}>();");
+    stringBuilder.AppendLine($"      {baseEnumType}[] {varName} = new {baseEnumType}[{listVarName}.Count];");
+    stringBuilder.AppendLine($"      for (int {indexVarName} = 0; {indexVarName} < {listVarName}.Count; {indexVarName}++)");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine($"        if (!{converterVarName}.TryConvert({listVarName}[{indexVarName}], out object? {tempVarName}))");
+    stringBuilder.AppendLine("        {");
+    stringBuilder.AppendLine($"          app.WriteArgumentError($\"Error: Invalid value '{{{listVarName}[{indexVarName}]}}' for option '{optionDisplay}'. {{{converterVarName}.GetValidValuesMessage()}}\", \"{optionDisplay}\");");
+    stringBuilder.AppendLine("          return 1;");
+    stringBuilder.AppendLine("        }");
+    stringBuilder.AppendLine($"        {varName}[{indexVarName}] = ({baseEnumType}){tempVarName}!;");
+    stringBuilder.AppendLine("      }");
   }
 
   private static string GetEnumElementTypeName(string parameterTypeName)
@@ -171,7 +171,7 @@ internal static partial class RouteMatcherEmitter
   }
 
   private static bool EmitBuiltInArrayConversion(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     string indent,
     string baseType,
     string arrayVarName,
@@ -186,57 +186,57 @@ internal static partial class RouteMatcherEmitter
     if (clrType is null)
       return false;
 
-    sb.AppendLine($"{indent}{clrType}[] {arrayVarName} = new {clrType}[{lengthExpression}];");
-    sb.AppendLine($"{indent}for (int {indexVarName} = 0; {indexVarName} < {lengthExpression}; {indexVarName}++)");
-    sb.AppendLine($"{indent}{{");
-    sb.AppendLine($"{indent}  string {itemVarName} = {sourceVarName}[{indexVarName}];");
-    BuiltInElementParse.TryEmit(sb, indent + "  ", baseType, itemVarName, parsedVarName, [errorStatement, "return 1;"]);
-    sb.AppendLine($"{indent}  {arrayVarName}[{indexVarName}] = {parsedVarName};");
-    sb.AppendLine($"{indent}}}");
+    stringBuilder.AppendLine($"{indent}{clrType}[] {arrayVarName} = new {clrType}[{lengthExpression}];");
+    stringBuilder.AppendLine($"{indent}for (int {indexVarName} = 0; {indexVarName} < {lengthExpression}; {indexVarName}++)");
+    stringBuilder.AppendLine($"{indent}{{");
+    stringBuilder.AppendLine($"{indent}  string {itemVarName} = {sourceVarName}[{indexVarName}];");
+    BuiltInElementParse.TryEmit(stringBuilder, indent + "  ", baseType, itemVarName, parsedVarName, [errorStatement, "return 1;"]);
+    stringBuilder.AppendLine($"{indent}  {arrayVarName}[{indexVarName}] = {parsedVarName};");
+    stringBuilder.AppendLine($"{indent}}}");
     return true;
   }
 
-  private static void EmitJsonMemberGuard(StringBuilder sb, OptionDefinition option, string varName, int routeIndex)
+  private static void EmitJsonMemberGuard(StringBuilder stringBuilder, OptionDefinition optionDefinition, string varName, int routeIndex)
   {
-    string typeName = option.ResolvedClrTypeName ?? "object";
-    string initializer = option.DefaultValueLiteral ?? "default!";
-    string longForm = option.LongForm ?? option.ShortForm ?? "value";
+    string typeName = optionDefinition.ResolvedClrTypeName ?? "object";
+    string initializer = optionDefinition.DefaultValueLiteral ?? "default!";
+    string longForm = optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value";
     string rejectedFlag = JsonArgvRejectedFlag(varName, routeIndex);
-    sb.AppendLine($"      bool {rejectedFlag} = false;");
-    sb.AppendLine($"      {typeName} {varName} = {initializer};");
-    sb.AppendLine($"      for (int __i = 0; __i < __endOfOptions_{routeIndex}; __i++)");
-    sb.AppendLine("      {");
-    sb.AppendLine($"        if (routeArgs[__i] == \"--{longForm}\" || routeArgs[__i].StartsWith(\"--{longForm}=\", global::System.StringComparison.Ordinal))");
-    sb.AppendLine("        {");
-    sb.AppendLine($"          {rejectedFlag} = true;");
-    sb.AppendLine($"          __consumed_{routeIndex}.Add(__i);");
-    sb.AppendLine($"          if (routeArgs[__i] == \"--{longForm}\" && __i + 1 < __endOfOptions_{routeIndex} && !__optionForms_{routeIndex}.Contains(routeArgs[__i + 1]))");
-    sb.AppendLine($"            __consumed_{routeIndex}.Add(__i + 1);");
-    sb.AppendLine("          break;");
-    sb.AppendLine("        }");
-    sb.AppendLine("      }");
+    stringBuilder.AppendLine($"      bool {rejectedFlag} = false;");
+    stringBuilder.AppendLine($"      {typeName} {varName} = {initializer};");
+    stringBuilder.AppendLine($"      for (int __i = 0; __i < __endOfOptions_{routeIndex}; __i++)");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine($"        if (routeArgs[__i] == \"--{longForm}\" || routeArgs[__i].StartsWith(\"--{longForm}=\", global::System.StringComparison.Ordinal))");
+    stringBuilder.AppendLine("        {");
+    stringBuilder.AppendLine($"          {rejectedFlag} = true;");
+    stringBuilder.AppendLine($"          __consumed_{routeIndex}.Add(__i);");
+    stringBuilder.AppendLine($"          if (routeArgs[__i] == \"--{longForm}\" && __i + 1 < __endOfOptions_{routeIndex} && !__optionForms_{routeIndex}.Contains(routeArgs[__i + 1]))");
+    stringBuilder.AppendLine($"            __consumed_{routeIndex}.Add(__i + 1);");
+    stringBuilder.AppendLine("          break;");
+    stringBuilder.AppendLine("        }");
+    stringBuilder.AppendLine("      }");
   }
 
-  private static void EmitJsonMemberAfterMatch(StringBuilder sb, RouteDefinition route, int routeIndex)
+  private static void EmitJsonMemberAfterMatch(StringBuilder stringBuilder, RouteDefinition routeDefinition, int routeIndex)
   {
-    foreach (OptionDefinition option in route.Options)
+    foreach (OptionDefinition optionDefinition in routeDefinition.Options)
     {
-      if (!option.IsJsonValue)
+      if (!optionDefinition.IsJsonValue)
         continue;
 
-      string varName = option.ParameterName ?? ToCamelCase(option.LongForm ?? option.ShortForm ?? "value");
+      string varName = optionDefinition.ParameterName ?? ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value");
       string escapedVarName = CSharpIdentifierUtils.EscapeIfKeyword(varName);
-      string longForm = option.LongForm ?? option.ShortForm ?? "value";
+      string longForm = optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value";
       string rejectedFlag = JsonArgvRejectedFlag(escapedVarName, routeIndex);
-      sb.AppendLine($"      if ({rejectedFlag})");
-      sb.AppendLine("      {");
-      sb.AppendLine($"        await app.WriteBindErrorAsync(\"Error: --{longForm} is JSON. Pass it with --json-args.\", global::TimeWarp.Nuru.NuruBindErrorKind.InvalidValue, \"{longForm}\").ConfigureAwait(false);");
-      sb.AppendLine("        return 1;");
-      sb.AppendLine("      }");
-      if (option.CapabilityRequired == true)
+      stringBuilder.AppendLine($"      if ({rejectedFlag})");
+      stringBuilder.AppendLine("      {");
+      stringBuilder.AppendLine($"        await app.WriteBindErrorAsync(\"Error: --{longForm} is JSON. Pass it with --json-args.\", global::TimeWarp.Nuru.NuruBindErrorKind.InvalidValue, \"{longForm}\").ConfigureAwait(false);");
+      stringBuilder.AppendLine("        return 1;");
+      stringBuilder.AppendLine("      }");
+      if (optionDefinition.CapabilityRequired == true)
       {
-        sb.AppendLine($"      await app.WriteBindErrorAsync(\"Error: pass --{longForm} via --json-args.\", global::TimeWarp.Nuru.NuruBindErrorKind.MissingValue, \"{longForm}\").ConfigureAwait(false);");
-        sb.AppendLine("      return 1;");
+        stringBuilder.AppendLine($"      await app.WriteBindErrorAsync(\"Error: pass --{longForm} via --json-args.\", global::TimeWarp.Nuru.NuruBindErrorKind.MissingValue, \"{longForm}\").ConfigureAwait(false);");
+        stringBuilder.AppendLine("      return 1;");
       }
     }
   }

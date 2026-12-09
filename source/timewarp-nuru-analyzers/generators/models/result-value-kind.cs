@@ -31,29 +31,29 @@ public enum ResultValueKind
 
 internal static class ResultValueKinds
 {
-  public static ResultValueKind Of(ITypeSymbol? type)
+  public static ResultValueKind Of(ITypeSymbol? typeSymbol)
   {
-    if (type is not null && ContainsAnonymousType(type))
+    if (typeSymbol is not null && ContainsAnonymousType(typeSymbol))
       return ResultValueKind.Anonymous;
 
-    if (type?.IsValueType != true)
+    if (typeSymbol?.IsValueType != true)
       return ResultValueKind.MaybeNull;
 
-    if (type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+    if (typeSymbol.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
       return ResultValueKind.MaybeNull;
 
-    return type.TypeKind == TypeKind.Enum ? ResultValueKind.Enum : ResultValueKind.ValueType;
+    return typeSymbol.TypeKind == TypeKind.Enum ? ResultValueKind.Enum : ResultValueKind.ValueType;
   }
 
-  public static bool CanBeNull(ResultValueKind kind) =>
-    kind is ResultValueKind.MaybeNull or ResultValueKind.Anonymous;
+  public static bool CanBeNull(ResultValueKind resultValueKind) =>
+    resultValueKind is ResultValueKind.MaybeNull or ResultValueKind.Anonymous;
 
-  public static bool ContainsAnonymousType(ITypeSymbol type) => type switch
+  public static bool ContainsAnonymousType(ITypeSymbol typeSymbol) => typeSymbol switch
   {
     { IsAnonymousType: true } => true,
-    IArrayTypeSymbol array => ContainsAnonymousType(array.ElementType),
-    INamedTypeSymbol named => named.TypeArguments.Any(ContainsAnonymousType)
-      || (named.ContainingType is INamedTypeSymbol container && ContainsAnonymousType(container)),
+    IArrayTypeSymbol arrayTypeSymbol => ContainsAnonymousType(arrayTypeSymbol.ElementType),
+    INamedTypeSymbol namedTypeSymbol => namedTypeSymbol.TypeArguments.Any(ContainsAnonymousType)
+      || (namedTypeSymbol.ContainingType is INamedTypeSymbol containerNamedTypeSymbol && ContainsAnonymousType(containerNamedTypeSymbol)),
     _ => false
   };
 }

@@ -18,40 +18,40 @@ namespace TimeWarp.Nuru.Validation;
 internal static class ReplDefaultRouteValidator
 {
   public static ImmutableArray<Diagnostic> Validate(
-    AppModel model,
+    AppModel appModel,
     IReadOnlyDictionary<string, Location> routeLocations)
   {
-    ArgumentNullException.ThrowIfNull(model);
+    ArgumentNullException.ThrowIfNull(appModel);
     ArgumentNullException.ThrowIfNull(routeLocations);
 
-    if (!model.HasRepl || model.ReplOptions is not { AutoStartWhenEmpty: true })
+    if (!appModel.HasRepl || appModel.OptionsReplModel is not { AutoStartWhenEmpty: true })
       return [];
 
     List<Diagnostic> diagnostics = [];
 
-    foreach (RouteDefinition route in model.Routes)
+    foreach (RouteDefinition routeDefinition in appModel.RoutesEquatableArray)
     {
-      if (!IsTopLevelDefaultRoute(route))
+      if (!IsTopLevelDefaultRoute(routeDefinition))
         continue;
 
-      Location location = RouteLocationLookup.FindOrNone(route, routeLocations);
+      Location location = RouteLocationLookup.FindOrNone(routeDefinition, routeLocations);
 
       diagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.ReplAutoStartConflictsWithDefaultRoute,
+        DiagnosticDescriptors.ReplAutoStartConflictsWithDefaultRouteDiagnosticDescriptor,
         location));
     }
 
     return [.. diagnostics];
   }
 
-  private static bool IsTopLevelDefaultRoute(RouteDefinition route)
+  private static bool IsTopLevelDefaultRoute(RouteDefinition routeDefinition)
   {
-    if (!string.IsNullOrEmpty(route.GroupPrefix) || !string.IsNullOrEmpty(route.OriginalPattern))
+    if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix) || !string.IsNullOrEmpty(routeDefinition.OriginalPattern))
       return false;
 
-    if (route.Parameters.Any(parameter => !parameter.IsOptional && !parameter.IsCatchAll))
+    if (routeDefinition.Parameters.Any(parameter => !parameter.IsOptional && !parameter.IsCatchAll))
       return false;
 
-    return !route.Options.Any(option => !option.IsOptional);
+    return !routeDefinition.Options.Any(option => !option.IsOptional);
   }
 }

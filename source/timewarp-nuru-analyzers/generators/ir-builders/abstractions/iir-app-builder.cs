@@ -34,35 +34,35 @@ public interface IIrAppBuilder : IIrRouteSource
 
   IIrAppBuilder WithAiPrompt(string aiPrompt);
 
-  IIrAppBuilder ConfigureHelp(HelpModel helpOptions);
+  IIrAppBuilder ConfigureHelp(HelpModel optionsHelpModel);
 
   IIrAppBuilder AddRepl();
 
-  IIrAppBuilder AddRepl(ReplModel replOptions);
+  IIrAppBuilder AddRepl(ReplModel optionsReplModel);
 
   IIrAppBuilder AddConfiguration();
 
-  IIrAppBuilder SetLoggingConfiguration(LoggingConfiguration config);
+  IIrAppBuilder SetLoggingConfiguration(LoggingConfiguration loggingConfiguration);
 
-  IIrAppBuilder AddHttpClientConfiguration(HttpClientConfiguration config);
+  IIrAppBuilder AddHttpClientConfiguration(HttpClientConfiguration httpClientConfiguration);
 
   IIrAppBuilder AddCheckUpdatesRoute();
 
-  IIrAppBuilder AddMcpRoute(McpRouteModel mcpRoute);
+  IIrAppBuilder AddMcpRoute(McpRouteModel mcpRouteModel);
 
-  IIrAppBuilder AddServeRoute(ServeRouteModel serveRoute);
+  IIrAppBuilder AddServeRoute(ServeRouteModel serveRouteModel);
 
-  IIrAppBuilder AddBehavior(BehaviorDefinition behavior);
+  IIrAppBuilder AddBehavior(BehaviorDefinition behaviorDefinition);
 
-  IIrAppBuilder AddService(ServiceDefinition service);
+  IIrAppBuilder AddService(ServiceDefinition serviceDefinition);
 
-  IIrAppBuilder AddExtensionMethodCall(ExtensionMethodCall extensionMethod);
+  IIrAppBuilder AddExtensionMethodCall(ExtensionMethodCall extensionMethodCall);
 
   IIrAppBuilder UseTerminal();
 
   IIrAppBuilder UseTelemetry();
 
-  IIrAppBuilder UseTelemetry(TelemetryModel telemetryOptions);
+  IIrAppBuilder UseTelemetry(TelemetryModel optionsTelemetryModel);
 
   IIrAppBuilder UseMicrosoftDependencyInjection();
 
@@ -76,11 +76,11 @@ public interface IIrAppBuilder : IIrRouteSource
 
   IIrAppBuilder EnableCompletion();
 
-  IIrAppBuilder AddTypeConverter(CustomConverterDefinition converter);
+  IIrAppBuilder AddTypeConverter(CustomConverterDefinition customConverterDefinition);
 
-  IIrAppBuilder AddInterceptSite(string methodName, InterceptSiteModel site);
+  IIrAppBuilder AddInterceptSite(string methodName, InterceptSiteModel interceptSiteModel);
 
-  IIrAppBuilder DiscoverEndpoints(LocationInfo? callLocation);
+  IIrAppBuilder DiscoverEndpoints(LocationInfo? callLocationInfo);
 
   IIrAppBuilder DiscoverEndpoints(ImmutableArray<string> groupTypeNames);
 

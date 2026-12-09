@@ -19,19 +19,19 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 public sealed partial class NuruGenerator : IIncrementalGenerator
 {
-  private static bool IsRouteTypeDeclaration(RoslynSyntaxNode node) =>
-    node is ClassDeclarationSyntax
-    || (node is RecordDeclarationSyntax record
-        && !record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword));
+  private static bool IsRouteTypeDeclaration(RoslynSyntaxNode syntaxNode) =>
+    syntaxNode is ClassDeclarationSyntax
+    || (syntaxNode is RecordDeclarationSyntax recordDeclarationSyntax
+        && !recordDeclarationSyntax.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword));
 
-  private static bool HasNuruRouteAttribute(GeneratorAttributeSyntaxContext context)
+  private static bool HasNuruRouteAttribute(GeneratorAttributeSyntaxContext generatorAttributeSyntaxContext)
   {
-    if (context.TargetSymbol is not INamedTypeSymbol type)
+    if (generatorAttributeSyntaxContext.TargetSymbol is not INamedTypeSymbol namedTypeSymbol)
       return false;
 
-    foreach (AttributeData attribute in type.GetAttributes())
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes())
     {
-      if (attribute.AttributeClass?.ToDisplayString() == NuruRouteAttributeFullName)
+      if (attributeData.AttributeClass?.ToDisplayString() == NuruRouteAttributeFullName)
         return true;
     }
 
@@ -40,121 +40,121 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
   private static EndpointWithLocationAndDiagnostics? ExtractEndpointWithLocation
   (
-    GeneratorAttributeSyntaxContext context,
+    GeneratorAttributeSyntaxContext generatorAttributeSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.TargetNode is not TypeDeclarationSyntax typeDeclaration || !IsRouteTypeDeclaration(typeDeclaration))
+    if (generatorAttributeSyntaxContext.TargetNode is not TypeDeclarationSyntax typeDeclarationSyntax || !IsRouteTypeDeclaration(typeDeclarationSyntax))
       return null;
 
-    EndpointExtractionResult result = EndpointExtractor.Extract(
-      typeDeclaration,
-      context.SemanticModel,
+    EndpointExtractionResult endpointExtractionResult = EndpointExtractor.Extract(
+      typeDeclarationSyntax,
+      generatorAttributeSyntaxContext.SemanticModel,
       cancellationToken);
 
     Location location = Location.None;
-    foreach (AttributeListSyntax attributeList in typeDeclaration.AttributeLists)
+    foreach (AttributeListSyntax attributeListSyntax in typeDeclarationSyntax.AttributeLists)
     {
-      foreach (AttributeSyntax attribute in attributeList.Attributes)
+      foreach (AttributeSyntax attributeSyntax in attributeListSyntax.Attributes)
       {
-        string? name = attribute.Name switch
+        string? name = attributeSyntax.Name switch
         {
-          IdentifierNameSyntax id => id.Identifier.Text,
-          QualifiedNameSyntax q => q.Right.Identifier.Text,
+          IdentifierNameSyntax identifierNameSyntax => identifierNameSyntax.Identifier.Text,
+          QualifiedNameSyntax qualifiedNameSyntax => qualifiedNameSyntax.Right.Identifier.Text,
           _ => null
         };
 
         if (name is "NuruRoute" or "NuruRouteAttribute")
         {
-          location = attribute.GetLocation();
+          location = attributeSyntax.GetLocation();
           break;
         }
 
         if (name is "Operation" or "OperationAttribute" && location == Location.None)
-          location = attribute.GetLocation();
+          location = attributeSyntax.GetLocation();
       }
 
       if (location != Location.None)
         break;
     }
 
-    if (result.Route is null && result.HasDiagnostics)
+    if (endpointExtractionResult.RouteDefinition is null && endpointExtractionResult.HasDiagnostics)
     {
       return new EndpointWithLocationAndDiagnostics(
         Pattern: null,
         Location: location,
-        Route: null,
-        Diagnostics: result.Diagnostics);
+        RouteDefinition: null,
+        Diagnostics: endpointExtractionResult.Diagnostics);
     }
 
-    if (result.Route is null)
+    if (endpointExtractionResult.RouteDefinition is null)
       return null;
 
     return new EndpointWithLocationAndDiagnostics(
-      result.Route.EffectivePattern,
+      endpointExtractionResult.RouteDefinition.EffectivePattern,
       location,
-      result.Route,
-      result.Diagnostics);
+      endpointExtractionResult.RouteDefinition,
+      endpointExtractionResult.Diagnostics);
   }
 
   private static ImmutableArray<EndpointWithLocationAndDiagnostics?> ExtractAssemblyEndpoints
   (
-    GeneratorAttributeSyntaxContext context,
+    GeneratorAttributeSyntaxContext generatorAttributeSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    Compilation compilation = context.SemanticModel.Compilation;
-    ImmutableArray<EndpointWithLocationAndDiagnostics?>.Builder endpoints =
+    Compilation compilation = generatorAttributeSyntaxContext.SemanticModel.Compilation;
+    ImmutableArray<EndpointWithLocationAndDiagnostics?>.Builder endpointsBuilder =
       ImmutableArray.CreateBuilder<EndpointWithLocationAndDiagnostics?>();
 
-    foreach ((INamedTypeSymbol type, Location location) in
-             ReferencedEndpointLocator.FromAssemblyAttributes(compilation, context.Attributes, cancellationToken))
+    foreach ((INamedTypeSymbol namedTypeSymbol, Location location) in
+             ReferencedEndpointLocator.FromAssemblyAttributes(compilation, generatorAttributeSyntaxContext.Attributes, cancellationToken))
     {
-      endpoints.Add(ExtractReferencedEndpoint(type, compilation, location, isExplicitOnly: false, cancellationToken));
+      endpointsBuilder.Add(ExtractReferencedEndpoint(namedTypeSymbol, compilation, location, isExplicitOnly: false, cancellationToken));
     }
 
-    return endpoints.ToImmutable();
+    return endpointsBuilder.ToImmutable();
   }
 
   private static EndpointWithLocationAndDiagnostics? ExtractMappedReferencedEndpoint
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is not InvocationExpressionSyntax invocation)
+    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax invocationExpressionSyntax)
       return null;
 
-    INamedTypeSymbol? type = ReferencedEndpointLocator.MapTypeArgument(invocation, context.SemanticModel, cancellationToken);
-    if (type is null)
+    INamedTypeSymbol? namedTypeSymbol = ReferencedEndpointLocator.MapTypeArgument(invocationExpressionSyntax, generatorSyntaxContext.SemanticModel, cancellationToken);
+    if (namedTypeSymbol is null)
       return null;
 
     return ExtractReferencedEndpoint(
-      type,
-      context.SemanticModel.Compilation,
-      invocation.GetLocation(),
+      namedTypeSymbol,
+      generatorSyntaxContext.SemanticModel.Compilation,
+      invocationExpressionSyntax.GetLocation(),
       isExplicitOnly: true,
       cancellationToken);
   }
 
   private static EndpointWithLocationAndDiagnostics? ExtractReferencedEndpoint
   (
-    INamedTypeSymbol type,
+    INamedTypeSymbol namedTypeSymbol,
     Compilation compilation,
     Location location,
     bool isExplicitOnly,
     CancellationToken cancellationToken
   )
   {
-    EndpointExtractionResult result = EndpointExtractor.Extract(type, compilation, location, cancellationToken);
-    if (result.Route is null)
+    EndpointExtractionResult endpointExtractionResult = EndpointExtractor.Extract(namedTypeSymbol, compilation, location, cancellationToken);
+    if (endpointExtractionResult.RouteDefinition is null)
     {
-      return result.HasDiagnostics
-        ? new EndpointWithLocationAndDiagnostics(null, location, null, result.Diagnostics)
+      return endpointExtractionResult.HasDiagnostics
+        ? new EndpointWithLocationAndDiagnostics(null, location, null, endpointExtractionResult.Diagnostics)
         : null;
     }
 
-    RouteDefinition route = result.Route with { IsExplicitOnly = isExplicitOnly };
-    return new EndpointWithLocationAndDiagnostics(route.EffectivePattern, location, route, result.Diagnostics);
+    RouteDefinition routeDefinition = endpointExtractionResult.RouteDefinition with { IsExplicitOnly = isExplicitOnly };
+    return new EndpointWithLocationAndDiagnostics(routeDefinition.EffectivePattern, location, routeDefinition, endpointExtractionResult.Diagnostics);
   }
 }

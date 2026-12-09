@@ -12,16 +12,16 @@ namespace TimeWarp.Nuru.Generators;
 public sealed record ReplModel(
   string Prompt,
   string ContinuationPrompt,
-  EquatableArray<string> ExitCommands,
+  EquatableArray<string> ExitCommandsEquatableArray,
   int HistorySize,
   bool EnableSyntaxHighlighting,
   bool EnableAutoComplete,
   bool AutoStartWhenEmpty)
 {
-  public static readonly ReplModel Default = new(
+  public static readonly ReplModel DefaultReplModel = new(
     Prompt: "> ",
     ContinuationPrompt: "... ",
-    ExitCommands: ["exit", "quit", "q"],
+    ExitCommandsEquatableArray: ["exit", "quit", "q"],
     HistorySize: 100,
     EnableSyntaxHighlighting: true,
     EnableAutoComplete: true,

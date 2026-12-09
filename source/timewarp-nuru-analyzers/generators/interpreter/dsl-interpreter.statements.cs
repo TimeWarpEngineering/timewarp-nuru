@@ -16,9 +16,9 @@ namespace TimeWarp.Nuru.Generators;
 
 public sealed partial class DslInterpreter
 {
-  public ExtractionResult ExtractFromEntryPointCall(InvocationExpressionSyntax invocation, bool isReplCall)
+  public ExtractionResult ExtractFromEntryPointCall(InvocationExpressionSyntax invocationExpressionSyntax, bool isReplCall)
   {
-    ArgumentNullException.ThrowIfNull(invocation);
+    ArgumentNullException.ThrowIfNull(invocationExpressionSyntax);
 
     VariableState = [with(SymbolEqualityComparer.Default)];
     BuiltApps = [];
@@ -29,141 +29,141 @@ public sealed partial class DslInterpreter
 
     try
     {
-      if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
-        return ExtractionResult.Empty;
+      if (invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
+        return ExtractionResult.EmptyExtractionResult;
 
-      ExpressionSyntax receiver = memberAccess.Expression;
+      ExpressionSyntax receiverExpressionSyntax = memberAccessExpressionSyntax.Expression;
 
-      object? result = EvaluateExpression(receiver);
+      object? result = EvaluateExpression(receiverExpressionSyntax);
 
-      IrAppBuilder? appBuilder = result switch
+      IrAppBuilder? irAppBuilder = result switch
       {
-        BuiltAppMarker marker => (IrAppBuilder)marker.Builder,
-        IrAppBuilder builder => builder,
+        BuiltAppMarker builtAppMarker => (IrAppBuilder)builtAppMarker.IrAppBuilder,
+        IrAppBuilder builderIrAppBuilder => builderIrAppBuilder,
         _ => null
       };
 
-      if (appBuilder is null)
-        return ExtractionResult.Empty;
+      if (irAppBuilder is null)
+        return ExtractionResult.EmptyExtractionResult;
 
-      InterceptSiteModel? site = InterceptSiteExtractor.Extract(SemanticModel, invocation);
-      if (site is not null)
+      InterceptSiteModel? interceptSiteModel = InterceptSiteExtractor.Extract(SemanticModel, invocationExpressionSyntax);
+      if (interceptSiteModel is not null)
       {
         string methodName = isReplCall ? "RunReplAsync" : "RunAsync";
-        appBuilder.AddInterceptSite(methodName, site);
+        irAppBuilder.AddInterceptSite(methodName, interceptSiteModel);
       }
 
-      AppModel model = appBuilder.FinalizeModel();
-      return new ExtractionResult(model, [.. CollectedDiagnostics]);
+      AppModel appModel = irAppBuilder.FinalizeModel();
+      return new ExtractionResult(appModel, [.. CollectedDiagnostics]);
     }
-    catch (Exception ex) when (ex is not OperationCanceledException)
+    catch (Exception exception) when (exception is not OperationCanceledException)
     {
-      CollectedDiagnostics.Add(CreateDiagnosticFromException(ex, invocation.GetLocation()));
+      CollectedDiagnostics.Add(CreateDiagnosticFromException(exception, invocationExpressionSyntax.GetLocation()));
       return new ExtractionResult(null, [.. CollectedDiagnostics]);
     }
   }
 
   [Obsolete("Use ExtractFromEntryPointCall instead")]
-  public ExtractionResult ExtractFromRunAsyncCall(InvocationExpressionSyntax runAsyncInvocation) =>
-    ExtractFromEntryPointCall(runAsyncInvocation, isReplCall: false);
+  public ExtractionResult ExtractFromRunAsyncCall(InvocationExpressionSyntax runAsyncInvocationExpressionSyntax) =>
+    ExtractFromEntryPointCall(runAsyncInvocationExpressionSyntax, isReplCall: false);
 
-  private void ProcessBlock(BlockSyntax block)
+  private void ProcessBlock(BlockSyntax blockSyntax)
   {
-    foreach (StatementSyntax statement in block.Statements)
+    foreach (StatementSyntax statementSyntax in blockSyntax.Statements)
     {
       CancellationToken.ThrowIfCancellationRequested();
-      ProcessStatement(statement);
+      ProcessStatement(statementSyntax);
     }
   }
 
-  private void ProcessStatement(StatementSyntax statement)
+  private void ProcessStatement(StatementSyntax statementSyntax)
   {
-    switch (statement)
+    switch (statementSyntax)
     {
-      case LocalDeclarationStatementSyntax localDecl:
-        ProcessLocalDeclaration(localDecl);
+      case LocalDeclarationStatementSyntax localDeclarationStatementSyntax:
+        ProcessLocalDeclaration(localDeclarationStatementSyntax);
         break;
 
-      case ExpressionStatementSyntax exprStmt:
-        ProcessExpressionStatement(exprStmt);
+      case ExpressionStatementSyntax expressionStatementSyntax:
+        ProcessExpressionStatement(expressionStatementSyntax);
         break;
 
-      case ReturnStatementSyntax returnStmt:
-        ProcessReturnStatement(returnStmt);
+      case ReturnStatementSyntax returnStatementSyntax:
+        ProcessReturnStatement(returnStatementSyntax);
         break;
 
-      case TryStatementSyntax tryStmt:
-        ProcessBlock(tryStmt.Block);
+      case TryStatementSyntax tryStatementSyntax:
+        ProcessBlock(tryStatementSyntax.Block);
 
-        foreach (CatchClauseSyntax catchClause in tryStmt.Catches)
+        foreach (CatchClauseSyntax catchClauseSyntax in tryStatementSyntax.Catches)
         {
-          ProcessBlock(catchClause.Block);
+          ProcessBlock(catchClauseSyntax.Block);
         }
 
-        if (tryStmt.Finally is not null)
+        if (tryStatementSyntax.Finally is not null)
         {
-          ProcessBlock(tryStmt.Finally.Block);
+          ProcessBlock(tryStatementSyntax.Finally.Block);
         }
 
         break;
 
-      case BlockSyntax nestedBlock:
-        ProcessBlock(nestedBlock);
+      case BlockSyntax nestedBlockSyntax:
+        ProcessBlock(nestedBlockSyntax);
         break;
 
-      case IfStatementSyntax ifStmt:
-        ProcessStatement(ifStmt.Statement);
-        if (ifStmt.Else is not null)
-          ProcessStatement(ifStmt.Else.Statement);
+      case IfStatementSyntax ifStatementSyntax:
+        ProcessStatement(ifStatementSyntax.Statement);
+        if (ifStatementSyntax.Else is not null)
+          ProcessStatement(ifStatementSyntax.Else.Statement);
         break;
 
-      case CommonForEachStatementSyntax forEachStmt:
-        ProcessStatement(forEachStmt.Statement);
+      case CommonForEachStatementSyntax commonForEachStatementSyntax:
+        ProcessStatement(commonForEachStatementSyntax.Statement);
         break;
 
-      case ForStatementSyntax forStmt:
-        ProcessStatement(forStmt.Statement);
+      case ForStatementSyntax forStatementSyntax:
+        ProcessStatement(forStatementSyntax.Statement);
         break;
 
-      case WhileStatementSyntax whileStmt:
-        ProcessStatement(whileStmt.Statement);
+      case WhileStatementSyntax whileStatementSyntax:
+        ProcessStatement(whileStatementSyntax.Statement);
         break;
 
-      case DoStatementSyntax doStmt:
-        ProcessStatement(doStmt.Statement);
+      case DoStatementSyntax doStatementSyntax:
+        ProcessStatement(doStatementSyntax.Statement);
         break;
 
-      case UsingStatementSyntax usingStmt:
-        if (usingStmt.Declaration is not null)
-          ProcessVariableDeclaration(usingStmt.Declaration);
-        ProcessStatement(usingStmt.Statement);
+      case UsingStatementSyntax usingStatementSyntax:
+        if (usingStatementSyntax.Declaration is not null)
+          ProcessVariableDeclaration(usingStatementSyntax.Declaration);
+        ProcessStatement(usingStatementSyntax.Statement);
         break;
 
-      case LockStatementSyntax lockStmt:
-        ProcessStatement(lockStmt.Statement);
+      case LockStatementSyntax lockStatementSyntax:
+        ProcessStatement(lockStatementSyntax.Statement);
         break;
 
-      case FixedStatementSyntax fixedStmt:
-        ProcessStatement(fixedStmt.Statement);
+      case FixedStatementSyntax fixedStatementSyntax:
+        ProcessStatement(fixedStatementSyntax.Statement);
         break;
 
-      case CheckedStatementSyntax checkedStmt:
-        ProcessBlock(checkedStmt.Block);
+      case CheckedStatementSyntax checkedStatementSyntax:
+        ProcessBlock(checkedStatementSyntax.Block);
         break;
 
-      case UnsafeStatementSyntax unsafeStmt:
-        ProcessBlock(unsafeStmt.Block);
+      case UnsafeStatementSyntax unsafeStatementSyntax:
+        ProcessBlock(unsafeStatementSyntax.Block);
         break;
 
-      case LabeledStatementSyntax labeledStmt:
-        ProcessStatement(labeledStmt.Statement);
+      case LabeledStatementSyntax labeledStatementSyntax:
+        ProcessStatement(labeledStatementSyntax.Statement);
         break;
 
-      case SwitchStatementSyntax switchStmt:
-        foreach (SwitchSectionSyntax section in switchStmt.Sections)
+      case SwitchStatementSyntax switchStatementSyntax:
+        foreach (SwitchSectionSyntax switchSectionSyntax in switchStatementSyntax.Sections)
         {
-          foreach (StatementSyntax sectionStatement in section.Statements)
-            ProcessStatement(sectionStatement);
+          foreach (StatementSyntax sectionStatementSyntax in switchSectionSyntax.Statements)
+            ProcessStatement(sectionStatementSyntax);
         }
 
         break;
@@ -173,46 +173,46 @@ public sealed partial class DslInterpreter
     }
   }
 
-  private void ProcessReturnStatement(ReturnStatementSyntax returnStmt)
+  private void ProcessReturnStatement(ReturnStatementSyntax returnStatementSyntax)
   {
-    if (returnStmt.Expression is not null)
+    if (returnStatementSyntax.Expression is not null)
     {
-      EvaluateExpression(returnStmt.Expression);
+      EvaluateExpression(returnStatementSyntax.Expression);
     }
   }
 
-  private void ProcessLocalDeclaration(LocalDeclarationStatementSyntax localDecl) =>
-    ProcessVariableDeclaration(localDecl.Declaration);
+  private void ProcessLocalDeclaration(LocalDeclarationStatementSyntax localDeclarationStatementSyntax) =>
+    ProcessVariableDeclaration(localDeclarationStatementSyntax.Declaration);
 
-  private void ProcessVariableDeclaration(VariableDeclarationSyntax declaration)
+  private void ProcessVariableDeclaration(VariableDeclarationSyntax variableDeclarationSyntax)
   {
-    foreach (VariableDeclaratorSyntax declarator in declaration.Variables)
+    foreach (VariableDeclaratorSyntax variableDeclaratorSyntax in variableDeclarationSyntax.Variables)
     {
-      if (declarator.Initializer?.Value is null)
+      if (variableDeclaratorSyntax.Initializer?.Value is null)
         continue;
 
-      ISymbol? symbol = SemanticModel.GetDeclaredSymbol(declarator);
+      ISymbol? symbol = SemanticModel.GetDeclaredSymbol(variableDeclaratorSyntax);
       if (symbol is null)
         continue;
 
-      object? value = EvaluateExpression(declarator.Initializer.Value);
+      object? value = EvaluateExpression(variableDeclaratorSyntax.Initializer.Value);
 
       VariableState[symbol] = value;
-      RecordAssignment(symbol, declarator, value);
+      RecordAssignment(symbol, variableDeclaratorSyntax, value);
 
-      IrAppBuilder? appBuilder = value switch
+      IrAppBuilder? irAppBuilder = value switch
       {
-        IrAppBuilder builder => builder,
-        BuiltAppMarker marker => (IrAppBuilder)marker.Builder,
+        IrAppBuilder builderIrAppBuilder => builderIrAppBuilder,
+        BuiltAppMarker builtAppMarker => (IrAppBuilder)builtAppMarker.IrAppBuilder,
         _ => null
       };
 
-      appBuilder?.SetVariableName(declarator.Identifier.Text);
+      irAppBuilder?.SetVariableName(variableDeclaratorSyntax.Identifier.Text);
     }
   }
 
-  private void ProcessExpressionStatement(ExpressionStatementSyntax exprStmt)
+  private void ProcessExpressionStatement(ExpressionStatementSyntax expressionStatementSyntax)
   {
-    EvaluateExpression(exprStmt.Expression);
+    EvaluateExpression(expressionStatementSyntax.Expression);
   }
 }

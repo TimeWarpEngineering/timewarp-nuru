@@ -50,10 +50,10 @@ internal static partial class JsonArgsEmitter
     public string? EnumTypeName { get; init; }
     public string? NumberClr { get; init; }
     public string? NumberKeyword { get; init; }
-    public CustomConverterDefinition? Converter { get; init; }
-    public OptionDefinition? Option { get; init; }
-    public ParameterDefinition? Parameter { get; init; }
-    public ValueShape Shape { get; init; }
+    public CustomConverterDefinition? CustomConverterDefinition { get; init; }
+    public OptionDefinition? OptionDefinition { get; init; }
+    public ParameterDefinition? ParameterDefinition { get; init; }
+    public ValueShape ValueShape { get; init; }
     public string ExpectedType { get; init; } = "string";
 
     public bool Unresolved { get; init; }
@@ -73,109 +73,109 @@ internal static partial class JsonArgsEmitter
   private static Fail MissingValue(Slot slot, string pattern) =>
     new("MissingValue", KeyLiteral(slot.Key), $"\"Error: Missing required value '{Escape(slot.Key)}' for '{pattern}'.\"");
 
-  public static void EmitPrepare(StringBuilder sb, AppModel app, IReadOnlyList<RouteDefinition> routes)
+  public static void EmitPrepare(StringBuilder stringBuilder, AppModel appModel, IReadOnlyList<RouteDefinition> routes)
   {
-    sb.AppendLine("    // --json-args is peeled from the original args before the config filter and before user routes.");
-    sb.AppendLine("    // Tokens after the first \"--\" skip the config filter. --json-args is still peeled there: a route");
-    sb.AppendLine("    // whose pattern has a literal \"--\" takes --json-args after it.");
-    sb.AppendLine("    string? __jsonArgsValue = null;");
-    sb.AppendLine("    bool __jsonArgsSeen = false;");
-    sb.AppendLine("    int __argsEndOfOptions = -1;");
-    sb.AppendLine("    global::System.Collections.Generic.List<string> __jsonPeeledArgs = new(args.Length);");
-    sb.AppendLine("    for (int __ji = 0; __ji < args.Length; __ji++)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      string __jarg = args[__ji];");
-    sb.AppendLine("      if (__argsEndOfOptions < 0 && string.Equals(__jarg, \"--\", global::System.StringComparison.Ordinal))");
-    sb.AppendLine("        __argsEndOfOptions = __jsonPeeledArgs.Count;");
-    sb.AppendLine();
-    sb.AppendLine("      if (__jarg.StartsWith(\"--json-args=\", global::System.StringComparison.Ordinal)");
-    sb.AppendLine("        || __jarg.StartsWith(\"--json-args:\", global::System.StringComparison.Ordinal)");
-    sb.AppendLine("        || __jarg.StartsWith(\"/json-args=\", global::System.StringComparison.Ordinal)");
-    sb.AppendLine("        || __jarg.StartsWith(\"/json-args:\", global::System.StringComparison.Ordinal))");
-    sb.AppendLine("      {");
-    sb.AppendLine("        await app.WriteBindErrorAsync(\"Error: --json-args must be a separate token. Use --json-args -, --json-args @path, or --json-args '{...}'.\", null, null).ConfigureAwait(false);");
-    sb.AppendLine("        return 1;");
-    sb.AppendLine("      }");
-    sb.AppendLine();
-    sb.AppendLine("      if (string.Equals(__jarg, \"--json-args\", global::System.StringComparison.Ordinal))");
-    sb.AppendLine("      {");
-    sb.AppendLine("        if (__jsonArgsSeen)");
-    sb.AppendLine("        {");
-    sb.AppendLine("          await app.WriteBindErrorAsync(\"Error: --json-args was specified more than once.\", null, null).ConfigureAwait(false);");
-    sb.AppendLine("          return 1;");
-    sb.AppendLine("        }");
-    sb.AppendLine();
-    sb.AppendLine("        __jsonArgsSeen = true;");
-    sb.AppendLine("        if (__ji + 1 >= args.Length)");
-    sb.AppendLine("        {");
-    sb.AppendLine("          await app.WriteBindErrorAsync(\"Error: --json-args requires a value.\", null, null).ConfigureAwait(false);");
-    sb.AppendLine("          return 1;");
-    sb.AppendLine("        }");
-    sb.AppendLine();
-    sb.AppendLine("        __jsonArgsValue = args[++__ji];");
-    sb.AppendLine("        continue;");
-    sb.AppendLine("      }");
-    sb.AppendLine();
-    sb.AppendLine("      __jsonPeeledArgs.Add(__jarg);");
-    sb.AppendLine("    }");
-    sb.AppendLine();
-    EmitDeclaredOptionPredicate(sb, routes);
-    sb.AppendLine("    // Returns the route token for an argument before \"--\", or null for a configuration override.");
-    sb.AppendLine("    // A declared long option's --name:value is rewritten to --name=value so the matcher binds it.");
-    sb.AppendLine("    static string? RouteTokenOrConfig(string arg)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      if (arg.StartsWith(\"--\", global::System.StringComparison.Ordinal))");
-    sb.AppendLine("      {");
-    sb.AppendLine("        int eqIdx = arg.IndexOf('=');");
-    sb.AppendLine("        int colonIdx = arg.IndexOf(':');");
-    sb.AppendLine("        if (eqIdx <= 2 && colonIdx <= 2)");
-    sb.AppendLine("          return arg;");
-    sb.AppendLine();
-    sb.AppendLine("        int sepIdx = eqIdx < 0 ? colonIdx : colonIdx < 0 ? eqIdx : global::System.Math.Min(eqIdx, colonIdx);");
-    sb.AppendLine("        if (!__IsDeclaredLongOption(arg.Substring(2, sepIdx - 2)))");
-    sb.AppendLine("          return null;");
-    sb.AppendLine();
-    sb.AppendLine("        return arg[sepIdx] == ':' ? arg.Substring(0, sepIdx) + \"=\" + arg.Substring(sepIdx + 1) : arg;");
-    sb.AppendLine("      }");
-    sb.AppendLine();
-    sb.AppendLine("      if (arg.StartsWith(\"/\", global::System.StringComparison.Ordinal) && arg.Length > 1 && char.IsLetter(arg[1]))");
-    sb.AppendLine("      {");
-    sb.AppendLine("        int eqIdx = arg.IndexOf('=');");
-    sb.AppendLine("        int colonIdx = arg.IndexOf(':');");
-    sb.AppendLine("        return (eqIdx > 1) || (colonIdx > 1) ? null : arg;");
-    sb.AppendLine("      }");
-    sb.AppendLine();
-    sb.AppendLine("      return arg;");
-    sb.AppendLine("    }");
-    sb.AppendLine();
-    sb.AppendLine("    global::System.Collections.Generic.List<string> __routeArgList = new(__jsonPeeledArgs.Count);");
-    if (app.HasConfiguration)
+    stringBuilder.AppendLine("    // --json-args is peeled from the original args before the config filter and before user routes.");
+    stringBuilder.AppendLine("    // Tokens after the first \"--\" skip the config filter. --json-args is still peeled there: a route");
+    stringBuilder.AppendLine("    // whose pattern has a literal \"--\" takes --json-args after it.");
+    stringBuilder.AppendLine("    string? __jsonArgsValue = null;");
+    stringBuilder.AppendLine("    bool __jsonArgsSeen = false;");
+    stringBuilder.AppendLine("    int __argsEndOfOptions = -1;");
+    stringBuilder.AppendLine("    global::System.Collections.Generic.List<string> __jsonPeeledArgs = new(args.Length);");
+    stringBuilder.AppendLine("    for (int __ji = 0; __ji < args.Length; __ji++)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      string __jarg = args[__ji];");
+    stringBuilder.AppendLine("      if (__argsEndOfOptions < 0 && string.Equals(__jarg, \"--\", global::System.StringComparison.Ordinal))");
+    stringBuilder.AppendLine("        __argsEndOfOptions = __jsonPeeledArgs.Count;");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      if (__jarg.StartsWith(\"--json-args=\", global::System.StringComparison.Ordinal)");
+    stringBuilder.AppendLine("        || __jarg.StartsWith(\"--json-args:\", global::System.StringComparison.Ordinal)");
+    stringBuilder.AppendLine("        || __jarg.StartsWith(\"/json-args=\", global::System.StringComparison.Ordinal)");
+    stringBuilder.AppendLine("        || __jarg.StartsWith(\"/json-args:\", global::System.StringComparison.Ordinal))");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine("        await app.WriteBindErrorAsync(\"Error: --json-args must be a separate token. Use --json-args -, --json-args @path, or --json-args '{...}'.\", null, null).ConfigureAwait(false);");
+    stringBuilder.AppendLine("        return 1;");
+    stringBuilder.AppendLine("      }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      if (string.Equals(__jarg, \"--json-args\", global::System.StringComparison.Ordinal))");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine("        if (__jsonArgsSeen)");
+    stringBuilder.AppendLine("        {");
+    stringBuilder.AppendLine("          await app.WriteBindErrorAsync(\"Error: --json-args was specified more than once.\", null, null).ConfigureAwait(false);");
+    stringBuilder.AppendLine("          return 1;");
+    stringBuilder.AppendLine("        }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("        __jsonArgsSeen = true;");
+    stringBuilder.AppendLine("        if (__ji + 1 >= args.Length)");
+    stringBuilder.AppendLine("        {");
+    stringBuilder.AppendLine("          await app.WriteBindErrorAsync(\"Error: --json-args requires a value.\", null, null).ConfigureAwait(false);");
+    stringBuilder.AppendLine("          return 1;");
+    stringBuilder.AppendLine("        }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("        __jsonArgsValue = args[++__ji];");
+    stringBuilder.AppendLine("        continue;");
+    stringBuilder.AppendLine("      }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      __jsonPeeledArgs.Add(__jarg);");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
+    EmitDeclaredOptionPredicate(stringBuilder, routes);
+    stringBuilder.AppendLine("    // Returns the route token for an argument before \"--\", or null for a configuration override.");
+    stringBuilder.AppendLine("    // A declared long option's --name:value is rewritten to --name=value so the matcher binds it.");
+    stringBuilder.AppendLine("    static string? RouteTokenOrConfig(string arg)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      if (arg.StartsWith(\"--\", global::System.StringComparison.Ordinal))");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine("        int eqIdx = arg.IndexOf('=');");
+    stringBuilder.AppendLine("        int colonIdx = arg.IndexOf(':');");
+    stringBuilder.AppendLine("        if (eqIdx <= 2 && colonIdx <= 2)");
+    stringBuilder.AppendLine("          return arg;");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("        int sepIdx = eqIdx < 0 ? colonIdx : colonIdx < 0 ? eqIdx : global::System.Math.Min(eqIdx, colonIdx);");
+    stringBuilder.AppendLine("        if (!__IsDeclaredLongOption(arg.Substring(2, sepIdx - 2)))");
+    stringBuilder.AppendLine("          return null;");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("        return arg[sepIdx] == ':' ? arg.Substring(0, sepIdx) + \"=\" + arg.Substring(sepIdx + 1) : arg;");
+    stringBuilder.AppendLine("      }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      if (arg.StartsWith(\"/\", global::System.StringComparison.Ordinal) && arg.Length > 1 && char.IsLetter(arg[1]))");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine("        int eqIdx = arg.IndexOf('=');");
+    stringBuilder.AppendLine("        int colonIdx = arg.IndexOf(':');");
+    stringBuilder.AppendLine("        return (eqIdx > 1) || (colonIdx > 1) ? null : arg;");
+    stringBuilder.AppendLine("      }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      return arg;");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    global::System.Collections.Generic.List<string> __routeArgList = new(__jsonPeeledArgs.Count);");
+    if (appModel.HasConfiguration)
     {
-      sb.AppendLine("    // Configuration reads only the overrides the route drops. A route token such as a declared");
-      sb.AppendLine("    // --name:value would otherwise be read by AddCommandLine as a key that takes the next argument.");
-      sb.AppendLine("    global::System.Collections.Generic.List<string> __configArgList = [];");
+      stringBuilder.AppendLine("    // Configuration reads only the overrides the route drops. A route token such as a declared");
+      stringBuilder.AppendLine("    // --name:value would otherwise be read by AddCommandLine as a key that takes the next argument.");
+      stringBuilder.AppendLine("    global::System.Collections.Generic.List<string> __configArgList = [];");
     }
 
-    sb.AppendLine("    for (int __ri = 0; __ri < __jsonPeeledArgs.Count; __ri++)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      string? __routeToken = __argsEndOfOptions >= 0 && __ri >= __argsEndOfOptions");
-    sb.AppendLine("        ? __jsonPeeledArgs[__ri]");
-    sb.AppendLine("        : RouteTokenOrConfig(__jsonPeeledArgs[__ri]);");
-    sb.AppendLine("      if (__routeToken is not null)");
-    sb.AppendLine("        __routeArgList.Add(__routeToken);");
-    if (app.HasConfiguration)
+    stringBuilder.AppendLine("    for (int __ri = 0; __ri < __jsonPeeledArgs.Count; __ri++)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      string? __routeToken = __argsEndOfOptions >= 0 && __ri >= __argsEndOfOptions");
+    stringBuilder.AppendLine("        ? __jsonPeeledArgs[__ri]");
+    stringBuilder.AppendLine("        : RouteTokenOrConfig(__jsonPeeledArgs[__ri]);");
+    stringBuilder.AppendLine("      if (__routeToken is not null)");
+    stringBuilder.AppendLine("        __routeArgList.Add(__routeToken);");
+    if (appModel.HasConfiguration)
     {
-      sb.AppendLine("      else");
-      sb.AppendLine("        __configArgList.Add(__jsonPeeledArgs[__ri]);");
+      stringBuilder.AppendLine("      else");
+      stringBuilder.AppendLine("        __configArgList.Add(__jsonPeeledArgs[__ri]);");
     }
 
-    sb.AppendLine("    }");
-    sb.AppendLine();
-    sb.AppendLine("    string[] routeArgs = [.. __routeArgList];");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    string[] routeArgs = [.. __routeArgList];");
     bool hasRawCatchAll = false;
-    foreach (RouteDefinition route in routes)
+    foreach (RouteDefinition routeDefinition in routes)
     {
-      if (route.HasRawCatchAll)
+      if (routeDefinition.HasRawCatchAll)
       {
         hasRawCatchAll = true;
         break;
@@ -184,208 +184,208 @@ internal static partial class JsonArgsEmitter
 
     if (hasRawCatchAll)
     {
-      sb.AppendLine("    // Raw catch-all ({**args}) reads this: --json-args is peeled, configuration overrides are not.");
-      sb.AppendLine("    string[] __rawRouteArgs = [.. __jsonPeeledArgs];");
+      stringBuilder.AppendLine("    // Raw catch-all ({**args}) reads this: --json-args is peeled, configuration overrides are not.");
+      stringBuilder.AppendLine("    string[] __rawRouteArgs = [.. __jsonPeeledArgs];");
     }
 
-    sb.AppendLine("    global::System.Text.Json.JsonDocument? __jsonDoc = null;");
-    sb.AppendLine("    bool __jsonBuiltInOnly = false;");
-    sb.AppendLine("    if (__jsonArgsValue is not null)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      bool __jsonHelpToken = false;");
-    sb.AppendLine("      for (int __hi = 0; __hi < routeArgs.Length; __hi++)");
-    sb.AppendLine("      {");
-    sb.AppendLine("        if (routeArgs[__hi] is \"--help\" or \"-h\")");
-    sb.AppendLine("        {");
-    sb.AppendLine("          __jsonHelpToken = true;");
-    sb.AppendLine("          break;");
-    sb.AppendLine("        }");
-    sb.AppendLine("      }");
-    sb.AppendLine();
-    sb.AppendLine("      __jsonBuiltInOnly = __MatchesNoBodyBuiltIn(routeArgs);");
-    sb.AppendLine("      if (!__jsonBuiltInOnly && !__jsonHelpToken)");
-    sb.AppendLine("      {");
-    sb.AppendLine($"        __jsonDoc = await {ReadMethodName}(app, __jsonArgsValue, fromRepl, cancellationToken).ConfigureAwait(false);");
-    sb.AppendLine("        if (__jsonDoc is null)");
-    sb.AppendLine("          return 1;");
-    sb.AppendLine("      }");
-    sb.AppendLine("    }");
-    sb.AppendLine();
-    EmitBuiltInPredicate(sb, app);
+    stringBuilder.AppendLine("    global::System.Text.Json.JsonDocument? __jsonDoc = null;");
+    stringBuilder.AppendLine("    bool __jsonBuiltInOnly = false;");
+    stringBuilder.AppendLine("    if (__jsonArgsValue is not null)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      bool __jsonHelpToken = false;");
+    stringBuilder.AppendLine("      for (int __hi = 0; __hi < routeArgs.Length; __hi++)");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine("        if (routeArgs[__hi] is \"--help\" or \"-h\")");
+    stringBuilder.AppendLine("        {");
+    stringBuilder.AppendLine("          __jsonHelpToken = true;");
+    stringBuilder.AppendLine("          break;");
+    stringBuilder.AppendLine("        }");
+    stringBuilder.AppendLine("      }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      __jsonBuiltInOnly = __MatchesNoBodyBuiltIn(routeArgs);");
+    stringBuilder.AppendLine("      if (!__jsonBuiltInOnly && !__jsonHelpToken)");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine($"        __jsonDoc = await {ReadMethodName}(app, __jsonArgsValue, fromRepl, cancellationToken).ConfigureAwait(false);");
+    stringBuilder.AppendLine("        if (__jsonDoc is null)");
+    stringBuilder.AppendLine("          return 1;");
+    stringBuilder.AppendLine("      }");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
+    EmitBuiltInPredicate(stringBuilder, appModel);
   }
 
-  private static void EmitDeclaredOptionPredicate(StringBuilder sb, IReadOnlyList<RouteDefinition> routes)
+  private static void EmitDeclaredOptionPredicate(StringBuilder stringBuilder, IReadOnlyList<RouteDefinition> routes)
   {
-    SortedSet<string> longForms = [with(StringComparer.Ordinal)];
-    foreach (RouteDefinition route in routes)
+    SortedSet<string> longFormsSortedSet = [with(StringComparer.Ordinal)];
+    foreach (RouteDefinition routeDefinition in routes)
     {
-      foreach (OptionDefinition option in route.Options)
+      foreach (OptionDefinition optionDefinition in routeDefinition.Options)
       {
-        if (option.LongForm is not null)
-          longForms.Add(option.LongForm);
+        if (optionDefinition.LongForm is not null)
+          longFormsSortedSet.Add(optionDefinition.LongForm);
       }
     }
 
-    string body = longForms.Count == 0
+    string body = longFormsSortedSet.Count == 0
       ? "false"
-      : "name is " + string.Join(" or ", longForms.Select(form => $"\"{Escape(form)}\""));
-    sb.AppendLine("    // Long options declared by this app's routes. Their =value and :value forms are not configuration.");
-    sb.AppendLine($"    static bool __IsDeclaredLongOption(string name) => {body};");
-    sb.AppendLine();
+      : "name is " + string.Join(" or ", longFormsSortedSet.Select(form => $"\"{Escape(form)}\""));
+    stringBuilder.AppendLine("    // Long options declared by this app's routes. Their =value and :value forms are not configuration.");
+    stringBuilder.AppendLine($"    static bool __IsDeclaredLongOption(string name) => {body};");
+    stringBuilder.AppendLine();
   }
 
   public static void EmitDispatch(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     IReadOnlyList<RouteDefinition> routes,
-    AppModel app,
+    AppModel appModel,
     string methodSuffix,
     string? loggerFactoryFieldName,
     bool hasGeneratedMediator,
     bool forwardRoutes = false)
   {
-    sb.AppendLine("    using (__jsonDoc)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      {");
-    sb.AppendLine("        global::System.Collections.Generic.Dictionary<string, global::System.Text.Json.JsonElement> __jsonMap = new(global::System.StringComparer.Ordinal);");
-    sb.AppendLine("        foreach (global::System.Text.Json.JsonProperty __prop in __jsonDoc.RootElement.EnumerateObject())");
-    sb.AppendLine("        {");
-    sb.AppendLine("          __jsonMap[__prop.Name] = __prop.Value;");
-    sb.AppendLine("        }");
-    sb.AppendLine();
-    sb.AppendLine("        int __jsonWinner = -1;");
-    sb.AppendLine("        int __jsonBestLiterals = -1;");
-    sb.AppendLine("        int __jsonWinnerAttempt = 0;");
-    sb.AppendLine("        global::System.Collections.Generic.List<string> __jsonTied = new();");
-    sb.AppendLine("        global::System.Collections.Generic.List<global::TimeWarp.Nuru.NuruBindError> __jsonFailures = new();");
+    stringBuilder.AppendLine("    using (__jsonDoc)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine("        global::System.Collections.Generic.Dictionary<string, global::System.Text.Json.JsonElement> __jsonMap = new(global::System.StringComparer.Ordinal);");
+    stringBuilder.AppendLine("        foreach (global::System.Text.Json.JsonProperty __prop in __jsonDoc.RootElement.EnumerateObject())");
+    stringBuilder.AppendLine("        {");
+    stringBuilder.AppendLine("          __jsonMap[__prop.Name] = __prop.Value;");
+    stringBuilder.AppendLine("        }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("        int __jsonWinner = -1;");
+    stringBuilder.AppendLine("        int __jsonBestLiterals = -1;");
+    stringBuilder.AppendLine("        int __jsonWinnerAttempt = 0;");
+    stringBuilder.AppendLine("        global::System.Collections.Generic.List<string> __jsonTied = new();");
+    stringBuilder.AppendLine("        global::System.Collections.Generic.List<global::TimeWarp.Nuru.NuruBindError> __jsonFailures = new();");
 
     for (int routeIndex = 0; routeIndex < routes.Count; routeIndex++)
     {
-      RouteDefinition route = routes[routeIndex];
-      List<Slot> slots = BuildSlots(route, routeIndex, app.CustomConverters);
-      string pattern = EmitterStringUtils.EscapeForStringLiteral(route.FullPattern);
-      sb.AppendLine();
-      sb.AppendLine($"        bool __TryJson_{routeIndex}(out int literalCount, out int attempt, out bool literalsMatched, out global::TimeWarp.Nuru.NuruBindError? failure)");
-      sb.AppendLine("        {");
-      sb.AppendLine("          literalCount = 0;");
-      sb.AppendLine("          attempt = 0;");
-      sb.AppendLine("          literalsMatched = false;");
-      sb.AppendLine("          failure = null;");
-      sb.AppendLine("          bool __ok;");
-      sb.AppendLine("          int __lit;");
-      sb.AppendLine("          bool __litOk;");
-      sb.AppendLine("          global::TimeWarp.Nuru.NuruBindError? __fail;");
-      sb.AppendLine("          int __best = -1;");
-      sb.AppendLine("          int __bestAttempt = 0;");
-      sb.AppendLine("          bool __any = false;");
-      sb.AppendLine("          bool __anyLit = false;");
-      sb.AppendLine("          global::TimeWarp.Nuru.NuruBindError? __anyFail = null;");
+      RouteDefinition routeDefinition = routes[routeIndex];
+      List<Slot> slots = BuildSlots(routeDefinition, routeIndex, appModel.CustomConvertersEquatableArray);
+      string pattern = EmitterStringUtils.EscapeForStringLiteral(routeDefinition.FullPattern);
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine($"        bool __TryJson_{routeIndex}(out int literalCount, out int attempt, out bool literalsMatched, out global::TimeWarp.Nuru.NuruBindError? failure)");
+      stringBuilder.AppendLine("        {");
+      stringBuilder.AppendLine("          literalCount = 0;");
+      stringBuilder.AppendLine("          attempt = 0;");
+      stringBuilder.AppendLine("          literalsMatched = false;");
+      stringBuilder.AppendLine("          failure = null;");
+      stringBuilder.AppendLine("          bool __ok;");
+      stringBuilder.AppendLine("          int __lit;");
+      stringBuilder.AppendLine("          bool __litOk;");
+      stringBuilder.AppendLine("          global::TimeWarp.Nuru.NuruBindError? __fail;");
+      stringBuilder.AppendLine("          int __best = -1;");
+      stringBuilder.AppendLine("          int __bestAttempt = 0;");
+      stringBuilder.AppendLine("          bool __any = false;");
+      stringBuilder.AppendLine("          bool __anyLit = false;");
+      stringBuilder.AppendLine("          global::TimeWarp.Nuru.NuruBindError? __anyFail = null;");
 
-      EmitCheckCall(sb, route, slots, pattern, routeIndex, attempt: 0, prefix: GroupWords(route), aliasMode: false, indent: 10);
-      List<string> aliases = route.Aliases.IsDefaultOrEmpty ? [] : [.. route.Aliases];
+      EmitCheckCall(stringBuilder, routeDefinition, slots, pattern, routeIndex, attempt: 0, prefix: GroupWords(routeDefinition), aliasMode: false, indent: 10);
+      List<string> aliases = routeDefinition.AliasesEquatableArray.IsDefaultOrEmpty ? [] : [.. routeDefinition.AliasesEquatableArray];
       for (int aliasIndex = 0; aliasIndex < aliases.Count; aliasIndex++)
       {
         string[] aliasWords = aliases[aliasIndex].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        EmitCheckCall(sb, route, slots, pattern, routeIndex, attempt: aliasIndex + 1, prefix: aliasWords, aliasMode: true, indent: 10);
+        EmitCheckCall(stringBuilder, routeDefinition, slots, pattern, routeIndex, attempt: aliasIndex + 1, prefix: aliasWords, aliasMode: true, indent: 10);
       }
 
-      sb.AppendLine("          if (__any)");
-      sb.AppendLine("          {");
-      sb.AppendLine("            literalCount = __best;");
-      sb.AppendLine("            attempt = __bestAttempt;");
-      sb.AppendLine("            return true;");
-      sb.AppendLine("          }");
-      sb.AppendLine();
-      sb.AppendLine("          if (__anyLit)");
-      sb.AppendLine("          {");
-      sb.AppendLine("            literalsMatched = true;");
-      sb.AppendLine("            failure = __anyFail;");
-      sb.AppendLine("          }");
-      sb.AppendLine();
-      sb.AppendLine("          return false;");
-      sb.AppendLine("        }");
+      stringBuilder.AppendLine("          if (__any)");
+      stringBuilder.AppendLine("          {");
+      stringBuilder.AppendLine("            literalCount = __best;");
+      stringBuilder.AppendLine("            attempt = __bestAttempt;");
+      stringBuilder.AppendLine("            return true;");
+      stringBuilder.AppendLine("          }");
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine("          if (__anyLit)");
+      stringBuilder.AppendLine("          {");
+      stringBuilder.AppendLine("            literalsMatched = true;");
+      stringBuilder.AppendLine("            failure = __anyFail;");
+      stringBuilder.AppendLine("          }");
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine("          return false;");
+      stringBuilder.AppendLine("        }");
     }
 
-    sb.AppendLine();
+    stringBuilder.AppendLine();
     for (int routeIndex = 0; routeIndex < routes.Count; routeIndex++)
     {
       string pattern = EmitterStringUtils.EscapeForStringLiteral(routes[routeIndex].FullPattern);
-      sb.AppendLine($"        if (__TryJson_{routeIndex}(out int __jl_{routeIndex}, out int __ja_{routeIndex}, out bool __jm_{routeIndex}, out global::TimeWarp.Nuru.NuruBindError? __jf_{routeIndex}))");
-      sb.AppendLine("        {");
-      sb.AppendLine($"          if (__jl_{routeIndex} > __jsonBestLiterals)");
-      sb.AppendLine("          {");
-      sb.AppendLine($"            __jsonBestLiterals = __jl_{routeIndex};");
-      sb.AppendLine($"            __jsonWinner = {routeIndex};");
-      sb.AppendLine($"            __jsonWinnerAttempt = __ja_{routeIndex};");
-      sb.AppendLine("            __jsonTied.Clear();");
-      sb.AppendLine($"            __jsonTied.Add(\"{pattern}\");");
-      sb.AppendLine("          }");
-      sb.AppendLine($"          else if (__jl_{routeIndex} == __jsonBestLiterals)");
-      sb.AppendLine("          {");
-      sb.AppendLine($"            __jsonTied.Add(\"{pattern}\");");
-      sb.AppendLine("          }");
-      sb.AppendLine("        }");
-      sb.AppendLine($"        else if (__jm_{routeIndex} && __jf_{routeIndex} is not null)");
-      sb.AppendLine("        {");
-      sb.AppendLine($"          __jsonFailures.Add(__jf_{routeIndex});");
-      sb.AppendLine("        }");
+      stringBuilder.AppendLine($"        if (__TryJson_{routeIndex}(out int __jl_{routeIndex}, out int __ja_{routeIndex}, out bool __jm_{routeIndex}, out global::TimeWarp.Nuru.NuruBindError? __jf_{routeIndex}))");
+      stringBuilder.AppendLine("        {");
+      stringBuilder.AppendLine($"          if (__jl_{routeIndex} > __jsonBestLiterals)");
+      stringBuilder.AppendLine("          {");
+      stringBuilder.AppendLine($"            __jsonBestLiterals = __jl_{routeIndex};");
+      stringBuilder.AppendLine($"            __jsonWinner = {routeIndex};");
+      stringBuilder.AppendLine($"            __jsonWinnerAttempt = __ja_{routeIndex};");
+      stringBuilder.AppendLine("            __jsonTied.Clear();");
+      stringBuilder.AppendLine($"            __jsonTied.Add(\"{pattern}\");");
+      stringBuilder.AppendLine("          }");
+      stringBuilder.AppendLine($"          else if (__jl_{routeIndex} == __jsonBestLiterals)");
+      stringBuilder.AppendLine("          {");
+      stringBuilder.AppendLine($"            __jsonTied.Add(\"{pattern}\");");
+      stringBuilder.AppendLine("          }");
+      stringBuilder.AppendLine("        }");
+      stringBuilder.AppendLine($"        else if (__jm_{routeIndex} && __jf_{routeIndex} is not null)");
+      stringBuilder.AppendLine("        {");
+      stringBuilder.AppendLine($"          __jsonFailures.Add(__jf_{routeIndex});");
+      stringBuilder.AppendLine("        }");
     }
 
-    sb.AppendLine();
-    sb.AppendLine("        if (__jsonTied.Count > 1)");
-    sb.AppendLine("        {");
-    sb.AppendLine("          __jsonTied.Sort(global::System.StringComparer.Ordinal);");
-    sb.AppendLine("          string __tieList = string.Join(\", \", __jsonTied.Select(static __p => \"'\" + __p + \"'\"));");
-    sb.AppendLine("          await app.WriteBindErrorAsync(\"Error: --json-args matches more than one route: \" + __tieList + \".\", null, null).ConfigureAwait(false);");
-    sb.AppendLine("          return 1;");
-    sb.AppendLine("        }");
-    sb.AppendLine();
-    sb.AppendLine("        if (__jsonWinner < 0)");
-    sb.AppendLine("        {");
-    sb.AppendLine("          if (__jsonFailures.Count > 0)");
-    sb.AppendLine("          {");
-    sb.AppendLine("            await app.WriteBindErrorAsync(__jsonFailures[0]).ConfigureAwait(false);");
-    sb.AppendLine("          }");
-    sb.AppendLine("          else");
-    sb.AppendLine("          {");
-    sb.AppendLine("            await app.Terminal.WriteErrorLineAsync(\"Unknown command. Use --help for usage.\").ConfigureAwait(false);");
-    sb.AppendLine("          }");
-    sb.AppendLine();
-    sb.AppendLine("          return 1;");
-    sb.AppendLine("        }");
-    sb.AppendLine();
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("        if (__jsonTied.Count > 1)");
+    stringBuilder.AppendLine("        {");
+    stringBuilder.AppendLine("          __jsonTied.Sort(global::System.StringComparer.Ordinal);");
+    stringBuilder.AppendLine("          string __tieList = string.Join(\", \", __jsonTied.Select(static __p => \"'\" + __p + \"'\"));");
+    stringBuilder.AppendLine("          await app.WriteBindErrorAsync(\"Error: --json-args matches more than one route: \" + __tieList + \".\", null, null).ConfigureAwait(false);");
+    stringBuilder.AppendLine("          return 1;");
+    stringBuilder.AppendLine("        }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("        if (__jsonWinner < 0)");
+    stringBuilder.AppendLine("        {");
+    stringBuilder.AppendLine("          if (__jsonFailures.Count > 0)");
+    stringBuilder.AppendLine("          {");
+    stringBuilder.AppendLine("            await app.WriteBindErrorAsync(__jsonFailures[0]).ConfigureAwait(false);");
+    stringBuilder.AppendLine("          }");
+    stringBuilder.AppendLine("          else");
+    stringBuilder.AppendLine("          {");
+    stringBuilder.AppendLine("            await app.Terminal.WriteErrorLineAsync(\"Unknown command. Use --help for usage.\").ConfigureAwait(false);");
+    stringBuilder.AppendLine("          }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("          return 1;");
+    stringBuilder.AppendLine("        }");
+    stringBuilder.AppendLine();
     if (forwardRoutes)
     {
-      sb.AppendLine("        string?[] __forwardRoutes =");
-      sb.AppendLine("        [");
-      foreach (RouteDefinition route in routes)
+      stringBuilder.AppendLine("        string?[] __forwardRoutes =");
+      stringBuilder.AppendLine("        [");
+      foreach (RouteDefinition routeDefinition in routes)
       {
-        sb.AppendLine(route.IsLocalOnly
+        stringBuilder.AppendLine(routeDefinition.IsLocalOnly
           ? "          null,"
-          : $"          \"{EmitterStringUtils.EscapeForStringLiteral(route.FullPattern)}\",");
+          : $"          \"{EmitterStringUtils.EscapeForStringLiteral(routeDefinition.FullPattern)}\",");
       }
 
-      sb.AppendLine("        ];");
-      sb.AppendLine("        if (!fromRepl && __forwardRoutes[__jsonWinner] is string __forwardRoute");
-      sb.AppendLine("          && await global::TimeWarp.Nuru.NuruForwarding.TryForwardAsync(app, __forwardRoute, args, __jsonDoc.RootElement.GetRawText(), __forwardMode, cancellationToken).ConfigureAwait(false) is int __jsonForwardedExit)");
-      sb.AppendLine("        {");
-      sb.AppendLine("          return __jsonForwardedExit;");
-      sb.AppendLine("        }");
-      sb.AppendLine();
+      stringBuilder.AppendLine("        ];");
+      stringBuilder.AppendLine("        if (!fromRepl && __forwardRoutes[__jsonWinner] is string __forwardRoute");
+      stringBuilder.AppendLine("          && await global::TimeWarp.Nuru.NuruForwarding.TryForwardAsync(app, __forwardRoute, args, __jsonDoc.RootElement.GetRawText(), __forwardMode, cancellationToken).ConfigureAwait(false) is int __jsonForwardedExit)");
+      stringBuilder.AppendLine("        {");
+      stringBuilder.AppendLine("          return __jsonForwardedExit;");
+      stringBuilder.AppendLine("        }");
+      stringBuilder.AppendLine();
     }
 
-    sb.AppendLine("        switch (__jsonWinner)");
-    sb.AppendLine("        {");
+    stringBuilder.AppendLine("        switch (__jsonWinner)");
+    stringBuilder.AppendLine("        {");
     for (int routeIndex = 0; routeIndex < routes.Count; routeIndex++)
     {
-      EmitBindCase(sb, routes[routeIndex], routeIndex, app, methodSuffix, loggerFactoryFieldName, hasGeneratedMediator);
+      EmitBindCase(stringBuilder, routes[routeIndex], routeIndex, appModel, methodSuffix, loggerFactoryFieldName, hasGeneratedMediator);
     }
 
-    sb.AppendLine("          default:");
-    sb.AppendLine("            await app.Terminal.WriteErrorLineAsync(\"Unknown command. Use --help for usage.\").ConfigureAwait(false);");
-    sb.AppendLine("            return 1;");
-    sb.AppendLine("        }");
-    sb.AppendLine("      }");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("          default:");
+    stringBuilder.AppendLine("            await app.Terminal.WriteErrorLineAsync(\"Unknown command. Use --help for usage.\").ConfigureAwait(false);");
+    stringBuilder.AppendLine("            return 1;");
+    stringBuilder.AppendLine("        }");
+    stringBuilder.AppendLine("      }");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
   }
 }

@@ -11,25 +11,25 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class VersionEmitter
 {
-  public static void Emit(StringBuilder sb, AppModel model)
+  public static void Emit(StringBuilder stringBuilder, AppModel appModel)
   {
-    sb.AppendLine("  private static void PrintVersion(ITerminal terminal)");
-    sb.AppendLine("  {");
+    stringBuilder.AppendLine("  private static void PrintVersion(ITerminal terminal)");
+    stringBuilder.AppendLine("  {");
 
-    if (model.Name is not null)
+    if (appModel.Name is not null)
     {
-      sb.AppendLine(
-        $"    terminal.Write(\"{EmitterStringUtils.EscapeForStringLiteral(model.Name)} \");");
+      stringBuilder.AppendLine(
+        $"    terminal.Write(\"{EmitterStringUtils.EscapeForStringLiteral(appModel.Name)} \");");
     }
 
-    sb.AppendLine("    string? version = typeof(GeneratedInterceptor).Assembly");
-    sb.AppendLine("      .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()");
-    sb.AppendLine("      ?.InformationalVersion");
-    sb.AppendLine("      ?? typeof(GeneratedInterceptor).Assembly.GetName().Version?.ToString()");
-    sb.AppendLine("      ?? \"1.0.0\";");
-    sb.AppendLine("    terminal.WriteLine(version);");
+    stringBuilder.AppendLine("    string? version = typeof(GeneratedInterceptor).Assembly");
+    stringBuilder.AppendLine("      .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()");
+    stringBuilder.AppendLine("      ?.InformationalVersion");
+    stringBuilder.AppendLine("      ?? typeof(GeneratedInterceptor).Assembly.GetName().Version?.ToString()");
+    stringBuilder.AppendLine("      ?? \"1.0.0\";");
+    stringBuilder.AppendLine("    terminal.WriteLine(version);");
 
-    sb.AppendLine("  }");
+    stringBuilder.AppendLine("  }");
   }
 
 }

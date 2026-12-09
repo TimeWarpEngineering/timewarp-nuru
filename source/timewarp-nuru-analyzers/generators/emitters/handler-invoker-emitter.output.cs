@@ -30,8 +30,8 @@ namespace TimeWarp.Nuru.Generators;
 internal static partial class HandlerInvokerEmitter
 {
   internal static void EmitRender(
-    StringBuilder sb,
-    RouteDefinition route,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
     string valueExpression,
     string terminal,
     ImmutableArray<ServiceDefinition> services,
@@ -42,92 +42,92 @@ internal static partial class HandlerInvokerEmitter
     string indent,
     bool verbatimRendererOutput = false)
   {
-    HandlerDefinition handler = route.Handler;
-    if (!handler.ReturnType.HasValue)
+    HandlerDefinition handlerDefinition = routeDefinition.HandlerDefinition;
+    if (!handlerDefinition.HandlerReturnType.HasValue)
       return;
 
-    string resultTypeName = handler.ReturnType.UnwrappedTypeName ?? handler.ReturnType.FullTypeName;
+    string resultTypeName = handlerDefinition.HandlerReturnType.UnwrappedTypeName ?? handlerDefinition.HandlerReturnType.FullTypeName;
 
-    sb.AppendLine($"{indent}if ({valueExpression} is not null)");
-    sb.AppendLine($"{indent}{{");
-    sb.AppendLine($"{indent}  {resultTypeName} result = ({resultTypeName}){valueExpression};");
-    if (handler.HandlerKind == HandlerKind.Command)
+    stringBuilder.AppendLine($"{indent}if ({valueExpression} is not null)");
+    stringBuilder.AppendLine($"{indent}{{");
+    stringBuilder.AppendLine($"{indent}  {resultTypeName} result = ({resultTypeName}){valueExpression};");
+    if (handlerDefinition.HandlerKind == HandlerKind.Command)
     {
-      EmitCommandResult(sb, indent + "  ", handler, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, terminal, verbatimRendererOutput);
+      EmitCommandResult(stringBuilder, indent + "  ", handlerDefinition, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, terminal, verbatimRendererOutput);
     }
     else
     {
-      EmitResultOutput(sb, indent + "  ", resultTypeName, handler.ReturnType.ValueKind, "result", terminal);
+      EmitResultOutput(stringBuilder, indent + "  ", resultTypeName, handlerDefinition.HandlerReturnType.ResultValueKind, "result", terminal);
     }
 
-    sb.AppendLine($"{indent}}}");
+    stringBuilder.AppendLine($"{indent}}}");
   }
 
   private static void EmitResultOutput(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     string indent,
     string? resultTypeName,
-    ResultValueKind valueKind,
+    ResultValueKind resultValueKind,
     string valueName = "result",
     string terminal = "app.Terminal")
   {
-    OutputStrategy strategy = GetOutputStrategy(resultTypeName, valueKind);
+    OutputStrategy outputStrategy = GetOutputStrategy(resultTypeName, resultValueKind);
 
-    if (strategy == OutputStrategy.None)
+    if (outputStrategy == OutputStrategy.None)
       return;
 
-    bool isValueType = !ResultValueKinds.CanBeNull(valueKind) || IsKnownValueType(resultTypeName);
+    bool isValueType = !ResultValueKinds.CanBeNull(resultValueKind) || IsKnownValueType(resultTypeName);
 
     if (isValueType)
     {
-      EmitOutputForStrategy(sb, indent, strategy, isValueType, valueName, terminal);
+      EmitOutputForStrategy(stringBuilder, indent, outputStrategy, isValueType, valueName, terminal);
     }
     else
     {
-      sb.AppendLine($"{indent}if ({valueName} is not null)");
-      sb.AppendLine($"{indent}{{");
-      EmitOutputForStrategy(sb, $"{indent}  ", strategy, isValueType, valueName, terminal);
-      sb.AppendLine($"{indent}}}");
+      stringBuilder.AppendLine($"{indent}if ({valueName} is not null)");
+      stringBuilder.AppendLine($"{indent}{{");
+      EmitOutputForStrategy(stringBuilder, $"{indent}  ", outputStrategy, isValueType, valueName, terminal);
+      stringBuilder.AppendLine($"{indent}}}");
     }
   }
 
-  private static void EmitOutputForStrategy(StringBuilder sb, string indent, OutputStrategy strategy, bool isValueType, string valueName, string terminal)
+  private static void EmitOutputForStrategy(StringBuilder stringBuilder, string indent, OutputStrategy outputStrategy, bool isValueType, string valueName, string terminal)
   {
-    switch (strategy)
+    switch (outputStrategy)
     {
       case OutputStrategy.Raw:
-        sb.AppendLine($"{indent}{terminal}.WriteLine({valueName}.ToString());");
+        stringBuilder.AppendLine($"{indent}{terminal}.WriteLine({valueName}.ToString());");
         break;
 
       case OutputStrategy.Iso8601:
-        sb.AppendLine($"{indent}{terminal}.WriteLine({valueName}.ToString(\"o\", global::System.Globalization.CultureInfo.InvariantCulture));");
+        stringBuilder.AppendLine($"{indent}{terminal}.WriteLine({valueName}.ToString(\"o\", global::System.Globalization.CultureInfo.InvariantCulture));");
         break;
 
       case OutputStrategy.Invariant:
-        sb.AppendLine($"{indent}{terminal}.WriteLine({valueName}.ToString(\"c\", global::System.Globalization.CultureInfo.InvariantCulture));");
+        stringBuilder.AppendLine($"{indent}{terminal}.WriteLine({valueName}.ToString(\"c\", global::System.Globalization.CultureInfo.InvariantCulture));");
         break;
 
       case OutputStrategy.Json:
-        sb.AppendLine($"{indent}try");
-        sb.AppendLine($"{indent}{{");
-        sb.AppendLine($"{indent}  // Try user-types context first (generated by TimeWarp.Nuru.Build MSBuild task)");
-        sb.AppendLine($"{indent}  {terminal}.WriteLine(global::System.Text.Json.JsonSerializer.Serialize({valueName}, global::TimeWarp.Nuru.Generated.NuruUserTypesJsonContext.Default.Options));");
-        sb.AppendLine($"{indent}}}");
-        sb.AppendLine($"{indent}catch");
-        sb.AppendLine($"{indent}{{");
-        sb.AppendLine($"{indent}  try");
-        sb.AppendLine($"{indent}  {{");
-        sb.AppendLine($"{indent}    // Fall back to built-in context");
-        sb.AppendLine($"{indent}    {terminal}.WriteLine(global::System.Text.Json.JsonSerializer.Serialize({valueName}, global::TimeWarp.Nuru.NuruJsonSerializerContext.Default.Options));");
-        sb.AppendLine($"{indent}  }}");
-        sb.AppendLine($"{indent}  catch");
-        sb.AppendLine($"{indent}  {{");
-        sb.AppendLine($"{indent}    // Type not in any context - fall back to ToString()");
-        sb.AppendLine(isValueType
+        stringBuilder.AppendLine($"{indent}try");
+        stringBuilder.AppendLine($"{indent}{{");
+        stringBuilder.AppendLine($"{indent}  // Try user-types context first (generated by TimeWarp.Nuru.Build MSBuild task)");
+        stringBuilder.AppendLine($"{indent}  {terminal}.WriteLine(global::System.Text.Json.JsonSerializer.Serialize({valueName}, global::TimeWarp.Nuru.Generated.NuruUserTypesJsonContext.Default.Options));");
+        stringBuilder.AppendLine($"{indent}}}");
+        stringBuilder.AppendLine($"{indent}catch");
+        stringBuilder.AppendLine($"{indent}{{");
+        stringBuilder.AppendLine($"{indent}  try");
+        stringBuilder.AppendLine($"{indent}  {{");
+        stringBuilder.AppendLine($"{indent}    // Fall back to built-in context");
+        stringBuilder.AppendLine($"{indent}    {terminal}.WriteLine(global::System.Text.Json.JsonSerializer.Serialize({valueName}, global::TimeWarp.Nuru.NuruJsonSerializerContext.Default.Options));");
+        stringBuilder.AppendLine($"{indent}  }}");
+        stringBuilder.AppendLine($"{indent}  catch");
+        stringBuilder.AppendLine($"{indent}  {{");
+        stringBuilder.AppendLine($"{indent}    // Type not in any context - fall back to ToString()");
+        stringBuilder.AppendLine(isValueType
           ? $"{indent}    {terminal}.WriteLine({valueName}.ToString());"
           : $"{indent}    {terminal}.WriteLine({valueName}?.ToString() ?? \"\");");
-        sb.AppendLine($"{indent}  }}");
-        sb.AppendLine($"{indent}}}");
+        stringBuilder.AppendLine($"{indent}  }}");
+        stringBuilder.AppendLine($"{indent}}}");
         break;
     }
   }
@@ -143,12 +143,12 @@ internal static partial class HandlerInvokerEmitter
     return $"global::{typeName}";
   }
 
-  internal static OutputStrategy GetOutputStrategy(string? typeName, ResultValueKind valueKind = ResultValueKind.MaybeNull)
+  internal static OutputStrategy GetOutputStrategy(string? typeName, ResultValueKind resultValueKind = ResultValueKind.MaybeNull)
   {
     if (string.IsNullOrEmpty(typeName))
       return OutputStrategy.None;
 
-    if (valueKind is ResultValueKind.Enum or ResultValueKind.Anonymous)
+    if (resultValueKind is ResultValueKind.Enum or ResultValueKind.Anonymous)
       return OutputStrategy.Raw;
 
     return typeName switch
@@ -215,63 +215,63 @@ internal static partial class HandlerInvokerEmitter
     };
   }
 
-  private static string BuildArgumentListFromRoute(RouteDefinition route, int routeIndex, HandlerDefinition handler)
+  private static string BuildArgumentListFromRoute(RouteDefinition routeDefinition, int routeIndex, HandlerDefinition handlerDefinition)
   {
     List<string> args = [];
 
-    List<ParameterDefinition> routeParams = [.. route.Parameters];
-    List<OptionDefinition> routeOptions = [.. route.Options];
+    List<ParameterDefinition> routeParams = [.. routeDefinition.Parameters];
+    List<OptionDefinition> routeOptions = [.. routeDefinition.Options];
 
     int routeParamIndex = 0;
 
-    foreach (ParameterBinding param in handler.Parameters)
+    foreach (ParameterBinding parameterBinding in handlerDefinition.ParametersEquatableArray)
     {
-      switch (param.Source)
+      switch (parameterBinding.BindingSource)
       {
         case BindingSource.Parameter:
         case BindingSource.CatchAll:
           if (routeParamIndex < routeParams.Count)
           {
-            ParameterDefinition routeParam = routeParams[routeParamIndex];
-            bool isStringTypedCatchAll = routeParam.IsCatchAll &&
-              TypeConversionMap.IsStringConstraint(routeParam.TypeConstraint);
-            string varName = routeParam.IsCatchAll && (!routeParam.HasTypeConstraint || isStringTypedCatchAll)
-              ? $"__{routeParam.CamelCaseName}_{routeIndex}"
-              : CSharpIdentifierUtils.EscapeIfKeyword(routeParam.CamelCaseName);
+            ParameterDefinition routeParameterDefinition = routeParams[routeParamIndex];
+            bool isStringTypedCatchAll = routeParameterDefinition.IsCatchAll &&
+              TypeConversionMap.IsStringConstraint(routeParameterDefinition.TypeConstraint);
+            string varName = routeParameterDefinition.IsCatchAll && (!routeParameterDefinition.HasTypeConstraint || isStringTypedCatchAll)
+              ? $"__{routeParameterDefinition.CamelCaseName}_{routeIndex}"
+              : CSharpIdentifierUtils.EscapeIfKeyword(routeParameterDefinition.CamelCaseName);
             args.Add(varName);
             routeParamIndex++;
           }
           else
           {
-            args.Add(CSharpIdentifierUtils.EscapeIfKeyword(param.ParameterName));
+            args.Add(CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName));
           }
 
           break;
 
         case BindingSource.Option:
         case BindingSource.Flag:
-          OptionDefinition? matchingOption = routeOptions.FirstOrDefault(o =>
-            o.ParameterName?.Equals(param.ParameterName, StringComparison.OrdinalIgnoreCase) == true ||
-            o.LongForm?.Equals(param.ParameterName, StringComparison.OrdinalIgnoreCase) == true ||
-            o.ShortForm?.Equals(param.ParameterName, StringComparison.OrdinalIgnoreCase) == true ||
-            ToCamelCase(o.LongForm ?? "").Equals(param.ParameterName, StringComparison.OrdinalIgnoreCase));
+          OptionDefinition? matchingOptionDefinition = routeOptions.FirstOrDefault(o =>
+            o.ParameterName?.Equals(parameterBinding.ParameterName, StringComparison.OrdinalIgnoreCase) == true ||
+            o.LongForm?.Equals(parameterBinding.ParameterName, StringComparison.OrdinalIgnoreCase) == true ||
+            o.ShortForm?.Equals(parameterBinding.ParameterName, StringComparison.OrdinalIgnoreCase) == true ||
+            ToCamelCase(o.LongForm ?? "").Equals(parameterBinding.ParameterName, StringComparison.OrdinalIgnoreCase));
 
-          if (matchingOption is not null)
+          if (matchingOptionDefinition is not null)
           {
-            string optVarName = matchingOption.ExpectsValue
-              ? ToCamelCase(matchingOption.ParameterName ?? matchingOption.LongForm ?? matchingOption.ShortForm ?? param.ParameterName)
-              : ToCamelCase(matchingOption.LongForm ?? matchingOption.ShortForm ?? param.ParameterName);
+            string optVarName = matchingOptionDefinition.ExpectsValue
+              ? ToCamelCase(matchingOptionDefinition.ParameterName ?? matchingOptionDefinition.LongForm ?? matchingOptionDefinition.ShortForm ?? parameterBinding.ParameterName)
+              : ToCamelCase(matchingOptionDefinition.LongForm ?? matchingOptionDefinition.ShortForm ?? parameterBinding.ParameterName);
             args.Add(CSharpIdentifierUtils.EscapeIfKeyword(optVarName));
           }
           else
           {
-            args.Add(CSharpIdentifierUtils.EscapeIfKeyword(param.ParameterName));
+            args.Add(CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName));
           }
 
           break;
 
         case BindingSource.Service:
-          args.Add(CSharpIdentifierUtils.EscapeIfKeyword(param.ParameterName));
+          args.Add(CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName));
           break;
 
         case BindingSource.CancellationToken:
@@ -283,23 +283,23 @@ internal static partial class HandlerInvokerEmitter
     return string.Join(", ", args);
   }
 
-  private static string BuildArgumentList(HandlerDefinition handler)
+  private static string BuildArgumentList(HandlerDefinition handlerDefinition)
   {
     List<string> args = [];
 
-    foreach (ParameterBinding param in handler.Parameters)
+    foreach (ParameterBinding parameterBinding in handlerDefinition.ParametersEquatableArray)
     {
-      switch (param.Source)
+      switch (parameterBinding.BindingSource)
       {
         case BindingSource.Parameter:
         case BindingSource.Option:
         case BindingSource.Flag:
         case BindingSource.CatchAll:
-          args.Add(CSharpIdentifierUtils.EscapeIfKeyword(param.ParameterName));
+          args.Add(CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName));
           break;
 
         case BindingSource.Service:
-          args.Add(CSharpIdentifierUtils.EscapeIfKeyword(param.ParameterName));
+          args.Add(CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName));
           break;
 
         case BindingSource.CancellationToken:
@@ -311,21 +311,21 @@ internal static partial class HandlerInvokerEmitter
     return string.Join(", ", args);
   }
 
-  private static string BuildParameterList(HandlerDefinition handler)
+  private static string BuildParameterList(HandlerDefinition handlerDefinition)
   {
     List<string> parameters = [];
 
-    foreach (ParameterBinding param in handler.Parameters)
+    foreach (ParameterBinding parameterBinding in handlerDefinition.ParametersEquatableArray)
     {
-      switch (param.Source)
+      switch (parameterBinding.BindingSource)
       {
         case BindingSource.Parameter:
         case BindingSource.Option:
         case BindingSource.Flag:
         case BindingSource.CatchAll:
         case BindingSource.Service:
-          string escapedName = CSharpIdentifierUtils.EscapeIfKeyword(param.ParameterName);
-          parameters.Add($"{param.ParameterTypeName} {escapedName}");
+          string escapedName = CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName);
+          parameters.Add($"{parameterBinding.ParameterTypeName} {escapedName}");
           break;
 
         case BindingSource.CancellationToken:

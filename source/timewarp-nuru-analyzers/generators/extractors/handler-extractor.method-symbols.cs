@@ -15,34 +15,34 @@ internal static partial class HandlerExtractor
 {
   private static HandlerDefinition ExtractFromMethodSymbol(IMethodSymbol methodSymbol, Compilation? compilation = null)
   {
-    ImmutableArray<ParameterBinding>.Builder parameters = ImmutableArray.CreateBuilder<ParameterBinding>();
+    ImmutableArray<ParameterBinding>.Builder parametersBuilder = ImmutableArray.CreateBuilder<ParameterBinding>();
     bool hasCancellationToken = false;
     bool requiresServiceProvider = false;
 
-    foreach (IParameterSymbol param in methodSymbol.Parameters)
+    foreach (IParameterSymbol parameterSymbol in methodSymbol.Parameters)
     {
-      string typeName = param.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+      string typeName = parameterSymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
       if (IsCancellationTokenType(typeName))
       {
         hasCancellationToken = true;
-        parameters.Add(ParameterBinding.ForCancellationToken(param.Name));
+        parametersBuilder.Add(ParameterBinding.ForCancellationToken(parameterSymbol.Name));
       }
-      else if (IsServiceType(param.Type))
+      else if (IsServiceType(parameterSymbol.Type))
       {
         requiresServiceProvider = true;
-        parameters.Add(CreateServiceBinding(param, typeName, compilation));
+        parametersBuilder.Add(CreateServiceBinding(parameterSymbol, typeName, compilation));
       }
       else
       {
-        bool isOptional = param.IsOptional || param.NullableAnnotation == NullableAnnotation.Annotated;
-        string? defaultValue = param.HasExplicitDefaultValue ? param.ExplicitDefaultValue?.ToString() : null;
-        bool isEnumType = IsEnumBindableType(param.Type);
+        bool isOptional = parameterSymbol.IsOptional || parameterSymbol.NullableAnnotation == NullableAnnotation.Annotated;
+        string? defaultValue = parameterSymbol.HasExplicitDefaultValue ? parameterSymbol.ExplicitDefaultValue?.ToString() : null;
+        bool isEnumType = IsEnumBindableType(parameterSymbol.Type);
 
-        parameters.Add(ParameterBinding.FromParameter(
-          parameterName: param.Name,
+        parametersBuilder.Add(ParameterBinding.FromParameter(
+          parameterName: parameterSymbol.Name,
           typeName: typeName,
-          segmentName: param.Name.ToLowerInvariant(),
+          segmentName: parameterSymbol.Name.ToLowerInvariant(),
           isOptional: isOptional,
           defaultValue: defaultValue,
           requiresConversion: typeName != "global::System.String",
@@ -50,8 +50,8 @@ internal static partial class HandlerExtractor
       }
     }
 
-    HandlerReturnType returnType = GetReturnType(methodSymbol);
-    bool isAsync = methodSymbol.IsAsync || returnType.IsTask;
+    HandlerReturnType handlerReturnType = GetReturnType(methodSymbol);
+    bool isAsync = methodSymbol.IsAsync || handlerReturnType.IsTask;
 
     return new HandlerDefinition(
       HandlerKind: HandlerKind.Delegate,
@@ -59,8 +59,8 @@ internal static partial class HandlerExtractor
       MethodName: null,
       LambdaBodySource: null,
       IsExpressionBody: true,
-      Parameters: parameters.ToImmutable(),
-      ReturnType: returnType,
+      ParametersEquatableArray: parametersBuilder.ToImmutable(),
+      HandlerReturnType: handlerReturnType,
       IsAsync: isAsync,
       RequiresCancellationToken: hasCancellationToken,
       RequiresServiceProvider: requiresServiceProvider,
@@ -69,34 +69,34 @@ internal static partial class HandlerExtractor
 
   private static HandlerDefinition ExtractFromMethodSymbolAsMethod(IMethodSymbol methodSymbol, Compilation? compilation = null)
   {
-    ImmutableArray<ParameterBinding>.Builder parameters = ImmutableArray.CreateBuilder<ParameterBinding>();
+    ImmutableArray<ParameterBinding>.Builder parametersBuilder = ImmutableArray.CreateBuilder<ParameterBinding>();
     bool hasCancellationToken = false;
     bool requiresServiceProvider = false;
 
-    foreach (IParameterSymbol param in methodSymbol.Parameters)
+    foreach (IParameterSymbol parameterSymbol in methodSymbol.Parameters)
     {
-      string typeName = param.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+      string typeName = parameterSymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
       if (IsCancellationTokenType(typeName))
       {
         hasCancellationToken = true;
-        parameters.Add(ParameterBinding.ForCancellationToken(param.Name));
+        parametersBuilder.Add(ParameterBinding.ForCancellationToken(parameterSymbol.Name));
       }
-      else if (IsServiceType(param.Type))
+      else if (IsServiceType(parameterSymbol.Type))
       {
         requiresServiceProvider = true;
-        parameters.Add(CreateServiceBinding(param, typeName, compilation));
+        parametersBuilder.Add(CreateServiceBinding(parameterSymbol, typeName, compilation));
       }
       else
       {
-        bool isOptional = param.IsOptional || param.NullableAnnotation == NullableAnnotation.Annotated;
-        string? defaultValue = param.HasExplicitDefaultValue ? param.ExplicitDefaultValue?.ToString() : null;
-        bool isEnumType = IsEnumBindableType(param.Type);
+        bool isOptional = parameterSymbol.IsOptional || parameterSymbol.NullableAnnotation == NullableAnnotation.Annotated;
+        string? defaultValue = parameterSymbol.HasExplicitDefaultValue ? parameterSymbol.ExplicitDefaultValue?.ToString() : null;
+        bool isEnumType = IsEnumBindableType(parameterSymbol.Type);
 
-        parameters.Add(ParameterBinding.FromParameter(
-          parameterName: param.Name,
+        parametersBuilder.Add(ParameterBinding.FromParameter(
+          parameterName: parameterSymbol.Name,
           typeName: typeName,
-          segmentName: param.Name.ToLowerInvariant(),
+          segmentName: parameterSymbol.Name.ToLowerInvariant(),
           isOptional: isOptional,
           defaultValue: defaultValue,
           requiresConversion: typeName != "global::System.String",
@@ -104,8 +104,8 @@ internal static partial class HandlerExtractor
       }
     }
 
-    HandlerReturnType returnType = GetReturnType(methodSymbol);
-    bool isAsync = methodSymbol.IsAsync || returnType.IsTask;
+    HandlerReturnType handlerReturnType = GetReturnType(methodSymbol);
+    bool isAsync = methodSymbol.IsAsync || handlerReturnType.IsTask;
 
     string fullTypeName = methodSymbol.ContainingType?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
       ?? "global::System.Object";
@@ -113,8 +113,8 @@ internal static partial class HandlerExtractor
     return HandlerDefinition.ForMethod(
       fullTypeName: fullTypeName,
       methodName: methodSymbol.Name,
-      parameters: parameters.ToImmutable(),
-      returnType: returnType,
+      parametersEquatableArray: parametersBuilder.ToImmutable(),
+      handlerReturnType: handlerReturnType,
       isAsync: isAsync,
       requiresCancellationToken: hasCancellationToken,
       requiresServiceProvider: requiresServiceProvider);
@@ -122,82 +122,82 @@ internal static partial class HandlerExtractor
 
   private static HandlerReturnType GetReturnType(IMethodSymbol methodSymbol)
   {
-    ITypeSymbol returnType = methodSymbol.ReturnType;
-    string fullTypeName = returnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    string shortTypeName = returnType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+    ITypeSymbol returnTypeSymbol = methodSymbol.ReturnType;
+    string fullTypeName = returnTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string shortTypeName = returnTypeSymbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
 
-    if (returnType.SpecialType == SpecialType.System_Void)
-      return HandlerReturnType.Void;
+    if (returnTypeSymbol.SpecialType == SpecialType.System_Void)
+      return HandlerReturnType.VoidHandlerReturnType;
 
     if (fullTypeName is "global::System.Threading.Tasks.Task"
         or "global::System.Threading.Tasks.ValueTask")
     {
-      return HandlerReturnType.Task;
+      return HandlerReturnType.TaskHandlerReturnType;
     }
 
     if (fullTypeName.StartsWith("global::System.Threading.Tasks.Task<", StringComparison.Ordinal) ||
         fullTypeName.StartsWith("global::System.Threading.Tasks.ValueTask<", StringComparison.Ordinal))
     {
-      if (returnType is INamedTypeSymbol namedType && namedType.TypeArguments.Length == 1)
-        return ValueReturnType(namedType.TypeArguments[0], isTask: true);
+      if (returnTypeSymbol is INamedTypeSymbol namedTypeSymbol && namedTypeSymbol.TypeArguments.Length == 1)
+        return ValueReturnType(namedTypeSymbol.TypeArguments[0], isTask: true);
 
-      return HandlerReturnType.Task;
+      return HandlerReturnType.TaskHandlerReturnType;
     }
 
-    return ValueReturnType(returnType, isTask: false);
+    return ValueReturnType(returnTypeSymbol, isTask: false);
   }
 
-  private static HandlerReturnType ValueReturnType(ITypeSymbol valueType, bool isTask)
+  private static HandlerReturnType ValueReturnType(ITypeSymbol valueTypeSymbol, bool isTask)
   {
-    ResultValueKind valueKind = ResultValueKinds.Of(valueType);
-    (string fullTypeName, string shortTypeName) = valueKind == ResultValueKind.Anonymous
+    ResultValueKind resultValueKind = ResultValueKinds.Of(valueTypeSymbol);
+    (string fullTypeName, string shortTypeName) = resultValueKind == ResultValueKind.Anonymous
       ? ("global::System.Object", "object")
-      : (valueType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-         valueType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
+      : (valueTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+         valueTypeSymbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
 
     return isTask
-      ? HandlerReturnType.TaskOf(fullTypeName, shortTypeName, valueKind)
-      : HandlerReturnType.Of(fullTypeName, shortTypeName, valueKind);
+      ? HandlerReturnType.TaskOf(fullTypeName, shortTypeName, resultValueKind)
+      : HandlerReturnType.Of(fullTypeName, shortTypeName, resultValueKind);
   }
 
   private static HandlerReturnType InferReturnType
   (
-    CSharpSyntaxNode body,
+    CSharpSyntaxNode bodyCSharpSyntaxNode,
     bool isAsync,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    if (body is ExpressionSyntax expression)
+    if (bodyCSharpSyntaxNode is ExpressionSyntax expressionSyntax)
     {
-      TypeInfo typeInfo = semanticModel.GetTypeInfo(expression, cancellationToken);
+      TypeInfo typeInfo = semanticModel.GetTypeInfo(expressionSyntax, cancellationToken);
       if (typeInfo.Type is not null && typeInfo.Type.SpecialType != SpecialType.System_Void)
         return ValueReturnType(typeInfo.Type, isAsync);
     }
 
-    if (body is BlockSyntax block)
+    if (bodyCSharpSyntaxNode is BlockSyntax blockSyntax)
     {
-      ReturnStatementSyntax? returnStatement = block
+      ReturnStatementSyntax? returnStatementSyntax = blockSyntax
         .DescendantNodes()
         .OfType<ReturnStatementSyntax>()
         .FirstOrDefault(r => r.Expression is not null);
 
-      if (returnStatement?.Expression is not null)
+      if (returnStatementSyntax?.Expression is not null)
       {
-        TypeInfo typeInfo = semanticModel.GetTypeInfo(returnStatement.Expression, cancellationToken);
+        TypeInfo typeInfo = semanticModel.GetTypeInfo(returnStatementSyntax.Expression, cancellationToken);
         if (typeInfo.Type is not null && typeInfo.Type.SpecialType != SpecialType.System_Void)
           return ValueReturnType(typeInfo.Type, isAsync);
       }
     }
 
-    return isAsync ? HandlerReturnType.Task : HandlerReturnType.Void;
+    return isAsync ? HandlerReturnType.TaskHandlerReturnType : HandlerReturnType.VoidHandlerReturnType;
   }
 
   private static HandlerDefinition CreateDefaultHandler()
   {
     return HandlerDefinition.ForDelegate(
-      parameters: [],
-      returnType: HandlerReturnType.Void,
+      parametersEquatableArray: [],
+      handlerReturnType: HandlerReturnType.VoidHandlerReturnType,
       isAsync: false);
   }
 }

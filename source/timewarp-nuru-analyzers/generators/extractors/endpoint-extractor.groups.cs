@@ -31,9 +31,9 @@ internal static partial class EndpointExtractor
     ImmutableArray<GroupDescriptionDefinition> GroupDescriptions
   );
 
-  private static GroupInfo ExtractGroupInfo(INamedTypeSymbol classSymbol)
+  private static GroupInfo ExtractGroupInfo(INamedTypeSymbol classNamedTypeSymbol)
   {
-    if (classSymbol.BaseType is null)
+    if (classNamedTypeSymbol.BaseType is null)
     {
       return new GroupInfo
       (
@@ -50,27 +50,27 @@ internal static partial class EndpointExtractor
     List<GroupAliasDefinition> groupAliasesReversed = [];
     List<string?> descriptionsReversed = [];
 
-    INamedTypeSymbol? current = classSymbol.BaseType;
+    INamedTypeSymbol? currentNamedTypeSymbol = classNamedTypeSymbol.BaseType;
     int groupIndex = 0;
 
-    while (current is not null && current.SpecialType != SpecialType.System_Object)
+    while (currentNamedTypeSymbol is not null && currentNamedTypeSymbol.SpecialType != SpecialType.System_Object)
     {
-      string typeFullName = current.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+      string typeFullName = currentNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
       typeHierarchyReversed.Add(typeFullName);
 
       string? prefix = null;
       string? groupDescription = null;
-      foreach (AttributeData attribute in current.GetAttributes())
+      foreach (AttributeData attributeData in currentNamedTypeSymbol.GetAttributes())
       {
-        if (!IsMetadataAttribute(attribute, NuruRouteGroupAttributeMetadataName))
+        if (!IsMetadataAttribute(attributeData, NuruRouteGroupAttributeMetadataName))
           continue;
 
-        if (attribute.ConstructorArguments.Length > 0 &&
-            attribute.ConstructorArguments[0].Value is string p &&
+        if (attributeData.ConstructorArguments.Length > 0 &&
+            attributeData.ConstructorArguments[0].Value is string p &&
             !string.IsNullOrEmpty(p))
         {
           prefix = p;
-          groupDescription = NamedString(attribute, "Description");
+          groupDescription = NamedString(attributeData, "Description");
           break;
         }
       }
@@ -80,25 +80,25 @@ internal static partial class EndpointExtractor
 
       if (!string.IsNullOrEmpty(prefix))
       {
-        foreach (AttributeData attribute in current.GetAttributes())
+        foreach (AttributeData attributeData in currentNamedTypeSymbol.GetAttributes())
         {
-          string? attributeName = attribute.AttributeClass?.Name;
+          string? attributeName = attributeData.AttributeClass?.Name;
           if (attributeName != NuruRouteAliasAttributeName && attributeName != $"{NuruRouteAliasAttributeName}Attribute")
             continue;
 
-          if (attribute.ConstructorArguments.Length > 0)
+          if (attributeData.ConstructorArguments.Length > 0)
           {
-            TypedConstant argsArray = attribute.ConstructorArguments[0];
+            TypedConstant argumentsArrayTypedConstant = attributeData.ConstructorArguments[0];
 
-            if (argsArray.Values.Length > 0)
+            if (argumentsArrayTypedConstant.Values.Length > 0)
             {
-              foreach (TypedConstant value in argsArray.Values)
+              foreach (TypedConstant valueTypedConstant in argumentsArrayTypedConstant.Values)
               {
-                if (value.Value is string alias)
+                if (valueTypedConstant.Value is string alias)
                   groupAliasesReversed.Add(new GroupAliasDefinition(alias, groupIndex));
               }
             }
-            else if (argsArray.Value is string singleAlias)
+            else if (argumentsArrayTypedConstant.Value is string singleAlias)
             {
               groupAliasesReversed.Add(new GroupAliasDefinition(singleAlias, groupIndex));
             }
@@ -108,7 +108,7 @@ internal static partial class EndpointExtractor
         groupIndex++;
       }
 
-      current = current.BaseType;
+      currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType;
     }
 
     typeHierarchyReversed.Reverse();
@@ -116,10 +116,10 @@ internal static partial class EndpointExtractor
     descriptionsReversed.Reverse();
 
     List<GroupAliasDefinition> recalculatedAliases = [];
-    foreach (GroupAliasDefinition alias in groupAliasesReversed)
+    foreach (GroupAliasDefinition groupAliasDefinition in groupAliasesReversed)
     {
-      int newIndex = groupIndex - 1 - alias.GroupPrefixIndex;
-      recalculatedAliases.Add(new GroupAliasDefinition(alias.Alias, newIndex));
+      int newIndex = groupIndex - 1 - groupAliasDefinition.GroupPrefixIndex;
+      recalculatedAliases.Add(new GroupAliasDefinition(groupAliasDefinition.Alias, newIndex));
     }
 
     recalculatedAliases.Reverse();
@@ -146,7 +146,7 @@ internal static partial class EndpointExtractor
     List<string?> descriptions
   )
   {
-    ImmutableArray<GroupDescriptionDefinition>.Builder result = ImmutableArray.CreateBuilder<GroupDescriptionDefinition>();
+    ImmutableArray<GroupDescriptionDefinition>.Builder resultBuilder = ImmutableArray.CreateBuilder<GroupDescriptionDefinition>();
     List<string> path = [];
     for (int i = 0; i < prefixes.Count; i++)
     {
@@ -155,94 +155,94 @@ internal static partial class EndpointExtractor
 
       path.Add(prefixes[i]);
       if (descriptions[i] is string description)
-        result.Add(new GroupDescriptionDefinition(string.Join(" ", path), description));
+        resultBuilder.Add(new GroupDescriptionDefinition(string.Join(" ", path), description));
     }
 
-    return result.ToImmutable();
+    return resultBuilder.ToImmutable();
   }
 
   private static ImmutableArray<SegmentDefinition> ExtractGroupOptionsFromBaseClasses
   (
-    INamedTypeSymbol classSymbol,
+    INamedTypeSymbol classNamedTypeSymbol,
     Compilation compilation,
     int startPosition,
     CancellationToken cancellationToken
   )
   {
-    if (classSymbol.BaseType is null)
+    if (classNamedTypeSymbol.BaseType is null)
       return [];
 
-    ImmutableArray<SegmentDefinition>.Builder options = ImmutableArray.CreateBuilder<SegmentDefinition>();
+    ImmutableArray<SegmentDefinition>.Builder optionsBuilder = ImmutableArray.CreateBuilder<SegmentDefinition>();
     int position = startPosition;
-    INamedTypeSymbol? current = classSymbol.BaseType;
+    INamedTypeSymbol? currentNamedTypeSymbol = classNamedTypeSymbol.BaseType;
 
-    while (current is not null && current.SpecialType != SpecialType.System_Object)
+    while (currentNamedTypeSymbol is not null && currentNamedTypeSymbol.SpecialType != SpecialType.System_Object)
     {
-      foreach (IPropertySymbol property in current.GetMembers().OfType<IPropertySymbol>())
+      foreach (IPropertySymbol propertySymbol in currentNamedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
       {
-        foreach (AttributeData attribute in property.GetAttributes())
+        foreach (AttributeData attributeData in propertySymbol.GetAttributes())
         {
-          string? attributeName = attribute.AttributeClass?.Name;
+          string? attributeName = attributeData.AttributeClass?.Name;
           if (attributeName != GroupOptionAttributeName && attributeName != $"{GroupOptionAttributeName}Attribute")
             continue;
 
-          OptionDefinition? option = ExtractGroupOptionFromAttribute(property, attribute, position++, compilation, cancellationToken);
-          if (option is not null)
-            options.Add(option);
+          OptionDefinition? optionDefinition = ExtractGroupOptionFromAttribute(propertySymbol, attributeData, position++, compilation, cancellationToken);
+          if (optionDefinition is not null)
+            optionsBuilder.Add(optionDefinition);
         }
       }
 
-      current = current.BaseType;
+      currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType;
     }
 
-    return options.ToImmutable();
+    return optionsBuilder.ToImmutable();
   }
 
   private static OptionDefinition? ExtractGroupOptionFromAttribute
   (
-    IPropertySymbol property,
-    AttributeData attribute,
+    IPropertySymbol propertySymbol,
+    AttributeData attributeData,
     int position,
     Compilation? compilation,
     CancellationToken cancellationToken
   )
   {
-    string longForm = property.Name.ToLowerInvariant();
+    string longForm = propertySymbol.Name.ToLowerInvariant();
     string? shortForm = null;
     string? description = null;
     bool isOptional = true;
     bool isRepeated = false;
 
-    if (attribute.ConstructorArguments.Length > 0 && attribute.ConstructorArguments[0].Value is string ctorLongForm)
+    if (attributeData.ConstructorArguments.Length > 0 && attributeData.ConstructorArguments[0].Value is string ctorLongForm)
       longForm = ctorLongForm.TrimStart('-');
 
-    if (attribute.ConstructorArguments.Length > 1 && attribute.ConstructorArguments[1].Value is string ctorShortForm)
+    if (attributeData.ConstructorArguments.Length > 1 && attributeData.ConstructorArguments[1].Value is string ctorShortForm)
       shortForm = ctorShortForm.TrimStart('-');
 
-    foreach (KeyValuePair<string, TypedConstant> namedArg in attribute.NamedArguments)
+    foreach (KeyValuePair<string, TypedConstant> namedArgumentKeyValuePair in attributeData.NamedArguments)
     {
-      switch (namedArg.Key)
+      switch (namedArgumentKeyValuePair.Key)
       {
         case "LongName":
-          longForm = (namedArg.Value.Value as string)?.TrimStart('-') ?? longForm;
+          longForm = (namedArgumentKeyValuePair.Value.Value as string)?.TrimStart('-') ?? longForm;
           break;
         case "ShortName":
-          shortForm = (namedArg.Value.Value as string)?.TrimStart('-');
+          shortForm = (namedArgumentKeyValuePair.Value.Value as string)?.TrimStart('-');
           break;
         case "Description":
-          description = namedArg.Value.Value as string;
+          description = namedArgumentKeyValuePair.Value.Value as string;
           break;
         case "IsRequired":
-          isOptional = namedArg.Value.Value is not true;
+          isOptional = namedArgumentKeyValuePair.Value.Value is not true;
           break;
       }
     }
 
-    string typeName = property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string typeName = propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-    isRepeated = IsRepeatedOptionType(property.Type);
+    isRepeated = IsRepeatedOptionType(propertySymbol.Type);
 
-    PropertyDefault propertyDefault = ExtractPropertyDefaultValueFromSymbol(property, compilation, cancellationToken);
+    PropertyDefault propertyDefault = ExtractPropertyDefaultValueFromSymbol(propertySymbol, compilation, cancellationToken);
     bool isBool = typeName is "bool" or "global::System.Boolean";
     bool isFlag = isBool && !IsTrueBoolDefault(propertyDefault);
 
@@ -250,56 +250,56 @@ internal static partial class EndpointExtractor
       Position: position,
       LongForm: longForm,
       ShortForm: shortForm,
-      ParameterName: isFlag ? null : property.Name.ToLowerInvariant(),
+      ParameterName: isFlag ? null : propertySymbol.Name.ToLowerInvariant(),
       TypeConstraint: isFlag ? null : GetTypeConstraintFromClrType(typeName),
       Description: description,
       ExpectsValue: !isFlag,
       IsOptional: isOptional,
       IsRepeated: isRepeated,
-      ParameterIsOptional: property.NullableAnnotation == NullableAnnotation.Annotated,
+      ParameterIsOptional: propertySymbol.NullableAnnotation == NullableAnnotation.Annotated,
       ResolvedClrTypeName: typeName,
       DefaultValueLiteral: propertyDefault.Code,
-      IsInitOnly: PropertyIsInitOnly(property),
+      IsInitOnly: PropertyIsInitOnly(propertySymbol),
       CapabilityDefaultValue: propertyDefault.Display,
-      IsRequiredMember: property.IsRequired);
+      IsRequiredMember: propertySymbol.IsRequired);
   }
 
   private static void ExtractGroupOptionBindingsFromBaseClasses
   (
-    INamedTypeSymbol classSymbol,
-    ImmutableArray<ParameterBinding>.Builder propertyBindings,
+    INamedTypeSymbol classNamedTypeSymbol,
+    ImmutableArray<ParameterBinding>.Builder propertyBindingsBuilder,
     Compilation? compilation,
     CancellationToken cancellationToken
   )
   {
-    if (classSymbol.BaseType is null)
+    if (classNamedTypeSymbol.BaseType is null)
       return;
 
-    INamedTypeSymbol? current = classSymbol.BaseType;
+    INamedTypeSymbol? currentNamedTypeSymbol = classNamedTypeSymbol.BaseType;
 
-    while (current is not null && current.SpecialType != SpecialType.System_Object)
+    while (currentNamedTypeSymbol is not null && currentNamedTypeSymbol.SpecialType != SpecialType.System_Object)
     {
-      foreach (IPropertySymbol property in current.GetMembers().OfType<IPropertySymbol>())
+      foreach (IPropertySymbol propertySymbol in currentNamedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
       {
-        if (property.SetMethod is null && property.IsReadOnly)
+        if (propertySymbol.SetMethod is null && propertySymbol.IsReadOnly)
           continue;
 
-        foreach (AttributeData attribute in property.GetAttributes())
+        foreach (AttributeData attributeData in propertySymbol.GetAttributes())
         {
-          string? attributeName = attribute.AttributeClass?.Name;
+          string? attributeName = attributeData.AttributeClass?.Name;
           if (attributeName != GroupOptionAttributeName && attributeName != $"{GroupOptionAttributeName}Attribute")
             continue;
 
-          string typeName = property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-          string optionLongForm = ExtractGroupOptionLongForm(attribute, property.Name);
+          string typeName = propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+          string optionLongForm = ExtractGroupOptionLongForm(attributeData, propertySymbol.Name);
 
           if (typeName is "bool" or "global::System.Boolean")
           {
-            PropertyDefault propertyDefault = ExtractPropertyDefaultValueFromSymbol(property, compilation, cancellationToken);
+            PropertyDefault propertyDefault = ExtractPropertyDefaultValueFromSymbol(propertySymbol, compilation, cancellationToken);
             if (IsTrueBoolDefault(propertyDefault))
             {
-              propertyBindings.Add(ParameterBinding.FromOption(
-                parameterName: property.Name,
+              propertyBindingsBuilder.Add(ParameterBinding.FromOption(
+                parameterName: propertySymbol.Name,
                 typeName: typeName,
                 optionName: optionLongForm,
                 isOptional: true,
@@ -307,41 +307,41 @@ internal static partial class EndpointExtractor
             }
             else
             {
-              propertyBindings.Add(ParameterBinding.FromFlag(property.Name, optionLongForm));
+              propertyBindingsBuilder.Add(ParameterBinding.FromFlag(propertySymbol.Name, optionLongForm));
             }
           }
           else
           {
-            propertyBindings.Add(ParameterBinding.FromOption(
-              parameterName: property.Name,
+            propertyBindingsBuilder.Add(ParameterBinding.FromOption(
+              parameterName: propertySymbol.Name,
               typeName: typeName,
               optionName: optionLongForm,
               isOptional: true,
-              isArray: IsRepeatedOptionType(property.Type),
+              isArray: IsRepeatedOptionType(propertySymbol.Type),
               requiresConversion: typeName != "global::System.String",
-              isEnumType: HandlerExtractor.IsEnumBindableType(property.Type)));
+              isEnumType: HandlerExtractor.IsEnumBindableType(propertySymbol.Type)));
           }
 
           break;
         }
       }
 
-      current = current.BaseType;
+      currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType;
     }
   }
 
-  private static string ExtractGroupOptionLongForm(AttributeData attribute, string propertyName)
+  private static string ExtractGroupOptionLongForm(AttributeData attributeData, string propertyName)
   {
     string longForm = propertyName.ToLowerInvariant();
 
-    if (attribute.ConstructorArguments.Length > 0 && attribute.ConstructorArguments[0].Value is string ctorLongForm)
+    if (attributeData.ConstructorArguments.Length > 0 && attributeData.ConstructorArguments[0].Value is string ctorLongForm)
       longForm = ctorLongForm.TrimStart('-');
 
-    foreach (KeyValuePair<string, TypedConstant> namedArg in attribute.NamedArguments)
+    foreach (KeyValuePair<string, TypedConstant> namedArgumentKeyValuePair in attributeData.NamedArguments)
     {
-      if (namedArg.Key == "LongName")
+      if (namedArgumentKeyValuePair.Key == "LongName")
       {
-        longForm = (namedArg.Value.Value as string)?.TrimStart('-') ?? longForm;
+        longForm = (namedArgumentKeyValuePair.Value.Value as string)?.TrimStart('-') ?? longForm;
         break;
       }
     }

@@ -22,26 +22,26 @@ internal static partial class HandlerExtractor
     configurationKey = null;
     validatorTypeName = null;
 
-    if (typeSymbol is not INamedTypeSymbol namedType)
+    if (typeSymbol is not INamedTypeSymbol namedTypeSymbol)
       return false;
 
-    string typeName = namedType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string typeName = namedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     if (!typeName.StartsWith("global::Microsoft.Extensions.Options.IOptions<", StringComparison.Ordinal))
       return false;
 
-    if (namedType.TypeArguments.Length != 1)
+    if (namedTypeSymbol.TypeArguments.Length != 1)
       return false;
 
-    ITypeSymbol innerType = namedType.TypeArguments[0];
+    ITypeSymbol innerTypeSymbol = namedTypeSymbol.TypeArguments[0];
 
-    foreach (AttributeData attribute in innerType.GetAttributes())
+    foreach (AttributeData attributeData in innerTypeSymbol.GetAttributes())
     {
-      string? attrName = attribute.AttributeClass?.Name;
+      string? attrName = attributeData.AttributeClass?.Name;
       if (attrName is "ConfigurationKeyAttribute" or "ConfigurationKey")
       {
-        if (attribute.ConstructorArguments.Length > 0 &&
-            attribute.ConstructorArguments[0].Value is string key)
+        if (attributeData.ConstructorArguments.Length > 0 &&
+            attributeData.ConstructorArguments[0].Value is string key)
         {
           configurationKey = key;
           break;
@@ -51,7 +51,7 @@ internal static partial class HandlerExtractor
 
     if (configurationKey is null)
     {
-      string innerTypeName = innerType.Name;
+      string innerTypeName = innerTypeSymbol.Name;
       const string OptionsSuffix = "Options";
       if (innerTypeName.EndsWith(OptionsSuffix, StringComparison.Ordinal) && innerTypeName.Length > OptionsSuffix.Length)
       {
@@ -65,29 +65,29 @@ internal static partial class HandlerExtractor
 
     if (compilation is not null)
     {
-      validatorTypeName = FindValidatorForOptionsType(innerType, compilation);
+      validatorTypeName = FindValidatorForOptionsType(innerTypeSymbol, compilation);
     }
 
     return true;
   }
 
-  private static string? FindValidatorForOptionsType(ITypeSymbol optionsType, Compilation compilation)
+  private static string? FindValidatorForOptionsType(ITypeSymbol optionsTypeSymbol, Compilation compilation)
   {
     List<INamedTypeSymbol> validators = [];
 
-    foreach (INamedTypeSymbol type in GetAllTypes(compilation.GlobalNamespace))
+    foreach (INamedTypeSymbol namedTypeSymbol in GetAllTypes(compilation.GlobalNamespace))
     {
-      if (type.IsAbstract || type.TypeKind == TypeKind.Interface)
+      if (namedTypeSymbol.IsAbstract || namedTypeSymbol.TypeKind == TypeKind.Interface)
         continue;
 
-      foreach (INamedTypeSymbol iface in type.AllInterfaces)
+      foreach (INamedTypeSymbol interfaceNamedTypeSymbol in namedTypeSymbol.AllInterfaces)
       {
-        if (iface.Name == "IValidateOptions" &&
-            iface.ContainingNamespace?.ToDisplayString() == "Microsoft.Extensions.Options" &&
-            iface.TypeArguments.Length == 1 &&
-            SymbolEqualityComparer.Default.Equals(iface.TypeArguments[0], optionsType))
+        if (interfaceNamedTypeSymbol.Name == "IValidateOptions" &&
+            interfaceNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == "Microsoft.Extensions.Options" &&
+            interfaceNamedTypeSymbol.TypeArguments.Length == 1 &&
+            SymbolEqualityComparer.Default.Equals(interfaceNamedTypeSymbol.TypeArguments[0], optionsTypeSymbol))
         {
-          validators.Add(type);
+          validators.Add(namedTypeSymbol);
           break;
         }
       }
@@ -98,7 +98,7 @@ internal static partial class HandlerExtractor
 
     if (validators.Count > 1)
     {
-      string optionsTypeName = optionsType.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
+      string optionsTypeName = optionsTypeSymbol.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
       string validatorNames = string.Join(", ", validators.Select(v => v.Name));
       throw new InvalidOperationException(
         $"Multiple validators found for {optionsTypeName}: {validatorNames}. " +
@@ -110,49 +110,49 @@ internal static partial class HandlerExtractor
 
   private static IEnumerable<INamedTypeSymbol> GetAllTypes(INamespaceSymbol namespaceSymbol)
   {
-    foreach (INamedTypeSymbol type in namespaceSymbol.GetTypeMembers())
+    foreach (INamedTypeSymbol namedTypeSymbol in namespaceSymbol.GetTypeMembers())
     {
-      yield return type;
+      yield return namedTypeSymbol;
 
-      foreach (INamedTypeSymbol nestedType in GetNestedTypes(type))
+      foreach (INamedTypeSymbol nestedNamedTypeSymbol in GetNestedTypes(namedTypeSymbol))
       {
-        yield return nestedType;
+        yield return nestedNamedTypeSymbol;
       }
     }
 
-    foreach (INamespaceSymbol childNamespace in namespaceSymbol.GetNamespaceMembers())
+    foreach (INamespaceSymbol childNamespaceSymbol in namespaceSymbol.GetNamespaceMembers())
     {
-      foreach (INamedTypeSymbol type in GetAllTypes(childNamespace))
+      foreach (INamedTypeSymbol typeNamedTypeSymbol in GetAllTypes(childNamespaceSymbol))
       {
-        yield return type;
+        yield return typeNamedTypeSymbol;
       }
     }
   }
 
-  private static IEnumerable<INamedTypeSymbol> GetNestedTypes(INamedTypeSymbol type)
+  private static IEnumerable<INamedTypeSymbol> GetNestedTypes(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (INamedTypeSymbol nestedType in type.GetTypeMembers())
+    foreach (INamedTypeSymbol nestedNamedTypeSymbol in namedTypeSymbol.GetTypeMembers())
     {
-      yield return nestedType;
+      yield return nestedNamedTypeSymbol;
 
-      foreach (INamedTypeSymbol deeplyNested in GetNestedTypes(nestedType))
+      foreach (INamedTypeSymbol deeplyNestedNamedTypeSymbol in GetNestedTypes(nestedNamedTypeSymbol))
       {
-        yield return deeplyNested;
+        yield return deeplyNestedNamedTypeSymbol;
       }
     }
   }
 
-  internal static ParameterBinding CreateServiceBinding(IParameterSymbol param, string typeName, Compilation? compilation = null)
+  internal static ParameterBinding CreateServiceBinding(IParameterSymbol parameterSymbol, string typeName, Compilation? compilation = null)
   {
     string? configurationKey = null;
     string? validatorTypeName = null;
 
-    if (TryGetOptionsInfo(param.Type, compilation, out string? key, out string? validator))
+    if (TryGetOptionsInfo(parameterSymbol.Type, compilation, out string? key, out string? validator))
     {
       configurationKey = key;
       validatorTypeName = validator;
     }
 
-    return ParameterBinding.FromService(param.Name, typeName, configurationKey: configurationKey, validatorTypeName: validatorTypeName);
+    return ParameterBinding.FromService(parameterSymbol.Name, typeName, configurationKey: configurationKey, validatorTypeName: validatorTypeName);
   }
 }

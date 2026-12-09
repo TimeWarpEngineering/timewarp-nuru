@@ -53,7 +53,7 @@ internal static class CSharpIdentifierUtils
       return value;
 
     string[] parts = value.Split('-');
-    StringBuilder result = new();
+    StringBuilder resultStringBuilder = new();
 
     for (int i = 0; i < parts.Length; i++)
     {
@@ -63,19 +63,19 @@ internal static class CSharpIdentifierUtils
 
       if (i == 0)
       {
-        result.Append(char.ToLowerInvariant(part[0]));
+        resultStringBuilder.Append(char.ToLowerInvariant(part[0]));
       }
       else
       {
-        result.Append(char.ToUpperInvariant(part[0]));
+        resultStringBuilder.Append(char.ToUpperInvariant(part[0]));
       }
 
       if (part.Length > 1)
       {
-        result.Append(part[1..]);
+        resultStringBuilder.Append(part[1..]);
       }
     }
 
-    return result.ToString();
+    return resultStringBuilder.ToString();
   }
 }

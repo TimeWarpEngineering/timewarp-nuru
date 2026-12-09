@@ -21,36 +21,36 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
-  private static bool HasParameterlessConstructor(INamedTypeSymbol type) =>
-    type.InstanceConstructors.Any(constructor =>
+  private static bool HasParameterlessConstructor(INamedTypeSymbol namedTypeSymbol) =>
+    namedTypeSymbol.InstanceConstructors.Any(constructor =>
       constructor.Parameters.Length == 0
       && constructor.DeclaredAccessibility == Accessibility.Public);
 
-  private static bool IsDerivableProperty(IPropertySymbol property)
+  private static bool IsDerivableProperty(IPropertySymbol propertySymbol)
   {
-    if (property.IsStatic || property.IsIndexer)
+    if (propertySymbol.IsStatic || propertySymbol.IsIndexer)
       return false;
 
-    if (property.DeclaredAccessibility != Accessibility.Public)
+    if (propertySymbol.DeclaredAccessibility != Accessibility.Public)
       return false;
 
-    return property.SetMethod is { DeclaredAccessibility: Accessibility.Public };
+    return propertySymbol.SetMethod is { DeclaredAccessibility: Accessibility.Public };
   }
 
-  private static string JsonCapabilityType(ITypeSymbol type) =>
-    "json " + type.ToDisplayString(OmittedGlobalFormat);
+  private static string JsonCapabilityType(ITypeSymbol typeSymbol) =>
+    "json " + typeSymbol.ToDisplayString(OmittedGlobalSymbolDisplayFormat);
 
   private static bool TrySelectConstructorArguments(
-    INamedTypeSymbol type,
+    INamedTypeSymbol namedTypeSymbol,
     Compilation compilation,
     Location location,
     bool deriveUnmarked,
-    out EquatableArray<string> arguments,
+    out EquatableArray<string> argumentsEquatableArray,
     out Diagnostic? diagnostic)
   {
-    arguments = default;
+    argumentsEquatableArray = default;
     diagnostic = null;
-    string? kindReason = type switch
+    string? kindReason = namedTypeSymbol switch
     {
       { IsStatic: true } => "it is static. An endpoint must be a concrete class or struct.",
       { IsAbstract: true } => "it is abstract. Put the attribute on a concrete type.",
@@ -59,29 +59,29 @@ internal static partial class EndpointExtractor
     };
     if (kindReason is not null)
     {
-      diagnostic = Unconstructable(type, location, kindReason);
+      diagnostic = Unconstructable(namedTypeSymbol, location, kindReason);
       return false;
     }
 
-    if (HasCallableParameterlessConstructor(compilation, type))
+    if (HasCallableParameterlessConstructor(compilation, namedTypeSymbol))
       return true;
 
-    IMethodSymbol? best = null;
+    IMethodSymbol? bestMethodSymbol = null;
     List<string>? bestNames = null;
-    foreach (IMethodSymbol constructor in type.InstanceConstructors)
+    foreach (IMethodSymbol constructorMethodSymbol in namedTypeSymbol.InstanceConstructors)
     {
-      if (!IsAccessibleConstructor(compilation, constructor))
+      if (!IsAccessibleConstructor(compilation, constructorMethodSymbol))
         continue;
 
-      if (IsCopyConstructor(type, constructor))
+      if (IsCopyConstructor(namedTypeSymbol, constructorMethodSymbol))
         continue;
 
-      if (!ConstructorParametersMatchProperties(type, constructor, deriveUnmarked, out List<string> names))
+      if (!ConstructorParametersMatchProperties(namedTypeSymbol, constructorMethodSymbol, deriveUnmarked, out List<string> names))
         continue;
 
-      if (best is null || constructor.Parameters.Length > best.Parameters.Length)
+      if (bestMethodSymbol is null || constructorMethodSymbol.Parameters.Length > bestMethodSymbol.Parameters.Length)
       {
-        best = constructor;
+        bestMethodSymbol = constructorMethodSymbol;
         bestNames = names;
       }
     }
@@ -89,111 +89,111 @@ internal static partial class EndpointExtractor
     if (bestNames is null)
     {
       diagnostic = Unconstructable(
-        type,
+        namedTypeSymbol,
         location,
         "it has no accessible parameterless constructor and no constructor whose parameters all match, ignoring case, public settable properties bound as route parameters or options.");
       return false;
     }
 
-    arguments = [.. bestNames];
+    argumentsEquatableArray = [.. bestNames];
     return true;
   }
 
-  private static Diagnostic Unconstructable(INamedTypeSymbol type, Location location, string reason) =>
-    Diagnostic.Create(DiagnosticDescriptors.UnconstructableEndpoint, location, type.Name, reason);
+  private static Diagnostic Unconstructable(INamedTypeSymbol namedTypeSymbol, Location location, string reason) =>
+    Diagnostic.Create(DiagnosticDescriptors.UnconstructableEndpointDiagnosticDescriptor, location, namedTypeSymbol.Name, reason);
 
-  private static bool IsAccessibleConstructor(Compilation compilation, IMethodSymbol constructor) =>
-    constructor.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal
-    && IsAccessibleFrom(compilation, constructor);
+  private static bool IsAccessibleConstructor(Compilation compilation, IMethodSymbol constructorMethodSymbol) =>
+    constructorMethodSymbol.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal
+    && IsAccessibleFrom(compilation, constructorMethodSymbol);
 
-  private static bool HasCallableParameterlessConstructor(Compilation compilation, INamedTypeSymbol type) =>
-    CallableParameterlessConstructor(compilation, type) is not null;
+  private static bool HasCallableParameterlessConstructor(Compilation compilation, INamedTypeSymbol namedTypeSymbol) =>
+    CallableParameterlessConstructor(compilation, namedTypeSymbol) is not null;
 
-  private static IMethodSymbol? CallableParameterlessConstructor(Compilation compilation, INamedTypeSymbol type)
+  private static IMethodSymbol? CallableParameterlessConstructor(Compilation compilation, INamedTypeSymbol namedTypeSymbol)
   {
-    IMethodSymbol? optional = null;
-    foreach (IMethodSymbol constructor in type.InstanceConstructors)
+    IMethodSymbol? optionalMethodSymbol = null;
+    foreach (IMethodSymbol constructorMethodSymbol in namedTypeSymbol.InstanceConstructors)
     {
-      if (!IsAccessibleConstructor(compilation, constructor))
+      if (!IsAccessibleConstructor(compilation, constructorMethodSymbol))
         continue;
 
-      if (constructor.Parameters.Length == 0)
-        return constructor;
+      if (constructorMethodSymbol.Parameters.Length == 0)
+        return constructorMethodSymbol;
 
-      if (constructor.Parameters.All(static parameter => parameter.IsOptional || parameter.IsParams))
-        optional ??= constructor;
+      if (constructorMethodSymbol.Parameters.All(static parameter => parameter.IsOptional || parameter.IsParams))
+        optionalMethodSymbol ??= constructorMethodSymbol;
     }
 
-    return optional;
+    return optionalMethodSymbol;
   }
 
-  private static bool IsCopyConstructor(INamedTypeSymbol type, IMethodSymbol constructor) =>
-    constructor.Parameters.Length == 1
-    && SymbolEqualityComparer.Default.Equals(constructor.Parameters[0].Type, type);
+  private static bool IsCopyConstructor(INamedTypeSymbol namedTypeSymbol, IMethodSymbol constructorMethodSymbol) =>
+    constructorMethodSymbol.Parameters.Length == 1
+    && SymbolEqualityComparer.Default.Equals(constructorMethodSymbol.Parameters[0].Type, namedTypeSymbol);
 
   private static bool ConstructorParametersMatchProperties(
-    INamedTypeSymbol type,
-    IMethodSymbol constructor,
+    INamedTypeSymbol namedTypeSymbol,
+    IMethodSymbol constructorMethodSymbol,
     bool deriveUnmarked,
     out List<string> propertyNames)
   {
     propertyNames = [];
-    if (constructor.Parameters.Length == 0)
+    if (constructorMethodSymbol.Parameters.Length == 0)
       return false;
 
-    foreach (IParameterSymbol parameter in constructor.Parameters)
+    foreach (IParameterSymbol parameterSymbol in constructorMethodSymbol.Parameters)
     {
-      IPropertySymbol? match = FindPropertyByName(type, parameter.Name);
-      if (match is null || !IsConstructorBoundProperty(type, match, deriveUnmarked))
+      IPropertySymbol? matchPropertySymbol = FindPropertyByName(namedTypeSymbol, parameterSymbol.Name);
+      if (matchPropertySymbol is null || !IsConstructorBoundProperty(namedTypeSymbol, matchPropertySymbol, deriveUnmarked))
         return false;
 
-      propertyNames.Add(match.Name);
+      propertyNames.Add(matchPropertySymbol.Name);
     }
 
     return true;
   }
 
-  private static bool IsConstructorBoundProperty(INamedTypeSymbol type, IPropertySymbol property, bool deriveUnmarked)
+  private static bool IsConstructorBoundProperty(INamedTypeSymbol namedTypeSymbol, IPropertySymbol propertySymbol, bool deriveUnmarked)
   {
-    if (!IsDerivableProperty(property))
+    if (!IsDerivableProperty(propertySymbol))
       return false;
 
-    if (HasCliMemberAttribute(property))
+    if (HasCliMemberAttribute(propertySymbol))
       return true;
 
     if (!deriveUnmarked)
       return false;
 
-    return SymbolEqualityComparer.Default.Equals(property.ContainingType, type)
-      || !HasNuruRouteGroup(property.ContainingType);
+    return SymbolEqualityComparer.Default.Equals(propertySymbol.ContainingType, namedTypeSymbol)
+      || !HasNuruRouteGroup(propertySymbol.ContainingType);
   }
 
-  private static IPropertySymbol? FindPropertyByName(INamedTypeSymbol type, string name)
+  private static IPropertySymbol? FindPropertyByName(INamedTypeSymbol namedTypeSymbol, string name)
   {
-    for (INamedTypeSymbol? current = type;
-         current is not null && current.SpecialType != SpecialType.System_Object;
-         current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol;
+         currentNamedTypeSymbol is not null && currentNamedTypeSymbol.SpecialType != SpecialType.System_Object;
+         currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      foreach (IPropertySymbol property in current.GetMembers().OfType<IPropertySymbol>())
+      foreach (IPropertySymbol propertySymbol in currentNamedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
       {
-        if (property.IsStatic)
+        if (propertySymbol.IsStatic)
           continue;
 
-        if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
-          return property;
+        if (string.Equals(propertySymbol.Name, name, StringComparison.OrdinalIgnoreCase))
+          return propertySymbol;
       }
     }
 
     return null;
   }
 
-  private static bool HasCliMemberAttribute(IPropertySymbol property)
+  private static bool HasCliMemberAttribute(IPropertySymbol propertySymbol)
   {
-    foreach (AttributeData attribute in property.GetAttributes())
+    foreach (AttributeData attributeData in propertySymbol.GetAttributes())
     {
-      if (IsMetadataAttribute(attribute, ParameterAttributeMetadataName)
-          || IsMetadataAttribute(attribute, OptionAttributeMetadataName)
-          || IsMetadataAttribute(attribute, GroupOptionAttributeMetadataName))
+      if (IsMetadataAttribute(attributeData, ParameterAttributeMetadataName)
+          || IsMetadataAttribute(attributeData, OptionAttributeMetadataName)
+          || IsMetadataAttribute(attributeData, GroupOptionAttributeMetadataName))
       {
         return true;
       }
@@ -202,52 +202,52 @@ internal static partial class EndpointExtractor
     return false;
   }
 
-  private static string? DescriptionFromAttribute(IPropertySymbol property)
+  private static string? DescriptionFromAttribute(IPropertySymbol propertySymbol)
   {
-    foreach (AttributeData attribute in property.GetAttributes())
+    foreach (AttributeData attributeData in propertySymbol.GetAttributes())
     {
-      if (!IsMetadataAttribute(attribute, DescriptionAttributeMetadataName))
+      if (!IsMetadataAttribute(attributeData, DescriptionAttributeMetadataName))
         continue;
 
-      if (attribute.ConstructorArguments.Length > 0)
-        return attribute.ConstructorArguments[0].Value as string;
+      if (attributeData.ConstructorArguments.Length > 0)
+        return attributeData.ConstructorArguments[0].Value as string;
     }
 
     return null;
   }
 
-  private static bool IsJsonMember(ITypeSymbol type)
+  private static bool IsJsonMember(ITypeSymbol typeSymbol)
   {
-    if (IsScalar(type))
+    if (IsScalar(typeSymbol))
       return false;
 
-    if (IsRepeatedOptionType(type))
+    if (IsRepeatedOptionType(typeSymbol))
     {
-      ITypeSymbol? element = ElementType(type);
-      return element is null || !IsScalar(element);
+      ITypeSymbol? elementTypeSymbol = ElementType(typeSymbol);
+      return elementTypeSymbol is null || !IsScalar(elementTypeSymbol);
     }
 
     return true;
   }
 
-  private static string? RepeatedElementConstraint(ITypeSymbol type)
+  private static string? RepeatedElementConstraint(ITypeSymbol typeSymbol)
   {
-    ITypeSymbol? element = ElementType(type);
-    if (element is null)
+    ITypeSymbol? elementTypeSymbol = ElementType(typeSymbol);
+    if (elementTypeSymbol is null)
       return null;
 
-    return GetTypeConstraintFromClrType(element.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+    return GetTypeConstraintFromClrType(elementTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
   }
 
-  private static bool IsScalar(ITypeSymbol type)
+  private static bool IsScalar(ITypeSymbol typeSymbol)
   {
-    if (type is INamedTypeSymbol named && named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
-      return named.TypeArguments.Length == 1 && IsScalar(named.TypeArguments[0]);
+    if (typeSymbol is INamedTypeSymbol namedTypeSymbol && namedTypeSymbol.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+      return namedTypeSymbol.TypeArguments.Length == 1 && IsScalar(namedTypeSymbol.TypeArguments[0]);
 
-    if (type.TypeKind == TypeKind.Enum)
+    if (typeSymbol.TypeKind == TypeKind.Enum)
       return true;
 
-    if (type.SpecialType is SpecialType.System_Boolean
+    if (typeSymbol.SpecialType is SpecialType.System_Boolean
         or SpecialType.System_Char
         or SpecialType.System_String
         or SpecialType.System_Byte
@@ -266,11 +266,11 @@ internal static partial class EndpointExtractor
       return true;
     }
 
-    ITypeSymbol scalarType = type;
-    if (type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.Annotated)
-      scalarType = type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+    ITypeSymbol scalarTypeSymbol = typeSymbol;
+    if (typeSymbol.IsReferenceType && typeSymbol.NullableAnnotation == NullableAnnotation.Annotated)
+      scalarTypeSymbol = typeSymbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
 
-    string display = scalarType.ToDisplayString();
+    string display = scalarTypeSymbol.ToDisplayString();
 
     return display is "System.DateTimeOffset"
       or "System.DateOnly"
@@ -285,40 +285,40 @@ internal static partial class EndpointExtractor
       or "System.Net.IPAddress";
   }
 
-  private static ITypeSymbol? ElementType(ITypeSymbol type)
+  private static ITypeSymbol? ElementType(ITypeSymbol typeSymbol)
   {
-    if (type is IArrayTypeSymbol array)
-      return array.ElementType;
+    if (typeSymbol is IArrayTypeSymbol arrayTypeSymbol)
+      return arrayTypeSymbol.ElementType;
 
-    if (type is INamedTypeSymbol named && named.TypeArguments.Length == 1)
-      return named.TypeArguments[0];
+    if (typeSymbol is INamedTypeSymbol namedTypeSymbol && namedTypeSymbol.TypeArguments.Length == 1)
+      return namedTypeSymbol.TypeArguments[0];
 
     return null;
   }
 
-  private static bool IsNullableOf(ITypeSymbol type, SpecialType specialType) =>
-    type is INamedTypeSymbol named
-    && named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
-    && named.TypeArguments.Length == 1
-    && named.TypeArguments[0].SpecialType == specialType;
+  private static bool IsNullableOf(ITypeSymbol typeSymbol, SpecialType specialType) =>
+    typeSymbol is INamedTypeSymbol namedTypeSymbol
+    && namedTypeSymbol.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
+    && namedTypeSymbol.TypeArguments.Length == 1
+    && namedTypeSymbol.TypeArguments[0].SpecialType == specialType;
 
-  private static string? NamedString(AttributeData attribute, string name)
+  private static string? NamedString(AttributeData attributeData, string name)
   {
-    foreach (KeyValuePair<string, TypedConstant> named in attribute.NamedArguments)
+    foreach (KeyValuePair<string, TypedConstant> namedKeyValuePair in attributeData.NamedArguments)
     {
-      if (named.Key == name)
-        return named.Value.Value as string;
+      if (namedKeyValuePair.Key == name)
+        return namedKeyValuePair.Value.Value as string;
     }
 
     return null;
   }
 
-  private static Location AttributeLocation(AttributeData attribute, Compilation compilation, Location fallback)
+  private static Location AttributeLocation(AttributeData attributeData, Compilation compilation, Location fallbackLocation)
   {
-    SyntaxReference? reference = attribute.ApplicationSyntaxReference;
-    if (reference is null || !compilation.ContainsSyntaxTree(reference.SyntaxTree))
-      return fallback;
+    SyntaxReference? syntaxReference = attributeData.ApplicationSyntaxReference;
+    if (syntaxReference is null || !compilation.ContainsSyntaxTree(syntaxReference.SyntaxTree))
+      return fallbackLocation;
 
-    return reference.GetSyntax().GetLocation();
+    return syntaxReference.GetSyntax().GetLocation();
   }
 }

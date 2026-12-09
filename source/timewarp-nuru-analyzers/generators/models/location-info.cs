@@ -15,20 +15,20 @@ namespace TimeWarp.Nuru.Generators;
 public sealed record LocationInfo(
   string FilePath,
   TextSpan TextSpan,
-  LinePositionSpan LineSpan)
+  LinePositionSpan LinePositionSpan)
 {
   public Location ToLocation(Compilation? compilation = null)
   {
     if (compilation is not null)
     {
-      foreach (SyntaxTree tree in compilation.SyntaxTrees)
+      foreach (SyntaxTree syntaxTree in compilation.SyntaxTrees)
       {
-        if (string.Equals(tree.FilePath, FilePath, StringComparison.Ordinal))
-          return Location.Create(tree, TextSpan);
+        if (string.Equals(syntaxTree.FilePath, FilePath, StringComparison.Ordinal))
+          return Location.Create(syntaxTree, TextSpan);
       }
     }
 
-    return Location.Create(FilePath, TextSpan, LineSpan);
+    return Location.Create(FilePath, TextSpan, LinePositionSpan);
   }
 
   public static LocationInfo? CreateFrom(Location? location)
@@ -36,7 +36,7 @@ public sealed record LocationInfo(
     if (location is null || location.SourceTree is null)
       return null;
 
-    FileLinePositionSpan lineSpan = location.GetLineSpan();
-    return new LocationInfo(lineSpan.Path, location.SourceSpan, lineSpan.Span);
+    FileLinePositionSpan fileLinePositionSpan = location.GetLineSpan();
+    return new LocationInfo(fileLinePositionSpan.Path, location.SourceSpan, fileLinePositionSpan.Span);
   }
 }

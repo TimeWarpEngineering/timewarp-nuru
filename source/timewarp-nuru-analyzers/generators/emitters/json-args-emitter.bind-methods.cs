@@ -15,8 +15,8 @@ namespace TimeWarp.Nuru.Generators;
 internal static partial class JsonArgsEmitter
 {
   private static void EmitCheckCall(
-    StringBuilder sb,
-    RouteDefinition route,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
     List<Slot> slots,
     string pattern,
     int routeIndex,
@@ -26,58 +26,58 @@ internal static partial class JsonArgsEmitter
     int indent)
   {
     string ind = new(' ', indent);
-    sb.AppendLine($"{ind}__ok = true;");
-    sb.AppendLine($"{ind}__lit = 0;");
-    sb.AppendLine($"{ind}__litOk = true;");
-    sb.AppendLine($"{ind}__fail = null;");
-    sb.AppendLine($"{ind}{{");
-    EmitAttemptBody(sb, route, slots, pattern, prefix, aliasMode, bind: false, indent + 2);
-    sb.AppendLine($"{ind}}}");
-    sb.AppendLine($"{ind}if (__ok && __litOk)");
-    sb.AppendLine($"{ind}{{");
-    sb.AppendLine($"{ind}  if (__lit > __best)");
-    sb.AppendLine($"{ind}  {{");
-    sb.AppendLine($"{ind}    __best = __lit;");
-    sb.AppendLine($"{ind}    __bestAttempt = {attempt};");
-    sb.AppendLine($"{ind}    __any = true;");
-    sb.AppendLine($"{ind}  }}");
-    sb.AppendLine($"{ind}}}");
-    sb.AppendLine($"{ind}else if (__litOk)");
-    sb.AppendLine($"{ind}{{");
-    sb.AppendLine($"{ind}  __anyLit = true;");
-    sb.AppendLine($"{ind}  __anyFail ??= __fail;");
-    sb.AppendLine($"{ind}}}");
+    stringBuilder.AppendLine($"{ind}__ok = true;");
+    stringBuilder.AppendLine($"{ind}__lit = 0;");
+    stringBuilder.AppendLine($"{ind}__litOk = true;");
+    stringBuilder.AppendLine($"{ind}__fail = null;");
+    stringBuilder.AppendLine($"{ind}{{");
+    EmitAttemptBody(stringBuilder, routeDefinition, slots, pattern, prefix, aliasMode, bind: false, indent + 2);
+    stringBuilder.AppendLine($"{ind}}}");
+    stringBuilder.AppendLine($"{ind}if (__ok && __litOk)");
+    stringBuilder.AppendLine($"{ind}{{");
+    stringBuilder.AppendLine($"{ind}  if (__lit > __best)");
+    stringBuilder.AppendLine($"{ind}  {{");
+    stringBuilder.AppendLine($"{ind}    __best = __lit;");
+    stringBuilder.AppendLine($"{ind}    __bestAttempt = {attempt};");
+    stringBuilder.AppendLine($"{ind}    __any = true;");
+    stringBuilder.AppendLine($"{ind}  }}");
+    stringBuilder.AppendLine($"{ind}}}");
+    stringBuilder.AppendLine($"{ind}else if (__litOk)");
+    stringBuilder.AppendLine($"{ind}{{");
+    stringBuilder.AppendLine($"{ind}  __anyLit = true;");
+    stringBuilder.AppendLine($"{ind}  __anyFail ??= __fail;");
+    stringBuilder.AppendLine($"{ind}}}");
     _ = routeIndex;
   }
 
   private static void EmitBindCase(
-    StringBuilder sb,
-    RouteDefinition route,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
     int routeIndex,
-    AppModel app,
+    AppModel appModel,
     string methodSuffix,
     string? loggerFactoryFieldName,
     bool hasGeneratedMediator)
   {
     string bound = BoundClassName(methodSuffix, routeIndex);
-    sb.AppendLine($"          case {routeIndex}:");
-    sb.AppendLine("          {");
-    sb.AppendLine($"            if (!{BindMethodName(methodSuffix, routeIndex)}(routeArgs, __jsonMap, __jsonWinnerAttempt, out {bound}? __bound, out global::TimeWarp.Nuru.NuruBindError? __bindFail) || __bound is null)");
-    sb.AppendLine("            {");
-    sb.AppendLine("              await (__bindFail is not null ? app.WriteBindErrorAsync(__bindFail) : app.Terminal.WriteErrorLineAsync(\"Unknown command. Use --help for usage.\")).ConfigureAwait(false);");
-    sb.AppendLine("              return 1;");
-    sb.AppendLine("            }");
-    sb.AppendLine();
-    EmitUnpackAndInvoke(sb, route, routeIndex, app, methodSuffix, loggerFactoryFieldName, hasGeneratedMediator, "__bound", captureResultInto: null, indent: 12);
-    sb.AppendLine("            return global::TimeWarp.Nuru.NuruCallContext.CurrentExitCode;");
-    sb.AppendLine("          }");
+    stringBuilder.AppendLine($"          case {routeIndex}:");
+    stringBuilder.AppendLine("          {");
+    stringBuilder.AppendLine($"            if (!{BindMethodName(methodSuffix, routeIndex)}(routeArgs, __jsonMap, __jsonWinnerAttempt, out {bound}? __bound, out global::TimeWarp.Nuru.NuruBindError? __bindFail) || __bound is null)");
+    stringBuilder.AppendLine("            {");
+    stringBuilder.AppendLine("              await (__bindFail is not null ? app.WriteBindErrorAsync(__bindFail) : app.Terminal.WriteErrorLineAsync(\"Unknown command. Use --help for usage.\")).ConfigureAwait(false);");
+    stringBuilder.AppendLine("              return 1;");
+    stringBuilder.AppendLine("            }");
+    stringBuilder.AppendLine();
+    EmitUnpackAndInvoke(stringBuilder, routeDefinition, routeIndex, appModel, methodSuffix, loggerFactoryFieldName, hasGeneratedMediator, "__bound", captureResultInto: null, indent: 12);
+    stringBuilder.AppendLine("            return global::TimeWarp.Nuru.NuruCallContext.CurrentExitCode;");
+    stringBuilder.AppendLine("          }");
   }
 
   private static void EmitUnpackAndInvoke(
-    StringBuilder sb,
-    RouteDefinition route,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
     int routeIndex,
-    AppModel app,
+    AppModel appModel,
     string methodSuffix,
     string? loggerFactoryFieldName,
     bool hasGeneratedMediator,
@@ -86,86 +86,86 @@ internal static partial class JsonArgsEmitter
     int indent)
   {
     string ind = new(' ', indent);
-    List<Slot> slots = BuildSlots(route, routeIndex, app.CustomConverters);
+    List<Slot> slots = BuildSlots(routeDefinition, routeIndex, appModel.CustomConvertersEquatableArray);
     foreach (Slot slot in slots)
     {
       if (slot.VariableName is not null)
-        sb.AppendLine($"{ind}{slot.DeclaredType ?? "string"} {slot.VariableName} = {boundVariable}.{slot.VariableName};");
+        stringBuilder.AppendLine($"{ind}{slot.DeclaredType ?? "string"} {slot.VariableName} = {boundVariable}.{slot.VariableName};");
     }
 
     foreach (Slot slot in slots)
     {
-      if (slot.Option is not null && NeedsJsonSuppliedFlag(route, slot.Option))
-        sb.AppendLine($"{ind}bool __supplied_{slot.Id} = {boundVariable}.__supplied_{slot.Id};");
+      if (slot.OptionDefinition is not null && NeedsJsonSuppliedFlag(routeDefinition, slot.OptionDefinition))
+        stringBuilder.AppendLine($"{ind}bool __supplied_{slot.Id} = {boundVariable}.__supplied_{slot.Id};");
     }
 
     InterceptorEmitter.EmitMissingHandlerOnDispatch(
-      sb,
-      route,
-      app.UseMicrosoftDependencyInjection,
+      stringBuilder,
+      routeDefinition,
+      appModel.UseMicrosoftDependencyInjection,
       hasGeneratedMediator,
       ind);
-    InterceptorEmitter.EmitExclusiveGate(sb, route, ind);
-    EmitInvoke(sb, route, routeIndex, app, methodSuffix, loggerFactoryFieldName, hasGeneratedMediator, indent, captureResultInto);
+    InterceptorEmitter.EmitExclusiveGate(stringBuilder, routeDefinition, ind);
+    EmitInvoke(stringBuilder, routeDefinition, routeIndex, appModel, methodSuffix, loggerFactoryFieldName, hasGeneratedMediator, indent, captureResultInto);
   }
 
   public static void EmitInvocationDispatch(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     IReadOnlyList<RouteDefinition> routes,
-    AppModel app,
+    AppModel appModel,
     string methodSuffix,
     string? loggerFactoryFieldName,
     bool hasGeneratedMediator)
   {
-    sb.AppendLine("    {");
-    sb.AppendLine("      switch (__invocation.Request)");
-    sb.AppendLine("      {");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      switch (__invocation.Request)");
+    stringBuilder.AppendLine("      {");
     for (int routeIndex = 0; routeIndex < routes.Count; routeIndex++)
     {
-      RouteDefinition route = routes[routeIndex];
-      sb.AppendLine($"        case {BoundClassName(methodSuffix, routeIndex)} __bound:");
-      sb.AppendLine("        {");
-      sb.AppendLine("          if (__invocation.RenderTerminal is not null)");
-      sb.AppendLine("          {");
+      RouteDefinition routeDefinition = routes[routeIndex];
+      stringBuilder.AppendLine($"        case {BoundClassName(methodSuffix, routeIndex)} __bound:");
+      stringBuilder.AppendLine("        {");
+      stringBuilder.AppendLine("          if (__invocation.RenderTerminal is not null)");
+      stringBuilder.AppendLine("          {");
       HandlerInvokerEmitter.EmitRender(
-        sb,
-        route,
+        stringBuilder,
+        routeDefinition,
         "__invocation.Result",
         "__invocation.RenderTerminal",
-        app.Services,
-        app.HttpClientConfigurations,
+        appModel.ServicesEquatableArray,
+        appModel.HttpClientConfigurationsEquatableArray,
         loggerFactoryFieldName,
-        app.UseMicrosoftDependencyInjection,
+        appModel.UseMicrosoftDependencyInjection,
         methodSuffix,
         "            ",
-        app.VerbatimRendererOutput);
-      sb.AppendLine("            return global::TimeWarp.Nuru.NuruCallContext.CurrentExitCode;");
-      sb.AppendLine("          }");
-      sb.AppendLine();
-      sb.AppendLine("          {");
-      EmitUnpackAndInvoke(sb, route, routeIndex, app, methodSuffix, loggerFactoryFieldName, hasGeneratedMediator, "__bound", captureResultInto: "__invocation.Result", indent: 12);
-      sb.AppendLine("            __invocation.Dispatched = true;");
-      sb.AppendLine("            return global::TimeWarp.Nuru.NuruCallContext.CurrentExitCode;");
-      sb.AppendLine("          }");
-      sb.AppendLine("        }");
+        appModel.VerbatimRendererOutput);
+      stringBuilder.AppendLine("            return global::TimeWarp.Nuru.NuruCallContext.CurrentExitCode;");
+      stringBuilder.AppendLine("          }");
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine("          {");
+      EmitUnpackAndInvoke(stringBuilder, routeDefinition, routeIndex, appModel, methodSuffix, loggerFactoryFieldName, hasGeneratedMediator, "__bound", captureResultInto: "__invocation.Result", indent: 12);
+      stringBuilder.AppendLine("            __invocation.Dispatched = true;");
+      stringBuilder.AppendLine("            return global::TimeWarp.Nuru.NuruCallContext.CurrentExitCode;");
+      stringBuilder.AppendLine("          }");
+      stringBuilder.AppendLine("        }");
     }
 
-    sb.AppendLine("        default:");
-    sb.AppendLine("          throw new global::System.ArgumentException(\"The request was not bound by this NuruApp.\", \"request\");");
-    sb.AppendLine("      }");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("        default:");
+    stringBuilder.AppendLine("          throw new global::System.ArgumentException(\"The request was not bound by this NuruApp.\", \"request\");");
+    stringBuilder.AppendLine("      }");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
   }
 
-  public static void EmitBindMethods(StringBuilder sb, IReadOnlyList<RouteDefinition> routes, AppModel app, string methodSuffix)
+  public static void EmitBindMethods(StringBuilder stringBuilder, IReadOnlyList<RouteDefinition> routes, AppModel appModel, string methodSuffix)
   {
     for (int routeIndex = 0; routeIndex < routes.Count; routeIndex++)
     {
-      EmitBoundClass(sb, routes[routeIndex], routeIndex, app, methodSuffix);
-      EmitBindMethod(sb, routes[routeIndex], routeIndex, app, methodSuffix);
+      EmitBoundClass(stringBuilder, routes[routeIndex], routeIndex, appModel, methodSuffix);
+      EmitBindMethod(stringBuilder, routes[routeIndex], routeIndex, appModel, methodSuffix);
     }
 
-    EmitTryBind(sb, routes, methodSuffix);
+    EmitTryBind(stringBuilder, routes, methodSuffix);
   }
 
   private static string BoundClassName(string methodSuffix, int routeIndex) => $"__JsonBound{methodSuffix}_{routeIndex}";
@@ -174,43 +174,43 @@ internal static partial class JsonArgsEmitter
 
   internal static string TryBindMethodName(string methodSuffix) => $"__TryBindJson{methodSuffix}";
 
-  private static void EmitBoundClass(StringBuilder sb, RouteDefinition route, int routeIndex, AppModel app, string methodSuffix)
+  private static void EmitBoundClass(StringBuilder stringBuilder, RouteDefinition routeDefinition, int routeIndex, AppModel appModel, string methodSuffix)
   {
-    List<Slot> slots = BuildSlots(route, routeIndex, app.CustomConverters);
+    List<Slot> slots = BuildSlots(routeDefinition, routeIndex, appModel.CustomConvertersEquatableArray);
     string name = BoundClassName(methodSuffix, routeIndex);
-    string pattern = Escape(route.FullPattern);
-    sb.AppendLine($"  private sealed class {name} : global::TimeWarp.Nuru.NuruBoundRequest");
-    sb.AppendLine("  {");
-    sb.AppendLine($"    public {name}() : base(\"{pattern}\") {{ }}");
+    string pattern = Escape(routeDefinition.FullPattern);
+    stringBuilder.AppendLine($"  private sealed class {name} : global::TimeWarp.Nuru.NuruBoundRequest");
+    stringBuilder.AppendLine("  {");
+    stringBuilder.AppendLine($"    public {name}() : base(\"{pattern}\") {{ }}");
     foreach (Slot slot in slots)
     {
       if (slot.VariableName is not null)
-        sb.AppendLine($"    public {slot.DeclaredType ?? "string"} {slot.VariableName} = default!;");
+        stringBuilder.AppendLine($"    public {slot.DeclaredType ?? "string"} {slot.VariableName} = default!;");
     }
 
     foreach (Slot slot in slots)
     {
-      if (slot.Option is not null && NeedsJsonSuppliedFlag(route, slot.Option))
-        sb.AppendLine($"    public bool __supplied_{slot.Id};");
+      if (slot.OptionDefinition is not null && NeedsJsonSuppliedFlag(routeDefinition, slot.OptionDefinition))
+        stringBuilder.AppendLine($"    public bool __supplied_{slot.Id};");
     }
 
-    sb.AppendLine("  }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine();
   }
 
-  private static void EmitBindMethod(StringBuilder sb, RouteDefinition route, int routeIndex, AppModel app, string methodSuffix)
+  private static void EmitBindMethod(StringBuilder stringBuilder, RouteDefinition routeDefinition, int routeIndex, AppModel appModel, string methodSuffix)
   {
-    List<Slot> slots = BuildSlots(route, routeIndex, app.CustomConverters);
-    string pattern = Escape(route.FullPattern);
+    List<Slot> slots = BuildSlots(routeDefinition, routeIndex, appModel.CustomConvertersEquatableArray);
+    string pattern = Escape(routeDefinition.FullPattern);
     string bound = BoundClassName(methodSuffix, routeIndex);
-    List<string> aliases = route.Aliases.IsDefaultOrEmpty ? [] : [.. route.Aliases];
-    sb.AppendLine($"  private static bool {BindMethodName(methodSuffix, routeIndex)}(");
-    sb.AppendLine("    string[] routeArgs,");
-    sb.AppendLine("    global::System.Collections.Generic.Dictionary<string, global::System.Text.Json.JsonElement> __jsonMap,");
-    sb.AppendLine("    int __jsonWinnerAttempt,");
-    sb.AppendLine($"    out {bound}? __boundOut,");
-    sb.AppendLine("    out global::TimeWarp.Nuru.NuruBindError? __failOut)");
-    sb.AppendLine("  {");
+    List<string> aliases = routeDefinition.AliasesEquatableArray.IsDefaultOrEmpty ? [] : [.. routeDefinition.AliasesEquatableArray];
+    stringBuilder.AppendLine($"  private static bool {BindMethodName(methodSuffix, routeIndex)}(");
+    stringBuilder.AppendLine("    string[] routeArgs,");
+    stringBuilder.AppendLine("    global::System.Collections.Generic.Dictionary<string, global::System.Text.Json.JsonElement> __jsonMap,");
+    stringBuilder.AppendLine("    int __jsonWinnerAttempt,");
+    stringBuilder.AppendLine($"    out {bound}? __boundOut,");
+    stringBuilder.AppendLine("    out global::TimeWarp.Nuru.NuruBindError? __failOut)");
+    stringBuilder.AppendLine("  {");
     foreach (Slot slot in slots)
     {
       if (slot.VariableName is null)
@@ -219,123 +219,123 @@ internal static partial class JsonArgsEmitter
       string type = slot.DeclaredType ?? "string";
       if (slot.IsList)
       {
-        sb.AppendLine($"    {type} {slot.VariableName} = [];");
+        stringBuilder.AppendLine($"    {type} {slot.VariableName} = [];");
       }
       else if (slot.IsFlag)
       {
-        sb.AppendLine($"    {type} {slot.VariableName} = false;");
+        stringBuilder.AppendLine($"    {type} {slot.VariableName} = false;");
       }
       else
       {
-        sb.AppendLine($"    {type} {slot.VariableName} = {DefaultInitializer(slot)};");
+        stringBuilder.AppendLine($"    {type} {slot.VariableName} = {DefaultInitializer(slot)};");
       }
     }
 
     foreach (Slot slot in slots)
     {
-      if (slot.Option is not null && NeedsJsonSuppliedFlag(route, slot.Option))
-        sb.AppendLine($"    bool __supplied_{slot.Id} = false;");
+      if (slot.OptionDefinition is not null && NeedsJsonSuppliedFlag(routeDefinition, slot.OptionDefinition))
+        stringBuilder.AppendLine($"    bool __supplied_{slot.Id} = false;");
     }
 
-    sb.AppendLine("    bool __ok;");
-    sb.AppendLine("    int __lit;");
-    sb.AppendLine("    bool __litOk;");
-    sb.AppendLine("    global::TimeWarp.Nuru.NuruBindError? __fail;");
-    sb.AppendLine("    if (__jsonWinnerAttempt == 0)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      __ok = true; __lit = 0; __litOk = true; __fail = null;");
-    EmitAttemptBody(sb, route, slots, pattern, GroupWords(route), aliasMode: false, bind: true, indent: 6);
-    sb.AppendLine("    }");
+    stringBuilder.AppendLine("    bool __ok;");
+    stringBuilder.AppendLine("    int __lit;");
+    stringBuilder.AppendLine("    bool __litOk;");
+    stringBuilder.AppendLine("    global::TimeWarp.Nuru.NuruBindError? __fail;");
+    stringBuilder.AppendLine("    if (__jsonWinnerAttempt == 0)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      __ok = true; __lit = 0; __litOk = true; __fail = null;");
+    EmitAttemptBody(stringBuilder, routeDefinition, slots, pattern, GroupWords(routeDefinition), aliasMode: false, bind: true, indent: 6);
+    stringBuilder.AppendLine("    }");
     for (int aliasIndex = 0; aliasIndex < aliases.Count; aliasIndex++)
     {
       string[] aliasWords = aliases[aliasIndex].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-      sb.AppendLine($"    else if (__jsonWinnerAttempt == {aliasIndex + 1})");
-      sb.AppendLine("    {");
-      sb.AppendLine("      __ok = true; __lit = 0; __litOk = true; __fail = null;");
-      EmitAttemptBody(sb, route, slots, pattern, aliasWords, aliasMode: true, bind: true, indent: 6);
-      sb.AppendLine("    }");
+      stringBuilder.AppendLine($"    else if (__jsonWinnerAttempt == {aliasIndex + 1})");
+      stringBuilder.AppendLine("    {");
+      stringBuilder.AppendLine("      __ok = true; __lit = 0; __litOk = true; __fail = null;");
+      EmitAttemptBody(stringBuilder, routeDefinition, slots, pattern, aliasWords, aliasMode: true, bind: true, indent: 6);
+      stringBuilder.AppendLine("    }");
     }
 
-    sb.AppendLine("    else");
-    sb.AppendLine("    {");
-    sb.AppendLine("      __ok = false; __lit = 0; __litOk = false; __fail = null;");
-    sb.AppendLine("    }");
-    sb.AppendLine();
-    sb.AppendLine("    _ = __lit;");
-    sb.AppendLine("    _ = __litOk;");
-    sb.AppendLine("    if (!__ok)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      __boundOut = null;");
-    sb.AppendLine("      __failOut = __fail ?? new global::TimeWarp.Nuru.NuruBindError(global::TimeWarp.Nuru.NuruBindErrorKind.UnknownRoute, null, \"Unknown command. Use --help for usage.\");");
-    sb.AppendLine("      return false;");
-    sb.AppendLine("    }");
-    sb.AppendLine();
-    sb.AppendLine($"    __boundOut = new {bound}");
-    sb.AppendLine("    {");
+    stringBuilder.AppendLine("    else");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      __ok = false; __lit = 0; __litOk = false; __fail = null;");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    _ = __lit;");
+    stringBuilder.AppendLine("    _ = __litOk;");
+    stringBuilder.AppendLine("    if (!__ok)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      __boundOut = null;");
+    stringBuilder.AppendLine("      __failOut = __fail ?? new global::TimeWarp.Nuru.NuruBindError(global::TimeWarp.Nuru.NuruBindErrorKind.UnknownRoute, null, \"Unknown command. Use --help for usage.\");");
+    stringBuilder.AppendLine("      return false;");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine($"    __boundOut = new {bound}");
+    stringBuilder.AppendLine("    {");
     foreach (Slot slot in slots)
     {
       if (slot.VariableName is not null)
-        sb.AppendLine($"      {slot.VariableName} = {slot.VariableName},");
+        stringBuilder.AppendLine($"      {slot.VariableName} = {slot.VariableName},");
     }
 
     foreach (Slot slot in slots)
     {
-      if (slot.Option is not null && NeedsJsonSuppliedFlag(route, slot.Option))
-        sb.AppendLine($"      __supplied_{slot.Id} = __supplied_{slot.Id},");
+      if (slot.OptionDefinition is not null && NeedsJsonSuppliedFlag(routeDefinition, slot.OptionDefinition))
+        stringBuilder.AppendLine($"      __supplied_{slot.Id} = __supplied_{slot.Id},");
     }
 
-    sb.AppendLine("    };");
-    sb.AppendLine("    __failOut = null;");
-    sb.AppendLine("    return true;");
-    sb.AppendLine("  }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    };");
+    stringBuilder.AppendLine("    __failOut = null;");
+    stringBuilder.AppendLine("    return true;");
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine();
   }
 
-  private static void EmitTryBind(StringBuilder sb, IReadOnlyList<RouteDefinition> routes, string methodSuffix)
+  private static void EmitTryBind(StringBuilder stringBuilder, IReadOnlyList<RouteDefinition> routes, string methodSuffix)
   {
     for (int routeIndex = 0; routeIndex < routes.Count; routeIndex++)
     {
       string words = string.Join(", ", LiteralWords(routes[routeIndex]).Select(w => $"\"{Escape(w)}\""));
-      sb.AppendLine($"  private static readonly string[] __JsonRouteWords{methodSuffix}_{routeIndex} = [{words}];");
+      stringBuilder.AppendLine($"  private static readonly string[] __JsonRouteWords{methodSuffix}_{routeIndex} = [{words}];");
     }
 
-    sb.AppendLine();
-    sb.AppendLine($"  private static bool {TryBindMethodName(methodSuffix)}(");
-    sb.AppendLine("    string route,");
-    sb.AppendLine("    global::System.Text.Json.JsonElement arguments,");
-    sb.AppendLine("    out global::TimeWarp.Nuru.NuruBoundRequest? request,");
-    sb.AppendLine("    out global::TimeWarp.Nuru.NuruBindError? error)");
-    sb.AppendLine("  {");
-    sb.AppendLine("    request = null;");
-    sb.AppendLine("    global::System.Collections.Generic.Dictionary<string, global::System.Text.Json.JsonElement> __jsonMap = new(global::System.StringComparer.Ordinal);");
-    sb.AppendLine("    if (arguments.ValueKind == global::System.Text.Json.JsonValueKind.Object)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      foreach (global::System.Text.Json.JsonProperty __prop in arguments.EnumerateObject())");
-    sb.AppendLine("      {");
-    sb.AppendLine("        __jsonMap[__prop.Name] = __prop.Value;");
-    sb.AppendLine("      }");
-    sb.AppendLine("    }");
-    sb.AppendLine("    else if (arguments.ValueKind != global::System.Text.Json.JsonValueKind.Undefined)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      error = new global::TimeWarp.Nuru.NuruBindError(global::TimeWarp.Nuru.NuruBindErrorKind.NotAnObject, null, \"Error: arguments must be a JSON object.\");");
-    sb.AppendLine("      return false;");
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine($"  private static bool {TryBindMethodName(methodSuffix)}(");
+    stringBuilder.AppendLine("    string route,");
+    stringBuilder.AppendLine("    global::System.Text.Json.JsonElement arguments,");
+    stringBuilder.AppendLine("    out global::TimeWarp.Nuru.NuruBoundRequest? request,");
+    stringBuilder.AppendLine("    out global::TimeWarp.Nuru.NuruBindError? error)");
+    stringBuilder.AppendLine("  {");
+    stringBuilder.AppendLine("    request = null;");
+    stringBuilder.AppendLine("    global::System.Collections.Generic.Dictionary<string, global::System.Text.Json.JsonElement> __jsonMap = new(global::System.StringComparer.Ordinal);");
+    stringBuilder.AppendLine("    if (arguments.ValueKind == global::System.Text.Json.JsonValueKind.Object)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      foreach (global::System.Text.Json.JsonProperty __prop in arguments.EnumerateObject())");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine("        __jsonMap[__prop.Name] = __prop.Value;");
+    stringBuilder.AppendLine("      }");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine("    else if (arguments.ValueKind != global::System.Text.Json.JsonValueKind.Undefined)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      error = new global::TimeWarp.Nuru.NuruBindError(global::TimeWarp.Nuru.NuruBindErrorKind.NotAnObject, null, \"Error: arguments must be a JSON object.\");");
+    stringBuilder.AppendLine("      return false;");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
     for (int routeIndex = 0; routeIndex < routes.Count; routeIndex++)
     {
       string pattern = Escape(routes[routeIndex].FullPattern);
-      sb.AppendLine($"    if (string.Equals(route, \"{pattern}\", global::System.StringComparison.Ordinal))");
-      sb.AppendLine("    {");
-      sb.AppendLine($"      bool __bound = {BindMethodName(methodSuffix, routeIndex)}(__JsonRouteWords{methodSuffix}_{routeIndex}, __jsonMap, 0, out {BoundClassName(methodSuffix, routeIndex)}? __request, out error);");
-      sb.AppendLine("      request = __request;");
-      sb.AppendLine("      return __bound;");
-      sb.AppendLine("    }");
-      sb.AppendLine();
+      stringBuilder.AppendLine($"    if (string.Equals(route, \"{pattern}\", global::System.StringComparison.Ordinal))");
+      stringBuilder.AppendLine("    {");
+      stringBuilder.AppendLine($"      bool __bound = {BindMethodName(methodSuffix, routeIndex)}(__JsonRouteWords{methodSuffix}_{routeIndex}, __jsonMap, 0, out {BoundClassName(methodSuffix, routeIndex)}? __request, out error);");
+      stringBuilder.AppendLine("      request = __request;");
+      stringBuilder.AppendLine("      return __bound;");
+      stringBuilder.AppendLine("    }");
+      stringBuilder.AppendLine();
     }
 
-    sb.AppendLine("    error = new global::TimeWarp.Nuru.NuruBindError(global::TimeWarp.Nuru.NuruBindErrorKind.UnknownRoute, null, \"Error: Unknown route '\" + route + \"'.\");");
-    sb.AppendLine("    return false;");
-    sb.AppendLine("  }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    error = new global::TimeWarp.Nuru.NuruBindError(global::TimeWarp.Nuru.NuruBindErrorKind.UnknownRoute, null, \"Error: Unknown route '\" + route + \"'.\");");
+    stringBuilder.AppendLine("    return false;");
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine();
   }
 }

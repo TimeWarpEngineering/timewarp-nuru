@@ -20,45 +20,45 @@ namespace TimeWarp.Nuru.Generators;
 internal static partial class RouteMatcherEmitter
 {
   private static void EmitTypeConversions(
-    StringBuilder sb,
-    RouteDefinition route,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
     int routeIndex,
     ImmutableArray<CustomConverterDefinition> customConverters,
     int indent)
   {
     string indentStr = new(' ', indent);
 
-    foreach (ParameterDefinition param in route.Parameters)
+    foreach (ParameterDefinition parameterDefinition in routeDefinition.Parameters)
     {
-      if (!param.HasTypeConstraint)
+      if (!parameterDefinition.HasTypeConstraint)
         continue;
 
-      string varName = param.CamelCaseName;
+      string varName = parameterDefinition.CamelCaseName;
       string escapedVarName = CSharpIdentifierUtils.EscapeIfKeyword(varName);
       string uniqueVarName = $"__{varName}_{routeIndex}";
 
-      string typeConstraint = param.TypeConstraint ?? "";
+      string typeConstraint = parameterDefinition.TypeConstraint ?? "";
       string baseType = typeConstraint.EndsWith('?', StringComparison.Ordinal) ? typeConstraint[..^1] : typeConstraint;
 
-      if (UnknownTypeConstraintValidator.IsUnresolved(route, param, customConverters))
+      if (UnknownTypeConstraintValidator.IsUnresolved(routeDefinition, parameterDefinition, customConverters))
       {
-        EmitUnresolvedParameter(sb, route, param, escapedVarName, uniqueVarName, indentStr);
+        EmitUnresolvedParameter(stringBuilder, routeDefinition, parameterDefinition, escapedVarName, uniqueVarName, indentStr);
         continue;
       }
 
-      if (param.IsCatchAll)
+      if (parameterDefinition.IsCatchAll)
       {
         if (baseType.Equals("string", StringComparison.OrdinalIgnoreCase))
           continue;
 
-        EmitCatchAllTypeConversion(sb, param, escapedVarName, uniqueVarName, baseType, indentStr);
+        EmitCatchAllTypeConversion(stringBuilder, parameterDefinition, escapedVarName, uniqueVarName, baseType, indentStr);
         continue;
       }
 
       if (TypeConversionMap.IsStringConstraint(baseType))
       {
-        string stringType = param.IsOptional ? "string?" : "string";
-        sb.AppendLine($"{indentStr}{stringType} {escapedVarName} = {uniqueVarName};");
+        string stringType = parameterDefinition.IsOptional ? "string?" : "string";
+        stringBuilder.AppendLine($"{indentStr}{stringType} {escapedVarName} = {uniqueVarName};");
         continue;
       }
 
@@ -66,57 +66,57 @@ internal static partial class RouteMatcherEmitter
 
       if (conversion is var (clrType, tryParseCondition))
       {
-        if (param.IsOptional)
+        if (parameterDefinition.IsOptional)
         {
           string tempVarName = $"__{varName}_parsed_{routeIndex}";
           string tryParseWithTemp = TypeConversionMap.GetBuiltInTryConversion(baseType, uniqueVarName, tempVarName)!.Value.TryParseCondition;
-          sb.AppendLine($"{indentStr}{clrType}? {escapedVarName} = null;");
-          sb.AppendLine($"{indentStr}if ({uniqueVarName} is not null)");
-          sb.AppendLine($"{indentStr}{{");
-          sb.AppendLine($"{indentStr}  {clrType} {tempVarName};");
-          sb.AppendLine($"{indentStr}  if (!{tryParseWithTemp})");
-          sb.AppendLine($"{indentStr}  {{");
-          sb.AppendLine($"{indentStr}    app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{param.Name}'. Expected: {baseType}\", \"{param.Name}\");");
-          sb.AppendLine($"{indentStr}    return 1;");
-          sb.AppendLine($"{indentStr}  }}");
-          sb.AppendLine($"{indentStr}  {escapedVarName} = {tempVarName};");
-          sb.AppendLine($"{indentStr}}}");
+          stringBuilder.AppendLine($"{indentStr}{clrType}? {escapedVarName} = null;");
+          stringBuilder.AppendLine($"{indentStr}if ({uniqueVarName} is not null)");
+          stringBuilder.AppendLine($"{indentStr}{{");
+          stringBuilder.AppendLine($"{indentStr}  {clrType} {tempVarName};");
+          stringBuilder.AppendLine($"{indentStr}  if (!{tryParseWithTemp})");
+          stringBuilder.AppendLine($"{indentStr}  {{");
+          stringBuilder.AppendLine($"{indentStr}    app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{parameterDefinition.Name}'. Expected: {baseType}\", \"{parameterDefinition.Name}\");");
+          stringBuilder.AppendLine($"{indentStr}    return 1;");
+          stringBuilder.AppendLine($"{indentStr}  }}");
+          stringBuilder.AppendLine($"{indentStr}  {escapedVarName} = {tempVarName};");
+          stringBuilder.AppendLine($"{indentStr}}}");
         }
         else
         {
-          sb.AppendLine($"{indentStr}{clrType} {escapedVarName};");
-          sb.AppendLine($"{indentStr}if (!{tryParseCondition})");
-          sb.AppendLine($"{indentStr}{{");
-          sb.AppendLine($"{indentStr}  app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{param.Name}'. Expected: {baseType}\", \"{param.Name}\");");
-          sb.AppendLine($"{indentStr}  return 1;");
-          sb.AppendLine($"{indentStr}}}");
+          stringBuilder.AppendLine($"{indentStr}{clrType} {escapedVarName};");
+          stringBuilder.AppendLine($"{indentStr}if (!{tryParseCondition})");
+          stringBuilder.AppendLine($"{indentStr}{{");
+          stringBuilder.AppendLine($"{indentStr}  app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{parameterDefinition.Name}'. Expected: {baseType}\", \"{parameterDefinition.Name}\");");
+          stringBuilder.AppendLine($"{indentStr}  return 1;");
+          stringBuilder.AppendLine($"{indentStr}}}");
         }
       }
       else
       {
         if (baseType.Equals("uri", StringComparison.OrdinalIgnoreCase))
         {
-          if (param.IsOptional)
+          if (parameterDefinition.IsOptional)
           {
             string tempVarName = $"__{varName}_parsed_{routeIndex}";
-            sb.AppendLine($"{indentStr}global::System.Uri? {escapedVarName} = null;");
-            sb.AppendLine($"{indentStr}if ({uniqueVarName} is not null)");
-            sb.AppendLine($"{indentStr}{{");
-            sb.AppendLine($"{indentStr}  if (!global::System.Uri.TryCreate({uniqueVarName}, global::System.UriKind.RelativeOrAbsolute, out global::System.Uri? {tempVarName}))");
-            sb.AppendLine($"{indentStr}  {{");
-            sb.AppendLine($"{indentStr}    app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{param.Name}'. Expected: Uri\", \"{param.Name}\");");
-            sb.AppendLine($"{indentStr}    return 1;");
-            sb.AppendLine($"{indentStr}  }}");
-            sb.AppendLine($"{indentStr}  {escapedVarName} = {tempVarName};");
-            sb.AppendLine($"{indentStr}}}");
+            stringBuilder.AppendLine($"{indentStr}global::System.Uri? {escapedVarName} = null;");
+            stringBuilder.AppendLine($"{indentStr}if ({uniqueVarName} is not null)");
+            stringBuilder.AppendLine($"{indentStr}{{");
+            stringBuilder.AppendLine($"{indentStr}  if (!global::System.Uri.TryCreate({uniqueVarName}, global::System.UriKind.RelativeOrAbsolute, out global::System.Uri? {tempVarName}))");
+            stringBuilder.AppendLine($"{indentStr}  {{");
+            stringBuilder.AppendLine($"{indentStr}    app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{parameterDefinition.Name}'. Expected: Uri\", \"{parameterDefinition.Name}\");");
+            stringBuilder.AppendLine($"{indentStr}    return 1;");
+            stringBuilder.AppendLine($"{indentStr}  }}");
+            stringBuilder.AppendLine($"{indentStr}  {escapedVarName} = {tempVarName};");
+            stringBuilder.AppendLine($"{indentStr}}}");
           }
           else
           {
-            sb.AppendLine($"{indentStr}if (!global::System.Uri.TryCreate({uniqueVarName}, global::System.UriKind.RelativeOrAbsolute, out global::System.Uri? {escapedVarName}) || {escapedVarName} is null)");
-            sb.AppendLine($"{indentStr}{{");
-            sb.AppendLine($"{indentStr}  app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{param.Name}'. Expected: Uri\", \"{param.Name}\");");
-            sb.AppendLine($"{indentStr}  return 1;");
-            sb.AppendLine($"{indentStr}}}");
+            stringBuilder.AppendLine($"{indentStr}if (!global::System.Uri.TryCreate({uniqueVarName}, global::System.UriKind.RelativeOrAbsolute, out global::System.Uri? {escapedVarName}) || {escapedVarName} is null)");
+            stringBuilder.AppendLine($"{indentStr}{{");
+            stringBuilder.AppendLine($"{indentStr}  app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{parameterDefinition.Name}'. Expected: Uri\", \"{parameterDefinition.Name}\");");
+            stringBuilder.AppendLine($"{indentStr}  return 1;");
+            stringBuilder.AppendLine($"{indentStr}}}");
           }
 
           continue;
@@ -124,34 +124,34 @@ internal static partial class RouteMatcherEmitter
 
         if (baseType.Equals("fileinfo", StringComparison.OrdinalIgnoreCase))
         {
-          if (param.IsOptional)
+          if (parameterDefinition.IsOptional)
           {
-            sb.AppendLine($"{indentStr}global::System.IO.FileInfo? {escapedVarName} = null;");
-            sb.AppendLine($"{indentStr}if ({uniqueVarName} is not null)");
-            sb.AppendLine($"{indentStr}{{");
-            sb.AppendLine($"{indentStr}  try");
-            sb.AppendLine($"{indentStr}  {{");
-            sb.AppendLine($"{indentStr}    {escapedVarName} = new global::System.IO.FileInfo({uniqueVarName});");
-            sb.AppendLine($"{indentStr}  }}");
-            sb.AppendLine($"{indentStr}  catch (global::System.Exception)");
-            sb.AppendLine($"{indentStr}  {{");
-            sb.AppendLine($"{indentStr}    app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{param.Name}'. Expected: FileInfo\", \"{param.Name}\");");
-            sb.AppendLine($"{indentStr}    return 1;");
-            sb.AppendLine($"{indentStr}  }}");
-            sb.AppendLine($"{indentStr}}}");
+            stringBuilder.AppendLine($"{indentStr}global::System.IO.FileInfo? {escapedVarName} = null;");
+            stringBuilder.AppendLine($"{indentStr}if ({uniqueVarName} is not null)");
+            stringBuilder.AppendLine($"{indentStr}{{");
+            stringBuilder.AppendLine($"{indentStr}  try");
+            stringBuilder.AppendLine($"{indentStr}  {{");
+            stringBuilder.AppendLine($"{indentStr}    {escapedVarName} = new global::System.IO.FileInfo({uniqueVarName});");
+            stringBuilder.AppendLine($"{indentStr}  }}");
+            stringBuilder.AppendLine($"{indentStr}  catch (global::System.Exception)");
+            stringBuilder.AppendLine($"{indentStr}  {{");
+            stringBuilder.AppendLine($"{indentStr}    app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{parameterDefinition.Name}'. Expected: FileInfo\", \"{parameterDefinition.Name}\");");
+            stringBuilder.AppendLine($"{indentStr}    return 1;");
+            stringBuilder.AppendLine($"{indentStr}  }}");
+            stringBuilder.AppendLine($"{indentStr}}}");
           }
           else
           {
-            sb.AppendLine($"{indentStr}global::System.IO.FileInfo {escapedVarName};");
-            sb.AppendLine($"{indentStr}try");
-            sb.AppendLine($"{indentStr}{{");
-            sb.AppendLine($"{indentStr}  {escapedVarName} = new global::System.IO.FileInfo({uniqueVarName});");
-            sb.AppendLine($"{indentStr}}}");
-            sb.AppendLine($"{indentStr}catch (global::System.Exception)");
-            sb.AppendLine($"{indentStr}{{");
-            sb.AppendLine($"{indentStr}  app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{param.Name}'. Expected: FileInfo\", \"{param.Name}\");");
-            sb.AppendLine($"{indentStr}  return 1;");
-            sb.AppendLine($"{indentStr}}}");
+            stringBuilder.AppendLine($"{indentStr}global::System.IO.FileInfo {escapedVarName};");
+            stringBuilder.AppendLine($"{indentStr}try");
+            stringBuilder.AppendLine($"{indentStr}{{");
+            stringBuilder.AppendLine($"{indentStr}  {escapedVarName} = new global::System.IO.FileInfo({uniqueVarName});");
+            stringBuilder.AppendLine($"{indentStr}}}");
+            stringBuilder.AppendLine($"{indentStr}catch (global::System.Exception)");
+            stringBuilder.AppendLine($"{indentStr}{{");
+            stringBuilder.AppendLine($"{indentStr}  app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{parameterDefinition.Name}'. Expected: FileInfo\", \"{parameterDefinition.Name}\");");
+            stringBuilder.AppendLine($"{indentStr}  return 1;");
+            stringBuilder.AppendLine($"{indentStr}}}");
           }
 
           continue;
@@ -159,59 +159,59 @@ internal static partial class RouteMatcherEmitter
 
         if (baseType.Equals("directoryinfo", StringComparison.OrdinalIgnoreCase))
         {
-          if (param.IsOptional)
+          if (parameterDefinition.IsOptional)
           {
-            sb.AppendLine($"{indentStr}global::System.IO.DirectoryInfo? {escapedVarName} = null;");
-            sb.AppendLine($"{indentStr}if ({uniqueVarName} is not null)");
-            sb.AppendLine($"{indentStr}{{");
-            sb.AppendLine($"{indentStr}  try");
-            sb.AppendLine($"{indentStr}  {{");
-            sb.AppendLine($"{indentStr}    {escapedVarName} = new global::System.IO.DirectoryInfo({uniqueVarName});");
-            sb.AppendLine($"{indentStr}  }}");
-            sb.AppendLine($"{indentStr}  catch (global::System.Exception)");
-            sb.AppendLine($"{indentStr}  {{");
-            sb.AppendLine($"{indentStr}    app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{param.Name}'. Expected: DirectoryInfo\", \"{param.Name}\");");
-            sb.AppendLine($"{indentStr}    return 1;");
-            sb.AppendLine($"{indentStr}  }}");
-            sb.AppendLine($"{indentStr}}}");
+            stringBuilder.AppendLine($"{indentStr}global::System.IO.DirectoryInfo? {escapedVarName} = null;");
+            stringBuilder.AppendLine($"{indentStr}if ({uniqueVarName} is not null)");
+            stringBuilder.AppendLine($"{indentStr}{{");
+            stringBuilder.AppendLine($"{indentStr}  try");
+            stringBuilder.AppendLine($"{indentStr}  {{");
+            stringBuilder.AppendLine($"{indentStr}    {escapedVarName} = new global::System.IO.DirectoryInfo({uniqueVarName});");
+            stringBuilder.AppendLine($"{indentStr}  }}");
+            stringBuilder.AppendLine($"{indentStr}  catch (global::System.Exception)");
+            stringBuilder.AppendLine($"{indentStr}  {{");
+            stringBuilder.AppendLine($"{indentStr}    app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{parameterDefinition.Name}'. Expected: DirectoryInfo\", \"{parameterDefinition.Name}\");");
+            stringBuilder.AppendLine($"{indentStr}    return 1;");
+            stringBuilder.AppendLine($"{indentStr}  }}");
+            stringBuilder.AppendLine($"{indentStr}}}");
           }
           else
           {
-            sb.AppendLine($"{indentStr}global::System.IO.DirectoryInfo {escapedVarName};");
-            sb.AppendLine($"{indentStr}try");
-            sb.AppendLine($"{indentStr}{{");
-            sb.AppendLine($"{indentStr}  {escapedVarName} = new global::System.IO.DirectoryInfo({uniqueVarName});");
-            sb.AppendLine($"{indentStr}}}");
-            sb.AppendLine($"{indentStr}catch (global::System.Exception)");
-            sb.AppendLine($"{indentStr}{{");
-            sb.AppendLine($"{indentStr}  app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{param.Name}'. Expected: DirectoryInfo\", \"{param.Name}\");");
-            sb.AppendLine($"{indentStr}  return 1;");
-            sb.AppendLine($"{indentStr}}}");
+            stringBuilder.AppendLine($"{indentStr}global::System.IO.DirectoryInfo {escapedVarName};");
+            stringBuilder.AppendLine($"{indentStr}try");
+            stringBuilder.AppendLine($"{indentStr}{{");
+            stringBuilder.AppendLine($"{indentStr}  {escapedVarName} = new global::System.IO.DirectoryInfo({uniqueVarName});");
+            stringBuilder.AppendLine($"{indentStr}}}");
+            stringBuilder.AppendLine($"{indentStr}catch (global::System.Exception)");
+            stringBuilder.AppendLine($"{indentStr}{{");
+            stringBuilder.AppendLine($"{indentStr}  app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{parameterDefinition.Name}'. Expected: DirectoryInfo\", \"{parameterDefinition.Name}\");");
+            stringBuilder.AppendLine($"{indentStr}  return 1;");
+            stringBuilder.AppendLine($"{indentStr}}}");
           }
 
           continue;
         }
 
-        CustomConverterDefinition? converter = CustomConverterMatcher.Find(baseType, customConverters);
+        CustomConverterDefinition? customConverterDefinition = CustomConverterMatcher.Find(baseType, customConverters);
 
-        if (converter is not null)
+        if (customConverterDefinition is not null)
         {
-          EmitCustomTypeConversion(sb, param, converter, escapedVarName, uniqueVarName, routeIndex, indentStr);
+          EmitCustomTypeConversion(stringBuilder, parameterDefinition, customConverterDefinition, escapedVarName, uniqueVarName, routeIndex, indentStr);
         }
         else
         {
-          ParameterBinding? handlerParam = route.Handler.Parameters
-            .FirstOrDefault(p => string.Equals(p.SourceName, param.Name, StringComparison.OrdinalIgnoreCase) && p.IsEnumType);
+          ParameterBinding? handlerParameterBinding = routeDefinition.HandlerDefinition.ParametersEquatableArray
+            .FirstOrDefault(p => string.Equals(p.SourceName, parameterDefinition.Name, StringComparison.OrdinalIgnoreCase) && p.IsEnumType);
 
-          if (handlerParam is not null)
+          if (handlerParameterBinding is not null)
           {
-            EmitEnumTypeConversion(sb, param, handlerParam.ParameterTypeName, escapedVarName, uniqueVarName, routeIndex, indentStr);
+            EmitEnumTypeConversion(stringBuilder, parameterDefinition, handlerParameterBinding.ParameterTypeName, escapedVarName, uniqueVarName, routeIndex, indentStr);
           }
-          else if (param.ResolvedClrTypeName is not null)
+          else if (parameterDefinition.ResolvedClrTypeName is not null)
           {
-            sb.AppendLine(
+            stringBuilder.AppendLine(
               $"{indentStr}// WARNING: No converter found for type constraint '{baseType}'");
-            sb.AppendLine(
+            stringBuilder.AppendLine(
               $"{indentStr}// Register a converter with: builder.AddTypeConverter<YourConverter>();");
           }
         }
@@ -220,17 +220,17 @@ internal static partial class RouteMatcherEmitter
   }
 
   private static void EmitCatchAllTypeConversion(
-    StringBuilder sb,
-    ParameterDefinition param,
+    StringBuilder stringBuilder,
+    ParameterDefinition parameterDefinition,
     string varName,
     string uniqueVarName,
     string baseType,
     string indentStr)
   {
     string errorStatement =
-      $"app.WriteArgumentError($\"Error: Invalid value in '{param.Name}'. Expected: {baseType}[]\", \"{param.Name}\");";
+      $"app.WriteArgumentError($\"Error: Invalid value in '{parameterDefinition.Name}'. Expected: {baseType}[]\", \"{parameterDefinition.Name}\");";
     bool converted = EmitBuiltInArrayConversion(
-      sb,
+      stringBuilder,
       indentStr,
       baseType,
       varName,
@@ -242,90 +242,90 @@ internal static partial class RouteMatcherEmitter
       errorStatement);
     if (!converted)
     {
-      sb.AppendLine($"{indentStr}string[] {varName} = {uniqueVarName};");
+      stringBuilder.AppendLine($"{indentStr}string[] {varName} = {uniqueVarName};");
     }
   }
 
   private static void EmitCustomTypeConversion(
-    StringBuilder sb,
-    ParameterDefinition param,
-    CustomConverterDefinition converter,
+    StringBuilder stringBuilder,
+    ParameterDefinition parameterDefinition,
+    CustomConverterDefinition customConverterDefinition,
     string escapedVarName,
     string uniqueVarName,
     int routeIndex,
     string indentStr)
   {
-    string converterVarName = $"__converter_{param.CamelCaseName}_{routeIndex}";
-    string tempVarName = $"__temp_{param.CamelCaseName}_{routeIndex}";
+    string converterVarName = $"__converter_{parameterDefinition.CamelCaseName}_{routeIndex}";
+    string tempVarName = $"__temp_{parameterDefinition.CamelCaseName}_{routeIndex}";
 
-    string targetType = !string.IsNullOrEmpty(converter.TargetTypeName)
-      ? converter.TargetTypeName
-      : $"global::{GetTargetTypeFromConverterName(converter.ConverterTypeName)}";
+    string targetType = !string.IsNullOrEmpty(customConverterDefinition.TargetTypeName)
+      ? customConverterDefinition.TargetTypeName
+      : $"global::{GetTargetTypeFromConverterName(customConverterDefinition.ConverterTypeName)}";
 
-    if (param.IsOptional)
+    if (parameterDefinition.IsOptional)
     {
-      sb.AppendLine($"{indentStr}{targetType}? {escapedVarName} = null;");
-      sb.AppendLine($"{indentStr}if ({uniqueVarName} is not null)");
-      sb.AppendLine($"{indentStr}{{");
-      sb.AppendLine($"{indentStr}  var {converterVarName} = new {converter.ConverterTypeName}();");
-      sb.AppendLine($"{indentStr}  if (!{converterVarName}.TryConvert({uniqueVarName}, out object? {tempVarName}))");
-      sb.AppendLine($"{indentStr}  {{");
-      sb.AppendLine($"{indentStr}    app.WriteArgumentError($\"Error: Invalid {GetSimpleTypeName(targetType)} value for parameter '{param.Name}': '{{{uniqueVarName}}}'\", \"{param.Name}\");");
-      sb.AppendLine($"{indentStr}    return 1;");
-      sb.AppendLine($"{indentStr}  }}");
-      sb.AppendLine($"{indentStr}  {escapedVarName} = ({targetType}){tempVarName}!;");
-      sb.AppendLine($"{indentStr}}}");
+      stringBuilder.AppendLine($"{indentStr}{targetType}? {escapedVarName} = null;");
+      stringBuilder.AppendLine($"{indentStr}if ({uniqueVarName} is not null)");
+      stringBuilder.AppendLine($"{indentStr}{{");
+      stringBuilder.AppendLine($"{indentStr}  var {converterVarName} = new {customConverterDefinition.ConverterTypeName}();");
+      stringBuilder.AppendLine($"{indentStr}  if (!{converterVarName}.TryConvert({uniqueVarName}, out object? {tempVarName}))");
+      stringBuilder.AppendLine($"{indentStr}  {{");
+      stringBuilder.AppendLine($"{indentStr}    app.WriteArgumentError($\"Error: Invalid {GetSimpleTypeName(targetType)} value for parameter '{parameterDefinition.Name}': '{{{uniqueVarName}}}'\", \"{parameterDefinition.Name}\");");
+      stringBuilder.AppendLine($"{indentStr}    return 1;");
+      stringBuilder.AppendLine($"{indentStr}  }}");
+      stringBuilder.AppendLine($"{indentStr}  {escapedVarName} = ({targetType}){tempVarName}!;");
+      stringBuilder.AppendLine($"{indentStr}}}");
     }
     else
     {
-      sb.AppendLine($"{indentStr}var {converterVarName} = new {converter.ConverterTypeName}();");
-      sb.AppendLine($"{indentStr}if (!{converterVarName}.TryConvert({uniqueVarName}, out object? {tempVarName}))");
-      sb.AppendLine($"{indentStr}{{");
-      sb.AppendLine($"{indentStr}  app.WriteArgumentError($\"Error: Invalid {GetSimpleTypeName(targetType)} value for parameter '{param.Name}': '{{{uniqueVarName}}}'\", \"{param.Name}\");");
-      sb.AppendLine($"{indentStr}  return 1;");
-      sb.AppendLine($"{indentStr}}}");
-      sb.AppendLine($"{indentStr}{targetType} {escapedVarName} = ({targetType}){tempVarName}!;");
+      stringBuilder.AppendLine($"{indentStr}var {converterVarName} = new {customConverterDefinition.ConverterTypeName}();");
+      stringBuilder.AppendLine($"{indentStr}if (!{converterVarName}.TryConvert({uniqueVarName}, out object? {tempVarName}))");
+      stringBuilder.AppendLine($"{indentStr}{{");
+      stringBuilder.AppendLine($"{indentStr}  app.WriteArgumentError($\"Error: Invalid {GetSimpleTypeName(targetType)} value for parameter '{parameterDefinition.Name}': '{{{uniqueVarName}}}'\", \"{parameterDefinition.Name}\");");
+      stringBuilder.AppendLine($"{indentStr}  return 1;");
+      stringBuilder.AppendLine($"{indentStr}}}");
+      stringBuilder.AppendLine($"{indentStr}{targetType} {escapedVarName} = ({targetType}){tempVarName}!;");
     }
   }
 
   private static void EmitEnumTypeConversion(
-    StringBuilder sb,
-    ParameterDefinition param,
+    StringBuilder stringBuilder,
+    ParameterDefinition parameterDefinition,
     string enumTypeName,
     string escapedVarName,
     string uniqueVarName,
     int routeIndex,
     string indentStr)
   {
-    string converterVarName = $"__enumConverter_{param.CamelCaseName}_{routeIndex}";
-    string tempVarName = $"__temp_{param.CamelCaseName}_{routeIndex}";
+    string converterVarName = $"__enumConverter_{parameterDefinition.CamelCaseName}_{routeIndex}";
+    string tempVarName = $"__temp_{parameterDefinition.CamelCaseName}_{routeIndex}";
 
     if (enumTypeName.EndsWith('?', StringComparison.Ordinal))
       enumTypeName = enumTypeName[..^1];
 
-    if (param.IsOptional)
+    if (parameterDefinition.IsOptional)
     {
-      sb.AppendLine($"{indentStr}{enumTypeName}? {escapedVarName} = null;");
-      sb.AppendLine($"{indentStr}if ({uniqueVarName} is not null)");
-      sb.AppendLine($"{indentStr}{{");
-      sb.AppendLine($"{indentStr}  var {converterVarName} = new global::TimeWarp.Nuru.EnumTypeConverter<{enumTypeName}>();");
-      sb.AppendLine($"{indentStr}  if (!{converterVarName}.TryConvert({uniqueVarName}, out object? {tempVarName}))");
-      sb.AppendLine($"{indentStr}  {{");
-      sb.AppendLine($"{indentStr}    app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{param.Name}'. {{{converterVarName}.GetValidValuesMessage()}}\", \"{param.Name}\");");
-      sb.AppendLine($"{indentStr}    return 1;");
-      sb.AppendLine($"{indentStr}  }}");
-      sb.AppendLine($"{indentStr}  {escapedVarName} = ({enumTypeName}){tempVarName}!;");
-      sb.AppendLine($"{indentStr}}}");
+      stringBuilder.AppendLine($"{indentStr}{enumTypeName}? {escapedVarName} = null;");
+      stringBuilder.AppendLine($"{indentStr}if ({uniqueVarName} is not null)");
+      stringBuilder.AppendLine($"{indentStr}{{");
+      stringBuilder.AppendLine($"{indentStr}  var {converterVarName} = new global::TimeWarp.Nuru.EnumTypeConverter<{enumTypeName}>();");
+      stringBuilder.AppendLine($"{indentStr}  if (!{converterVarName}.TryConvert({uniqueVarName}, out object? {tempVarName}))");
+      stringBuilder.AppendLine($"{indentStr}  {{");
+      stringBuilder.AppendLine($"{indentStr}    app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{parameterDefinition.Name}'. {{{converterVarName}.GetValidValuesMessage()}}\", \"{parameterDefinition.Name}\");");
+      stringBuilder.AppendLine($"{indentStr}    return 1;");
+      stringBuilder.AppendLine($"{indentStr}  }}");
+      stringBuilder.AppendLine($"{indentStr}  {escapedVarName} = ({enumTypeName}){tempVarName}!;");
+      stringBuilder.AppendLine($"{indentStr}}}");
     }
     else
     {
-      sb.AppendLine($"{indentStr}var {converterVarName} = new global::TimeWarp.Nuru.EnumTypeConverter<{enumTypeName}>();");
-      sb.AppendLine($"{indentStr}if (!{converterVarName}.TryConvert({uniqueVarName}, out object? {tempVarName}))");
-      sb.AppendLine($"{indentStr}{{");
-      sb.AppendLine($"{indentStr}  app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{param.Name}'. {{{converterVarName}.GetValidValuesMessage()}}\", \"{param.Name}\");");
-      sb.AppendLine($"{indentStr}  return 1;");
-      sb.AppendLine($"{indentStr}}}");
-      sb.AppendLine($"{indentStr}{enumTypeName} {escapedVarName} = ({enumTypeName}){tempVarName}!;");
+      stringBuilder.AppendLine($"{indentStr}var {converterVarName} = new global::TimeWarp.Nuru.EnumTypeConverter<{enumTypeName}>();");
+      stringBuilder.AppendLine($"{indentStr}if (!{converterVarName}.TryConvert({uniqueVarName}, out object? {tempVarName}))");
+      stringBuilder.AppendLine($"{indentStr}{{");
+      stringBuilder.AppendLine($"{indentStr}  app.WriteArgumentError($\"Error: Invalid value '{{{uniqueVarName}}}' for parameter '{parameterDefinition.Name}'. {{{converterVarName}.GetValidValuesMessage()}}\", \"{parameterDefinition.Name}\");");
+      stringBuilder.AppendLine($"{indentStr}  return 1;");
+      stringBuilder.AppendLine($"{indentStr}}}");
+      stringBuilder.AppendLine($"{indentStr}{enumTypeName} {escapedVarName} = ({enumTypeName}){tempVarName}!;");
     }
   }
 }

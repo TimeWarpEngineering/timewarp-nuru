@@ -27,144 +27,144 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class TelemetryEmitter
 {
-  public static void EmitTelemetryFields(StringBuilder sb, bool enableTracing, bool enableMetrics)
+  public static void EmitTelemetryFields(StringBuilder stringBuilder, bool enableTracing, bool enableMetrics)
   {
     if (!enableTracing && !enableMetrics)
       return;
 
-    sb.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
-    sb.AppendLine("  // TELEMETRY INFRASTRUCTURE (generated because UseTelemetry() was called)");
-    sb.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
-    sb.AppendLine();
+    stringBuilder.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
+    stringBuilder.AppendLine("  // TELEMETRY INFRASTRUCTURE (generated because UseTelemetry() was called)");
+    stringBuilder.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
+    stringBuilder.AppendLine();
     if (enableTracing)
     {
-      sb.AppendLine("  private static readonly global::System.Diagnostics.ActivitySource __activitySource = new(\"TimeWarp.Nuru\", \"1.0.0\");");
+      stringBuilder.AppendLine("  private static readonly global::System.Diagnostics.ActivitySource __activitySource = new(\"TimeWarp.Nuru\", \"1.0.0\");");
     }
 
     if (enableMetrics)
     {
-      sb.AppendLine("  private static readonly global::System.Diagnostics.Metrics.Meter __meter = new(\"TimeWarp.Nuru\", \"1.0.0\");");
+      stringBuilder.AppendLine("  private static readonly global::System.Diagnostics.Metrics.Meter __meter = new(\"TimeWarp.Nuru\", \"1.0.0\");");
     }
 
-    sb.AppendLine();
+    stringBuilder.AppendLine();
   }
 
-  public static void EmitTelemetrySetup(StringBuilder sb, TelemetryModel options)
+  public static void EmitTelemetrySetup(StringBuilder stringBuilder, TelemetryModel optionsTelemetryModel)
   {
-    if (!options.EnableTracing && !options.EnableMetrics && !options.EnableLogging)
+    if (!optionsTelemetryModel.EnableTracing && !optionsTelemetryModel.EnableMetrics && !optionsTelemetryModel.EnableLogging)
     {
       return;
     }
 
-    sb.AppendLine("    // Setup telemetry providers if an OTLP endpoint is configured");
-    if (!string.IsNullOrEmpty(options.OtlpEndpoint))
+    stringBuilder.AppendLine("    // Setup telemetry providers if an OTLP endpoint is configured");
+    if (!string.IsNullOrEmpty(optionsTelemetryModel.OtlpEndpoint))
     {
-      sb.AppendLine($"    string? __otlpEndpoint = \"{EmitterStringUtils.EscapeForStringLiteral(options.OtlpEndpoint)}\";");
+      stringBuilder.AppendLine($"    string? __otlpEndpoint = \"{EmitterStringUtils.EscapeForStringLiteral(optionsTelemetryModel.OtlpEndpoint)}\";");
     }
     else
     {
-      sb.AppendLine("    string? __otlpEndpoint = global::System.Environment.GetEnvironmentVariable(\"OTEL_EXPORTER_OTLP_ENDPOINT\");");
+      stringBuilder.AppendLine("    string? __otlpEndpoint = global::System.Environment.GetEnvironmentVariable(\"OTEL_EXPORTER_OTLP_ENDPOINT\");");
     }
 
-    sb.AppendLine("    if (!string.IsNullOrEmpty(__otlpEndpoint))");
-    sb.AppendLine("    {");
+    stringBuilder.AppendLine("    if (!string.IsNullOrEmpty(__otlpEndpoint))");
+    stringBuilder.AppendLine("    {");
 
-    if (!string.IsNullOrEmpty(options.ServiceName))
+    if (!string.IsNullOrEmpty(optionsTelemetryModel.ServiceName))
     {
-      sb.AppendLine("      string __serviceName = global::System.Environment.GetEnvironmentVariable(\"OTEL_SERVICE_NAME\")");
-      sb.AppendLine($"        ?? \"{EmitterStringUtils.EscapeForStringLiteral(options.ServiceName)}\";");
+      stringBuilder.AppendLine("      string __serviceName = global::System.Environment.GetEnvironmentVariable(\"OTEL_SERVICE_NAME\")");
+      stringBuilder.AppendLine($"        ?? \"{EmitterStringUtils.EscapeForStringLiteral(optionsTelemetryModel.ServiceName)}\";");
     }
     else
     {
-      sb.AppendLine("      string __serviceName = global::System.Environment.GetEnvironmentVariable(\"OTEL_SERVICE_NAME\")");
-      sb.AppendLine("        ?? global::System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name");
-      sb.AppendLine("        ?? \"nuru-app\";");
+      stringBuilder.AppendLine("      string __serviceName = global::System.Environment.GetEnvironmentVariable(\"OTEL_SERVICE_NAME\")");
+      stringBuilder.AppendLine("        ?? global::System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name");
+      stringBuilder.AppendLine("        ?? \"nuru-app\";");
     }
 
-    if (!string.IsNullOrEmpty(options.ServiceVersion))
+    if (!string.IsNullOrEmpty(optionsTelemetryModel.ServiceVersion))
     {
-      sb.AppendLine("      string? __serviceVersion = global::System.Environment.GetEnvironmentVariable(\"OTEL_SERVICE_VERSION\")");
-      sb.AppendLine($"        ?? \"{EmitterStringUtils.EscapeForStringLiteral(options.ServiceVersion)}\";");
+      stringBuilder.AppendLine("      string? __serviceVersion = global::System.Environment.GetEnvironmentVariable(\"OTEL_SERVICE_VERSION\")");
+      stringBuilder.AppendLine($"        ?? \"{EmitterStringUtils.EscapeForStringLiteral(optionsTelemetryModel.ServiceVersion)}\";");
     }
     else
     {
-      sb.AppendLine("      string? __serviceVersion = global::System.Environment.GetEnvironmentVariable(\"OTEL_SERVICE_VERSION\")");
-      sb.AppendLine("        ?? global::System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString();");
+      stringBuilder.AppendLine("      string? __serviceVersion = global::System.Environment.GetEnvironmentVariable(\"OTEL_SERVICE_VERSION\")");
+      stringBuilder.AppendLine("        ?? global::System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString();");
     }
 
-    sb.AppendLine();
-    sb.AppendLine("      global::OpenTelemetry.Resources.ResourceBuilder __resource = global::OpenTelemetry.Resources.ResourceBuilderExtensions.AddService(");
-    sb.AppendLine("        global::OpenTelemetry.Resources.ResourceBuilder.CreateDefault(), serviceName: __serviceName, serviceVersion: __serviceVersion);");
-    sb.AppendLine();
-    if (!string.IsNullOrEmpty(options.OtlpEndpoint))
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      global::OpenTelemetry.Resources.ResourceBuilder __resource = global::OpenTelemetry.Resources.ResourceBuilderExtensions.AddService(");
+    stringBuilder.AppendLine("        global::OpenTelemetry.Resources.ResourceBuilder.CreateDefault(), serviceName: __serviceName, serviceVersion: __serviceVersion);");
+    stringBuilder.AppendLine();
+    if (!string.IsNullOrEmpty(optionsTelemetryModel.OtlpEndpoint))
     {
-      sb.AppendLine("      string? __otlpCodeEndpoint = __otlpEndpoint;");
+      stringBuilder.AppendLine("      string? __otlpCodeEndpoint = __otlpEndpoint;");
     }
     else
     {
-      sb.AppendLine("      string? __otlpCodeEndpoint = null;");
+      stringBuilder.AppendLine("      string? __otlpCodeEndpoint = null;");
     }
 
-    sb.AppendLine();
+    stringBuilder.AppendLine();
 
-    if (options.EnableTracing)
+    if (optionsTelemetryModel.EnableTracing)
     {
-      sb.AppendLine("      global::OpenTelemetry.Trace.TracerProviderBuilder __tracerBuilder = global::OpenTelemetry.Sdk.CreateTracerProviderBuilder();");
-      sb.AppendLine("      __tracerBuilder = global::OpenTelemetry.Trace.TracerProviderBuilderExtensions.SetResourceBuilder(__tracerBuilder, __resource);");
-      sb.AppendLine("      __tracerBuilder = __tracerBuilder.AddSource(__activitySource.Name);");
-      sb.AppendLine("      __tracerBuilder = __tracerBuilder.AddSource(\"TimeWarp.Nuru.Behavior\"); // Command spans (TelemetryBehavior)");
-      foreach (string source in options.ActivitySources)
+      stringBuilder.AppendLine("      global::OpenTelemetry.Trace.TracerProviderBuilder __tracerBuilder = global::OpenTelemetry.Sdk.CreateTracerProviderBuilder();");
+      stringBuilder.AppendLine("      __tracerBuilder = global::OpenTelemetry.Trace.TracerProviderBuilderExtensions.SetResourceBuilder(__tracerBuilder, __resource);");
+      stringBuilder.AppendLine("      __tracerBuilder = __tracerBuilder.AddSource(__activitySource.Name);");
+      stringBuilder.AppendLine("      __tracerBuilder = __tracerBuilder.AddSource(\"TimeWarp.Nuru.Behavior\"); // Command spans (TelemetryBehavior)");
+      foreach (string source in optionsTelemetryModel.ActivitySourcesEquatableArray)
       {
-        sb.AppendLine($"      __tracerBuilder = __tracerBuilder.AddSource(\"{EmitterStringUtils.EscapeForStringLiteral(source)}\");");
+        stringBuilder.AppendLine($"      __tracerBuilder = __tracerBuilder.AddSource(\"{EmitterStringUtils.EscapeForStringLiteral(source)}\");");
       }
 
-      sb.AppendLine($"      __tracerBuilder = global::OpenTelemetry.Trace.OtlpTraceExporterHelperExtensions.AddOtlpExporter(__tracerBuilder, {ConfigureExporter("Traces")});");
-      sb.AppendLine("      app.TracerProvider = global::OpenTelemetry.Trace.TracerProviderBuilderExtensions.Build(__tracerBuilder);");
-      sb.AppendLine();
+      stringBuilder.AppendLine($"      __tracerBuilder = global::OpenTelemetry.Trace.OtlpTraceExporterHelperExtensions.AddOtlpExporter(__tracerBuilder, {ConfigureExporter("Traces")});");
+      stringBuilder.AppendLine("      app.TracerProvider = global::OpenTelemetry.Trace.TracerProviderBuilderExtensions.Build(__tracerBuilder);");
+      stringBuilder.AppendLine();
     }
 
-    if (options.EnableMetrics)
+    if (optionsTelemetryModel.EnableMetrics)
     {
-      sb.AppendLine("      global::OpenTelemetry.Metrics.MeterProviderBuilder __meterBuilder = global::OpenTelemetry.Sdk.CreateMeterProviderBuilder();");
-      sb.AppendLine("      __meterBuilder = global::OpenTelemetry.Metrics.MeterProviderBuilderExtensions.SetResourceBuilder(__meterBuilder, __resource);");
-      sb.AppendLine("      __meterBuilder = __meterBuilder.AddMeter(__meter.Name);");
-      sb.AppendLine("      __meterBuilder = __meterBuilder.AddMeter(\"TimeWarp.Nuru.Behavior\"); // Command metrics (TelemetryBehavior)");
-      foreach (string meter in options.Meters)
+      stringBuilder.AppendLine("      global::OpenTelemetry.Metrics.MeterProviderBuilder __meterBuilder = global::OpenTelemetry.Sdk.CreateMeterProviderBuilder();");
+      stringBuilder.AppendLine("      __meterBuilder = global::OpenTelemetry.Metrics.MeterProviderBuilderExtensions.SetResourceBuilder(__meterBuilder, __resource);");
+      stringBuilder.AppendLine("      __meterBuilder = __meterBuilder.AddMeter(__meter.Name);");
+      stringBuilder.AppendLine("      __meterBuilder = __meterBuilder.AddMeter(\"TimeWarp.Nuru.Behavior\"); // Command metrics (TelemetryBehavior)");
+      foreach (string meter in optionsTelemetryModel.MetersEquatableArray)
       {
-        sb.AppendLine($"      __meterBuilder = __meterBuilder.AddMeter(\"{EmitterStringUtils.EscapeForStringLiteral(meter)}\");");
+        stringBuilder.AppendLine($"      __meterBuilder = __meterBuilder.AddMeter(\"{EmitterStringUtils.EscapeForStringLiteral(meter)}\");");
       }
 
-      sb.AppendLine($"      __meterBuilder = global::OpenTelemetry.Metrics.OtlpMetricExporterExtensions.AddOtlpExporter(__meterBuilder, {ConfigureExporter("Metrics")});");
-      sb.AppendLine("      app.MeterProvider = global::OpenTelemetry.Metrics.MeterProviderBuilderExtensions.Build(__meterBuilder);");
-      sb.AppendLine();
+      stringBuilder.AppendLine($"      __meterBuilder = global::OpenTelemetry.Metrics.OtlpMetricExporterExtensions.AddOtlpExporter(__meterBuilder, {ConfigureExporter("Metrics")});");
+      stringBuilder.AppendLine("      app.MeterProvider = global::OpenTelemetry.Metrics.MeterProviderBuilderExtensions.Build(__meterBuilder);");
+      stringBuilder.AppendLine();
     }
 
-    if (options.EnableLogging)
+    if (optionsTelemetryModel.EnableLogging)
     {
-      sb.AppendLine("      // Logging: Export structured logs to OTLP");
-      sb.AppendLine("      app.LoggerFactory = global::Microsoft.Extensions.Logging.LoggerFactory.Create(builder =>");
-      sb.AppendLine("      {");
-      sb.AppendLine("        global::Microsoft.Extensions.DependencyInjection.OptionsServiceCollectionExtensions.Configure<global::Microsoft.Extensions.Logging.LoggerFilterOptions>(");
-      sb.AppendLine("          builder.Services, o => o.MinLevel = global::Microsoft.Extensions.Logging.LogLevel.Information);");
-      sb.AppendLine("        global::Microsoft.Extensions.Logging.OpenTelemetryLoggingExtensions.AddOpenTelemetry(builder, options =>");
-      sb.AppendLine("        {");
-      sb.AppendLine("          options.SetResourceBuilder(__resource);");
-      sb.AppendLine($"          global::OpenTelemetry.Logs.OtlpLogExporterHelperExtensions.AddOtlpExporter(options, {ConfigureExporter("Logs")});");
-      sb.AppendLine("        });");
-      sb.AppendLine("      });");
+      stringBuilder.AppendLine("      // Logging: Export structured logs to OTLP");
+      stringBuilder.AppendLine("      app.LoggerFactory = global::Microsoft.Extensions.Logging.LoggerFactory.Create(builder =>");
+      stringBuilder.AppendLine("      {");
+      stringBuilder.AppendLine("        global::Microsoft.Extensions.DependencyInjection.OptionsServiceCollectionExtensions.Configure<global::Microsoft.Extensions.Logging.LoggerFilterOptions>(");
+      stringBuilder.AppendLine("          builder.Services, o => o.MinLevel = global::Microsoft.Extensions.Logging.LogLevel.Information);");
+      stringBuilder.AppendLine("        global::Microsoft.Extensions.Logging.OpenTelemetryLoggingExtensions.AddOpenTelemetry(builder, options =>");
+      stringBuilder.AppendLine("        {");
+      stringBuilder.AppendLine("          options.SetResourceBuilder(__resource);");
+      stringBuilder.AppendLine($"          global::OpenTelemetry.Logs.OtlpLogExporterHelperExtensions.AddOtlpExporter(options, {ConfigureExporter("Logs")});");
+      stringBuilder.AppendLine("        });");
+      stringBuilder.AppendLine("      });");
     }
 
-    sb.AppendLine("    }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
   }
 
   private static string ConfigureExporter(string signalConstant) =>
     "o => global::TimeWarp.Nuru.NuruOtlpEndpoint.Configure(o, __otlpCodeEndpoint, "
     + $"global::TimeWarp.Nuru.NuruOtlpEndpoint.{signalConstant})";
 
-  public static void EmitTelemetryFlush(StringBuilder sb)
+  public static void EmitTelemetryFlush(StringBuilder stringBuilder)
   {
-    sb.AppendLine("    // Flush telemetry before exit (critical for CLI apps)");
-    sb.AppendLine("    await app.FlushTelemetryAsync().ConfigureAwait(false);");
+    stringBuilder.AppendLine("    // Flush telemetry before exit (critical for CLI apps)");
+    stringBuilder.AppendLine("    await app.FlushTelemetryAsync().ConfigureAwait(false);");
   }
 }

@@ -25,54 +25,54 @@ internal static partial class EndpointExtractor
   private const string JsonConverterAttributeMetadataName = "System.Text.Json.Serialization.JsonConverterAttribute";
   private const string JsonSerializationNamespace = "System.Text.Json.Serialization";
 
-  private static EquatableArray<JsonStringType> FindJsonStringTypes(ITypeSymbol memberType)
+  private static EquatableArray<JsonStringType> FindJsonStringTypes(ITypeSymbol memberTypeSymbol)
   {
     List<JsonStringType> found = [];
     HashSet<ITypeSymbol> visited = [with(SymbolEqualityComparer.Default)];
     Stack<ITypeSymbol> pending = new();
-    pending.Push(memberType);
+    pending.Push(memberTypeSymbol);
 
     while (pending.Count > 0)
     {
-      ITypeSymbol type = pending.Pop();
-      if (!visited.Add(type))
+      ITypeSymbol typeSymbol = pending.Pop();
+      if (!visited.Add(typeSymbol))
         continue;
 
-      if (type is IArrayTypeSymbol array)
+      if (typeSymbol is IArrayTypeSymbol arrayTypeSymbol)
       {
-        pending.Push(array.ElementType);
+        pending.Push(arrayTypeSymbol.ElementType);
         continue;
       }
 
-      if (type is not INamedTypeSymbol named)
+      if (typeSymbol is not INamedTypeSymbol namedTypeSymbol)
         continue;
 
-      if (IsJsonStringType(named))
+      if (IsJsonStringType(namedTypeSymbol))
       {
-        if (IsNameableFromGeneratedCode(named))
+        if (IsNameableFromGeneratedCode(namedTypeSymbol))
         {
-          string typeName = named.WithNullableAnnotation(NullableAnnotation.NotAnnotated)
+          string typeName = namedTypeSymbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated)
             .ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-          found.Add(new JsonStringType(typeName, HasGuidValue(named)));
+          found.Add(new JsonStringType(typeName, HasGuidValue(namedTypeSymbol)));
         }
 
         continue;
       }
 
-      foreach (ITypeSymbol argument in named.TypeArguments)
+      foreach (ITypeSymbol argumentTypeSymbol in namedTypeSymbol.TypeArguments)
       {
-        pending.Push(argument);
+        pending.Push(argumentTypeSymbol);
       }
 
-      if (IsFrameworkType(named))
+      if (IsFrameworkType(namedTypeSymbol))
         continue;
 
-      for (INamedTypeSymbol? current = named; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
+      for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null && currentNamedTypeSymbol.SpecialType != SpecialType.System_Object; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
       {
-        foreach (IPropertySymbol property in current.GetMembers().OfType<IPropertySymbol>())
+        foreach (IPropertySymbol propertySymbol in currentNamedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
         {
-          if (!property.IsStatic && !property.IsIndexer && property.DeclaredAccessibility == Accessibility.Public)
-            pending.Push(property.Type);
+          if (!propertySymbol.IsStatic && !propertySymbol.IsIndexer && propertySymbol.DeclaredAccessibility == Accessibility.Public)
+            pending.Push(propertySymbol.Type);
         }
       }
     }
@@ -80,59 +80,59 @@ internal static partial class EndpointExtractor
     return [.. found];
   }
 
-  private static bool IsJsonStringType(INamedTypeSymbol type) =>
-    HasCustomJsonConverter(type) && IsSelfParsable(type);
+  private static bool IsJsonStringType(INamedTypeSymbol namedTypeSymbol) =>
+    HasCustomJsonConverter(namedTypeSymbol) && IsSelfParsable(namedTypeSymbol);
 
-  private static bool HasCustomJsonConverter(INamedTypeSymbol type)
+  private static bool HasCustomJsonConverter(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (AttributeData attribute in type.GetAttributes())
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes())
     {
-      if (!InheritsFrom(attribute.AttributeClass, JsonConverterAttributeMetadataName))
+      if (!InheritsFrom(attributeData.AttributeClass, JsonConverterAttributeMetadataName))
         continue;
 
-      return !(attribute.ConstructorArguments is [{ Value: INamedTypeSymbol converter }]
-        && converter.Name == "JsonStringEnumConverter"
-        && converter.ContainingNamespace?.ToDisplayString() == JsonSerializationNamespace);
+      return !(attributeData.ConstructorArguments is [{ Value: INamedTypeSymbol converterNamedTypeSymbol }]
+        && converterNamedTypeSymbol.Name == "JsonStringEnumConverter"
+        && converterNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == JsonSerializationNamespace);
     }
 
     return false;
   }
 
-  private static bool InheritsFrom(INamedTypeSymbol? type, string metadataName)
+  private static bool InheritsFrom(INamedTypeSymbol? namedTypeSymbol, string metadataName)
   {
-    for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (current.ToDisplayString() == metadataName)
+      if (currentNamedTypeSymbol.ToDisplayString() == metadataName)
         return true;
     }
 
     return false;
   }
 
-  private static bool IsSelfParsable(INamedTypeSymbol type) =>
-    type.AllInterfaces.Any(candidate =>
+  private static bool IsSelfParsable(INamedTypeSymbol namedTypeSymbol) =>
+    namedTypeSymbol.AllInterfaces.Any(candidate =>
       candidate.Name == "IParsable"
       && candidate.TypeArguments.Length == 1
       && candidate.ContainingNamespace?.ToDisplayString() == "System"
-      && SymbolEqualityComparer.Default.Equals(candidate.TypeArguments[0], type));
+      && SymbolEqualityComparer.Default.Equals(candidate.TypeArguments[0], namedTypeSymbol));
 
-  private static bool HasGuidValue(INamedTypeSymbol type) =>
-    type.GetMembers("Value").OfType<IPropertySymbol>().Any(property =>
+  private static bool HasGuidValue(INamedTypeSymbol namedTypeSymbol) =>
+    namedTypeSymbol.GetMembers("Value").OfType<IPropertySymbol>().Any(property =>
       !property.IsStatic
       && property.DeclaredAccessibility == Accessibility.Public
       && property.Type.ToDisplayString() == "System.Guid");
 
-  private static bool IsFrameworkType(INamedTypeSymbol type)
+  private static bool IsFrameworkType(INamedTypeSymbol namedTypeSymbol)
   {
-    string? ns = type.ContainingNamespace?.ToDisplayString();
+    string? ns = namedTypeSymbol.ContainingNamespace?.ToDisplayString();
     return ns is not null && (ns == "System" || ns.StartsWith("System.", StringComparison.Ordinal) || ns.StartsWith("Microsoft.", StringComparison.Ordinal));
   }
 
-  private static bool IsNameableFromGeneratedCode(INamedTypeSymbol type)
+  private static bool IsNameableFromGeneratedCode(INamedTypeSymbol namedTypeSymbol)
   {
-    for (INamedTypeSymbol? current = type; current is not null; current = current.ContainingType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
     {
-      if (current.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal))
+      if (currentNamedTypeSymbol.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal))
         return false;
     }
 

@@ -12,7 +12,7 @@ namespace TimeWarp.Nuru.Generators;
 
 public sealed record InterfaceImplementationDefinition(
   string FullInterfaceTypeName,
-  EquatableArray<PropertyAssignment> Properties)
+  EquatableArray<PropertyAssignment> PropertiesEquatableArray)
 {
   public string ShortInterfaceName
   {

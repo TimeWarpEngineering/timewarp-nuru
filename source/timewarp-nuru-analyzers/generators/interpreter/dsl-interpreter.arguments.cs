@@ -18,54 +18,54 @@ namespace TimeWarp.Nuru.Generators;
 
 public sealed partial class DslInterpreter
 {
-  private static string? GetMethodName(InvocationExpressionSyntax invocation)
+  private static string? GetMethodName(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    return invocation.Expression switch
+    return invocationExpressionSyntax.Expression switch
     {
-      MemberAccessExpressionSyntax memberAccess => memberAccess.Name.Identifier.Text,
-      IdentifierNameSyntax identifier => identifier.Identifier.Text,
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax => memberAccessExpressionSyntax.Name.Identifier.Text,
+      IdentifierNameSyntax identifierNameSyntax => identifierNameSyntax.Identifier.Text,
       _ => null
     };
   }
 
-  private static string? ExtractStringArgument(InvocationExpressionSyntax invocation) =>
-    ExtractStringArgumentAt(invocation, 0);
+  private static string? ExtractStringArgument(InvocationExpressionSyntax invocationExpressionSyntax) =>
+    ExtractStringArgumentAt(invocationExpressionSyntax, 0);
 
-  private static string? ExtractStringArgumentAt(InvocationExpressionSyntax invocation, int index, string? parameterName = null)
+  private static string? ExtractStringArgumentAt(InvocationExpressionSyntax invocationExpressionSyntax, int index, string? parameterName = null)
   {
-    ArgumentSyntax? argument = ResolveArgumentAt(invocation, index, parameterName);
-    return argument is null ? null : ExtractLiteralStringValue(argument.Expression);
+    ArgumentSyntax? argumentSyntax = ResolveArgumentAt(invocationExpressionSyntax, index, parameterName);
+    return argumentSyntax is null ? null : ExtractLiteralStringValue(argumentSyntax.Expression);
   }
 
-  private static ArgumentSyntax? ResolveArgumentAt(InvocationExpressionSyntax invocation, int index, string? parameterName = null)
+  private static ArgumentSyntax? ResolveArgumentAt(InvocationExpressionSyntax invocationExpressionSyntax, int index, string? parameterName = null)
   {
-    ArgumentListSyntax? args = invocation.ArgumentList;
-    if (args is null)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax is null)
       return null;
 
     if (parameterName is not null)
     {
-      foreach (ArgumentSyntax candidate in args.Arguments)
+      foreach (ArgumentSyntax candidateArgumentSyntax in argumentListSyntax.Arguments)
       {
-        if (candidate.NameColon?.Name.Identifier.Text == parameterName)
-          return candidate;
+        if (candidateArgumentSyntax.NameColon?.Name.Identifier.Text == parameterName)
+          return candidateArgumentSyntax;
       }
     }
 
-    return args.Arguments.Count <= index ? null : args.Arguments[index];
+    return argumentListSyntax.Arguments.Count <= index ? null : argumentListSyntax.Arguments[index];
   }
 
-  private static string? ExtractLiteralStringValue(ExpressionSyntax expression) =>
-    expression switch
+  private static string? ExtractLiteralStringValue(ExpressionSyntax expressionSyntax) =>
+    expressionSyntax switch
     {
-      LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression)
-        => literal.Token.ValueText,
+      LiteralExpressionSyntax literalExpressionSyntax when literalExpressionSyntax.IsKind(SyntaxKind.StringLiteralExpression)
+        => literalExpressionSyntax.Token.ValueText,
       _ => null
     };
 
   private static Diagnostic CreateDiagnosticFromException(Exception exception, Location location)
   {
-    DiagnosticDescriptor descriptor = new(
+    DiagnosticDescriptor diagnosticDescriptor = new(
       id: "NURU_S999",
       title: "DSL Interpretation Error",
       messageFormat: "{0}",
@@ -74,6 +74,6 @@ public sealed partial class DslInterpreter
       isEnabledByDefault: true,
       description: "An error occurred while interpreting the DSL code.");
 
-    return Diagnostic.Create(descriptor, location, exception.Message);
+    return Diagnostic.Create(diagnosticDescriptor, location, exception.Message);
   }
 }

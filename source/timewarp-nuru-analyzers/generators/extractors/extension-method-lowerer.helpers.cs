@@ -13,27 +13,27 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class ExtensionMethodLowerer
 {
-  private static bool HasUnlowerableArguments(InvocationExpressionSyntax invocation, string? collectionParameterName)
+  private static bool HasUnlowerableArguments(InvocationExpressionSyntax invocationExpressionSyntax, string? collectionParameterName)
   {
-    if (ServiceExtractor.IsFactoryDelegate(invocation))
+    if (ServiceExtractor.IsFactoryDelegate(invocationExpressionSyntax))
       return true;
 
-    ArgumentListSyntax? args = invocation.ArgumentList;
-    if (args is null || args.Arguments.Count == 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax is null || argumentListSyntax.Arguments.Count == 0)
       return false;
 
-    foreach (ArgumentSyntax argument in args.Arguments)
+    foreach (ArgumentSyntax argumentSyntax in argumentListSyntax.Arguments)
     {
-      if (argument.Expression is TypeOfExpressionSyntax typeOfExpression)
+      if (argumentSyntax.Expression is TypeOfExpressionSyntax typeOfExpressionSyntax)
       {
-        if (typeOfExpression.Type is GenericNameSyntax genericName && genericName.IsUnboundGenericName)
+        if (typeOfExpressionSyntax.Type is GenericNameSyntax genericNameSyntax && genericNameSyntax.IsUnboundGenericName)
           return true;
         continue;
       }
 
-      if (argument.Expression is IdentifierNameSyntax identifier
+      if (argumentSyntax.Expression is IdentifierNameSyntax identifierNameSyntax
           && collectionParameterName is not null
-          && identifier.Identifier.Text == collectionParameterName)
+          && identifierNameSyntax.Identifier.Text == collectionParameterName)
       {
         continue;
       }
@@ -44,21 +44,21 @@ internal static partial class ExtensionMethodLowerer
     return false;
   }
 
-  private static bool IsOpenGeneric(ITypeSymbol type)
+  private static bool IsOpenGeneric(ITypeSymbol typeSymbol)
   {
-    if (type is ITypeParameterSymbol)
+    if (typeSymbol is ITypeParameterSymbol)
       return true;
 
-    if (type is INamedTypeSymbol named)
+    if (typeSymbol is INamedTypeSymbol namedTypeSymbol)
     {
-      if (named.IsUnboundGenericType)
+      if (namedTypeSymbol.IsUnboundGenericType)
         return true;
 
-      if (named.IsGenericType)
+      if (namedTypeSymbol.IsGenericType)
       {
-        foreach (ITypeSymbol argument in named.TypeArguments)
+        foreach (ITypeSymbol argumentTypeSymbol in namedTypeSymbol.TypeArguments)
         {
-          if (IsOpenGeneric(argument))
+          if (IsOpenGeneric(argumentTypeSymbol))
             return true;
         }
       }
@@ -70,9 +70,9 @@ internal static partial class ExtensionMethodLowerer
   private static bool AlreadyRegistered(List<ServiceDefinition> services, string serviceTypeName)
   {
     string normalized = NormalizeTypeName(serviceTypeName);
-    foreach (ServiceDefinition service in services)
+    foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (string.Equals(NormalizeTypeName(service.ServiceTypeName), normalized, StringComparison.Ordinal))
+      if (string.Equals(NormalizeTypeName(serviceDefinition.ServiceTypeName), normalized, StringComparison.Ordinal))
         return true;
     }
 
@@ -84,15 +84,15 @@ internal static partial class ExtensionMethodLowerer
     return typeName.StartsWith("global::", StringComparison.Ordinal) ? typeName[8..] : typeName;
   }
 
-  internal static List<InvocationExpressionSyntax> FlattenChain(ExpressionSyntax expression)
+  internal static List<InvocationExpressionSyntax> FlattenChain(ExpressionSyntax expressionSyntax)
   {
     List<InvocationExpressionSyntax> chain = [];
-    ExpressionSyntax current = expression;
-    while (current is InvocationExpressionSyntax invocation)
+    ExpressionSyntax currentExpressionSyntax = expressionSyntax;
+    while (currentExpressionSyntax is InvocationExpressionSyntax invocationExpressionSyntax)
     {
-      chain.Add(invocation);
-      if (invocation.Expression is MemberAccessExpressionSyntax memberAccess)
-        current = memberAccess.Expression;
+      chain.Add(invocationExpressionSyntax);
+      if (invocationExpressionSyntax.Expression is MemberAccessExpressionSyntax memberAccessExpressionSyntax)
+        currentExpressionSyntax = memberAccessExpressionSyntax.Expression;
       else
         break;
     }
@@ -101,21 +101,21 @@ internal static partial class ExtensionMethodLowerer
     return chain;
   }
 
-  private static bool ReceiverIsCollectionParameter(InvocationExpressionSyntax innermost, string? collectionParameterName)
+  private static bool ReceiverIsCollectionParameter(InvocationExpressionSyntax innermostInvocationExpressionSyntax, string? collectionParameterName)
   {
     if (collectionParameterName is null)
       return false;
 
-    if (innermost.Expression is MemberAccessExpressionSyntax memberAccess
-        && memberAccess.Expression is IdentifierNameSyntax receiver
-        && receiver.Identifier.Text == collectionParameterName)
+    if (innermostInvocationExpressionSyntax.Expression is MemberAccessExpressionSyntax memberAccessExpressionSyntax
+        && memberAccessExpressionSyntax.Expression is IdentifierNameSyntax receiverIdentifierNameSyntax
+        && receiverIdentifierNameSyntax.Identifier.Text == collectionParameterName)
     {
       return true;
     }
 
-    if (innermost.ArgumentList.Arguments.Count > 0
-        && innermost.ArgumentList.Arguments[0].Expression is IdentifierNameSyntax firstArgument
-        && firstArgument.Identifier.Text == collectionParameterName)
+    if (innermostInvocationExpressionSyntax.ArgumentList.Arguments.Count > 0
+        && innermostInvocationExpressionSyntax.ArgumentList.Arguments[0].Expression is IdentifierNameSyntax firstArgumentIdentifierNameSyntax
+        && firstArgumentIdentifierNameSyntax.Identifier.Text == collectionParameterName)
     {
       return true;
     }
@@ -125,34 +125,34 @@ internal static partial class ExtensionMethodLowerer
 
   private static IMethodSymbol? GetMethodSymbol
   (
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(invocation, cancellationToken);
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
     return symbolInfo.Symbol as IMethodSymbol
       ?? symbolInfo.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
   }
 
   private static ImmutableDictionary<string, ITypeSymbol> MapTypeArguments
   (
-    IMethodSymbol identity,
-    IMethodSymbol constructed,
+    IMethodSymbol identityMethodSymbol,
+    IMethodSymbol constructedMethodSymbol,
     ImmutableDictionary<string, ITypeSymbol> parentTypeArgs
   )
   {
     ImmutableDictionary<string, ITypeSymbol>.Builder builder =
       ImmutableDictionary.CreateBuilder<string, ITypeSymbol>(StringComparer.Ordinal);
 
-    ImmutableArray<ITypeSymbol> typeArguments = constructed.TypeArguments;
-    if (typeArguments.IsDefaultOrEmpty && constructed.ReducedFrom is not null)
-      typeArguments = constructed.ReducedFrom.TypeArguments;
+    ImmutableArray<ITypeSymbol> typeArguments = constructedMethodSymbol.TypeArguments;
+    if (typeArguments.IsDefaultOrEmpty && constructedMethodSymbol.ReducedFrom is not null)
+      typeArguments = constructedMethodSymbol.ReducedFrom.TypeArguments;
 
-    for (int i = 0; i < identity.TypeParameters.Length && i < typeArguments.Length; i++)
+    for (int i = 0; i < identityMethodSymbol.TypeParameters.Length && i < typeArguments.Length; i++)
     {
-      ITypeSymbol argument = SubstituteType(typeArguments[i], parentTypeArgs);
-      builder[identity.TypeParameters[i].Name] = argument;
+      ITypeSymbol argumentTypeSymbol = SubstituteType(typeArguments[i], parentTypeArgs);
+      builder[identityMethodSymbol.TypeParameters[i].Name] = argumentTypeSymbol;
     }
 
     return builder.ToImmutable();
@@ -160,23 +160,23 @@ internal static partial class ExtensionMethodLowerer
 
   private static string? GetCollectionParameterName(IMethodSymbol methodSymbol)
   {
-    foreach (IParameterSymbol parameter in methodSymbol.Parameters)
+    foreach (IParameterSymbol parameterSymbol in methodSymbol.Parameters)
     {
-      if (IsServiceCollection(parameter.Type))
-        return parameter.Name;
+      if (IsServiceCollection(parameterSymbol.Type))
+        return parameterSymbol.Name;
     }
 
     return methodSymbol.Parameters.Length > 0 ? methodSymbol.Parameters[0].Name : null;
   }
 
-  private static bool IsVoidOrServiceCollection(ITypeSymbol type)
+  private static bool IsVoidOrServiceCollection(ITypeSymbol typeSymbol)
   {
-    return type.SpecialType == SpecialType.System_Void || IsServiceCollection(type);
+    return typeSymbol.SpecialType == SpecialType.System_Void || IsServiceCollection(typeSymbol);
   }
 
-  private static bool IsServiceCollection(ITypeSymbol type)
+  private static bool IsServiceCollection(ITypeSymbol typeSymbol)
   {
-    return type.Name == "IServiceCollection"
-      && type.ContainingNamespace.ToDisplayString() == "Microsoft.Extensions.DependencyInjection";
+    return typeSymbol.Name == "IServiceCollection"
+      && typeSymbol.ContainingNamespace.ToDisplayString() == "Microsoft.Extensions.DependencyInjection";
   }
 }

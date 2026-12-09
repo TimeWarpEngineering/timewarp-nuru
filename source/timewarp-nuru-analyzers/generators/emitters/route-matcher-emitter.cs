@@ -76,8 +76,8 @@ namespace TimeWarp.Nuru.Generators;
 internal static partial class RouteMatcherEmitter
 {
   public static void Emit(
-    StringBuilder sb,
-    RouteDefinition route,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
     int routeIndex,
     ImmutableArray<ServiceDefinition> services,
     ImmutableArray<BehaviorDefinition> behaviors = default,
@@ -97,25 +97,25 @@ internal static partial class RouteMatcherEmitter
     if (customConverters.IsDefault)
       customConverters = [];
 
-    sb.AppendLine(
-      $"    // Route: {EscapeXmlComment(route.FullPattern)}");
+    stringBuilder.AppendLine(
+      $"    // Route: {EscapeXmlComment(routeDefinition.FullPattern)}");
 
-    RouteHelpEmitter.EmitPerRouteHelpCheck(sb, route, routeIndex, sharedPrefixHelpRoutes);
+    RouteHelpEmitter.EmitPerRouteHelpCheck(stringBuilder, routeDefinition, routeIndex, sharedPrefixHelpRoutes);
 
-    bool forward = forwardRoutes && !route.IsLocalOnly;
-    EmitMatch(sb, route, routeIndex, services, behaviors, customConverters, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, httpClientConfigurations, useDirectInvoke, hasGeneratedMediator, forward, verbatimRendererOutput);
+    bool forward = forwardRoutes && !routeDefinition.IsLocalOnly;
+    EmitMatch(stringBuilder, routeDefinition, routeIndex, services, behaviors, customConverters, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, httpClientConfigurations, useDirectInvoke, hasGeneratedMediator, forward, verbatimRendererOutput);
 
-    foreach (string alias in route.Aliases)
+    foreach (string alias in routeDefinition.AliasesEquatableArray)
     {
-      EmitAliasMatch(sb, route, routeIndex, alias, services, behaviors, customConverters, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, httpClientConfigurations, useDirectInvoke, hasGeneratedMediator, forward, verbatimRendererOutput);
+      EmitAliasMatch(stringBuilder, routeDefinition, routeIndex, alias, services, behaviors, customConverters, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, httpClientConfigurations, useDirectInvoke, hasGeneratedMediator, forward, verbatimRendererOutput);
     }
 
-    sb.AppendLine();
+    stringBuilder.AppendLine();
   }
 
   private static void EmitMatch(
-    StringBuilder sb,
-    RouteDefinition route,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
     int routeIndex,
     ImmutableArray<ServiceDefinition> services,
     ImmutableArray<BehaviorDefinition> behaviors,
@@ -129,166 +129,166 @@ internal static partial class RouteMatcherEmitter
     bool forward,
     bool verbatimRendererOutput)
   {
-    int minPositionalArgs = route.PositionalMatchSegments.Count() + route.Parameters.Count(p => !p.IsOptional && !p.IsCatchAll);
+    int minPositionalArgs = routeDefinition.PositionalMatchSegments.Count() + routeDefinition.Parameters.Count(p => !p.IsOptional && !p.IsCatchAll);
 
-    if (route.HasRawCatchAll)
+    if (routeDefinition.HasRawCatchAll)
     {
-      sb.AppendLine("    {");
-      sb.AppendLine($"      string[] __outerRouteArgs_{routeIndex} = routeArgs;");
-      sb.AppendLine("      routeArgs = __rawRouteArgs;");
+      stringBuilder.AppendLine("    {");
+      stringBuilder.AppendLine($"      string[] __outerRouteArgs_{routeIndex} = routeArgs;");
+      stringBuilder.AppendLine("      routeArgs = __rawRouteArgs;");
     }
 
-    sb.AppendLine($"    if (routeArgs.Length >= {minPositionalArgs})");
-    sb.AppendLine("    {");
+    stringBuilder.AppendLine($"    if (routeArgs.Length >= {minPositionalArgs})");
+    stringBuilder.AppendLine("    {");
 
-    bool hasNoLiterals = !route.PositionalMatchSegments.Any();
-    bool isBuiltInFlagRoute = route.OriginalPattern is "--help" or "-h" or "--version" or "--capabilities";
-    if (hasNoLiterals && !isBuiltInFlagRoute && !route.HasRawCatchAll)
+    bool hasNoLiterals = !routeDefinition.PositionalMatchSegments.Any();
+    bool isBuiltInFlagRoute = routeDefinition.OriginalPattern is "--help" or "-h" or "--version" or "--capabilities";
+    if (hasNoLiterals && !isBuiltInFlagRoute && !routeDefinition.HasRawCatchAll)
     {
-      sb.AppendLine("      // Skip built-in flags for routes with no literals (default/options-only)");
-      sb.AppendLine($"      if (routeArgs is {BuiltInFlags.PatternMatchExpression})");
-      sb.AppendLine($"        goto route_skip_{routeIndex};");
+      stringBuilder.AppendLine("      // Skip built-in flags for routes with no literals (default/options-only)");
+      stringBuilder.AppendLine($"      if (routeArgs is {BuiltInFlags.PatternMatchExpression})");
+      stringBuilder.AppendLine($"        goto route_skip_{routeIndex};");
     }
 
     string optionConversions;
-    bool parseOptions = !route.HasRawCatchAll || route.HasOptions;
+    bool parseOptions = !routeDefinition.HasRawCatchAll || routeDefinition.HasOptions;
     if (parseOptions)
     {
-      EmitOptionFormsSet(sb, route, routeIndex);
+      EmitOptionFormsSet(stringBuilder, routeDefinition, routeIndex);
 
-      sb.AppendLine($"      int __endOfOptions_{routeIndex} = global::System.Array.IndexOf(routeArgs, \"--\");");
-      sb.AppendLine($"      if (__endOfOptions_{routeIndex} < 0) __endOfOptions_{routeIndex} = routeArgs.Length;");
+      stringBuilder.AppendLine($"      int __endOfOptions_{routeIndex} = global::System.Array.IndexOf(routeArgs, \"--\");");
+      stringBuilder.AppendLine($"      if (__endOfOptions_{routeIndex} < 0) __endOfOptions_{routeIndex} = routeArgs.Length;");
 
-      sb.AppendLine($"      global::System.Collections.Generic.HashSet<int> __consumed_{routeIndex} = [];");
+      stringBuilder.AppendLine($"      global::System.Collections.Generic.HashSet<int> __consumed_{routeIndex} = [];");
 
-      optionConversions = EmitOptionParsingWithIndexTracking(sb, route, routeIndex, customConverters, minPositionalArgs);
+      optionConversions = EmitOptionParsingWithIndexTracking(stringBuilder, routeDefinition, routeIndex, customConverters, minPositionalArgs);
     }
     else
     {
       optionConversions = "";
     }
 
-    List<string> literalPrefix = RouteHelpEmitter.GetLiteralPrefix(route);
-    EmitPositionalArrayConstruction(sb, route, routeIndex, trackUnknownValues: literalPrefix.Count == 0);
+    List<string> literalPrefix = RouteHelpEmitter.GetLiteralPrefix(routeDefinition);
+    EmitPositionalArrayConstruction(stringBuilder, routeDefinition, routeIndex, trackUnknownValues: literalPrefix.Count == 0);
 
-    if (!route.HasRawCatchAll)
+    if (!routeDefinition.HasRawCatchAll)
     {
       if (literalPrefix.Count > 0)
-        EmitUnknownOptionPrefixCheck(sb, routeIndex, literalPrefix, $"route_skip_{routeIndex}");
+        EmitUnknownOptionPrefixCheck(stringBuilder, routeIndex, literalPrefix, $"route_skip_{routeIndex}");
       else
-        EmitUnknownOptionShapeCheck(sb, routeIndex, minPositionalArgs, exact: !route.HasOptionalPositionalParams && !route.HasCatchAll, GetPositionalLiteralChecks(route, route.GroupPrefix?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [], includeSegmentLiterals: true), $"route_skip_{routeIndex}");
-      EmitOptionGuardSkip(sb, route, routeIndex, $"route_skip_{routeIndex}");
+        EmitUnknownOptionShapeCheck(stringBuilder, routeIndex, minPositionalArgs, exact: !routeDefinition.HasOptionalPositionalParams && !routeDefinition.HasCatchAll, GetPositionalLiteralChecks(routeDefinition, routeDefinition.GroupPrefix?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [], includeSegmentLiterals: true), $"route_skip_{routeIndex}");
+      EmitOptionGuardSkip(stringBuilder, routeDefinition, routeIndex, $"route_skip_{routeIndex}");
     }
 
-    sb.Append(optionConversions);
+    stringBuilder.Append(optionConversions);
 
-    sb.AppendLine($"      if (__positionalArgs_{routeIndex}.Length < {minPositionalArgs}) goto route_skip_{routeIndex};");
+    stringBuilder.AppendLine($"      if (__positionalArgs_{routeIndex}.Length < {minPositionalArgs}) goto route_skip_{routeIndex};");
 
-    EmitMaxPositionalCheck(sb, route, routeIndex, minPositionalArgs, $"route_skip_{routeIndex}");
+    EmitMaxPositionalCheck(stringBuilder, routeDefinition, routeIndex, minPositionalArgs, $"route_skip_{routeIndex}");
 
     int positionalIndex = 0;
 
-    if (!string.IsNullOrEmpty(route.GroupPrefix))
+    if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix))
     {
-      foreach (string word in route.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+      foreach (string word in routeDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries))
       {
-        sb.AppendLine(
+        stringBuilder.AppendLine(
           $"      if (__positionalArgs_{routeIndex}[{positionalIndex}] != \"{EmitterStringUtils.EscapeForStringLiteral(word)}\") goto route_skip_{routeIndex};");
         positionalIndex++;
       }
     }
 
-    foreach (SegmentDefinition segment in route.Segments)
+    foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
     {
-      switch (segment)
+      switch (segmentDefinition)
       {
-        case LiteralDefinition literal:
-          sb.AppendLine(
-            $"      if (__positionalArgs_{routeIndex}[{positionalIndex}] != \"{EmitterStringUtils.EscapeForStringLiteral(literal.Value)}\") goto route_skip_{routeIndex};");
+        case LiteralDefinition literalDefinition:
+          stringBuilder.AppendLine(
+            $"      if (__positionalArgs_{routeIndex}[{positionalIndex}] != \"{EmitterStringUtils.EscapeForStringLiteral(literalDefinition.Value)}\") goto route_skip_{routeIndex};");
           positionalIndex++;
           break;
 
-        case ParameterDefinition param when param.IsCatchAll:
-          string catchAllVar = PositionalCaptureVar(param, routeIndex);
-          sb.AppendLine(
+        case ParameterDefinition parameterDefinition when parameterDefinition.IsCatchAll:
+          string catchAllVar = PositionalCaptureVar(parameterDefinition, routeIndex);
+          stringBuilder.AppendLine(
             $"      string[] {catchAllVar} = __positionalArgs_{routeIndex}[{positionalIndex}..];");
           break;
 
-        case ParameterDefinition param when param.IsOptional:
-          string optVar = PositionalCaptureVar(param, routeIndex);
-          sb.AppendLine(
+        case ParameterDefinition parameterDefinition when parameterDefinition.IsOptional:
+          string optVar = PositionalCaptureVar(parameterDefinition, routeIndex);
+          stringBuilder.AppendLine(
             $"      string? {optVar} = __positionalArgs_{routeIndex}.Length > {positionalIndex} ? __positionalArgs_{routeIndex}[{positionalIndex}] : null;");
           positionalIndex++;
           break;
 
-        case ParameterDefinition param:
-          string reqVar = PositionalCaptureVar(param, routeIndex);
-          sb.AppendLine(
+        case ParameterDefinition parameterDefinition:
+          string reqVar = PositionalCaptureVar(parameterDefinition, routeIndex);
+          stringBuilder.AppendLine(
             $"      string {reqVar} = __positionalArgs_{routeIndex}[{positionalIndex}];");
           positionalIndex++;
           break;
 
         case EndOfOptionsSeparatorDefinition:
-          sb.AppendLine(
+          stringBuilder.AppendLine(
             $"      if (__positionalArgs_{routeIndex}[{positionalIndex}] != \"--\") goto route_skip_{routeIndex};");
           positionalIndex++;
           break;
       }
     }
 
-    EmitJsonMemberAfterMatch(sb, route, routeIndex);
+    EmitJsonMemberAfterMatch(stringBuilder, routeDefinition, routeIndex);
 
-    EmitTypeConversions(sb, route, routeIndex, customConverters, indent: 6);
+    EmitTypeConversions(stringBuilder, routeDefinition, routeIndex, customConverters, indent: 6);
     if (forward)
-      EmitForward(sb, route, routeIndex);
-    InterceptorEmitter.EmitMissingHandlerOnDispatch(sb, route, useRuntimeDI, hasGeneratedMediator, "      ");
-    InterceptorEmitter.EmitExclusiveGate(sb, route, "      ", openBlock: true);
+      EmitForward(stringBuilder, routeDefinition, routeIndex);
+    InterceptorEmitter.EmitMissingHandlerOnDispatch(stringBuilder, routeDefinition, useRuntimeDI, hasGeneratedMediator, "      ");
+    InterceptorEmitter.EmitExclusiveGate(stringBuilder, routeDefinition, "      ", openBlock: true);
 
     if (behaviors.Length > 0)
     {
-      bool commandCreatedByBehavior = route.Handler.HandlerKind == HandlerKind.Command;
+      bool commandCreatedByBehavior = routeDefinition.HandlerDefinition.HandlerKind == HandlerKind.Command;
 
       BehaviorEmitter.EmitPipelineWrapper(
-        sb, route, routeIndex, behaviors, services, indent: 6,
-        () => HandlerInvokerEmitter.Emit(sb, route, routeIndex, services, indent: 8, commandAlreadyCreated: commandCreatedByBehavior, loggerFactoryFieldName: loggerFactoryFieldName, useRuntimeDI: useRuntimeDI, runtimeDISuffix: runtimeDISuffix, httpClientConfigurations: httpClientConfigurations, useDirectInvoke: useDirectInvoke, hasGeneratedMediator: hasGeneratedMediator, verbatimRendererOutput: verbatimRendererOutput),
+        stringBuilder, routeDefinition, routeIndex, behaviors, services, indent: 6,
+        () => HandlerInvokerEmitter.Emit(stringBuilder, routeDefinition, routeIndex, services, indent: 8, commandAlreadyCreated: commandCreatedByBehavior, loggerFactoryFieldName: loggerFactoryFieldName, useRuntimeDI: useRuntimeDI, runtimeDISuffix: runtimeDISuffix, httpClientConfigurations: httpClientConfigurations, useDirectInvoke: useDirectInvoke, hasGeneratedMediator: hasGeneratedMediator, verbatimRendererOutput: verbatimRendererOutput),
         methodSuffix: runtimeDISuffix);
 
-      sb.AppendLine("      return global::TimeWarp.Nuru.NuruCallContext.CurrentExitCode;");
+      stringBuilder.AppendLine("      return global::TimeWarp.Nuru.NuruCallContext.CurrentExitCode;");
     }
     else
     {
-      HandlerInvokerEmitter.Emit(sb, route, routeIndex, services, indent: 6, loggerFactoryFieldName: loggerFactoryFieldName, useRuntimeDI: useRuntimeDI, runtimeDISuffix: runtimeDISuffix, httpClientConfigurations: httpClientConfigurations, useDirectInvoke: useDirectInvoke, hasGeneratedMediator: hasGeneratedMediator, verbatimRendererOutput: verbatimRendererOutput);
-      sb.AppendLine("      return global::TimeWarp.Nuru.NuruCallContext.CurrentExitCode;");
+      HandlerInvokerEmitter.Emit(stringBuilder, routeDefinition, routeIndex, services, indent: 6, loggerFactoryFieldName: loggerFactoryFieldName, useRuntimeDI: useRuntimeDI, runtimeDISuffix: runtimeDISuffix, httpClientConfigurations: httpClientConfigurations, useDirectInvoke: useDirectInvoke, hasGeneratedMediator: hasGeneratedMediator, verbatimRendererOutput: verbatimRendererOutput);
+      stringBuilder.AppendLine("      return global::TimeWarp.Nuru.NuruCallContext.CurrentExitCode;");
     }
 
-    InterceptorEmitter.EmitExclusiveGateEnd(sb, route, "      ");
-    sb.AppendLine("    }");
-    sb.AppendLine($"    route_skip_{routeIndex}:;");
-    if (route.HasRawCatchAll)
+    InterceptorEmitter.EmitExclusiveGateEnd(stringBuilder, routeDefinition, "      ");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine($"    route_skip_{routeIndex}:;");
+    if (routeDefinition.HasRawCatchAll)
     {
-      sb.AppendLine($"      routeArgs = __outerRouteArgs_{routeIndex};");
-      sb.AppendLine("    }");
+      stringBuilder.AppendLine($"      routeArgs = __outerRouteArgs_{routeIndex};");
+      stringBuilder.AppendLine("    }");
     }
   }
 
   private static void EmitMaxPositionalCheck(
-    StringBuilder sb,
-    RouteDefinition route,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
     int routeIndex,
     int minPositionalArgs,
     string skipLabel)
   {
-    if (route.HasCatchAll)
+    if (routeDefinition.HasCatchAll)
       return;
 
     int optionalCount = 0;
-    foreach (ParameterDefinition parameter in route.Parameters)
+    foreach (ParameterDefinition parameterDefinition in routeDefinition.Parameters)
     {
-      if (parameter.IsOptional && !parameter.IsCatchAll)
+      if (parameterDefinition.IsOptional && !parameterDefinition.IsCatchAll)
         optionalCount++;
     }
 
     int maxPositionalArgs = minPositionalArgs + optionalCount;
-    sb.AppendLine($"      if (__positionalArgs_{routeIndex}.Length > {maxPositionalArgs}) goto {skipLabel};");
+    stringBuilder.AppendLine($"      if (__positionalArgs_{routeIndex}.Length > {maxPositionalArgs}) goto {skipLabel};");
   }
 }

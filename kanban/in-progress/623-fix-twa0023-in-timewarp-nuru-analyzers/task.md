@@ -30,11 +30,28 @@ Restore the line before you commit. Only the last task for each rule removes it.
 - Generated code a consumer compiles is unchanged, or each change is listed under Results.
 - `./bin/dev build` passes; analyzer and generator tests pass.
 
+## Goal (implementer restatement)
+
+Rename every identifier in `source/timewarp-nuru-analyzers` (not the shared parsing files,
+which task 624 owns) so it ends with its type stem, as TWA0023 requires. Do it without
+`#pragma`, `<NoWarn>` or an `.editorconfig` change, and use `[TypeStemIdentifier]` only where
+an outside contract fixes a name. The repo `.editorconfig` opt-out line stays (task 625 removes it).
+
+Acceptance:
+
+- With the TWA0023 line set to `warning` locally, the analyzers project build reports 0
+  TWA0023 in files under `source/timewarp-nuru-analyzers` (was 2,552).
+- The generator emits the same code for the CI test assembly and the solution projects as
+  before the renames, or each difference is listed here.
+- Code outside the folder that uses the renamed members still compiles (it is updated, not
+  renamed for its own TWA0023).
+- `./bin/dev build` passes, and the generator test files that host the analyzer pass.
+
 ## Checklist
 
-- [ ] Zero TWA0023 diagnostics in files under `source/timewarp-nuru-analyzers` with the rule at `warning`.
-- [ ] Generated code a consumer compiles is unchanged, or each change is listed under Results.
-- [ ] `./bin/dev build` passes; analyzer and generator tests pass.
+- [x] Zero TWA0023 diagnostics in files under `source/timewarp-nuru-analyzers` with the rule at `warning`.
+- [x] Generated code a consumer compiles is unchanged, or each change is listed under Results.
+- [x] `./bin/dev build` passes; analyzer and generator tests pass.
 
 ## Depends on
 
@@ -47,3 +64,49 @@ Restore the line before you commit. Only the last task for each rule removes it.
 ## Notes
 
 - Split from task 610 (2026-12-09). Task 610 fixed TWA0054 and removed its opt-out.
+
+## Results
+
+All 2,552 TWA0023 diagnostics in `source/timewarp-nuru-analyzers` are fixed by renaming,
+with nothing suppressed and no `[TypeStemIdentifier]` opt-out. The renames cover 1,376 locals,
+1,021 method and lambda parameters, 73 record positional parameters (and their properties),
+71 fields (51 of them `DiagnosticDescriptors` fields, now ending in `DiagnosticDescriptor`)
+and 11 properties. A Roslyn runfile (MSBuildWorkspace, kept outside the repo) mapped each
+diagnostic to its symbol and picked the name: the type stem when the old name was part of
+it (`route` to `routeDefinition`, `sb` to `stringBuilder`, `invocation` to
+`invocationExpressionSyntax`), otherwise the old name as a qualifier in front of the stem
+(`classSymbol` to `classNamedTypeSymbol`, `Routes` to `RoutesEquatableArray`). It renamed
+every reference with `SymbolFinder`, also renamed the matching parameter on overrides and
+implementations, and fell back to a qualified name when the plain one was already used in
+the member or type. Seven doubled fallback names (such as `serviceServiceDefinition`) were
+shortened by hand where the scopes were siblings, and two left-over
+names chosen by hand (`readyServiceDefinition`, `handledRequestNamedTypeSymbol`).
+`source/timewarp-nuru-build/GenerateNuruJsonContextTask.Extraction.cs` reads the analyzer
+models as a library, so its 13 member references were updated to the new names (its own
+TWA0023 sites stay for task 624). The `.editorconfig` TWA0023 line is unchanged at `none`.
+
+Generated code: the Nuru generator output for the CI test assembly (`run-ci-tests.cs`) and the
+solution projects under `artifacts/generated` is identical before and after, apart from the
+`alias_skip_{route}_{hash}` goto labels. Those labels use `string.GetHashCode`
+(`route-matcher-emitter.alias-match.cs`), which .NET randomizes per process, so they
+change between any two builds, even with no code change. That nondeterminism was already
+there and is not part of this change. No consumer-visible name changed, so no release note is needed.
+
+### How to validate
+
+Smoke: set `dotnet_diagnostic.TWA0023.severity = warning` in `.editorconfig` locally, run
+`dotnet build source/timewarp-nuru-analyzers/timewarp-nuru-analyzers.csproj -p:TreatWarningsAsErrors=false -p:WarningsAsErrors=`,
+then restore the line.
+Expect: no TWA0023 (or any other) warning or error in a file under
+`source/timewarp-nuru-analyzers`. The remaining TWA0023 hits are in the shared
+`source/timewarp-nuru-parsing` files (task 624).
+
+Gates run:
+
+- `./bin/dev build`: passed (0 errors), after the renames and the `timewarp-nuru-build` update.
+- Rule at `warning`, analyzers project build: 0 TWA0023 under `source/timewarp-nuru-analyzers` (was 2,552), 0 errors.
+- `dotnet build tests/ci-tests/run-ci-tests.cs` before and after, `diff -r` of `artifacts/generated`: identical once the `alias_skip` hash labels are normalized.
+- `./bin/dev test` on the 43 generator test files that reference the analyzer project
+  (`tests/timewarp-nuru-tests/generator/generator-28` through `generator-81`, each run alone): 43 passed, 0 failed.
+- No test file was edited; the CI multi-mode run (full `./bin/dev test`) is left to CI.
+- No package reference changed, so `./bin/dev deps check` was not run.

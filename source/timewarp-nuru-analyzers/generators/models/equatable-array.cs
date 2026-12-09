@@ -25,7 +25,7 @@ public readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IReadO
     Array = array;
   }
 
-  public static readonly EquatableArray<T> Empty = new([]);
+  public static readonly EquatableArray<T> EmptyEquatableArray = new([]);
 
   public bool IsDefault => Array.IsDefault;
 
@@ -48,20 +48,20 @@ public readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IReadO
     return left.SequenceEqual(right);
   }
 
-  public override bool Equals(object? obj) => obj is EquatableArray<T> other && Equals(other);
+  public override bool Equals(object? obj) => obj is EquatableArray<T> otherEquatableArray && Equals(otherEquatableArray);
 
   public override int GetHashCode()
   {
     if (Array.IsDefaultOrEmpty)
       return 0;
 
-    HashCode hash = new();
+    HashCode hashCode = new();
     foreach (T item in Array)
     {
-      hash.Add(item);
+      hashCode.Add(item);
     }
 
-    return hash.ToHashCode();
+    return hashCode.ToHashCode();
   }
 
   public ImmutableArray<T>.Enumerator GetEnumerator() => ToImmutableArray().GetEnumerator();
@@ -73,11 +73,11 @@ public readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IReadO
   [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA2225:Operator overloads have named alternates", Justification = "ToImmutableArray() is the named alternate for both directions; the implicit conversions are deliberately frictionless.")]
   public static implicit operator EquatableArray<T>(ImmutableArray<T> array) => new(array);
 
-  public static implicit operator ImmutableArray<T>(EquatableArray<T> array) => array.Array.IsDefault ? [] : array.Array;
+  public static implicit operator ImmutableArray<T>(EquatableArray<T> equatableArray) => equatableArray.Array.IsDefault ? [] : equatableArray.Array;
 
-  public static bool operator ==(EquatableArray<T> left, EquatableArray<T> right) => left.Equals(right);
+  public static bool operator ==(EquatableArray<T> leftEquatableArray, EquatableArray<T> rightEquatableArray) => leftEquatableArray.Equals(rightEquatableArray);
 
-  public static bool operator !=(EquatableArray<T> left, EquatableArray<T> right) => !left.Equals(right);
+  public static bool operator !=(EquatableArray<T> leftEquatableArray, EquatableArray<T> rightEquatableArray) => !leftEquatableArray.Equals(rightEquatableArray);
 }
 
 public static class EquatableArray

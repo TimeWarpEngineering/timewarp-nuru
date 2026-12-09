@@ -24,61 +24,61 @@ internal static partial class EndpointExtractor
 
   private static OptionDefinition ExtractOptionFromAttribute
   (
-    IPropertySymbol property,
-    AttributeData attribute,
+    IPropertySymbol propertySymbol,
+    AttributeData attributeData,
     int position,
     Compilation? compilation,
-    ImmutableArray<Diagnostic>.Builder diagnostics,
+    ImmutableArray<Diagnostic>.Builder diagnosticsBuilder,
     CancellationToken cancellationToken
   )
   {
-    string longForm = property.Name.ToLowerInvariant();
+    string longForm = propertySymbol.Name.ToLowerInvariant();
     string? shortForm = null;
     string? description = null;
     bool isOptional = true;
     bool? repeatedArgument = null;
 
-    if (attribute.ConstructorArguments.Length > 0 && attribute.ConstructorArguments[0].Value is string ctorLongForm)
+    if (attributeData.ConstructorArguments.Length > 0 && attributeData.ConstructorArguments[0].Value is string ctorLongForm)
       longForm = ctorLongForm.TrimStart('-');
 
-    if (attribute.ConstructorArguments.Length > 1 && attribute.ConstructorArguments[1].Value is string ctorShortForm)
+    if (attributeData.ConstructorArguments.Length > 1 && attributeData.ConstructorArguments[1].Value is string ctorShortForm)
       shortForm = ctorShortForm.TrimStart('-');
 
-    foreach (KeyValuePair<string, TypedConstant> namedArg in attribute.NamedArguments)
+    foreach (KeyValuePair<string, TypedConstant> namedArgumentKeyValuePair in attributeData.NamedArguments)
     {
-      switch (namedArg.Key)
+      switch (namedArgumentKeyValuePair.Key)
       {
         case "LongName":
-          longForm = (namedArg.Value.Value as string)?.TrimStart('-') ?? longForm;
+          longForm = (namedArgumentKeyValuePair.Value.Value as string)?.TrimStart('-') ?? longForm;
           break;
         case "ShortName":
-          shortForm = (namedArg.Value.Value as string)?.TrimStart('-');
+          shortForm = (namedArgumentKeyValuePair.Value.Value as string)?.TrimStart('-');
           break;
         case "Description":
-          description = namedArg.Value.Value as string;
+          description = namedArgumentKeyValuePair.Value.Value as string;
           break;
         case "IsRequired":
-          isOptional = namedArg.Value.Value is not true;
+          isOptional = namedArgumentKeyValuePair.Value.Value is not true;
           break;
         case "IsRepeated":
-          repeatedArgument = namedArg.Value.Value is true;
+          repeatedArgument = namedArgumentKeyValuePair.Value.Value is true;
           break;
       }
     }
 
-    string typeName = property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string typeName = propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-    bool isRepeated = IsRepeatedOptionType(property.Type);
+    bool isRepeated = IsRepeatedOptionType(propertySymbol.Type);
     if (repeatedArgument is true && !isRepeated)
     {
-      diagnostics.Add(Diagnostic.Create(
-        DiagnosticDescriptors.ScalarOptionIsRepeated,
-        property.Locations.FirstOrDefault() ?? Location.None,
+      diagnosticsBuilder.Add(Diagnostic.Create(
+        DiagnosticDescriptors.ScalarOptionIsRepeatedDiagnosticDescriptor,
+        propertySymbol.Locations.FirstOrDefault() ?? Location.None,
         longForm,
-        property.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+        propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
     }
 
-    PropertyDefault propertyDefault = ExtractPropertyDefaultValueFromSymbol(property, compilation, cancellationToken);
+    PropertyDefault propertyDefault = ExtractPropertyDefaultValueFromSymbol(propertySymbol, compilation, cancellationToken);
     bool isBool = typeName is "bool" or "global::System.Boolean";
     bool isFlag = isBool && !IsTrueBoolDefault(propertyDefault);
 
@@ -86,55 +86,55 @@ internal static partial class EndpointExtractor
       Position: position,
       LongForm: longForm,
       ShortForm: shortForm,
-      ParameterName: isFlag ? null : property.Name.ToLowerInvariant(),
+      ParameterName: isFlag ? null : propertySymbol.Name.ToLowerInvariant(),
       TypeConstraint: isFlag ? null : GetTypeConstraintFromClrType(typeName),
       Description: description,
       ExpectsValue: !isFlag,
       IsOptional: isOptional,
       IsRepeated: isRepeated,
-      ParameterIsOptional: property.NullableAnnotation == NullableAnnotation.Annotated,
+      ParameterIsOptional: propertySymbol.NullableAnnotation == NullableAnnotation.Annotated,
       ResolvedClrTypeName: typeName,
       DefaultValueLiteral: propertyDefault.Code,
-      IsInitOnly: PropertyIsInitOnly(property),
+      IsInitOnly: PropertyIsInitOnly(propertySymbol),
       CapabilityDefaultValue: propertyDefault.Display,
-      IsRequiredMember: property.IsRequired);
+      IsRequiredMember: propertySymbol.IsRequired);
   }
 
-  private static bool IsRepeatedOptionType(ITypeSymbol type)
+  private static bool IsRepeatedOptionType(ITypeSymbol typeSymbol)
   {
-    if (type.SpecialType == SpecialType.System_String)
+    if (typeSymbol.SpecialType == SpecialType.System_String)
       return false;
 
-    if (type.TypeKind == TypeKind.Array)
+    if (typeSymbol.TypeKind == TypeKind.Array)
       return true;
 
-    if (type is not INamedTypeSymbol namedType)
+    if (typeSymbol is not INamedTypeSymbol namedTypeSymbol)
       return false;
 
-    if (IsCollectionInterface(namedType))
+    if (IsCollectionInterface(namedTypeSymbol))
       return true;
 
-    foreach (INamedTypeSymbol iface in namedType.AllInterfaces)
+    foreach (INamedTypeSymbol interfaceNamedTypeSymbol in namedTypeSymbol.AllInterfaces)
     {
-      if (IsCollectionInterface(iface))
+      if (IsCollectionInterface(interfaceNamedTypeSymbol))
         return true;
     }
 
     return false;
   }
 
-  private static bool IsCollectionInterface(INamedTypeSymbol type)
+  private static bool IsCollectionInterface(INamedTypeSymbol namedTypeSymbol)
   {
-    if (type.TypeKind != TypeKind.Interface)
+    if (namedTypeSymbol.TypeKind != TypeKind.Interface)
       return false;
 
-    if (type.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T)
+    if (namedTypeSymbol.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T)
       return true;
 
-    if (type.OriginalDefinition.ContainingNamespace?.ToDisplayString() != "System.Collections.Generic")
+    if (namedTypeSymbol.OriginalDefinition.ContainingNamespace?.ToDisplayString() != "System.Collections.Generic")
       return false;
 
-    return type.OriginalDefinition.Name is "IList" or "ICollection";
+    return namedTypeSymbol.OriginalDefinition.Name is "IList" or "ICollection";
   }
 
   private static string? GetTypeConstraintFromClrType(string clrTypeName)
@@ -190,18 +190,18 @@ internal static partial class EndpointExtractor
     };
   }
 
-  private static string ExtractOptionLongForm(AttributeData attribute, string propertyName)
+  private static string ExtractOptionLongForm(AttributeData attributeData, string propertyName)
   {
     string longForm = propertyName.ToLowerInvariant();
 
-    if (attribute.ConstructorArguments.Length > 0 && attribute.ConstructorArguments[0].Value is string ctorLongForm)
+    if (attributeData.ConstructorArguments.Length > 0 && attributeData.ConstructorArguments[0].Value is string ctorLongForm)
       longForm = ctorLongForm.TrimStart('-');
 
-    foreach (KeyValuePair<string, TypedConstant> namedArg in attribute.NamedArguments)
+    foreach (KeyValuePair<string, TypedConstant> namedArgumentKeyValuePair in attributeData.NamedArguments)
     {
-      if (namedArg.Key == "LongName")
+      if (namedArgumentKeyValuePair.Key == "LongName")
       {
-        longForm = (namedArg.Value.Value as string)?.TrimStart('-') ?? longForm;
+        longForm = (namedArgumentKeyValuePair.Value.Value as string)?.TrimStart('-') ?? longForm;
         break;
       }
     }

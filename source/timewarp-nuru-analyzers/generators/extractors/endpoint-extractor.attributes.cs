@@ -19,27 +19,27 @@ namespace TimeWarp.Nuru.Generators;
 internal static partial class EndpointExtractor
 {
   private static ImmutableArray<string> ExtractAndCombineAliases(
-    INamedTypeSymbol classSymbol,
+    INamedTypeSymbol classNamedTypeSymbol,
     GroupInfo groupInfo,
     string pattern)
   {
     List<string> allAliases = [];
 
-    ImmutableArray<string> directAliases = ExtractNuruRouteAliasAttribute(classSymbol);
+    ImmutableArray<string> directAliases = ExtractNuruRouteAliasAttribute(classNamedTypeSymbol);
     allAliases.AddRange(directAliases);
 
     if (!groupInfo.GroupAliases.IsDefaultOrEmpty && !groupInfo.GroupPrefixes.IsDefaultOrEmpty)
     {
       ImmutableArray<string> groupPrefixes = groupInfo.GroupPrefixes;
 
-      foreach (GroupAliasDefinition groupAlias in groupInfo.GroupAliases)
+      foreach (GroupAliasDefinition groupAliasDefinition in groupInfo.GroupAliases)
       {
-        if (groupAlias.GroupPrefixIndex < 0 || groupAlias.GroupPrefixIndex >= groupPrefixes.Length)
+        if (groupAliasDefinition.GroupPrefixIndex < 0 || groupAliasDefinition.GroupPrefixIndex >= groupPrefixes.Length)
           continue;
 
         string aliasPrefix = string.Join(
           " ",
-          groupPrefixes.Select((prefix, index) => index == groupAlias.GroupPrefixIndex ? groupAlias.Alias : prefix));
+          groupPrefixes.Select((prefix, index) => index == groupAliasDefinition.GroupPrefixIndex ? groupAliasDefinition.Alias : prefix));
 
         string fullAliasPattern = string.IsNullOrEmpty(pattern)
           ? aliasPrefix
@@ -63,24 +63,24 @@ internal static partial class EndpointExtractor
       return null;
 
     return Diagnostic.Create(
-      DiagnosticDescriptors.InvalidNuruRoutePattern,
+      DiagnosticDescriptors.InvalidNuruRoutePatternDiagnosticDescriptor,
       attributeLocation,
       pattern);
   }
 
-  private static (string? Pattern, string? Description, Location Location) ExtractNuruRouteAttribute(TypeDeclarationSyntax classDeclaration)
+  private static (string? Pattern, string? Description, Location Location) ExtractNuruRouteAttribute(TypeDeclarationSyntax classTypeDeclarationSyntax)
   {
-    foreach (AttributeListSyntax attributeList in classDeclaration.AttributeLists)
+    foreach (AttributeListSyntax attributeListSyntax in classTypeDeclarationSyntax.AttributeLists)
     {
-      foreach (AttributeSyntax attribute in attributeList.Attributes)
+      foreach (AttributeSyntax attributeSyntax in attributeListSyntax.Attributes)
       {
-        string? attributeName = GetAttributeName(attribute);
+        string? attributeName = GetAttributeName(attributeSyntax);
         if (attributeName != NuruRouteAttributeName && attributeName != $"{NuruRouteAttributeName}Attribute")
           continue;
 
-        string? pattern = ExtractPositionalStringArgument(attribute, 0);
-        string? description = ExtractNamedStringArgument(attribute, "Description");
-        Location location = attribute.GetLocation();
+        string? pattern = ExtractPositionalStringArgument(attributeSyntax, 0);
+        string? description = ExtractNamedStringArgument(attributeSyntax, "Description");
+        Location location = attributeSyntax.GetLocation();
 
         return (pattern, description, location);
       }
@@ -89,29 +89,29 @@ internal static partial class EndpointExtractor
     return (null, null, Location.None);
   }
 
-  private static ImmutableArray<string> ExtractNuruRouteAliasAttribute(INamedTypeSymbol classSymbol)
+  private static ImmutableArray<string> ExtractNuruRouteAliasAttribute(INamedTypeSymbol classNamedTypeSymbol)
   {
-    foreach (AttributeData attribute in classSymbol.GetAttributes())
+    foreach (AttributeData attributeData in classNamedTypeSymbol.GetAttributes())
     {
-      string? attributeName = attribute.AttributeClass?.Name;
+      string? attributeName = attributeData.AttributeClass?.Name;
       if (attributeName != NuruRouteAliasAttributeName && attributeName != $"{NuruRouteAliasAttributeName}Attribute")
         continue;
 
-      if (attribute.ConstructorArguments.Length > 0)
+      if (attributeData.ConstructorArguments.Length > 0)
       {
-        TypedConstant argsArray = attribute.ConstructorArguments[0];
+        TypedConstant argumentsArrayTypedConstant = attributeData.ConstructorArguments[0];
 
         List<string> aliases = [];
 
-        if (argsArray.Values.Length > 0)
+        if (argumentsArrayTypedConstant.Values.Length > 0)
         {
-          foreach (TypedConstant value in argsArray.Values)
+          foreach (TypedConstant valueTypedConstant in argumentsArrayTypedConstant.Values)
           {
-            if (value.Value is string alias)
+            if (valueTypedConstant.Value is string alias)
               aliases.Add(alias);
           }
         }
-        else if (argsArray.Value is string singleAlias)
+        else if (argumentsArrayTypedConstant.Value is string singleAlias)
         {
           aliases.Add(singleAlias);
         }
@@ -123,55 +123,55 @@ internal static partial class EndpointExtractor
     return [];
   }
 
-  private static bool HasAttribute(INamedTypeSymbol classSymbol, string attributeFullName)
+  private static bool HasAttribute(INamedTypeSymbol classNamedTypeSymbol, string attributeFullName)
   {
-    foreach (AttributeData attribute in classSymbol.GetAttributes())
+    foreach (AttributeData attributeData in classNamedTypeSymbol.GetAttributes())
     {
-      if (attribute.AttributeClass?.ToDisplayString() == attributeFullName)
+      if (attributeData.AttributeClass?.ToDisplayString() == attributeFullName)
         return true;
     }
 
     return false;
   }
 
-  private static bool? BoolAttributeValue(INamedTypeSymbol classSymbol, string attributeFullName)
+  private static bool? BoolAttributeValue(INamedTypeSymbol classNamedTypeSymbol, string attributeFullName)
   {
-    foreach (AttributeData attribute in classSymbol.GetAttributes())
+    foreach (AttributeData attributeData in classNamedTypeSymbol.GetAttributes())
     {
-      if (attribute.AttributeClass?.ToDisplayString() != attributeFullName)
+      if (attributeData.AttributeClass?.ToDisplayString() != attributeFullName)
         continue;
 
-      return attribute.ConstructorArguments.Length == 0 || attribute.ConstructorArguments[0].Value is not false;
+      return attributeData.ConstructorArguments.Length == 0 || attributeData.ConstructorArguments[0].Value is not false;
     }
 
     return null;
   }
 
-  private static string? TitleValue(INamedTypeSymbol classSymbol, bool hasOperation)
+  private static string? TitleValue(INamedTypeSymbol classNamedTypeSymbol, bool hasOperation)
   {
     if (!hasOperation)
-      return StringAttributeValue(classSymbol, DisplayNameAttributeFullName);
+      return StringAttributeValue(classNamedTypeSymbol, DisplayNameAttributeFullName);
 
-    foreach (AttributeData attribute in classSymbol.GetAttributes())
+    foreach (AttributeData attributeData in classNamedTypeSymbol.GetAttributes())
     {
-      if (!IsMetadataAttribute(attribute, OperationAttributeMetadataName))
+      if (!IsMetadataAttribute(attributeData, OperationAttributeMetadataName))
         continue;
 
-      string? title = NamedString(attribute, "Title");
+      string? title = NamedString(attributeData, "Title");
       return string.IsNullOrWhiteSpace(title) ? null : title;
     }
 
     return null;
   }
 
-  private static string? StringAttributeValue(INamedTypeSymbol classSymbol, string attributeFullName)
+  private static string? StringAttributeValue(INamedTypeSymbol classNamedTypeSymbol, string attributeFullName)
   {
-    foreach (AttributeData attribute in classSymbol.GetAttributes())
+    foreach (AttributeData attributeData in classNamedTypeSymbol.GetAttributes())
     {
-      if (attribute.AttributeClass?.ToDisplayString() != attributeFullName)
+      if (attributeData.AttributeClass?.ToDisplayString() != attributeFullName)
         continue;
 
-      return attribute.ConstructorArguments.Length > 0 && attribute.ConstructorArguments[0].Value is string text
+      return attributeData.ConstructorArguments.Length > 0 && attributeData.ConstructorArguments[0].Value is string text
         && !string.IsNullOrWhiteSpace(text)
         ? text
         : null;
@@ -180,29 +180,29 @@ internal static partial class EndpointExtractor
     return null;
   }
 
-  private static ImmutableArray<ExampleDefinition> ExtractNuruRouteExampleAttributes(INamedTypeSymbol classSymbol)
+  private static ImmutableArray<ExampleDefinition> ExtractNuruRouteExampleAttributes(INamedTypeSymbol classNamedTypeSymbol)
   {
     List<ExampleDefinition> examples = [];
 
-    foreach (AttributeData attribute in classSymbol.GetAttributes())
+    foreach (AttributeData attributeData in classNamedTypeSymbol.GetAttributes())
     {
-      string? attributeName = attribute.AttributeClass?.Name;
+      string? attributeName = attributeData.AttributeClass?.Name;
       if (attributeName != NuruRouteExampleAttributeName && attributeName != $"{NuruRouteExampleAttributeName}Attribute")
         continue;
 
-      if (attribute.ConstructorArguments.Length == 0 ||
-          attribute.ConstructorArguments[0].Value is not string command ||
+      if (attributeData.ConstructorArguments.Length == 0 ||
+          attributeData.ConstructorArguments[0].Value is not string command ||
           string.IsNullOrEmpty(command))
       {
         continue;
       }
 
       string? description = null;
-      foreach (KeyValuePair<string, TypedConstant> namedArg in attribute.NamedArguments)
+      foreach (KeyValuePair<string, TypedConstant> namedArgumentKeyValuePair in attributeData.NamedArguments)
       {
-        if (namedArg.Key == "Description")
+        if (namedArgumentKeyValuePair.Key == "Description")
         {
-          description = namedArg.Value.Value as string;
+          description = namedArgumentKeyValuePair.Value.Value as string;
         }
       }
 
@@ -215,49 +215,49 @@ internal static partial class EndpointExtractor
     return [.. examples];
   }
 
-  private static string? GetAttributeName(AttributeSyntax attribute)
+  private static string? GetAttributeName(AttributeSyntax attributeSyntax)
   {
-    return attribute.Name switch
+    return attributeSyntax.Name switch
     {
-      IdentifierNameSyntax identifier => identifier.Identifier.Text,
-      QualifiedNameSyntax qualified => qualified.Right.Identifier.Text,
+      IdentifierNameSyntax identifierNameSyntax => identifierNameSyntax.Identifier.Text,
+      QualifiedNameSyntax qualifiedNameSyntax => qualifiedNameSyntax.Right.Identifier.Text,
       _ => null
     };
   }
 
-  private static string? ExtractPositionalStringArgument(AttributeSyntax attribute, int index)
+  private static string? ExtractPositionalStringArgument(AttributeSyntax attributeSyntax, int index)
   {
-    AttributeArgumentListSyntax? args = attribute.ArgumentList;
-    if (args is null || args.Arguments.Count <= index)
+    AttributeArgumentListSyntax? attributeArgumentListSyntax = attributeSyntax.ArgumentList;
+    if (attributeArgumentListSyntax is null || attributeArgumentListSyntax.Arguments.Count <= index)
       return null;
 
-    AttributeArgumentSyntax arg = args.Arguments[index];
+    AttributeArgumentSyntax attributeArgumentSyntax = attributeArgumentListSyntax.Arguments[index];
 
-    if (arg.NameEquals is not null || arg.NameColon is not null)
+    if (attributeArgumentSyntax.NameEquals is not null || attributeArgumentSyntax.NameColon is not null)
       return null;
 
-    return arg.Expression switch
+    return attributeArgumentSyntax.Expression switch
     {
-      LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression)
-        => literal.Token.ValueText,
+      LiteralExpressionSyntax literalExpressionSyntax when literalExpressionSyntax.IsKind(SyntaxKind.StringLiteralExpression)
+        => literalExpressionSyntax.Token.ValueText,
       _ => null
     };
   }
 
-  private static string? ExtractNamedStringArgument(AttributeSyntax attribute, string name)
+  private static string? ExtractNamedStringArgument(AttributeSyntax attributeSyntax, string name)
   {
-    AttributeArgumentListSyntax? args = attribute.ArgumentList;
-    if (args is null)
+    AttributeArgumentListSyntax? attributeArgumentListSyntax = attributeSyntax.ArgumentList;
+    if (attributeArgumentListSyntax is null)
       return null;
 
-    foreach (AttributeArgumentSyntax arg in args.Arguments)
+    foreach (AttributeArgumentSyntax attributeArgumentSyntax in attributeArgumentListSyntax.Arguments)
     {
-      if (arg.NameEquals?.Name.Identifier.Text == name)
+      if (attributeArgumentSyntax.NameEquals?.Name.Identifier.Text == name)
       {
-        return arg.Expression switch
+        return attributeArgumentSyntax.Expression switch
         {
-          LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression)
-            => literal.Token.ValueText,
+          LiteralExpressionSyntax literalExpressionSyntax when literalExpressionSyntax.IsKind(SyntaxKind.StringLiteralExpression)
+            => literalExpressionSyntax.Token.ValueText,
           _ => null
         };
       }

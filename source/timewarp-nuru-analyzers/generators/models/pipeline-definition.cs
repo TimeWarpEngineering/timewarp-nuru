@@ -13,63 +13,63 @@
 namespace TimeWarp.Nuru.Generators;
 
 public sealed record PipelineDefinition(
-  EquatableArray<MiddlewareDefinition> Middleware,
+  EquatableArray<MiddlewareDefinition> MiddlewareEquatableArray,
   bool HasAuthorization,
   bool HasValidation,
   bool HasLogging)
 {
-  public static readonly PipelineDefinition Empty = new(
-    Middleware: [],
+  public static readonly PipelineDefinition EmptyPipelineDefinition = new(
+    MiddlewareEquatableArray: [],
     HasAuthorization: false,
     HasValidation: false,
     HasLogging: false);
 
-  public static PipelineDefinition Create(EquatableArray<MiddlewareDefinition> middleware)
+  public static PipelineDefinition Create(EquatableArray<MiddlewareDefinition> middlewareEquatableArray)
   {
-    bool hasAuth = middleware.Any(m => m.Kind == MiddlewareKind.Authorization);
-    bool hasValidation = middleware.Any(m => m.Kind == MiddlewareKind.Validation);
-    bool hasLogging = middleware.Any(m => m.Kind == MiddlewareKind.Logging);
+    bool hasAuth = middlewareEquatableArray.Any(m => m.MiddlewareKind == MiddlewareKind.Authorization);
+    bool hasValidation = middlewareEquatableArray.Any(m => m.MiddlewareKind == MiddlewareKind.Validation);
+    bool hasLogging = middlewareEquatableArray.Any(m => m.MiddlewareKind == MiddlewareKind.Logging);
 
     return new PipelineDefinition(
-      Middleware: middleware,
+      MiddlewareEquatableArray: middlewareEquatableArray,
       HasAuthorization: hasAuth,
       HasValidation: hasValidation,
       HasLogging: hasLogging);
   }
 
-  public static PipelineDefinition With(MiddlewareDefinition middleware)
-    => Create([middleware]);
+  public static PipelineDefinition With(MiddlewareDefinition middlewareDefinition)
+    => Create([middlewareDefinition]);
 
-  public bool HasMiddleware => Middleware.Length > 0;
+  public bool HasMiddleware => MiddlewareEquatableArray.Length > 0;
 
   public IEnumerable<MiddlewareDefinition> BeforeHandler =>
-    Middleware.Where(m => m.ExecutionPhase == ExecutionPhase.Before);
+    MiddlewareEquatableArray.Where(m => m.ExecutionPhase == ExecutionPhase.Before);
 
   public IEnumerable<MiddlewareDefinition> AfterHandler =>
-    Middleware.Where(m => m.ExecutionPhase == ExecutionPhase.After);
+    MiddlewareEquatableArray.Where(m => m.ExecutionPhase == ExecutionPhase.After);
 
   public IEnumerable<MiddlewareDefinition> Wrapping =>
-    Middleware.Where(m => m.ExecutionPhase == ExecutionPhase.Wrap);
+    MiddlewareEquatableArray.Where(m => m.ExecutionPhase == ExecutionPhase.Wrap);
 }
 
 public sealed record MiddlewareDefinition(
   string FullTypeName,
-  MiddlewareKind Kind,
+  MiddlewareKind MiddlewareKind,
   ExecutionPhase ExecutionPhase,
   int Order,
   ImmutableDictionary<string, string>? Configuration)
 {
   public static MiddlewareDefinition Create(
     string fullTypeName,
-    MiddlewareKind kind = MiddlewareKind.Custom,
-    ExecutionPhase phase = ExecutionPhase.Wrap,
+    MiddlewareKind middlewareKind = MiddlewareKind.Custom,
+    ExecutionPhase executionPhase = ExecutionPhase.Wrap,
     int order = 0,
     ImmutableDictionary<string, string>? configuration = null)
   {
     return new MiddlewareDefinition(
       FullTypeName: fullTypeName,
-      Kind: kind,
-      ExecutionPhase: phase,
+      MiddlewareKind: middlewareKind,
+      ExecutionPhase: executionPhase,
       Order: order,
       Configuration: configuration);
   }

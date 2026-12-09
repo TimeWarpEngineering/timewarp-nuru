@@ -22,13 +22,13 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
-  private static PropertyDefault ExtractPropertyDefaultValueFromSymbol(IPropertySymbol property, Compilation? compilation, CancellationToken cancellationToken)
+  private static PropertyDefault ExtractPropertyDefaultValueFromSymbol(IPropertySymbol propertySymbol, Compilation? compilation, CancellationToken cancellationToken)
   {
-    ImmutableArray<SyntaxReference> syntaxReferences = property.DeclaringSyntaxReferences;
+    ImmutableArray<SyntaxReference> syntaxReferences = propertySymbol.DeclaringSyntaxReferences;
     if (syntaxReferences.Length == 0
         || compilation?.ContainsSyntaxTree(syntaxReferences[0].SyntaxTree) == false)
     {
-      return MetadataPropertyDefault(property, compilation);
+      return MetadataPropertyDefault(propertySymbol, compilation);
     }
 
     Microsoft.CodeAnalysis.SyntaxNode? syntaxNode = syntaxReferences[0].GetSyntax(cancellationToken);
@@ -37,64 +37,64 @@ internal static partial class EndpointExtractor
       if (compilation is null)
         return default;
 
-      SemanticModel parameterModel = compilation.GetSemanticModel(syntaxReferences[0].SyntaxTree);
-      return parameterModel.GetDeclaredSymbol(parameterSyntax, cancellationToken) is IParameterSymbol declared
-        ? ParameterDefault(declared, property.Type)
+      SemanticModel parameterSemanticModel = compilation.GetSemanticModel(syntaxReferences[0].SyntaxTree);
+      return parameterSemanticModel.GetDeclaredSymbol(parameterSyntax, cancellationToken) is IParameterSymbol declaredParameterSymbol
+        ? ParameterDefault(declaredParameterSymbol, propertySymbol.Type)
         : default;
     }
 
-    if (syntaxNode is not PropertyDeclarationSyntax propertySyntax)
+    if (syntaxNode is not PropertyDeclarationSyntax propertyDeclarationSyntax)
       return default;
 
-    if (propertySyntax.Initializer?.Value is not { } initializerValue)
+    if (propertyDeclarationSyntax.Initializer?.Value is not { } initializerValueExpressionSyntax)
       return default;
 
     if (compilation is not null)
     {
       SemanticModel semanticModel = compilation.GetSemanticModel(syntaxReferences[0].SyntaxTree);
-      SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(initializerValue, cancellationToken);
+      SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(initializerValueExpressionSyntax, cancellationToken);
       ISymbol? symbol = symbolInfo.Symbol;
-      ITypeSymbol valueType = UnwrapNullableType(property.Type);
+      ITypeSymbol valueTypeSymbol = UnwrapNullableType(propertySymbol.Type);
 
-      if (symbol is IParameterSymbol initializerParameter)
-        return ParameterDefault(initializerParameter, property.Type);
+      if (symbol is IParameterSymbol initializerParameterSymbol)
+        return ParameterDefault(initializerParameterSymbol, propertySymbol.Type);
 
-      if (ReferencesParameter(initializerValue, semanticModel, cancellationToken))
+      if (ReferencesParameter(initializerValueExpressionSyntax, semanticModel, cancellationToken))
         return default;
 
-      if (symbol is IFieldSymbol enumField && enumField.ContainingType.TypeKind == TypeKind.Enum)
+      if (symbol is IFieldSymbol enumFieldSymbol && enumFieldSymbol.ContainingType.TypeKind == TypeKind.Enum)
       {
-        return new PropertyDefault(enumField.ToDisplayString(FullyQualifiedMemberFormat), enumField.Name);
+        return new PropertyDefault(enumFieldSymbol.ToDisplayString(FullyQualifiedMemberSymbolDisplayFormat), enumFieldSymbol.Name);
       }
 
-      Optional<object?> constantValue = semanticModel.GetConstantValue(initializerValue, cancellationToken);
-      if (constantValue.HasValue
-          && constantValue.Value is not null
-          && valueType.TypeKind == TypeKind.Enum
-          && valueType is INamedTypeSymbol enumType)
+      Optional<object?> constantValueOptional = semanticModel.GetConstantValue(initializerValueExpressionSyntax, cancellationToken);
+      if (constantValueOptional.HasValue
+          && constantValueOptional.Value is not null
+          && valueTypeSymbol.TypeKind == TypeKind.Enum
+          && valueTypeSymbol is INamedTypeSymbol enumNamedTypeSymbol)
       {
-        string display = EnumDisplay(enumType, constantValue.Value);
+        string display = EnumDisplay(enumNamedTypeSymbol, constantValueOptional.Value);
         if (symbol is IFieldSymbol or IPropertySymbol)
-          return new PropertyDefault(symbol.ToDisplayString(FullyQualifiedMemberFormat), display);
+          return new PropertyDefault(symbol.ToDisplayString(FullyQualifiedMemberSymbolDisplayFormat), display);
 
-        return new PropertyDefault(FormatEnumCast(enumType, constantValue.Value), display);
+        return new PropertyDefault(FormatEnumCast(enumNamedTypeSymbol, constantValueOptional.Value), display);
       }
 
-      if (constantValue.HasValue)
-        return FormatConstantLiteral(constantValue.Value, property.Type);
+      if (constantValueOptional.HasValue)
+        return FormatConstantLiteral(constantValueOptional.Value, propertySymbol.Type);
 
       if (symbol is IFieldSymbol or IPropertySymbol)
-        return new PropertyDefault(symbol.ToDisplayString(FullyQualifiedMemberFormat), null);
+        return new PropertyDefault(symbol.ToDisplayString(FullyQualifiedMemberSymbolDisplayFormat), null);
 
-      if (initializerValue is CollectionExpressionSyntax
+      if (initializerValueExpressionSyntax is CollectionExpressionSyntax
           or ArrayCreationExpressionSyntax
           or ImplicitArrayCreationExpressionSyntax)
       {
-        string syntax = initializerValue.ToString();
+        string syntax = initializerValueExpressionSyntax.ToString();
         return new PropertyDefault(syntax, syntax);
       }
 
-      if (initializerValue is ObjectCreationExpressionSyntax
+      if (initializerValueExpressionSyntax is ObjectCreationExpressionSyntax
           or ImplicitObjectCreationExpressionSyntax
           or InvocationExpressionSyntax
           || symbol is IMethodSymbol)
@@ -103,61 +103,61 @@ internal static partial class EndpointExtractor
       }
     }
 
-    string text = initializerValue.ToString();
+    string text = initializerValueExpressionSyntax.ToString();
     return new PropertyDefault(text, text);
   }
 
-  private static PropertyDefault MetadataPropertyDefault(IPropertySymbol property, Compilation? compilation)
+  private static PropertyDefault MetadataPropertyDefault(IPropertySymbol propertySymbol, Compilation? compilation)
   {
-    if (property.ContainingType is { IsRecord: true } record)
+    if (propertySymbol.ContainingType is { IsRecord: true } recordNamedTypeSymbol)
     {
-      IMethodSymbol? parameterless = compilation is null ? null : CallableParameterlessConstructor(compilation, record);
-      foreach (IMethodSymbol constructor in record.InstanceConstructors)
+      IMethodSymbol? parameterlessMethodSymbol = compilation is null ? null : CallableParameterlessConstructor(compilation, recordNamedTypeSymbol);
+      foreach (IMethodSymbol constructorMethodSymbol in recordNamedTypeSymbol.InstanceConstructors)
       {
-        if (parameterless is not null && !SymbolEqualityComparer.Default.Equals(constructor, parameterless))
+        if (parameterlessMethodSymbol is not null && !SymbolEqualityComparer.Default.Equals(constructorMethodSymbol, parameterlessMethodSymbol))
           continue;
 
-        if (compilation is not null && !IsAccessibleConstructor(compilation, constructor))
+        if (compilation is not null && !IsAccessibleConstructor(compilation, constructorMethodSymbol))
           continue;
 
-        if (IsCopyConstructor(record, constructor))
+        if (IsCopyConstructor(recordNamedTypeSymbol, constructorMethodSymbol))
           continue;
 
-        foreach (IParameterSymbol parameter in constructor.Parameters)
+        foreach (IParameterSymbol parameterSymbol in constructorMethodSymbol.Parameters)
         {
-          if (parameter.Name == property.Name
-              && SymbolEqualityComparer.Default.Equals(parameter.Type, property.Type)
-              && (parameter.HasExplicitDefaultValue || parameterless is null))
+          if (parameterSymbol.Name == propertySymbol.Name
+              && SymbolEqualityComparer.Default.Equals(parameterSymbol.Type, propertySymbol.Type)
+              && (parameterSymbol.HasExplicitDefaultValue || parameterlessMethodSymbol is null))
           {
-            return ParameterDefault(parameter, property.Type);
+            return ParameterDefault(parameterSymbol, propertySymbol.Type);
           }
         }
       }
     }
 
-    return new PropertyDefault(UnemittableDefaultLiteral, DefaultValueAttributeDisplay(property));
+    return new PropertyDefault(UnemittableDefaultLiteral, DefaultValueAttributeDisplay(propertySymbol));
   }
 
-  private static string? DefaultValueAttributeDisplay(IPropertySymbol property)
+  private static string? DefaultValueAttributeDisplay(IPropertySymbol propertySymbol)
   {
-    foreach (AttributeData attribute in property.GetAttributes())
+    foreach (AttributeData attributeData in propertySymbol.GetAttributes())
     {
-      if (attribute.AttributeClass?.ToDisplayString() != DefaultValueAttributeFullName
-          || attribute.ConstructorArguments.Length != 1)
+      if (attributeData.AttributeClass?.ToDisplayString() != DefaultValueAttributeFullName
+          || attributeData.ConstructorArguments.Length != 1)
       {
         continue;
       }
 
-      TypedConstant argument = attribute.ConstructorArguments[0];
-      if (argument.Kind != TypedConstantKind.Primitive && argument.Kind != TypedConstantKind.Enum)
+      TypedConstant argumentTypedConstant = attributeData.ConstructorArguments[0];
+      if (argumentTypedConstant.Kind != TypedConstantKind.Primitive && argumentTypedConstant.Kind != TypedConstantKind.Enum)
         return null;
 
-      object? value = argument.Value;
+      object? value = argumentTypedConstant.Value;
       if (value is null)
         return null;
 
-      if (UnwrapNullableType(property.Type) is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType)
-        return EnumDisplay(enumType, value);
+      if (UnwrapNullableType(propertySymbol.Type) is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumNamedTypeSymbol)
+        return EnumDisplay(enumNamedTypeSymbol, value);
 
       return value switch
       {
@@ -171,7 +171,7 @@ internal static partial class EndpointExtractor
     return null;
   }
 
-  private static PropertyDefault FormatConstantLiteral(object? value, ITypeSymbol propertyType)
+  private static PropertyDefault FormatConstantLiteral(object? value, ITypeSymbol propertyTypeSymbol)
   {
     switch (value)
     {
@@ -192,10 +192,10 @@ internal static partial class EndpointExtractor
       }
       case null:
       {
-        if (propertyType.IsReferenceType && propertyType.NullableAnnotation != NullableAnnotation.Annotated)
+        if (propertyTypeSymbol.IsReferenceType && propertyTypeSymbol.NullableAnnotation != NullableAnnotation.Annotated)
           return new PropertyDefault(NullForgivingDefaultLiteral, null);
 
-        if (propertyType.IsValueType && propertyType.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T)
+        if (propertyTypeSymbol.IsValueType && propertyTypeSymbol.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T)
           return new PropertyDefault("default", null);
 
         return new PropertyDefault("null", "null");
@@ -269,18 +269,18 @@ internal static partial class EndpointExtractor
     return text;
   }
 
-  private static ITypeSymbol UnwrapNullableType(ITypeSymbol type)
+  private static ITypeSymbol UnwrapNullableType(ITypeSymbol typeSymbol)
   {
-    if (type is INamedTypeSymbol named
-        && named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
-        && named.TypeArguments.Length == 1)
+    if (typeSymbol is INamedTypeSymbol namedTypeSymbol
+        && namedTypeSymbol.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
+        && namedTypeSymbol.TypeArguments.Length == 1)
     {
-      return named.TypeArguments[0];
+      return namedTypeSymbol.TypeArguments[0];
     }
 
-    return type;
+    return typeSymbol;
   }
 
-  private static bool PropertyIsInitOnly(IPropertySymbol property) =>
-    property.SetMethod is { IsInitOnly: true };
+  private static bool PropertyIsInitOnly(IPropertySymbol propertySymbol) =>
+    propertySymbol.SetMethod is { IsInitOnly: true };
 }

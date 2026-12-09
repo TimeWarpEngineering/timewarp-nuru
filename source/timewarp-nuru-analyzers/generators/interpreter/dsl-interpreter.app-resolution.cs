@@ -26,63 +26,63 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 public sealed partial class DslInterpreter
 {
-  private IrAppBuilder? FindBuiltApp(InvocationExpressionSyntax buildInvocation) =>
-    BuildCalls.TryGetValue(buildInvocation, out IrAppBuilder? app) ? app : null;
+  private IrAppBuilder? FindBuiltApp(InvocationExpressionSyntax buildInvocationExpressionSyntax) =>
+    BuildCalls.TryGetValue(buildInvocationExpressionSyntax, out IrAppBuilder? irAppBuilder) ? irAppBuilder : null;
 
-  private static RoslynSyntaxNode EnclosingMember(RoslynSyntaxNode node) =>
-    (RoslynSyntaxNode?)node.FirstAncestorOrSelf<MemberDeclarationSyntax>() ?? node;
+  private static RoslynSyntaxNode EnclosingMember(RoslynSyntaxNode syntaxNode) =>
+    (RoslynSyntaxNode?)syntaxNode.FirstAncestorOrSelf<MemberDeclarationSyntax>() ?? syntaxNode;
 
-  private void RegisterEntryPointCalls(RoslynSyntaxNode region)
+  private void RegisterEntryPointCalls(RoslynSyntaxNode regionSyntaxNode)
   {
-    foreach (InvocationExpressionSyntax invocation in region.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
+    foreach (InvocationExpressionSyntax invocationExpressionSyntax in regionSyntaxNode.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
     {
       CancellationToken.ThrowIfCancellationRequested();
 
-      if (BoundEntryPointCalls.Contains(invocation))
+      if (BoundEntryPointCalls.Contains(invocationExpressionSyntax))
         continue;
 
-      if (!RunAsyncLocator.TryGetMemberCall(invocation, out SimpleNameSyntax name, out ExpressionSyntax receiver))
+      if (!RunAsyncLocator.TryGetMemberCall(invocationExpressionSyntax, out SimpleNameSyntax simpleNameSyntax, out ExpressionSyntax receiverExpressionSyntax))
         continue;
 
-      string methodName = name.Identifier.ValueText;
+      string methodName = simpleNameSyntax.Identifier.ValueText;
       if (methodName is not ("RunAsync" or "RunReplAsync"))
         continue;
 
-      if (SemanticModel.GetSymbolInfo(invocation, CancellationToken).Symbol is not IMethodSymbol { ContainingType.Name: "NuruApp" })
+      if (SemanticModel.GetSymbolInfo(invocationExpressionSyntax, CancellationToken).Symbol is not IMethodSymbol { ContainingType.Name: "NuruApp" })
         continue;
 
-      if (ResolveBuiltApp(receiver, invocation) is not IrAppBuilder appBuilder)
+      if (ResolveBuiltApp(receiverExpressionSyntax, invocationExpressionSyntax) is not IrAppBuilder irAppBuilder)
         continue;
 
-      InterceptSiteModel? site = InterceptSiteExtractor.Extract(SemanticModel, invocation);
-      if (site is null)
+      InterceptSiteModel? interceptSiteModel = InterceptSiteExtractor.Extract(SemanticModel, invocationExpressionSyntax);
+      if (interceptSiteModel is null)
         continue;
 
-      appBuilder.AddInterceptSite(methodName, site);
-      BoundEntryPointCalls.Add(invocation);
+      irAppBuilder.AddInterceptSite(methodName, interceptSiteModel);
+      BoundEntryPointCalls.Add(invocationExpressionSyntax);
     }
   }
 
-  private IrAppBuilder? ResolveBuiltApp(ExpressionSyntax receiver, InvocationExpressionSyntax call)
+  private IrAppBuilder? ResolveBuiltApp(ExpressionSyntax receiverExpressionSyntax, InvocationExpressionSyntax callInvocationExpressionSyntax)
   {
-    switch (receiver)
+    switch (receiverExpressionSyntax)
     {
-      case ParenthesizedExpressionSyntax parenthesized:
-        return ResolveBuiltApp(parenthesized.Expression, call);
+      case ParenthesizedExpressionSyntax parenthesizedExpressionSyntax:
+        return ResolveBuiltApp(parenthesizedExpressionSyntax.Expression, callInvocationExpressionSyntax);
 
-      case PostfixUnaryExpressionSyntax postfix when postfix.IsKind(SyntaxKind.SuppressNullableWarningExpression):
-        return ResolveBuiltApp(postfix.Operand, call);
+      case PostfixUnaryExpressionSyntax postfixUnaryExpressionSyntax when postfixUnaryExpressionSyntax.IsKind(SyntaxKind.SuppressNullableWarningExpression):
+        return ResolveBuiltApp(postfixUnaryExpressionSyntax.Operand, callInvocationExpressionSyntax);
 
-      case InvocationExpressionSyntax invocation:
-        return FindBuiltApp(invocation);
+      case InvocationExpressionSyntax invocationExpressionSyntax:
+        return FindBuiltApp(invocationExpressionSyntax);
 
       case IdentifierNameSyntax or MemberAccessExpressionSyntax:
-        ISymbol? symbol = SemanticModel.GetSymbolInfo(receiver, CancellationToken).Symbol;
+        ISymbol? symbol = SemanticModel.GetSymbolInfo(receiverExpressionSyntax, CancellationToken).Symbol;
         if (symbol is null)
           return null;
 
         if (AppAssignments.TryGetValue(symbol, out List<AppAssignment>? assignments))
-          return AppAt(symbol, assignments, call);
+          return AppAt(symbol, assignments, callInvocationExpressionSyntax);
 
         return VariableState.TryGetValue(symbol, out object? value) ? AsAppBuilder(value) : null;
 
@@ -91,60 +91,60 @@ public sealed partial class DslInterpreter
     }
   }
 
-  private IrAppBuilder? AppAt(ISymbol symbol, List<AppAssignment> assignments, InvocationExpressionSyntax call)
+  private IrAppBuilder? AppAt(ISymbol symbol, List<AppAssignment> assignments, InvocationExpressionSyntax callInvocationExpressionSyntax)
   {
-    RoslynSyntaxNode? closure = call.Ancestors().FirstOrDefault(IsClosure);
-    TextSpan scope = closure?.Span ?? call.SyntaxTree.GetRoot().FullSpan;
-    int position = call.SpanStart;
+    RoslynSyntaxNode? closureSyntaxNode = callInvocationExpressionSyntax.Ancestors().FirstOrDefault(IsClosure);
+    TextSpan scopeTextSpan = closureSyntaxNode?.Span ?? callInvocationExpressionSyntax.SyntaxTree.GetRoot().FullSpan;
+    int position = callInvocationExpressionSyntax.SpanStart;
 
-    AppAssignment? last = null;
-    foreach (AppAssignment assignment in assignments)
+    AppAssignment? lastAppAssignment = null;
+    foreach (AppAssignment appAssignment in assignments)
     {
-      if (assignment.Tree == call.SyntaxTree
-        && assignment.Position >= scope.Start
-        && assignment.Position <= position
-        && (last is null || assignment.Position > last.Position))
+      if (appAssignment.SyntaxTree == callInvocationExpressionSyntax.SyntaxTree
+        && appAssignment.Position >= scopeTextSpan.Start
+        && appAssignment.Position <= position
+        && (lastAppAssignment is null || appAssignment.Position > lastAppAssignment.Position))
       {
-        last = assignment;
+        lastAppAssignment = appAssignment;
       }
     }
 
-    if (last is not null)
-      return last.App;
+    if (lastAppAssignment is not null)
+      return lastAppAssignment.IrAppBuilder;
 
-    IrAppBuilder? only = assignments[0].App;
-    if (!assignments.TrueForAll(assignment => ReferenceEquals(assignment.App, only)))
+    IrAppBuilder? onlyIrAppBuilder = assignments[0].IrAppBuilder;
+    if (!assignments.TrueForAll(assignment => ReferenceEquals(assignment.IrAppBuilder, onlyIrAppBuilder)))
       return null;
 
-    return HasUnrecordedWrite(symbol, assignments, call.SyntaxTree.GetRoot(CancellationToken)) ? null : only;
+    return HasUnrecordedWrite(symbol, assignments, callInvocationExpressionSyntax.SyntaxTree.GetRoot(CancellationToken)) ? null : onlyIrAppBuilder;
   }
 
-  private bool HasUnrecordedWrite(ISymbol symbol, List<AppAssignment> assignments, RoslynSyntaxNode root)
+  private bool HasUnrecordedWrite(ISymbol symbol, List<AppAssignment> assignments, RoslynSyntaxNode rootSyntaxNode)
   {
-    foreach (RoslynSyntaxNode node in root.DescendantNodes())
+    foreach (RoslynSyntaxNode syntaxNode in rootSyntaxNode.DescendantNodes())
     {
       CancellationToken.ThrowIfCancellationRequested();
 
-      switch (node)
+      switch (syntaxNode)
       {
-        case VariableDeclaratorSyntax declarator when declarator.Identifier.ValueText == symbol.Name:
-          if (declarator.Initializer is null || IsNullLiteral(declarator.Initializer.Value) || IsRecorded(assignments, declarator))
+        case VariableDeclaratorSyntax variableDeclaratorSyntax when variableDeclaratorSyntax.Identifier.ValueText == symbol.Name:
+          if (variableDeclaratorSyntax.Initializer is null || IsNullLiteral(variableDeclaratorSyntax.Initializer.Value) || IsRecorded(assignments, variableDeclaratorSyntax))
             continue;
 
-          if (SymbolEqualityComparer.Default.Equals(SemanticModel.GetDeclaredSymbol(declarator, CancellationToken), symbol))
+          if (SymbolEqualityComparer.Default.Equals(SemanticModel.GetDeclaredSymbol(variableDeclaratorSyntax, CancellationToken), symbol))
             return true;
 
           break;
 
-        case IdentifierNameSyntax identifier when identifier.Identifier.ValueText == symbol.Name:
-          RoslynSyntaxNode? write = WriteOf(identifier);
-          if (write is null || IsRecorded(assignments, write))
+        case IdentifierNameSyntax identifierNameSyntax when identifierNameSyntax.Identifier.ValueText == symbol.Name:
+          RoslynSyntaxNode? writeSyntaxNode = WriteOf(identifierNameSyntax);
+          if (writeSyntaxNode is null || IsRecorded(assignments, writeSyntaxNode))
             continue;
 
-          if (write is AssignmentExpressionSyntax { Right: ExpressionSyntax right } && IsNullLiteral(right))
+          if (writeSyntaxNode is AssignmentExpressionSyntax { Right: ExpressionSyntax rightExpressionSyntax } && IsNullLiteral(rightExpressionSyntax))
             continue;
 
-          if (SymbolEqualityComparer.Default.Equals(SemanticModel.GetSymbolInfo(identifier, CancellationToken).Symbol, symbol))
+          if (SymbolEqualityComparer.Default.Equals(SemanticModel.GetSymbolInfo(identifierNameSyntax, CancellationToken).Symbol, symbol))
             return true;
 
           break;
@@ -154,29 +154,29 @@ public sealed partial class DslInterpreter
     return false;
   }
 
-  private static RoslynSyntaxNode? WriteOf(IdentifierNameSyntax identifier)
+  private static RoslynSyntaxNode? WriteOf(IdentifierNameSyntax identifierNameSyntax)
   {
-    RoslynSyntaxNode target = identifier;
-    if (target.Parent is MemberAccessExpressionSyntax memberAccess && memberAccess.Name == target)
-      target = memberAccess;
+    RoslynSyntaxNode targetSyntaxNode = identifierNameSyntax;
+    if (targetSyntaxNode.Parent is MemberAccessExpressionSyntax memberAccessExpressionSyntax && memberAccessExpressionSyntax.Name == targetSyntaxNode)
+      targetSyntaxNode = memberAccessExpressionSyntax;
 
     while (true)
     {
-      switch (target.Parent)
+      switch (targetSyntaxNode.Parent)
       {
-        case ParenthesizedExpressionSyntax parenthesized:
-          target = parenthesized;
+        case ParenthesizedExpressionSyntax parenthesizedExpressionSyntax:
+          targetSyntaxNode = parenthesizedExpressionSyntax;
           continue;
 
-        case ArgumentSyntax { Parent: TupleExpressionSyntax tuple }:
-          target = tuple;
+        case ArgumentSyntax { Parent: TupleExpressionSyntax tupleExpressionSyntax }:
+          targetSyntaxNode = tupleExpressionSyntax;
           continue;
 
-        case AssignmentExpressionSyntax assignment when assignment.Left == target:
-          return assignment;
+        case AssignmentExpressionSyntax assignmentExpressionSyntax when assignmentExpressionSyntax.Left == targetSyntaxNode:
+          return assignmentExpressionSyntax;
 
-        case ArgumentSyntax argument when !argument.RefKindKeyword.IsKind(SyntaxKind.None) && !argument.RefKindKeyword.IsKind(SyntaxKind.InKeyword):
-          return argument;
+        case ArgumentSyntax argumentSyntax when !argumentSyntax.RefKindKeyword.IsKind(SyntaxKind.None) && !argumentSyntax.RefKindKeyword.IsKind(SyntaxKind.InKeyword):
+          return argumentSyntax;
 
         default:
           return null;
@@ -184,40 +184,40 @@ public sealed partial class DslInterpreter
     }
   }
 
-  private static bool IsRecorded(List<AppAssignment> assignments, RoslynSyntaxNode write) =>
-    assignments.Exists(recorded => recorded.Tree == write.SyntaxTree && recorded.Position == write.Span.End);
+  private static bool IsRecorded(List<AppAssignment> assignments, RoslynSyntaxNode writeSyntaxNode) =>
+    assignments.Exists(recorded => recorded.SyntaxTree == writeSyntaxNode.SyntaxTree && recorded.Position == writeSyntaxNode.Span.End);
 
-  private static bool IsNullLiteral(ExpressionSyntax expression) => expression switch
+  private static bool IsNullLiteral(ExpressionSyntax expressionSyntax) => expressionSyntax switch
   {
-    ParenthesizedExpressionSyntax parenthesized => IsNullLiteral(parenthesized.Expression),
-    PostfixUnaryExpressionSyntax postfix when postfix.IsKind(SyntaxKind.SuppressNullableWarningExpression) => IsNullLiteral(postfix.Operand),
-    CastExpressionSyntax cast => IsNullLiteral(cast.Expression),
+    ParenthesizedExpressionSyntax parenthesizedExpressionSyntax => IsNullLiteral(parenthesizedExpressionSyntax.Expression),
+    PostfixUnaryExpressionSyntax postfixUnaryExpressionSyntax when postfixUnaryExpressionSyntax.IsKind(SyntaxKind.SuppressNullableWarningExpression) => IsNullLiteral(postfixUnaryExpressionSyntax.Operand),
+    CastExpressionSyntax castExpressionSyntax => IsNullLiteral(castExpressionSyntax.Expression),
     DefaultExpressionSyntax => true,
-    _ => expression.IsKind(SyntaxKind.NullLiteralExpression) || expression.IsKind(SyntaxKind.DefaultLiteralExpression)
+    _ => expressionSyntax.IsKind(SyntaxKind.NullLiteralExpression) || expressionSyntax.IsKind(SyntaxKind.DefaultLiteralExpression)
   };
 
-  private void RecordAssignment(ISymbol symbol, RoslynSyntaxNode node, object? value)
+  private void RecordAssignment(ISymbol symbol, RoslynSyntaxNode syntaxNode, object? value)
   {
-    IrAppBuilder? app = AsAppBuilder(value);
+    IrAppBuilder? irAppBuilder = AsAppBuilder(value);
     if (!AppAssignments.TryGetValue(symbol, out List<AppAssignment>? assignments))
     {
-      if (app is null)
+      if (irAppBuilder is null)
         return;
 
       assignments = [];
       AppAssignments[symbol] = assignments;
     }
 
-    assignments.Add(new AppAssignment(node.SyntaxTree, node.Span.End, app));
+    assignments.Add(new AppAssignment(syntaxNode.SyntaxTree, syntaxNode.Span.End, irAppBuilder));
   }
 
-  private static bool IsClosure(RoslynSyntaxNode node) =>
-    node is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax;
+  private static bool IsClosure(RoslynSyntaxNode syntaxNode) =>
+    syntaxNode is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax;
 
   private static IrAppBuilder? AsAppBuilder(object? value) => value switch
   {
-    BuiltAppMarker marker => (IrAppBuilder)marker.Builder,
-    IrAppBuilder builder => builder,
+    BuiltAppMarker builtAppMarker => (IrAppBuilder)builtAppMarker.IrAppBuilder,
+    IrAppBuilder irAppBuilder => irAppBuilder,
     _ => null
   };
 }

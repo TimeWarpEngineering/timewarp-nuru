@@ -31,45 +31,45 @@ internal static class GroupHierarchyBuilder
     List<RouteDefinition> ungrouped = [];
     Dictionary<string, GroupNode> rootGroupsByName = [with(StringComparer.OrdinalIgnoreCase)];
 
-    foreach (RouteDefinition route in routes)
+    foreach (RouteDefinition routeDefinition in routes)
     {
-      if (string.IsNullOrEmpty(route.GroupPrefix))
+      if (string.IsNullOrEmpty(routeDefinition.GroupPrefix))
       {
-        ungrouped.Add(route);
+        ungrouped.Add(routeDefinition);
         continue;
       }
 
-      string[] segments = route.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+      string[] segments = routeDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
       if (segments.Length == 0)
       {
-        ungrouped.Add(route);
+        ungrouped.Add(routeDefinition);
         continue;
       }
 
       string rootName = segments[0];
-      if (!rootGroupsByName.TryGetValue(rootName, out GroupNode? currentNode))
+      if (!rootGroupsByName.TryGetValue(rootName, out GroupNode? currentGroupNode))
       {
-        currentNode = new GroupNode(rootName);
-        rootGroupsByName[rootName] = currentNode;
+        currentGroupNode = new GroupNode(rootName);
+        rootGroupsByName[rootName] = currentGroupNode;
       }
 
       for (int i = 1; i < segments.Length; i++)
       {
         string childName = segments[i];
-        GroupNode? childNode = currentNode.Children.Find(c =>
+        GroupNode? childGroupNode = currentGroupNode.Children.Find(c =>
           string.Equals(c.Name, childName, StringComparison.OrdinalIgnoreCase));
 
-        if (childNode is null)
+        if (childGroupNode is null)
         {
-          childNode = new GroupNode(childName);
-          currentNode.Children.Add(childNode);
+          childGroupNode = new GroupNode(childName);
+          currentGroupNode.Children.Add(childGroupNode);
         }
 
-        currentNode = childNode;
+        currentGroupNode = childGroupNode;
       }
 
-      currentNode.Routes.Add(route);
+      currentGroupNode.Routes.Add(routeDefinition);
     }
 
     List<GroupNode> rootGroups = [.. rootGroupsByName.Values.OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)];
@@ -80,11 +80,11 @@ internal static class GroupHierarchyBuilder
 
   private static void SortGroupsRecursively(List<GroupNode> groups)
   {
-    foreach (GroupNode group in groups)
+    foreach (GroupNode groupNode in groups)
     {
-      group.Children.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
-      group.Routes.Sort((a, b) => string.Compare(a.FullPattern, b.FullPattern, StringComparison.OrdinalIgnoreCase));
-      SortGroupsRecursively(group.Children);
+      groupNode.Children.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+      groupNode.Routes.Sort((a, b) => string.Compare(a.FullPattern, b.FullPattern, StringComparison.OrdinalIgnoreCase));
+      SortGroupsRecursively(groupNode.Children);
     }
   }
 }

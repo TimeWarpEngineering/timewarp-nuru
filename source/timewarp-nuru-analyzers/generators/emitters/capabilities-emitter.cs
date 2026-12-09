@@ -26,387 +26,387 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class CapabilitiesEmitter
 {
-  public static void Emit(StringBuilder sb, AppModel model, string methodSuffix, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
+  public static void Emit(StringBuilder stringBuilder, AppModel appModel, string methodSuffix, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
   {
-    sb.AppendLine($"  private static global::TimeWarp.Nuru.CapabilitiesResponse? __capabilities{methodSuffix};");
-    sb.AppendLine();
-    sb.AppendLine("  // Built on first use and cached. NuruApp.Capabilities and --capabilities share this instance.");
-    sb.AppendLine($"  private static global::TimeWarp.Nuru.CapabilitiesResponse GetCapabilities{methodSuffix}() =>");
-    sb.AppendLine($"    global::System.Threading.LazyInitializer.EnsureInitialized(ref __capabilities{methodSuffix}, BuildCapabilities{methodSuffix});");
-    sb.AppendLine();
-    sb.AppendLine($"  private static global::TimeWarp.Nuru.CapabilitiesResponse BuildCapabilities{methodSuffix}()");
-    sb.AppendLine("  {");
+    stringBuilder.AppendLine($"  private static global::TimeWarp.Nuru.CapabilitiesResponse? __capabilities{methodSuffix};");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("  // Built on first use and cached. NuruApp.Capabilities and --capabilities share this instance.");
+    stringBuilder.AppendLine($"  private static global::TimeWarp.Nuru.CapabilitiesResponse GetCapabilities{methodSuffix}() =>");
+    stringBuilder.AppendLine($"    global::System.Threading.LazyInitializer.EnsureInitialized(ref __capabilities{methodSuffix}, BuildCapabilities{methodSuffix});");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine($"  private static global::TimeWarp.Nuru.CapabilitiesResponse BuildCapabilities{methodSuffix}()");
+    stringBuilder.AppendLine("  {");
 
-    EmitResponseConstruction(sb, model, enumValues);
+    EmitResponseConstruction(stringBuilder, appModel, enumValues);
 
-    sb.AppendLine("    return response;");
-    sb.AppendLine("  }");
-    sb.AppendLine();
-    sb.AppendLine($"  private static void PrintCapabilities{methodSuffix}(ITerminal terminal, string? groupFilter = null)");
-    sb.AppendLine("  {");
-    sb.AppendLine($"    global::TimeWarp.Nuru.CapabilitiesResponse response = groupFilter is null ? GetCapabilities{methodSuffix}() : GetCapabilities{methodSuffix}().FilterByGroup(groupFilter);");
-    sb.AppendLine("    string json = global::System.Text.Json.JsonSerializer.Serialize(response, global::TimeWarp.Nuru.CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);");
-    sb.AppendLine("    terminal.WriteLine(json);");
-    sb.AppendLine("  }");
+    stringBuilder.AppendLine("    return response;");
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine($"  private static void PrintCapabilities{methodSuffix}(ITerminal terminal, string? groupFilter = null)");
+    stringBuilder.AppendLine("  {");
+    stringBuilder.AppendLine($"    global::TimeWarp.Nuru.CapabilitiesResponse response = groupFilter is null ? GetCapabilities{methodSuffix}() : GetCapabilities{methodSuffix}().FilterByGroup(groupFilter);");
+    stringBuilder.AppendLine("    string json = global::System.Text.Json.JsonSerializer.Serialize(response, global::TimeWarp.Nuru.CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);");
+    stringBuilder.AppendLine("    terminal.WriteLine(json);");
+    stringBuilder.AppendLine("  }");
 
-    EmitSearchCapabilities(sb, model, methodSuffix);
+    EmitSearchCapabilities(stringBuilder, appModel, methodSuffix);
   }
 
-  private static void EmitSearchCapabilities(StringBuilder sb, AppModel model, string methodSuffix)
+  private static void EmitSearchCapabilities(StringBuilder stringBuilder, AppModel appModel, string methodSuffix)
   {
-    string? nameLiteral = model.Name is not null ? $"\"{EmitterStringUtils.EscapeForStringLiteral(model.Name)}\"" : null;
+    string? nameLiteral = appModel.Name is not null ? $"\"{EmitterStringUtils.EscapeForStringLiteral(appModel.Name)}\"" : null;
 
-    sb.AppendLine();
-    sb.AppendLine($"  private static async global::System.Threading.Tasks.Task<int> SearchCapabilitiesAsync{methodSuffix}(ITerminal terminal, string query, string? groupFilter = null)");
-    sb.AppendLine("  {");
-    sb.AppendLine("    // Build nuru arguments");
-    sb.AppendLine("    global::System.Collections.Generic.List<string> args = new()");
-    sb.AppendLine("    {");
-    sb.AppendLine("      \"search\",");
-    sb.AppendLine($"      \"--cli\", {nameLiteral ?? "global::System.Reflection.Assembly.GetEntryAssembly()!.GetName().Name!"},");
-    sb.AppendLine("    };");
-    sb.AppendLine();
-    sb.AppendLine("    if (groupFilter is not null)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      args.Add(\"--group\");");
-    sb.AppendLine("      args.Add(groupFilter);");
-    sb.AppendLine("    }");
-    sb.AppendLine();
-    sb.AppendLine("    args.Add(\"--query\");");
-    sb.AppendLine("    args.Add(query);");
-    sb.AppendLine();
-    sb.AppendLine("    // Execute nuru via Amuru (wrap in try-catch for missing tool)");
-    sb.AppendLine("    global::TimeWarp.Amuru.CommandOutput output;");
-    sb.AppendLine("    try");
-    sb.AppendLine("    {");
-    sb.AppendLine("      output = await global::TimeWarp.Amuru.Shell.Builder(\"nuru\")");
-    sb.AppendLine("        .WithArguments([.. args])");
-    sb.AppendLine("        .WithNoValidation()");
-    sb.AppendLine("        .CaptureAsync().ConfigureAwait(false);");
-    sb.AppendLine("    }");
-    sb.AppendLine("    catch (global::System.ComponentModel.Win32Exception)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      // nuru not found - show install instructions");
-    sb.AppendLine("      await terminal.WriteErrorLineAsync(\"Search requires TimeWarp.Nuru.Search to be installed.\").ConfigureAwait(false);");
-    sb.AppendLine("      await terminal.WriteErrorLineAsync(\"Install with: dotnet tool install --global TimeWarp.Nuru.Search\").ConfigureAwait(false);");
-    sb.AppendLine("      return 1;");
-    sb.AppendLine("    }");
-    sb.AppendLine();
-    sb.AppendLine("    if (!output.Success)");
-    sb.AppendLine("    {");
-    sb.AppendLine("      await terminal.WriteErrorLineAsync(\"Search requires TimeWarp.Nuru.Search to be installed.\").ConfigureAwait(false);");
-    sb.AppendLine("      await terminal.WriteErrorLineAsync(\"Install with: dotnet tool install --global TimeWarp.Nuru.Search\").ConfigureAwait(false);");
-    sb.AppendLine("      return 1;");
-    sb.AppendLine("    }");
-    sb.AppendLine();
-    sb.AppendLine("    await terminal.WriteLineAsync(output.Stdout).ConfigureAwait(false);");
-    sb.AppendLine("    return 0;");
-    sb.AppendLine("  }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine($"  private static async global::System.Threading.Tasks.Task<int> SearchCapabilitiesAsync{methodSuffix}(ITerminal terminal, string query, string? groupFilter = null)");
+    stringBuilder.AppendLine("  {");
+    stringBuilder.AppendLine("    // Build nuru arguments");
+    stringBuilder.AppendLine("    global::System.Collections.Generic.List<string> args = new()");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      \"search\",");
+    stringBuilder.AppendLine($"      \"--cli\", {nameLiteral ?? "global::System.Reflection.Assembly.GetEntryAssembly()!.GetName().Name!"},");
+    stringBuilder.AppendLine("    };");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    if (groupFilter is not null)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      args.Add(\"--group\");");
+    stringBuilder.AppendLine("      args.Add(groupFilter);");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    args.Add(\"--query\");");
+    stringBuilder.AppendLine("    args.Add(query);");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    // Execute nuru via Amuru (wrap in try-catch for missing tool)");
+    stringBuilder.AppendLine("    global::TimeWarp.Amuru.CommandOutput output;");
+    stringBuilder.AppendLine("    try");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      output = await global::TimeWarp.Amuru.Shell.Builder(\"nuru\")");
+    stringBuilder.AppendLine("        .WithArguments([.. args])");
+    stringBuilder.AppendLine("        .WithNoValidation()");
+    stringBuilder.AppendLine("        .CaptureAsync().ConfigureAwait(false);");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine("    catch (global::System.ComponentModel.Win32Exception)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      // nuru not found - show install instructions");
+    stringBuilder.AppendLine("      await terminal.WriteErrorLineAsync(\"Search requires TimeWarp.Nuru.Search to be installed.\").ConfigureAwait(false);");
+    stringBuilder.AppendLine("      await terminal.WriteErrorLineAsync(\"Install with: dotnet tool install --global TimeWarp.Nuru.Search\").ConfigureAwait(false);");
+    stringBuilder.AppendLine("      return 1;");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    if (!output.Success)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      await terminal.WriteErrorLineAsync(\"Search requires TimeWarp.Nuru.Search to be installed.\").ConfigureAwait(false);");
+    stringBuilder.AppendLine("      await terminal.WriteErrorLineAsync(\"Install with: dotnet tool install --global TimeWarp.Nuru.Search\").ConfigureAwait(false);");
+    stringBuilder.AppendLine("      return 1;");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    await terminal.WriteLineAsync(output.Stdout).ConfigureAwait(false);");
+    stringBuilder.AppendLine("    return 0;");
+    stringBuilder.AppendLine("  }");
   }
 
-  private static void EmitResponseConstruction(StringBuilder sb, AppModel model, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
+  private static void EmitResponseConstruction(StringBuilder stringBuilder, AppModel appModel, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
   {
-    string? nameLiteral = model.Name is not null ? $"\"{EmitterStringUtils.EscapeForStringLiteral(model.Name)}\"" : null;
-    string version = EmitterStringUtils.EscapeForStringLiteral(model.Version ?? "0.0.0");
+    string? nameLiteral = appModel.Name is not null ? $"\"{EmitterStringUtils.EscapeForStringLiteral(appModel.Name)}\"" : null;
+    string version = EmitterStringUtils.EscapeForStringLiteral(appModel.Version ?? "0.0.0");
 
-    sb.AppendLine("    global::System.Collections.Generic.List<global::TimeWarp.Nuru.EndpointCapability> __endpoints = new();");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    global::System.Collections.Generic.List<global::TimeWarp.Nuru.EndpointCapability> __endpoints = new();");
+    stringBuilder.AppendLine();
 
-    ImmutableArray<RouteDefinition> routes = model.Routes;
+    ImmutableArray<RouteDefinition> routes = appModel.RoutesEquatableArray;
     for (int i = 0; i < routes.Length; i++)
     {
-      RouteDefinition route = routes[i];
-      EmitEndpointCapabilityAdd(sb, route, enumValues);
+      RouteDefinition routeDefinition = routes[i];
+      EmitEndpointCapabilityAdd(stringBuilder, routeDefinition, enumValues);
     }
 
-    sb.AppendLine();
-    sb.AppendLine("    global::TimeWarp.Nuru.CapabilitiesResponse response = new()");
-    sb.AppendLine("    {");
-    sb.AppendLine($"      Name = {nameLiteral ?? "global::System.Reflection.Assembly.GetEntryAssembly()!.GetName().Name!"},");
-    sb.AppendLine($"      Version = \"{version}\",");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    global::TimeWarp.Nuru.CapabilitiesResponse response = new()");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine($"      Name = {nameLiteral ?? "global::System.Reflection.Assembly.GetEntryAssembly()!.GetName().Name!"},");
+    stringBuilder.AppendLine($"      Version = \"{version}\",");
 
-    if (model.Description is not null)
+    if (appModel.Description is not null)
     {
-      string description = EmitterStringUtils.EscapeForStringLiteral(model.Description);
-      sb.AppendLine($"      Description = \"{description}\",");
+      string description = EmitterStringUtils.EscapeForStringLiteral(appModel.Description);
+      stringBuilder.AppendLine($"      Description = \"{description}\",");
     }
 
-    sb.AppendLine("      Endpoints = __endpoints.AsReadOnly(),");
-    CapabilitiesGroupsEmitter.Emit(sb, routes);
-    sb.AppendLine("      Invocation = global::TimeWarp.Nuru.InvocationCapability.Standard");
-    sb.AppendLine("    };");
+    stringBuilder.AppendLine("      Endpoints = __endpoints.AsReadOnly(),");
+    CapabilitiesGroupsEmitter.Emit(stringBuilder, routes);
+    stringBuilder.AppendLine("      Invocation = global::TimeWarp.Nuru.InvocationCapability.Standard");
+    stringBuilder.AppendLine("    };");
   }
 
-  private static void EmitEndpointCapabilityAdd(StringBuilder sb, RouteDefinition route, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
+  private static void EmitEndpointCapabilityAdd(StringBuilder stringBuilder, RouteDefinition routeDefinition, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
   {
-    string pattern = EmitterStringUtils.EscapeForStringLiteral(route.FullPattern);
-    IReadOnlyList<string> groupPathParts = route.CatalogGroupPath;
-    string kindValue = MapMessageTypeToKind(route.MessageType);
+    string pattern = EmitterStringUtils.EscapeForStringLiteral(routeDefinition.FullPattern);
+    IReadOnlyList<string> groupPathParts = routeDefinition.CatalogGroupPath;
+    string kindValue = MapMessageTypeToKind(routeDefinition.MessageType);
 
-    sb.AppendLine("    __endpoints.Add(");
-    sb.AppendLine("      new global::TimeWarp.Nuru.EndpointCapability");
-    sb.AppendLine("      {");
-    sb.AppendLine($"        Pattern = \"{pattern}\",");
+    stringBuilder.AppendLine("    __endpoints.Add(");
+    stringBuilder.AppendLine("      new global::TimeWarp.Nuru.EndpointCapability");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine($"        Pattern = \"{pattern}\",");
 
-    sb.Append("        GroupPath = [");
+    stringBuilder.Append("        GroupPath = [");
     for (int i = 0; i < groupPathParts.Count; i++)
     {
       if (i > 0)
-        sb.Append(", ");
-      sb.Append($"\"{EmitterStringUtils.EscapeForStringLiteral(groupPathParts[i])}\"");
+        stringBuilder.Append(", ");
+      stringBuilder.Append($"\"{EmitterStringUtils.EscapeForStringLiteral(groupPathParts[i])}\"");
     }
 
-    sb.AppendLine("],");
+    stringBuilder.AppendLine("],");
 
-    sb.Append("        Aliases = [");
-    IReadOnlyList<string> aliases = [.. route.Aliases];
+    stringBuilder.Append("        Aliases = [");
+    IReadOnlyList<string> aliases = [.. routeDefinition.AliasesEquatableArray];
     for (int i = 0; i < aliases.Count; i++)
     {
       if (i > 0)
-        sb.Append(", ");
-      sb.Append($"\"{EmitterStringUtils.EscapeForStringLiteral(aliases[i])}\"");
+        stringBuilder.Append(", ");
+      stringBuilder.Append($"\"{EmitterStringUtils.EscapeForStringLiteral(aliases[i])}\"");
     }
 
-    sb.AppendLine("],");
+    stringBuilder.AppendLine("],");
 
-    if (route.Description is not null)
+    if (routeDefinition.Description is not null)
     {
-      string description = EmitterStringUtils.EscapeForStringLiteral(route.Description);
-      sb.AppendLine($"        Description = \"{description}\",");
+      string description = EmitterStringUtils.EscapeForStringLiteral(routeDefinition.Description);
+      stringBuilder.AppendLine($"        Description = \"{description}\",");
     }
 
-    sb.AppendLine($"        Kind = global::TimeWarp.Nuru.EndpointKind.{kindValue},");
+    stringBuilder.AppendLine($"        Kind = global::TimeWarp.Nuru.EndpointKind.{kindValue},");
 
-    sb.AppendLine("        Parameters =");
-    sb.AppendLine("        [");
-    IReadOnlyList<ParameterDefinition> parameters = [.. route.Parameters];
+    stringBuilder.AppendLine("        Parameters =");
+    stringBuilder.AppendLine("        [");
+    IReadOnlyList<ParameterDefinition> parameters = [.. routeDefinition.Parameters];
     for (int i = 0; i < parameters.Count; i++)
     {
-      ParameterDefinition param = parameters[i];
+      ParameterDefinition parameterDefinition = parameters[i];
       bool paramIsLast = i == parameters.Count - 1;
-      string? handlerTypeName = route.Handler.Parameters
-        .FirstOrDefault(p => p.Source == BindingSource.Parameter &&
-          string.Equals(p.SourceName, param.Name, StringComparison.OrdinalIgnoreCase))
+      string? handlerTypeName = routeDefinition.HandlerDefinition.ParametersEquatableArray
+        .FirstOrDefault(p => p.BindingSource == BindingSource.Parameter &&
+          string.Equals(p.SourceName, parameterDefinition.Name, StringComparison.OrdinalIgnoreCase))
         ?.ParameterTypeName;
-      EmitParameterCapability(sb, param, paramIsLast, enumValues, handlerTypeName);
+      EmitParameterCapability(stringBuilder, parameterDefinition, paramIsLast, enumValues, handlerTypeName);
     }
 
-    sb.AppendLine("        ],");
+    stringBuilder.AppendLine("        ],");
 
-    sb.AppendLine("        Options =");
-    sb.AppendLine("        [");
-    IReadOnlyList<OptionDefinition> options = [.. route.Options];
+    stringBuilder.AppendLine("        Options =");
+    stringBuilder.AppendLine("        [");
+    IReadOnlyList<OptionDefinition> options = [.. routeDefinition.Options];
     for (int i = 0; i < options.Count; i++)
     {
-      OptionDefinition option = options[i];
+      OptionDefinition optionDefinition = options[i];
       bool optionIsLast = i == options.Count - 1;
-      string? handlerTypeName = route.Handler.Parameters
-        .FirstOrDefault(p => p.Source == BindingSource.Option &&
-          string.Equals(p.SourceName, option.LongForm ?? option.ShortForm, StringComparison.OrdinalIgnoreCase))
+      string? handlerTypeName = routeDefinition.HandlerDefinition.ParametersEquatableArray
+        .FirstOrDefault(p => p.BindingSource == BindingSource.Option &&
+          string.Equals(p.SourceName, optionDefinition.LongForm ?? optionDefinition.ShortForm, StringComparison.OrdinalIgnoreCase))
         ?.ParameterTypeName;
-      EmitOptionCapability(sb, option, optionIsLast, enumValues, handlerTypeName);
+      EmitOptionCapability(stringBuilder, optionDefinition, optionIsLast, enumValues, handlerTypeName);
     }
 
-    sb.AppendLine("        ],");
+    stringBuilder.AppendLine("        ],");
 
-    if (route.HasExamples)
+    if (routeDefinition.HasExamples)
     {
-      sb.AppendLine("        Examples =");
-      sb.AppendLine("        [");
-      IReadOnlyList<ExampleDefinition> examples = [.. route.Examples];
+      stringBuilder.AppendLine("        Examples =");
+      stringBuilder.AppendLine("        [");
+      IReadOnlyList<ExampleDefinition> examples = [.. routeDefinition.ExamplesEquatableArray];
       for (int i = 0; i < examples.Count; i++)
       {
         bool exampleIsLast = i == examples.Count - 1;
-        EmitExampleCapability(sb, examples[i], exampleIsLast);
+        EmitExampleCapability(stringBuilder, examples[i], exampleIsLast);
       }
 
-      sb.AppendLine("        ],");
+      stringBuilder.AppendLine("        ],");
     }
 
-    (string returnTypeName, string returnTypeKind) = DescribeReturnType(route.Handler);
-    sb.AppendLine("        ReturnType = new global::TimeWarp.Nuru.ReturnTypeCapability");
-    sb.AppendLine("        {");
-    sb.AppendLine($"          Name = \"{EmitterStringUtils.EscapeForStringLiteral(returnTypeName)}\",");
-    sb.AppendLine($"          Kind = global::TimeWarp.Nuru.ReturnTypeKind.{returnTypeKind}");
-    sb.AppendLine("        },");
+    (string returnTypeName, string returnTypeKind) = DescribeReturnType(routeDefinition.HandlerDefinition);
+    stringBuilder.AppendLine("        ReturnType = new global::TimeWarp.Nuru.ReturnTypeCapability");
+    stringBuilder.AppendLine("        {");
+    stringBuilder.AppendLine($"          Name = \"{EmitterStringUtils.EscapeForStringLiteral(returnTypeName)}\",");
+    stringBuilder.AppendLine($"          Kind = global::TimeWarp.Nuru.ReturnTypeKind.{returnTypeKind}");
+    stringBuilder.AppendLine("        },");
 
-    if (route.Destructive is bool destructive)
+    if (routeDefinition.Destructive is bool destructive)
     {
-      sb.AppendLine($"        Destructive = {(destructive ? "true" : "false")},");
+      stringBuilder.AppendLine($"        Destructive = {(destructive ? "true" : "false")},");
     }
 
-    if (route.IsLocalOnly)
+    if (routeDefinition.IsLocalOnly)
     {
-      sb.AppendLine("        LocalOnly = true,");
+      stringBuilder.AppendLine("        LocalOnly = true,");
     }
 
-    if (route.OpenWorld is bool openWorld)
+    if (routeDefinition.OpenWorld is bool openWorld)
     {
-      sb.AppendLine($"        OpenWorld = {(openWorld ? "true" : "false")},");
+      stringBuilder.AppendLine($"        OpenWorld = {(openWorld ? "true" : "false")},");
     }
 
-    if (route.Title is not null)
+    if (routeDefinition.Title is not null)
     {
-      sb.AppendLine($"        Title = \"{EmitterStringUtils.EscapeForStringLiteral(route.Title)}\",");
+      stringBuilder.AppendLine($"        Title = \"{EmitterStringUtils.EscapeForStringLiteral(routeDefinition.Title)}\",");
     }
 
-    sb.AppendLine("      });");
+    stringBuilder.AppendLine("      });");
   }
 
-  private static void EmitParameterCapability(StringBuilder sb, ParameterDefinition param, bool isLast, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues, string? handlerTypeName = null)
+  private static void EmitParameterCapability(StringBuilder stringBuilder, ParameterDefinition parameterDefinition, bool isLast, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues, string? handlerTypeName = null)
   {
-    string name = EmitterStringUtils.EscapeForStringLiteral(param.Name);
-    string type = EmitterStringUtils.EscapeForStringLiteral(param.IsRaw && param.TypeConstraint is null ? "string[]" : param.TypeConstraint ?? "string");
-    string required = param.IsOptional ? "false" : "true";
-    string isCatchAll = param.IsCatchAll ? "true" : "false";
+    string name = EmitterStringUtils.EscapeForStringLiteral(parameterDefinition.Name);
+    string type = EmitterStringUtils.EscapeForStringLiteral(parameterDefinition.IsRaw && parameterDefinition.TypeConstraint is null ? "string[]" : parameterDefinition.TypeConstraint ?? "string");
+    string required = parameterDefinition.IsOptional ? "false" : "true";
+    string isCatchAll = parameterDefinition.IsCatchAll ? "true" : "false";
 
-    sb.AppendLine("            new global::TimeWarp.Nuru.ParameterCapability");
-    sb.AppendLine("            {");
-    sb.AppendLine($"              Name = \"{name}\",");
-    sb.AppendLine($"              Type = \"{type}\",");
-    sb.AppendLine($"              Required = {required},");
-    sb.AppendLine($"              IsCatchAll = {isCatchAll},");
+    stringBuilder.AppendLine("            new global::TimeWarp.Nuru.ParameterCapability");
+    stringBuilder.AppendLine("            {");
+    stringBuilder.AppendLine($"              Name = \"{name}\",");
+    stringBuilder.AppendLine($"              Type = \"{type}\",");
+    stringBuilder.AppendLine($"              Required = {required},");
+    stringBuilder.AppendLine($"              IsCatchAll = {isCatchAll},");
 
-    if (param.Description is not null)
+    if (parameterDefinition.Description is not null)
     {
-      string description = EmitterStringUtils.EscapeForStringLiteral(param.Description);
-      sb.AppendLine($"              Description = \"{description}\",");
+      string description = EmitterStringUtils.EscapeForStringLiteral(parameterDefinition.Description);
+      stringBuilder.AppendLine($"              Description = \"{description}\",");
     }
 
-    if (param.DefaultValue is not null)
+    if (parameterDefinition.DefaultValue is not null)
     {
-      string defaultValue = EmitterStringUtils.EscapeForStringLiteral(param.DefaultValue);
-      sb.AppendLine($"              DefaultValue = \"{defaultValue}\",");
+      string defaultValue = EmitterStringUtils.EscapeForStringLiteral(parameterDefinition.DefaultValue);
+      stringBuilder.AppendLine($"              DefaultValue = \"{defaultValue}\",");
     }
 
-    string[]? allowedValues = ExtractEnumValues(param.ResolvedClrTypeName, enumValues)
+    string[]? allowedValues = ExtractEnumValues(parameterDefinition.ResolvedClrTypeName, enumValues)
       ?? ExtractEnumValues(handlerTypeName, enumValues);
     if (allowedValues is not null)
     {
-      sb.Append("              AllowedValues = [");
+      stringBuilder.Append("              AllowedValues = [");
       for (int i = 0; i < allowedValues.Length; i++)
       {
         if (i > 0)
-          sb.Append(", ");
+          stringBuilder.Append(", ");
 
-        sb.Append($"\"{EmitterStringUtils.EscapeForStringLiteral(allowedValues[i])}\"");
+        stringBuilder.Append($"\"{EmitterStringUtils.EscapeForStringLiteral(allowedValues[i])}\"");
       }
 
-      sb.AppendLine("],");
+      stringBuilder.AppendLine("],");
     }
 
     string comma = isLast ? "" : ",";
-    sb.AppendLine($"            }}{comma}");
+    stringBuilder.AppendLine($"            }}{comma}");
   }
 
-  private static void EmitOptionCapability(StringBuilder sb, OptionDefinition option, bool isLast, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues, string? handlerTypeName = null)
+  private static void EmitOptionCapability(StringBuilder stringBuilder, OptionDefinition optionDefinition, bool isLast, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues, string? handlerTypeName = null)
   {
-    string name = EmitterStringUtils.EscapeForStringLiteral(option.LongForm ?? option.ShortForm ?? "");
-    string typeSource = option.CapabilityType ?? option.TypeConstraint ?? (option.IsFlag ? "bool" : "string");
+    string name = EmitterStringUtils.EscapeForStringLiteral(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "");
+    string typeSource = optionDefinition.CapabilityType ?? optionDefinition.TypeConstraint ?? (optionDefinition.IsFlag ? "bool" : "string");
     string type = EmitterStringUtils.EscapeForStringLiteral(typeSource);
-    bool capabilityRequired = option.CapabilityRequired ?? !option.IsOptional;
+    bool capabilityRequired = optionDefinition.CapabilityRequired ?? !optionDefinition.IsOptional;
     string required = capabilityRequired ? "true" : "false";
-    string isFlag = option.IsFlag ? "true" : "false";
-    string isRepeated = option.IsRepeated ? "true" : "false";
+    string isFlag = optionDefinition.IsFlag ? "true" : "false";
+    string isRepeated = optionDefinition.IsRepeated ? "true" : "false";
 
-    sb.AppendLine("            new global::TimeWarp.Nuru.OptionCapability");
-    sb.AppendLine("            {");
-    sb.AppendLine($"              Name = \"{name}\",");
+    stringBuilder.AppendLine("            new global::TimeWarp.Nuru.OptionCapability");
+    stringBuilder.AppendLine("            {");
+    stringBuilder.AppendLine($"              Name = \"{name}\",");
 
-    if (option.ShortForm is not null)
+    if (optionDefinition.ShortForm is not null)
     {
-      string alias = EmitterStringUtils.EscapeForStringLiteral(option.ShortForm);
-      sb.AppendLine($"              Alias = \"{alias}\",");
+      string alias = EmitterStringUtils.EscapeForStringLiteral(optionDefinition.ShortForm);
+      stringBuilder.AppendLine($"              Alias = \"{alias}\",");
     }
 
-    sb.AppendLine($"              Type = \"{type}\",");
-    sb.AppendLine($"              Required = {required},");
-    sb.AppendLine($"              IsFlag = {isFlag},");
-    sb.AppendLine($"              IsRepeated = {isRepeated},");
+    stringBuilder.AppendLine($"              Type = \"{type}\",");
+    stringBuilder.AppendLine($"              Required = {required},");
+    stringBuilder.AppendLine($"              IsFlag = {isFlag},");
+    stringBuilder.AppendLine($"              IsRepeated = {isRepeated},");
 
-    if (option.Description is not null)
+    if (optionDefinition.Description is not null)
     {
-      string description = EmitterStringUtils.EscapeForStringLiteral(option.Description);
-      sb.AppendLine($"              Description = \"{description}\",");
+      string description = EmitterStringUtils.EscapeForStringLiteral(optionDefinition.Description);
+      stringBuilder.AppendLine($"              Description = \"{description}\",");
     }
 
-    string? shownDefault = option.CapabilityDefaultValue;
+    string? shownDefault = optionDefinition.CapabilityDefaultValue;
     if (!string.IsNullOrEmpty(shownDefault))
     {
       string defaultValue = EmitterStringUtils.EscapeForStringLiteral(shownDefault);
-      sb.AppendLine($"              DefaultValue = \"{defaultValue}\",");
+      stringBuilder.AppendLine($"              DefaultValue = \"{defaultValue}\",");
     }
 
-    string[]? allowedValues = ExtractEnumValues(option.ResolvedClrTypeName, enumValues)
+    string[]? allowedValues = ExtractEnumValues(optionDefinition.ResolvedClrTypeName, enumValues)
       ?? ExtractEnumValues(handlerTypeName, enumValues);
     if (allowedValues is not null)
     {
-      sb.Append("              AllowedValues = [");
+      stringBuilder.Append("              AllowedValues = [");
       for (int i = 0; i < allowedValues.Length; i++)
       {
         if (i > 0)
-          sb.Append(", ");
+          stringBuilder.Append(", ");
 
-        sb.Append($"\"{EmitterStringUtils.EscapeForStringLiteral(allowedValues[i])}\"");
+        stringBuilder.Append($"\"{EmitterStringUtils.EscapeForStringLiteral(allowedValues[i])}\"");
       }
 
-      sb.AppendLine("],");
+      stringBuilder.AppendLine("],");
     }
 
-    if (option.IsJsonValue && option.ResolvedClrTypeName is string jsonType)
+    if (optionDefinition.IsJsonValue && optionDefinition.ResolvedClrTypeName is string jsonType)
     {
-      string nullable = option.ParameterIsOptional ? "true" : "false";
-      sb.AppendLine($"              Schema = global::TimeWarp.Nuru.NuruJsonMemberSchema.Create(global::TimeWarp.Nuru.Generated.NuruJsonMemberContext.Default, typeof({jsonType.TrimEnd('?')}), {nullable}{JsonStringTypeArguments(option.JsonStringTypes)}),");
+      string nullable = optionDefinition.ParameterIsOptional ? "true" : "false";
+      stringBuilder.AppendLine($"              Schema = global::TimeWarp.Nuru.NuruJsonMemberSchema.Create(global::TimeWarp.Nuru.Generated.NuruJsonMemberContext.Default, typeof({jsonType.TrimEnd('?')}), {nullable}{JsonStringTypeArguments(optionDefinition.JsonStringTypesEquatableArray)}),");
     }
 
     string comma = isLast ? "" : ",";
-    sb.AppendLine($"            }}{comma}");
+    stringBuilder.AppendLine($"            }}{comma}");
   }
 
-  private static string JsonStringTypeArguments(EquatableArray<JsonStringType> types)
+  private static string JsonStringTypeArguments(EquatableArray<JsonStringType> typesEquatableArray)
   {
-    if (types.Length == 0)
+    if (typesEquatableArray.Length == 0)
       return "";
 
-    string stringTypes = string.Join(", ", types.Select(type => $"typeof({type.TypeName})"));
-    string uuidTypes = string.Join(", ", types.Where(type => type.IsUuid).Select(type => $"typeof({type.TypeName})"));
+    string stringTypes = string.Join(", ", typesEquatableArray.Select(type => $"typeof({type.TypeName})"));
+    string uuidTypes = string.Join(", ", typesEquatableArray.Where(type => type.IsUuid).Select(type => $"typeof({type.TypeName})"));
     return uuidTypes.Length == 0
       ? $", stringTypes: [{stringTypes}]"
       : $", stringTypes: [{stringTypes}], uuidTypes: [{uuidTypes}]";
   }
 
-  private static void EmitExampleCapability(StringBuilder sb, ExampleDefinition example, bool isLast)
+  private static void EmitExampleCapability(StringBuilder stringBuilder, ExampleDefinition exampleDefinition, bool isLast)
   {
-    string command = EmitterStringUtils.EscapeForStringLiteral(example.Command);
+    string command = EmitterStringUtils.EscapeForStringLiteral(exampleDefinition.Command);
 
-    sb.AppendLine("            new global::TimeWarp.Nuru.ExampleCapability");
-    sb.AppendLine("            {");
+    stringBuilder.AppendLine("            new global::TimeWarp.Nuru.ExampleCapability");
+    stringBuilder.AppendLine("            {");
 
-    if (example.Description is not null)
+    if (exampleDefinition.Description is not null)
     {
-      string description = EmitterStringUtils.EscapeForStringLiteral(example.Description);
-      sb.AppendLine($"              Command = \"{command}\",");
-      sb.AppendLine($"              Description = \"{description}\"");
+      string description = EmitterStringUtils.EscapeForStringLiteral(exampleDefinition.Description);
+      stringBuilder.AppendLine($"              Command = \"{command}\",");
+      stringBuilder.AppendLine($"              Description = \"{description}\"");
     }
     else
     {
-      sb.AppendLine($"              Command = \"{command}\"");
+      stringBuilder.AppendLine($"              Command = \"{command}\"");
     }
 
     string comma = isLast ? "" : ",";
-    sb.AppendLine($"            }}{comma}");
+    stringBuilder.AppendLine($"            }}{comma}");
   }
 
-  internal static (string Name, string Kind) DescribeReturnType(HandlerDefinition handler)
+  internal static (string Name, string Kind) DescribeReturnType(HandlerDefinition handlerDefinition)
   {
-    HandlerReturnType returnType = handler.ReturnType;
-    if (!returnType.HasValue)
+    HandlerReturnType handlerReturnType = handlerDefinition.HandlerReturnType;
+    if (!handlerReturnType.HasValue)
       return ("void", "Unit");
 
-    string typeName = handler.ReturnsProblemPair && handler.SuccessTypeName is string successType
+    string typeName = handlerDefinition.ReturnsProblemPair && handlerDefinition.SuccessTypeName is string successType
       ? successType
-      : returnType.UnwrappedTypeName ?? returnType.FullTypeName;
-    string kind = HandlerInvokerEmitter.GetOutputStrategy(typeName, handler.RenderedValueKind) switch
+      : handlerReturnType.UnwrappedTypeName ?? handlerReturnType.FullTypeName;
+    string kind = HandlerInvokerEmitter.GetOutputStrategy(typeName, handlerDefinition.RenderedResultValueKind) switch
     {
       OutputStrategy.None => "Unit",
       OutputStrategy.Json => "Json",

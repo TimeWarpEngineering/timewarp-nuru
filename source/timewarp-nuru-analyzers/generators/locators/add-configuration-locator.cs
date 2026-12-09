@@ -37,58 +37,58 @@ internal static class AddConfigurationLocator
   private const string MediatorNamespace = "TimeWarp.Mediator";
   private const string BuilderTypeName = "NuruAppBuilder";
 
-  public static bool IsPotentialMatch(RoslynSyntaxNode node)
+  public static bool IsPotentialMatch(RoslynSyntaxNode syntaxNode)
   {
-    if (node is InvocationExpressionSyntax invocation &&
-        invocation.Expression is MemberAccessExpressionSyntax memberAccess)
+    if (syntaxNode is InvocationExpressionSyntax invocationExpressionSyntax &&
+        invocationExpressionSyntax.Expression is MemberAccessExpressionSyntax memberAccessExpressionSyntax)
     {
-      string name = memberAccess.Name.Identifier.ValueText;
+      string name = memberAccessExpressionSyntax.Name.Identifier.ValueText;
       return name is MethodName or WithHandlerMethodName;
     }
 
-    if (node is ParameterSyntax parameter)
-      return ParameterTypeMightBeConfiguration(parameter.Type);
+    if (syntaxNode is ParameterSyntax parameterSyntax)
+      return ParameterTypeMightBeConfiguration(parameterSyntax.Type);
 
     return false;
   }
 
   public static bool UsesConfiguration
   (
-    GeneratorSyntaxContext context,
+    GeneratorSyntaxContext generatorSyntaxContext,
     CancellationToken cancellationToken
   )
   {
-    if (context.Node is InvocationExpressionSyntax invocation &&
-        invocation.Expression is MemberAccessExpressionSyntax memberAccess)
+    if (generatorSyntaxContext.Node is InvocationExpressionSyntax invocationExpressionSyntax &&
+        invocationExpressionSyntax.Expression is MemberAccessExpressionSyntax memberAccessExpressionSyntax)
     {
-      string name = memberAccess.Name.Identifier.ValueText;
+      string name = memberAccessExpressionSyntax.Name.Identifier.ValueText;
       if (name == MethodName)
-        return IsAddConfigurationCall(context, invocation, cancellationToken);
+        return IsAddConfigurationCall(generatorSyntaxContext, invocationExpressionSyntax, cancellationToken);
 
       if (name == WithHandlerMethodName)
-        return WithHandlerUsesConfiguration(context, invocation, cancellationToken);
+        return WithHandlerUsesConfiguration(generatorSyntaxContext, invocationExpressionSyntax, cancellationToken);
     }
 
-    if (context.Node is ParameterSyntax parameter)
-      return ParameterUsesConfiguration(context, parameter, cancellationToken);
+    if (generatorSyntaxContext.Node is ParameterSyntax parameterSyntax)
+      return ParameterUsesConfiguration(generatorSyntaxContext, parameterSyntax, cancellationToken);
 
     return false;
   }
 
   private static bool IsAddConfigurationCall
   (
-    GeneratorSyntaxContext context,
-    InvocationExpressionSyntax invocation,
+    GeneratorSyntaxContext generatorSyntaxContext,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     CancellationToken cancellationToken
   )
   {
-    SymbolInfo symbolInfo = context.SemanticModel.GetSymbolInfo(invocation, cancellationToken);
+    SymbolInfo symbolInfo = generatorSyntaxContext.SemanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
     if (IsNuruAddConfiguration(symbolInfo.Symbol))
       return true;
 
-    foreach (ISymbol candidate in symbolInfo.CandidateSymbols)
+    foreach (ISymbol candidateSymbol in symbolInfo.CandidateSymbols)
     {
-      if (IsNuruAddConfiguration(candidate))
+      if (IsNuruAddConfiguration(candidateSymbol))
         return true;
     }
 
@@ -97,12 +97,12 @@ internal static class AddConfigurationLocator
 
   private static bool IsNuruAddConfiguration(ISymbol? symbol)
   {
-    if (symbol is not IMethodSymbol method || method.Name != MethodName)
+    if (symbol is not IMethodSymbol methodSymbol || methodSymbol.Name != MethodName)
       return false;
 
-    for (INamedTypeSymbol? type = method.ContainingType; type is not null; type = type.BaseType)
+    for (INamedTypeSymbol? namedTypeSymbol = methodSymbol.ContainingType; namedTypeSymbol is not null; namedTypeSymbol = namedTypeSymbol.BaseType)
     {
-      if (type.Name == BuilderTypeName)
+      if (namedTypeSymbol.Name == BuilderTypeName)
         return true;
     }
 
@@ -111,44 +111,44 @@ internal static class AddConfigurationLocator
 
   private static bool WithHandlerUsesConfiguration
   (
-    GeneratorSyntaxContext context,
-    InvocationExpressionSyntax invocation,
+    GeneratorSyntaxContext generatorSyntaxContext,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     CancellationToken cancellationToken
   )
   {
-    if (invocation.ArgumentList.Arguments.Count == 0)
+    if (invocationExpressionSyntax.ArgumentList.Arguments.Count == 0)
       return false;
 
-    ExpressionSyntax expression = UnwrapExpression(invocation.ArgumentList.Arguments[0].Expression);
-    return ExpressionUsesConfiguration(context.SemanticModel, expression, cancellationToken);
+    ExpressionSyntax expressionSyntax = UnwrapExpression(invocationExpressionSyntax.ArgumentList.Arguments[0].Expression);
+    return ExpressionUsesConfiguration(generatorSyntaxContext.SemanticModel, expressionSyntax, cancellationToken);
   }
 
   private static bool ExpressionUsesConfiguration
   (
     SemanticModel semanticModel,
-    ExpressionSyntax expression,
+    ExpressionSyntax expressionSyntax,
     CancellationToken cancellationToken
   )
   {
-    if (expression is LambdaExpressionSyntax lambda &&
-        LambdaUsesConfiguration(semanticModel, lambda, cancellationToken))
+    if (expressionSyntax is LambdaExpressionSyntax lambdaExpressionSyntax &&
+        LambdaUsesConfiguration(semanticModel, lambdaExpressionSyntax, cancellationToken))
     {
       return true;
     }
 
-    if (expression is AnonymousMethodExpressionSyntax anonymous &&
-        AnonymousUsesConfiguration(semanticModel, anonymous, cancellationToken))
+    if (expressionSyntax is AnonymousMethodExpressionSyntax anonymousMethodExpressionSyntax &&
+        AnonymousUsesConfiguration(semanticModel, anonymousMethodExpressionSyntax, cancellationToken))
     {
       return true;
     }
 
-    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(expression, cancellationToken);
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(expressionSyntax, cancellationToken);
     if (SymbolUsesConfiguration(symbolInfo.Symbol))
       return true;
 
-    foreach (ISymbol candidate in symbolInfo.CandidateSymbols)
+    foreach (ISymbol candidateSymbol in symbolInfo.CandidateSymbols)
     {
-      if (SymbolUsesConfiguration(candidate))
+      if (SymbolUsesConfiguration(candidateSymbol))
         return true;
     }
 
@@ -156,13 +156,13 @@ internal static class AddConfigurationLocator
   }
 
   private static bool SymbolUsesConfiguration(ISymbol? symbol) =>
-    symbol is IMethodSymbol method && ParametersUseConfiguration(method);
+    symbol is IMethodSymbol methodSymbol && ParametersUseConfiguration(methodSymbol);
 
-  private static bool ParametersUseConfiguration(IMethodSymbol method)
+  private static bool ParametersUseConfiguration(IMethodSymbol methodSymbol)
   {
-    foreach (IParameterSymbol parameter in method.Parameters)
+    foreach (IParameterSymbol parameterSymbol in methodSymbol.Parameters)
     {
-      if (IsConfigurationParameterType(parameter.Type))
+      if (IsConfigurationParameterType(parameterSymbol.Type))
         return true;
     }
 
@@ -172,18 +172,18 @@ internal static class AddConfigurationLocator
   private static bool LambdaUsesConfiguration
   (
     SemanticModel semanticModel,
-    LambdaExpressionSyntax lambda,
+    LambdaExpressionSyntax lambdaExpressionSyntax,
     CancellationToken cancellationToken
   )
   {
-    if (lambda is SimpleLambdaExpressionSyntax simple)
-      return ParameterSymbolUsesConfiguration(semanticModel, simple.Parameter, cancellationToken);
+    if (lambdaExpressionSyntax is SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax)
+      return ParameterSymbolUsesConfiguration(semanticModel, simpleLambdaExpressionSyntax.Parameter, cancellationToken);
 
-    if (lambda is ParenthesizedLambdaExpressionSyntax parenthesized)
+    if (lambdaExpressionSyntax is ParenthesizedLambdaExpressionSyntax parenthesizedLambdaExpressionSyntax)
     {
-      foreach (ParameterSyntax parameter in parenthesized.ParameterList.Parameters)
+      foreach (ParameterSyntax parameterSyntax in parenthesizedLambdaExpressionSyntax.ParameterList.Parameters)
       {
-        if (ParameterSymbolUsesConfiguration(semanticModel, parameter, cancellationToken))
+        if (ParameterSymbolUsesConfiguration(semanticModel, parameterSyntax, cancellationToken))
           return true;
       }
     }
@@ -194,16 +194,16 @@ internal static class AddConfigurationLocator
   private static bool AnonymousUsesConfiguration
   (
     SemanticModel semanticModel,
-    AnonymousMethodExpressionSyntax anonymous,
+    AnonymousMethodExpressionSyntax anonymousMethodExpressionSyntax,
     CancellationToken cancellationToken
   )
   {
-    if (anonymous.ParameterList is null)
+    if (anonymousMethodExpressionSyntax.ParameterList is null)
       return false;
 
-    foreach (ParameterSyntax parameter in anonymous.ParameterList.Parameters)
+    foreach (ParameterSyntax parameterSyntax in anonymousMethodExpressionSyntax.ParameterList.Parameters)
     {
-      if (ParameterSymbolUsesConfiguration(semanticModel, parameter, cancellationToken))
+      if (ParameterSymbolUsesConfiguration(semanticModel, parameterSyntax, cancellationToken))
         return true;
     }
 
@@ -213,80 +213,80 @@ internal static class AddConfigurationLocator
   private static bool ParameterSymbolUsesConfiguration
   (
     SemanticModel semanticModel,
-    ParameterSyntax parameter,
+    ParameterSyntax parameterSyntax,
     CancellationToken cancellationToken
   )
   {
-    if (semanticModel.GetDeclaredSymbol(parameter, cancellationToken) is IParameterSymbol parameterSymbol)
+    if (semanticModel.GetDeclaredSymbol(parameterSyntax, cancellationToken) is IParameterSymbol parameterSymbol)
       return IsConfigurationParameterType(parameterSymbol.Type);
 
-    return ParameterTypeMightBeConfiguration(parameter.Type);
+    return ParameterTypeMightBeConfiguration(parameterSyntax.Type);
   }
 
   private static bool ParameterUsesConfiguration
   (
-    GeneratorSyntaxContext context,
-    ParameterSyntax parameter,
+    GeneratorSyntaxContext generatorSyntaxContext,
+    ParameterSyntax parameterSyntax,
     CancellationToken cancellationToken
   )
   {
-    if (context.SemanticModel.GetDeclaredSymbol(parameter, cancellationToken) is not IParameterSymbol parameterSymbol)
-      return ParameterSyntaxUsesConfiguration(parameter);
+    if (generatorSyntaxContext.SemanticModel.GetDeclaredSymbol(parameterSyntax, cancellationToken) is not IParameterSymbol parameterSymbol)
+      return ParameterSyntaxUsesConfiguration(parameterSyntax);
 
     if (!IsConfigurationParameterType(parameterSymbol.Type))
       return false;
 
-    if (parameterSymbol.ContainingSymbol is not IMethodSymbol method)
+    if (parameterSymbol.ContainingSymbol is not IMethodSymbol methodSymbol)
       return false;
 
-    if (method.MethodKind == MethodKind.Constructor)
+    if (methodSymbol.MethodKind == MethodKind.Constructor)
       return true;
 
-    if (method.Name != HandleMethodName)
+    if (methodSymbol.Name != HandleMethodName)
       return false;
 
-    return IsEndpointHandlerType(method.ContainingType, cancellationToken);
+    return IsEndpointHandlerType(methodSymbol.ContainingType, cancellationToken);
   }
 
-  private static bool ParameterSyntaxUsesConfiguration(ParameterSyntax parameter)
+  private static bool ParameterSyntaxUsesConfiguration(ParameterSyntax parameterSyntax)
   {
-    if (!ParameterTypeMightBeConfiguration(parameter.Type))
+    if (!ParameterTypeMightBeConfiguration(parameterSyntax.Type))
       return false;
 
-    if (parameter.Parent is not ParameterListSyntax parameterList)
+    if (parameterSyntax.Parent is not ParameterListSyntax parameterListSyntax)
       return false;
 
-    RoslynSyntaxNode? owner = parameterList.Parent;
-    if (owner is ConstructorDeclarationSyntax or TypeDeclarationSyntax)
+    RoslynSyntaxNode? ownerSyntaxNode = parameterListSyntax.Parent;
+    if (ownerSyntaxNode is ConstructorDeclarationSyntax or TypeDeclarationSyntax)
       return true;
 
-    if (owner is not MethodDeclarationSyntax method || method.Identifier.ValueText != HandleMethodName)
+    if (ownerSyntaxNode is not MethodDeclarationSyntax methodDeclarationSyntax || methodDeclarationSyntax.Identifier.ValueText != HandleMethodName)
       return false;
 
-    if (method.Parent is not ClassDeclarationSyntax classDeclaration)
+    if (methodDeclarationSyntax.Parent is not ClassDeclarationSyntax classDeclarationSyntax)
       return false;
 
-    if (classDeclaration.Identifier.ValueText != HandlerTypeName)
+    if (classDeclarationSyntax.Identifier.ValueText != HandlerTypeName)
       return false;
 
-    return DeclaresHandlerInterface(classDeclaration);
+    return DeclaresHandlerInterface(classDeclarationSyntax);
   }
 
-  private static bool IsEndpointHandlerType(INamedTypeSymbol type, CancellationToken cancellationToken)
+  private static bool IsEndpointHandlerType(INamedTypeSymbol namedTypeSymbol, CancellationToken cancellationToken)
   {
-    if (type.Name != HandlerTypeName)
+    if (namedTypeSymbol.Name != HandlerTypeName)
       return false;
 
-    foreach (INamedTypeSymbol iface in type.AllInterfaces)
+    foreach (INamedTypeSymbol interfaceNamedTypeSymbol in namedTypeSymbol.AllInterfaces)
     {
-      if (IsRequestHandlerInterface(iface))
+      if (IsRequestHandlerInterface(interfaceNamedTypeSymbol))
         return true;
     }
 
-    foreach (SyntaxReference syntaxReference in type.DeclaringSyntaxReferences)
+    foreach (SyntaxReference syntaxReference in namedTypeSymbol.DeclaringSyntaxReferences)
     {
-      if (syntaxReference.GetSyntax(cancellationToken) is ClassDeclarationSyntax classDeclaration &&
-          DeclaresHandlerInterface(classDeclaration))
+      if (syntaxReference.GetSyntax(cancellationToken) is ClassDeclarationSyntax classDeclarationSyntax &&
+          DeclaresHandlerInterface(classDeclarationSyntax))
       {
         return true;
       }
@@ -295,14 +295,14 @@ internal static class AddConfigurationLocator
     return false;
   }
 
-  private static bool DeclaresHandlerInterface(ClassDeclarationSyntax classDeclaration)
+  private static bool DeclaresHandlerInterface(ClassDeclarationSyntax classDeclarationSyntax)
   {
-    if (classDeclaration.BaseList is null)
+    if (classDeclarationSyntax.BaseList is null)
       return false;
 
-    foreach (BaseTypeSyntax baseType in classDeclaration.BaseList.Types)
+    foreach (BaseTypeSyntax baseTypeSyntax in classDeclarationSyntax.BaseList.Types)
     {
-      if (IsHandlerInterfaceName(SimpleTypeName(baseType.Type)))
+      if (IsHandlerInterfaceName(SimpleTypeName(baseTypeSyntax.Type)))
         return true;
     }
 
@@ -312,25 +312,25 @@ internal static class AddConfigurationLocator
   private static bool IsHandlerInterfaceName(string? name) =>
     name is "IRequestHandler";
 
-  private static bool IsRequestHandlerInterface(INamedTypeSymbol iface) =>
-    iface.Name == "IRequestHandler"
-    && (iface.TypeKind == TypeKind.Error || IsNamespace(iface, MediatorNamespace));
+  private static bool IsRequestHandlerInterface(INamedTypeSymbol interfaceNamedTypeSymbol) =>
+    interfaceNamedTypeSymbol.Name == "IRequestHandler"
+    && (interfaceNamedTypeSymbol.TypeKind == TypeKind.Error || IsNamespace(interfaceNamedTypeSymbol, MediatorNamespace));
 
-  private static bool IsConfigurationParameterType(ITypeSymbol type)
+  private static bool IsConfigurationParameterType(ITypeSymbol typeSymbol)
   {
-    if (type is INamedTypeSymbol named && named.IsGenericType)
+    if (typeSymbol is INamedTypeSymbol namedTypeSymbol && namedTypeSymbol.IsGenericType)
     {
-      INamedTypeSymbol definition = named.OriginalDefinition;
-      if (definition.Arity == 1 &&
-          definition.Name == "IOptions" &&
-          (IsNamespace(definition, OptionsNamespace) || definition.TypeKind == TypeKind.Error))
+      INamedTypeSymbol definitionNamedTypeSymbol = namedTypeSymbol.OriginalDefinition;
+      if (definitionNamedTypeSymbol.Arity == 1 &&
+          definitionNamedTypeSymbol.Name == "IOptions" &&
+          (IsNamespace(definitionNamedTypeSymbol, OptionsNamespace) || definitionNamedTypeSymbol.TypeKind == TypeKind.Error))
       {
         return true;
       }
     }
 
-    if (type.Name is "IConfiguration" or "IConfigurationRoot" &&
-        (IsNamespace(type, ConfigurationNamespace) || type.TypeKind == TypeKind.Error))
+    if (typeSymbol.Name is "IConfiguration" or "IConfigurationRoot" &&
+        (IsNamespace(typeSymbol, ConfigurationNamespace) || typeSymbol.TypeKind == TypeKind.Error))
     {
       return true;
     }
@@ -338,8 +338,8 @@ internal static class AddConfigurationLocator
     return false;
   }
 
-  private static bool IsNamespace(INamespaceOrTypeSymbol symbol, string namespaceName) =>
-    symbol.ContainingNamespace?.ToDisplayString() == namespaceName;
+  private static bool IsNamespace(INamespaceOrTypeSymbol namespaceOrTypeSymbol, string namespaceName) =>
+    namespaceOrTypeSymbol.ContainingNamespace?.ToDisplayString() == namespaceName;
 
   private static bool ParameterTypeMightBeConfiguration(TypeSyntax? typeSyntax)
   {
@@ -349,24 +349,24 @@ internal static class AddConfigurationLocator
 
   private static string? SimpleTypeName(TypeSyntax? typeSyntax)
   {
-    while (typeSyntax is NullableTypeSyntax nullable)
-      typeSyntax = nullable.ElementType;
+    while (typeSyntax is NullableTypeSyntax nullableTypeSyntax)
+      typeSyntax = nullableTypeSyntax.ElementType;
 
     return typeSyntax switch
     {
-      IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
-      GenericNameSyntax generic => generic.Identifier.ValueText,
-      QualifiedNameSyntax qualified => SimpleTypeName(qualified.Right),
-      AliasQualifiedNameSyntax alias => SimpleTypeName(alias.Name),
+      IdentifierNameSyntax identifierNameSyntax => identifierNameSyntax.Identifier.ValueText,
+      GenericNameSyntax genericNameSyntax => genericNameSyntax.Identifier.ValueText,
+      QualifiedNameSyntax qualifiedNameSyntax => SimpleTypeName(qualifiedNameSyntax.Right),
+      AliasQualifiedNameSyntax aliasQualifiedNameSyntax => SimpleTypeName(aliasQualifiedNameSyntax.Name),
       _ => null
     };
   }
 
-  private static ExpressionSyntax UnwrapExpression(ExpressionSyntax expression)
+  private static ExpressionSyntax UnwrapExpression(ExpressionSyntax expressionSyntax)
   {
-    while (expression is ParenthesizedExpressionSyntax parenthesized)
-      expression = parenthesized.Expression;
+    while (expressionSyntax is ParenthesizedExpressionSyntax parenthesizedExpressionSyntax)
+      expressionSyntax = parenthesizedExpressionSyntax.Expression;
 
-    return expression;
+    return expressionSyntax;
   }
 }

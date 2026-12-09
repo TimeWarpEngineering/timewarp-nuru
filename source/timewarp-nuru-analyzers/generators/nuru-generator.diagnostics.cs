@@ -23,64 +23,64 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 {
   private static void ReportRunAsyncNotIntercepted
   (
-    SourceProductionContext ctx,
+    SourceProductionContext sourceProductionContext,
     ImmutableArray<RunAsyncCall> calls,
-    GeneratorModelWithDiagnostics? modelWithDiags
+    GeneratorModelWithDiagnostics? generatorModelWithDiagnostics
   )
   {
     if (calls.IsEmpty)
       return;
 
     HashSet<Location> errorScopes = [];
-    foreach (Diagnostic diagnostic in modelWithDiags?.Diagnostics ?? [])
+    foreach (Diagnostic diagnostic in generatorModelWithDiagnostics?.Diagnostics ?? [])
     {
-      if (diagnostic.Severity != DiagnosticSeverity.Error || diagnostic.Location.SourceTree is not SyntaxTree tree)
+      if (diagnostic.Severity != DiagnosticSeverity.Error || diagnostic.Location.SourceTree is not SyntaxTree syntaxTree)
         continue;
 
-      RoslynSyntaxNode node = tree.GetRoot(ctx.CancellationToken).FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true);
-      errorScopes.Add(RunAsyncLocator.EntryPointScope(node).GetLocation());
+      RoslynSyntaxNode syntaxNode = syntaxTree.GetRoot(sourceProductionContext.CancellationToken).FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true);
+      errorScopes.Add(RunAsyncLocator.EntryPointScope(syntaxNode).GetLocation());
     }
 
     HashSet<InterceptSiteModel> interceptedSites = [];
-    if (modelWithDiags?.Model is { } model)
+    if (generatorModelWithDiagnostics?.GeneratorModel is { } generatorModel)
     {
-      foreach (AppModel app in model.Apps)
+      foreach (AppModel appModel in generatorModel.AppsEquatableArray)
       {
-        if (app.InterceptSitesByMethod.TryGetSites("RunAsync", out EquatableArray<InterceptSiteModel> sites))
-          interceptedSites.UnionWith(sites);
+        if (appModel.InterceptSitesByMethodEquatableArray.TryGetSites("RunAsync", out EquatableArray<InterceptSiteModel> sitesEquatableArray))
+          interceptedSites.UnionWith(sitesEquatableArray);
       }
     }
 
-    foreach (RunAsyncCall call in calls)
+    foreach (RunAsyncCall runAsyncCall in calls)
     {
-      if (call.Site is not null && interceptedSites.Contains(call.Site))
+      if (runAsyncCall.InterceptSiteModel is not null && interceptedSites.Contains(runAsyncCall.InterceptSiteModel))
         continue;
 
-      if (errorScopes.Contains(call.Scope))
+      if (errorScopes.Contains(runAsyncCall.ScopeLocation))
         continue;
 
-      ctx.ReportDiagnostic(Diagnostic.Create(
-        DiagnosticDescriptors.RunAsyncNotIntercepted,
-        call.Location,
-        call.ReceiverText));
+      sourceProductionContext.ReportDiagnostic(Diagnostic.Create(
+        DiagnosticDescriptors.RunAsyncNotInterceptedDiagnosticDescriptor,
+        runAsyncCall.Location,
+        runAsyncCall.ReceiverText));
     }
   }
 
-  private static void ReportLoggerWithoutConfigurationWarnings(SourceProductionContext ctx, GeneratorModel model)
+  private static void ReportLoggerWithoutConfigurationWarnings(SourceProductionContext sourceProductionContext, GeneratorModel generatorModel)
   {
-    bool hasLoggingConfigured = model.Apps.Any(a =>
-      a.HasLogging || (a.HasTelemetry && (a.TelemetryOptions?.EnableLogging ?? true)));
+    bool hasLoggingConfigured = generatorModel.AppsEquatableArray.Any(a =>
+      a.HasLogging || (a.HasTelemetry && (a.OptionsTelemetryModel?.EnableLogging ?? true)));
     if (hasLoggingConfigured)
       return;
 
-    IEnumerable<string> loggerSiteTypes = model.AllBehaviors
-      .SelectMany(behavior => behavior.ConstructorDependencies)
-      .Concat(model.AllRoutes.SelectMany(route =>
-        route.Handler.ServiceParameters.Concat(route.Handler.ConstructorDependencies)))
+    IEnumerable<string> loggerSiteTypes = generatorModel.AllBehaviors
+      .SelectMany(behavior => behavior.ConstructorDependenciesEquatableArray)
+      .Concat(generatorModel.AllRoutes.SelectMany(route =>
+        route.HandlerDefinition.ServiceParameters.Concat(route.HandlerDefinition.ConstructorDependenciesEquatableArray)))
       .Select(dep => dep.ParameterTypeName)
-      .Concat(model.AllServices.SelectMany(service =>
-        service.ConstructorParameters.Select(parameter => parameter.TypeName)
-          .Concat(service.ConstructorDependencyTypes)));
+      .Concat(generatorModel.AllServices.SelectMany(service =>
+        service.ConstructorParametersEquatableArray.Select(parameter => parameter.TypeName)
+          .Concat(service.ConstructorDependencyTypesEquatableArray)));
 
     HashSet<string> reportedCategories = [with(StringComparer.Ordinal)];
     foreach (string typeName in loggerSiteTypes)
@@ -95,8 +95,8 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       if (!reportedCategories.Add(category))
         continue;
 
-      ctx.ReportDiagnostic(Diagnostic.Create(
-        DiagnosticDescriptors.LoggerInjectedWithoutConfiguration,
+      sourceProductionContext.ReportDiagnostic(Diagnostic.Create(
+        DiagnosticDescriptors.LoggerInjectedWithoutConfigurationDiagnosticDescriptor,
         Location.None,
         category));
     }

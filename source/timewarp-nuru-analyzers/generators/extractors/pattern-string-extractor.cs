@@ -38,8 +38,8 @@ internal static class PatternStringExtractor
 {
   public static ImmutableArray<SegmentDefinition> ExtractSegments(string pattern)
   {
-    PatternParseResult result = ExtractSegmentsWithErrors(pattern);
-    return result.Segments;
+    PatternParseResult patternParseResult = ExtractSegmentsWithErrors(pattern);
+    return patternParseResult.Segments;
   }
 
   public static PatternParseResult ExtractSegmentsWithErrors(string pattern)
@@ -62,9 +62,9 @@ internal static class PatternStringExtractor
     }
 
     Parser parser = new();
-    ParseResult<Syntax> result = parser.Parse(pattern);
+    ParseResult<Syntax> parseResult = parser.Parse(pattern);
 
-    if (!result.Success || result.Value is null)
+    if (!parseResult.Success || parseResult.Value is null)
     {
       return PatternParseResult.Failed(
         [],
@@ -72,7 +72,7 @@ internal static class PatternStringExtractor
         semanticErrors);
     }
 
-    ImmutableArray<SegmentDefinition> segments = ConvertSyntaxSegments(result.Value.Segments);
+    ImmutableArray<SegmentDefinition> segments = ConvertSyntaxSegments(parseResult.Value.Segments);
     return PatternParseResult.Ok(segments);
   }
 
@@ -82,40 +82,40 @@ internal static class PatternStringExtractor
 
     for (int i = 0; i < segments.Count; i++)
     {
-      SegmentDefinition? converted = ConvertSyntaxSegment(segments[i], i);
-      if (converted is not null)
-        builder.Add(converted);
+      SegmentDefinition? convertedSegmentDefinition = ConvertSyntaxSegment(segments[i], i);
+      if (convertedSegmentDefinition is not null)
+        builder.Add(convertedSegmentDefinition);
     }
 
     return builder.ToImmutable();
   }
 
-  private static SegmentDefinition? ConvertSyntaxSegment(SegmentSyntax segment, int position)
+  private static SegmentDefinition? ConvertSyntaxSegment(SegmentSyntax segmentSyntax, int position)
   {
-    return segment switch
+    return segmentSyntax switch
     {
-      LiteralSyntax literal => new LiteralDefinition(position, literal.Value),
-      ParameterSyntax parameter => new ParameterDefinition(
+      LiteralSyntax literalSyntax => new LiteralDefinition(position, literalSyntax.Value),
+      ParameterSyntax parameterSyntax => new ParameterDefinition(
         Position: position,
-        Name: parameter.Name,
-        TypeConstraint: parameter.Type,
-        Description: parameter.Description,
-        IsOptional: parameter.IsOptional,
-        IsCatchAll: parameter.IsCatchAll,
-        ResolvedClrTypeName: ResolveClrTypeName(parameter.Type),
-        IsRaw: parameter.IsRaw),
-      OptionSyntax option => new OptionDefinition(
+        Name: parameterSyntax.Name,
+        TypeConstraint: parameterSyntax.Type,
+        Description: parameterSyntax.Description,
+        IsOptional: parameterSyntax.IsOptional,
+        IsCatchAll: parameterSyntax.IsCatchAll,
+        ResolvedClrTypeName: ResolveClrTypeName(parameterSyntax.Type),
+        IsRaw: parameterSyntax.IsRaw),
+      OptionSyntax optionSyntax => new OptionDefinition(
         Position: position,
-        LongForm: option.LongForm,
-        ShortForm: option.ShortForm,
-        ParameterName: option.Parameter?.Name,
-        TypeConstraint: option.Parameter?.Type,
-        Description: option.Description,
-        ExpectsValue: option.Parameter is not null,
-        IsOptional: option.IsOptional,
-        IsRepeated: option.Parameter?.IsRepeated ?? false,
-        ParameterIsOptional: option.Parameter?.IsOptional ?? false,
-        ResolvedClrTypeName: ResolveClrTypeName(option.Parameter?.Type)),
+        LongForm: optionSyntax.LongForm,
+        ShortForm: optionSyntax.ShortForm,
+        ParameterName: optionSyntax.Parameter?.Name,
+        TypeConstraint: optionSyntax.Parameter?.Type,
+        Description: optionSyntax.Description,
+        ExpectsValue: optionSyntax.Parameter is not null,
+        IsOptional: optionSyntax.IsOptional,
+        IsRepeated: optionSyntax.Parameter?.IsRepeated ?? false,
+        ParameterIsOptional: optionSyntax.Parameter?.IsOptional ?? false,
+        ResolvedClrTypeName: ResolveClrTypeName(optionSyntax.Parameter?.Type)),
       EndOfOptionsSyntax => new EndOfOptionsSeparatorDefinition(position),
       _ => null
     };
@@ -142,18 +142,18 @@ internal static class PatternStringExtractor
     ImmutableArray<(string Name, string TypeName, bool IsOptional, bool IsEnumType)> handlerParameters
   )
   {
-    ImmutableArray<ParameterBinding>.Builder bindings = ImmutableArray.CreateBuilder<ParameterBinding>();
+    ImmutableArray<ParameterBinding>.Builder bindingsBuilder = ImmutableArray.CreateBuilder<ParameterBinding>();
 
     foreach ((string paramName, string typeName, bool isOptional, bool isEnumType) in handlerParameters)
     {
       string paramNameLower = paramName.ToLowerInvariant();
 
-      ParameterBinding? binding = TryBindParameter(segments, paramName, paramNameLower, typeName, isOptional, isEnumType);
-      if (binding is not null)
-        bindings.Add(binding);
+      ParameterBinding? parameterBinding = TryBindParameter(segments, paramName, paramNameLower, typeName, isOptional, isEnumType);
+      if (parameterBinding is not null)
+        bindingsBuilder.Add(parameterBinding);
     }
 
-    return bindings.ToImmutable();
+    return bindingsBuilder.ToImmutable();
   }
 
   private static ParameterBinding? TryBindParameter
@@ -166,31 +166,31 @@ internal static class PatternStringExtractor
     bool isEnumType
   )
   {
-    foreach (SegmentDefinition segment in segments)
+    foreach (SegmentDefinition segmentDefinition in segments)
     {
-      switch (segment)
+      switch (segmentDefinition)
       {
-        case ParameterDefinition param
-          when string.Equals(param.Name, paramNameLower, StringComparison.OrdinalIgnoreCase):
-          if (param.IsCatchAll)
+        case ParameterDefinition parameterDefinition
+          when string.Equals(parameterDefinition.Name, paramNameLower, StringComparison.OrdinalIgnoreCase):
+          if (parameterDefinition.IsCatchAll)
           {
-            return ParameterBinding.FromCatchAll(paramName, typeName, param.Name);
+            return ParameterBinding.FromCatchAll(paramName, typeName, parameterDefinition.Name);
           }
 
           return ParameterBinding.FromParameter(
             parameterName: paramName,
             typeName: typeName,
-            segmentName: param.Name,
-            isOptional: isOptional || param.IsOptional,
+            segmentName: parameterDefinition.Name,
+            isOptional: isOptional || parameterDefinition.IsOptional,
             requiresConversion: typeName != "global::System.String",
             isEnumType: isEnumType);
 
-        case OptionDefinition option
-          when string.Equals(option.LongForm, paramNameLower, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(option.ShortForm, paramNameLower, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(CSharpIdentifierUtils.ToCamelCase(option.LongForm ?? ""), paramName, StringComparison.OrdinalIgnoreCase):
-          string optionName = option.LongForm ?? option.ShortForm!;
-          if (option.IsFlag)
+        case OptionDefinition optionDefinition
+          when string.Equals(optionDefinition.LongForm, paramNameLower, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(optionDefinition.ShortForm, paramNameLower, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(CSharpIdentifierUtils.ToCamelCase(optionDefinition.LongForm ?? ""), paramName, StringComparison.OrdinalIgnoreCase):
+          string optionName = optionDefinition.LongForm ?? optionDefinition.ShortForm!;
+          if (optionDefinition.IsFlag)
           {
             return ParameterBinding.FromFlag(paramName, optionName);
           }
@@ -199,20 +199,20 @@ internal static class PatternStringExtractor
             parameterName: paramName,
             typeName: typeName,
             optionName: optionName,
-            isOptional: isOptional || option.IsOptional,
-            isArray: option.IsRepeated,
+            isOptional: isOptional || optionDefinition.IsOptional,
+            isArray: optionDefinition.IsRepeated,
             requiresConversion: typeName != "global::System.String",
             isEnumType: isEnumType);
 
-        case OptionDefinition option
-          when option.ParameterName is not null &&
-               string.Equals(option.ParameterName, paramNameLower, StringComparison.OrdinalIgnoreCase):
+        case OptionDefinition optionDefinition
+          when optionDefinition.ParameterName is not null &&
+               string.Equals(optionDefinition.ParameterName, paramNameLower, StringComparison.OrdinalIgnoreCase):
           return ParameterBinding.FromOption(
             parameterName: paramName,
             typeName: typeName,
-            optionName: option.LongForm ?? option.ShortForm!,
-            isOptional: isOptional || option.ParameterIsOptional,
-            isArray: option.IsRepeated,
+            optionName: optionDefinition.LongForm ?? optionDefinition.ShortForm!,
+            isOptional: isOptional || optionDefinition.ParameterIsOptional,
+            isArray: optionDefinition.IsRepeated,
             requiresConversion: typeName != "global::System.String",
             isEnumType: isEnumType);
       }

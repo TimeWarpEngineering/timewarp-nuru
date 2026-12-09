@@ -24,25 +24,25 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class CommandClassEmitter
 {
-  public static void EmitCommandClasses(StringBuilder sb, IEnumerable<RouteDefinition> routes, string methodSuffix)
+  public static void EmitCommandClasses(StringBuilder stringBuilder, IEnumerable<RouteDefinition> routes, string methodSuffix)
   {
     int routeIndex = 0;
     bool hasAny = false;
 
-    foreach (RouteDefinition route in routes)
+    foreach (RouteDefinition routeDefinition in routes)
     {
-      if (HasCommandClass(route))
+      if (HasCommandClass(routeDefinition))
       {
         if (!hasAny)
         {
-          sb.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
-          sb.AppendLine("  // GENERATED COMMAND CLASSES");
-          sb.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
-          sb.AppendLine();
+          stringBuilder.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
+          stringBuilder.AppendLine("  // GENERATED COMMAND CLASSES");
+          stringBuilder.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
+          stringBuilder.AppendLine();
           hasAny = true;
         }
 
-        EmitCommandClass(sb, route, routeIndex, methodSuffix);
+        EmitCommandClass(stringBuilder, routeDefinition, routeIndex, methodSuffix);
       }
 
       routeIndex++;
@@ -50,35 +50,35 @@ internal static class CommandClassEmitter
 
     if (hasAny)
     {
-      sb.AppendLine();
+      stringBuilder.AppendLine();
     }
   }
 
-  public static bool HasCommandClass(RouteDefinition route) =>
-    route.Handler.HandlerKind is HandlerKind.Delegate or HandlerKind.Method;
+  public static bool HasCommandClass(RouteDefinition routeDefinition) =>
+    routeDefinition.HandlerDefinition.HandlerKind is HandlerKind.Delegate or HandlerKind.Method;
 
-  private static void EmitCommandClass(StringBuilder sb, RouteDefinition route, int routeIndex, string methodSuffix)
+  private static void EmitCommandClass(StringBuilder stringBuilder, RouteDefinition routeDefinition, int routeIndex, string methodSuffix)
   {
     string className = GetCommandClassName(routeIndex, methodSuffix);
-    string interfaces = BuildInterfaceList(route);
+    string interfaces = BuildInterfaceList(routeDefinition);
 
     if (string.IsNullOrEmpty(interfaces))
     {
-      sb.AppendLine($"  private sealed class {className}");
+      stringBuilder.AppendLine($"  private sealed class {className}");
     }
     else
     {
-      sb.AppendLine($"  private sealed class {className} : {interfaces}");
+      stringBuilder.AppendLine($"  private sealed class {className} : {interfaces}");
     }
 
-    sb.AppendLine("  {");
+    stringBuilder.AppendLine("  {");
 
-    EmitParameterProperties(sb, route, route.Handler);
+    EmitParameterProperties(stringBuilder, routeDefinition, routeDefinition.HandlerDefinition);
 
-    EmitInterfaceProperties(sb, route);
+    EmitInterfaceProperties(stringBuilder, routeDefinition);
 
-    sb.AppendLine("  }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine();
   }
 
   internal static string GetCommandClassName(int routeIndex, string methodSuffix)
@@ -86,103 +86,103 @@ internal static class CommandClassEmitter
     return $"__Route{methodSuffix}_{routeIndex}_Command";
   }
 
-  internal static string GetParameterPropertyName(ParameterDefinition param) => ToPascalCase(param.Name);
+  internal static string GetParameterPropertyName(ParameterDefinition parameterDefinition) => ToPascalCase(parameterDefinition.Name);
 
-  internal static string GetOptionPropertyName(OptionDefinition option) =>
-    ToPascalCase(option.LongForm ?? option.ParameterName ?? option.ShortForm ?? "option");
+  internal static string GetOptionPropertyName(OptionDefinition optionDefinition) =>
+    ToPascalCase(optionDefinition.LongForm ?? optionDefinition.ParameterName ?? optionDefinition.ShortForm ?? "option");
 
-  private static string BuildInterfaceList(RouteDefinition route)
+  private static string BuildInterfaceList(RouteDefinition routeDefinition)
   {
-    if (!route.HasImplements)
+    if (!routeDefinition.HasImplements)
       return string.Empty;
 
-    return string.Join(", ", route.Implements.Select(i => i.FullInterfaceTypeName));
+    return string.Join(", ", routeDefinition.ImplementsEquatableArray.Select(i => i.FullInterfaceTypeName));
   }
 
-  private static void EmitParameterProperties(StringBuilder sb, RouteDefinition route, HandlerDefinition handler)
+  private static void EmitParameterProperties(StringBuilder stringBuilder, RouteDefinition routeDefinition, HandlerDefinition handlerDefinition)
   {
-    IEnumerable<ParameterDefinition> parameters = route.Parameters;
+    IEnumerable<ParameterDefinition> parameters = routeDefinition.Parameters;
     bool hasParams = false;
 
-    foreach (ParameterDefinition param in parameters)
+    foreach (ParameterDefinition parameterDefinition in parameters)
     {
       if (!hasParams)
       {
-        sb.AppendLine("    // Route parameters");
+        stringBuilder.AppendLine("    // Route parameters");
         hasParams = true;
       }
 
-      string propertyName = GetParameterPropertyName(param);
-      string propertyType = GetPropertyType(param, handler);
+      string propertyName = GetParameterPropertyName(parameterDefinition);
+      string propertyType = GetPropertyType(parameterDefinition, handlerDefinition);
 
-      sb.AppendLine($"    public {propertyType} {propertyName} {{ get; init; }}");
+      stringBuilder.AppendLine($"    public {propertyType} {propertyName} {{ get; init; }}");
     }
 
-    IEnumerable<OptionDefinition> options = route.Options;
+    IEnumerable<OptionDefinition> options = routeDefinition.Options;
 
-    foreach (OptionDefinition option in options)
+    foreach (OptionDefinition optionDefinition in options)
     {
       if (!hasParams)
       {
-        sb.AppendLine("    // Route parameters");
+        stringBuilder.AppendLine("    // Route parameters");
         hasParams = true;
       }
 
-      string propertyName = GetOptionPropertyName(option);
-      string propertyType = GetOptionPropertyType(option, handler);
+      string propertyName = GetOptionPropertyName(optionDefinition);
+      string propertyType = GetOptionPropertyType(optionDefinition, handlerDefinition);
 
-      sb.AppendLine($"    public {propertyType} {propertyName} {{ get; init; }}");
+      stringBuilder.AppendLine($"    public {propertyType} {propertyName} {{ get; init; }}");
     }
   }
 
-  private static string GetOptionPropertyType(OptionDefinition option, HandlerDefinition handler)
+  private static string GetOptionPropertyType(OptionDefinition optionDefinition, HandlerDefinition handlerDefinition)
   {
-    if (option.IsFlag)
+    if (optionDefinition.IsFlag)
       return "bool";
 
-    string? matchName = option.ParameterName ?? option.LongForm;
+    string? matchName = optionDefinition.ParameterName ?? optionDefinition.LongForm;
     if (matchName is not null)
     {
-      ParameterBinding? handlerParam = handler.Parameters
+      ParameterBinding? handlerParameterBinding = handlerDefinition.ParametersEquatableArray
         .FirstOrDefault(p => string.Equals(p.SourceName, matchName, StringComparison.OrdinalIgnoreCase)
                           || string.Equals(p.ParameterName, matchName, StringComparison.OrdinalIgnoreCase));
 
-      if (handlerParam is not null)
-        return handlerParam.ParameterTypeName;
+      if (handlerParameterBinding is not null)
+        return handlerParameterBinding.ParameterTypeName;
     }
 
-    return option.ResolvedClrTypeName ?? "string";
+    return optionDefinition.ResolvedClrTypeName ?? "string";
   }
 
-  private static void EmitInterfaceProperties(StringBuilder sb, RouteDefinition route)
+  private static void EmitInterfaceProperties(StringBuilder stringBuilder, RouteDefinition routeDefinition)
   {
-    if (!route.HasImplements)
+    if (!routeDefinition.HasImplements)
       return;
 
-    sb.AppendLine();
-    sb.AppendLine("    // Interface implementations (from .Implements<T>())");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    // Interface implementations (from .Implements<T>())");
 
-    foreach (InterfaceImplementationDefinition impl in route.Implements)
+    foreach (InterfaceImplementationDefinition interfaceImplementationDefinition in routeDefinition.ImplementsEquatableArray)
     {
-      foreach (PropertyAssignment prop in impl.Properties)
+      foreach (PropertyAssignment propertyAssignment in interfaceImplementationDefinition.PropertiesEquatableArray)
       {
-        sb.AppendLine($"    public {prop.PropertyType} {prop.PropertyName} {{ get; set; }} = {prop.ValueExpression};");
+        stringBuilder.AppendLine($"    public {propertyAssignment.PropertyType} {propertyAssignment.PropertyName} {{ get; set; }} = {propertyAssignment.ValueExpression};");
       }
     }
   }
 
-  private static string GetPropertyType(ParameterDefinition param, HandlerDefinition handler)
+  private static string GetPropertyType(ParameterDefinition parameterDefinition, HandlerDefinition handlerDefinition)
   {
-    ParameterBinding? handlerParam = handler.Parameters
-      .FirstOrDefault(p => string.Equals(p.SourceName, param.Name, StringComparison.OrdinalIgnoreCase));
+    ParameterBinding? handlerParameterBinding = handlerDefinition.ParametersEquatableArray
+      .FirstOrDefault(p => string.Equals(p.SourceName, parameterDefinition.Name, StringComparison.OrdinalIgnoreCase));
 
-    if (handlerParam is not null)
-      return handlerParam.ParameterTypeName;
+    if (handlerParameterBinding is not null)
+      return handlerParameterBinding.ParameterTypeName;
 
-    if (!string.IsNullOrEmpty(param.ResolvedClrTypeName))
-      return param.ResolvedClrTypeName;
+    if (!string.IsNullOrEmpty(parameterDefinition.ResolvedClrTypeName))
+      return parameterDefinition.ResolvedClrTypeName;
 
-    if (param.IsCatchAll)
+    if (parameterDefinition.IsCatchAll)
       return "string[]";
 
     return "string";
@@ -199,18 +199,18 @@ internal static class CommandClassEmitter
       return char.ToUpperInvariant(value[0]) + value[1..];
     }
 
-    StringBuilder result = new();
+    StringBuilder resultStringBuilder = new();
 
     foreach (string part in parts)
     {
       if (part.Length > 0)
       {
-        result.Append(char.ToUpperInvariant(part[0]));
+        resultStringBuilder.Append(char.ToUpperInvariant(part[0]));
         if (part.Length > 1)
-          result.Append(part[1..]);
+          resultStringBuilder.Append(part[1..]);
       }
     }
 
-    return result.ToString();
+    return resultStringBuilder.ToString();
   }
 }

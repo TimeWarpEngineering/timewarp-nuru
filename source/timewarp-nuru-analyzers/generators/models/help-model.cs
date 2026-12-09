@@ -15,11 +15,11 @@ public sealed record HelpModel(
   bool ShowPerCommandHelpRoutes,
   bool ShowReplCommandsInCli,
   bool ShowCompletionRoutes,
-  EquatableArray<string> ExcludePatterns)
+  EquatableArray<string> ExcludePatternsEquatableArray)
 {
-  public static readonly HelpModel Default = new(
+  public static readonly HelpModel DefaultHelpModel = new(
     ShowPerCommandHelpRoutes: false,
     ShowReplCommandsInCli: false,
     ShowCompletionRoutes: false,
-    ExcludePatterns: []);
+    ExcludePatternsEquatableArray: []);
 }

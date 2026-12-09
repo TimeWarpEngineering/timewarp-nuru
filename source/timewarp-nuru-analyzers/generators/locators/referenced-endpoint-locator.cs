@@ -30,32 +30,32 @@ internal static class ReferencedEndpointLocator
     CancellationToken cancellationToken
   )
   {
-    ImmutableArray<(INamedTypeSymbol Type, Location Location)>.Builder types =
+    ImmutableArray<(INamedTypeSymbol Type, Location Location)>.Builder typesBuilder =
       ImmutableArray.CreateBuilder<(INamedTypeSymbol Type, Location Location)>();
     HashSet<IAssemblySymbol> seen = [with(SymbolEqualityComparer.Default)];
 
-    foreach (AttributeData attribute in attributes)
+    foreach (AttributeData attributeData in attributes)
     {
-      if (attribute.AttributeClass?.ToDisplayString() != AssemblyAttributeMetadataName)
+      if (attributeData.AttributeClass?.ToDisplayString() != AssemblyAttributeMetadataName)
         continue;
 
-      if (attribute.ConstructorArguments.Length != 1
-          || attribute.ConstructorArguments[0].Value is not ITypeSymbol marker
-          || marker.TypeKind == TypeKind.Error
-          || marker.ContainingAssembly is not IAssemblySymbol assembly)
+      if (attributeData.ConstructorArguments.Length != 1
+          || attributeData.ConstructorArguments[0].Value is not ITypeSymbol markerTypeSymbol
+          || markerTypeSymbol.TypeKind == TypeKind.Error
+          || markerTypeSymbol.ContainingAssembly is not IAssemblySymbol assemblySymbol)
       {
         continue;
       }
 
-      if (EndpointExtractor.IsDeclaredIn(compilation, marker) || !seen.Add(assembly))
+      if (EndpointExtractor.IsDeclaredIn(compilation, markerTypeSymbol) || !seen.Add(assemblySymbol))
         continue;
 
-      Location location = attribute.ApplicationSyntaxReference?.GetSyntax(cancellationToken).GetLocation()
+      Location location = attributeData.ApplicationSyntaxReference?.GetSyntax(cancellationToken).GetLocation()
         ?? Location.None;
-      CollectEndpointTypes(compilation, assembly.GlobalNamespace, location, types, cancellationToken);
+      CollectEndpointTypes(compilation, assemblySymbol.GlobalNamespace, location, typesBuilder, cancellationToken);
     }
 
-    return types.ToImmutable();
+    return typesBuilder.ToImmutable();
   }
 
   internal static ImmutableArray<(INamedTypeSymbol Type, Location Location)> FromAssemblyAttributes
@@ -65,8 +65,8 @@ internal static class ReferencedEndpointLocator
   ) =>
     FromAssemblyAttributes(compilation, compilation.Assembly.GetAttributes(), cancellationToken);
 
-  internal static bool IsGenericMapCall(Microsoft.CodeAnalysis.SyntaxNode node) =>
-    node is InvocationExpressionSyntax
+  internal static bool IsGenericMapCall(Microsoft.CodeAnalysis.SyntaxNode syntaxNode) =>
+    syntaxNode is InvocationExpressionSyntax
     {
       Expression: MemberAccessExpressionSyntax
       {
@@ -77,37 +77,37 @@ internal static class ReferencedEndpointLocator
 
   internal static INamedTypeSymbol? MapTypeArgument
   (
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    if (!IsGenericMapCall(invocation))
+    if (!IsGenericMapCall(invocationExpressionSyntax))
       return null;
 
-    GenericNameSyntax genericName = (GenericNameSyntax)((MemberAccessExpressionSyntax)invocation.Expression).Name;
-    TypeSyntax typeSyntax = genericName.TypeArgumentList.Arguments[0];
-    if (TypeSyntaxResolver.ResolveType(semanticModel, typeSyntax, cancellationToken) is not INamedTypeSymbol type)
+    GenericNameSyntax genericNameSyntax = (GenericNameSyntax)((MemberAccessExpressionSyntax)invocationExpressionSyntax.Expression).Name;
+    TypeSyntax typeSyntax = genericNameSyntax.TypeArgumentList.Arguments[0];
+    if (TypeSyntaxResolver.ResolveType(semanticModel, typeSyntax, cancellationToken) is not INamedTypeSymbol namedTypeSymbol)
       return null;
 
     Compilation compilation = semanticModel.Compilation;
-    if (EndpointExtractor.IsDeclaredIn(compilation, type) || IsNamedByAssemblyAttribute(compilation, type.ContainingAssembly))
+    if (EndpointExtractor.IsDeclaredIn(compilation, namedTypeSymbol) || IsNamedByAssemblyAttribute(compilation, namedTypeSymbol.ContainingAssembly))
       return null;
 
-    return IsEndpointType(compilation, type) ? type : null;
+    return IsEndpointType(compilation, namedTypeSymbol) ? namedTypeSymbol : null;
   }
 
-  private static bool IsNamedByAssemblyAttribute(Compilation compilation, IAssemblySymbol? assembly)
+  private static bool IsNamedByAssemblyAttribute(Compilation compilation, IAssemblySymbol? assemblySymbol)
   {
-    if (assembly is null)
+    if (assemblySymbol is null)
       return false;
 
-    foreach (AttributeData attribute in compilation.Assembly.GetAttributes())
+    foreach (AttributeData attributeData in compilation.Assembly.GetAttributes())
     {
-      if (attribute.AttributeClass?.ToDisplayString() == AssemblyAttributeMetadataName
-          && attribute.ConstructorArguments.Length == 1
-          && attribute.ConstructorArguments[0].Value is ITypeSymbol marker
-          && SymbolEqualityComparer.Default.Equals(marker.ContainingAssembly, assembly))
+      if (attributeData.AttributeClass?.ToDisplayString() == AssemblyAttributeMetadataName
+          && attributeData.ConstructorArguments.Length == 1
+          && attributeData.ConstructorArguments[0].Value is ITypeSymbol markerTypeSymbol
+          && SymbolEqualityComparer.Default.Equals(markerTypeSymbol.ContainingAssembly, assemblySymbol))
       {
         return true;
       }
@@ -116,22 +116,22 @@ internal static class ReferencedEndpointLocator
     return false;
   }
 
-  internal static bool IsEndpointType(Compilation compilation, INamedTypeSymbol type)
+  internal static bool IsEndpointType(Compilation compilation, INamedTypeSymbol namedTypeSymbol)
   {
-    if (type.TypeKind != TypeKind.Class || type.IsStatic || type.IsGenericType)
+    if (namedTypeSymbol.TypeKind != TypeKind.Class || namedTypeSymbol.IsStatic || namedTypeSymbol.IsGenericType)
       return false;
 
-    if (!HasEndpointAttribute(type))
+    if (!HasEndpointAttribute(namedTypeSymbol))
       return false;
 
-    return EndpointExtractor.IsAccessibleFrom(compilation, type);
+    return EndpointExtractor.IsAccessibleFrom(compilation, namedTypeSymbol);
   }
 
-  private static bool HasEndpointAttribute(INamedTypeSymbol type)
+  private static bool HasEndpointAttribute(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (AttributeData attribute in type.GetAttributes())
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes())
     {
-      string? name = attribute.AttributeClass?.ToDisplayString();
+      string? name = attributeData.AttributeClass?.ToDisplayString();
       if (name is OperationAttributeMetadataName or NuruRouteAttributeMetadataName)
         return true;
     }
@@ -142,32 +142,32 @@ internal static class ReferencedEndpointLocator
   private static void CollectEndpointTypes
   (
     Compilation compilation,
-    INamespaceSymbol ns,
+    INamespaceSymbol namespaceSymbol,
     Location location,
-    ImmutableArray<(INamedTypeSymbol Type, Location Location)>.Builder types,
+    ImmutableArray<(INamedTypeSymbol Type, Location Location)>.Builder typesBuilder,
     CancellationToken cancellationToken
   )
   {
     cancellationToken.ThrowIfCancellationRequested();
-    foreach (INamedTypeSymbol type in ns.GetTypeMembers())
-      CollectEndpointType(compilation, type, location, types);
+    foreach (INamedTypeSymbol namedTypeSymbol in namespaceSymbol.GetTypeMembers())
+      CollectEndpointType(compilation, namedTypeSymbol, location, typesBuilder);
 
-    foreach (INamespaceSymbol child in ns.GetNamespaceMembers())
-      CollectEndpointTypes(compilation, child, location, types, cancellationToken);
+    foreach (INamespaceSymbol childNamespaceSymbol in namespaceSymbol.GetNamespaceMembers())
+      CollectEndpointTypes(compilation, childNamespaceSymbol, location, typesBuilder, cancellationToken);
   }
 
   private static void CollectEndpointType
   (
     Compilation compilation,
-    INamedTypeSymbol type,
+    INamedTypeSymbol namedTypeSymbol,
     Location location,
-    ImmutableArray<(INamedTypeSymbol Type, Location Location)>.Builder types
+    ImmutableArray<(INamedTypeSymbol Type, Location Location)>.Builder typesBuilder
   )
   {
-    if (IsEndpointType(compilation, type))
-      types.Add((type, location));
+    if (IsEndpointType(compilation, namedTypeSymbol))
+      typesBuilder.Add((namedTypeSymbol, location));
 
-    foreach (INamedTypeSymbol nested in type.GetTypeMembers())
-      CollectEndpointType(compilation, nested, location, types);
+    foreach (INamedTypeSymbol nestedNamedTypeSymbol in namedTypeSymbol.GetTypeMembers())
+      CollectEndpointType(compilation, nestedNamedTypeSymbol, location, typesBuilder);
   }
 }

@@ -33,39 +33,39 @@ public sealed record AppModel(
   string? CommitHash,
   string? CommitDate,
   bool HasHelp,
-  HelpModel? HelpOptions,
+  HelpModel? OptionsHelpModel,
   bool HasRepl,
-  ReplModel? ReplOptions,
+  ReplModel? OptionsReplModel,
   bool HasConfiguration,
   bool HasCheckUpdatesRoute,
-  EquatableArray<RouteDefinition> Routes,
-  EquatableArray<BehaviorDefinition> Behaviors,
-  EquatableArray<ServiceDefinition> Services,
-  EquatableArray<InterceptSiteGroup> InterceptSitesByMethod,
-  EquatableArray<string> UserUsings,
-  EquatableArray<CustomConverterDefinition> CustomConverters,
+  EquatableArray<RouteDefinition> RoutesEquatableArray,
+  EquatableArray<BehaviorDefinition> BehaviorsEquatableArray,
+  EquatableArray<ServiceDefinition> ServicesEquatableArray,
+  EquatableArray<InterceptSiteGroup> InterceptSitesByMethodEquatableArray,
+  EquatableArray<string> UserUsingsEquatableArray,
+  EquatableArray<CustomConverterDefinition> CustomConvertersEquatableArray,
   LoggingConfiguration? LoggingConfiguration,
   bool DiscoverEndpoints = false,
-  EquatableArray<string> ExplicitEndpointTypes = default,
+  EquatableArray<string> ExplicitEndpointTypesEquatableArray = default,
   string? BuildLocation = null,
   bool HasTelemetry = false,
-  TelemetryModel? TelemetryOptions = null,
+  TelemetryModel? OptionsTelemetryModel = null,
   bool HasCompletion = false,
   bool UseMicrosoftDependencyInjection = false,
   string? ConfigureServicesLambdaBody = null,
-  EquatableArray<ExtensionMethodCall> ExtensionMethods = default,
-  EquatableArray<HttpClientConfiguration> HttpClientConfigurations = default,
-  EquatableArray<string> FilterGroupTypeNames = default,
+  EquatableArray<ExtensionMethodCall> ExtensionMethodsEquatableArray = default,
+  EquatableArray<HttpClientConfiguration> HttpClientConfigurationsEquatableArray = default,
+  EquatableArray<string> FilterGroupTypeNamesEquatableArray = default,
   bool UseDirectInvoke = false,
   bool VerbatimRendererOutput = false,
   bool ProblemRendererForErrors = false,
-  BuildInterceptSite? BuildSite = null,
-  McpRouteModel? McpRoute = null,
-  ServeRouteModel? ServeRoute = null,
-  LocationInfo? DiscoverEndpointsLocation = null,
+  BuildInterceptSite? BuildInterceptSite = null,
+  McpRouteModel? McpRouteModel = null,
+  ServeRouteModel? ServeRouteModel = null,
+  LocationInfo? DiscoverEndpointsLocationInfo = null,
   string? BuildFilePath = null)
 {
-  public static AppModel Empty(EquatableArray<InterceptSiteGroup> interceptSitesByMethod) => new(
+  public static AppModel Empty(EquatableArray<InterceptSiteGroup> interceptSitesByMethodEquatableArray) => new(
     VariableName: null,
     Name: null,
     Description: null,
@@ -74,42 +74,42 @@ public sealed record AppModel(
     CommitHash: null,
     CommitDate: null,
     HasHelp: false,
-    HelpOptions: null,
+    OptionsHelpModel: null,
     HasRepl: false,
-    ReplOptions: null,
+    OptionsReplModel: null,
     HasConfiguration: false,
     HasCheckUpdatesRoute: false,
-    Routes: [],
-    Behaviors: [],
-    Services: [],
-    InterceptSitesByMethod: interceptSitesByMethod,
-    UserUsings: [],
-    CustomConverters: [],
+    RoutesEquatableArray: [],
+    BehaviorsEquatableArray: [],
+    ServicesEquatableArray: [],
+    InterceptSitesByMethodEquatableArray: interceptSitesByMethodEquatableArray,
+    UserUsingsEquatableArray: [],
+    CustomConvertersEquatableArray: [],
     LoggingConfiguration: null,
     DiscoverEndpoints: false,
-    ExplicitEndpointTypes: [],
-    HttpClientConfigurations: [],
-    FilterGroupTypeNames: []);
+    ExplicitEndpointTypesEquatableArray: [],
+    HttpClientConfigurationsEquatableArray: [],
+    FilterGroupTypeNamesEquatableArray: []);
 
-  public static AppModel Empty(string methodName, InterceptSiteModel interceptSite) =>
-    Empty([new InterceptSiteGroup(methodName, [interceptSite])]);
+  public static AppModel Empty(string methodName, InterceptSiteModel interceptSiteModel) =>
+    Empty([new InterceptSiteGroup(methodName, [interceptSiteModel])]);
 
-  public bool HasRoutes => Routes.Length > 0;
+  public bool HasRoutes => RoutesEquatableArray.Length > 0;
 
-  public bool HasBehaviors => Behaviors.Length > 0;
+  public bool HasBehaviors => BehaviorsEquatableArray.Length > 0;
 
-  public bool HasServices => Services.Length > 0;
+  public bool HasServices => ServicesEquatableArray.Length > 0;
 
   public bool HasLogging => LoggingConfiguration is not null;
 
-  public bool HasHttpClients => !HttpClientConfigurations.IsDefaultOrEmpty;
+  public bool HasHttpClients => !HttpClientConfigurationsEquatableArray.IsDefaultOrEmpty;
 
   public IEnumerable<RouteDefinition> RoutesBySpecificity =>
-    Routes.OrderByDescending(r => r.ComputedSpecificity);
+    RoutesEquatableArray.OrderByDescending(r => r.ComputedSpecificity);
 
   public IEnumerable<RouteDefinition> Queries =>
-    Routes.Where(r => r.MessageType == "Query");
+    RoutesEquatableArray.Where(r => r.MessageType == "Query");
 
   public IEnumerable<RouteDefinition> Commands =>
-    Routes.Where(r => r.MessageType is "Command" or "IdempotentCommand");
+    RoutesEquatableArray.Where(r => r.MessageType is "Command" or "IdempotentCommand");
 }

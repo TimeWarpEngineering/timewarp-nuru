@@ -32,25 +32,25 @@ internal static class DiscoverEndpointsValidator
   }
 
   public static ImmutableArray<Diagnostic> Validate(
-    AppModel app,
+    AppModel appModel,
     int endpointCount,
     int appFileCount,
     Compilation? compilation)
   {
-    ArgumentNullException.ThrowIfNull(app);
+    ArgumentNullException.ThrowIfNull(appModel);
 
-    if (appFileCount < 2 || endpointCount == 0 || !app.DiscoverEndpoints)
+    if (appFileCount < 2 || endpointCount == 0 || !appModel.DiscoverEndpoints)
       return [];
 
-    if (!app.FilterGroupTypeNames.IsDefaultOrEmpty || !app.ExplicitEndpointTypes.IsDefaultOrEmpty)
+    if (!appModel.FilterGroupTypeNamesEquatableArray.IsDefaultOrEmpty || !appModel.ExplicitEndpointTypesEquatableArray.IsDefaultOrEmpty)
       return [];
 
-    Location location = app.DiscoverEndpointsLocation?.ToLocation(compilation) ?? Location.None;
+    Location location = appModel.DiscoverEndpointsLocationInfo?.ToLocation(compilation) ?? Location.None;
 
     return
     [
       Diagnostic.Create(
-        DiagnosticDescriptors.DiscoverEndpointsAcrossApps,
+        DiagnosticDescriptors.DiscoverEndpointsAcrossAppsDiagnosticDescriptor,
         location,
         endpointCount,
         appFileCount)

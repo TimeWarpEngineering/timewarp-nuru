@@ -18,28 +18,28 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class EnumInfoExtractor
 {
-  public static EquatableArray<EnumInfo> Resolve(GeneratorModel? model, Compilation compilation, CancellationToken cancellationToken)
+  public static EquatableArray<EnumInfo> Resolve(GeneratorModel? generatorModel, Compilation compilation, CancellationToken cancellationToken)
   {
-    if (model is null)
+    if (generatorModel is null)
       return [];
 
     HashSet<string> candidates = [with(StringComparer.Ordinal)];
 
-    foreach (RouteDefinition route in EnumerateRoutes(model))
+    foreach (RouteDefinition routeDefinition in EnumerateRoutes(generatorModel))
     {
       cancellationToken.ThrowIfCancellationRequested();
 
-      if (route.Handler is not null)
+      if (routeDefinition.HandlerDefinition is not null)
       {
-        foreach (ParameterBinding param in route.Handler.Parameters)
-          AddCandidate(candidates, param.ParameterTypeName);
+        foreach (ParameterBinding parameterBinding in routeDefinition.HandlerDefinition.ParametersEquatableArray)
+          AddCandidate(candidates, parameterBinding.ParameterTypeName);
       }
 
-      foreach (ParameterDefinition param in route.Parameters)
-        AddCandidate(candidates, param.ResolvedClrTypeName);
+      foreach (ParameterDefinition parameterDefinition in routeDefinition.Parameters)
+        AddCandidate(candidates, parameterDefinition.ResolvedClrTypeName);
 
-      foreach (OptionDefinition option in route.Options)
-        AddCandidate(candidates, option.ResolvedClrTypeName);
+      foreach (OptionDefinition optionDefinition in routeDefinition.Options)
+        AddCandidate(candidates, optionDefinition.ResolvedClrTypeName);
     }
 
     if (candidates.Count == 0)
@@ -50,30 +50,30 @@ internal static class EnumInfoExtractor
     {
       cancellationToken.ThrowIfCancellationRequested();
 
-      INamedTypeSymbol? typeSymbol = ResolveEnumSymbol(compilation, typeName);
-      if (typeSymbol is null)
+      INamedTypeSymbol? namedTypeSymbol = ResolveEnumSymbol(compilation, typeName);
+      if (namedTypeSymbol is null)
         continue;
 
-      EquatableArray<string> members =
+      EquatableArray<string> membersEquatableArray =
       [
-        .. typeSymbol.GetMembers()
+        .. namedTypeSymbol.GetMembers()
           .OfType<IFieldSymbol>()
           .Where(f => f.HasConstantValue)
           .Select(f => f.Name)
       ];
 
-      if (members.Length > 0)
-        result.Add(new EnumInfo(typeName, members));
+      if (membersEquatableArray.Length > 0)
+        result.Add(new EnumInfo(typeName, membersEquatableArray));
     }
 
     return [.. result];
   }
 
-  public static IReadOnlyDictionary<string, ImmutableArray<string>> BuildLookup(EquatableArray<EnumInfo> enumInfo)
+  public static IReadOnlyDictionary<string, ImmutableArray<string>> BuildLookup(EquatableArray<EnumInfo> enumInfoEquatableArray)
   {
     Dictionary<string, ImmutableArray<string>> lookup = [with(StringComparer.Ordinal)];
-    foreach (EnumInfo info in enumInfo)
-      lookup[info.MetadataTypeName] = info.MemberNames;
+    foreach (EnumInfo infoEnumInfo in enumInfoEquatableArray)
+      lookup[infoEnumInfo.MetadataTypeName] = infoEnumInfo.MemberNamesEquatableArray;
 
     return lookup;
   }
@@ -139,9 +139,9 @@ internal static class EnumInfoExtractor
 
   private static INamedTypeSymbol? ResolveEnumSymbol(Compilation compilation, string typeName)
   {
-    INamedTypeSymbol? byMetadata = compilation.GetTypeByMetadataName(typeName);
-    if (byMetadata is not null)
-      return byMetadata.TypeKind == TypeKind.Enum ? byMetadata : null;
+    INamedTypeSymbol? byMetadataNamedTypeSymbol = compilation.GetTypeByMetadataName(typeName);
+    if (byMetadataNamedTypeSymbol is not null)
+      return byMetadataNamedTypeSymbol.TypeKind == TypeKind.Enum ? byMetadataNamedTypeSymbol : null;
 
     List<(string Name, int Arity)>? segments = SplitTypeName(typeName);
     if (segments is null || segments.Count < 2)
@@ -150,29 +150,29 @@ internal static class EnumInfoExtractor
     return FindEnum(compilation.GlobalNamespace, segments, 0);
   }
 
-  private static INamedTypeSymbol? FindEnum(INamespaceOrTypeSymbol container, List<(string Name, int Arity)> segments, int index)
+  private static INamedTypeSymbol? FindEnum(INamespaceOrTypeSymbol containerNamespaceOrTypeSymbol, List<(string Name, int Arity)> segments, int index)
   {
     (string name, int arity) = segments[index];
     bool isLast = index == segments.Count - 1;
 
-    foreach (ISymbol member in container.GetMembers(name))
+    foreach (ISymbol memberSymbol in containerNamespaceOrTypeSymbol.GetMembers(name))
     {
-      if (member is INamedTypeSymbol type && type.Arity == arity)
+      if (memberSymbol is INamedTypeSymbol namedTypeSymbol && namedTypeSymbol.Arity == arity)
       {
         if (isLast)
         {
-          if (type.TypeKind == TypeKind.Enum)
-            return type;
+          if (namedTypeSymbol.TypeKind == TypeKind.Enum)
+            return namedTypeSymbol;
         }
-        else if (FindEnum(type, segments, index + 1) is INamedTypeSymbol nested)
+        else if (FindEnum(namedTypeSymbol, segments, index + 1) is INamedTypeSymbol nestedNamedTypeSymbol)
         {
-          return nested;
+          return nestedNamedTypeSymbol;
         }
       }
-      else if (!isLast && arity == 0 && member is INamespaceSymbol ns
-        && FindEnum(ns, segments, index + 1) is INamedTypeSymbol inNamespace)
+      else if (!isLast && arity == 0 && memberSymbol is INamespaceSymbol namespaceSymbol
+        && FindEnum(namespaceSymbol, segments, index + 1) is INamedTypeSymbol inNamespaceNamedTypeSymbol)
       {
-        return inNamespace;
+        return inNamespaceNamedTypeSymbol;
       }
     }
 
@@ -237,15 +237,15 @@ internal static class EnumInfoExtractor
       candidates.Add(normalized);
   }
 
-  private static IEnumerable<RouteDefinition> EnumerateRoutes(GeneratorModel model)
+  private static IEnumerable<RouteDefinition> EnumerateRoutes(GeneratorModel generatorModel)
   {
-    foreach (AppModel app in model.Apps)
+    foreach (AppModel appModel in generatorModel.AppsEquatableArray)
     {
-      foreach (RouteDefinition route in app.Routes)
-        yield return route;
+      foreach (RouteDefinition routeDefinition in appModel.RoutesEquatableArray)
+        yield return routeDefinition;
     }
 
-    foreach (RouteDefinition endpoint in model.Endpoints)
-      yield return endpoint;
+    foreach (RouteDefinition endpointRouteDefinition in generatorModel.EndpointsEquatableArray)
+      yield return endpointRouteDefinition;
   }
 }

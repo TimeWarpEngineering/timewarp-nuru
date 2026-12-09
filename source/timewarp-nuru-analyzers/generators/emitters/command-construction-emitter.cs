@@ -31,27 +31,27 @@ internal static class CommandConstructionEmitter
   private readonly record struct Member(string Property, string Value, bool Required);
 
   internal static void Emit(
-    StringBuilder sb,
-    RouteDefinition route,
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
     int routeIndex,
     string indent,
     bool jsonArgsPath)
   {
-    HandlerDefinition handler = route.Handler;
-    string commandTypeName = handler.FullTypeName ?? "UnknownCommand";
+    HandlerDefinition handlerDefinition = routeDefinition.HandlerDefinition;
+    string commandTypeName = handlerDefinition.FullTypeName ?? "UnknownCommand";
     HashSet<string> constructorProperties = [with(StringComparer.Ordinal)];
     List<string> constructorLocals = [];
-    if (!handler.ConstructorArguments.IsDefaultOrEmpty)
+    if (!handlerDefinition.ConstructorArgumentsEquatableArray.IsDefaultOrEmpty)
     {
-      foreach (string propertyName in handler.ConstructorArguments)
+      foreach (string propertyName in handlerDefinition.ConstructorArgumentsEquatableArray)
       {
-        ParameterBinding? binding = handler.RouteParameters.FirstOrDefault(candidate =>
+        ParameterBinding? parameterBinding = handlerDefinition.RouteParameters.FirstOrDefault(candidate =>
           string.Equals(candidate.ParameterName, propertyName, StringComparison.Ordinal));
-        if (binding is null)
+        if (parameterBinding is null)
           continue;
 
         constructorProperties.Add(propertyName);
-        constructorLocals.Add(LocalName(binding, routeIndex));
+        constructorLocals.Add(LocalName(parameterBinding, routeIndex));
       }
     }
 
@@ -59,29 +59,29 @@ internal static class CommandConstructionEmitter
     List<(string Property, string Variable, string Supplied)> assignedAfter = [];
     List<string> discards = [];
     bool needsDefaults = false;
-    foreach (ParameterBinding param in handler.RouteParameters)
+    foreach (ParameterBinding parameterBinding in handlerDefinition.RouteParameters)
     {
-      if (constructorProperties.Contains(param.ParameterName))
+      if (constructorProperties.Contains(parameterBinding.ParameterName))
         continue;
 
-      string property = CSharpIdentifierUtils.EscapeIfKeyword(param.ParameterName);
-      string variable = LocalName(param, routeIndex);
-      OptionDefinition? option = OptionBindingMatcher.Match(route, param);
-      bool required = option?.IsRequiredMember == true;
-      if (option?.DefaultValueLiteral != EndpointExtractor.UnemittableDefaultLiteral || required)
+      string property = CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName);
+      string variable = LocalName(parameterBinding, routeIndex);
+      OptionDefinition? optionDefinition = OptionBindingMatcher.Match(routeDefinition, parameterBinding);
+      bool required = optionDefinition?.IsRequiredMember == true;
+      if (optionDefinition?.DefaultValueLiteral != EndpointExtractor.UnemittableDefaultLiteral || required)
       {
         initialized.Add(new Member(property, variable, required));
         continue;
       }
 
-      string supplied = Supplied(route, option, routeIndex, jsonArgsPath);
+      string supplied = Supplied(routeDefinition, optionDefinition, routeIndex, jsonArgsPath);
       if (supplied == "false")
       {
         discards.Add(variable);
         continue;
       }
 
-      if (option.IsInitOnly)
+      if (optionDefinition.IsInitOnly)
       {
         initialized.Add(new Member(property, $"{supplied} ? {variable} : {DefaultsVariable}.{property}", false));
         needsDefaults = true;
@@ -91,29 +91,29 @@ internal static class CommandConstructionEmitter
       assignedAfter.Add((property, variable, supplied));
     }
 
-    sb.AppendLine($"{indent}// Create command instance with bound properties");
+    stringBuilder.AppendLine($"{indent}// Create command instance with bound properties");
     if (needsDefaults)
     {
-      sb.AppendLine($"{indent}// Declared initializers for init-only members the caller did not supply");
-      EmitOne(sb, indent, commandTypeName, DefaultsVariable, constructorLocals, [.. initialized.Where(member => member.Required)]);
+      stringBuilder.AppendLine($"{indent}// Declared initializers for init-only members the caller did not supply");
+      EmitOne(stringBuilder, indent, commandTypeName, DefaultsVariable, constructorLocals, [.. initialized.Where(member => member.Required)]);
     }
 
-    EmitOne(sb, indent, commandTypeName, "__command", constructorLocals, initialized);
+    EmitOne(stringBuilder, indent, commandTypeName, "__command", constructorLocals, initialized);
 
     foreach ((string property, string variable, string supplied) in assignedAfter)
     {
-      sb.AppendLine($"{indent}if ({supplied})");
-      sb.AppendLine($"{indent}  __command.{property} = {variable};");
+      stringBuilder.AppendLine($"{indent}if ({supplied})");
+      stringBuilder.AppendLine($"{indent}  __command.{property} = {variable};");
     }
 
     foreach (string discard in discards)
-      sb.AppendLine($"{indent}_ = {discard};");
+      stringBuilder.AppendLine($"{indent}_ = {discard};");
 
-    sb.AppendLine();
+    stringBuilder.AppendLine();
   }
 
   private static void EmitOne(
-    StringBuilder sb,
+    StringBuilder stringBuilder,
     string indent,
     string commandTypeName,
     string variable,
@@ -124,45 +124,45 @@ internal static class CommandConstructionEmitter
     string target = $"{commandTypeName} {variable} = ";
     if (members.Count == 0)
     {
-      sb.AppendLine($"{indent}{target}new({arguments});");
+      stringBuilder.AppendLine($"{indent}{target}new({arguments});");
       return;
     }
 
-    sb.AppendLine($"{indent}{target}new({arguments})");
-    sb.AppendLine($"{indent}{{");
+    stringBuilder.AppendLine($"{indent}{target}new({arguments})");
+    stringBuilder.AppendLine($"{indent}{{");
     foreach (Member member in members)
-      sb.AppendLine($"{indent}  {member.Property} = {member.Value},");
+      stringBuilder.AppendLine($"{indent}  {member.Property} = {member.Value},");
 
-    sb.AppendLine($"{indent}}};");
+    stringBuilder.AppendLine($"{indent}}};");
   }
 
-  private static string Supplied(RouteDefinition route, OptionDefinition option, int routeIndex, bool jsonArgsPath)
+  private static string Supplied(RouteDefinition routeDefinition, OptionDefinition optionDefinition, int routeIndex, bool jsonArgsPath)
   {
     if (jsonArgsPath)
     {
-      string id = JsonArgsEmitter.OptionSlotId(route, option);
+      string id = JsonArgsEmitter.OptionSlotId(routeDefinition, optionDefinition);
       return $"__supplied_{id}";
     }
 
-    if (option.IsJsonValue)
+    if (optionDefinition.IsJsonValue)
       return "false";
 
-    string rawName = option.ParameterName ?? CSharpIdentifierUtils.ToCamelCase(option.LongForm ?? option.ShortForm ?? "value");
-    if (option.IsFlag)
-      return CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(option.LongForm ?? option.ShortForm ?? "flag"));
+    string rawName = optionDefinition.ParameterName ?? CSharpIdentifierUtils.ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value");
+    if (optionDefinition.IsFlag)
+      return CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "flag"));
 
-    if (option.IsRepeated)
+    if (optionDefinition.IsRepeated)
       return $"__{rawName}_list_{routeIndex}.Count > 0";
 
     return $"__{rawName}_flagFound_{routeIndex}";
   }
 
-  private static string LocalName(ParameterBinding param, int routeIndex) =>
-    param.Source switch
+  private static string LocalName(ParameterBinding parameterBinding, int routeIndex) =>
+    parameterBinding.BindingSource switch
     {
-      BindingSource.CatchAll => $"__{CSharpIdentifierUtils.ToCamelCase(param.SourceName)}_{routeIndex}",
-      BindingSource.Parameter => CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(param.SourceName)),
-      BindingSource.Flag => CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(param.SourceName)),
-      _ => CSharpIdentifierUtils.EscapeIfKeyword(param.ParameterName.ToLowerInvariant())
+      BindingSource.CatchAll => $"__{CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)}_{routeIndex}",
+      BindingSource.Parameter => CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)),
+      BindingSource.Flag => CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)),
+      _ => CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName.ToLowerInvariant())
     };
 }

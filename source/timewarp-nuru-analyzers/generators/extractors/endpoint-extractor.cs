@@ -66,7 +66,7 @@ internal static partial class EndpointExtractor
   private const string OptionAttributeName = "Option";
   private const string GroupOptionAttributeName = "GroupOption";
 
-  private static readonly SymbolDisplayFormat FullyQualifiedMemberFormat = new(
+  private static readonly SymbolDisplayFormat FullyQualifiedMemberSymbolDisplayFormat = new(
     globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Included,
     typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
     genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
@@ -80,39 +80,39 @@ internal static partial class EndpointExtractor
 
   public static EndpointExtractionResult Extract
   (
-    TypeDeclarationSyntax classDeclaration,
+    TypeDeclarationSyntax classTypeDeclarationSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    INamedTypeSymbol? classSymbol = semanticModel.GetDeclaredSymbol(classDeclaration, cancellationToken);
-    if (classSymbol is null)
-      return EndpointExtractionResult.Empty;
+    INamedTypeSymbol? classNamedTypeSymbol = semanticModel.GetDeclaredSymbol(classTypeDeclarationSyntax, cancellationToken);
+    if (classNamedTypeSymbol is null)
+      return EndpointExtractionResult.EmptyEndpointExtractionResult;
 
-    return Extract(classSymbol, semanticModel.Compilation, classDeclaration.Identifier.GetLocation(), cancellationToken);
+    return Extract(classNamedTypeSymbol, semanticModel.Compilation, classTypeDeclarationSyntax.Identifier.GetLocation(), cancellationToken);
   }
 
   public static EndpointExtractionResult Extract
   (
-    INamedTypeSymbol classSymbol,
+    INamedTypeSymbol classNamedTypeSymbol,
     Compilation compilation,
     Location fallbackLocation,
     CancellationToken cancellationToken
   )
   {
-    RouteIdentity identity = ResolveRouteIdentity(classSymbol, compilation, fallbackLocation);
-    if (!identity.HasNuruRoute && !identity.HasOperation)
-      return EndpointExtractionResult.Empty;
+    RouteIdentity routeIdentity = ResolveRouteIdentity(classNamedTypeSymbol, compilation, fallbackLocation);
+    if (!routeIdentity.HasNuruRoute && !routeIdentity.HasOperation)
+      return EndpointExtractionResult.EmptyEndpointExtractionResult;
 
-    string? pattern = identity.Pattern;
-    string? description = identity.Description;
-    Location attributeLocation = identity.Location;
+    string? pattern = routeIdentity.Pattern;
+    string? description = routeIdentity.Description;
+    Location attributeLocation = routeIdentity.Location;
     if (pattern is null)
-      return EndpointExtractionResult.Empty;
+      return EndpointExtractionResult.EmptyEndpointExtractionResult;
 
-    string messageType = InferMessageType(classSymbol);
-    if (!identity.HasNuruRoute && messageType == "Unspecified")
-      return EndpointExtractionResult.Empty;
+    string messageType = InferMessageType(classNamedTypeSymbol);
+    if (!routeIdentity.HasNuruRoute && messageType == "Unspecified")
+      return EndpointExtractionResult.EmptyEndpointExtractionResult;
 
     Diagnostic? patternDiagnostic = ValidateRoutePattern(pattern, attributeLocation);
     if (patternDiagnostic is not null)
@@ -120,29 +120,29 @@ internal static partial class EndpointExtractor
       return EndpointExtractionResult.Failure(patternDiagnostic);
     }
 
-    EquatableArray<string> operationGroupPath = SplitOperationGroup(identity.OperationGroup);
-    GroupInfo groupInfo = ExtractGroupInfo(classSymbol);
-    groupInfo = operationGroupPath.IsDefaultOrEmpty
-      ? ApplyCliBindingGroup(groupInfo, classSymbol)
+    EquatableArray<string> operationGroupPathEquatableArray = SplitOperationGroup(routeIdentity.OperationGroup);
+    GroupInfo groupInfo = ExtractGroupInfo(classNamedTypeSymbol);
+    groupInfo = operationGroupPathEquatableArray.IsDefaultOrEmpty
+      ? ApplyCliBindingGroup(groupInfo, classNamedTypeSymbol)
       : WithoutRoutePrefix(groupInfo);
 
     if (!TrySelectConstructorArguments(
-      classSymbol,
+      classNamedTypeSymbol,
       compilation,
       attributeLocation,
-      identity.HasOperation,
-      out EquatableArray<string> constructorArguments,
+      routeIdentity.HasOperation,
+      out EquatableArray<string> constructorArgumentsEquatableArray,
       out Diagnostic? constructorDiagnostic))
     {
       return EndpointExtractionResult.Failure(constructorDiagnostic!);
     }
 
-    ImmutableArray<Diagnostic>.Builder endpointDiagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
+    ImmutableArray<Diagnostic>.Builder endpointDiagnosticsBuilder = ImmutableArray.CreateBuilder<Diagnostic>();
     ImmutableArray<SegmentDefinition> segments = ExtractSegmentsFromProperties(
-      classSymbol,
+      classNamedTypeSymbol,
       compilation,
-      endpointDiagnostics,
-      identity.HasOperation,
+      endpointDiagnosticsBuilder,
+      routeIdentity.HasOperation,
       cancellationToken);
 
     ImmutableArray<SegmentDefinition> patternSegments = string.IsNullOrEmpty(pattern)
@@ -151,71 +151,71 @@ internal static partial class EndpointExtractor
 
     ImmutableArray<SegmentDefinition> mergedSegments = MergeSegments(patternSegments, segments);
 
-    HandlerDefinition? handler = ExtractHandler(
-      classSymbol,
+    HandlerDefinition? handlerDefinition = ExtractHandler(
+      classNamedTypeSymbol,
       compilation,
       cancellationToken,
-      identity.HasOperation,
-      constructorArguments);
-    Diagnostic? missingHandler = null;
-    if (handler is null)
+      routeIdentity.HasOperation,
+      constructorArgumentsEquatableArray);
+    Diagnostic? missingHandlerDiagnostic = null;
+    if (handlerDefinition is null)
     {
-      bool visible = HasVisibleHandler(compilation, classSymbol);
-      if (!identity.HasOperation && !visible)
-        return EndpointExtractionResult.Empty;
+      bool visible = HasVisibleHandler(compilation, classNamedTypeSymbol);
+      if (!routeIdentity.HasOperation && !visible)
+        return EndpointExtractionResult.EmptyEndpointExtractionResult;
 
-      handler = CreateMediatorHandler(
-        classSymbol,
+      handlerDefinition = CreateMediatorHandler(
+        classNamedTypeSymbol,
         messageType,
         handlerVisible: visible,
         compilation,
         cancellationToken,
-        constructorArguments);
+        constructorArgumentsEquatableArray);
 
-      if (identity.HasOperation && !visible)
+      if (routeIdentity.HasOperation && !visible)
       {
-        missingHandler = Diagnostic.Create(
-          DiagnosticDescriptors.MissingHandler,
+        missingHandlerDiagnostic = Diagnostic.Create(
+          DiagnosticDescriptors.MissingHandlerDiagnosticDescriptor,
           attributeLocation,
-          classSymbol.Name);
+          classNamedTypeSymbol.Name);
       }
     }
 
-    ImmutableArray<InterfaceImplementationDefinition> filterInterfaces = ExtractFilterInterfaces(classSymbol);
+    ImmutableArray<InterfaceImplementationDefinition> filterInterfaces = ExtractFilterInterfaces(classNamedTypeSymbol);
 
     int specificity = mergedSegments.Sum(s => s.SpecificityContribution);
 
-    ImmutableArray<string> aliases = ExtractAndCombineAliases(classSymbol, groupInfo, pattern);
+    ImmutableArray<string> aliases = ExtractAndCombineAliases(classNamedTypeSymbol, groupInfo, pattern);
 
-    ImmutableArray<ExampleDefinition> examples = ExtractNuruRouteExampleAttributes(classSymbol);
+    ImmutableArray<ExampleDefinition> examples = ExtractNuruRouteExampleAttributes(classNamedTypeSymbol);
 
-    RouteDefinition route = RouteDefinition.Create(
+    RouteDefinition routeDefinition = RouteDefinition.Create(
       originalPattern: pattern,
-      segments: mergedSegments,
-      handler: handler,
+      segmentsEquatableArray: mergedSegments,
+      handlerDefinition: handlerDefinition,
       messageType: messageType,
       description: description,
       groupPrefix: groupInfo.FullPrefix,
-      groupTypeHierarchy: groupInfo.TypeHierarchy,
+      groupTypeHierarchyEquatableArray: groupInfo.TypeHierarchy,
       computedSpecificity: specificity,
-      aliases: aliases,
-      implements: filterInterfaces,
-      examples: examples,
-      destructive: BoolAttributeValue(classSymbol, DestructiveAttributeFullName),
-      isLocalOnly: HasAttribute(classSymbol, LocalOnlyAttributeFullName),
-      groupPath: operationGroupPath,
-      isExclusive: HasAttribute(classSymbol, ExclusiveAttributeFullName),
-      openWorld: BoolAttributeValue(classSymbol, OpenWorldAttributeFullName),
-      title: TitleValue(classSymbol, identity.HasOperation),
-      groupDescriptions: groupInfo.GroupDescriptions);
+      aliasesEquatableArray: aliases,
+      implementsEquatableArray: filterInterfaces,
+      examplesEquatableArray: examples,
+      destructive: BoolAttributeValue(classNamedTypeSymbol, DestructiveAttributeFullName),
+      isLocalOnly: HasAttribute(classNamedTypeSymbol, LocalOnlyAttributeFullName),
+      groupPathEquatableArray: operationGroupPathEquatableArray,
+      isExclusive: HasAttribute(classNamedTypeSymbol, ExclusiveAttributeFullName),
+      openWorld: BoolAttributeValue(classNamedTypeSymbol, OpenWorldAttributeFullName),
+      title: TitleValue(classNamedTypeSymbol, routeIdentity.HasOperation),
+      groupDescriptionsEquatableArray: groupInfo.GroupDescriptions);
 
-    if (missingHandler is not null)
-      endpointDiagnostics.Add(missingHandler);
+    if (missingHandlerDiagnostic is not null)
+      endpointDiagnosticsBuilder.Add(missingHandlerDiagnostic);
 
-    if (endpointDiagnostics.Count > 0)
-      return EndpointExtractionResult.SuccessWithDiagnostics(route, endpointDiagnostics.ToImmutable());
+    if (endpointDiagnosticsBuilder.Count > 0)
+      return EndpointExtractionResult.SuccessWithDiagnostics(routeDefinition, endpointDiagnosticsBuilder.ToImmutable());
 
-    return EndpointExtractionResult.Success(route);
+    return EndpointExtractionResult.Success(routeDefinition);
   }
 
   private const string MediatorNamespace = "TimeWarp.Mediator";

@@ -15,7 +15,7 @@ namespace TimeWarp.Nuru.Generators;
 
 public sealed record ExtensionMethodCall(
   string MethodName,
-  LocationInfo? Location);
+  LocationInfo? LocationInfo);
 
 public sealed record HttpClientConfiguration(
   string? ClientName,
@@ -26,22 +26,22 @@ public sealed record HttpClientConfiguration(
 );
 
 public sealed record ServiceExtractionResult(
-  EquatableArray<ServiceDefinition> Services,
-  EquatableArray<ExtensionMethodCall> ExtensionMethods,
-  EquatableArray<HttpClientConfiguration> HttpClientConfigurations)
+  EquatableArray<ServiceDefinition> ServicesEquatableArray,
+  EquatableArray<ExtensionMethodCall> ExtensionMethodsEquatableArray,
+  EquatableArray<HttpClientConfiguration> HttpClientConfigurationsEquatableArray)
 {
-  public static ServiceExtractionResult Empty => new([], [], []);
+  public static ServiceExtractionResult EmptyServiceExtractionResult => new([], [], []);
 
-  public static ServiceExtractionResult FromServices(EquatableArray<ServiceDefinition> services) =>
-    new(services, [], []);
+  public static ServiceExtractionResult FromServices(EquatableArray<ServiceDefinition> servicesEquatableArray) =>
+    new(servicesEquatableArray, [], []);
 
-  public ServiceExtractionResult Merge(ServiceExtractionResult other)
+  public ServiceExtractionResult Merge(ServiceExtractionResult otherServiceExtractionResult)
   {
-    ArgumentNullException.ThrowIfNull(other);
+    ArgumentNullException.ThrowIfNull(otherServiceExtractionResult);
 
     return new ServiceExtractionResult(
-      Services.AddRange(other.Services),
-      ExtensionMethods.AddRange(other.ExtensionMethods),
-      HttpClientConfigurations.AddRange(other.HttpClientConfigurations));
+      ServicesEquatableArray.AddRange(otherServiceExtractionResult.ServicesEquatableArray),
+      ExtensionMethodsEquatableArray.AddRange(otherServiceExtractionResult.ExtensionMethodsEquatableArray),
+      HttpClientConfigurationsEquatableArray.AddRange(otherServiceExtractionResult.HttpClientConfigurationsEquatableArray));
   }
 }

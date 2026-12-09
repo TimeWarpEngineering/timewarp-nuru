@@ -44,9 +44,9 @@ public partial class GenerateNuruJsonContextTask
 
       foreach (AppModel model in models)
       {
-        foreach (RouteDefinition route in model.Routes)
+        foreach (RouteDefinition route in model.RoutesEquatableArray)
         {
-          string? returnTypeName = GetReturnTypeName(route.Handler.ReturnType);
+          string? returnTypeName = GetReturnTypeName(route.HandlerDefinition.HandlerReturnType);
           if (!string.IsNullOrEmpty(returnTypeName) && ShouldSerializeAsJson(returnTypeName))
           {
             jsonTypes.Add(returnTypeName);
@@ -66,10 +66,10 @@ public partial class GenerateNuruJsonContextTask
             IReadOnlyList<AppModel> methodModels = interpreter.Interpret(method.Body);
             foreach (AppModel model in methodModels)
             {
-              foreach (RouteDefinition route in model.Routes)
+              foreach (RouteDefinition route in model.RoutesEquatableArray)
               {
                 AddJsonMemberTypes(route, jsonMemberTypes);
-                string? returnTypeName = GetReturnTypeName(route.Handler.ReturnType);
+                string? returnTypeName = GetReturnTypeName(route.HandlerDefinition.HandlerReturnType);
                 if (!string.IsNullOrEmpty(returnTypeName) && ShouldSerializeAsJson(returnTypeName))
                 {
                   jsonTypes.Add(returnTypeName);
@@ -110,8 +110,8 @@ public partial class GenerateNuruJsonContextTask
       try
       {
         EndpointExtractionResult result = EndpointExtractor.Extract(classDecl, semanticModel, cancellationToken);
-        if (result.Route is not null)
-          AddEndpointJsonTypes(result.Route, jsonTypes, jsonMemberTypes);
+        if (result.RouteDefinition is not null)
+          AddEndpointJsonTypes(result.RouteDefinition, jsonTypes, jsonMemberTypes);
       }
       catch (Exception ex)
       {
@@ -146,8 +146,8 @@ public partial class GenerateNuruJsonContextTask
       try
       {
         EndpointExtractionResult result = EndpointExtractor.Extract(type, compilation, Location.None, cancellationToken);
-        if (result.Route is not null)
-          AddEndpointJsonTypes(result.Route, jsonTypes, jsonMemberTypes);
+        if (result.RouteDefinition is not null)
+          AddEndpointJsonTypes(result.RouteDefinition, jsonTypes, jsonMemberTypes);
       }
       catch (Exception ex)
       {
@@ -158,7 +158,7 @@ public partial class GenerateNuruJsonContextTask
 
   private void AddEndpointJsonTypes(RouteDefinition route, HashSet<string> jsonTypes, HashSet<string> jsonMemberTypes)
   {
-    string? returnTypeName = GetEndpointJsonTypeName(route.Handler);
+    string? returnTypeName = GetEndpointJsonTypeName(route.HandlerDefinition);
     if (!string.IsNullOrEmpty(returnTypeName) && ShouldSerializeAsJson(returnTypeName))
     {
       jsonTypes.Add(returnTypeName);
@@ -189,7 +189,7 @@ public partial class GenerateNuruJsonContextTask
     if (returnType.IsVoid)
       return null;
 
-    if (returnType.ValueKind == ResultValueKind.Anonymous)
+    if (returnType.ResultValueKind == ResultValueKind.Anonymous)
       return null;
 
     if (returnType.IsTask && returnType.UnwrappedTypeName is not null)
@@ -209,7 +209,7 @@ public partial class GenerateNuruJsonContextTask
     if (handler.ReturnsProblemPair)
       return handler.SuccessTypeName;
 
-    return GetReturnTypeName(handler.ReturnType);
+    return GetReturnTypeName(handler.HandlerReturnType);
   }
 
   private static bool HasContractAttribute(TypeDeclarationSyntax classDecl)

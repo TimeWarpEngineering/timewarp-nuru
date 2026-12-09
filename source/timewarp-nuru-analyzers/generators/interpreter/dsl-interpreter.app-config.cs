@@ -22,261 +22,261 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 public sealed partial class DslInterpreter
 {
-  private object? DispatchConfigureHelp(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchConfigureHelp(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
-        $"ConfigureHelp() must be called on an app builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"ConfigureHelp() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    ArgumentListSyntax? args = invocation.ArgumentList;
-    if (args?.Arguments.Count > 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax?.Arguments.Count > 0)
     {
-      HelpModel? customOptions = HelpOptionsExtractor.Extract(invocation, SemanticModel, CancellationToken);
-      if (customOptions is not null)
+      HelpModel? customOptionsHelpModel = HelpOptionsExtractor.Extract(invocationExpressionSyntax, SemanticModel, CancellationToken);
+      if (customOptionsHelpModel is not null)
       {
-        return appBuilder.ConfigureHelp(customOptions);
+        return irAppBuilder.ConfigureHelp(customOptionsHelpModel);
       }
     }
 
-    return appBuilder.ConfigureHelp(HelpModel.Default);
+    return irAppBuilder.ConfigureHelp(HelpModel.DefaultHelpModel);
   }
 
-  private object? DispatchAddRepl(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchAddRepl(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
-        $"AddRepl() must be called on an app builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"AddRepl() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    ArgumentListSyntax? args = invocation.ArgumentList;
-    if (args?.Arguments.Count > 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax?.Arguments.Count > 0)
     {
-      ReplModel? customOptions = ReplOptionsExtractor.Extract(invocation, SemanticModel, CancellationToken);
-      if (customOptions is not null)
+      ReplModel? customOptionsReplModel = ReplOptionsExtractor.Extract(invocationExpressionSyntax, SemanticModel, CancellationToken);
+      if (customOptionsReplModel is not null)
       {
-        return appBuilder.AddRepl(customOptions);
+        return irAppBuilder.AddRepl(customOptionsReplModel);
       }
     }
 
-    return appBuilder.AddRepl();
+    return irAppBuilder.AddRepl();
   }
 
   private static object? DispatchAddConfiguration(object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException("AddConfiguration() must be called on an app builder.");
     }
 
-    return appBuilder.AddConfiguration();
+    return irAppBuilder.AddConfiguration();
   }
 
   private static object? DispatchAddCheckUpdatesRoute(object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException("AddCheckUpdatesRoute() must be called on an app builder.");
     }
 
-    return appBuilder.AddCheckUpdatesRoute();
+    return irAppBuilder.AddCheckUpdatesRoute();
   }
 
-  private object? DispatchAddMcpRoute(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchAddMcpRoute(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
-        $"AddMcpRoute() must be called on an app builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"AddMcpRoute() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    string? instructions = ExtractConstantArgument<string>(invocation, 0, "instructions", "AddMcpRoute");
-    string? groupFilter = ExtractConstantArgument<string>(invocation, 1, "groupFilter", "AddMcpRoute");
-    int contentFormat = ExtractConstantArgument<int?>(invocation, 2, "contentFormat", "AddMcpRoute") ?? 0;
+    string? instructions = ExtractConstantArgument<string>(invocationExpressionSyntax, 0, "instructions", "AddMcpRoute");
+    string? groupFilter = ExtractConstantArgument<string>(invocationExpressionSyntax, 1, "groupFilter", "AddMcpRoute");
+    int contentFormat = ExtractConstantArgument<int?>(invocationExpressionSyntax, 2, "contentFormat", "AddMcpRoute") ?? 0;
 
-    return appBuilder.AddMcpRoute(new McpRouteModel(instructions, groupFilter, contentFormat));
+    return irAppBuilder.AddMcpRoute(new McpRouteModel(instructions, groupFilter, contentFormat));
   }
 
-  private object? DispatchAddServeRoute(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchAddServeRoute(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
-        $"AddServeRoute() must be called on an app builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"AddServeRoute() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    string? socketPath = ExtractConstantArgument<string>(invocation, 0, "socketPath", "AddServeRoute");
-    int idleTimeoutSeconds = ExtractConstantArgument<int?>(invocation, 1, "idleTimeoutSeconds", "AddServeRoute") ?? DefaultServeIdleTimeoutSeconds;
-    bool autoStart = ExtractConstantArgument<bool?>(invocation, 2, "autoStart", "AddServeRoute") ?? false;
-    bool exclusiveCalls = ExtractConstantArgument<bool?>(invocation, 3, "exclusiveCalls", "AddServeRoute") ?? false;
+    string? socketPath = ExtractConstantArgument<string>(invocationExpressionSyntax, 0, "socketPath", "AddServeRoute");
+    int idleTimeoutSeconds = ExtractConstantArgument<int?>(invocationExpressionSyntax, 1, "idleTimeoutSeconds", "AddServeRoute") ?? DefaultServeIdleTimeoutSeconds;
+    bool autoStart = ExtractConstantArgument<bool?>(invocationExpressionSyntax, 2, "autoStart", "AddServeRoute") ?? false;
+    bool exclusiveCalls = ExtractConstantArgument<bool?>(invocationExpressionSyntax, 3, "exclusiveCalls", "AddServeRoute") ?? false;
 
-    return appBuilder.AddServeRoute(new ServeRouteModel(socketPath, idleTimeoutSeconds, autoStart, exclusiveCalls));
+    return irAppBuilder.AddServeRoute(new ServeRouteModel(socketPath, idleTimeoutSeconds, autoStart, exclusiveCalls));
   }
 
-  private T? ExtractConstantArgument<T>(InvocationExpressionSyntax invocation, int index, string parameterName, string methodName)
+  private T? ExtractConstantArgument<T>(InvocationExpressionSyntax invocationExpressionSyntax, int index, string parameterName, string methodName)
   {
-    ArgumentSyntax? argument = ResolveArgumentAt(invocation, index, parameterName);
-    if (argument is null)
+    ArgumentSyntax? argumentSyntax = ResolveArgumentAt(invocationExpressionSyntax, index, parameterName);
+    if (argumentSyntax is null)
       return default;
 
-    if (argument.NameColon is not null && argument.NameColon.Name.Identifier.Text != parameterName)
+    if (argumentSyntax.NameColon is not null && argumentSyntax.NameColon.Name.Identifier.Text != parameterName)
       return default;
 
-    Optional<object?> constant = SemanticModel.GetConstantValue(argument.Expression, CancellationToken);
-    if (!constant.HasValue)
+    Optional<object?> constantOptional = SemanticModel.GetConstantValue(argumentSyntax.Expression, CancellationToken);
+    if (!constantOptional.HasValue)
     {
       throw new InvalidOperationException(
-        $"{methodName}() argument '{parameterName}' must be a compile-time constant. Location: {argument.GetLocation().GetLineSpan()}");
+        $"{methodName}() argument '{parameterName}' must be a compile-time constant. Location: {argumentSyntax.GetLocation().GetLineSpan()}");
     }
 
-    return constant.Value switch
+    return constantOptional.Value switch
     {
       null => default,
       T value => value,
       int intValue when typeof(T) == typeof(int?) => (T)(object)intValue,
       _ => throw new InvalidOperationException(
-        $"{methodName}() argument '{parameterName}' has an unexpected type. Location: {argument.GetLocation().GetLineSpan()}")
+        $"{methodName}() argument '{parameterName}' has an unexpected type. Location: {argumentSyntax.GetLocation().GetLineSpan()}")
     };
   }
 
-  private object? DispatchConfigureServices(InvocationExpressionSyntax invocation, object? receiver)
+  private object? DispatchConfigureServices(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder appBuilder)
+    if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
-        $"ConfigureServices() must be called on an app builder. Location: {invocation.GetLocation().GetLineSpan()}");
+        $"ConfigureServices() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    ServiceExtractionResult extraction = ServiceExtractor.Extract(
-      invocation,
+    ServiceExtractionResult serviceExtractionResult = ServiceExtractor.Extract(
+      invocationExpressionSyntax,
       SemanticModel,
       CancellationToken);
 
-    foreach (ServiceDefinition service in extraction.Services)
+    foreach (ServiceDefinition serviceDefinition in serviceExtractionResult.ServicesEquatableArray)
     {
-      appBuilder.AddService(service);
+      irAppBuilder.AddService(serviceDefinition);
     }
 
-    foreach (ExtensionMethodCall extensionMethod in extraction.ExtensionMethods)
+    foreach (ExtensionMethodCall extensionMethodCall in serviceExtractionResult.ExtensionMethodsEquatableArray)
     {
-      appBuilder.AddExtensionMethodCall(extensionMethod);
+      irAppBuilder.AddExtensionMethodCall(extensionMethodCall);
     }
 
-    LoggingConfiguration? loggingConfig = ServiceExtractor.ExtractLoggingConfiguration(
-      invocation,
+    LoggingConfiguration? loggingConfiguration = ServiceExtractor.ExtractLoggingConfiguration(
+      invocationExpressionSyntax,
       SemanticModel,
       CancellationToken);
 
-    if (loggingConfig is not null)
+    if (loggingConfiguration is not null)
     {
-      appBuilder.SetLoggingConfiguration(loggingConfig);
+      irAppBuilder.SetLoggingConfiguration(loggingConfiguration);
     }
 
     ImmutableArray<HttpClientConfiguration> httpClientConfigs = ServiceExtractor.ExtractHttpClientConfigurations(
-      invocation,
+      invocationExpressionSyntax,
       SemanticModel,
       CancellationToken);
 
-    foreach (HttpClientConfiguration httpClientConfig in httpClientConfigs)
+    foreach (HttpClientConfiguration httpClientConfiguration in httpClientConfigs)
     {
-      appBuilder.AddHttpClientConfiguration(httpClientConfig);
+      irAppBuilder.AddHttpClientConfiguration(httpClientConfiguration);
     }
 
-    string? lambdaBody = ExtractConfigureServicesLambdaBody(invocation);
+    string? lambdaBody = ExtractConfigureServicesLambdaBody(invocationExpressionSyntax);
     if (lambdaBody is not null)
     {
-      appBuilder.SetConfigureServicesBody(lambdaBody);
+      irAppBuilder.SetConfigureServicesBody(lambdaBody);
     }
 
-    return appBuilder;
+    return irAppBuilder;
   }
 
-  private string? ExtractConfigureServicesLambdaBody(InvocationExpressionSyntax invocation)
+  private string? ExtractConfigureServicesLambdaBody(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    ArgumentListSyntax? args = invocation.ArgumentList;
-    if (args is null || args.Arguments.Count == 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax is null || argumentListSyntax.Arguments.Count == 0)
       return null;
 
-    ExpressionSyntax configureExpression = args.Arguments[0].Expression;
+    ExpressionSyntax configureExpressionSyntax = argumentListSyntax.Arguments[0].Expression;
 
-    if (configureExpression is LambdaExpressionSyntax lambda)
+    if (configureExpressionSyntax is LambdaExpressionSyntax lambdaExpressionSyntax)
     {
-      string? parameterName = lambda switch
+      string? parameterName = lambdaExpressionSyntax switch
       {
-        SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.Text,
-        ParenthesizedLambdaExpressionSyntax paren when paren.ParameterList.Parameters.Count > 0
-          => paren.ParameterList.Parameters[0].Identifier.Text,
+        SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax => simpleLambdaExpressionSyntax.Parameter.Identifier.Text,
+        ParenthesizedLambdaExpressionSyntax parenthesizedLambdaExpressionSyntax when parenthesizedLambdaExpressionSyntax.ParameterList.Parameters.Count > 0
+          => parenthesizedLambdaExpressionSyntax.ParameterList.Parameters[0].Identifier.Text,
         _ => null
       };
 
       if (parameterName is null)
         return null;
 
-      CSharpSyntaxNode body = lambda.Body;
+      CSharpSyntaxNode bodyCSharpSyntaxNode = lambdaExpressionSyntax.Body;
 
-      if (body is BlockSyntax block)
+      if (bodyCSharpSyntaxNode is BlockSyntax blockSyntax)
       {
-        return block.ToFullString();
+        return blockSyntax.ToFullString();
       }
 
-      if (body is ExpressionSyntax expr)
+      if (bodyCSharpSyntaxNode is ExpressionSyntax expressionSyntax)
       {
-        return $"{{ {expr.ToFullString()}; }}";
-      }
-    }
-
-    if (configureExpression is AnonymousMethodExpressionSyntax anonymousMethod)
-    {
-      if (anonymousMethod.Block is not null)
-      {
-        return anonymousMethod.Block.ToFullString();
+        return $"{{ {expressionSyntax.ToFullString()}; }}";
       }
     }
 
-    if (configureExpression is IdentifierNameSyntax or MemberAccessExpressionSyntax)
+    if (configureExpressionSyntax is AnonymousMethodExpressionSyntax anonymousMethodExpressionSyntax)
     {
-      SymbolInfo symbolInfo = SemanticModel.GetSymbolInfo(configureExpression);
+      if (anonymousMethodExpressionSyntax.Block is not null)
+      {
+        return anonymousMethodExpressionSyntax.Block.ToFullString();
+      }
+    }
+
+    if (configureExpressionSyntax is IdentifierNameSyntax or MemberAccessExpressionSyntax)
+    {
+      SymbolInfo symbolInfo = SemanticModel.GetSymbolInfo(configureExpressionSyntax);
       IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
         ?? symbolInfo.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
 
       if (methodSymbol is not null)
       {
-        foreach (SyntaxReference syntaxRef in methodSymbol.DeclaringSyntaxReferences)
+        foreach (SyntaxReference syntaxReference in methodSymbol.DeclaringSyntaxReferences)
         {
-          RoslynSyntaxNode syntax = syntaxRef.GetSyntax();
+          RoslynSyntaxNode syntaxNode = syntaxReference.GetSyntax();
 
-          if (syntax is LocalFunctionStatementSyntax localFunction)
+          if (syntaxNode is LocalFunctionStatementSyntax localFunctionStatementSyntax)
           {
-            if (localFunction.Body is not null)
+            if (localFunctionStatementSyntax.Body is not null)
             {
-              return localFunction.Body.ToFullString();
+              return localFunctionStatementSyntax.Body.ToFullString();
             }
 
-            if (localFunction.ExpressionBody is not null)
+            if (localFunctionStatementSyntax.ExpressionBody is not null)
             {
-              return $"{{ {localFunction.ExpressionBody.Expression.ToFullString()}; }}";
+              return $"{{ {localFunctionStatementSyntax.ExpressionBody.Expression.ToFullString()}; }}";
             }
           }
 
-          if (syntax is MethodDeclarationSyntax methodDecl)
+          if (syntaxNode is MethodDeclarationSyntax methodDeclarationSyntax)
           {
-            if (methodDecl.Body is not null)
+            if (methodDeclarationSyntax.Body is not null)
             {
-              return methodDecl.Body.ToFullString();
+              return methodDeclarationSyntax.Body.ToFullString();
             }
 
-            if (methodDecl.ExpressionBody is not null)
+            if (methodDeclarationSyntax.ExpressionBody is not null)
             {
-              return $"{{ {methodDecl.ExpressionBody.Expression.ToFullString()}; }}";
+              return $"{{ {methodDeclarationSyntax.ExpressionBody.Expression.ToFullString()}; }}";
             }
           }
         }
 
-        if (configureExpression is MemberAccessExpressionSyntax memberAccess)
+        if (configureExpressionSyntax is MemberAccessExpressionSyntax memberAccessExpressionSyntax)
         {
-          string qualifiedName = memberAccess.ToFullString().Trim();
+          string qualifiedName = memberAccessExpressionSyntax.ToFullString().Trim();
           return $"{{ {qualifiedName}(services); }}";
         }
       }

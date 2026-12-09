@@ -40,7 +40,7 @@ internal static partial class ServiceExtractor
     "TryAddCommandScoped"
   ];
 
-  private static readonly SymbolDisplayFormat FullyQualifiedMemberFormat = new
+  private static readonly SymbolDisplayFormat FullyQualifiedMemberSymbolDisplayFormat = new
   (
     globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Included,
     typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
@@ -50,81 +50,81 @@ internal static partial class ServiceExtractor
 
   public static ServiceExtractionResult Extract
   (
-    InvocationExpressionSyntax configureServicesInvocation,
+    InvocationExpressionSyntax configureServicesInvocationExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    ArgumentListSyntax? args = configureServicesInvocation.ArgumentList;
-    if (args is null || args.Arguments.Count == 0)
-      return ServiceExtractionResult.Empty;
+    ArgumentListSyntax? argumentListSyntax = configureServicesInvocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax is null || argumentListSyntax.Arguments.Count == 0)
+      return ServiceExtractionResult.EmptyServiceExtractionResult;
 
-    ExpressionSyntax configureExpression = args.Arguments[0].Expression;
+    ExpressionSyntax configureExpressionSyntax = argumentListSyntax.Arguments[0].Expression;
 
-    if (configureExpression is LambdaExpressionSyntax lambda)
+    if (configureExpressionSyntax is LambdaExpressionSyntax lambdaExpressionSyntax)
     {
-      return ExtractFromLambda(lambda, semanticModel, cancellationToken);
+      return ExtractFromLambda(lambdaExpressionSyntax, semanticModel, cancellationToken);
     }
 
-    if (configureExpression is IdentifierNameSyntax or MemberAccessExpressionSyntax)
+    if (configureExpressionSyntax is IdentifierNameSyntax or MemberAccessExpressionSyntax)
     {
-      return ExtractFromMethodGroup(configureExpression, semanticModel, cancellationToken);
+      return ExtractFromMethodGroup(configureExpressionSyntax, semanticModel, cancellationToken);
     }
 
-    return ServiceExtractionResult.Empty;
+    return ServiceExtractionResult.EmptyServiceExtractionResult;
   }
 
   private static ServiceExtractionResult ExtractFromLambda
   (
-    LambdaExpressionSyntax lambda,
+    LambdaExpressionSyntax lambdaExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    return ExtractFromBody(lambda.Body, semanticModel, cancellationToken);
+    return ExtractFromBody(lambdaExpressionSyntax.Body, semanticModel, cancellationToken);
   }
 
   private static ServiceExtractionResult ExtractFromMethodGroup
   (
-    ExpressionSyntax methodGroupExpression,
+    ExpressionSyntax methodGroupExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
   {
-    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(methodGroupExpression, cancellationToken);
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(methodGroupExpressionSyntax, cancellationToken);
 
     IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
       ?? symbolInfo.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
 
     if (methodSymbol is null)
-      return ServiceExtractionResult.Empty;
+      return ServiceExtractionResult.EmptyServiceExtractionResult;
 
-    SyntaxReference? syntaxRef = methodSymbol.DeclaringSyntaxReferences.FirstOrDefault();
-    if (syntaxRef is null)
-      return ServiceExtractionResult.Empty;
+    SyntaxReference? syntaxReference = methodSymbol.DeclaringSyntaxReferences.FirstOrDefault();
+    if (syntaxReference is null)
+      return ServiceExtractionResult.EmptyServiceExtractionResult;
 
-    Microsoft.CodeAnalysis.SyntaxNode? methodSyntax = syntaxRef.GetSyntax(cancellationToken);
+    Microsoft.CodeAnalysis.SyntaxNode? methodSyntaxNode = syntaxReference.GetSyntax(cancellationToken);
 
-    CSharpSyntaxNode? body = methodSyntax switch
+    CSharpSyntaxNode? bodyCSharpSyntaxNode = methodSyntaxNode switch
     {
-      MethodDeclarationSyntax method => (CSharpSyntaxNode?)method.Body ?? method.ExpressionBody?.Expression,
-      LocalFunctionStatementSyntax localFunc => (CSharpSyntaxNode?)localFunc.Body ?? localFunc.ExpressionBody?.Expression,
+      MethodDeclarationSyntax methodDeclarationSyntax => (CSharpSyntaxNode?)methodDeclarationSyntax.Body ?? methodDeclarationSyntax.ExpressionBody?.Expression,
+      LocalFunctionStatementSyntax localFunctionStatementSyntax => (CSharpSyntaxNode?)localFunctionStatementSyntax.Body ?? localFunctionStatementSyntax.ExpressionBody?.Expression,
       _ => null
     };
 
-    if (body is null)
-      return ServiceExtractionResult.Empty;
+    if (bodyCSharpSyntaxNode is null)
+      return ServiceExtractionResult.EmptyServiceExtractionResult;
 
-    SemanticModel methodSemanticModel = methodSyntax.SyntaxTree == semanticModel.SyntaxTree
+    SemanticModel methodSemanticModel = methodSyntaxNode.SyntaxTree == semanticModel.SyntaxTree
       ? semanticModel
-      : semanticModel.Compilation.GetSemanticModel(methodSyntax.SyntaxTree);
+      : semanticModel.Compilation.GetSemanticModel(methodSyntaxNode.SyntaxTree);
 
-    return ExtractFromBody(body, methodSemanticModel, cancellationToken);
+    return ExtractFromBody(bodyCSharpSyntaxNode, methodSemanticModel, cancellationToken);
   }
 
   private static ServiceExtractionResult ExtractFromBody
   (
-    CSharpSyntaxNode body,
+    CSharpSyntaxNode bodyCSharpSyntaxNode,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
@@ -132,25 +132,25 @@ internal static partial class ServiceExtractor
     List<ServiceDefinition> services = [];
     List<ExtensionMethodCall> extensionMethods = [];
 
-    if (body is ExpressionSyntax expression)
+    if (bodyCSharpSyntaxNode is ExpressionSyntax expressionSyntax)
     {
-      ExtractFromExpression(expression, semanticModel, services, extensionMethods, cancellationToken);
+      ExtractFromExpression(expressionSyntax, semanticModel, services, extensionMethods, cancellationToken);
       return new ServiceExtractionResult([.. services], [.. extensionMethods], []);
     }
 
-    if (body is BlockSyntax block)
+    if (bodyCSharpSyntaxNode is BlockSyntax blockSyntax)
     {
-      foreach (StatementSyntax statement in block.Statements)
+      foreach (StatementSyntax statementSyntax in blockSyntax.Statements)
       {
-        ExpressionSyntax? statementExpression = statement switch
+        ExpressionSyntax? statementExpressionSyntax = statementSyntax switch
         {
-          ExpressionStatementSyntax expressionStatement => expressionStatement.Expression,
-          ReturnStatementSyntax returnStatement => returnStatement.Expression,
+          ExpressionStatementSyntax expressionStatementSyntax => expressionStatementSyntax.Expression,
+          ReturnStatementSyntax returnStatementSyntax => returnStatementSyntax.Expression,
           _ => null
         };
 
-        if (statementExpression is not null)
-          ExtractFromExpression(statementExpression, semanticModel, services, extensionMethods, cancellationToken);
+        if (statementExpressionSyntax is not null)
+          ExtractFromExpression(statementExpressionSyntax, semanticModel, services, extensionMethods, cancellationToken);
       }
     }
 
@@ -159,46 +159,46 @@ internal static partial class ServiceExtractor
 
   private static void ExtractFromExpression
   (
-    ExpressionSyntax expression,
+    ExpressionSyntax expressionSyntax,
     SemanticModel semanticModel,
     List<ServiceDefinition> services,
     List<ExtensionMethodCall> extensionMethods,
     CancellationToken cancellationToken
   )
   {
-    if (expression is not InvocationExpressionSyntax)
+    if (expressionSyntax is not InvocationExpressionSyntax)
       return;
 
-    foreach (InvocationExpressionSyntax invocation in ExtensionMethodLowerer.FlattenChain(expression))
-      ExtractFromInvocation(invocation, semanticModel, services, extensionMethods, cancellationToken);
+    foreach (InvocationExpressionSyntax invocationExpressionSyntax in ExtensionMethodLowerer.FlattenChain(expressionSyntax))
+      ExtractFromInvocation(invocationExpressionSyntax, semanticModel, services, extensionMethods, cancellationToken);
   }
 
   private static void ExtractFromInvocation
   (
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     SemanticModel semanticModel,
     List<ServiceDefinition> services,
     List<ExtensionMethodCall> extensionMethods,
     CancellationToken cancellationToken
   )
   {
-    string? methodName = GetMethodName(invocation);
+    string? methodName = GetMethodName(invocationExpressionSyntax);
     if (methodName is null)
       return;
 
     if (ServiceRegistrationMethods.IsSpecialCased(methodName))
     {
-      extensionMethods.Add(new ExtensionMethodCall(methodName, LocationInfo.CreateFrom(invocation.GetLocation())));
+      extensionMethods.Add(new ExtensionMethodCall(methodName, LocationInfo.CreateFrom(invocationExpressionSyntax.GetLocation())));
       return;
     }
 
     if (!AnalyzableMethods.Contains(methodName))
     {
       if (ExtensionMethodLowerer.TryLower(
-        invocation,
+        invocationExpressionSyntax,
         semanticModel,
         services,
-        invocation.GetLocation(),
+        invocationExpressionSyntax.GetLocation(),
         cancellationToken,
         out ImmutableArray<ServiceDefinition> lowered))
       {
@@ -206,17 +206,17 @@ internal static partial class ServiceExtractor
         return;
       }
 
-      extensionMethods.Add(new ExtensionMethodCall(methodName, LocationInfo.CreateFrom(invocation.GetLocation())));
+      extensionMethods.Add(new ExtensionMethodCall(methodName, LocationInfo.CreateFrom(invocationExpressionSyntax.GetLocation())));
       return;
     }
 
-    if (!ServiceRegistrationMethods.TryGetLifetime(methodName, out ServiceLifetime lifetime, out bool isTryAdd))
+    if (!ServiceRegistrationMethods.TryGetLifetime(methodName, out ServiceLifetime serviceLifetime, out bool isTryAdd))
       return;
 
-    bool isFactoryRegistration = IsFactoryRegistration(invocation);
+    bool isFactoryRegistration = IsFactoryRegistration(invocationExpressionSyntax);
 
-    (string? serviceTypeName, string? implementationTypeName, INamedTypeSymbol? implementationSymbol) =
-      ExtractServiceTypesWithSymbol(invocation, semanticModel, cancellationToken);
+    (string? serviceTypeName, string? implementationTypeName, INamedTypeSymbol? implementationNamedTypeSymbol) =
+      ExtractServiceTypesWithSymbol(invocationExpressionSyntax, semanticModel, cancellationToken);
 
     if (serviceTypeName is null)
       return;
@@ -228,22 +228,22 @@ internal static partial class ServiceExtractor
     ImmutableArray<ConstructorParameter> constructorParams = [];
     bool isInternalType = false;
 
-    if (implementationSymbol is not null && !isFactoryRegistration)
+    if (implementationNamedTypeSymbol is not null && !isFactoryRegistration)
     {
-      constructorDeps = ExtractConstructorDependencies(implementationSymbol);
-      constructorParams = ExtractConstructorParameters(implementationSymbol);
-      isInternalType = IsInternalType(implementationSymbol, semanticModel.Compilation);
+      constructorDeps = ExtractConstructorDependencies(implementationNamedTypeSymbol);
+      constructorParams = ExtractConstructorParameters(implementationNamedTypeSymbol);
+      isInternalType = IsInternalType(implementationNamedTypeSymbol, semanticModel.Compilation);
     }
 
     services.Add(new ServiceDefinition(
       ServiceTypeName: serviceTypeName,
       ImplementationTypeName: implementationTypeName ?? serviceTypeName,
-      Lifetime: lifetime,
-      ConstructorDependencyTypes: constructorDeps,
-      ConstructorParameters: constructorParams,
+      ServiceLifetime: serviceLifetime,
+      ConstructorDependencyTypesEquatableArray: constructorDeps,
+      ConstructorParametersEquatableArray: constructorParams,
       IsFactoryRegistration: isFactoryRegistration,
       IsInternalType: isInternalType,
-      RegistrationLocation: LocationInfo.CreateFrom(invocation.GetLocation())));
+      RegistrationLocationInfo: LocationInfo.CreateFrom(invocationExpressionSyntax.GetLocation())));
   }
 
   private static bool IsServiceTypeRegistered(List<ServiceDefinition> services, string serviceTypeName)
@@ -252,11 +252,11 @@ internal static partial class ServiceExtractor
       ? serviceTypeName[8..]
       : serviceTypeName;
 
-    foreach (ServiceDefinition service in services)
+    foreach (ServiceDefinition serviceDefinition in services)
     {
-      string existing = service.ServiceTypeName.StartsWith("global::", StringComparison.Ordinal)
-        ? service.ServiceTypeName[8..]
-        : service.ServiceTypeName;
+      string existing = serviceDefinition.ServiceTypeName.StartsWith("global::", StringComparison.Ordinal)
+        ? serviceDefinition.ServiceTypeName[8..]
+        : serviceDefinition.ServiceTypeName;
       if (string.Equals(existing, normalized, StringComparison.Ordinal))
         return true;
     }
@@ -264,17 +264,17 @@ internal static partial class ServiceExtractor
     return false;
   }
 
-  internal static bool IsFactoryDelegate(InvocationExpressionSyntax invocation)
-    => IsFactoryRegistration(invocation);
+  internal static bool IsFactoryDelegate(InvocationExpressionSyntax invocationExpressionSyntax)
+    => IsFactoryRegistration(invocationExpressionSyntax);
 
-  private static bool IsFactoryRegistration(InvocationExpressionSyntax invocation)
+  private static bool IsFactoryRegistration(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    ArgumentListSyntax? args = invocation.ArgumentList;
-    if (args?.Arguments.Count > 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax?.Arguments.Count > 0)
     {
-      foreach (ArgumentSyntax arg in args.Arguments)
+      foreach (ArgumentSyntax argumentSyntax in argumentListSyntax.Arguments)
       {
-        if (arg.Expression is LambdaExpressionSyntax or AnonymousFunctionExpressionSyntax)
+        if (argumentSyntax.Expression is LambdaExpressionSyntax or AnonymousFunctionExpressionSyntax)
           return true;
       }
     }

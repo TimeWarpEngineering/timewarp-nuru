@@ -24,35 +24,35 @@ internal static class DependencyGraphBuilder
       return services;
 
     Dictionary<string, ServiceDefinition> serviceByImpl = [with(StringComparer.Ordinal)];
-    foreach (ServiceDefinition service in services)
+    foreach (ServiceDefinition serviceDefinition in services)
     {
-      serviceByImpl[NormalizeTypeName(service.ImplementationTypeName)] = service;
+      serviceByImpl[NormalizeTypeName(serviceDefinition.ImplementationTypeName)] = serviceDefinition;
     }
 
     Dictionary<string, HashSet<string>> adjacencyList = [with(StringComparer.Ordinal)];
     Dictionary<string, int> inDegree = [with(StringComparer.Ordinal)];
 
-    foreach (ServiceDefinition service in services)
+    foreach (ServiceDefinition serviceDefinition in services)
     {
-      string implName = NormalizeTypeName(service.ImplementationTypeName);
+      string implName = NormalizeTypeName(serviceDefinition.ImplementationTypeName);
       if (!adjacencyList.ContainsKey(implName))
         adjacencyList[implName] = [with(StringComparer.Ordinal)];
       if (!inDegree.ContainsKey(implName))
         inDegree[implName] = 0;
 
-      if (!service.ConstructorDependencyTypes.IsDefaultOrEmpty)
+      if (!serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
       {
-        foreach (string depType in service.ConstructorDependencyTypes)
+        foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
         {
           string normalizedDep = NormalizeTypeName(depType);
 
           if (FrameworkServices.IsFrameworkServiceType(depType))
             continue;
 
-          if (serviceByImpl.TryGetValue(normalizedDep, out ServiceDefinition? depService) ||
-              TryFindServiceByServiceType(services, normalizedDep, out depService))
+          if (serviceByImpl.TryGetValue(normalizedDep, out ServiceDefinition? dependencyServiceDefinition) ||
+              TryFindServiceByServiceType(services, normalizedDep, out dependencyServiceDefinition))
           {
-            string depImplName = NormalizeTypeName(depService!.ImplementationTypeName);
+            string depImplName = NormalizeTypeName(dependencyServiceDefinition!.ImplementationTypeName);
 
             if (!adjacencyList.ContainsKey(depImplName))
               adjacencyList[depImplName] = [with(StringComparer.Ordinal)];
@@ -69,18 +69,18 @@ internal static class DependencyGraphBuilder
     Queue<string> queue = new();
     List<ServiceDefinition> result = [with(services.Length)];
 
-    foreach (KeyValuePair<string, int> kvp in inDegree)
+    foreach (KeyValuePair<string, int> keyValuePair in inDegree)
     {
-      if (kvp.Value == 0)
-        queue.Enqueue(kvp.Key);
+      if (keyValuePair.Value == 0)
+        queue.Enqueue(keyValuePair.Key);
     }
 
     while (queue.Count > 0)
     {
       string current = queue.Dequeue();
-      if (serviceByImpl.TryGetValue(current, out ServiceDefinition? service))
+      if (serviceByImpl.TryGetValue(current, out ServiceDefinition? readyServiceDefinition))
       {
-        result.Add(service);
+        result.Add(readyServiceDefinition);
       }
 
       if (adjacencyList.TryGetValue(current, out HashSet<string>? neighbors))
@@ -107,31 +107,31 @@ internal static class DependencyGraphBuilder
       return [];
 
     Dictionary<string, ServiceDefinition> serviceByImpl = [with(StringComparer.Ordinal)];
-    foreach (ServiceDefinition service in services)
+    foreach (ServiceDefinition serviceDefinition in services)
     {
-      serviceByImpl[NormalizeTypeName(service.ImplementationTypeName)] = service;
+      serviceByImpl[NormalizeTypeName(serviceDefinition.ImplementationTypeName)] = serviceDefinition;
     }
 
     Dictionary<string, List<string>> graph = [with(StringComparer.Ordinal)];
-    foreach (ServiceDefinition service in services)
+    foreach (ServiceDefinition serviceDefinition in services)
     {
-      string implName = NormalizeTypeName(service.ImplementationTypeName);
+      string implName = NormalizeTypeName(serviceDefinition.ImplementationTypeName);
       if (!graph.ContainsKey(implName))
         graph[implName] = [];
 
-      if (!service.ConstructorDependencyTypes.IsDefaultOrEmpty)
+      if (!serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
       {
-        foreach (string depType in service.ConstructorDependencyTypes)
+        foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
         {
           string normalizedDep = NormalizeTypeName(depType);
 
           if (FrameworkServices.IsFrameworkServiceType(depType))
             continue;
 
-          if (serviceByImpl.TryGetValue(normalizedDep, out ServiceDefinition? depService) ||
-              TryFindServiceByServiceType(services, normalizedDep, out depService))
+          if (serviceByImpl.TryGetValue(normalizedDep, out ServiceDefinition? dependencyServiceDefinition) ||
+              TryFindServiceByServiceType(services, normalizedDep, out dependencyServiceDefinition))
           {
-            string depImplName = NormalizeTypeName(depService!.ImplementationTypeName);
+            string depImplName = NormalizeTypeName(dependencyServiceDefinition!.ImplementationTypeName);
             graph[implName].Add(depImplName);
           }
         }
@@ -190,37 +190,37 @@ internal static class DependencyGraphBuilder
     List<(string, string, string, string)> mismatches = [];
 
     Dictionary<string, ServiceDefinition> serviceByImpl = [with(StringComparer.Ordinal)];
-    foreach (ServiceDefinition service in services)
+    foreach (ServiceDefinition serviceDefinition in services)
     {
-      serviceByImpl[NormalizeTypeName(service.ImplementationTypeName)] = service;
+      serviceByImpl[NormalizeTypeName(serviceDefinition.ImplementationTypeName)] = serviceDefinition;
     }
 
-    foreach (ServiceDefinition service in services)
+    foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (service.ConstructorDependencyTypes.IsDefaultOrEmpty)
+      if (serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
         continue;
 
-      if (service.Lifetime == ServiceLifetime.Transient)
+      if (serviceDefinition.ServiceLifetime == ServiceLifetime.Transient)
         continue;
 
-      foreach (string depType in service.ConstructorDependencyTypes)
+      foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
       {
         string normalizedDep = NormalizeTypeName(depType);
 
         if (FrameworkServices.IsFrameworkServiceType(depType))
           continue;
 
-        if (serviceByImpl.TryGetValue(normalizedDep, out ServiceDefinition? depService) ||
-            TryFindServiceByServiceType(services, normalizedDep, out depService))
+        if (serviceByImpl.TryGetValue(normalizedDep, out ServiceDefinition? dependencyServiceDefinition) ||
+            TryFindServiceByServiceType(services, normalizedDep, out dependencyServiceDefinition))
         {
-          if (IsCaptiveDependency(service.Lifetime, depService!.Lifetime) ||
-              IsCaptiveScopedDependency(service, depService, services))
+          if (IsCaptiveDependency(serviceDefinition.ServiceLifetime, dependencyServiceDefinition!.ServiceLifetime) ||
+              IsCaptiveScopedDependency(serviceDefinition, dependencyServiceDefinition, services))
           {
             mismatches.Add((
-              service.ShortImplementationTypeName,
-              depService.ShortImplementationTypeName,
-              service.Lifetime.ToString(),
-              depService.Lifetime.ToString()));
+              serviceDefinition.ShortImplementationTypeName,
+              dependencyServiceDefinition.ShortImplementationTypeName,
+              serviceDefinition.ServiceLifetime.ToString(),
+              dependencyServiceDefinition.ServiceLifetime.ToString()));
           }
         }
       }
@@ -229,22 +229,22 @@ internal static class DependencyGraphBuilder
     return [.. mismatches];
   }
 
-  private static bool IsCaptiveDependency(ServiceLifetime dependent, ServiceLifetime dependency)
+  private static bool IsCaptiveDependency(ServiceLifetime dependentServiceLifetime, ServiceLifetime dependencyServiceLifetime)
   {
-    if (dependent == ServiceLifetime.Transient)
+    if (dependentServiceLifetime == ServiceLifetime.Transient)
       return false;
 
-    if (dependency == ServiceLifetime.Transient)
+    if (dependencyServiceLifetime == ServiceLifetime.Transient)
       return true;
 
-    if (dependent == ServiceLifetime.Singleton &&
-        dependency is ServiceLifetime.SessionScoped or ServiceLifetime.CommandScoped)
+    if (dependentServiceLifetime == ServiceLifetime.Singleton &&
+        dependencyServiceLifetime is ServiceLifetime.SessionScoped or ServiceLifetime.CommandScoped)
     {
       return true;
     }
 
-    if (dependent == ServiceLifetime.SessionScoped &&
-        dependency is ServiceLifetime.CommandScoped or ServiceLifetime.Scoped)
+    if (dependentServiceLifetime == ServiceLifetime.SessionScoped &&
+        dependencyServiceLifetime is ServiceLifetime.CommandScoped or ServiceLifetime.Scoped)
     {
       return true;
     }
@@ -253,52 +253,52 @@ internal static class DependencyGraphBuilder
   }
 
   private static bool IsCaptiveScopedDependency(
-    ServiceDefinition dependent,
-    ServiceDefinition dependency,
+    ServiceDefinition dependentServiceDefinition,
+    ServiceDefinition dependencyServiceDefinition,
     ImmutableArray<ServiceDefinition> services)
   {
-    return dependent.Lifetime == ServiceLifetime.Singleton &&
-      dependency.Lifetime == ServiceLifetime.Scoped &&
-      DependsOnInvocationScope(dependency, services);
+    return dependentServiceDefinition.ServiceLifetime == ServiceLifetime.Singleton &&
+      dependencyServiceDefinition.ServiceLifetime == ServiceLifetime.Scoped &&
+      DependsOnInvocationScope(dependencyServiceDefinition, services);
   }
 
   internal static bool DependsOnInvocationScope(
-    ServiceDefinition service,
+    ServiceDefinition serviceDefinition,
     ImmutableArray<ServiceDefinition> services)
   {
-    return WalkInvocationScope(service, services, [with(StringComparer.Ordinal)]);
+    return WalkInvocationScope(serviceDefinition, services, [with(StringComparer.Ordinal)]);
   }
 
   private static bool WalkInvocationScope(
-    ServiceDefinition service,
+    ServiceDefinition serviceDefinition,
     ImmutableArray<ServiceDefinition> services,
     HashSet<string> stack)
   {
-    string name = NormalizeTypeName(service.ImplementationTypeName);
+    string name = NormalizeTypeName(serviceDefinition.ImplementationTypeName);
     if (!stack.Add(name))
       return false;
 
     try
     {
-      if (service.ConstructorDependencyTypes.IsDefaultOrEmpty)
+      if (serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
         return false;
 
-      foreach (string depType in service.ConstructorDependencyTypes)
+      foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
       {
         if (FrameworkServices.IsFrameworkServiceType(depType))
           continue;
 
-        if (!TryFindServiceByServiceType(services, depType, out ServiceDefinition? dependency) &&
-            !TryFindByImplementation(services, depType, out dependency))
+        if (!TryFindServiceByServiceType(services, depType, out ServiceDefinition? dependencyServiceDefinition) &&
+            !TryFindByImplementation(services, depType, out dependencyServiceDefinition))
         {
           continue;
         }
 
-        if (dependency!.Lifetime is ServiceLifetime.SessionScoped or ServiceLifetime.CommandScoped)
+        if (dependencyServiceDefinition!.ServiceLifetime is ServiceLifetime.SessionScoped or ServiceLifetime.CommandScoped)
           return true;
 
-        if (dependency.Lifetime == ServiceLifetime.Scoped &&
-            WalkInvocationScope(dependency, services, stack))
+        if (dependencyServiceDefinition.ServiceLifetime == ServiceLifetime.Scoped &&
+            WalkInvocationScope(dependencyServiceDefinition, services, stack))
         {
           return true;
         }
@@ -315,19 +315,19 @@ internal static class DependencyGraphBuilder
   private static bool TryFindByImplementation(
     ImmutableArray<ServiceDefinition> services,
     string typeName,
-    out ServiceDefinition? service)
+    out ServiceDefinition? serviceDefinition)
   {
     string normalized = NormalizeTypeName(typeName);
-    foreach (ServiceDefinition candidate in services)
+    foreach (ServiceDefinition candidateServiceDefinition in services)
     {
-      if (NormalizeTypeName(candidate.ImplementationTypeName) == normalized)
+      if (NormalizeTypeName(candidateServiceDefinition.ImplementationTypeName) == normalized)
       {
-        service = candidate;
+        serviceDefinition = candidateServiceDefinition;
         return true;
       }
     }
 
-    service = null;
+    serviceDefinition = null;
     return false;
   }
 
@@ -341,16 +341,16 @@ internal static class DependencyGraphBuilder
   private static bool TryFindServiceByServiceType(
     ImmutableArray<ServiceDefinition> services,
     string serviceTypeName,
-    out ServiceDefinition? service)
+    out ServiceDefinition? serviceDefinition)
   {
-    service = null;
+    serviceDefinition = null;
     string normalized = NormalizeTypeName(serviceTypeName);
 
-    foreach (ServiceDefinition s in services)
+    foreach (ServiceDefinition sServiceDefinition in services)
     {
-      if (NormalizeTypeName(s.ServiceTypeName) == normalized)
+      if (NormalizeTypeName(sServiceDefinition.ServiceTypeName) == normalized)
       {
-        service = s;
+        serviceDefinition = sServiceDefinition;
         return true;
       }
     }

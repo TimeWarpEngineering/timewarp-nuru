@@ -15,39 +15,39 @@
 namespace TimeWarp.Nuru.Generators;
 
 public sealed record DelegateSignature(
-  EquatableArray<DelegateParameterInfo> Parameters,
-  DelegateTypeInfo ReturnType,
+  EquatableArray<DelegateParameterInfo> ParametersEquatableArray,
+  DelegateTypeInfo ReturnDelegateTypeInfo,
   bool IsAsync,
   string UniqueIdentifier)
 {
-  public static string CreateIdentifier(EquatableArray<DelegateParameterInfo> parameters, DelegateTypeInfo returnType)
+  public static string CreateIdentifier(EquatableArray<DelegateParameterInfo> parametersEquatableArray, DelegateTypeInfo returnDelegateTypeInfo)
   {
-    ArgumentNullException.ThrowIfNull(returnType);
-    System.Text.StringBuilder sb = new();
+    ArgumentNullException.ThrowIfNull(returnDelegateTypeInfo);
+    System.Text.StringBuilder stringBuilder = new();
 
-    foreach (DelegateParameterInfo param in parameters)
+    foreach (DelegateParameterInfo delegateParameterInfo in parametersEquatableArray)
     {
-      if (sb.Length > 0)
-        sb.Append('_');
+      if (stringBuilder.Length > 0)
+        stringBuilder.Append('_');
 
-      sb.Append(param.Type.ShortName);
-      if (param.IsArray)
-        sb.Append("Array");
+      stringBuilder.Append(delegateParameterInfo.DelegateTypeInfo.ShortName);
+      if (delegateParameterInfo.IsArray)
+        stringBuilder.Append("Array");
     }
 
-    if (returnType.FullName != "void")
+    if (returnDelegateTypeInfo.FullName != "void")
     {
-      sb.Append("_Returns_");
-      sb.Append(returnType.ShortName);
+      stringBuilder.Append("_Returns_");
+      stringBuilder.Append(returnDelegateTypeInfo.ShortName);
     }
 
-    return sb.Length > 0 ? sb.ToString() : "NoParams";
+    return stringBuilder.Length > 0 ? stringBuilder.ToString() : "NoParams";
   }
 }
 
 public sealed record DelegateParameterInfo(
   string Name,
-  DelegateTypeInfo Type,
+  DelegateTypeInfo DelegateTypeInfo,
   bool IsArray,
   bool IsNullable);
 
@@ -56,42 +56,42 @@ public sealed record DelegateTypeInfo(
   string ShortName,
   bool IsVoid,
   bool IsTask,
-  DelegateTypeInfo? TaskResultType)
+  DelegateTypeInfo? TaskResultDelegateTypeInfo)
 {
-  public static DelegateTypeInfo FromSymbol(ITypeSymbol symbol)
+  public static DelegateTypeInfo FromSymbol(ITypeSymbol typeSymbol)
   {
-    ArgumentNullException.ThrowIfNull(symbol);
-    string fullName = symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    string shortName = GetShortName(symbol);
-    bool isVoid = symbol.SpecialType == SpecialType.System_Void;
-    bool isTask = IsTaskType(symbol, out ITypeSymbol? taskResultSymbol);
-    DelegateTypeInfo? taskResultType = taskResultSymbol is not null
-      ? FromSymbol(taskResultSymbol)
+    ArgumentNullException.ThrowIfNull(typeSymbol);
+    string fullName = typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string shortName = GetShortName(typeSymbol);
+    bool isVoid = typeSymbol.SpecialType == SpecialType.System_Void;
+    bool isTask = IsTaskType(typeSymbol, out ITypeSymbol? taskResultTypeSymbol);
+    DelegateTypeInfo? taskResultDelegateTypeInfo = taskResultTypeSymbol is not null
+      ? FromSymbol(taskResultTypeSymbol)
       : null;
 
-    return new DelegateTypeInfo(fullName, shortName, isVoid, isTask, taskResultType);
+    return new DelegateTypeInfo(fullName, shortName, isVoid, isTask, taskResultDelegateTypeInfo);
   }
 
-  private static string GetShortName(ITypeSymbol symbol)
+  private static string GetShortName(ITypeSymbol typeSymbol)
   {
-    if (symbol is IArrayTypeSymbol arrayType)
-      return GetShortName(arrayType.ElementType) + "Array";
+    if (typeSymbol is IArrayTypeSymbol arrayTypeSymbol)
+      return GetShortName(arrayTypeSymbol.ElementType) + "Array";
 
-    if (symbol.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T &&
-        symbol is INamedTypeSymbol nullableType &&
-        nullableType.TypeArguments.Length > 0)
+    if (typeSymbol.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T &&
+        typeSymbol is INamedTypeSymbol nullableNamedTypeSymbol &&
+        nullableNamedTypeSymbol.TypeArguments.Length > 0)
     {
-      return "Nullable" + GetShortName(nullableType.TypeArguments[0]);
+      return "Nullable" + GetShortName(nullableNamedTypeSymbol.TypeArguments[0]);
     }
 
-    if (symbol is INamedTypeSymbol namedType &&
-        namedType.Name == "Task" &&
-        namedType.TypeArguments.Length == 1)
+    if (typeSymbol is INamedTypeSymbol namedTypeSymbol &&
+        namedTypeSymbol.Name == "Task" &&
+        namedTypeSymbol.TypeArguments.Length == 1)
     {
-      return "Task" + GetShortName(namedType.TypeArguments[0]);
+      return "Task" + GetShortName(namedTypeSymbol.TypeArguments[0]);
     }
 
-    return symbol.SpecialType switch
+    return typeSymbol.SpecialType switch
     {
       SpecialType.System_Boolean => "Bool",
       SpecialType.System_Byte => "Byte",
@@ -108,35 +108,35 @@ public sealed record DelegateTypeInfo(
       SpecialType.System_Char => "Char",
       SpecialType.System_String => "String",
       SpecialType.System_Object => "Object",
-      _ => symbol.Name
+      _ => typeSymbol.Name
     };
   }
 
-  private static bool IsTaskType(ITypeSymbol symbol, out ITypeSymbol? resultType)
+  private static bool IsTaskType(ITypeSymbol typeSymbol, out ITypeSymbol? resultTypeSymbol)
   {
-    resultType = null;
+    resultTypeSymbol = null;
 
-    if (symbol is not INamedTypeSymbol namedType)
+    if (typeSymbol is not INamedTypeSymbol namedTypeSymbol)
       return false;
 
-    if (namedType.ContainingNamespace?.ToDisplayString() != "System.Threading.Tasks")
+    if (namedTypeSymbol.ContainingNamespace?.ToDisplayString() != "System.Threading.Tasks")
       return false;
 
-    if (namedType.Name == "Task")
+    if (namedTypeSymbol.Name == "Task")
     {
-      if (namedType.TypeArguments.Length == 1)
+      if (namedTypeSymbol.TypeArguments.Length == 1)
       {
-        resultType = namedType.TypeArguments[0];
+        resultTypeSymbol = namedTypeSymbol.TypeArguments[0];
       }
 
       return true;
     }
 
-    if (namedType.Name == "ValueTask")
+    if (namedTypeSymbol.Name == "ValueTask")
     {
-      if (namedType.TypeArguments.Length == 1)
+      if (namedTypeSymbol.TypeArguments.Length == 1)
       {
-        resultType = namedType.TypeArguments[0];
+        resultTypeSymbol = namedTypeSymbol.TypeArguments[0];
       }
 
       return true;
@@ -149,4 +149,4 @@ public sealed record DelegateTypeInfo(
 public sealed record RouteWithSignature(
   string Pattern,
   Location Location,
-  DelegateSignature? Signature);
+  DelegateSignature? DelegateSignature);

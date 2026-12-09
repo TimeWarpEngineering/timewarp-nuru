@@ -17,7 +17,7 @@ internal static partial class DiagnosticDescriptors
 {
   internal const string OverlapCategory = "RoutePattern.Overlap";
 
-  public static readonly DiagnosticDescriptor OverlappingTypeConstraints = new(
+  public static readonly DiagnosticDescriptor OverlappingTypeConstraintsDiagnosticDescriptor = new(
       id: "NURU_R001",
       title: "Overlapping routes with different type constraints",
       messageFormat: "Routes '{0}' and '{1}' have the same structure with different type constraints. Type conversion failures produce errors, not fallback to other routes. Use explicit subcommands or flags instead.",
@@ -28,7 +28,7 @@ internal static partial class DiagnosticDescriptors
                    "When type conversion fails, the framework emits a clear error message rather than falling back to another route. " +
                    "Use explicit subcommands (e.g., 'get-by-id {id:int}' vs 'get-by-name {name}') or flags (e.g., 'get --id {id:int}' vs 'get --name {name}') instead.");
 
-  public static readonly DiagnosticDescriptor DuplicateRoutePattern = new(
+  public static readonly DiagnosticDescriptor DuplicateRoutePatternDiagnosticDescriptor = new(
       id: "NURU_R002",
       title: "Duplicate route pattern",
       messageFormat: "Route pattern '{0}' is defined multiple times. Each route pattern must be unique within an application.",
@@ -39,7 +39,7 @@ internal static partial class DiagnosticDescriptors
                    "This can happen when a fluent route (.Map()) has the same pattern as an endpoint ([NuruRoute]), " +
                    "or when the same pattern is registered multiple times via the fluent API.");
 
-  public static readonly DiagnosticDescriptor UnreachableRoute = new(
+  public static readonly DiagnosticDescriptor UnreachableRouteDiagnosticDescriptor = new(
       id: "NURU_R003",
       title: "Unreachable route",
       messageFormat: "Route '{0}' is unreachable. Route '{1}' (defined at {4}) will match all the same inputs with equal or higher specificity ({2} vs {3} points).",
@@ -52,7 +52,7 @@ internal static partial class DiagnosticDescriptors
                    "be matched first, making the lower specificity route dead code. Consider removing the unreachable route or " +
                    "differentiating the patterns.");
 
-  public static readonly DiagnosticDescriptor ReplAutoStartConflictsWithDefaultRoute = new(
+  public static readonly DiagnosticDescriptor ReplAutoStartConflictsWithDefaultRouteDiagnosticDescriptor = new(
       id: "NURU_R004",
       title: "REPL AutoStartWhenEmpty conflicts with default route",
       messageFormat: "REPL AutoStartWhenEmpty makes the default route unreachable; remove the default route or disable AutoStartWhenEmpty",
@@ -65,7 +65,7 @@ internal static partial class DiagnosticDescriptors
                    "A \"\" route with a required positional parameter or required option does not match an empty argument list, so it does not conflict. " +
                    "Remove the default route, or set AutoStartWhenEmpty to false and start the REPL with --interactive or -i.");
 
-  public static readonly DiagnosticDescriptor ReservedJsonArgsOption = new(
+  public static readonly DiagnosticDescriptor ReservedJsonArgumentsOptionDiagnosticDescriptor = new(
       id: "NURU_R005",
       title: "Option long form json-args is reserved",
       messageFormat: "Option long form 'json-args' on route '{0}' is reserved. --json-args is a built-in and cannot be a user option.",

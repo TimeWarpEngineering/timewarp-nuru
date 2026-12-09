@@ -14,58 +14,58 @@ namespace TimeWarp.Nuru.Generators;
 internal static partial class EndpointExtractor
 {
   private static ImmutableArray<ParameterBinding> BuildPropertyBindings(
-    INamedTypeSymbol classSymbol,
+    INamedTypeSymbol classNamedTypeSymbol,
     bool hasOperation,
     Compilation? compilation,
     CancellationToken cancellationToken)
   {
-    ImmutableArray<ParameterBinding>.Builder propertyBindings = ImmutableArray.CreateBuilder<ParameterBinding>();
+    ImmutableArray<ParameterBinding>.Builder propertyBindingsBuilder = ImmutableArray.CreateBuilder<ParameterBinding>();
 
-    foreach (IPropertySymbol property in classSymbol.GetMembers().OfType<IPropertySymbol>())
+    foreach (IPropertySymbol propertySymbol in classNamedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
     {
-      if (property.SetMethod is null && property.IsReadOnly)
+      if (propertySymbol.SetMethod is null && propertySymbol.IsReadOnly)
         continue;
 
-      foreach (AttributeData attribute in property.GetAttributes())
+      foreach (AttributeData attributeData in propertySymbol.GetAttributes())
       {
-        if (IsMetadataAttribute(attribute, ParameterAttributeMetadataName))
+        if (IsMetadataAttribute(attributeData, ParameterAttributeMetadataName))
         {
-          string typeName = property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-          bool isCatchAll = attribute.NamedArguments.Any(named =>
+          string typeName = propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+          bool isCatchAll = attributeData.NamedArguments.Any(named =>
             named.Key == "IsCatchAll" && named.Value.Value is true);
 
-          string segmentName = ParameterSegmentName(attribute, property, diagnostics: null);
+          string segmentName = ParameterSegmentName(attributeData, propertySymbol, diagnosticsBuilder: null);
           if (isCatchAll)
           {
-            propertyBindings.Add(ParameterBinding.FromCatchAll(
-              parameterName: property.Name,
+            propertyBindingsBuilder.Add(ParameterBinding.FromCatchAll(
+              parameterName: propertySymbol.Name,
               typeName: typeName,
               segmentName: segmentName));
           }
           else
           {
-            propertyBindings.Add(ParameterBinding.FromParameter(
-              parameterName: property.Name,
+            propertyBindingsBuilder.Add(ParameterBinding.FromParameter(
+              parameterName: propertySymbol.Name,
               typeName: typeName,
               segmentName: segmentName,
-              isOptional: property.NullableAnnotation == NullableAnnotation.Annotated,
+              isOptional: propertySymbol.NullableAnnotation == NullableAnnotation.Annotated,
               requiresConversion: typeName != "global::System.String"));
           }
 
           break;
         }
 
-        if (IsMetadataAttribute(attribute, OptionAttributeMetadataName))
+        if (IsMetadataAttribute(attributeData, OptionAttributeMetadataName))
         {
-          string typeName = property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-          string optionLongForm = ExtractOptionLongForm(attribute, property.Name);
+          string typeName = propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+          string optionLongForm = ExtractOptionLongForm(attributeData, propertySymbol.Name);
           if (typeName is "bool" or "global::System.Boolean")
           {
-            PropertyDefault propertyDefault = ExtractPropertyDefaultValueFromSymbol(property, compilation, cancellationToken);
+            PropertyDefault propertyDefault = ExtractPropertyDefaultValueFromSymbol(propertySymbol, compilation, cancellationToken);
             if (IsTrueBoolDefault(propertyDefault))
             {
-              propertyBindings.Add(ParameterBinding.FromOption(
-                parameterName: property.Name,
+              propertyBindingsBuilder.Add(ParameterBinding.FromOption(
+                parameterName: propertySymbol.Name,
                 typeName: typeName,
                 optionName: optionLongForm,
                 isOptional: true,
@@ -73,19 +73,19 @@ internal static partial class EndpointExtractor
             }
             else
             {
-              propertyBindings.Add(ParameterBinding.FromFlag(property.Name, optionLongForm));
+              propertyBindingsBuilder.Add(ParameterBinding.FromFlag(propertySymbol.Name, optionLongForm));
             }
           }
           else
           {
-            propertyBindings.Add(ParameterBinding.FromOption(
-              parameterName: property.Name,
+            propertyBindingsBuilder.Add(ParameterBinding.FromOption(
+              parameterName: propertySymbol.Name,
               typeName: typeName,
               optionName: optionLongForm,
               isOptional: true,
-              isArray: IsRepeatedOptionType(property.Type),
+              isArray: IsRepeatedOptionType(propertySymbol.Type),
               requiresConversion: typeName != "global::System.String",
-              isEnumType: HandlerExtractor.IsEnumBindableType(property.Type)));
+              isEnumType: HandlerExtractor.IsEnumBindableType(propertySymbol.Type)));
           }
 
           break;
@@ -94,72 +94,72 @@ internal static partial class EndpointExtractor
     }
 
     if (hasOperation)
-      AddDerivedPropertyBindings(classSymbol, propertyBindings, compilation, cancellationToken);
+      AddDerivedPropertyBindings(classNamedTypeSymbol, propertyBindingsBuilder, compilation, cancellationToken);
 
-    ExtractGroupOptionBindingsFromBaseClasses(classSymbol, propertyBindings, compilation, cancellationToken);
-    return propertyBindings.ToImmutable();
+    ExtractGroupOptionBindingsFromBaseClasses(classNamedTypeSymbol, propertyBindingsBuilder, compilation, cancellationToken);
+    return propertyBindingsBuilder.ToImmutable();
   }
 
   private static HandlerDefinition CreateMediatorHandler(
-    INamedTypeSymbol classSymbol,
+    INamedTypeSymbol classNamedTypeSymbol,
     string messageType,
     bool handlerVisible,
     Compilation compilation,
     CancellationToken cancellationToken,
-    EquatableArray<string> constructorArguments = default)
+    EquatableArray<string> constructorArgumentsEquatableArray = default)
   {
-    string commandTypeName = classSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    ImmutableArray<ParameterBinding> bindings = BuildPropertyBindings(classSymbol, hasOperation: true, compilation, cancellationToken);
-    HandlerReturnType returnType = InferReturnTypeFromInterfaces(classSymbol);
-    ResponseShape shape = DescribeResponse(compilation, classSymbol);
+    string commandTypeName = classNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    ImmutableArray<ParameterBinding> bindings = BuildPropertyBindings(classNamedTypeSymbol, hasOperation: true, compilation, cancellationToken);
+    HandlerReturnType handlerReturnType = InferReturnTypeFromInterfaces(classNamedTypeSymbol);
+    ResponseShape responseShape = DescribeResponse(compilation, classNamedTypeSymbol);
 
     return HandlerDefinition.ForMediator(
       commandTypeName: commandTypeName,
-      propertyBindings: bindings,
-      returnType: returnType,
+      propertyBindingsEquatableArray: bindings,
+      handlerReturnType: handlerReturnType,
       handlerVisible: handlerVisible,
-      handlerInterfaceName: shape.HandlerInterfaceName,
-      returnsProblemPair: shape.ReturnsProblemPair,
-      successTypeName: shape.SuccessTypeName,
-      rendererTypeName: shape.RendererTypeName,
-      constructorArguments: constructorArguments,
-      problemRendererTypeName: shape.ProblemRendererTypeName,
-      successValueKind: shape.SuccessValueKind);
+      handlerInterfaceName: responseShape.HandlerInterfaceName,
+      returnsProblemPair: responseShape.ReturnsProblemPair,
+      successTypeName: responseShape.SuccessTypeName,
+      rendererTypeName: responseShape.RendererTypeName,
+      constructorArgumentsEquatableArray: constructorArgumentsEquatableArray,
+      problemRendererTypeName: responseShape.ProblemRendererTypeName,
+      successResultValueKind: responseShape.SuccessResultValueKind);
   }
 
   private static void AddDerivedPropertyBindings(
-    INamedTypeSymbol classSymbol,
-    ImmutableArray<ParameterBinding>.Builder propertyBindings,
+    INamedTypeSymbol classNamedTypeSymbol,
+    ImmutableArray<ParameterBinding>.Builder propertyBindingsBuilder,
     Compilation? compilation,
     CancellationToken cancellationToken)
   {
-    for (INamedTypeSymbol? type = classSymbol;
-         type is not null && type.SpecialType != SpecialType.System_Object;
-         type = type.BaseType)
+    for (INamedTypeSymbol? namedTypeSymbol = classNamedTypeSymbol;
+         namedTypeSymbol is not null && namedTypeSymbol.SpecialType != SpecialType.System_Object;
+         namedTypeSymbol = namedTypeSymbol.BaseType)
     {
-      if (!SymbolEqualityComparer.Default.Equals(type, classSymbol) && HasNuruRouteGroup(type))
+      if (!SymbolEqualityComparer.Default.Equals(namedTypeSymbol, classNamedTypeSymbol) && HasNuruRouteGroup(namedTypeSymbol))
         continue;
 
-      foreach (IPropertySymbol property in type.GetMembers().OfType<IPropertySymbol>())
+      foreach (IPropertySymbol propertySymbol in namedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
       {
-        if (!IsDerivableProperty(property) || HasCliMemberAttribute(property))
+        if (!IsDerivableProperty(propertySymbol) || HasCliMemberAttribute(propertySymbol))
           continue;
 
-        if (propertyBindings.Any(binding => binding.ParameterName == property.Name))
+        if (propertyBindingsBuilder.Any(binding => binding.ParameterName == propertySymbol.Name))
           continue;
 
-        ParameterBinding? binding = TryDeriveBinding(property, compilation, cancellationToken);
-        if (binding is not null)
-          propertyBindings.Add(binding);
+        ParameterBinding? parameterBinding = TryDeriveBinding(propertySymbol, compilation, cancellationToken);
+        if (parameterBinding is not null)
+          propertyBindingsBuilder.Add(parameterBinding);
       }
     }
   }
 
-  private static bool HasNuruRouteGroup(INamedTypeSymbol type)
+  private static bool HasNuruRouteGroup(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (AttributeData attribute in type.GetAttributes())
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes())
     {
-      if (IsMetadataAttribute(attribute, NuruRouteGroupAttributeMetadataName))
+      if (IsMetadataAttribute(attributeData, NuruRouteGroupAttributeMetadataName))
         return true;
     }
 
@@ -167,32 +167,32 @@ internal static partial class EndpointExtractor
   }
 
   private static OptionDefinition? TryDeriveSegment(
-    IPropertySymbol property,
+    IPropertySymbol propertySymbol,
     int position,
     Compilation? compilation,
     CancellationToken cancellationToken)
   {
-    if (!IsDerivableProperty(property) || HasCliMemberAttribute(property))
+    if (!IsDerivableProperty(propertySymbol) || HasCliMemberAttribute(propertySymbol))
       return null;
 
-    string typeName = property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    string? description = DescriptionFromAttribute(property);
-    PropertyDefault propertyDefault = ExtractPropertyDefaultValueFromSymbol(property, compilation, cancellationToken);
+    string typeName = propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string? description = DescriptionFromAttribute(propertySymbol);
+    PropertyDefault propertyDefault = ExtractPropertyDefaultValueFromSymbol(propertySymbol, compilation, cancellationToken);
     string? defaultLiteral = propertyDefault.Code;
-    bool initOnly = PropertyIsInitOnly(property);
-    bool nullable = property.NullableAnnotation == NullableAnnotation.Annotated;
-    bool contractRequired = property.IsRequired || (!nullable && defaultLiteral is null);
-    bool isBool = property.Type.SpecialType == SpecialType.System_Boolean;
-    bool isNullableBool = IsNullableOf(property.Type, SpecialType.System_Boolean);
-    bool json = IsJsonMember(property.Type);
+    bool initOnly = PropertyIsInitOnly(propertySymbol);
+    bool nullable = propertySymbol.NullableAnnotation == NullableAnnotation.Annotated;
+    bool contractRequired = propertySymbol.IsRequired || (!nullable && defaultLiteral is null);
+    bool isBool = propertySymbol.Type.SpecialType == SpecialType.System_Boolean;
+    bool isNullableBool = IsNullableOf(propertySymbol.Type, SpecialType.System_Boolean);
+    bool json = IsJsonMember(propertySymbol.Type);
 
     if (json)
     {
       return new OptionDefinition(
         Position: position,
-        LongForm: property.Name,
+        LongForm: propertySymbol.Name,
         ShortForm: null,
-        ParameterName: property.Name.ToLowerInvariant(),
+        ParameterName: propertySymbol.Name.ToLowerInvariant(),
         TypeConstraint: null,
         Description: description,
         ExpectsValue: true,
@@ -203,35 +203,35 @@ internal static partial class EndpointExtractor
         DefaultValueLiteral: defaultLiteral,
         IsJsonValue: true,
         CapabilityRequired: contractRequired,
-        CapabilityType: JsonCapabilityType(property.Type),
+        CapabilityType: JsonCapabilityType(propertySymbol.Type),
         IsInitOnly: initOnly,
         CapabilityDefaultValue: propertyDefault.Display,
-        IsRequiredMember: property.IsRequired,
-        JsonStringTypes: FindJsonStringTypes(property.Type));
+        IsRequiredMember: propertySymbol.IsRequired,
+        JsonStringTypesEquatableArray: FindJsonStringTypes(propertySymbol.Type));
     }
 
     if (isBool && defaultLiteral == "true")
     {
-      return BoolValueOption(property, position, description, new PropertyDefault("true", "true"), isOptional: true, parameterIsOptional: false);
+      return BoolValueOption(propertySymbol, position, description, new PropertyDefault("true", "true"), isOptional: true, parameterIsOptional: false);
     }
 
     if (isBool && defaultLiteral == UnemittableDefaultLiteral && propertyDefault.Display == "true")
     {
-      return BoolValueOption(property, position, description, propertyDefault, isOptional: true, parameterIsOptional: false);
+      return BoolValueOption(propertySymbol, position, description, propertyDefault, isOptional: true, parameterIsOptional: false);
     }
 
     if (isBool && defaultLiteral is null && contractRequired)
     {
-      return BoolValueOption(property, position, description, default, isOptional: false, parameterIsOptional: false);
+      return BoolValueOption(propertySymbol, position, description, default, isOptional: false, parameterIsOptional: false);
     }
 
     if (isNullableBool)
     {
       return new OptionDefinition(
         Position: position,
-        LongForm: property.Name,
+        LongForm: propertySymbol.Name,
         ShortForm: null,
-        ParameterName: property.Name.ToLowerInvariant(),
+        ParameterName: propertySymbol.Name.ToLowerInvariant(),
         TypeConstraint: "bool?",
         Description: description,
         ExpectsValue: true,
@@ -243,7 +243,7 @@ internal static partial class EndpointExtractor
         CapabilityRequired: false,
         IsInitOnly: initOnly,
         CapabilityDefaultValue: propertyDefault.Display,
-        IsRequiredMember: property.IsRequired);
+        IsRequiredMember: propertySymbol.IsRequired);
     }
 
     if (isBool)
@@ -253,7 +253,7 @@ internal static partial class EndpointExtractor
         : propertyDefault.Display ?? "false";
       return new OptionDefinition(
         Position: position,
-        LongForm: property.Name,
+        LongForm: propertySymbol.Name,
         ShortForm: null,
         ParameterName: null,
         TypeConstraint: null,
@@ -266,18 +266,18 @@ internal static partial class EndpointExtractor
         DefaultValueLiteral: defaultLiteral ?? "false",
         IsInitOnly: initOnly,
         CapabilityDefaultValue: flagDisplay,
-        IsRequiredMember: property.IsRequired);
+        IsRequiredMember: propertySymbol.IsRequired);
     }
 
-    bool repeated = IsRepeatedOptionType(property.Type);
+    bool repeated = IsRepeatedOptionType(propertySymbol.Type);
     string? typeConstraint = repeated
-      ? RepeatedElementConstraint(property.Type)
+      ? RepeatedElementConstraint(propertySymbol.Type)
       : GetTypeConstraintFromClrType(typeName);
     return new OptionDefinition(
       Position: position,
-      LongForm: property.Name,
+      LongForm: propertySymbol.Name,
       ShortForm: null,
-      ParameterName: property.Name.ToLowerInvariant(),
+      ParameterName: propertySymbol.Name.ToLowerInvariant(),
       TypeConstraint: typeConstraint,
       Description: description,
       ExpectsValue: true,
@@ -289,23 +289,23 @@ internal static partial class EndpointExtractor
       CapabilityRequired: contractRequired,
       IsInitOnly: initOnly,
       CapabilityDefaultValue: propertyDefault.Display,
-      IsRequiredMember: property.IsRequired);
+      IsRequiredMember: propertySymbol.IsRequired);
   }
 
   private static OptionDefinition BoolValueOption(
-    IPropertySymbol property,
+    IPropertySymbol propertySymbol,
     int position,
     string? description,
     PropertyDefault propertyDefault,
     bool isOptional,
     bool parameterIsOptional)
   {
-    string typeName = property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string typeName = propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     return new OptionDefinition(
       Position: position,
-      LongForm: property.Name,
+      LongForm: propertySymbol.Name,
       ShortForm: null,
-      ParameterName: property.Name.ToLowerInvariant(),
+      ParameterName: propertySymbol.Name.ToLowerInvariant(),
       TypeConstraint: "bool",
       Description: description,
       ExpectsValue: true,
@@ -315,30 +315,30 @@ internal static partial class EndpointExtractor
       ResolvedClrTypeName: typeName,
       DefaultValueLiteral: propertyDefault.Code,
       CapabilityRequired: !isOptional,
-      IsInitOnly: PropertyIsInitOnly(property),
+      IsInitOnly: PropertyIsInitOnly(propertySymbol),
       CapabilityDefaultValue: propertyDefault.Display,
-      IsRequiredMember: property.IsRequired);
+      IsRequiredMember: propertySymbol.IsRequired);
   }
 
   private static ParameterBinding? TryDeriveBinding(
-    IPropertySymbol property,
+    IPropertySymbol propertySymbol,
     Compilation? compilation,
     CancellationToken cancellationToken)
   {
-    if (TryDeriveSegment(property, 0, compilation, cancellationToken) is not OptionDefinition option)
+    if (TryDeriveSegment(propertySymbol, 0, compilation, cancellationToken) is not OptionDefinition optionDefinition)
       return null;
 
-    string typeName = property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    if (option.IsFlag)
-      return ParameterBinding.FromFlag(property.Name, option.LongForm ?? property.Name);
+    string typeName = propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    if (optionDefinition.IsFlag)
+      return ParameterBinding.FromFlag(propertySymbol.Name, optionDefinition.LongForm ?? propertySymbol.Name);
 
     return ParameterBinding.FromOption(
-      parameterName: property.Name,
+      parameterName: propertySymbol.Name,
       typeName: typeName,
-      optionName: option.LongForm ?? property.Name,
-      isOptional: option.IsOptional,
-      isArray: option.IsRepeated,
+      optionName: optionDefinition.LongForm ?? propertySymbol.Name,
+      isOptional: optionDefinition.IsOptional,
+      isArray: optionDefinition.IsRepeated,
       requiresConversion: typeName != "global::System.String",
-      isEnumType: HandlerExtractor.IsEnumBindableType(property.Type));
+      isEnumType: HandlerExtractor.IsEnumBindableType(propertySymbol.Type));
   }
 }

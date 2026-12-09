@@ -21,16 +21,16 @@ public sealed record TelemetryModel(
   bool EnableMetrics,
   bool EnableLogging,
   string? OtlpEndpoint,
-  EquatableArray<string> ActivitySources,
-  EquatableArray<string> Meters)
+  EquatableArray<string> ActivitySourcesEquatableArray,
+  EquatableArray<string> MetersEquatableArray)
 {
-  public static readonly TelemetryModel Default = new(
+  public static readonly TelemetryModel DefaultTelemetryModel = new(
     ServiceName: null,
     ServiceVersion: null,
     EnableTracing: true,
     EnableMetrics: true,
     EnableLogging: true,
     OtlpEndpoint: null,
-    ActivitySources: [],
-    Meters: []);
+    ActivitySourcesEquatableArray: [],
+    MetersEquatableArray: []);
 }

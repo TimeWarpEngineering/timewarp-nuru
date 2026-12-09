@@ -27,124 +27,124 @@ internal enum OutputStrategy
 
 internal static partial class HandlerInvokerEmitter
 {
-  public static void Emit(StringBuilder sb, RouteDefinition route, int routeIndex, ImmutableArray<ServiceDefinition> services, int indent = 6, bool commandAlreadyCreated = false, string? loggerFactoryFieldName = null, bool useRuntimeDI = false, string runtimeDISuffix = "", ImmutableArray<HttpClientConfiguration> httpClientConfigurations = default, bool useDirectInvoke = false, bool hasGeneratedMediator = false, bool jsonArgsPath = false, string? captureResultInto = null, bool verbatimRendererOutput = false)
+  public static void Emit(StringBuilder stringBuilder, RouteDefinition routeDefinition, int routeIndex, ImmutableArray<ServiceDefinition> services, int indent = 6, bool commandAlreadyCreated = false, string? loggerFactoryFieldName = null, bool useRuntimeDI = false, string runtimeDISuffix = "", ImmutableArray<HttpClientConfiguration> httpClientConfigurations = default, bool useDirectInvoke = false, bool hasGeneratedMediator = false, bool jsonArgsPath = false, string? captureResultInto = null, bool verbatimRendererOutput = false)
   {
     string indentStr = new(' ', indent);
-    HandlerDefinition handler = route.Handler;
+    HandlerDefinition handlerDefinition = routeDefinition.HandlerDefinition;
 
-    if (handler.RequiresServiceProvider)
+    if (handlerDefinition.RequiresServiceProvider)
     {
-      ServiceResolverEmitter.Emit(sb, handler, services, indent, useRuntimeDI, runtimeDISuffix, loggerFactoryFieldName, httpClientConfigurations);
+      ServiceResolverEmitter.Emit(stringBuilder, handlerDefinition, services, indent, useRuntimeDI, runtimeDISuffix, loggerFactoryFieldName, httpClientConfigurations);
     }
 
-    switch (handler.HandlerKind)
+    switch (handlerDefinition.HandlerKind)
     {
       case HandlerKind.Delegate:
-        EmitDelegateInvocation(sb, route, routeIndex, indentStr, captureResultInto);
+        EmitDelegateInvocation(stringBuilder, routeDefinition, routeIndex, indentStr, captureResultInto);
         break;
 
       case HandlerKind.Command:
-        EmitCommandInvocation(sb, route, routeIndex, services, indentStr, commandAlreadyCreated, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, httpClientConfigurations, useDirectInvoke, hasGeneratedMediator, jsonArgsPath, captureResultInto, verbatimRendererOutput);
+        EmitCommandInvocation(stringBuilder, routeDefinition, routeIndex, services, indentStr, commandAlreadyCreated, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, httpClientConfigurations, useDirectInvoke, hasGeneratedMediator, jsonArgsPath, captureResultInto, verbatimRendererOutput);
         break;
 
       case HandlerKind.Method:
-        EmitMethodInvocation(sb, route, indentStr, captureResultInto);
+        EmitMethodInvocation(stringBuilder, routeDefinition, indentStr, captureResultInto);
         break;
     }
   }
 
-  private static void EmitDelegateInvocation(StringBuilder sb, RouteDefinition route, int routeIndex, string indent, string? captureResultInto)
+  private static void EmitDelegateInvocation(StringBuilder stringBuilder, RouteDefinition routeDefinition, int routeIndex, string indent, string? captureResultInto)
   {
-    HandlerDefinition handler = route.Handler;
+    HandlerDefinition handlerDefinition = routeDefinition.HandlerDefinition;
 
-    if (string.IsNullOrEmpty(handler.LambdaBodySource))
+    if (string.IsNullOrEmpty(handlerDefinition.LambdaBodySource))
     {
-      sb.AppendLine(
+      stringBuilder.AppendLine(
         $"{indent}// ERROR: Lambda body was not captured for this handler");
-      sb.AppendLine(
+      stringBuilder.AppendLine(
         $"{indent}throw new System.NotSupportedException(\"Handler code was not captured at compile time.\");");
       return;
     }
 
     string handlerName = $"__handler_{routeIndex}";
 
-    if (handler.IsExpressionBody)
+    if (handlerDefinition.IsExpressionBody)
     {
-      EmitExpressionBodyHandler(sb, route, routeIndex, handler, handlerName, indent, captureResultInto);
+      EmitExpressionBodyHandler(stringBuilder, routeDefinition, routeIndex, handlerDefinition, handlerName, indent, captureResultInto);
     }
     else
     {
-      EmitBlockBodyHandler(sb, route, routeIndex, handler, handlerName, indent, captureResultInto);
+      EmitBlockBodyHandler(stringBuilder, routeDefinition, routeIndex, handlerDefinition, handlerName, indent, captureResultInto);
     }
   }
 
-  private static void EmitExpressionBodyHandler(StringBuilder sb, RouteDefinition route, int routeIndex, HandlerDefinition handler, string handlerName, string indent, string? captureResultInto)
+  private static void EmitExpressionBodyHandler(StringBuilder stringBuilder, RouteDefinition routeDefinition, int routeIndex, HandlerDefinition handlerDefinition, string handlerName, string indent, string? captureResultInto)
   {
-    string returnTypeName = GetReturnTypeName(handler);
-    string asyncModifier = handler.IsAsync ? "async " : "";
-    string awaitKeyword = handler.IsAsync ? "await " : "";
+    string returnTypeName = GetReturnTypeName(handlerDefinition);
+    string asyncModifier = handlerDefinition.IsAsync ? "async " : "";
+    string awaitKeyword = handlerDefinition.IsAsync ? "await " : "";
 
-    string bodyAwaitKeyword = handler.IsAsync && !handler.HasAsyncModifier ? "await " : "";
+    string bodyAwaitKeyword = handlerDefinition.IsAsync && !handlerDefinition.HasAsyncModifier ? "await " : "";
 
-    string paramList = BuildParameterList(handler);
-    string argList = BuildArgumentListFromRoute(route, routeIndex, handler);
+    string paramList = BuildParameterList(handlerDefinition);
+    string argList = BuildArgumentListFromRoute(routeDefinition, routeIndex, handlerDefinition);
 
-    if (handler.ReturnType.HasValue)
+    if (handlerDefinition.HandlerReturnType.HasValue)
     {
-      sb.AppendLine(
-        $"{indent}{asyncModifier}{returnTypeName} {handlerName}({paramList}) => {bodyAwaitKeyword}{handler.LambdaBodySource};");
+      stringBuilder.AppendLine(
+        $"{indent}{asyncModifier}{returnTypeName} {handlerName}({paramList}) => {bodyAwaitKeyword}{handlerDefinition.LambdaBodySource};");
 
-      string resultTypeName = handler.ReturnType.UnwrappedTypeName ?? handler.ReturnType.FullTypeName;
-      sb.AppendLine(
-        $"{indent}{GetUnwrappedReturnTypeName(handler)} result = {awaitKeyword}{handlerName}({argList});");
+      string resultTypeName = handlerDefinition.HandlerReturnType.UnwrappedTypeName ?? handlerDefinition.HandlerReturnType.FullTypeName;
+      stringBuilder.AppendLine(
+        $"{indent}{GetUnwrappedReturnTypeName(handlerDefinition)} result = {awaitKeyword}{handlerName}({argList});");
 
-      EmitResultOrCapture(sb, indent, resultTypeName, handler.ReturnType.ValueKind, captureResultInto);
+      EmitResultOrCapture(stringBuilder, indent, resultTypeName, handlerDefinition.HandlerReturnType.ResultValueKind, captureResultInto);
     }
     else
     {
-      if (handler.IsAsync)
+      if (handlerDefinition.IsAsync)
       {
-        sb.AppendLine(
-          $"{indent}async Task {handlerName}({paramList}) => {bodyAwaitKeyword}{handler.LambdaBodySource};");
-        sb.AppendLine(
+        stringBuilder.AppendLine(
+          $"{indent}async Task {handlerName}({paramList}) => {bodyAwaitKeyword}{handlerDefinition.LambdaBodySource};");
+        stringBuilder.AppendLine(
           $"{indent}await {handlerName}({argList});");
       }
       else
       {
-        sb.AppendLine(
-          $"{indent}void {handlerName}({paramList}) => {handler.LambdaBodySource};");
-        sb.AppendLine(
+        stringBuilder.AppendLine(
+          $"{indent}void {handlerName}({paramList}) => {handlerDefinition.LambdaBodySource};");
+        stringBuilder.AppendLine(
           $"{indent}{handlerName}({argList});");
       }
     }
   }
 
-  private static void EmitBlockBodyHandler(StringBuilder sb, RouteDefinition route, int routeIndex, HandlerDefinition handler, string handlerName, string indent, string? captureResultInto)
+  private static void EmitBlockBodyHandler(StringBuilder stringBuilder, RouteDefinition routeDefinition, int routeIndex, HandlerDefinition handlerDefinition, string handlerName, string indent, string? captureResultInto)
   {
-    string returnTypeName = GetReturnTypeName(handler);
-    string asyncModifier = handler.IsAsync ? "async " : "";
-    string awaitKeyword = handler.IsAsync ? "await " : "";
+    string returnTypeName = GetReturnTypeName(handlerDefinition);
+    string asyncModifier = handlerDefinition.IsAsync ? "async " : "";
+    string awaitKeyword = handlerDefinition.IsAsync ? "await " : "";
 
-    string paramList = BuildParameterList(handler);
-    string argList = BuildArgumentListFromRoute(route, routeIndex, handler);
+    string paramList = BuildParameterList(handlerDefinition);
+    string argList = BuildArgumentListFromRoute(routeDefinition, routeIndex, handlerDefinition);
 
-    sb.AppendLine(
+    stringBuilder.AppendLine(
       $"{indent}{asyncModifier}{returnTypeName} {handlerName}({paramList})");
 
-    string reindentedBody = ReindentBlockBody(handler.LambdaBodySource ?? "{}", indent);
-    sb.Append(reindentedBody);
+    string reindentedBody = ReindentBlockBody(handlerDefinition.LambdaBodySource ?? "{}", indent);
+    stringBuilder.Append(reindentedBody);
 
-    if (handler.ReturnType.HasValue)
+    if (handlerDefinition.HandlerReturnType.HasValue)
     {
-      string resultTypeName = handler.ReturnType.UnwrappedTypeName ?? handler.ReturnType.FullTypeName;
-      sb.AppendLine(
-        $"{indent}{GetUnwrappedReturnTypeName(handler)} result = {awaitKeyword}{handlerName}({argList});");
+      string resultTypeName = handlerDefinition.HandlerReturnType.UnwrappedTypeName ?? handlerDefinition.HandlerReturnType.FullTypeName;
+      stringBuilder.AppendLine(
+        $"{indent}{GetUnwrappedReturnTypeName(handlerDefinition)} result = {awaitKeyword}{handlerName}({argList});");
 
-      EmitResultOrCapture(sb, indent, resultTypeName, handler.ReturnType.ValueKind, captureResultInto);
+      EmitResultOrCapture(stringBuilder, indent, resultTypeName, handlerDefinition.HandlerReturnType.ResultValueKind, captureResultInto);
     }
     else
     {
-      sb.AppendLine(
+      stringBuilder.AppendLine(
         $"{indent}{awaitKeyword}{handlerName}({argList});");
     }
   }
@@ -182,36 +182,36 @@ internal static partial class HandlerInvokerEmitter
     if (minIndent == int.MaxValue)
       minIndent = 0;
 
-    StringBuilder result = new();
+    StringBuilder resultStringBuilder = new();
     foreach (string line in lines)
     {
       if (string.IsNullOrWhiteSpace(line))
       {
-        result.AppendLine();
+        resultStringBuilder.AppendLine();
         continue;
       }
 
       string trimmedLine = line.Length > minIndent ? line[minIndent..] : line.TrimStart();
-      result.AppendLine($"{targetIndent}{trimmedLine}");
+      resultStringBuilder.AppendLine($"{targetIndent}{trimmedLine}");
     }
 
-    return result.ToString();
+    return resultStringBuilder.ToString();
   }
 
-  private static string GetReturnTypeName(HandlerDefinition handler)
+  private static string GetReturnTypeName(HandlerDefinition handlerDefinition)
   {
-    if (handler.ReturnType.IsVoid && !handler.IsAsync)
+    if (handlerDefinition.HandlerReturnType.IsVoid && !handlerDefinition.IsAsync)
       return "void";
 
-    return handler.ReturnType.FullTypeName;
+    return handlerDefinition.HandlerReturnType.FullTypeName;
   }
 
-  private static string GetUnwrappedReturnTypeName(HandlerDefinition handler)
+  private static string GetUnwrappedReturnTypeName(HandlerDefinition handlerDefinition)
   {
-    if (handler.IsAsync && handler.ReturnType.UnwrappedTypeName is not null)
-      return handler.ReturnType.UnwrappedTypeName;
+    if (handlerDefinition.IsAsync && handlerDefinition.HandlerReturnType.UnwrappedTypeName is not null)
+      return handlerDefinition.HandlerReturnType.UnwrappedTypeName;
 
-    return handler.ReturnType.FullTypeName;
+    return handlerDefinition.HandlerReturnType.FullTypeName;
   }
 
   private const string ProblemDetailsTypeName = "global::TimeWarp.Foundation.Types.SharedProblemDetails";

@@ -11,18 +11,18 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class JsonArgsEmitter
 {
-  private static string Expected(string? constraint, ValueShape shape, string? enumType)
+  private static string Expected(string? constraint, ValueShape valueShape, string? enumType)
   {
-    if (shape is ValueShape.Enum or ValueShape.EnumList)
+    if (valueShape is ValueShape.Enum or ValueShape.EnumList)
       return enumType ?? constraint ?? "enum";
 
-    if (shape == ValueShape.Bool)
+    if (valueShape == ValueShape.Bool)
       return "bool";
 
-    if (shape is ValueShape.Number or ValueShape.NumberList)
+    if (valueShape is ValueShape.Number or ValueShape.NumberList)
       return constraint ?? "number";
 
-    if (shape is ValueShape.TextList)
+    if (valueShape is ValueShape.TextList)
       return constraint is null ? "string array" : constraint + " array";
 
     return constraint ?? "string";
@@ -30,10 +30,10 @@ internal static partial class JsonArgsEmitter
 
   private static bool IsPlainString(Slot slot)
   {
-    if (slot.Shape is not (ValueShape.Text or ValueShape.TextList))
+    if (slot.ValueShape is not (ValueShape.Text or ValueShape.TextList))
       return false;
 
-    if (slot.Converter is not null || slot.EnumTypeName is not null)
+    if (slot.CustomConverterDefinition is not null || slot.EnumTypeName is not null)
       return false;
 
     if (slot.BaseConstraint?.Equals("string", StringComparison.OrdinalIgnoreCase) == false)
@@ -150,35 +150,35 @@ internal static partial class JsonArgsEmitter
     return name;
   }
 
-  internal static string OptionSlotId(RouteDefinition route, OptionDefinition option)
+  internal static string OptionSlotId(RouteDefinition routeDefinition, OptionDefinition optionDefinition)
   {
     HashSet<string> ids = [with(StringComparer.Ordinal)];
-    foreach (ParameterDefinition param in route.Parameters)
-      AllocId(param.Name, ids);
+    foreach (ParameterDefinition parameterDefinition in routeDefinition.Parameters)
+      AllocId(parameterDefinition.Name, ids);
 
-    foreach (OptionDefinition candidate in route.Options)
+    foreach (OptionDefinition candidateOptionDefinition in routeDefinition.Options)
     {
-      string key = candidate.LongForm ?? candidate.ShortForm ?? "option";
+      string key = candidateOptionDefinition.LongForm ?? candidateOptionDefinition.ShortForm ?? "option";
       string id = AllocId(key, ids);
-      if (ReferenceEquals(candidate, option))
+      if (ReferenceEquals(candidateOptionDefinition, optionDefinition))
         return id;
     }
 
-    return AllocId(option.LongForm ?? option.ShortForm ?? "option", ids);
+    return AllocId(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "option", ids);
   }
 
   private static string AllocId(string key, HashSet<string> ids)
   {
-    StringBuilder sb = new();
+    StringBuilder stringBuilder = new();
     foreach (char c in key)
     {
-      sb.Append(char.IsLetterOrDigit(c) ? c : '_');
+      stringBuilder.Append(char.IsLetterOrDigit(c) ? c : '_');
     }
 
-    if (sb.Length == 0 || char.IsDigit(sb[0]))
-      sb.Insert(0, '_');
+    if (stringBuilder.Length == 0 || char.IsDigit(stringBuilder[0]))
+      stringBuilder.Insert(0, '_');
 
-    string id = sb.ToString();
+    string id = stringBuilder.ToString();
     if (ids.Add(id))
       return id;
 
@@ -189,12 +189,12 @@ internal static partial class JsonArgsEmitter
     return id + "_" + n;
   }
 
-  private static string[] GroupWords(RouteDefinition route)
+  private static string[] GroupWords(RouteDefinition routeDefinition)
   {
-    if (string.IsNullOrEmpty(route.GroupPrefix))
+    if (string.IsNullOrEmpty(routeDefinition.GroupPrefix))
       return [];
 
-    return route.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    return routeDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
   }
 
   private static int ReservedAfter(List<SegmentDefinition> segments, int index, bool aliasMode)
@@ -212,13 +212,13 @@ internal static partial class JsonArgsEmitter
     return count;
   }
 
-  private static string FlagCondition(OptionDefinition option)
+  private static string FlagCondition(OptionDefinition optionDefinition)
   {
-    string? longCheck = option.LongForm is not null
-      ? $"routeArgs[__i] == \"--{Escape(option.LongForm)}\""
+    string? longCheck = optionDefinition.LongForm is not null
+      ? $"routeArgs[__i] == \"--{Escape(optionDefinition.LongForm)}\""
       : null;
-    string? shortCheck = option.ShortForm is not null
-      ? $"routeArgs[__i] == \"-{Escape(option.ShortForm)}\""
+    string? shortCheck = optionDefinition.ShortForm is not null
+      ? $"routeArgs[__i] == \"-{Escape(optionDefinition.ShortForm)}\""
       : null;
     return (longCheck, shortCheck) switch
     {

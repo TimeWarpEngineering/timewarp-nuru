@@ -17,54 +17,54 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
-  private static ResponseShape DescribeResponse(Compilation compilation, INamedTypeSymbol requestType)
+  private static ResponseShape DescribeResponse(Compilation compilation, INamedTypeSymbol requestNamedTypeSymbol)
   {
-    string commandTypeName = requestType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    ITypeSymbol? responseType = MediatorResponseType(requestType);
-    string responseTypeName = responseType?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+    string commandTypeName = requestNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    ITypeSymbol? responseTypeSymbol = MediatorResponseType(requestNamedTypeSymbol);
+    string responseTypeName = responseTypeSymbol?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
       ?? "global::TimeWarp.Mediator.Unit";
 
     bool problem = false;
     string successTypeName = responseTypeName;
-    ResultValueKind successValueKind = ResultValueKinds.Of(responseType);
-    if (responseType is INamedTypeSymbol oneOf
-        && oneOf.Name == "OneOf"
-        && oneOf.ContainingNamespace?.ToDisplayString() == "OneOf"
-        && oneOf.TypeArguments.Length == 2
-        && oneOf.TypeArguments[1] is INamedTypeSymbol problemType
-        && problemType.Name == "SharedProblemDetails"
-        && problemType.ContainingNamespace?.ToDisplayString() == "TimeWarp.Foundation.Types")
+    ResultValueKind successResultValueKind = ResultValueKinds.Of(responseTypeSymbol);
+    if (responseTypeSymbol is INamedTypeSymbol oneOfNamedTypeSymbol
+        && oneOfNamedTypeSymbol.Name == "OneOf"
+        && oneOfNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == "OneOf"
+        && oneOfNamedTypeSymbol.TypeArguments.Length == 2
+        && oneOfNamedTypeSymbol.TypeArguments[1] is INamedTypeSymbol problemNamedTypeSymbol
+        && problemNamedTypeSymbol.Name == "SharedProblemDetails"
+        && problemNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == "TimeWarp.Foundation.Types")
     {
       problem = true;
-      successTypeName = oneOf.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-      successValueKind = ResultValueKinds.Of(oneOf.TypeArguments[0]);
+      successTypeName = oneOfNamedTypeSymbol.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+      successResultValueKind = ResultValueKinds.Of(oneOfNamedTypeSymbol.TypeArguments[0]);
     }
 
     string handlerInterface = $"global::TimeWarp.Mediator.IRequestHandler<{commandTypeName}, {responseTypeName}>";
 
-    string? renderer = FindRenderer(compilation, successTypeName, requestType);
-    string? problemRenderer = problem ? FindRenderer(compilation, ProblemDetailsMetadataTypeName, requestType) : null;
-    return new ResponseShape(problem, successTypeName, renderer, handlerInterface, problemRenderer, successValueKind);
+    string? renderer = FindRenderer(compilation, successTypeName, requestNamedTypeSymbol);
+    string? problemRenderer = problem ? FindRenderer(compilation, ProblemDetailsMetadataTypeName, requestNamedTypeSymbol) : null;
+    return new ResponseShape(problem, successTypeName, renderer, handlerInterface, problemRenderer, successResultValueKind);
   }
 
-  private static ITypeSymbol? MediatorResponseType(INamedTypeSymbol requestType)
+  private static ITypeSymbol? MediatorResponseType(INamedTypeSymbol requestNamedTypeSymbol)
   {
-    ITypeSymbol? idempotent = null;
-    ITypeSymbol? command = null;
-    foreach (INamedTypeSymbol iface in requestType.AllInterfaces)
+    ITypeSymbol? idempotentTypeSymbol = null;
+    ITypeSymbol? commandTypeSymbol = null;
+    foreach (INamedTypeSymbol interfaceNamedTypeSymbol in requestNamedTypeSymbol.AllInterfaces)
     {
-      if (!iface.IsGenericType || !IsMediatorInterface(iface) || iface.TypeArguments.Length == 0)
+      if (!interfaceNamedTypeSymbol.IsGenericType || !IsMediatorInterface(interfaceNamedTypeSymbol) || interfaceNamedTypeSymbol.TypeArguments.Length == 0)
         continue;
 
-      if (iface.Name == "IQuery")
-        return iface.TypeArguments[0];
-      if (iface.Name == "IIdempotentCommand")
-        idempotent = iface.TypeArguments[0];
-      else if (iface.Name == "ICommand")
-        command = iface.TypeArguments[0];
+      if (interfaceNamedTypeSymbol.Name == "IQuery")
+        return interfaceNamedTypeSymbol.TypeArguments[0];
+      if (interfaceNamedTypeSymbol.Name == "IIdempotentCommand")
+        idempotentTypeSymbol = interfaceNamedTypeSymbol.TypeArguments[0];
+      else if (interfaceNamedTypeSymbol.Name == "ICommand")
+        commandTypeSymbol = interfaceNamedTypeSymbol.TypeArguments[0];
     }
 
-    return idempotent ?? command;
+    return idempotentTypeSymbol ?? commandTypeSymbol;
   }
 
   private sealed class MediatorScan
@@ -75,22 +75,22 @@ internal static partial class EndpointExtractor
   }
 
   private static MediatorScan ScanMediator(Compilation compilation) =>
-    MediatorScans.GetValue(compilation, static compilation => BuildMediatorScan(compilation));
+    MediatorScansConditionalWeakTable.GetValue(compilation, static compilation => BuildMediatorScan(compilation));
 
   private static MediatorScan BuildMediatorScan(Compilation compilation)
   {
     List<(INamedTypeSymbol Handler, INamedTypeSymbol Request)> handlers = [];
     List<(INamedTypeSymbol Renderer, string SuccessTypeName, bool SameAssembly)> renderers = [];
     CollectMediatorTypes(compilation.Assembly.GlobalNamespace, publicOnly: false, sameAssembly: true, handlers, renderers);
-    foreach (MetadataReference reference in compilation.References)
+    foreach (MetadataReference metadataReference in compilation.References)
     {
-      if (compilation.GetAssemblyOrModuleSymbol(reference) is not IAssemblySymbol assembly)
+      if (compilation.GetAssemblyOrModuleSymbol(metadataReference) is not IAssemblySymbol assemblySymbol)
         continue;
 
-      if (IsFrameworkAssembly(assembly.Name))
+      if (IsFrameworkAssembly(assemblySymbol.Name))
         continue;
 
-      CollectMediatorTypes(assembly.GlobalNamespace, publicOnly: true, sameAssembly: false, handlers, renderers);
+      CollectMediatorTypes(assemblySymbol.GlobalNamespace, publicOnly: true, sameAssembly: false, handlers, renderers);
     }
 
     return new MediatorScan { Handlers = handlers, Renderers = renderers };
@@ -103,70 +103,70 @@ internal static partial class EndpointExtractor
     || name is "mscorlib" or "netstandard";
 
   private static void CollectMediatorTypes(
-    INamespaceSymbol ns,
+    INamespaceSymbol namespaceSymbol,
     bool publicOnly,
     bool sameAssembly,
     List<(INamedTypeSymbol Handler, INamedTypeSymbol Request)> handlers,
     List<(INamedTypeSymbol Renderer, string SuccessTypeName, bool SameAssembly)> renderers)
   {
-    foreach (INamedTypeSymbol type in ns.GetTypeMembers())
-      CollectMediatorType(type, publicOnly, sameAssembly, handlers, renderers);
+    foreach (INamedTypeSymbol namedTypeSymbol in namespaceSymbol.GetTypeMembers())
+      CollectMediatorType(namedTypeSymbol, publicOnly, sameAssembly, handlers, renderers);
 
-    foreach (INamespaceSymbol child in ns.GetNamespaceMembers())
-      CollectMediatorTypes(child, publicOnly, sameAssembly, handlers, renderers);
+    foreach (INamespaceSymbol childNamespaceSymbol in namespaceSymbol.GetNamespaceMembers())
+      CollectMediatorTypes(childNamespaceSymbol, publicOnly, sameAssembly, handlers, renderers);
   }
 
   private static void CollectMediatorType(
-    INamedTypeSymbol type,
+    INamedTypeSymbol namedTypeSymbol,
     bool publicOnly,
     bool sameAssembly,
     List<(INamedTypeSymbol Handler, INamedTypeSymbol Request)> handlers,
     List<(INamedTypeSymbol Renderer, string SuccessTypeName, bool SameAssembly)> renderers)
   {
-    if (IsAccessibleHandler(type, publicOnly))
+    if (IsAccessibleHandler(namedTypeSymbol, publicOnly))
     {
-      foreach (INamedTypeSymbol iface in type.AllInterfaces)
+      foreach (INamedTypeSymbol interfaceNamedTypeSymbol in namedTypeSymbol.AllInterfaces)
       {
-        if (iface.ContainingNamespace?.ToDisplayString() != MediatorNamespace)
+        if (interfaceNamedTypeSymbol.ContainingNamespace?.ToDisplayString() != MediatorNamespace)
           continue;
 
-        if (!IsRequestHandlerInterface(iface))
+        if (!IsRequestHandlerInterface(interfaceNamedTypeSymbol))
           continue;
 
-        if (iface.TypeArguments.Length > 0 && iface.TypeArguments[0] is INamedTypeSymbol request)
-          handlers.Add((type, request));
+        if (interfaceNamedTypeSymbol.TypeArguments.Length > 0 && interfaceNamedTypeSymbol.TypeArguments[0] is INamedTypeSymbol requestNamedTypeSymbol)
+          handlers.Add((namedTypeSymbol, requestNamedTypeSymbol));
       }
     }
 
-    foreach (string successTypeName in RendererSuccessTypes(type, publicOnly))
-      renderers.Add((type, successTypeName, sameAssembly));
+    foreach (string successTypeName in RendererSuccessTypes(namedTypeSymbol, publicOnly))
+      renderers.Add((namedTypeSymbol, successTypeName, sameAssembly));
 
-    foreach (INamedTypeSymbol nested in type.GetTypeMembers())
-      CollectMediatorType(nested, publicOnly, sameAssembly, handlers, renderers);
+    foreach (INamedTypeSymbol nestedNamedTypeSymbol in namedTypeSymbol.GetTypeMembers())
+      CollectMediatorType(nestedNamedTypeSymbol, publicOnly, sameAssembly, handlers, renderers);
   }
 
-  private static bool HasVisibleHandler(Compilation compilation, INamedTypeSymbol requestType)
+  private static bool HasVisibleHandler(Compilation compilation, INamedTypeSymbol requestNamedTypeSymbol)
   {
-    INamedTypeSymbol? nestedHandler = FindNestedHandler(compilation, requestType);
-    if (nestedHandler is not null && ImplementsRequestHandler(nestedHandler, requestType))
+    INamedTypeSymbol? nestedHandlerNamedTypeSymbol = FindNestedHandler(compilation, requestNamedTypeSymbol);
+    if (nestedHandlerNamedTypeSymbol is not null && ImplementsRequestHandler(nestedHandlerNamedTypeSymbol, requestNamedTypeSymbol))
       return true;
 
-    foreach ((INamedTypeSymbol _, INamedTypeSymbol request) in ScanMediator(compilation).Handlers)
+    foreach ((INamedTypeSymbol _, INamedTypeSymbol handledRequestNamedTypeSymbol) in ScanMediator(compilation).Handlers)
     {
-      if (SymbolEqualityComparer.Default.Equals(request, requestType))
+      if (SymbolEqualityComparer.Default.Equals(handledRequestNamedTypeSymbol, requestNamedTypeSymbol))
         return true;
     }
 
     return false;
   }
 
-  private static INamedTypeSymbol? FindNestedHandler(Compilation compilation, INamedTypeSymbol requestType)
+  private static INamedTypeSymbol? FindNestedHandler(Compilation compilation, INamedTypeSymbol requestNamedTypeSymbol)
   {
-    INamedTypeSymbol? nestedHandler = requestType.GetTypeMembers("Handler").FirstOrDefault();
-    if (nestedHandler is null)
+    INamedTypeSymbol? nestedHandlerNamedTypeSymbol = requestNamedTypeSymbol.GetTypeMembers("Handler").FirstOrDefault();
+    if (nestedHandlerNamedTypeSymbol is null)
       return null;
 
-    return IsAccessibleFrom(compilation, nestedHandler) ? nestedHandler : null;
+    return IsAccessibleFrom(compilation, nestedHandlerNamedTypeSymbol) ? nestedHandlerNamedTypeSymbol : null;
   }
 
   internal static bool IsAccessibleFrom(Compilation? compilation, ISymbol symbol)
@@ -180,32 +180,32 @@ internal static partial class EndpointExtractor
   internal static bool IsDeclaredIn(Compilation compilation, ISymbol symbol) =>
     SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, compilation.Assembly);
 
-  private static bool IsAccessibleHandler(INamedTypeSymbol type, bool publicOnly)
+  private static bool IsAccessibleHandler(INamedTypeSymbol namedTypeSymbol, bool publicOnly)
   {
-    if (type.TypeKind != TypeKind.Class || type.IsAbstract)
+    if (namedTypeSymbol.TypeKind != TypeKind.Class || namedTypeSymbol.IsAbstract)
       return false;
 
     if (publicOnly)
-      return type.DeclaredAccessibility == Accessibility.Public;
+      return namedTypeSymbol.DeclaredAccessibility == Accessibility.Public;
 
-    return type.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal;
+    return namedTypeSymbol.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal;
   }
 
-  private static bool IsRequestHandlerInterface(INamedTypeSymbol iface) =>
-    iface.Name == "IRequestHandler" && iface.TypeArguments.Length is 1 or 2;
+  private static bool IsRequestHandlerInterface(INamedTypeSymbol interfaceNamedTypeSymbol) =>
+    interfaceNamedTypeSymbol.Name == "IRequestHandler" && interfaceNamedTypeSymbol.TypeArguments.Length is 1 or 2;
 
-  private static bool ImplementsRequestHandler(INamedTypeSymbol type, INamedTypeSymbol requestType)
+  private static bool ImplementsRequestHandler(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol requestNamedTypeSymbol)
   {
-    foreach (INamedTypeSymbol iface in type.AllInterfaces)
+    foreach (INamedTypeSymbol interfaceNamedTypeSymbol in namedTypeSymbol.AllInterfaces)
     {
-      if (iface.ContainingNamespace?.ToDisplayString() != MediatorNamespace)
+      if (interfaceNamedTypeSymbol.ContainingNamespace?.ToDisplayString() != MediatorNamespace)
         continue;
 
-      if (!IsRequestHandlerInterface(iface))
+      if (!IsRequestHandlerInterface(interfaceNamedTypeSymbol))
         continue;
 
-      if (iface.TypeArguments.Length > 0
-          && SymbolEqualityComparer.Default.Equals(iface.TypeArguments[0], requestType))
+      if (interfaceNamedTypeSymbol.TypeArguments.Length > 0
+          && SymbolEqualityComparer.Default.Equals(interfaceNamedTypeSymbol.TypeArguments[0], requestNamedTypeSymbol))
       {
         return true;
       }
@@ -215,25 +215,25 @@ internal static partial class EndpointExtractor
   }
 
   internal static string? FindProblemRenderer(Compilation compilation) =>
-    FindRenderer(compilation, ProblemDetailsMetadataTypeName, requestType: null);
+    FindRenderer(compilation, ProblemDetailsMetadataTypeName, requestNamedTypeSymbol: null);
 
-  private static string? FindRenderer(Compilation? compilation, string successTypeName, INamedTypeSymbol? requestType)
+  private static string? FindRenderer(Compilation? compilation, string successTypeName, INamedTypeSymbol? requestNamedTypeSymbol)
   {
-    _ = requestType;
+    _ = requestNamedTypeSymbol;
     if (compilation is null)
       return null;
 
     List<INamedTypeSymbol> sameAssembly = [];
     List<INamedTypeSymbol> referenced = [];
-    foreach ((INamedTypeSymbol renderer, string success, bool same) in ScanMediator(compilation).Renderers)
+    foreach ((INamedTypeSymbol rendererNamedTypeSymbol, string success, bool same) in ScanMediator(compilation).Renderers)
     {
       if (success != successTypeName)
         continue;
 
       if (same)
-        sameAssembly.Add(renderer);
+        sameAssembly.Add(rendererNamedTypeSymbol);
       else
-        referenced.Add(renderer);
+        referenced.Add(rendererNamedTypeSymbol);
     }
 
     if (sameAssembly.Count == 1)
@@ -248,27 +248,27 @@ internal static partial class EndpointExtractor
     return null;
   }
 
-  private static List<string> RendererSuccessTypes(INamedTypeSymbol type, bool publicOnly)
+  private static List<string> RendererSuccessTypes(INamedTypeSymbol namedTypeSymbol, bool publicOnly)
   {
     List<string> successTypes = [];
-    if (type.TypeKind != TypeKind.Class || type.IsAbstract || !HasParameterlessConstructor(type))
+    if (namedTypeSymbol.TypeKind != TypeKind.Class || namedTypeSymbol.IsAbstract || !HasParameterlessConstructor(namedTypeSymbol))
       return successTypes;
 
-    if (publicOnly && type.DeclaredAccessibility != Accessibility.Public)
+    if (publicOnly && namedTypeSymbol.DeclaredAccessibility != Accessibility.Public)
       return successTypes;
 
-    if (!publicOnly && type.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
+    if (!publicOnly && namedTypeSymbol.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
       return successTypes;
 
-    foreach (INamedTypeSymbol iface in type.AllInterfaces)
+    foreach (INamedTypeSymbol interfaceNamedTypeSymbol in namedTypeSymbol.AllInterfaces)
     {
-      if (iface.Name != "IResponseRenderer" || !iface.IsGenericType || iface.TypeArguments.Length != 1)
+      if (interfaceNamedTypeSymbol.Name != "IResponseRenderer" || !interfaceNamedTypeSymbol.IsGenericType || interfaceNamedTypeSymbol.TypeArguments.Length != 1)
         continue;
 
-      if (iface.ContainingNamespace?.ToDisplayString() != "TimeWarp.Contracts")
+      if (interfaceNamedTypeSymbol.ContainingNamespace?.ToDisplayString() != "TimeWarp.Contracts")
         continue;
 
-      successTypes.Add(iface.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+      successTypes.Add(interfaceNamedTypeSymbol.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
     }
 
     return successTypes;

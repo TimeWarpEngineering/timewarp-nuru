@@ -16,7 +16,7 @@ internal static class HelpOptionsExtractor
 {
   public static HelpModel? Extract
   (
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     SemanticModel semanticModel,
     CancellationToken cancellationToken
   )
@@ -24,17 +24,17 @@ internal static class HelpOptionsExtractor
     _ = semanticModel;
     _ = cancellationToken;
 
-    ArgumentListSyntax? args = invocation.ArgumentList;
-    if (args is null || args.Arguments.Count == 0)
+    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
+    if (argumentListSyntax is null || argumentListSyntax.Arguments.Count == 0)
       return null;
 
-    ExpressionSyntax configureExpression = args.Arguments[0].Expression;
+    ExpressionSyntax configureExpressionSyntax = argumentListSyntax.Arguments[0].Expression;
 
-    HelpModel options = HelpModel.Default;
+    HelpModel optionsHelpModel = HelpModel.DefaultHelpModel;
 
-    if (configureExpression is LambdaExpressionSyntax lambda)
+    if (configureExpressionSyntax is LambdaExpressionSyntax lambdaExpressionSyntax)
     {
-      return ExtractFromLambda(lambda, options);
+      return ExtractFromLambda(lambdaExpressionSyntax, optionsHelpModel);
     }
 
     return null;
@@ -42,128 +42,128 @@ internal static class HelpOptionsExtractor
 
   private static HelpModel ExtractFromLambda
   (
-    LambdaExpressionSyntax lambda,
-    HelpModel baseOptions
+    LambdaExpressionSyntax lambdaExpressionSyntax,
+    HelpModel baseOptionsHelpModel
   )
   {
-    string? parameterName = lambda switch
+    string? parameterName = lambdaExpressionSyntax switch
     {
-      SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.Text,
-      ParenthesizedLambdaExpressionSyntax paren when paren.ParameterList.Parameters.Count > 0
-        => paren.ParameterList.Parameters[0].Identifier.Text,
+      SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax => simpleLambdaExpressionSyntax.Parameter.Identifier.Text,
+      ParenthesizedLambdaExpressionSyntax parenthesizedLambdaExpressionSyntax when parenthesizedLambdaExpressionSyntax.ParameterList.Parameters.Count > 0
+        => parenthesizedLambdaExpressionSyntax.ParameterList.Parameters[0].Identifier.Text,
       _ => null
     };
 
     if (parameterName is null)
-      return baseOptions;
+      return baseOptionsHelpModel;
 
-    return lambda.Body switch
+    return lambdaExpressionSyntax.Body switch
     {
-      BlockSyntax block => ExtractFromStatements(block.Statements, baseOptions, parameterName),
-      ExpressionSyntax expression => ExtractFromExpression(expression, baseOptions, parameterName),
-      _ => baseOptions
+      BlockSyntax blockSyntax => ExtractFromStatements(blockSyntax.Statements, baseOptionsHelpModel, parameterName),
+      ExpressionSyntax expressionSyntax => ExtractFromExpression(expressionSyntax, baseOptionsHelpModel, parameterName),
+      _ => baseOptionsHelpModel
     };
   }
 
   private static HelpModel ExtractFromStatements
   (
-    SyntaxList<StatementSyntax> statements,
-    HelpModel baseOptions,
+    SyntaxList<StatementSyntax> statementsSyntaxList,
+    HelpModel baseOptionsHelpModel,
     string parameterName
   )
   {
-    bool showPerCommandHelpRoutes = baseOptions.ShowPerCommandHelpRoutes;
-    bool showReplCommandsInCli = baseOptions.ShowReplCommandsInCli;
-    bool showCompletionRoutes = baseOptions.ShowCompletionRoutes;
-    EquatableArray<string> excludePatterns = baseOptions.ExcludePatterns;
+    bool showPerCommandHelpRoutes = baseOptionsHelpModel.ShowPerCommandHelpRoutes;
+    bool showReplCommandsInCli = baseOptionsHelpModel.ShowReplCommandsInCli;
+    bool showCompletionRoutes = baseOptionsHelpModel.ShowCompletionRoutes;
+    EquatableArray<string> excludePatternsEquatableArray = baseOptionsHelpModel.ExcludePatternsEquatableArray;
 
-    foreach (StatementSyntax statement in statements)
+    foreach (StatementSyntax statementSyntax in statementsSyntaxList)
     {
-      if (statement is not ExpressionStatementSyntax exprStmt)
+      if (statementSyntax is not ExpressionStatementSyntax expressionStatementSyntax)
         continue;
 
-      if (exprStmt.Expression is not AssignmentExpressionSyntax assignment)
+      if (expressionStatementSyntax.Expression is not AssignmentExpressionSyntax assignmentExpressionSyntax)
         continue;
 
       ApplyAssignment(
-        assignment,
+        assignmentExpressionSyntax,
         parameterName,
         ref showPerCommandHelpRoutes,
         ref showReplCommandsInCli,
         ref showCompletionRoutes,
-        ref excludePatterns);
+        ref excludePatternsEquatableArray);
     }
 
-    return baseOptions with
+    return baseOptionsHelpModel with
     {
       ShowPerCommandHelpRoutes = showPerCommandHelpRoutes,
       ShowReplCommandsInCli = showReplCommandsInCli,
       ShowCompletionRoutes = showCompletionRoutes,
-      ExcludePatterns = excludePatterns
+      ExcludePatternsEquatableArray = excludePatternsEquatableArray
     };
   }
 
   private static HelpModel ExtractFromExpression
   (
-    ExpressionSyntax expression,
-    HelpModel baseOptions,
+    ExpressionSyntax expressionSyntax,
+    HelpModel baseOptionsHelpModel,
     string parameterName
   )
   {
-    bool showPerCommandHelpRoutes = baseOptions.ShowPerCommandHelpRoutes;
-    bool showReplCommandsInCli = baseOptions.ShowReplCommandsInCli;
-    bool showCompletionRoutes = baseOptions.ShowCompletionRoutes;
-    EquatableArray<string> excludePatterns = baseOptions.ExcludePatterns;
+    bool showPerCommandHelpRoutes = baseOptionsHelpModel.ShowPerCommandHelpRoutes;
+    bool showReplCommandsInCli = baseOptionsHelpModel.ShowReplCommandsInCli;
+    bool showCompletionRoutes = baseOptionsHelpModel.ShowCompletionRoutes;
+    EquatableArray<string> excludePatternsEquatableArray = baseOptionsHelpModel.ExcludePatternsEquatableArray;
 
-    if (expression is AssignmentExpressionSyntax assignment)
+    if (expressionSyntax is AssignmentExpressionSyntax assignmentExpressionSyntax)
     {
       ApplyAssignment(
-        assignment,
+        assignmentExpressionSyntax,
         parameterName,
         ref showPerCommandHelpRoutes,
         ref showReplCommandsInCli,
         ref showCompletionRoutes,
-        ref excludePatterns);
+        ref excludePatternsEquatableArray);
     }
 
-    return baseOptions with
+    return baseOptionsHelpModel with
     {
       ShowPerCommandHelpRoutes = showPerCommandHelpRoutes,
       ShowReplCommandsInCli = showReplCommandsInCli,
       ShowCompletionRoutes = showCompletionRoutes,
-      ExcludePatterns = excludePatterns
+      ExcludePatternsEquatableArray = excludePatternsEquatableArray
     };
   }
 
   private static void ApplyAssignment
   (
-    AssignmentExpressionSyntax assignment,
+    AssignmentExpressionSyntax assignmentExpressionSyntax,
     string parameterName,
     ref bool showPerCommandHelpRoutes,
     ref bool showReplCommandsInCli,
     ref bool showCompletionRoutes,
-    ref EquatableArray<string> excludePatterns
+    ref EquatableArray<string> excludePatternsEquatableArray
   )
   {
-    if (!IsParameterPropertyAssignment(assignment.Left, parameterName, out string? propertyName))
+    if (!IsParameterPropertyAssignment(assignmentExpressionSyntax.Left, parameterName, out string? propertyName))
       return;
 
     switch (propertyName)
     {
-      case "ShowPerCommandHelpRoutes" when ExtractBool(assignment.Right) is bool boolValue:
+      case "ShowPerCommandHelpRoutes" when ExtractBool(assignmentExpressionSyntax.Right) is bool boolValue:
         showPerCommandHelpRoutes = boolValue;
         break;
-      case "ShowReplCommandsInCli" when ExtractBool(assignment.Right) is bool boolValue:
+      case "ShowReplCommandsInCli" when ExtractBool(assignmentExpressionSyntax.Right) is bool boolValue:
         showReplCommandsInCli = boolValue;
         break;
-      case "ShowCompletionRoutes" when ExtractBool(assignment.Right) is bool boolValue:
+      case "ShowCompletionRoutes" when ExtractBool(assignmentExpressionSyntax.Right) is bool boolValue:
         showCompletionRoutes = boolValue;
         break;
       case "ExcludePatterns":
-        EquatableArray<string>? patterns = ExtractStringCollection(assignment.Right);
-        if (patterns is not null)
+        EquatableArray<string>? patternsEquatableArray = ExtractStringCollection(assignmentExpressionSyntax.Right);
+        if (patternsEquatableArray is not null)
         {
-          excludePatterns = patterns.Value;
+          excludePatternsEquatableArray = patternsEquatableArray.Value;
         }
 
         break;
@@ -172,44 +172,44 @@ internal static class HelpOptionsExtractor
 
   private static bool IsParameterPropertyAssignment
   (
-    ExpressionSyntax expression,
+    ExpressionSyntax expressionSyntax,
     string parameterName,
     out string? propertyName
   )
   {
     propertyName = null;
 
-    if (expression is not MemberAccessExpressionSyntax memberAccess)
+    if (expressionSyntax is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
       return false;
 
-    if (memberAccess.Expression is not IdentifierNameSyntax identifier)
+    if (memberAccessExpressionSyntax.Expression is not IdentifierNameSyntax identifierNameSyntax)
       return false;
 
-    if (identifier.Identifier.Text != parameterName)
+    if (identifierNameSyntax.Identifier.Text != parameterName)
       return false;
 
-    propertyName = memberAccess.Name.Identifier.Text;
+    propertyName = memberAccessExpressionSyntax.Name.Identifier.Text;
     return true;
   }
 
-  private static bool? ExtractBool(ExpressionSyntax expression)
+  private static bool? ExtractBool(ExpressionSyntax expressionSyntax)
   {
-    return expression is LiteralExpressionSyntax literal && literal.Token.Value is bool boolValue
+    return expressionSyntax is LiteralExpressionSyntax literalExpressionSyntax && literalExpressionSyntax.Token.Value is bool boolValue
       ? boolValue
       : null;
   }
 
-  private static EquatableArray<string>? ExtractStringCollection(ExpressionSyntax expression)
+  private static EquatableArray<string>? ExtractStringCollection(ExpressionSyntax expressionSyntax)
   {
     List<string> patterns = [];
 
-    switch (expression)
+    switch (expressionSyntax)
     {
-      case CollectionExpressionSyntax collection:
-        foreach (CollectionElementSyntax element in collection.Elements)
+      case CollectionExpressionSyntax collectionExpressionSyntax:
+        foreach (CollectionElementSyntax collectionElementSyntax in collectionExpressionSyntax.Elements)
         {
-          if (element is ExpressionElementSyntax expressionElement
-            && TryExtractString(expressionElement.Expression, out string collectionValue))
+          if (collectionElementSyntax is ExpressionElementSyntax expressionElementSyntax
+            && TryExtractString(expressionElementSyntax.Expression, out string collectionValue))
           {
             patterns.Add(collectionValue);
           }
@@ -217,16 +217,16 @@ internal static class HelpOptionsExtractor
 
         break;
 
-      case ImplicitArrayCreationExpressionSyntax implicitArray when implicitArray.Initializer is not null:
-        AddFromInitializer(implicitArray.Initializer, patterns);
+      case ImplicitArrayCreationExpressionSyntax implicitArrayCreationExpressionSyntax when implicitArrayCreationExpressionSyntax.Initializer is not null:
+        AddFromInitializer(implicitArrayCreationExpressionSyntax.Initializer, patterns);
         break;
 
-      case ArrayCreationExpressionSyntax arrayCreation when arrayCreation.Initializer is not null:
-        AddFromInitializer(arrayCreation.Initializer, patterns);
+      case ArrayCreationExpressionSyntax arrayCreationExpressionSyntax when arrayCreationExpressionSyntax.Initializer is not null:
+        AddFromInitializer(arrayCreationExpressionSyntax.Initializer, patterns);
         break;
 
-      case ObjectCreationExpressionSyntax objectCreation when objectCreation.Initializer is not null:
-        AddFromInitializer(objectCreation.Initializer, patterns);
+      case ObjectCreationExpressionSyntax objectCreationExpressionSyntax when objectCreationExpressionSyntax.Initializer is not null:
+        AddFromInitializer(objectCreationExpressionSyntax.Initializer, patterns);
         break;
 
       default:
@@ -236,20 +236,20 @@ internal static class HelpOptionsExtractor
     return [.. patterns];
   }
 
-  private static void AddFromInitializer(InitializerExpressionSyntax initializer, List<string> patterns)
+  private static void AddFromInitializer(InitializerExpressionSyntax initializerExpressionSyntax, List<string> patterns)
   {
-    foreach (ExpressionSyntax expression in initializer.Expressions)
+    foreach (ExpressionSyntax expressionSyntax in initializerExpressionSyntax.Expressions)
     {
-      if (TryExtractString(expression, out string value))
+      if (TryExtractString(expressionSyntax, out string value))
       {
         patterns.Add(value);
       }
     }
   }
 
-  private static bool TryExtractString(ExpressionSyntax expression, out string value)
+  private static bool TryExtractString(ExpressionSyntax expressionSyntax, out string value)
   {
-    if (expression is LiteralExpressionSyntax literal && literal.Token.Value is string stringValue)
+    if (expressionSyntax is LiteralExpressionSyntax literalExpressionSyntax && literalExpressionSyntax.Token.Value is string stringValue)
     {
       value = stringValue;
       return true;

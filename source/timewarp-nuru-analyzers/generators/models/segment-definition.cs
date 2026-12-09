@@ -105,7 +105,7 @@ public sealed record OptionDefinition(
   bool IsInitOnly = false,
   string? CapabilityDefaultValue = null,
   bool IsRequiredMember = false,
-  EquatableArray<JsonStringType> JsonStringTypes = default)
+  EquatableArray<JsonStringType> JsonStringTypesEquatableArray = default)
   : SegmentDefinition(Position)
 {
   public override int SpecificityContribution =>
@@ -116,14 +116,14 @@ public sealed record OptionDefinition(
   public bool IsJsonStringValue =>
     IsJsonValue
     && ResolvedClrTypeName is string typeName
-    && JsonStringTypes.Any(type => type.TypeName == typeName.TrimEnd('?'));
+    && JsonStringTypesEquatableArray.Any(type => type.TypeName == typeName.TrimEnd('?'));
 
-  public bool IsFlagBound(RouteDefinition route)
+  public bool IsFlagBound(RouteDefinition routeDefinition)
   {
-    ArgumentNullException.ThrowIfNull(route);
+    ArgumentNullException.ThrowIfNull(routeDefinition);
     string optionName = LongForm ?? ShortForm!;
-    return route.Handler.Parameters.Any(p =>
-      p.Source == BindingSource.Flag &&
+    return routeDefinition.HandlerDefinition.ParametersEquatableArray.Any(p =>
+      p.BindingSource == BindingSource.Flag &&
       string.Equals(p.SourceName, optionName, StringComparison.OrdinalIgnoreCase));
   }
 

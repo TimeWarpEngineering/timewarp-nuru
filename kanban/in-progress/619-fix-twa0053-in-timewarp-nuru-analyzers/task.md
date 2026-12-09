@@ -74,6 +74,12 @@ Acceptance:
 
 - Created: 1882073 (2026-12-08)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-sonnet-5-5), session 725fc4a1-1f8f-49d9-aaaf-3ce39687f402, max-turns 500, Done — 2026-12-09T02:45:24Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7), effort 3, roster general, round 1, max-turns 200. Host did not pass a vendor session id. Artifacts: `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. 0 open, disposition clean. 2026-12-09
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a258b1-08e3-7711-9b16-d36acda6cec0, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-09T02:54:26Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -130,3 +136,11 @@ Gates (run after `ganda runfile cache --clear`):
   - `tests/timewarp-nuru-tests/routing/routing-02-parameter-binding.cs`: passed
   - `tests/timewarp-nuru-tests/help/help-01-per-route-help.cs`: passed
 - `./bin/dev deps check`: not run, no package reference changed.
+
+### Review disposition
+
+Round 1, roster general, effort 3. Counts: bug 0, suggestion 0, nit 0 (all statuses 0). Disposition: clean. No wontfix and no escalation. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Learnings
+
+The Goal restatement omits the original rule that usage text for a public member which `documentation/user/` does not already cover goes on the matching page under `documentation/user/reference/`. That omission did not drop work. The deleted public-member comments are generator and Roslyn entry-point text (name restatements and internal constraints). The constraints were rewritten into `#region Design` (for example `Build()` before `FinalizeModel()`). No consumer usage page was missing. User-facing analyzer behavior already lives under `documentation/user/features/analyzer.md`.

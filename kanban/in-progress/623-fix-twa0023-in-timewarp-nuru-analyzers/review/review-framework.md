@@ -4,17 +4,27 @@
 **Host task:** kanban/in-progress/623-fix-twa0023-in-timewarp-nuru-analyzers/
 **Diff scope:** branch `task/623-fix-twa0023-in-timewarp-nuru-analyzers` vs merge-base with `master` (`f1ec89e2`), product commit `aae446a1`
 **Plan / brief:** Rename identifiers in `source/timewarp-nuru-analyzers` so each ends with its type stem (TWA0023). Leave shared `source/timewarp-nuru-parsing` for task 624. No `#pragma`, `<NoWarn>`, `.editorconfig` change, or `[TypeStemIdentifier]` except where an outside contract fixes the name. Generated consumer code stays the same, or each difference is listed. Callers outside the folder are updated to the new member names.
-**Effort:** 3 (by-diff; roster axis is general only)
+**Effort:** round 1 was 3 (whole rename). Round 2 is 1 (general only).
 **Reviewer roster:** general
-**Session IDs:** implementer claude `ff13ecf0-ce99-46f4-8610-693211e083c5`; reviewer grok `01a25aab-88c2-7230-bebe-d20b4ea1ef82`
+**Session IDs:** implementer claude `ff13ecf0-ce99-46f4-8610-693211e083c5`; fix pass 2 claude `dff11b0b-bebc-4249-896f-85305c417f35`; round-1 reviewer grok `01a25aab-88c2-7230-bebe-d20b4ea1ef82`; round-2 reviewer grok (grok-4.7), session id not supplied by this launch
+
+## Round 2 scope
+
+**Date:** 2026-12-09
+**Diff scope:** product delta `744dab48..196d7150` (commit `196d7150`), Design-region comments for M1. Do not re-review the whole rename.
+**Effort:** 1
 
 ## Budget (by-diff)
 
-- Lines changed: 19008
-- Effort: 3
+Round 1 budget, kept so this file still records it: 19008 lines, effort 3, turn cap 200.
+
+Round 2 budget (this launch):
+
+- Lines changed: 158
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 

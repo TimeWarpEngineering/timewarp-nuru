@@ -64,12 +64,12 @@ Acceptance:
 - Reviewer: grok session 01a25aab-88c2-7230-bebe-d20b4ea1ef82 (2026-12-09). Round 1, effort 3, roster general. Open finding M1. Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25aab-88c2-7230-bebe-d20b4ea1ef82, max-turns 200, artifacts general.md, merged.md — 2026-12-09T12:07:23Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session dff11b0b-bebc-4249-896f-85305c417f35, max-turns 500, Done — 2026-12-09T12:09:28Z
+- Reviewer: grok (grok-4.7), round 2, effort 1, roster general (2026-12-09). Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Review
 
-- Round 1: Blocked — open M1
-- Fix pass 2: M1 fixed (Design-region backticks renamed to the current members).
-
+- Round 1: M1 (suggestion) fixed in fix pass 2.
+- Round 2: Done
 ## Notes
 
 - Split from task 610 (2026-12-09). Task 610 fixed TWA0054 and removed its opt-out.
@@ -127,3 +127,13 @@ Fix pass 2 (review round 1, M1): the Design regions of `handler-definition.cs`, 
 
 - `./bin/dev build`: passed (0 warnings, 0 errors).
 - No test file covers comment text; no test was rerun for this pass.
+
+### Review disposition
+
+Rounds: 2. Roster: general. Round 1 effort 3 (19008 lines, turn cap 200). Round 2 effort 1 (158-line delta, turn cap 80).
+
+Final counts from `review/round-2/merged.md`: suggestion 1 fixed (M1); bug 0; nit 0; open 0; wontfix 0.
+
+Disposition: clean (`review/disposition.md`). No wontfix. No escalation. The implementer restatement matches the original task. No misread.
+
+Paths: `review/review-framework.md`, `review/round-1/`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.

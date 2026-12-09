@@ -22,16 +22,6 @@
 
 namespace TimeWarp.Nuru.Daemon;
 
-/// <summary>
-/// What a running server reports about itself.
-/// </summary>
-/// <param name="Name">The app name from the catalog.</param>
-/// <param name="Version">The app version from the catalog.</param>
-/// <param name="BuildId">The server's <see cref="NuruDaemonPaths.GetBuildId"/>.</param>
-/// <param name="ProcessId">The server's process id.</param>
-/// <param name="SocketPath">The socket the server listens on.</param>
-/// <param name="EntryPath">The file that started the server's build; empty when unknown.</param>
-/// <param name="WriteTime">That file's write time when the server started, ISO 8601 UTC; empty when unknown.</param>
 public sealed record NuruDaemonStatus(
   string Name,
   string Version,
@@ -41,12 +31,9 @@ public sealed record NuruDaemonStatus(
   string EntryPath = "",
   string WriteTime = "")
 {
-  /// <summary>One line naming the server's build: version, entry file and write time.</summary>
-  /// <returns>The description.</returns>
   public string DescribeBuild() => NuruDaemonPaths.DescribeBuild(Version, EntryPath, WriteTime, BuildId);
 }
 
-/// <summary>Protocol operations.</summary>
 internal static class NuruDaemonOperations
 {
   public const string Ping = "ping";
@@ -55,10 +42,8 @@ internal static class NuruDaemonOperations
   public const string Invoke = "invoke";
 }
 
-/// <summary>A decoded request line.</summary>
 internal sealed record NuruDaemonRequest(string Operation, string? Route, string[]? Args, string? Arguments, string? WorkingDirectory, string? BuildId);
 
-/// <summary>Encodes and decodes protocol lines.</summary>
 internal static class NuruDaemonProtocol
 {
   public const int Version = 1;
@@ -124,7 +109,6 @@ internal static class NuruDaemonProtocol
     writer.WriteString("error", message);
   });
 
-  /// <summary>Decodes a request line, or returns an error message.</summary>
   public static NuruDaemonRequest? DecodeRequest(string line, out string? error)
   {
     error = null;
@@ -168,7 +152,6 @@ internal static class NuruDaemonProtocol
     }
   }
 
-  /// <summary>Decodes a run or invoke response.</summary>
   public static NuruForwardResult DecodeResult(string line)
   {
     using JsonDocument document = JsonDocument.Parse(line);
@@ -181,7 +164,6 @@ internal static class NuruDaemonProtocol
       GetString(root, "rendered") ?? "");
   }
 
-  /// <summary>Decodes a ping response.</summary>
   public static NuruDaemonStatus DecodeStatus(string line)
   {
     using JsonDocument document = JsonDocument.Parse(line);
@@ -197,7 +179,6 @@ internal static class NuruDaemonProtocol
       GetString(root, "written") ?? "");
   }
 
-  /// <summary>Decodes a response that carries only ok or an error.</summary>
   public static void DecodeOk(string line)
   {
     using JsonDocument document = JsonDocument.Parse(line);
@@ -232,25 +213,16 @@ internal static class NuruDaemonProtocol
   }
 }
 
-/// <summary>
-/// A server answered with an error, or the connection ended before a response.
-/// </summary>
 public sealed class NuruDaemonException : Exception
 {
-  /// <summary>Creates the exception.</summary>
   public NuruDaemonException()
   {
   }
 
-  /// <summary>Creates the exception with a message.</summary>
-  /// <param name="message">What went wrong.</param>
   public NuruDaemonException(string message) : base(message)
   {
   }
 
-  /// <summary>Creates the exception with a message and a cause.</summary>
-  /// <param name="message">What went wrong.</param>
-  /// <param name="innerException">The cause.</param>
   public NuruDaemonException(string message, Exception innerException) : base(message, innerException)
   {
   }

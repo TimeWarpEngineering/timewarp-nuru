@@ -13,13 +13,8 @@
 
 namespace DevCli;
 
-/// <summary>Shared lookups for <see cref="IDevDoctorCheck"/> implementations.</summary>
 internal static class DevDoctorPath
 {
-  /// <summary>
-  /// Returns the full path of <paramref name="command"/> on PATH, or <see langword="null"/>
-  /// when no PATH entry has it. On Windows each PATHEXT extension is tried.
-  /// </summary>
   public static string? Find(string command)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(command);
@@ -58,11 +53,6 @@ internal static class DevDoctorPath
     return null;
   }
 
-  /// <summary>
-  /// Runs <paramref name="executable"/> with <paramref name="arguments"/> in
-  /// <paramref name="workingDirectory"/> and captures its output, or returns
-  /// <see langword="null"/> when the executable cannot be started.
-  /// </summary>
   public static async Task<CommandOutput?> RunAsync
   (
     string executable,
@@ -86,7 +76,6 @@ internal static class DevDoctorPath
     }
   }
 
-  /// <summary>The first non-blank line of <paramref name="commandOutput"/>'s stderr, else its stdout.</summary>
   public static string FirstLine(CommandOutput commandOutput)
   {
     ArgumentNullException.ThrowIfNull(commandOutput);
@@ -96,10 +85,6 @@ internal static class DevDoctorPath
     return line ?? $"exit code {commandOutput.ExitCode}";
   }
 
-  /// <summary>
-  /// The newest file under <paramref name="directory"/>, skipping <c>bin</c> and <c>obj</c>
-  /// folders, or <see langword="null"/> when there is none.
-  /// </summary>
   public static FileInfo? NewestFile(string directory)
   {
     if (!Directory.Exists(directory))
@@ -128,7 +113,6 @@ internal static class DevDoctorPath
     return newestFileInfo;
   }
 
-  /// <summary><paramref name="path"/> relative to <paramref name="root"/>, with forward slashes.</summary>
   public static string Relative(string root, string path) =>
     Path.GetRelativePath(root, path).Replace('\\', '/');
 }

@@ -1,6 +1,6 @@
 #region Purpose
 // `dev doctor`: can this machine and this checkout build, test and release this repo?
-// (kanban task 611). Reports each requirement with a remedy; --fix applies the safe ones.
+// Reports each requirement with a remedy; --fix applies the safe ones.
 #endregion
 #region Design
 // The route lives here, in DevCli, so no repo defines `doctor` itself. The common checks ship
@@ -20,9 +20,6 @@
 
 namespace DevCli;
 
-/// <summary>
-/// Check whether this machine and checkout can build, test and release this repo.
-/// </summary>
 [NuruRoute("doctor", Description = "Check this machine and checkout can build, test and release this repo (--fix applies safe local fixes)")]
 internal sealed class DoctorCommand : ICommand<Unit>
 {

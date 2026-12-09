@@ -4,17 +4,14 @@
 #region Design
 // Uses dotnet publish to create the binary in ./bin
 // Standalone - no external service dependencies
-// Rollback catches IOException only, so no general-exception catch (CA1031) is needed.
+// Rollback catches IOException only, so no general-exception catch is needed.
 // Windows: rename running dev.exe -> dev.exe.old before publish so the new
-// binary can replace it; on success best-effort delete the .old (470 M41);
+// binary can replace it; on success best-effort delete the .old;
 // on publish failure move .old back.
 #endregion
 
 namespace DevCli;
 
-/// <summary>
-/// AOT compile dev CLI to ./bin.
-/// </summary>
 [NuruRoute("self-install", Description = "AOT compile dev CLI to ./bin")]
 internal sealed class SelfInstallCommand : ICommand<Unit>
 {
@@ -46,7 +43,6 @@ internal sealed class SelfInstallCommand : ICommand<Unit>
       string? oldExe = null;
       bool renamed = false;
 
-      // On Windows, rename running exe so we can replace it
       if (OperatingSystem.IsWindows())
       {
         targetExe = Path.Combine(outputDir, "dev.exe");
@@ -54,12 +50,11 @@ internal sealed class SelfInstallCommand : ICommand<Unit>
 
         if (File.Exists(targetExe))
         {
-          // Clean up any leftover from previous failed update
           if (File.Exists(oldExe))
           {
             File.Delete(oldExe);
           }
-          // Rename running exe - Windows allows this even while locked
+
           File.Move(targetExe, oldExe, overwrite: true);
           renamed = true;
         }
@@ -82,7 +77,6 @@ internal sealed class SelfInstallCommand : ICommand<Unit>
         Terminal.WriteLine("=== STDERR ===");
         Terminal.WriteLine(commandOutput.Stderr);
 
-        // Rollback: restore old exe if we renamed it
         if (renamed && targetExe is not null && oldExe is not null && File.Exists(oldExe))
         {
           try
@@ -101,8 +95,6 @@ internal sealed class SelfInstallCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      // Best-effort cleanup of the renamed previous binary (470 M41). Windows
-      // may still hold a brief lock; leaving .old is harmless but litter.
       if (renamed && oldExe is not null)
       {
         WindowsExeReplace.TryDeleteOldExecutable(oldExe, Terminal);

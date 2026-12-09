@@ -3,7 +3,7 @@
 // source/Directory.Build.props, runs every release-guard (working tree,
 // branch, sync with origin, tag availability, publish state, CI run
 // existence), then creates the annotated tag and the GitHub Release
-// (kanban task 458-006, parent 458 finding F7). Humans type the version
+// Humans type the version
 // exactly once — in the props bump PR; the tag is derived, never hand-typed.
 #endregion
 #region Design
@@ -14,14 +14,14 @@
 // (None proceed; All/Partial refuse) -> step 8, the release target: the
 // newest first-parent commit (within ReleaseTargetWalkLimit of HEAD) with a
 // successful CI run of workflow.yml, where every commit after it changes only
-// kanban/ (kanban task 543; else the release event would fail at locate-run).
-// A run counts only when it has a live Packages-* artifact (kanban task 568):
+// kanban/ (else the release event would fail at locate-run).
+// A run counts only when it has a live Packages-* artifact:
 // a probe dispatch run at HEAD is printed as skipped and the walk goes on.
 // The walk asks gh for runs one commit at a time and stops at the first green
 // commit or the first commit outside kanban/, so a release at a green HEAD
 // costs one gh call, as before. When the target is behind HEAD, <Version> is
 // re-read at the target with `git show` and must match the version steps 6
-// and 7 checked (ReleaseGuard.CheckTargetVersion). Step 9 (kanban task 592): the
+// and 7 checked (ReleaseGuard.CheckTargetVersion). Step 9: the
 // target's tree must carry a valid ganda-audit note under the mode the release job
 // uses (ReleaseAttestationGuard); it runs in --dry-run too, before anything is tagged.
 //
@@ -37,7 +37,7 @@
 // green commit HEAD is kanban-only commits past) -> push tag -> `gh release
 // create v{X} --title v{X} --generate-notes --verify-tag [--prerelease]`
 // (--prerelease iff the version has a SemVer prerelease suffix, mirroring
-// NuGet — task 486). Not `--target`:
+// NuGet). Not `--target`:
 // gh-created tags are lightweight and branch targets resolve server-side
 // (a race against anything landing on master between guard-check and
 // release-create) — pinning to the verified, already-pushed tag avoids both.
@@ -56,15 +56,15 @@
 // of executing them. No notes-related options: --generate-notes is the
 // house convention, not a per-run choice.
 //
-// D5: this closes the 458-005/458-002 untagged-double-break-glass residual
-// for tooling-cut releases — the tag is created BEFORE anything is
+// D5: this closes the untagged double break-glass residual
+// for tooling-cut releases: the tag is created BEFORE anything is
 // published, so any resume has a concrete, tag-pinned commit to match
 // against (workflow-command.cs's tag-pin check). No endpoint-level test:
 // every guard needs real git/gh process execution to exercise meaningfully;
 // see release-guard.cs's pure matrix tests and this task's --dry-run
 // verification runs instead.
 //
-// D6 (kanban tasks 536, 564): step 7 reads the repo's declared feeds
+// D6: step 7 reads the repo's declared feeds
 // (checkVersionConfig.feeds through PackageFeedsResolver, the same resolver
 // check-version uses; default nuget.org) through
 // NuGetVersionService.LookupAsync, so the All and Partial refusals count a
@@ -73,8 +73,12 @@
 // refuses with PackageFeedLookup.FormatUnknownRefusal (feed, status, fix).
 // The feed set is resolved in step 1, before any network call.
 //
-// D7 (kanban task 581, 500-line cap): steps 6, 7, 9 and 11 and the step 8 walk
+// D7: because of the 500-line file cap, steps 6, 7, 9 and 11 and the step 8 walk
 // live in release-command.guards.cs; Handle keeps the step order and exit codes.
+//
+// The feed set is resolved in step 1, so a typo in checkVersionConfig.feeds fails before any network
+// call. When the props at a kanban-only-ahead target are unparseable, CheckTargetVersion refuses
+// them as unreadable.
 #endregion
 
 namespace DevCli;
@@ -110,7 +114,6 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
     {
       ArgumentNullException.ThrowIfNull(command);
 
-      // --- Step 1: props version -----------------------------------------
       string? repoRoot = Git.FindRoot();
       string? version = PropsVersionReader.Read(repoRoot);
 
@@ -123,8 +126,6 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
 
       string tag = $"v{version}";
 
-      // Feed set (kanban task 564): resolved here, before any network call, so a
-      // typo in checkVersionConfig.feeds fails fast. Step 7 reads only these feeds.
       RepoConfig repoConfig = await RepoConfigService.GetConfigAsync(cancellationToken).ConfigureAwait(false);
       PackageFeedsResolution packageFeedsResolution = PackageFeedsResolver.Resolve(repoConfig.CheckVersionConfig?.Feeds);
       if (packageFeedsResolution.Error is not null)
@@ -134,7 +135,6 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      // --- Step 2: gh available/authed ------------------------------------
       CommandOutput ghAuthCommandOutput;
       try
       {
@@ -159,7 +159,6 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
 
       Terminal.WriteLine("✓ gh authenticated".Green());
 
-      // --- Step 3: working tree clean --------------------------------------
       CommandOutput statusCommandOutput = await Shell.Builder("git")
         .WithArguments("status", "--porcelain")
         .WithNoValidation()
@@ -176,7 +175,6 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
 
       Terminal.WriteLine("✓ working tree clean".Green());
 
-      // --- Step 4: on master -------------------------------------------------
       CommandOutput branchCommandOutput = await Shell.Builder("git")
         .WithArguments("rev-parse", "--abbrev-ref", "HEAD")
         .WithNoValidation()
@@ -195,7 +193,6 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
 
       Terminal.WriteLine("✓ on master".Green());
 
-      // --- Step 5: synced with origin/master, then headSha --------------------
       CommandOutput fetchCommandOutput = await Shell.Builder("git")
         .WithArguments("fetch", "origin", "master")
         .WithNoValidation()
@@ -256,21 +253,18 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
 
       string headSha = headShaCommandOutput.Stdout.Trim();
 
-      // --- Step 6: tag v{Version} absent local AND remote --------------------
       if (!await CheckTagAvailableAsync(tag, cancellationToken).ConfigureAwait(false))
       {
         Environment.ExitCode = 1;
         return Unit.Value;
       }
 
-      // --- Step 7: check-version 3-state gate ---------------------------------
       if (!await CheckNotYetPublishedAsync(repoConfig, repoRoot, version, packageFeedsResolution, cancellationToken).ConfigureAwait(false))
       {
         Environment.ExitCode = 1;
         return Unit.Value;
       }
 
-      // --- Step 8: release target — newest green commit, kanban-only after it --
       ReleaseTargetVerdict? releaseTargetVerdict = await LocateReleaseTargetAsync(headSha, cancellationToken).ConfigureAwait(false);
       if (releaseTargetVerdict is null)
       {
@@ -313,7 +307,6 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
         }
         catch (System.Xml.XmlException)
         {
-          // Unparseable props at the target: CheckTargetVersion refuses it as unreadable.
         }
 
         GuardVerdict targetVersionGuardVerdict = ReleaseGuard.CheckTargetVersion(version, targetVersion, targetSha);
@@ -327,14 +320,12 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
         Terminal.WriteLine($"✓ HEAD is {releaseTargetVerdict.SkippedCommitCount} kanban-only commit(s) past {ShortSha(targetSha)} (CI run {releaseTargetVerdict.RunId})".Green());
       }
 
-      // --- Step 9: release target tree attested --------------------------------
       if (!await CheckTargetAttestedAsync(repoConfig, repoRoot, targetSha, headSha, cancellationToken).ConfigureAwait(false))
       {
         Environment.ExitCode = 1;
         return Unit.Value;
       }
 
-      // --- Step 10: --dry-run stops here --------------------------------------
       string tagCommand = $"git tag -a {tag} -m \"Release {tag}\" {targetSha}";
       string pushCommand = $"git push origin {tag}";
       GhReleaseCreateBuilder ghReleaseCreateBuilder = ReleaseGuard.BuildReleaseCreate(tag, version);
@@ -355,7 +346,6 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      // --- Step 11: execute — tag, push, gh release create --------------------
       await ExecuteReleaseAsync(tag, targetSha, ghReleaseCreateBuilder, releaseCommand, cancellationToken).ConfigureAwait(false);
       return Unit.Value;
     }

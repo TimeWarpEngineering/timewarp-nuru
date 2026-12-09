@@ -1,5 +1,5 @@
 #region Purpose
-// Runs the `dev audit` checks and prints their results (kanban task 600).
+// Runs the `dev audit` checks and prints their results.
 #endregion
 #region Design
 // Takes the check list as a parameter so tests drive it with fake checks; AuditCommand
@@ -10,7 +10,7 @@
 // caught. The last line is the passed/failed count. Everything goes to stdout so the
 // order holds in a captured log.
 //
-// Kanban task 601: each check gets the DevAuditContext (repo root, --force, --verbose).
+// Each check gets the DevAuditContext (repo root, --force, --verbose).
 // With a pass cache, the runner asks for the inputs' key before any check runs. A recorded
 // pass for that key (and no --force) prints SkippedLine and runs nothing. The key is
 // recorded only when every check passed. A cache that throws counts as "no key": the run
@@ -23,29 +23,17 @@
 
 namespace DevCli;
 
-/// <summary>Counts from one <c>dev audit</c> run.</summary>
-/// <param name="Passed">Checks that passed.</param>
-/// <param name="Failed">Checks that failed.</param>
-/// <param name="Skipped">True when the pass cache skipped the run because these inputs already passed.</param>
 internal readonly record struct DevAuditSummary(int Passed, int Failed, bool Skipped = false)
 {
-  /// <summary>0 when no check failed, 1 otherwise.</summary>
   public int ExitCode => Failed > 0 ? 1 : 0;
 }
 
-/// <summary>Runs <see cref="IDevAuditCheck"/>s in order and prints one line each plus a summary.</summary>
 internal static class DevAuditRunner
 {
   public const string NothingToRunLine = "dev audit: no checks registered, nothing to run";
 
-  /// <summary>The start of the line printed when the pass cache skips the run.</summary>
   public const string SkippedLine = "dev audit: these inputs already passed";
 
-  /// <summary>
-  /// Runs <paramref name="checks"/> in order with <paramref name="devAuditContext"/>. With a
-  /// <paramref name="devAuditPassCache"/>, skips the run when these inputs already passed (unless
-  /// <see cref="DevAuditContext.Force"/>) and records a pass when every check passes.
-  /// </summary>
   public static async Task<DevAuditSummary> RunAsync
   (
     IReadOnlyList<IDevAuditCheck> checks,

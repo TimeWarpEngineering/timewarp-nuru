@@ -1,5 +1,5 @@
 #region Purpose
-// The git half of `dev benchmark run --base <ref>` (kanban task 578): resolve the base
+// The git half of `dev benchmark run --base <ref>`: resolve the base
 // ref, check it out into a temporary detached worktree, read the head revision, and
 // remove the worktree afterwards.
 #endregion
@@ -19,11 +19,14 @@
 // DisposeAsync removes the worktree with --force (the build wrote bin/ and obj/ into
 // it), deletes the temp directory, and prunes. Cleanup is best effort and never throws:
 // a leftover temp directory must not hide the benchmark's own result or error.
+
+// CreateAsync and ReadHeadAsync throw InvalidOperationException when the ref names no commit,
+// the worktree cannot be added, or HEAD cannot be resolved. ResolveCommitAsync returns null
+// instead of throwing when the ref names no commit.
 #endregion
 
 namespace DevCli;
 
-/// <summary>A temporary detached worktree of the base ref for <c>dev benchmark run</c>.</summary>
 internal sealed class BenchmarkBaseCheckout : IAsyncDisposable
 {
   private readonly string RepoRoot;
@@ -37,14 +40,10 @@ internal sealed class BenchmarkBaseCheckout : IAsyncDisposable
     Commit = commit;
   }
 
-  /// <summary>The base tree's root.</summary>
   public string Root { get; }
 
-  /// <summary>The full SHA the base ref resolved to.</summary>
   public string Commit { get; }
 
-  /// <summary>Resolves <paramref name="gitRef"/> and checks it out into a new temporary worktree.</summary>
-  /// <exception cref="InvalidOperationException">The ref names no commit, or the worktree cannot be added.</exception>
   public static async Task<BenchmarkBaseCheckout> CreateAsync(string repoRoot, string gitRef, CancellationToken cancellationToken)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(repoRoot);
@@ -76,7 +75,6 @@ internal sealed class BenchmarkBaseCheckout : IAsyncDisposable
     return new BenchmarkBaseCheckout(repoRoot, containerDirectoryInfo.FullName, root, commit);
   }
 
-  /// <summary>The full SHA <paramref name="gitRef"/> names, or null when it names no commit.</summary>
   public static async Task<string?> ResolveCommitAsync(string repoRoot, string gitRef, CancellationToken cancellationToken)
   {
     CommandOutput revParseCommandOutput = await Shell.Builder("git")
@@ -90,8 +88,6 @@ internal sealed class BenchmarkBaseCheckout : IAsyncDisposable
     return revParseCommandOutput.ExitCode == 0 && sha.Length > 0 ? sha : null;
   }
 
-  /// <summary>The working tree's HEAD commit and whether it has uncommitted changes.</summary>
-  /// <exception cref="InvalidOperationException">HEAD cannot be resolved.</exception>
   public static async Task<DevBenchmarkRevision> ReadHeadAsync(string repoRoot, CancellationToken cancellationToken)
   {
     string commit = await ResolveCommitAsync(repoRoot, "HEAD", cancellationToken).ConfigureAwait(false)
@@ -107,7 +103,6 @@ internal sealed class BenchmarkBaseCheckout : IAsyncDisposable
     return new DevBenchmarkRevision("HEAD", commit, Dirty: statusCommandOutput.ExitCode != 0 || statusCommandOutput.Stdout.Trim().Length > 0);
   }
 
-  /// <summary>Removes the worktree and its temp directory. Never throws.</summary>
   public async ValueTask DisposeAsync()
   {
     try
@@ -121,7 +116,6 @@ internal sealed class BenchmarkBaseCheckout : IAsyncDisposable
     }
     catch (Exception exception) when (exception is InvalidOperationException or IOException or System.ComponentModel.Win32Exception)
     {
-      // Best effort: the directory delete and prune below still run.
     }
 
     DeleteDirectory(Container);
@@ -137,7 +131,6 @@ internal sealed class BenchmarkBaseCheckout : IAsyncDisposable
     }
     catch (Exception exception) when (exception is InvalidOperationException or IOException or System.ComponentModel.Win32Exception)
     {
-      // Best effort: a stale worktree entry is pruned by the next `git worktree prune`.
     }
   }
 
@@ -152,7 +145,6 @@ internal sealed class BenchmarkBaseCheckout : IAsyncDisposable
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
     {
-      // Best effort: the system temp directory is cleaned eventually.
     }
   }
 }

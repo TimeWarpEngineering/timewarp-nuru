@@ -1,18 +1,22 @@
 #region Purpose
-// Dev CLI command for TimeWarp.Nuru development workflow
+// Build all TimeWarp.Nuru projects in dependency order using the Release configuration.
 #endregion
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// BUILD COMMAND
-// ═══════════════════════════════════════════════════════════════════════════════
-// Builds all TimeWarp.Nuru projects in dependency order using Release configuration.
-// Migrated from runfiles/build.cs to endpoints pattern.
+#region Design
+// Projects build one at a time to avoid framework resolution issues. The solution restore runs
+// once up front, so the per-project builds skip restore.
+// Some projects are intentionally not built: timewarp-nuru-repl needs NuruApp properties not yet
+// implemented, timewarp-nuru-testapp-delegates has a catch-all parameter generator bug, and
+// benchmarks and samples are not needed for CI validation.
+// Order matters: timewarp-nuru-build must build before timewarp-nuru because timewarp-nuru
+// includes its output DLLs in the NuGet package via wildcard. timewarp-nuru also builds before mcp
+// so its first pack (GeneratePackageOnBuild) happens in its own step with the build-task payload
+// present. Otherwise the mcp ProjectReference side-effect-packs timewarp-nuru first and produces
+// hollow nupkgs. The explicit payload includes in timewarp-nuru.csproj are a second guard.
+#endregion
 
 namespace DevCli;
 
-/// <summary>
-/// Build all TimeWarp.Nuru projects in dependency order.
-/// </summary>
 [NuruRoute("build", Description = "Build all TimeWarp.Nuru projects")]
 public sealed class BuildCommand : ICommand<Unit>
 {
@@ -33,7 +37,6 @@ public sealed class BuildCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(BuildCommand command, CancellationToken ct)
     {
-      // Get repo root using Git.FindRoot
       string? repoRoot = Git.FindRoot();
 
       if (repoRoot is null)
@@ -41,7 +44,6 @@ public sealed class BuildCommand : ICommand<Unit>
         throw new InvalidOperationException("Could not find git repository root (.git not found)");
       }
 
-      // Verify we're in the right place
       if (!File.Exists(Path.Combine(repoRoot, "timewarp-nuru.slnx")))
       {
         throw new InvalidOperationException("Could not find repository root (timewarp-nuru.slnx not found)");
@@ -50,7 +52,6 @@ public sealed class BuildCommand : ICommand<Unit>
       Terminal.WriteLine("Building TimeWarp.Nuru library...");
       Terminal.WriteLine($"Working from: {repoRoot}");
 
-      // Restore first to ensure all dependencies are available
       Terminal.WriteLine("\nRestoring packages...");
       CommandResult restoreResult = DotNet.Restore()
         .WithProject(Path.Combine(repoRoot, "timewarp-nuru.slnx"))
@@ -61,7 +62,6 @@ public sealed class BuildCommand : ICommand<Unit>
         throw new InvalidOperationException("Restore failed!");
       }
 
-      // Clean first if requested
       if (command.Clean)
       {
         Terminal.WriteLine("\nCleaning before build...");
@@ -78,22 +78,10 @@ public sealed class BuildCommand : ICommand<Unit>
         }
       }
 
-      // Build each project individually to avoid framework resolution issues
-      // Note: Some projects are commented out in the solution or have known issues:
-      // - timewarp-nuru-repl: Needs NuruApp properties not yet implemented
-      // - timewarp-nuru-testapp-delegates: Has catch-all parameter generator bug (#331)
-      // - benchmarks/samples: Not needed for CI validation
-      // IMPORTANT: timewarp-nuru-build must be built BEFORE timewarp-nuru because
-      // timewarp-nuru includes its output DLLs in the NuGet package via wildcard.
       string[] projectsToBuild =
       [
         "source/timewarp-nuru-analyzers/timewarp-nuru-analyzers.csproj",
         "source/timewarp-nuru-build/timewarp-nuru-build.csproj",
-        // nuru builds BEFORE mcp so its first (GeneratePackageOnBuild) pack
-        // happens in its own step with the build-task payload present —
-        // previously mcp's ProjectReference side-effect-packed nuru first,
-        // producing hollow nupkgs (kanban 461). Belt-and-braces alongside the
-        // explicit payload includes in timewarp-nuru.csproj.
         "source/timewarp-nuru/timewarp-nuru.csproj",
         "source/timewarp-nuru-mcphost/timewarp-nuru-mcphost.csproj",
         "source/timewarp-nuru-daemon/timewarp-nuru-daemon.csproj",
@@ -109,8 +97,6 @@ public sealed class BuildCommand : ICommand<Unit>
         string fullPath = Path.Combine(repoRoot, projectPath);
         Terminal.WriteLine($"\nBuilding {projectPath}...");
 
-        // The solution restore above already covers every project; restoring
-        // again per project only costs time (kanban 575).
         CommandResult buildCommandResult = DotNet.Build()
           .WithProject(fullPath)
           .WithConfiguration("Release")

@@ -1,5 +1,5 @@
 #region Purpose
-// A ready-made IDevBenchmark (kanban task 578): build a project or runfile from each
+// A ready-made IDevBenchmark: build a project or runfile from each
 // tree, run it once per sample, and read the sample from a `key=value` line it prints.
 // For in-process measurements (nanoseconds per call, allocations) that the program
 // computes itself.
@@ -15,20 +15,16 @@
 // pack from its default bin/ path, which -o leaves empty.
 //
 // Running the built dll directly, not `dotnet run`, keeps the build out of every sample.
+//
+// The path is relative to a tree root with forward slashes. The unit is the metric's unit and lower
+// is better. ParseMetric returns the value of the first key=value line for the key, or null when
+// the line is absent or the value does not parse.
 #endregion
 
 namespace DevCli;
 
-/// <summary>Builds a program from each tree and reads one <c>key=value</c> metric per run.</summary>
 internal sealed class ReportedMetricBenchmark : IDevBenchmark
 {
-  /// <param name="name">The benchmark name.</param>
-  /// <param name="description">What the benchmark measures.</param>
-  /// <param name="unit">The metric's unit. Lower is better.</param>
-  /// <param name="path">The runfile (.cs) or project to build, relative to a tree root (forward slashes).</param>
-  /// <param name="assemblyName">The built assembly name without <c>.dll</c>.</param>
-  /// <param name="metricKey">The key of the <c>key=value</c> stdout line that holds the sample.</param>
-  /// <param name="arguments">The arguments for every run.</param>
   public ReportedMetricBenchmark
   (
     string name,
@@ -60,16 +56,12 @@ internal sealed class ReportedMetricBenchmark : IDevBenchmark
 
   public string Unit { get; }
 
-  /// <summary>The runfile or project to build, relative to a tree root.</summary>
   public string ProgramPath { get; }
 
-  /// <summary>The built assembly name without <c>.dll</c>.</summary>
   public string AssemblyName { get; }
 
-  /// <summary>The key of the stdout line that holds the sample.</summary>
   public string MetricKey { get; }
 
-  /// <summary>The arguments for every run.</summary>
   public IReadOnlyList<string> Arguments { get; }
 
   public async ValueTask<IDevBenchmarkSide> PrepareAsync(DevBenchmarkTree tree, CancellationToken cancellationToken)
@@ -107,7 +99,6 @@ internal sealed class ReportedMetricBenchmark : IDevBenchmark
     return new Side(this, assembly);
   }
 
-  /// <summary>The value of the first <c>key=value</c> line for <paramref name="key"/>, or null.</summary>
   public static double? ParseMetric(string output, string key)
   {
     ArgumentNullException.ThrowIfNull(output);

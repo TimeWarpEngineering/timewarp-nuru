@@ -11,38 +11,34 @@
 // type), and is an object or array when the catalog has none.
 // additionalProperties is false because the binder rejects unknown keys.
 // Defaults: both the JSON default keyword and "Default: X." at the end of the description. Codex drops
-// default when it converts a schema for the model; Claude Code and Grok keep both (task 508-015).
+// default when it converts a schema for the model; Claude Code and Grok keep both.
 // Annotations come from the catalog (kind, destructive, openWorld, title); a per-tool entry in
-// NuruMcpHostOptions.ToolAnnotations overrides each hint it sets.
+// NuruMcpHostOptions.ToolAnnotations overrides each hint it sets; destructive and openWorld hints are
+// only what the route declares, never inferred. Query is read-only and idempotent, IdempotentCommand
+// idempotent, Command neither, Unspecified no hints.
+// CreateTools: tool names are unique; a route whose name is taken gets _2, _3 and so on in catalog
+// order, and the override lookup uses the final name. GetToolName: only the literal words of the
+// pattern count (parameters and options are skipped); the route-group prefix is already in the pattern,
+// and groupPath is metadata that never adds words; characters outside A-Z a-z 0-9 _ - . become _; a
+// route with no literal words is named default.
+// CreateInputSchema: a flag option is boolean, binds false when its key is absent, and is never
+// required. Option and parameter descriptions are published as written; a type schema's own
+// description yields to the member's description.
+// CreateInstructions: the app description then the options Instructions, blank line between, null when
+// both are empty.
+// A JSON member publishes a default only when the catalog initializer text is itself a JSON object or
+// array; scalar defaults come from the C# initializer text (quoted strings, numeric suffixes, enum
+// member names when they are allowed values).
 #endregion
 
 namespace TimeWarp.Nuru.McpHost;
 
-/// <summary>
-/// One route published as an MCP tool.
-/// </summary>
-/// <param name="Tool">The MCP tool definition (<c>tools/list</c> entry).</param>
-/// <param name="Endpoint">The catalog endpoint the tool calls. <see cref="EndpointCapability.Pattern"/> is the route for <see cref="NuruApp.TryBind"/>.</param>
 public sealed record NuruMcpToolDefinition(Tool Tool, EndpointCapability Endpoint);
 
-/// <summary>
-/// Builds MCP tool definitions from a Nuru capabilities catalog.
-/// </summary>
 public static partial class NuruMcpToolCatalog
 {
-  // Catalog type of a member that binds as one JSON value: "json" plus the CLR type name.
   private const string JsonTypePrefix = "json ";
 
-  /// <summary>
-  /// Builds one tool per endpoint in <paramref name="catalog"/>, after the group filter in <paramref name="options"/>.
-  /// </summary>
-  /// <param name="catalog">The app's catalog, usually <see cref="NuruApp.Capabilities"/>.</param>
-  /// <param name="options">Host options; null uses the defaults.</param>
-  /// <returns>The tools, in catalog order.</returns>
-  /// <remarks>
-  /// Tool names are unique: a route whose name is already taken gets <c>_2</c>, <c>_3</c>, and so on,
-  /// in catalog order.
-  /// </remarks>
   public static IReadOnlyList<NuruMcpToolDefinition> CreateTools(CapabilitiesResponse catalog, NuruMcpHostOptions? options = null)
   {
     ArgumentNullException.ThrowIfNull(catalog);
@@ -83,15 +79,6 @@ public static partial class NuruMcpToolCatalog
     return tools;
   }
 
-  /// <summary>
-  /// The tool name for a route: the literal words of its pattern joined by <paramref name="separator"/>.
-  /// </summary>
-  /// <param name="endpoint">The catalog endpoint.</param>
-  /// <param name="separator">Separator between words; default <c>_</c>.</param>
-  /// <returns>
-  /// The name, with characters outside <c>A-Z a-z 0-9 _ - .</c> replaced by <c>_</c>.
-  /// A route with no literal words is <see cref="NuruMcpHostOptions.DefaultRouteToolName"/>.
-  /// </returns>
   public static string GetToolName(EndpointCapability endpoint, string separator = NuruMcpHostOptions.DefaultToolNameSeparator)
   {
     ArgumentNullException.ThrowIfNull(endpoint);
@@ -100,15 +87,11 @@ public static partial class NuruMcpToolCatalog
     List<string> words = [];
     foreach (string token in endpoint.Pattern.Split(' ', StringSplitOptions.RemoveEmptyEntries))
     {
-      // Parameters ({x}, {x:int}, {*args}) and options (--name, -n) are not part of the name.
       if (token.StartsWith('{', StringComparison.Ordinal) || token.StartsWith('-', StringComparison.Ordinal))
         continue;
 
       words.Add(token);
     }
-
-    // The pattern already holds any route-group prefix. groupPath is metadata (an [Operation(Group)]
-    // path is not a command prefix), so it never adds words to the name.
 
     if (words.Count == 0)
       return NuruMcpHostOptions.DefaultRouteToolName;
@@ -116,11 +99,6 @@ public static partial class NuruMcpToolCatalog
     return Sanitize(string.Join(separator, words));
   }
 
-  /// <summary>
-  /// The JSON Schema for a route's arguments, built from its <c>parameters[]</c> and <c>options[]</c>.
-  /// </summary>
-  /// <param name="endpoint">The catalog endpoint.</param>
-  /// <returns>An object schema whose property names are the <c>--json-args</c> keys.</returns>
   public static JsonElement CreateInputSchema(EndpointCapability endpoint)
   {
     ArgumentNullException.ThrowIfNull(endpoint);
@@ -147,10 +125,8 @@ public static partial class NuruMcpToolCatalog
       {
         writer.WritePropertyName(option.Name);
         string type = option.IsFlag ? "bool" : option.Type;
-        // A flag binds false when its key is absent.
         string? defaultValue = option.IsFlag ? option.DefaultValue ?? "false" : option.DefaultValue;
         WriteMemberSchema(writer, type, isArray: option.IsRepeated, option.Description, defaultValue, option.AllowedValues, option.Schema);
-        // A flag binds false when its key is absent, whatever the catalog's required says.
         if (option.Required && !option.IsFlag)
           required.Add(option.Name);
       }
@@ -174,18 +150,6 @@ public static partial class NuruMcpToolCatalog
     return document.RootElement.Clone();
   }
 
-  /// <summary>
-  /// Tool annotations for a route, from its kind and the <c>destructive</c>, <c>openWorld</c> and
-  /// <c>title</c> catalog members.
-  /// </summary>
-  /// <param name="endpoint">The catalog endpoint.</param>
-  /// <returns>
-  /// Query: read-only and idempotent. IdempotentCommand: idempotent, not read-only. Command: neither.
-  /// Unspecified: no hints. <c>destructiveHint</c> and <c>openWorldHint</c> are the values the route
-  /// declares with <c>[TimeWarp.Contracts.Destructive]</c> and <c>[TimeWarp.Contracts.OpenWorld]</c>, and
-  /// otherwise unset (never inferred). <c>title</c> is the operation's <c>Title</c>, or
-  /// <see cref="System.ComponentModel.DisplayNameAttribute"/> on a route class with no operation.
-  /// </returns>
   public static ToolAnnotations CreateAnnotations(EndpointCapability endpoint)
   {
     ArgumentNullException.ThrowIfNull(endpoint);
@@ -208,12 +172,6 @@ public static partial class NuruMcpToolCatalog
     };
   }
 
-  /// <summary>
-  /// <paramref name="derived"/> with every hint <paramref name="overrides"/> sets replaced by the override.
-  /// </summary>
-  /// <param name="derived">Annotations from the catalog.</param>
-  /// <param name="overrides">Host overrides; a null member keeps the derived value.</param>
-  /// <returns>The merged annotations.</returns>
   public static ToolAnnotations MergeAnnotations(ToolAnnotations derived, ToolAnnotations overrides)
   {
     ArgumentNullException.ThrowIfNull(derived);
@@ -229,13 +187,6 @@ public static partial class NuruMcpToolCatalog
     };
   }
 
-  /// <summary>
-  /// Server instructions: the app description, then <see cref="NuruMcpHostOptions.Instructions"/>,
-  /// separated by a blank line.
-  /// </summary>
-  /// <param name="catalog">The app's catalog.</param>
-  /// <param name="options">Host options; null uses the defaults.</param>
-  /// <returns>The instructions, or null when both parts are empty.</returns>
   public static string? CreateInstructions(CapabilitiesResponse catalog, NuruMcpHostOptions? options = null)
   {
     ArgumentNullException.ThrowIfNull(catalog);
@@ -250,11 +201,6 @@ public static partial class NuruMcpToolCatalog
     return parts.Length == 0 ? null : string.Join("\n\n", parts);
   }
 
-  /// <summary>
-  /// The JSON Schema <c>type</c> for a catalog type name (element type for arrays).
-  /// </summary>
-  /// <param name="catalogType">The <c>type</c> string from a parameter or option, for example <c>int</c> or <c>double?</c>.</param>
-  /// <returns><c>integer</c>, <c>number</c>, <c>boolean</c>, or <c>string</c>.</returns>
   public static string GetJsonSchemaType(string catalogType)
   {
     ArgumentNullException.ThrowIfNull(catalogType);

@@ -1,5 +1,5 @@
 #region Purpose
-// `dev benchmark list` (kanban task 578): print the named benchmarks this repo offers.
+// `dev benchmark list`: print the named benchmarks this repo offers.
 #endregion
 #region Design
 // One line per benchmark: the name, a tab, the unit in brackets and the description, in
@@ -10,7 +10,6 @@
 
 namespace DevCli;
 
-/// <summary>List the named benchmarks this repo offers.</summary>
 [NuruRoute("list", Description = "List this repo's named benchmarks (empty: the repo is not in a perf sweep)")]
 internal sealed class BenchmarkListCommand : BenchmarkGroup, ICommand<Unit>
 {

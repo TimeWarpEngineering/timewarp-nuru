@@ -2,7 +2,7 @@
 // Pure logic + DTOs for release-mode artifact promotion: locate the CI run that
 // tested the tag's exact commit, pick its Packages-* artifact, and verify the
 // downloaded .nupkg set against the derived packable set before anything is
-// pushed (kanban task 458-002, Design B — build-once/promote). No process
+// pushed. No process
 // execution here — gh/git orchestration stays in workflow-command.cs so this
 // file is testable without invoking gh.
 #endregion
@@ -21,17 +21,17 @@
 // config; the exclusion holds regardless.) Among the remaining (push/release)
 // matches, a push-event run (ordinary master-merge CI) is preferred over a
 // release-event run at the SAME sha — a release-event run only re-runs the
-// same pipeline and, pre-458-002, uploaded its own rebuilt
+// same pipeline and once uploaded its own rebuilt
 // (untested-by-a-separate-step) artifact; the push run is the one that ran the
 // full pr pipeline (build -> verify-samples -> test) against this exact commit.
-// createdAt is an RFC3339 string (`2026-06-15T14:34:37Z`); ordinal string
+// createdAt is an RFC3339 string such as `2026-06-15T14:34:37Z`; ordinal string
 // comparison sorts these chronologically without a DateTime parse, so
 // newest-first is a plain ordinal descending sort. databaseId desc is the final
 // tiebreaker for any remaining tie (two runs can share a createdAt second).
 //
 // SelectPackagesArtifact: workflow.yml uploads the nupkg set as
 // `Packages-{run_number}` (green master push only). "Packages-" is an Ordinal
-// prefix match — GitHub Actions artifacts expire (retention-days: 7) or are
+// prefix match — GitHub Actions artifacts expire after the retention-days limit or are
 // deleted by keep-last-two prune of older Packages-*. An expired artifact is
 // still listed by the REST API with expired=true and cannot be downloaded; a
 // pruned artifact is simply gone. Multiple non-expired matches (should not
@@ -55,7 +55,7 @@
 // distinguish which, since all of them mean "these exact bytes must not ship
 // under this version."
 //
-// DescribeUnreleasableRun (kanban task 568): `dev release` step 8 used to
+// DescribeUnreleasableRun: `dev release` step 8 used to
 // accept the first OrderCandidateRuns match at a commit as "green". A
 // workflow_dispatch probe run (OIDC login only, no build, no pack) passes that
 // filter, so the guard targeted a commit the release event could not promote
@@ -71,9 +71,6 @@
 
 namespace DevCli;
 
-/// <summary>
-/// One row of <c>gh run list --json databaseId,event,headSha,createdAt</c>.
-/// </summary>
 internal sealed class CiRunSummary
 {
   [System.Text.Json.Serialization.JsonPropertyName("databaseId")]
@@ -89,9 +86,6 @@ internal sealed class CiRunSummary
   public string CreatedAt { get; init; } = "";
 }
 
-/// <summary>
-/// One artifact entry from <c>gh api repos/{owner}/{repo}/actions/runs/{id}/artifacts</c>.
-/// </summary>
 internal sealed class RunArtifact
 {
   [System.Text.Json.Serialization.JsonPropertyName("id")]
@@ -104,18 +98,12 @@ internal sealed class RunArtifact
   public bool Expired { get; init; }
 }
 
-/// <summary>
-/// Response envelope for the run-artifacts REST endpoint.
-/// </summary>
 internal sealed class RunArtifactListResponse
 {
   [System.Text.Json.Serialization.JsonPropertyName("artifacts")]
   public IReadOnlyList<RunArtifact> Artifacts { get; init; } = [];
 }
 
-/// <summary>
-/// Outcome of selecting a run's "Packages-*" artifact.
-/// </summary>
 internal enum PackagesArtifactStatus
 {
   Found,
@@ -123,38 +111,15 @@ internal enum PackagesArtifactStatus
   Expired
 }
 
-/// <summary>
-/// Result of <see cref="CiRunPromotion.SelectPackagesArtifact"/>. <c>RunArtifact</c>
-/// is set only when PackagesArtifactStatus is Found; <c>ExpiredNames</c> is set only when PackagesArtifactStatus
-/// is Expired (the names of every matching-but-expired artifact, for the abort
-/// message).
-/// </summary>
 internal sealed record PackagesArtifactOutcome(PackagesArtifactStatus PackagesArtifactStatus, RunArtifact? RunArtifact, IReadOnlyList<string> ExpiredNames);
 
-/// <summary>
-/// Result of <see cref="CiRunPromotion.VerifyPackageSet"/>. <see cref="IsMatch"/>
-/// is true only when both lists are empty.
-/// </summary>
 internal sealed record PackageSetVerification(IReadOnlyList<string> Missing, IReadOnlyList<string> Unexpected)
 {
   public bool IsMatch => Missing.Count == 0 && Unexpected.Count == 0;
 }
 
-/// <summary>
-/// Pure logic for locating and verifying the CI-tested artifact set to promote
-/// during release. No process execution — see workflow-command.cs for the
-/// gh/git orchestration that calls into this.
-/// </summary>
 internal static class CiRunPromotion
 {
-  /// <summary>
-  /// Filters <paramref name="runs"/> to those at <paramref name="headSha"/>
-  /// (Ordinal), EXCLUDING any <c>pull_request</c>-event run outright (see the
-  /// Design region: its artifacts are built from a different tree than its
-  /// reported headSha). Remaining candidates are ordered push-event first,
-  /// then by CreatedAt descending (ordinal string compare — RFC3339
-  /// timestamps sort chronologically), then by DatabaseId descending.
-  /// </summary>
   public static IReadOnlyList<CiRunSummary> OrderCandidateRuns(IReadOnlyList<CiRunSummary> runs, string headSha)
   {
     ArgumentNullException.ThrowIfNull(runs);
@@ -170,12 +135,6 @@ internal static class CiRunPromotion
     ];
   }
 
-  /// <summary>
-  /// Selects the "Packages-*" artifact to download from a run's artifact list.
-  /// Non-expired matches win on highest Id; all-expired matches yield
-  /// <see cref="PackagesArtifactStatus.Expired"/> with their names; no match
-  /// yields <see cref="PackagesArtifactStatus.NoneMatching"/>.
-  /// </summary>
   public static PackagesArtifactOutcome SelectPackagesArtifact(IReadOnlyList<RunArtifact> artifacts)
   {
     ArgumentNullException.ThrowIfNull(artifacts);
@@ -198,12 +157,6 @@ internal static class CiRunPromotion
     return new PackagesArtifactOutcome(PackagesArtifactStatus.Expired, null, [.. matching.Select(artifact => artifact.Name)]);
   }
 
-  /// <summary>
-  /// Returns <see langword="null"/> when <paramref name="ciRunSummary"/> has a live
-  /// "Packages-*" artifact in <paramref name="artifacts"/> (the release event can
-  /// promote it); otherwise the skip line
-  /// <c>skipped run {id} ({event}, {reason})</c> naming why it cannot.
-  /// </summary>
   public static string? DescribeUnreleasableRun(CiRunSummary ciRunSummary, IReadOnlyList<RunArtifact> artifacts)
   {
     ArgumentNullException.ThrowIfNull(ciRunSummary);
@@ -221,14 +174,6 @@ internal static class CiRunPromotion
     return reason is null ? null : $"skipped run {ciRunSummary.DatabaseId} ({ciRunSummary.Event}, {reason})";
   }
 
-  /// <summary>
-  /// Verifies a downloaded artifact's .nupkg file names against the derived
-  /// packable set at <paramref name="version"/>. Expected name per project is
-  /// <c>{PackageId}.{version}.nupkg</c> (Ordinal). Missing lists expected names
-  /// absent from <paramref name="actualFileNames"/>; Unexpected lists ANY
-  /// actual .nupkg name that is not exactly an expected name, regardless of
-  /// version or PackageId.
-  /// </summary>
   public static PackageSetVerification VerifyPackageSet(IReadOnlyList<string> actualFileNames, IReadOnlyList<PackableProject> projects, string version)
   {
     ArgumentNullException.ThrowIfNull(actualFileNames);

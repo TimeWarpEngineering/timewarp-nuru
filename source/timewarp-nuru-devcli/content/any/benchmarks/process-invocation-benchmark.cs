@@ -1,5 +1,5 @@
 #region Purpose
-// A ready-made IDevBenchmark (kanban task 578): publish one project from each tree and
+// A ready-made IDevBenchmark: publish one project from each tree and
 // time one invocation of the published executable per sample. Cold-start and
 // whole-command benchmarks need nothing more than this.
 #endregion
@@ -13,19 +13,15 @@
 //
 // MeasureAsync times one process start to exit with Stopwatch, in milliseconds. A
 // non-zero exit throws: a crashing build is not a fast build.
+//
+// ProjectPath is relative to a tree root and uses forward slashes. ExecutableName is the published
+// file name without an extension. The same Arguments are used for every invocation.
 #endregion
 
 namespace DevCli;
 
-/// <summary>Publishes a project from each tree and times one invocation per sample, in milliseconds.</summary>
 internal sealed class ProcessInvocationBenchmark : IDevBenchmark
 {
-  /// <param name="name">The benchmark name.</param>
-  /// <param name="description">What the benchmark measures.</param>
-  /// <param name="projectPath">The project to publish, relative to a tree root (forward slashes).</param>
-  /// <param name="executableName">The published executable's file name without an extension.</param>
-  /// <param name="arguments">The arguments for every invocation.</param>
-  /// <param name="publishAot">Publish with <c>PublishAot=true</c>.</param>
   public ProcessInvocationBenchmark
   (
     string name,
@@ -54,16 +50,12 @@ internal sealed class ProcessInvocationBenchmark : IDevBenchmark
 
   public string Unit => "ms";
 
-  /// <summary>The project to publish, relative to a tree root.</summary>
   public string ProjectPath { get; }
 
-  /// <summary>The published executable's file name without an extension.</summary>
   public string ExecutableName { get; }
 
-  /// <summary>The arguments for every invocation.</summary>
   public IReadOnlyList<string> Arguments { get; }
 
-  /// <summary>Publish with <c>PublishAot=true</c>.</summary>
   public bool PublishAot { get; }
 
   public async ValueTask<IDevBenchmarkSide> PrepareAsync(DevBenchmarkTree tree, CancellationToken cancellationToken)

@@ -4,10 +4,6 @@
 
 namespace TimeWarp.Nuru.Mcp.Tools;
 
-/// <summary>
-/// MCP tool for validating TimeWarp.Nuru route patterns.
-/// Validates fluent API pattern syntax used with Map() calls.
-/// </summary>
 internal sealed class ValidateRouteTool
 {
   [McpServerTool]
@@ -21,13 +17,11 @@ internal sealed class ValidateRouteTool
 
       List<string> details = [];
 
-      // Basic info - clarify this is for fluent API
       details.Add($"✅ Valid **fluent API** pattern: '{pattern}'");
       details.Add("");
       details.Add("*This validates syntax for `Map(\"pattern\")` calls in the fluent API.*");
       details.Add("");
 
-      // Positional matchers breakdown
       if (route.PositionalMatchers.Count > 0)
       {
         details.Add("**Positional Matchers:**");
@@ -41,14 +35,12 @@ internal sealed class ValidateRouteTool
         details.Add("");
       }
 
-      // Catch-all info
       if (route.HasCatchAll)
       {
         details.Add($"**Catch-all Parameter:** {route.CatchAllParameterName}");
         details.Add("");
       }
 
-      // Options breakdown
       if (route.OptionMatchers.Count > 0)
       {
         details.Add("**Options:**");
@@ -61,7 +53,6 @@ internal sealed class ValidateRouteTool
         details.Add("");
       }
 
-      // Required options
       List<OptionMatcher> requiredOptions = [.. route.OptionMatchers.Where(o => !o.IsOptional)];
       if (requiredOptions.Count > 0)
       {
@@ -74,13 +65,11 @@ internal sealed class ValidateRouteTool
         details.Add("");
       }
 
-      // Summary
       details.Add("**Summary:**");
       details.Add($"  Specificity Score: {route.Specificity}");
       int minRequiredArgs = route.PositionalMatchers.Count(m => m is not ParameterMatcher { IsOptional: true });
       details.Add($"  Minimum Required Args: {minRequiredArgs}");
 
-      // Add note about endpoints if pattern has parameters or options
       bool hasParameters = route.PositionalMatchers.Any(m => m is ParameterMatcher);
       bool hasOptions = route.OptionMatchers.Count > 0;
 

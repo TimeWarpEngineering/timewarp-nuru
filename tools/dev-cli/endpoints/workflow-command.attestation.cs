@@ -1,6 +1,33 @@
 #region Purpose
-// Workflow handler: tag pin, ancestor check, CI run location and artifact download. The attestation
-// verify itself is AttestationVerifyRunner in DevCli content (kanban task 592), shared with dev release.
+// Workflow handler: tag pin, ancestor check, CI run location and artifact download. The
+// attestation verify itself is AttestationVerifyRunner in DevCli content, shared with dev release.
+#endregion
+
+#region Design
+// Tag pin: if tag v{version} already exists locally, HEAD must be at that tag commit. This stops a
+// break-glass resume from mixing packages built from two commits under one version, since the
+// release pipeline or a prior release-event run creates the tag. git rev-parse -q --verify fails
+// silently on a missing tag: nonzero exit with empty stderr means NoTag, nonzero with stderr is a
+// real git error.
+// Ancestor check: git merge-base --is-ancestor exits 0 for ancestor, 1 for not an ancestor, and
+// above 1 for a git error such as a bad ref or corrupt repo. A git error must never be reported as
+// not an ancestor, which is a different verdict.
+// Locate run: resolves HEAD and asks gh for every successful workflow.yml run at that commit,
+// ordered by CiRunPromotion.OrderCandidateRuns (push-event preferred, then newest). gh run list
+// exits 0 with an empty JSON array when nothing matches; that is NoMatchingRun, distinct from gh
+// being unusable. Two unusable-gh outcomes stay distinct, matching the TagPinOutcome and
+// AncestorCheckOutcome GitError precedent of surfacing the real detail. GhUnavailable means gh
+// could not be launched (a missing binary throws Win32Exception from Process.Start, caught so the
+// gate says to install gh and run gh auth login). GhFailed means gh ran but exited nonzero
+// (expired token, network failure, rate limit); its stderr is real diagnostics and must not hide
+// behind the install gh message, which is misleading where gh is installed and authenticated via
+// GH_TOKEN.
+// Download artifact: walks candidate runs (already ordered push-first, newest-first) until one has
+// a non-expired Packages-* artifact. A run with no matching artifact is skipped silently. A run
+// whose only matches are expired is recorded so the final abort message can tell an operator that
+// artifacts expired apart from CI never uploading one. On the winning run the artifacts directory
+// is cleared and recreated first, because Clean no longer runs in release mode and a leftover file
+// from a prior local or break-glass attempt must not survive into the verified set.
 #endregion
 
 namespace DevCli;
@@ -9,15 +36,6 @@ public sealed partial class WorkflowCommand
 {
   internal sealed partial class Handler
   {
-    // Verifies that if tag v{version} already exists locally, HEAD is at that
-    // tag's commit. This is what stops a break-glass resume from mixing
-    // packages built from two different commits under one version: the tag
-    // is created by the release pipeline itself (or by a prior release-event
-    // run), so if it exists and HEAD has moved on, this run is not the same
-    // source that produced the earlier (partial) push.
-    // `git rev-parse -q --verify` suppresses the "not a valid ref" message on
-    // a missing tag and just fails silently — nonzero exit with empty stderr
-    // means NoTag; nonzero exit with stderr means a real git error.
     private static async Task<TagPinOutcome> CheckTagPinAsync(string version)
     {
       string tag = $"v{version}";
@@ -86,9 +104,6 @@ public sealed partial class WorkflowCommand
       return doc.Descendants("Version").FirstOrDefault()?.Value.Trim();
     }
 
-    // git merge-base --is-ancestor exit codes: 0 = ancestor, 1 = NOT ancestor,
-    // >1 = git error (e.g. bad ref, corrupt repo) — must not be reported as
-    // "not an ancestor", which is a specific, different verdict.
     private async Task<AncestorCheckOutcome> CheckHeadAncestorOfMasterAsync()
     {
       string masterRef = "origin/master";
@@ -133,22 +148,6 @@ public sealed partial class WorkflowCommand
       return new AncestorCheckOutcome(AncestorCheckStatus.GitError, ancestorResult.Stderr.Trim());
     }
 
-    // Resolves the commit to release (HEAD) and asks gh for every successful
-    // workflow.yml run at that commit, ordered by CiRunPromotion.OrderCandidateRuns
-    // (push-event preferred, then newest). `gh run list` exits 0 with an empty
-    // JSON array `[]` when nothing matches — that is NoMatchingRun, a distinct
-    // outcome from gh itself being unusable. Two DIFFERENT unusable-gh outcomes
-    // are distinguished (round-1 review finding #2), matching the
-    // TagPinOutcome/AncestorCheckOutcome GitError precedent of surfacing the
-    // real detail rather than a single generic message:
-    // - GhUnavailable: gh could not even be launched — a missing binary throws
-    //   Win32Exception from Process.Start, caught here so the release gate
-    //   reports "install gh / gh auth login" instead of a raw exception.
-    // - GhFailed: gh launched and ran, but exited nonzero (bad/expired token,
-    //   network failure, API rate limit, ...) — its stderr is real diagnostic
-    //   information and must not be discarded behind the same "install gh"
-    //   message, which would be actively misleading on a runner where gh is
-    //   already installed and normally authenticated via GH_TOKEN.
     private static async Task<LocateRunOutcome> LocateCiRunAsync()
     {
       CommandOutput headResult = await Shell.Builder("git")
@@ -192,16 +191,6 @@ public sealed partial class WorkflowCommand
         : new LocateRunOutcome(LocateRunStatus.Found, headSha, candidateRuns, null);
     }
 
-    // Walks candidateRuns (already ordered push-first/newest-first) until one
-    // has a non-expired Packages-* artifact. A run with NO matching artifact
-    // (NoneMatching — pre-458-002 release-event runs won't have one) is skipped
-    // silently; a run whose ONLY matches are expired is recorded so the final
-    // abort message (if every candidate is exhausted) can tell an operator
-    // "these artifacts expired" apart from "CI never uploaded one at all".
-    // On the winning run: the artifacts directory is cleared and recreated
-    // first — Clean no longer runs in release mode, so a leftover file from a
-    // prior local/break-glass attempt must not silently survive into the
-    // verified set.
     private async Task<DownloadArtifactOutcome> DownloadPackagesArtifactAsync(string repoRoot, IReadOnlyList<CiRunSummary> candidateRuns)
     {
       string artifactsDir = Path.Combine(repoRoot, "artifacts", "packages");

@@ -1,5 +1,5 @@
 #region Purpose
-// The machine-readable result of `dev benchmark run` (kanban task 578) and its JSON form,
+// The machine-readable result of `dev benchmark run` and its JSON form,
 // plus the JSON form of `dev benchmark list --json`.
 #endregion
 #region Design
@@ -24,10 +24,8 @@
 
 namespace DevCli;
 
-/// <summary>Which code one side ran: the ref the caller named, its commit, and uncommitted changes.</summary>
 internal sealed record DevBenchmarkRevision(string Ref, string Commit, bool Dirty);
 
-/// <summary>The result of one <c>dev benchmark run</c>.</summary>
 internal sealed record DevBenchmarkResult
 (
   string Benchmark,
@@ -37,10 +35,8 @@ internal sealed record DevBenchmarkResult
   BenchmarkComparison ResultBenchmarkComparison
 )
 {
-  /// <summary>The schema id written into every result.</summary>
   public const string Schema = "dev-benchmark/v1";
 
-  /// <summary>The result as an indented JSON object.</summary>
   public string ToJson()
   {
     using MemoryStream memoryStream = new();
@@ -61,7 +57,6 @@ internal sealed record DevBenchmarkResult
     return System.Text.Encoding.UTF8.GetString(memoryStream.ToArray());
   }
 
-  /// <summary>One human line for stderr: the medians, the ratio, the band and the verdict.</summary>
   public string ToSummaryLine()
   {
     string medians = string.Create
@@ -77,7 +72,6 @@ internal sealed record DevBenchmarkResult
     return $"{medians}, {ratio} -> {BenchmarkComparison.Format(ResultBenchmarkComparison.ComparisonBenchmarkVerdict)}";
   }
 
-  /// <summary><c>dev benchmark list --json</c>: an array of name, description and unit.</summary>
   public static string ListToJson(IReadOnlyList<IDevBenchmark> benchmarks)
   {
     ArgumentNullException.ThrowIfNull(benchmarks);

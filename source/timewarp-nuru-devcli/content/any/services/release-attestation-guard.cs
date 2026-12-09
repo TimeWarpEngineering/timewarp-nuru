@@ -28,35 +28,21 @@
 
 namespace DevCli;
 
-/// <summary>What the release attestation guard decided.</summary>
 internal enum ReleaseAttestationGuardKind
 {
-  /// <summary>attestation.mode is off: nothing verified.</summary>
   Skipped,
 
-  /// <summary>The target tree has a valid note.</summary>
   Pass,
 
-  /// <summary>Not attested, mode warn: print the block and continue.</summary>
   Warn,
 
-  /// <summary>Not attested, mode require: print the block and refuse.</summary>
   Refuse
 }
 
-/// <summary>
-/// Verdict of <see cref="ReleaseAttestationGuard.Check"/>: the kind and the lines to print,
-/// in order.
-/// </summary>
 internal sealed record ReleaseAttestationGuardVerdict(ReleaseAttestationGuardKind ReleaseAttestationGuardKind, IReadOnlyList<string> Lines);
 
-/// <summary>Pure classifier for the `dev release` attestation guard. See the Design region.</summary>
 internal static class ReleaseAttestationGuard
 {
-  /// <summary>
-  /// The effective release-mode attestation policy for a raw <c>attestation.mode</c>
-  /// value, plus a warning line when the raw value is an unrecognized non-blank string.
-  /// </summary>
   public static (AttestationMode Mode, string? Warning) ResolveReleaseMode(string? rawMode)
   {
     AttestationModeResolution attestationModeResolution = AttestationConfigResolver.ResolveMode(rawMode);
@@ -69,10 +55,6 @@ internal static class ReleaseAttestationGuard
     return (attestationMode, warning);
   }
 
-  /// <summary>
-  /// Classifies the verify outcome for the release target. <paramref name="attestationVerifyOutcome"/> may be
-  /// <see langword="null"/> only when <paramref name="attestationMode"/> is <see cref="AttestationMode.Off"/>.
-  /// </summary>
   public static ReleaseAttestationGuardVerdict Check
   (
     AttestationMode attestationMode,

@@ -33,7 +33,6 @@ internal sealed class GenerateHandlerTool
     sb.AppendLine(CultureInfo.InvariantCulture, $"// Specificity Score: {route.Specificity}");
     sb.AppendLine();
 
-    // Show recommended V2 fluent DSL pattern
     sb.AppendLine("// ═══════════════════════════════════════════════════════════════");
     sb.AppendLine("// V2 Fluent DSL Pattern with .WithHandler()");
     sb.AppendLine("// ═══════════════════════════════════════════════════════════════");
@@ -48,12 +47,10 @@ internal sealed class GenerateHandlerTool
     sb.AppendLine();
     sb.AppendLine("NuruApp app = NuruApp.CreateBuilder()");
 
-    // Generate the Map call with fluent DSL
     sb.Append(CultureInfo.InvariantCulture, $"  .Map(\"{pattern}\")");
     sb.AppendLine();
     sb.AppendLine("    .WithDescription(\"TODO: Add description\")");
 
-    // Generate the WithHandler call
     sb.Append("    .WithHandler(");
 
     if (parameters.Count == 0)
@@ -91,7 +88,6 @@ internal sealed class GenerateHandlerTool
     sb.AppendLine("return await app.RunAsync(args);");
     sb.AppendLine();
 
-    // Show endpoint alternative
     sb.AppendLine("// ═══════════════════════════════════════════════════════════════");
     sb.AppendLine("// Alternative: [NuruRoute] Endpoint Pattern");
     sb.AppendLine("// ═══════════════════════════════════════════════════════════════");
@@ -122,7 +118,6 @@ internal sealed class GenerateHandlerTool
     sb.AppendLine("// }");
     sb.AppendLine();
 
-    // Show pipeline behaviors example
     sb.AppendLine("// ═══════════════════════════════════════════════════════════════");
     sb.AppendLine("// Adding Pipeline Behaviors");
     sb.AppendLine("// ═══════════════════════════════════════════════════════════════");
@@ -146,7 +141,6 @@ internal sealed class GenerateHandlerTool
   {
     List<ParameterInfo> parameters = [];
 
-    // Extract positional parameters
     foreach (RouteMatcher matcher in route.PositionalMatchers)
     {
       if (matcher is ParameterMatcher param)
@@ -164,7 +158,6 @@ internal sealed class GenerateHandlerTool
       }
     }
 
-    // Extract option parameters
     foreach (OptionMatcher option in route.OptionMatchers)
     {
       string optionName = option.MatchPattern.TrimStart('-');
@@ -172,21 +165,19 @@ internal sealed class GenerateHandlerTool
 
       if (option.ExpectsValue)
       {
-        // Option with value
         parameters.Add(new ParameterInfo
         {
           Name = paramName,
           PropertyName = ToPascalCase(option.ParameterName ?? optionName),
           DisplayName = option.MatchPattern,
-          Type = "string", // Options with values are always strings unless we parse constraint
+          Type = "string",
           Description = option.Description,
-          IsOptional = true, // Options are always optional
+          IsOptional = true,
           IsOption = true
         });
       }
       else
       {
-        // Boolean flag
         parameters.Add(new ParameterInfo
         {
           Name = paramName,
@@ -238,7 +229,6 @@ internal sealed class GenerateHandlerTool
 
   private static string GenerateCommandName(string pattern)
   {
-    // Extract the first word or two as the command name
     string[] parts = pattern.Split(' ', StringSplitOptions.RemoveEmptyEntries);
     StringBuilder name = new();
 

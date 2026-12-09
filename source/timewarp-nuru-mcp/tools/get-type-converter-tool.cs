@@ -4,10 +4,6 @@
 
 namespace TimeWarp.Nuru.Mcp.Tools;
 
-/// <summary>
-/// MCP tool that provides information about custom type converters in TimeWarp.Nuru.
-/// Requires internet access to fetch documentation from GitHub.
-/// </summary>
 internal sealed class GetTypeConverterTool
 {
   private const string DocPath = "documentation/user/reference/supported-types.md";

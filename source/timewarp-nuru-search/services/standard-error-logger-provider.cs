@@ -1,9 +1,8 @@
 namespace TimeWarp.Nuru.Search.Services;
 
 #region Purpose
-// Kanban 545: nuru search logged through ILogger<T> with no logging configured, so every warning and
-// error (why a CLI did not index, why a search failed) went to a NullLogger. This provider writes log
-// entries to stderr so stdout stays results-only.
+// Writes log entries to stderr so stdout stays results-only; without a provider, every warning and
+// error (why a CLI did not index, why a search failed) would go to a NullLogger.
 #endregion
 
 #region Design
@@ -14,9 +13,6 @@ namespace TimeWarp.Nuru.Search.Services;
 // level is set by the AddLogging builder, not here.
 #endregion
 
-/// <summary>
-/// Writes log entries to standard error, one line per entry.
-/// </summary>
 internal sealed class StandardErrorLoggerProvider : ILoggerProvider
 {
   public ILogger CreateLogger(string categoryName) => StandardErrorLogger.Instance;

@@ -9,7 +9,16 @@
 // see in results, or the executable name they run (search auto-index resolves that name on PATH). So
 // ResolveCliNamesAsync accepts both. An exact capabilities name wins. Otherwise every row whose
 // executable file name matches is used, with or without its extension, case-insensitive on Windows
-// only (task 534).
+// only. Unlike an exact name, an executable name can select several indexed CLIs.
+//
+// SanitizeFtsQuery turns free-form input into a valid FTS5 MATCH expression: each whitespace-separated
+// token becomes a quoted prefix term, with internal quotes doubled and the star outside the closing
+// quote. Control characters are separators, because FTS5 reports an unterminated string for an
+// embedded NUL and they carry no search meaning. SearchAsync still catches SqliteException and
+// returns no results, so a malformed query degrades and never crashes the CLI. The group filter
+// accepts dotted (docker.remote) or space-separated input, normalized to the space-separated form
+// stored in group_path, and matches the group or any child on whole segment boundaries only. SQL text
+// is built from our own code and user input only goes through parameters.
 #endregion
 
 namespace TimeWarp.Nuru.Search.Services;
@@ -72,7 +81,6 @@ public sealed partial class SearchIndex
     string normalizedGroupPath = NormalizeGroupFilter(groupPath);
     if (normalizedGroupPath.Length > 0)
     {
-      // Match the group itself or any child group, on whole segment boundaries only.
       sqlBuilder.AppendLine("  AND (e.group_path LIKE $groupPath ESCAPE '\\' OR e.group_path LIKE $groupPath || ' %' ESCAPE '\\')");
       cmd.Parameters.AddWithValue("$groupPath", EscapeLikePattern(normalizedGroupPath));
     }
@@ -111,8 +119,6 @@ public sealed partial class SearchIndex
     }
     catch (SqliteException ex)
     {
-      // Defense in depth: SanitizeFtsQuery should make every MATCH expression valid, but a
-      // malformed query must degrade to "no results", never crash the CLI.
       LogSearchFailed(Logger, ex, query);
       results.Clear();
     }
@@ -120,11 +126,6 @@ public sealed partial class SearchIndex
     return results;
   }
 
-  /// <summary>
-  /// Resolves a <c>--cli</c> value to the capabilities names it selects: the value itself when a
-  /// CLI is indexed under that name, otherwise every indexed CLI whose executable file name is the
-  /// value. Empty when nothing matches. See the Design region.
-  /// </summary>
   public async Task<IReadOnlyList<string>> ResolveCliNamesAsync(string cli, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(cli);
@@ -144,11 +145,6 @@ public sealed partial class SearchIndex
     ];
   }
 
-  /// <summary>
-  /// True when <paramref name="cli"/> names the file at <paramref name="cliPath"/>, with or without
-  /// its extension (<c>tool</c> matches <c>tool.exe</c>). File names compare case-insensitively on
-  /// Windows only.
-  /// </summary>
   internal static bool IsExecutableName(string? cliPath, string cli)
   {
     if (string.IsNullOrEmpty(cliPath) || string.IsNullOrEmpty(cli))
@@ -165,12 +161,6 @@ public sealed partial class SearchIndex
   [LoggerMessage(LogLevel.Warning, "Search query could not be executed: {Query}")]
   private static partial void LogSearchFailed(ILogger logger, Exception exception, string query);
 
-  /// <summary>
-  /// Turns free-form user input into a valid FTS5 MATCH expression: every whitespace-separated
-  /// token becomes a quoted prefix term. Control characters (NUL, other C0/C1) are treated as
-  /// separators — FTS5 reports <c>unterminated string</c> for an embedded U+0000, and none of
-  /// them carry search meaning.
-  /// </summary>
   internal static string SanitizeFtsQuery(string query)
   {
     ArgumentNullException.ThrowIfNull(query);
@@ -180,8 +170,6 @@ public sealed partial class SearchIndex
 
     foreach (string token in tokens)
     {
-      // FTS5: double-quoted string is a literal token. Double internal quotes.
-      // Append * outside the closing quote for prefix matching.
       string escaped = token.Replace("\"", "\"\"", StringComparison.Ordinal);
       sanitizedTokens.Add($"\"{escaped}\"*");
     }
@@ -206,11 +194,6 @@ public sealed partial class SearchIndex
     return changed ? new string(chars) : query;
   }
 
-  /// <summary>
-  /// Normalizes a <c>--group</c> filter to the space-separated form stored in <c>group_path</c>.
-  /// Accepts the dotted form documented by the capabilities filter (<c>docker.remote</c>) as well as
-  /// a space-separated form (<c>docker remote</c>).
-  /// </summary>
   internal static string NormalizeGroupFilter(string? groupFilter)
   {
     if (string.IsNullOrWhiteSpace(groupFilter))

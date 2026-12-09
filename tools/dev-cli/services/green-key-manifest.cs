@@ -12,20 +12,20 @@
 // changelog.md, and assets/timewarp-nuru-avatar.svg: paths-ignore already treats those as non-code,
 // and no job packs or lints them. readme.md and assets/logo.png stay inputs because the packages pack them.
 // global.json, the workflow file, and .github/scripts are their own lines, not tree lines.
+// Explicit components (global.json, the workflow file, scripts) are not code-input tree entries
+// but are still hashed on their own lines. Line order is part of the key. Line breaks are dropped
+// from values so each value stays on one manifest or log line. A key is a 64-character lowercase
+// hex digest.
 #endregion
 
 namespace DevCli;
 
-/// <summary>Versioned manifest layout and content key for <c>dev workflow</c>.</summary>
 internal static class GreenKeyManifest
 {
-  /// <summary>First line of the manifest. Bump it when the line layout changes.</summary>
   internal const string FormatId = "green-key-v1";
 
-  /// <summary>Workflow file hashed on its own line.</summary>
   internal const string WorkflowPath = ".github/workflows/workflow.yml";
 
-  /// <summary>Scripts the workflow calls. Hashed on <c>script</c> lines.</summary>
   internal const string ScriptsPrefix = ".github/scripts/";
 
   private static readonly string[] ExcludedPrefixes =
@@ -44,11 +44,6 @@ internal static class GreenKeyManifest
     "assets/timewarp-nuru-avatar.svg"
   ];
 
-  /// <summary>
-  /// True when <paramref name="relativePath"/> is a code-input tree entry.
-  /// Explicit components (global.json, the workflow file, scripts) return false;
-  /// they are still hashed, on their own lines.
-  /// </summary>
   internal static bool IsCodeInputPath(string relativePath)
   {
     string? path = Normalize(relativePath);
@@ -65,7 +60,6 @@ internal static class GreenKeyManifest
     return true;
   }
 
-  /// <summary>Builds the canonical manifest. Line order is part of the key.</summary>
   internal static string Build(GreenKeyParts parts)
   {
     ArgumentNullException.ThrowIfNull(parts);
@@ -100,14 +94,12 @@ internal static class GreenKeyManifest
     return builder.ToString();
   }
 
-  /// <summary>SHA-256 hex of the manifest, lowercase.</summary>
   internal static string Hash(string manifest)
   {
     ArgumentNullException.ThrowIfNull(manifest);
     return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(manifest)));
   }
 
-  /// <summary>True when <paramref name="key"/> is a 64-character hex digest.</summary>
   internal static bool IsKey(string? key)
   {
     if (key is null || key.Length != 64)
@@ -127,7 +119,6 @@ internal static class GreenKeyManifest
     return true;
   }
 
-  /// <summary>Drops line breaks so a value stays on one manifest or log line.</summary>
   internal static string OneLine(string value) =>
     value.Replace("\r", "", StringComparison.Ordinal).Replace("\n", "", StringComparison.Ordinal).Trim();
 
@@ -193,10 +184,8 @@ internal static class GreenKeyManifest
   }
 }
 
-/// <summary>One hashed path.</summary>
 internal readonly record struct GreenKeyEntry(string Path, string Blob);
 
-/// <summary>Inputs to <see cref="GreenKeyManifest.Build"/>.</summary>
 internal sealed record GreenKeyParts(
   string SdkVersion,
   string? GlobalJsonBlob,

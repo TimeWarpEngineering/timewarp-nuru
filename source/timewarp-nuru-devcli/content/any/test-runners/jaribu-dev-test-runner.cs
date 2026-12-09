@@ -1,5 +1,5 @@
 #region Purpose
-// The ready-made `dev test` runner for repos whose tests are Jaribu runfiles (kanban task 614).
+// The ready-made `dev test` runner for repos whose tests are Jaribu runfiles.
 #endregion
 #region Design
 // A Jaribu runfile (`return await RunAllTests();`) runs alone with `dotnet run --file`, so
@@ -11,7 +11,10 @@
 // (comma lists), and those reach a multi-mode suite and the runfiles it starts. That is all a
 // runfile honours. --filter, --filter-class and --filter-method are Jaribu's MTP adapter
 // options (`dotnet test`); RunAllTests does not read them. So this runner supports only the
-// two tag options and DevTestSession refuses the other three. A tag that contains a comma
+// two tag options and DevTestSession refuses the other three. The suite runfile is relative to the
+// repo root or a full path, and the extra environment is set on every run it starts. An option not
+// passed adds no variable, so a value already in the environment (a CI leg's JARIBU_FILTER_TAG)
+// still applies. A tag that contains a comma
 // cannot be passed through a comma list, so it throws instead of turning into two tags.
 //
 // Not compiled by the package's build props: a repo that does not use Jaribu would fail CA1812
@@ -20,22 +23,15 @@
 
 namespace DevCli;
 
-/// <summary>Runs Jaribu runfiles with <c>dotnet run --file</c> for <c>dev test</c>.</summary>
 internal sealed class JaribuDevTestRunner : IDevTestRunner
 {
-  /// <summary>Jaribu's include-tag variable (comma list).</summary>
   public const string FilterTagVariable = "JARIBU_FILTER_TAG";
 
-  /// <summary>Jaribu's exclude-tag variable (comma list).</summary>
   public const string ExcludeTagVariable = "JARIBU_EXCLUDE_TAG";
 
   private readonly string SuiteRunfile;
   private readonly IReadOnlyDictionary<string, string> RunEnvironment;
 
-  /// <summary>
-  /// A runner whose full suite is <paramref name="suiteRunfile"/> (relative to the repo root,
-  /// or a full path). <paramref name="environment"/> is set on every run it starts.
-  /// </summary>
   public JaribuDevTestRunner(string suiteRunfile, IReadOnlyDictionary<string, string>? environment = null)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(suiteRunfile);
@@ -43,20 +39,16 @@ internal sealed class JaribuDevTestRunner : IDevTestRunner
     RunEnvironment = environment ?? new Dictionary<string, string>(StringComparer.Ordinal);
   }
 
-  /// <inheritdoc />
   public string Name => "jaribu";
 
-  /// <inheritdoc />
   public DevTestOptions SupportedDevTestOptions => DevTestOptions.FilterTag | DevTestOptions.ExcludeTag;
 
-  /// <inheritdoc />
   public ValueTask<int> RunSuiteAsync(DevTestContext devTestContext, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(devTestContext);
     return RunAsync(Path.GetFullPath(SuiteRunfile, devTestContext.RepoRoot), devTestContext, cancellationToken);
   }
 
-  /// <inheritdoc />
   public ValueTask<int> RunFileAsync(string filePath, DevTestContext devTestContext, CancellationToken cancellationToken)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
@@ -64,12 +56,6 @@ internal sealed class JaribuDevTestRunner : IDevTestRunner
     return RunAsync(filePath, devTestContext, cancellationToken);
   }
 
-  /// <summary>
-  /// The Jaribu variables for <paramref name="devTestSelection"/>: a comma list per tag option
-  /// that was passed. An option not passed adds nothing, so a value already in the
-  /// environment (a CI leg's JARIBU_FILTER_TAG) still applies.
-  /// </summary>
-  /// <exception cref="ArgumentException">A tag contains a comma.</exception>
   public static IReadOnlyDictionary<string, string> SelectionVariables(DevTestSelection devTestSelection)
   {
     ArgumentNullException.ThrowIfNull(devTestSelection);

@@ -2,6 +2,13 @@
 // MCP tool that serves route pattern syntax examples from an embedded resource.
 #endregion
 
+#region Design
+// Syntax examples come from an embedded resource whose named regions are extracted on request. Endpoint
+// DSL regions are recommended and listed first; fluent DSL regions are the alternative and are used
+// only when the caller asks for them. LegacyRegionMapping keeps old region names working by mapping
+// them to the endpoint regions.
+#endregion
+
 namespace TimeWarp.Nuru.Mcp.Tools;
 
 internal sealed class GetSyntaxTool
@@ -9,7 +16,6 @@ internal sealed class GetSyntaxTool
   private const string ResourceName = "TimeWarp.Nuru.Mcp.SyntaxExamples.cs";
   private static string? CachedSyntaxExamples;
 
-  // Endpoint DSL regions (RECOMMENDED - Priority 1)
   private static readonly Dictionary<string, string> EndpointRegionTitles = new()
   {
     ["endpoint-literals"] = "Endpoint DSL: Literal Segments",
@@ -22,7 +28,6 @@ internal sealed class GetSyntaxTool
     ["endpoint-complex"] = "Endpoint DSL: Complex Patterns"
   };
 
-  // Fluent DSL regions (Alternative - Priority 2)
   private static readonly Dictionary<string, string> FluentRegionTitles = new()
   {
     ["fluent-literals"] = "Fluent DSL: Literal Segments",
@@ -35,7 +40,6 @@ internal sealed class GetSyntaxTool
     ["fluent-complex"] = "Fluent DSL: Complex Patterns"
   };
 
-  // Legacy region mapping for backward compatibility
   private static readonly Dictionary<string, string> LegacyRegionMapping = new()
   {
     ["literals"] = "endpoint-literals",
@@ -62,11 +66,9 @@ internal sealed class GetSyntaxTool
         .Replace("-", "", StringComparison.Ordinal)
         .Replace("_", "", StringComparison.Ordinal);
 
-    // Check for DSL-specific prefixes
     bool preferEndpoint = element.StartsWith("endpoint", StringComparison.OrdinalIgnoreCase);
     bool preferFluent = element.StartsWith("fluent", StringComparison.OrdinalIgnoreCase);
 
-    // Try exact match in both dictionaries
     if (EndpointRegionTitles.TryGetValue(normalizedElement, out string? endpointTitle))
     {
       return ExtractRegion(normalizedElement, endpointTitle);
@@ -77,13 +79,11 @@ internal sealed class GetSyntaxTool
       return ExtractRegion(normalizedElement, fluentTitle);
     }
 
-    // Try legacy mapping (maps to endpoint by default)
     if (!preferFluent && LegacyRegionMapping.TryGetValue(normalizedElement, out string? endpointRegion))
     {
       return ExtractRegion(endpointRegion, EndpointRegionTitles[endpointRegion]);
     }
 
-    // Try partial match
     string? matchedEndpointKey = EndpointRegionTitles.Keys
         .FirstOrDefault(k => k.Replace("-", "", StringComparison.Ordinal).Contains(normalizedElement, StringComparison.Ordinal) ||
                             normalizedElement.Contains(k.Replace("-", "", StringComparison.Ordinal), StringComparison.Ordinal));
@@ -118,10 +118,8 @@ internal sealed class GetSyntaxTool
   {
     string normalizedFeature = feature.ToLowerInvariant();
 
-    // Check if user explicitly wants Fluent DSL
     bool wantFluent = normalizedFeature.StartsWith("fluent", StringComparison.Ordinal);
 
-    // Map feature names to region names
     string? regionName = normalizedFeature switch
     {
       "fluent-basic" or "basic" => wantFluent ? "fluent-literals" : "endpoint-literals",
@@ -183,7 +181,6 @@ internal sealed class GetSyntaxTool
     sb.AppendLine("## Endpoint DSL Examples (Recommended)");
     sb.AppendLine();
 
-    // Extract all Endpoint DSL regions first
     foreach (string key in EndpointRegionTitles.Keys)
     {
       sb.AppendLine(ExtractRegion(key, EndpointRegionTitles[key]));
@@ -193,7 +190,6 @@ internal sealed class GetSyntaxTool
     sb.AppendLine("## Fluent DSL Examples (Alternative)");
     sb.AppendLine();
 
-    // Extract all Fluent DSL regions second
     foreach (string key in FluentRegionTitles.Keys)
     {
       sb.AppendLine(ExtractRegion(key, FluentRegionTitles[key]));
@@ -243,7 +239,7 @@ internal sealed class GetSyntaxTool
     {
       if (lines[i].TrimStart().StartsWith(regionMarker, StringComparison.Ordinal))
       {
-        startIndex = i + 1; // Skip the region line itself
+        startIndex = i + 1;
       }
       else if (startIndex != -1 && lines[i].TrimStart().StartsWith(EndRegionMarker, StringComparison.Ordinal))
       {
@@ -262,10 +258,8 @@ internal sealed class GetSyntaxTool
       return $"Error: Region 'MCP:{regionName}' not properly closed in SyntaxExamples.cs";
     }
 
-    // Extract the region content
     string[] regionLines = lines[startIndex..endIndex];
 
-    // Format as markdown with title and code block
     StringBuilder sb = new();
     sb.AppendLine(CultureInfo.InvariantCulture, $"### {displayTitle}");
     sb.AppendLine();

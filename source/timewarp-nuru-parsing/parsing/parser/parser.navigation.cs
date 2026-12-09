@@ -2,11 +2,12 @@
 // Token navigation helpers for the parser (partial class).
 #endregion
 
+#region Design
+// Error recovery skips tokens until one that plausibly starts a new segment.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Token navigation helper methods for the parser.
-/// </summary>
 internal sealed partial class Parser
 {
   private bool Match(params RouteTokenType[] types)
@@ -64,7 +65,6 @@ internal sealed partial class Parser
 
   private void Synchronize()
   {
-    // Skip tokens until we find a likely start of a new segment
     while (!IsAtEnd())
     {
       Token token = Peek();

@@ -55,7 +55,6 @@ public sealed class IndexClearCommand : IndexGroup, ICommand<Unit>
         }
       }
 
-      // --cli is the app name or the executable name, the same key search --cli takes (534).
       IReadOnlyList<string> cliNames = await searchIndex.ResolveCliNamesAsync(command.Cli!, cancellationToken).ConfigureAwait(false);
 
       if (cliNames.Count == 0)

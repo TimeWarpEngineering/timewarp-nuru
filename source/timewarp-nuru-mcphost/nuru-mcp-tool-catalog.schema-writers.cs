@@ -52,10 +52,6 @@ public static partial class NuruMcpToolCatalog
     writer.WriteEndObject();
   }
 
-  /// <summary>
-  /// A member that binds as one JSON value: the catalog's exported schema, or any object or array when
-  /// the catalog carries none. The binder takes only an object or array (or null when the schema allows it).
-  /// </summary>
   private static void WriteJsonMemberSchema(Utf8JsonWriter writer, JsonElement? schema, string? description, string? defaultValue)
   {
     writer.WriteStartObject();
@@ -64,7 +60,6 @@ public static partial class NuruMcpToolCatalog
     {
       foreach (JsonProperty property in exported.EnumerateObject())
       {
-        // The member's own description replaces one the type schema may carry.
         if (property.NameEquals("description") && !string.IsNullOrEmpty(description))
           continue;
         if (property.NameEquals("default"))
@@ -81,7 +76,6 @@ public static partial class NuruMcpToolCatalog
       writer.WriteEndArray();
     }
 
-    // A default is published only when the initializer is itself JSON (for example []).
     string? defaultJson = JsonDefault(defaultValue);
     if (defaultJson is not null)
     {
@@ -93,9 +87,6 @@ public static partial class NuruMcpToolCatalog
     writer.WriteEndObject();
   }
 
-  /// <summary>
-  /// The member description, with <c>Default: X.</c> appended when the member has a default.
-  /// </summary>
   private static void WriteDescription(Utf8JsonWriter writer, string? description, string? defaultJson)
   {
     string? text = DescribeDefault(description, defaultJson);
@@ -103,14 +94,6 @@ public static partial class NuruMcpToolCatalog
       writer.WriteString("description", text);
   }
 
-  /// <summary>
-  /// The description a harness shows the model: <paramref name="description"/> followed by
-  /// <c>Default: X.</c>, where X is the default as JSON. Some harnesses (Codex) drop the
-  /// <c>default</c> keyword, so the description carries it too.
-  /// </summary>
-  /// <param name="description">The member description, or null.</param>
-  /// <param name="defaultJson">The default as JSON text, or null when the member has none.</param>
-  /// <returns>The description, or null when both are empty.</returns>
   public static string? DescribeDefault(string? description, string? defaultJson)
   {
     string text = description?.Trim() ?? "";
@@ -164,12 +147,8 @@ public static partial class NuruMcpToolCatalog
     }
   }
 
-  /// <summary>
-  /// The default as JSON text of <paramref name="schemaType"/>, or null when there is none or it does not convert.
-  /// </summary>
   private static string? DefaultJson(string schemaType, string? defaultValue, IReadOnlyList<string>? allowedValues)
   {
-    // The catalog carries the C# initializer text: "\"nearest\"", "1.5m", "Env.Dev", "null".
     if (defaultValue is null || defaultValue == "null")
       return null;
 
@@ -199,7 +178,6 @@ public static partial class NuruMcpToolCatalog
     return Encoding.UTF8.GetString(buffer.WrittenSpan);
   }
 
-  /// <summary>A JSON member's default when the catalog text is a JSON object or array, else null.</summary>
   private static string? JsonDefault(string? defaultValue)
   {
     if (string.IsNullOrWhiteSpace(defaultValue))
@@ -226,7 +204,6 @@ public static partial class NuruMcpToolCatalog
       return unquoted.Contains('\\', StringComparison.Ordinal) ? Regex.Unescape(unquoted) : unquoted;
     }
 
-    // An enum default is written as "Env.Dev"; publish the member name when it is an allowed value.
     int dot = literal.LastIndexOf('.', StringComparison.Ordinal);
     if (allowedValues is { Count: > 0 } && !allowedValues.Contains(literal) && dot >= 0 && allowedValues.Contains(literal[(dot + 1)..]))
       return literal[(dot + 1)..];

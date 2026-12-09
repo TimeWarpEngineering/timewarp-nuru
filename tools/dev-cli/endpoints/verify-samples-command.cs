@@ -12,19 +12,15 @@
 // so a sample's #:project reference already exists when it builds.
 // DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER keeps the sample processes off one
 // shared MSBuild server. Output is captured and written under a lock.
+// Runfile samples are *.cs files whose shebang mentions dotnet; project samples are *.csproj
+// files. Directories starting with an underscore hold work-in-progress samples and are skipped, as
+// are files that cannot be read.
+// Build order matches dev build: the analyzer and the build task before Nuru, which packs both
+// into the nupkg. It is one process, so the pack has no race.
 #endregion
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// VERIFY SAMPLES COMMAND
-// ═══════════════════════════════════════════════════════════════════════════════
-// Builds all samples to verify they compile correctly.
-// Migrated from runfiles/verify-samples.cs to endpoints pattern.
 
 namespace DevCli;
 
-/// <summary>
-/// Build all samples to verify they compile.
-/// </summary>
 [NuruRoute("verify-samples", Description = "Verify all samples compile")]
 public sealed class VerifySamplesCommand : ICommand<Unit>
 {
@@ -42,7 +38,6 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(VerifySamplesCommand command, CancellationToken ct)
     {
-      // Get repo root using Git.FindRoot
       string? repoRoot = Git.FindRoot();
 
       if (repoRoot is null)
@@ -50,7 +45,6 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
         throw new InvalidOperationException("Could not find git repository root (.git not found)");
       }
 
-      // Verify we're in the right place
       if (!File.Exists(Path.Combine(repoRoot, "timewarp-nuru.slnx")))
       {
         throw new InvalidOperationException("Could not find repository root (timewarp-nuru.slnx not found)");
@@ -62,12 +56,9 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
       Terminal.WriteLine($"Samples directory: {samplesDir}");
       Terminal.WriteLine("");
 
-      // Discover runfile samples (*.cs files with shebang containing "dotnet")
-      // Exclude directories starting with underscore (work-in-progress samples)
       List<string> runfileSamples = [];
       foreach (string csFile in Directory.EnumerateFiles(samplesDir, "*.cs", SearchOption.AllDirectories))
       {
-        // Skip files in directories starting with underscore
         string relativePath = Path.GetRelativePath(samplesDir, csFile);
         if (relativePath.Split(Path.DirectorySeparatorChar).Any(part => part.StartsWith('_')))
         {
@@ -86,12 +77,9 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
         }
         catch
         {
-          // Skip files we can't read
         }
       }
 
-      // Discover project samples (*.csproj files)
-      // Exclude directories starting with underscore (work-in-progress samples)
       List<string> projectSamples =
       [
         .. Directory.EnumerateFiles(samplesDir, "*.csproj", SearchOption.AllDirectories)
@@ -100,7 +88,6 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
                 .Any(part => part.StartsWith('_')))
       ];
 
-      // Apply category filter if specified
       runfileSamples = FilterByCategory(runfileSamples, command.Category, samplesDir);
       projectSamples = FilterByCategory(projectSamples, command.Category, samplesDir);
 
@@ -127,7 +114,6 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
 
       await BuildSamplesAsync(orderedSamples, repoRoot, totalSamples, parallelism, failedSamples, ct);
 
-      // Print summary
       Terminal.WriteLine("");
       Terminal.WriteLine("=== Summary ===");
 
@@ -151,8 +137,6 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
 
     private async Task BuildSharedProjectsAsync(string repoRoot, CancellationToken cancellationToken)
     {
-      // Order matches dev build: the analyzer and the build task before Nuru,
-      // which packs both into the nupkg. One process, so the pack has no race.
       string[] sharedProjects =
       [
         "source/timewarp-nuru-analyzers/timewarp-nuru-analyzers.csproj",
@@ -184,8 +168,6 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
         Terminal.WriteLine($"{project} ... OK");
       }
 
-      // Sample-local libraries referenced via #:project must exist before the
-      // parallel --no-dependencies sample builds.
       string samplesRoot = Path.Combine(repoRoot, "samples");
       string objSegment = $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}";
       string binSegment = $"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}";

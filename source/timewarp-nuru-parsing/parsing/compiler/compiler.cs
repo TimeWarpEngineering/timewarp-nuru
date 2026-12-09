@@ -2,17 +2,23 @@
 // Compiles the route pattern syntax tree into the runtime CompiledRoute structure.
 #endregion
 
+#region Design
+// Specificity scoring: higher scores mark more specific routes that are tried first; the constants
+// are documented in documentation/developer/design/resolver/specificity-algorithm.md. Only an
+// explicitly optional flag, marked with a question mark, scores lower. Boolean flags and repeated
+// options are optional at runtime but still score as required for specificity.
+// Options: the long form is the primary pattern and the short form is the alternate; when only a short
+// form exists it is the primary. An option without a parameter is a boolean flag: its parameter name is
+// the option name converted to camelCase. An option expects a value only when it has a parameter.
+// End-of-options produces no matcher. It is a structural marker: everything after it is positional,
+// and the catch-all that follows does the actual matching.
+// The compiler holds visit state and is reset at the start of each Compile call.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Compiler that converts route pattern syntax tree to the runtime CompiledRoute structure.
-/// This maintains backward compatibility with the current system.
-/// </summary>
 internal sealed class Compiler : SyntaxVisitor<object?>
 {
-  // Specificity scoring constants
-  // Higher values indicate more specific routes that should be tried first
-  // See: documentation/developer/design/resolver/specificity-algorithm.md
   private const int SpecificityLiteralSegment = 100;
   private const int SpecificityRequiredOption = 50;
   private const int SpecificityOptionalOption = 25;
@@ -39,22 +45,14 @@ internal sealed class Compiler : SyntaxVisitor<object?>
   public Compiler() { }
 #endif
 
-  /// <summary>
-  /// Compiles a route pattern syntax tree to a CompiledRoute.
-  /// </summary>
-  /// <param name="syntax">The syntax tree to compile.</param>
-  /// <returns>A CompiledRoute compatible with the existing system.</returns>
   public CompiledRoute Compile(Syntax syntax)
   {
-    // Reset state
     Segments.Clear();
     CatchAllParameterName = null;
     Specificity = 0;
 
-    // Visit all segments
     VisitPattern(syntax);
 
-    // Build the CompiledRoute
     return new CompiledRoute
     {
       Segments = Segments.ToArray(),
@@ -90,7 +88,6 @@ internal sealed class Compiler : SyntaxVisitor<object?>
       Specificity += SpecificityUntypedParameter;
     }
 
-    // Create parameter matcher
     ParameterMatcher parameterMatcher = new(
         parameter.Name,
         parameter.IsCatchAll,
@@ -115,43 +112,33 @@ internal sealed class Compiler : SyntaxVisitor<object?>
       ? $"--{option.LongForm}"
       : null;
 
-    // Prefer long form as primary pattern, short form as fallback
     string optionSyntax =
       optionLongSyntax
       ?? optionShortSyntax
       ?? throw new ParseException("Option must have a syntax");
 
-    // Alternate form is short form when both exist
     string? alternateForm =
       (optionLongSyntax is not null && optionShortSyntax is not null)
       ? optionShortSyntax
       : null;
 
-    // Determine if this option expects a value
     bool expectsValue = option.Parameter is not null;
     string? valueParameterName = option.Parameter?.Name;
 
-    // For boolean options (no parameter), use the option name as the parameter name
     if (valueParameterName is null && !expectsValue)
     {
-      // Extract the option name from the syntax (remove leading dashes) and convert to camelCase
       valueParameterName = ToCamelCase(option.LongForm ?? option.ShortForm ?? "");
 #if !ANALYZER_BUILD
       ParsingLoggerMessages.SettingBooleanOptionParameter(Logger, valueParameterName!, null);
 #endif
     }
 
-    // Determine if option is optional (runtime behavior)
     bool isRepeated = option.Parameter?.IsRepeated ?? false;
-    bool isOptional = option.IsOptional || !expectsValue || isRepeated;  // Boolean flags and repeated options are always optional
+    bool isOptional = option.IsOptional || !expectsValue || isRepeated;
 
-    // Score the option flag itself (specificity scoring)
-    // Only explicitly optional flags (with ?) get lower specificity
-    // Boolean flags and repeated options are optional at runtime but still score as required for specificity
     bool isOptionalForSpecificity = option.IsOptional;
     Specificity += isOptionalForSpecificity ? SpecificityOptionalOption : SpecificityRequiredOption;
 
-    // Score the option's parameter value if present
     if (option.Parameter is not null)
     {
       if (option.Parameter.IsCatchAll)
@@ -173,7 +160,6 @@ internal sealed class Compiler : SyntaxVisitor<object?>
       }
     }
 
-    // Create option matcher and add to segments in position
     OptionMatcher optionMatcher =
       new(
         matchPattern: optionSyntax,
@@ -192,10 +178,6 @@ internal sealed class Compiler : SyntaxVisitor<object?>
 
   public override object? VisitEndOfOptions(EndOfOptionsSyntax endOfOptions)
   {
-    // End-of-options (--) is a structural marker, not a matchable segment.
-    // It indicates that everything after it should be treated as positional args.
-    // The catch-all parameter that follows handles the actual matching.
-    // We don't add a matcher here - the semantics are handled by the route definition.
     return null;
   }
 

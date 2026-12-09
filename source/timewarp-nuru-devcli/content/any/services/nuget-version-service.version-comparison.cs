@@ -1,6 +1,22 @@
 #region Purpose
 // SemVer comparison helpers of NuGetVersionService (CompareVersions, IsVersionPublished and parsing).
 #endregion
+#region Design
+// Follows SemVer 2.0 precedence with NuGet normalization. Build metadata is stripped before
+// comparing. A version without a pre-release ranks above the same core with one. Core parts
+// compare numerically and a missing or unparsable part counts as 0, so 1.0 equals 1.0.0 equals
+// 1.0.0.0. Pre-release identifiers compare left to right: numeric identifiers numerically,
+// alphanumeric ones case-insensitively, a numeric identifier below an alphanumeric one, and the
+// longer identifier list wins when the shorter is a prefix.
+//
+// CompareNumericIdentifiers does not parse: it trims leading zeros, then compares by length and
+// ordinal digits. Date-stamped identifiers such as ci.20260707191500 overflow Int32, and the
+// gate iterates every published version, so one odd feed entry must not crash it. IsNumeric
+// treats an empty identifier, as in a malformed "1.0.0-", as non-numeric rather than throwing.
+//
+// IsVersionPublished tests every published entry for precedence equality, not only the last
+// one, so a non-latest duplicate is caught; it replaces a versions[^1]-only membership check.
+#endregion
 
 namespace DevCli;
 
@@ -22,7 +38,6 @@ internal sealed partial class NuGetVersionService
       return coreCmp;
     }
 
-    // SemVer §11.3: a version WITHOUT pre-release has HIGHER precedence.
     bool hasPre1 = pre1.Length > 0;
     bool hasPre2 = pre2.Length > 0;
     if (!hasPre1 && !hasPre2)
@@ -43,12 +58,6 @@ internal sealed partial class NuGetVersionService
     return ComparePreRelease(pre1, pre2);
   }
 
-  /// <summary>
-  /// Checks whether <paramref name="sourceVersion"/> matches any entry in
-  /// <paramref name="publishedVersions"/> using full SemVer 2.0 precedence
-  /// (build metadata stripped, case-insensitive). Replaces the old
-  /// <c>versions[^1]</c>-only membership check that missed non-latest duplicates.
-  /// </summary>
   public static bool IsVersionPublished(string sourceVersion, IEnumerable<string> publishedVersions)
   {
     ArgumentNullException.ThrowIfNull(sourceVersion);
@@ -65,8 +74,6 @@ internal sealed partial class NuGetVersionService
     return false;
   }
 
-  /// <summary>Strips build metadata (+...) and returns the core (pre-`-`/pre-`+`) portion.</summary>
-  /// <param name="version">The version string.</param>
   private static string GetCoreVersion(string version)
   {
     int plus = version.IndexOf('+');
@@ -75,8 +82,6 @@ internal sealed partial class NuGetVersionService
     return dash >= 0 ? noBuild[..dash] : noBuild;
   }
 
-  /// <summary>Strips build metadata and returns the pre-release portion (after first `-`).</summary>
-  /// <param name="version">The version string.</param>
   private static string GetPreRelease(string version)
   {
     int plus = version.IndexOf('+');
@@ -93,7 +98,6 @@ internal sealed partial class NuGetVersionService
 
     for (int i = 0; i < maxLen; i++)
     {
-      // Tolerate missing/extra parts as 0 (NuGet normalization: 1.0 == 1.0.0 == 1.0.0.0)
       int v1 = i < parts1.Length && int.TryParse(parts1[i], out int p1) ? p1 : 0;
       int v2 = i < parts2.Length && int.TryParse(parts2[i], out int p2) ? p2 : 0;
 
@@ -115,7 +119,6 @@ internal sealed partial class NuGetVersionService
 
     for (int i = 0; i < maxLen; i++)
     {
-      // §11.4.4: a larger set of pre-release fields has HIGHER precedence (prefix rule).
       if (i >= ids1.Length)
       {
         return -1;
@@ -134,21 +137,14 @@ internal sealed partial class NuGetVersionService
       int cmp;
       if (isNum1 && isNum2)
       {
-        // §11.4.1: numeric identifier compared numerically (beta.9 < beta.10).
-        // Parse-free: date-stamped identifiers (1.0.0-ci.20260707191500) overflow
-        // Int32, and the gate iterates EVERY published version, so one odd entry
-        // in feed history must not crash it. Trim leading zeros, then compare by
-        // length and ordinal digits — equivalent to arbitrary-precision compare.
         cmp = CompareNumericIdentifiers(id1, id2);
       }
       else if (!isNum1 && !isNum2)
       {
-        // §11.4.2: alphanumeric compared lexically, case-insensitive (NuGet normalization).
         cmp = string.Compare(id1, id2, StringComparison.OrdinalIgnoreCase);
       }
       else
       {
-        // §11.4.3: numeric identifiers have LOWER precedence than alphanumeric.
         cmp = isNum1 ? -1 : 1;
       }
 
@@ -176,8 +172,6 @@ internal sealed partial class NuGetVersionService
 
   private static bool IsNumeric(string identifier)
   {
-    // Empty identifiers (malformed input like "1.0.0-") are treated as numeric zero
-    // rather than crashing; the gate must tolerate garbage in feed history.
     foreach (char c in identifier)
     {
       if (!char.IsDigit(c))

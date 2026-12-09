@@ -20,16 +20,8 @@ internal sealed record GitHubPackagesCredential(string Token, string Source)
   public const string GhTokenVariable = "GH_TOKEN";
   public const string GhAuthTokenSource = "gh auth token";
 
-  /// <summary>
-  /// Shown in a credential's place by <see cref="ToString"/>, so a logged
-  /// record never prints the token.
-  /// </summary>
   public override string ToString() => $"GitHubPackagesCredential {{ Source = {Source} }}";
 
-  /// <summary>
-  /// Resolves the first non-blank token from <c>GITHUB_TOKEN</c>, <c>GH_TOKEN</c>
-  /// and <c>gh auth token</c>, or <see langword="null"/> when none is available.
-  /// </summary>
   public static async Task<GitHubPackagesCredential?> ResolveAsync(CancellationToken cancellationToken)
   {
     foreach (string variable in new[] { GitHubTokenVariable, GhTokenVariable })

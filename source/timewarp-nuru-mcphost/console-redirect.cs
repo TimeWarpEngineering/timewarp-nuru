@@ -2,22 +2,19 @@
 // Redirects the process console writers; the only place the MCP host package touches Console.
 #endregion
 
+#region Design
+// Console is banned in favor of ITerminal (BannedSymbols.txt); an MCP stdio host is the exception
+// because stdout carries the protocol. For the server's whole life stray console writes go to
+// stderr (RedirectOutToError); Redirect returns the previous writers and Restore puts them back.
+// Individual calls never swap the console: each call's console writes go to its own result through
+// NuruCallContext.CaptureConsole.
+#endregion
+
 namespace TimeWarp.Nuru.McpHost;
 
-/// <summary>
-/// The only place this package touches <see cref="Console"/>: redirecting the process writers.
-/// </summary>
-/// <remarks>
-/// <see cref="Console"/> is banned in favor of <see cref="ITerminal"/> (BannedSymbols.txt). An MCP stdio
-/// host is the exception: stdout carries the protocol, so for the server's whole life stray console writes go
-/// to stderr. Calls never swap the console; each call's console writes go to its own result
-/// (NuruCallContext.CaptureConsole).
-/// </remarks>
 #pragma warning disable RS0030 // Console redirection is this type's purpose; see remarks.
 internal static class ConsoleRedirect
 {
-  /// <summary>Points <see cref="Console.Out"/> and <see cref="Console.Error"/> at the given writers.</summary>
-  /// <returns>The previous writers, for <see cref="Restore"/>.</returns>
   public static (TextWriter Out, TextWriter Error) Redirect(TextWriter output, TextWriter error)
   {
     (TextWriter Out, TextWriter Error) previous = (Console.Out, Console.Error);
@@ -26,11 +23,8 @@ internal static class ConsoleRedirect
     return previous;
   }
 
-  /// <summary>Points <see cref="Console.Out"/> at the current stderr writer, so stdout stays protocol-only.</summary>
-  /// <returns>The previous writers, for <see cref="Restore"/>.</returns>
   public static (TextWriter Out, TextWriter Error) RedirectOutToError() => Redirect(Console.Error, Console.Error);
 
-  /// <summary>Restores writers returned by <see cref="Redirect"/>.</summary>
   public static void Restore((TextWriter Out, TextWriter Error) previous)
   {
     Console.SetOut(previous.Out);

@@ -40,46 +40,35 @@
 // invalid dev.jsonc. Only a definite all-non-build diff skips.
 // The checkout needs the history between base and head (fetch-depth: 0) for
 // the three-dot diff; a shallow checkout fails the diff and so builds.
+//
+// TryReadPullRequestShas needs pull_request.base.sha and head.sha as hex strings of 7 to 64
+// characters; ListChangedPathsAsync returns null for anything else, so a malformed value never
+// reaches the git command line. Paths are normalized (backslashes to slashes, leading ./
+// dropped) before matching. The two-argument DecideAsync takes every input explicitly, for tests
+// and for callers that already hold the config.
 #endregion
 
 namespace DevCli;
 
-/// <summary>
-/// Outcome of <see cref="PullRequestBuildClassifier.DecideAsync(string, CancellationToken)"/>.
-/// </summary>
-/// <param name="RequiresBuild">False only when a pull request changes declared non-build paths only.</param>
-/// <param name="Message">One line to print: why the run builds or skips.</param>
-/// <param name="ChangedPaths">The pull request diff, or empty when it was not read.</param>
 internal sealed record PullRequestBuildDecision(
   bool RequiresBuild,
   string Message,
   IReadOnlyList<string> ChangedPaths);
 
-/// <summary>
-/// Decides whether a pull request needs build and test. See the Design region for the rule.
-/// </summary>
 internal static class PullRequestBuildClassifier
 {
-  /// <summary>The event name that can skip. Every other event builds.</summary>
   public const string PullRequestEventName = "pull_request";
 
-  /// <summary>Printed when build and test are skipped.</summary>
   public const string SkipMessage =
     "Pull request changes only declared non-build paths. Skipping build and test. The rule is PullRequestBuildClassifier (TimeWarp.Nuru.DevCli).";
 
-  /// <summary>Roots that always build, including markdown. No repo entry can change them.</summary>
   public static IReadOnlyList<string> ProtectedBuildRoots { get; } = ["source", "tests", "tools", "msbuild"];
 
-  /// <summary>Directory trees that are non-build by default (<c>.github</c> minus <c>.github/workflows</c>).</summary>
   public static IReadOnlyList<string> DefaultNonBuildRoots { get; } = ["kanban", "documentation", "assets", "notes", ".github"];
 
   private const string WorkflowsRoot = ".github/workflows";
   private const string ConfigFileName = ".timewarp/dev.jsonc";
 
-  /// <summary>
-  /// The one call for a repo's <c>workflow</c> command. Reads the GitHub event from the
-  /// environment and <c>pullRequestBuild</c> from <c>&lt;repoRoot&gt;/.timewarp/dev.jsonc</c>.
-  /// </summary>
   public static async Task<PullRequestBuildDecision> DecideAsync(
     string repoRoot,
     CancellationToken cancellationToken = default)
@@ -109,9 +98,6 @@ internal static class PullRequestBuildClassifier
       cancellationToken).ConfigureAwait(false);
   }
 
-  /// <summary>
-  /// The decision with every input explicit (tests, and callers that already hold the config).
-  /// </summary>
   public static async Task<PullRequestBuildDecision> DecideAsync(
     string repoRoot,
     string? eventName,
@@ -167,24 +153,14 @@ internal static class PullRequestBuildClassifier
     return new PullRequestBuildDecision(false, $"{SkipMessage} ({changed.Count} changed paths)", changed);
   }
 
-  /// <summary>
-  /// True when any path is outside the default non-build allowlist. An empty list does not require a build.
-  /// </summary>
   public static bool RequiresBuild(IEnumerable<string> relativePaths) => RequiresBuild(relativePaths, null);
 
-  /// <summary>
-  /// True when any path is outside the non-build allowlist plus the repo's additions.
-  /// An empty list does not require a build.
-  /// </summary>
   public static bool RequiresBuild(IEnumerable<string> relativePaths, PullRequestBuildConfig? pullRequestBuildConfig)
   {
     ArgumentNullException.ThrowIfNull(relativePaths);
     return FirstBuildPath(relativePaths, pullRequestBuildConfig) is not null;
   }
 
-  /// <summary>
-  /// Reads <c>pull_request.base.sha</c> and <c>pull_request.head.sha</c>. Both must be hex SHAs.
-  /// </summary>
   public static bool TryReadPullRequestShas(string? json, out string baseSha, out string headSha)
   {
     baseSha = "";
@@ -215,10 +191,6 @@ internal static class PullRequestBuildClassifier
     }
   }
 
-  /// <summary>
-  /// <c>git diff --name-only --no-renames base...head</c> in <paramref name="repoRoot"/>. Null when git cannot answer.
-  /// <c>--no-renames</c> lists both sides of a move, so a file moved out of a build root still builds.
-  /// </summary>
   public static async Task<IReadOnlyList<string>?> ListChangedPathsAsync(
     string repoRoot,
     string baseSha,
@@ -402,7 +374,6 @@ internal static class PullRequestBuildClassifier
     return false;
   }
 
-  /// <summary>"dir", "dir/", "dir/**", "./dir" → "dir". Null when the entry is not a supported path.</summary>
   private static string? EntryRoot(string? entry)
   {
     string? root = Normalize(entry);

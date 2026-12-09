@@ -1,5 +1,5 @@
 #region Purpose
-// Runs one `dev test` invocation against a runner and prints the result (kanban task 614).
+// Runs one `dev test` invocation against a runner and prints the result.
 #endregion
 #region Design
 // Takes the runner as a parameter so tests drive it with a fake; TestCommand passes
@@ -7,26 +7,20 @@
 // no runner registered, a selection option the runner does not support (named in the
 // message), or a named file that does not exist. With no files the runner runs the full
 // suite and its exit code is the result. With files, each runs alone, one after another, in
-// the order given (no parallel launch: runfiles that share projects would hit MSB3026 file
-// locks). Every file runs even after one fails, so one run shows every result. Each file
+// the order given (no parallel launch: runfiles that share projects would hit file locks on
+// the shared build outputs). Every file runs even after one fails, so one run shows every result. Each file
 // gets a PASS or FAIL line with its wall time, then a summary line and the failed files
 // again. The exit code is 1 when any file failed. File names print as the caller typed
-// them; the runner gets the full path. Cancellation stops between files.
+// them; the runner gets the full path. Cancellation stops between files. NoRunnerLine is the start
+// of the message printed when the repo registered no runner.
 #endregion
 
 namespace DevCli;
 
-/// <summary>Runs <c>dev test</c> for a set of files, or the full suite, with one runner.</summary>
 internal static class DevTestSession
 {
-  /// <summary>The start of the message printed when the repo registered no runner.</summary>
   public const string NoRunnerLine = "dev test: no test runner registered";
 
-  /// <summary>
-  /// Runs <paramref name="files"/> one at a time in order, or the full suite when there are
-  /// none, with <paramref name="devTestRunner"/>.
-  /// </summary>
-  /// <returns>0 when everything passed, otherwise non-zero.</returns>
   public static async Task<int> RunAsync
   (
     IDevTestRunner? devTestRunner,

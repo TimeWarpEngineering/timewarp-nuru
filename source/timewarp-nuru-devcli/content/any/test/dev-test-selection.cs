@@ -1,5 +1,5 @@
 #region Purpose
-// The selection options `dev test` takes (kanban task 614), with Jaribu's names and meanings:
+// The selection options `dev test` takes, with Jaribu's names and meanings:
 // --filter, --filter-tag, --exclude-tag, --filter-class and --filter-method.
 #endregion
 #region Design
@@ -7,43 +7,30 @@
 // blank tags are dropped. UsedDevTestOptions says which options carry a value, so DevTestSession can
 // compare it with the runner's SupportedDevTestOptions and refuse the run before anything starts.
 // A runner never sees an option it did not declare: requirement 5 is enforced here, not
-// left to each runner.
+// left to each runner. OptionNames lists the command-line names of a set of options, comma
+// separated, in declaration order. Create trims values and treats blank strings as not passed.
 #endregion
 
 namespace DevCli;
 
-/// <summary>The <c>dev test</c> selection options, as flags.</summary>
 [Flags]
 internal enum DevTestOptions
 {
-  /// <summary>No selection option.</summary>
   None = 0,
 
-  /// <summary><c>--filter</c>: the framework's own filter expression.</summary>
   Filter = 1,
 
-  /// <summary><c>--filter-tag</c>: run tests that carry any of these tags.</summary>
   FilterTag = 2,
 
-  /// <summary><c>--exclude-tag</c>: skip tests that carry any of these tags.</summary>
   ExcludeTag = 4,
 
-  /// <summary><c>--filter-class</c>: run classes whose full name contains this text.</summary>
   FilterClass = 8,
 
-  /// <summary><c>--filter-method</c>: run methods whose name contains this text.</summary>
   FilterMethod = 16,
 
-  /// <summary>Every selection option.</summary>
   All = Filter | FilterTag | ExcludeTag | FilterClass | FilterMethod
 }
 
-/// <summary>The selection options one <c>dev test</c> run passed.</summary>
-/// <param name="Filter"><c>--filter</c>, or <see langword="null"/>.</param>
-/// <param name="FilterTags">Every <c>--filter-tag</c> value, in order.</param>
-/// <param name="ExcludeTags">Every <c>--exclude-tag</c> value, in order.</param>
-/// <param name="FilterClass"><c>--filter-class</c>, or <see langword="null"/>.</param>
-/// <param name="FilterMethod"><c>--filter-method</c>, or <see langword="null"/>.</param>
 internal sealed record DevTestSelection
 (
   string? Filter,
@@ -53,13 +40,8 @@ internal sealed record DevTestSelection
   string? FilterMethod
 )
 {
-  /// <summary>No selection: the runner runs every test.</summary>
   public static DevTestSelection EmptyDevTestSelection { get; } = new(null, [], [], null, null);
 
-  /// <summary>
-  /// Builds a selection from raw option values. Blank strings count as not passed, and blank
-  /// tags are dropped. Values are trimmed.
-  /// </summary>
   public static DevTestSelection Create
   (
     string? filter,
@@ -79,7 +61,6 @@ internal sealed record DevTestSelection
     );
   }
 
-  /// <summary>The options this selection carries a value for.</summary>
   public DevTestOptions UsedDevTestOptions
   {
     get
@@ -114,10 +95,6 @@ internal sealed record DevTestSelection
     }
   }
 
-  /// <summary>
-  /// The command-line names of <paramref name="devTestOptions"/>, comma separated, in the
-  /// order the options are declared (<c>--filter, --filter-tag</c>).
-  /// </summary>
   public static string OptionNames(DevTestOptions devTestOptions)
   {
     List<string> names = [];

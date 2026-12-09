@@ -1,6 +1,6 @@
 #region Purpose
 // Configuration model for the ganda-audit attestation verify step
-// (kanban tasks 458-010, 458-011). Deserialized from .timewarp/dev.jsonc under
+//. Deserialized from .timewarp/dev.jsonc under
 // the "attestation" key. AttestationConfigResolver is the pure, testable piece
 // of mode interpretation — kept out of workflow-command.cs so a typo'd mode
 // value has unit-test coverage instead of only being exercisable end-to-end.
@@ -19,7 +19,7 @@
 // Context-sensitive defaults when mode is blank/absent (TimeWarp-first):
 //   - PR/merge: DefaultPrAttestationMode = Warn (nothing enforced org-wide until opt-in)
 //   - release:  DefaultReleaseAttestationMode = Require (safe default for TimeWarp repos
-//     that never set the key — preserves pre-458-011 release hard-gate
+//     that never set the key — preserves the earlier release hard-gate
 //     behavior without every repo editing jsonc)
 // Blank is NOT the same as explicit "warn": release blank → Require, while
 // explicit "warn" → advisory on release too. That is why ResolveMode returns
@@ -42,65 +42,30 @@
 
 namespace DevCli;
 
-/// <summary>
-/// Per-repo configuration for the attestation verify step.
-/// </summary>
 internal sealed class AttestationConfig
 {
-  /// <summary>
-  /// <c>off</c>, <c>warn</c>, or <c>require</c>. Blank/absent uses a
-  /// context-sensitive default (PR/merge: warn; release: require). See
-  /// <see cref="AttestationConfigResolver"/>.
-  /// </summary>
   public string? Mode { get; set; }
 }
 
-/// <summary>
-/// Resolved attestation enforcement level for a pipeline run.
-/// </summary>
 internal enum AttestationMode
 {
-  /// <summary>Skip attestation verify entirely.</summary>
   Off,
 
-  /// <summary>Verify; non-Valid is advisory only (no abort).</summary>
   Warn,
 
-  /// <summary>Verify; non-Valid aborts the pipeline.</summary>
   Require
 }
 
-/// <summary>
-/// Result of <see cref="AttestationConfigResolver.ResolveMode"/>:
-/// <see cref="ResolvedAttestationMode"/> is null when the raw value is blank/absent or
-/// unrecognized; <see cref="UnrecognizedValue"/> is non-null only for an
-/// unrecognized non-blank raw value (callers should warn, then apply
-/// <see cref="AttestationConfigResolver.EffectiveMode"/>).
-/// </summary>
 internal readonly record struct AttestationModeResolution(
   AttestationMode? ResolvedAttestationMode,
   string? UnrecognizedValue);
 
-/// <summary>
-/// Pure resolver for <c>attestation.mode</c> — no process execution, no I/O.
-/// </summary>
 internal static class AttestationConfigResolver
 {
-  /// <summary>Default when mode is unset in PR/merge pipeline mode.</summary>
   public const AttestationMode DefaultPrAttestationMode = AttestationMode.Warn;
 
-  /// <summary>Default when mode is unset in release pipeline mode.</summary>
   public const AttestationMode DefaultReleaseAttestationMode = AttestationMode.Require;
 
-  /// <summary>
-  /// Resolve a raw <c>attestation.mode</c> (or CLI override) value.
-  /// Blank/absent → <c>(null, null)</c>;
-  /// <c>off</c>/<c>warn</c>/<c>require</c> (case-insensitive, trimmed) →
-  /// <c>(enum, null)</c>;
-  /// any other non-blank value → <c>(null, trimmed)</c> so the caller can
-  /// surface a typo warning and apply a context default via
-  /// <see cref="EffectiveMode"/> (never silently <see cref="AttestationMode.Off"/>).
-  /// </summary>
   public static AttestationModeResolution ResolveMode(string? rawMode)
   {
     if (string.IsNullOrWhiteSpace(rawMode))
@@ -128,10 +93,6 @@ internal static class AttestationConfigResolver
     return new AttestationModeResolution(null, trimmed);
   }
 
-  /// <summary>
-  /// Apply a context-sensitive default when <see cref="AttestationModeResolution.ResolvedAttestationMode"/>
-  /// is null (blank/absent or unrecognized raw input).
-  /// </summary>
   public static AttestationMode EffectiveMode(
     AttestationModeResolution attestationModeResolution,
     AttestationMode unsetAttestationMode)

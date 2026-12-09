@@ -1,15 +1,15 @@
 #region Purpose
-// Pure verifier for ganda-audit attestation notes (kanban task 458-010,
+// Pure verifier for ganda-audit attestation notes (the
 // public/DevCli half of the attestation contract). Ganda (private, operator
 // machines) signs evidence that its audit passed and pushes it to
 // refs/notes/ganda-audit; this file lets ANY public repo's CI verify that
 // evidence without ever running ganda's private audit itself. No process
 // execution here — git/openssl orchestration lives in the caller
-// (attestation-verify-runner.cs, kanban task 592) so this logic stays testable
+// (attestation-verify-runner.cs) so this logic stays testable
 // as pure functions.
 #endregion
 #region Design
-// Frozen verifier contract (v1) — mirrors ganda's
+// Frozen v1 verifier contract — mirrors ganda's
 // source/timewarp-ganda/services/audit/attestation/{attestation-payload.cs,
 // attestation-note.cs} byte-for-byte (documentation/developer/attestation.md
 // in the ganda repo is the canonical spec):
@@ -27,7 +27,7 @@
 //   - ts: UTC ISO-8601, second precision, trailing 'Z' (informational only
 //     for the verifier — it is signed-over opaque text, not re-validated as
 //     a timestamp here).
-//   - sig: Ed25519 signature (64 raw bytes) encoded as UNPADDED base64url
+//   - sig: Ed25519 signature of 64 raw bytes encoded as UNPADDED base64url
 //     (RFC 4648 §5 alphabet, '-'/'_' in place of '+'/'/', trailing '='
 //     stripped). DecodeSignature enforces this STRICTLY: any character
 //     outside [A-Za-z0-9_-] — including standard-alphabet '+'/'/' or any
@@ -56,9 +56,9 @@
 //
 // BuildPublicKeyPem: ganda's key-show PEM is a standard PKCS#8
 // SubjectPublicKeyInfo wrapping the raw 32-byte Ed25519 key behind the
-// fixed 12-byte SPKI prefix for the Ed25519 OID (RFC 8410) —
+// fixed 12-byte SPKI prefix for the Ed25519 OID, RFC 8410 —
 // 302a300506032b6570032100 in hex. Concatenating that prefix with the raw
-// key and PEM-wrapping (base64, 64-char lines, BEGIN/END PUBLIC KEY)
+// key and PEM-wrapping using base64 in 64-character lines between BEGIN and END PUBLIC KEY
 // reproduces byte-for-byte what OpenSSL (and ganda's BouncyCastle writer)
 // emit for the same key, without pulling in a crypto library just to
 // synthesize a well-known constant structure.
@@ -98,10 +98,6 @@
 
 namespace DevCli;
 
-/// <summary>
-/// Wire shape of a ganda-audit attestation note body (frozen v1 field
-/// names — see the Design region above).
-/// </summary>
 internal sealed class AttestationNoteDto
 {
   [System.Text.Json.Serialization.JsonPropertyName("v")]
@@ -126,42 +122,27 @@ internal sealed class AttestationNoteDto
   public string Sig { get; set; } = string.Empty;
 }
 
-/// <summary>Verdict from evaluating an attestation note (see Design region above).</summary>
 internal enum AttestationVerificationStatus
 {
-  /// <summary>Note parsed, key known, tree matches — caller must still run the Ed25519 verify.</summary>
   ReadyToVerify,
 
-  /// <summary>Orchestration-layer only: openssl verified the signature successfully.</summary>
   Valid,
 
-  /// <summary>Orchestration-layer only: refs/notes/ganda-audit does not exist on origin AND no local note exists either.</summary>
   RefMissing,
 
-  /// <summary>No note body for this tree (empty/null input to Evaluate).</summary>
   NoNote,
 
-  /// <summary>Note JSON malformed, wrong schema/algorithm, missing fields, or an undecodable signature.</summary>
   ParseFailure,
 
-  /// <summary>Note's key_id is not in the known-key registry.</summary>
   UnknownKey,
 
-  /// <summary>Note's tree field does not match the tree actually being verified.</summary>
   TreeMismatch,
 
-  /// <summary>Orchestration-layer only: openssl ran and rejected the signature.</summary>
   BadSignature,
 
-  /// <summary>Orchestration-layer only: openssl could not be launched (not installed).</summary>
   VerifierUnavailable
 }
 
-/// <summary>
-/// Result of <see cref="AttestationVerifier.Evaluate"/>: the verdict plus
-/// whatever was derived along the way, so the caller never has to
-/// re-derive canonical bytes / PEM / parsed fields itself.
-/// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage
 (
   "Performance",
@@ -176,34 +157,20 @@ internal sealed record AttestationEvaluation(
   string? PublicKeyPem,
   string? Detail);
 
-/// <summary>
-/// Pure evaluator for ganda-audit attestation notes. No process execution —
-/// see the Purpose/Design regions above for the full frozen v1 contract and
-/// why the actual Ed25519 verify happens in the caller via openssl.
-/// </summary>
 internal static class AttestationVerifier
 {
-  /// <summary>Notes ref short name (git prefixes <c>refs/notes/</c>).</summary>
   public const string NotesRefShort = "ganda-audit";
 
-  /// <summary>Full notes ref.</summary>
   public const string NotesRef = "refs/notes/ganda-audit";
 
   private const string Ed25519SpkiPrefixHex = "302a300506032b6570032100";
 
-  /// <summary>
-  /// Production key registry: key_id -> lowercase hex of the raw 32-byte
-  /// Ed25519 public key. See the Design region above for rotation
-  /// procedure. Tests must never rely on this map directly — pass a
-  /// throwaway <c>keyOverride</c> to <see cref="Evaluate"/> instead.
-  /// </summary>
   public static readonly IReadOnlyDictionary<string, string> KnownKeys =
     new Dictionary<string, string>(StringComparer.Ordinal)
     {
       ["tw-audit-1"] = "ea6d9ea94f07d0ffe4d46fa7021115f2d5130b715fced113c8742e1d3be94681"
     };
 
-  /// <summary>Parse a note JSON body; returns null on empty/malformed input.</summary>
   public static AttestationNoteDto? TryParseNote(string? json)
   {
     if (string.IsNullOrWhiteSpace(json))
@@ -221,11 +188,6 @@ internal static class AttestationVerifier
     }
   }
 
-  /// <summary>
-  /// Build the exact UTF-8 bytes that are signed (and must be rebuilt
-  /// identically by verifiers): <c>v1\ned25519\n{tree}\n{check_set}\n{ts}\n{key_id}</c>
-  /// with NO trailing newline after <paramref name="keyId"/>.
-  /// </summary>
   public static byte[] BuildCanonicalBytes(string tree, string checkSet, string ts, string keyId)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(tree);
@@ -244,13 +206,6 @@ internal static class AttestationVerifier
     return System.Text.Encoding.UTF8.GetBytes(payload);
   }
 
-  /// <summary>
-  /// Decode a STRICTLY unpadded base64url signature. Returns null (never
-  /// throws) on any character outside the unpadded base64url alphabet
-  /// (<c>[A-Za-z0-9_-]</c> — no '+', '/', or '=' — see the Design region
-  /// above), on anything that is not otherwise valid base64, or that does
-  /// not decode to exactly 64 bytes (the Ed25519 signature length).
-  /// </summary>
   public static byte[]? DecodeSignature(string value)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(value);
@@ -266,9 +221,6 @@ internal static class AttestationVerifier
 
       if (!isUnpaddedBase64UrlChar)
       {
-        // Rejects '+', '/', '=' (padding) and everything else BEFORE any
-        // decode is attempted — standard-alphabet or padded base64 of the
-        // same bytes must not silently pass (Fix 1, review round 1).
         return null;
       }
     }
@@ -297,11 +249,6 @@ internal static class AttestationVerifier
     return bytes.Length == 64 ? bytes : null;
   }
 
-  /// <summary>
-  /// Synthesize the SubjectPublicKeyInfo PEM for a raw 32-byte Ed25519
-  /// public key given as lowercase or uppercase hex. Reproduces ganda's
-  /// <c>ganda repo attest key-show</c> PEM output for the same key.
-  /// </summary>
   public static string BuildPublicKeyPem(string hex)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(hex);
@@ -332,11 +279,6 @@ internal static class AttestationVerifier
     return pemStringBuilder.ToString();
   }
 
-  /// <summary>
-  /// Evaluate a note against the actual tree being verified. See the
-  /// Design region above for the exact check order. Pure — never touches
-  /// git, openssl, or the filesystem.
-  /// </summary>
   public static AttestationEvaluation Evaluate(
     string? noteJson,
     string actualTreeSha,

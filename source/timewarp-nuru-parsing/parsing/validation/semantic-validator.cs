@@ -2,20 +2,22 @@
 // Validates semantic correctness of route patterns that are syntactically valid.
 #endregion
 
+#region Design
+// Validation is one pass to collect segments, then independent rules, each reporting its own error
+// kind: duplicate parameter names across positional and option parameters, reported on the second
+// occurrence; optional parameter before a required one, only the first occurrence reported;
+// consecutive optional positionals; positional segments after a catch-all; options after the
+// end-of-options separator and a separator not followed by a catch-all; duplicate option aliases,
+// short and long; catch-all mixed with optional parameters; and a raw catch-all, which may share its
+// route with leading literals only. Options, literals and the separator break a run of positional
+// parameters, so the ordering rules only compare parameters in the same positional sequence.
+// Errors keep the option itself, not just its parameter, for better messages. Returns null when valid.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Validates the semantic correctness of route patterns.
-/// Checks for logical errors that are syntactically valid but semantically incorrect.
-/// </summary>
 internal sealed class SemanticValidator
 {
-
-  /// <summary>
-  /// Validates a route syntax tree for semantic correctness.
-  /// </summary>
-  /// <param name="ast">The syntax tree to validate.</param>
-  /// <returns>List of semantic errors found, null if valid.</returns>
   public static IReadOnlyList<SemanticError>? Validate(Syntax ast)
   {
     ArgumentNullException.ThrowIfNull(ast);
@@ -23,10 +25,8 @@ internal sealed class SemanticValidator
     List<SemanticError> semanticErrors = [];
     ValidationContext context = new();
 
-    // First pass: collect all segments and their metadata
     CollectSegmentMetadata(ast, context);
 
-    // Run validation rules
     ValidateDuplicateParameters(context, semanticErrors);
     ValidateOptionalBeforeRequired(context, semanticErrors);
     ValidateConsecutiveOptionalParameters(context, semanticErrors);
@@ -51,7 +51,6 @@ internal sealed class SemanticValidator
         case ParameterSyntax param:
           context.Parameters.Add(param);
 
-          // Track parameter name (for both positional and in options)
           if (!context.ParametersByName.TryGetValue(param.Name, out List<SegmentSyntax>? list))
           {
             list = [];
@@ -60,7 +59,6 @@ internal sealed class SemanticValidator
 
           list.Add(param);
 
-          // Track parameter types
           if (param.IsOptional && !param.IsCatchAll)
             context.HasOptionalParameters = true;
           if (param.IsCatchAll)
@@ -70,7 +68,6 @@ internal sealed class SemanticValidator
         case OptionSyntax option:
           context.Options.Add(option);
 
-          // Track option parameter names
           if (option.Parameter is not null)
           {
             if (!context.ParametersByName.TryGetValue(option.Parameter.Name, out List<SegmentSyntax>? paramList))
@@ -79,7 +76,6 @@ internal sealed class SemanticValidator
               context.ParametersByName[option.Parameter.Name] = paramList;
             }
 
-            // Store the option, not just its parameter, for better error messages
             paramList.Add(option);
           }
 
@@ -96,14 +92,12 @@ internal sealed class SemanticValidator
     }
   }
 
-  // NURU_S001: Check for duplicate parameter names (including across positional and options)
   private static void ValidateDuplicateParameters(ValidationContext context, List<SemanticError> semanticErrors)
   {
     foreach (KeyValuePair<string, List<SegmentSyntax>> kvp in context.ParametersByName)
     {
       if (kvp.Value.Count > 1)
       {
-        // Found duplicate - report on the second occurrence
         SegmentSyntax second = kvp.Value[1];
 
         semanticErrors.Add(new DuplicateParameterNamesError(
@@ -114,7 +108,6 @@ internal sealed class SemanticValidator
     }
   }
 
-  // NURU_S006: Check for optional parameters before required ones
   private static void ValidateOptionalBeforeRequired(ValidationContext context, List<SemanticError> semanticErrors)
   {
     bool foundOptional = false;
@@ -131,25 +124,22 @@ internal sealed class SemanticValidator
         }
         else if (foundOptional)
         {
-          // Found a required parameter after an optional one
           semanticErrors.Add(new OptionalBeforeRequiredError(
             lastOptionalParam!.Position,
             lastOptionalParam.Length,
             lastOptionalParam.Name,
             param.Name));
-          break; // Only report the first occurrence
+          break;
         }
       }
       else if (segment is OptionSyntax || segment is LiteralSyntax || segment is EndOfOptionsSyntax)
       {
-        // Reset when we hit non-parameter segments (options, literals, or end-of-options break the positional sequence)
         foundOptional = false;
         lastOptionalParam = null;
       }
     }
   }
 
-  // NURU_S002: Check for consecutive optional positional parameters
   private static void ValidateConsecutiveOptionalParameters(ValidationContext context, List<SemanticError> semanticErrors)
   {
     ParameterSyntax? lastOptionalParam = null;
@@ -177,31 +167,26 @@ internal sealed class SemanticValidator
       }
       else if (segment is OptionSyntax || segment is LiteralSyntax || segment is EndOfOptionsSyntax)
       {
-        // Reset when we hit non-parameter segments
         lastOptionalParam = null;
       }
     }
   }
 
-  // NURU_S003: Check if catch-all has positional segments after it
   private static void ValidateCatchAllPosition(ValidationContext context, List<SemanticError> semanticErrors)
   {
     for (int i = 0; i < context.AllSegments.Count; i++)
     {
       if (context.AllSegments[i] is ParameterSyntax param && param.IsCatchAll)
       {
-        // Check if there are positional segments after this catch-all
         for (int j = i + 1; j < context.AllSegments.Count; j++)
         {
           SegmentSyntax nextSegment = context.AllSegments[j];
 
-          // Check if this is a positional segment (not an option or end-of-options)
           bool isPositional = nextSegment is ParameterSyntax ||
             (nextSegment is LiteralSyntax);
 
           if (isPositional)
           {
-            // Get a description of what follows the catch-all
             string followingSegmentDescription = nextSegment switch
             {
               ParameterSyntax p => p.Name,
@@ -221,7 +206,6 @@ internal sealed class SemanticValidator
     }
   }
 
-  // NURU_S007, NURU_S008: Validate end-of-options separator usage
   private static void ValidateEndOfOptionsSeparator(ValidationContext context, List<SemanticError> semanticErrors)
   {
     if (context.EndOfOptionsIndex is null)
@@ -230,7 +214,6 @@ internal sealed class SemanticValidator
     int index = context.EndOfOptionsIndex.Value;
     SegmentSyntax separator = context.AllSegments[index];
 
-    // Check if options appear after --
     for (int i = index + 1; i < context.AllSegments.Count; i++)
     {
       if (context.AllSegments[i] is OptionSyntax option)
@@ -242,7 +225,6 @@ internal sealed class SemanticValidator
       }
     }
 
-    // Check if -- is followed by catch-all
     if (index == context.AllSegments.Count - 1)
     {
       semanticErrors.Add(new InvalidEndOfOptionsSeparatorError(
@@ -263,7 +245,6 @@ internal sealed class SemanticValidator
     }
   }
 
-  // NURU_S005: Check for duplicate option aliases (short and long forms)
   private static void ValidateDuplicateOptionAliases(ValidationContext context, List<SemanticError> semanticErrors)
   {
     Dictionary<string, OptionSyntax> shortSeen = [];
@@ -307,7 +288,6 @@ internal sealed class SemanticValidator
     }
   }
 
-  // NURU_S004: Check for mixed catch-all with optional parameters
   private static void ValidateMixedCatchAllWithOptional(ValidationContext context, List<SemanticError> semanticErrors)
   {
     if (context.HasOptionalParameters && context.HasCatchAllParameter)
@@ -326,7 +306,6 @@ internal sealed class SemanticValidator
     }
   }
 
-  // NURU_S011: A raw catch-all ({**name}) may share its route with leading literals only.
   private static void ValidateRawCatchAllAlone(ValidationContext context, List<SemanticError> semanticErrors)
   {
     foreach (ParameterSyntax parameter in context.Parameters)

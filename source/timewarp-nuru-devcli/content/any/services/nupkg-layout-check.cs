@@ -18,29 +18,28 @@
 // Pure-ish: opens the zip read-only, compares entry names ordinally against a
 // caller-supplied required list, returns the missing subset. No Terminal, no
 // process execution — callers decide how loudly to fail (CI: abort the run).
+//
+// NuruRequiredPackageEntries mirrors the explicit Pack includes under build/ and analyzers/ plus
+// the packed lib assembly; entry names are forward-slash zip paths compared ordinally.
+//
+// ReadPackedAssemblyBuildInfo feeds the gate that refuses to ship a Debug build. It copies the
+// entry into memory and reads AssemblyConfiguration and Debuggable with
+// System.Reflection.Metadata, so nothing is loaded into the process. The DisableOptimizations
+// flag 0x100 decides IsOptimized; the legacy two-bool DebuggableAttribute form is also read.
+//
+// ResolvePublishedEntry: a PackagePath whose last segment names a file is used as is; any other
+// PackagePath is a directory and gets the Include file name appended. A target-framework
+// segment such as net11.0 counts as a directory, not a file name.
 #endregion
 
 namespace DevCli;
 
-/// <summary>
-/// Build configuration facts read from an assembly's metadata.
-/// </summary>
-/// <param name="Configuration">AssemblyConfigurationAttribute value, or empty when absent.</param>
-/// <param name="DebuggableFlags">DebuggableAttribute DebuggingModes flags, or 0 when absent.</param>
-/// <param name="IsOptimized">True when the DisableOptimizations flag (0x100) is not set.</param>
 internal sealed record AssemblyBuildInfo(string Configuration, int DebuggableFlags, bool IsOptimized);
 
 internal static partial class NupkgLayoutCheck
 {
   private const int DisableOptimizationsFlag = 0x100;
 
-  /// <summary>
-  /// Critical payload the TimeWarp.Nuru nupkg must contain (kanban 461 / 462).
-  /// Mirrors explicit Pack includes under build/ and analyzers/ in
-  /// timewarp-nuru.csproj, plus the packed lib assembly. Update this array
-  /// when those Pack items change — nupkg-layout-02-csproj-gate-parity enforces
-  /// build/ + analyzers/ parity with the csproj.
-  /// </summary>
   public static readonly string[] NuruRequiredPackageEntries =
   [
     "build/TimeWarp.Nuru.targets",
@@ -63,10 +62,6 @@ internal static partial class NupkgLayoutCheck
     "lib/net11.0/TimeWarp.Nuru.dll"
   ];
 
-  /// <summary>
-  /// Returns the required entries NOT present in the package (empty = pass).
-  /// Entry comparison is ordinal against forward-slash zip paths.
-  /// </summary>
   public static IReadOnlyList<string> FindMissing(string nupkgPath, IReadOnlyList<string> requiredEntries)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(nupkgPath);
@@ -91,12 +86,6 @@ internal static partial class NupkgLayoutCheck
     return missing;
   }
 
-  /// <summary>
-  /// Reads the AssemblyConfiguration and Debuggable build facts of an assembly
-  /// packed inside a nupkg (task 503). Used by the gate that refuses to ship a
-  /// Debug build: the entry is read into memory and inspected with
-  /// System.Reflection.Metadata, so nothing is loaded into the process.
-  /// </summary>
   public static AssemblyBuildInfo ReadPackedAssemblyBuildInfo(string nupkgPath, string entryName)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(nupkgPath);
@@ -116,9 +105,6 @@ internal static partial class NupkgLayoutCheck
     return ReadAssemblyBuildInfo(memoryStream);
   }
 
-  /// <summary>
-  /// Reads build configuration facts from a PE assembly stream.
-  /// </summary>
   public static AssemblyBuildInfo ReadAssemblyBuildInfo(Stream assemblyStream)
   {
     ArgumentNullException.ThrowIfNull(assemblyStream);
@@ -140,20 +126,18 @@ internal static partial class NupkgLayoutCheck
       System.Reflection.Metadata.BlobReader blobReader = metadataReader.GetBlobReader(customAttribute.Value);
       if (typeName == "System.Reflection.AssemblyConfigurationAttribute")
       {
-        blobReader.ReadUInt16(); // prolog
+        blobReader.ReadUInt16();
         configuration = blobReader.ReadSerializedString() ?? string.Empty;
       }
       else if (typeName == "System.Diagnostics.DebuggableAttribute")
       {
-        blobReader.ReadUInt16(); // prolog
+        blobReader.ReadUInt16();
         if (blobReader.RemainingBytes >= 6)
         {
-          // DebuggableAttribute(DebuggingModes) -- Int32 flags.
           debuggableFlags = blobReader.ReadInt32();
         }
         else
         {
-          // Legacy DebuggableAttribute(bool isJITTrackingEnabled, bool isJITOptimizerDisabled).
           bool tracking = blobReader.ReadBoolean();
           bool optimizerDisabled = blobReader.ReadBoolean();
           debuggableFlags = (tracking ? 1 : 0) | (optimizerDisabled ? DisableOptimizationsFlag : 0);
@@ -195,12 +179,6 @@ internal static partial class NupkgLayoutCheck
     return null;
   }
 
-  /// <summary>
-  /// Resolves the published nupkg entry path for a Pack Include + PackagePath
-  /// pair (kanban 462). PackagePath that already names a file is used as-is;
-  /// directory PackagePaths append the Include file name. TFM segments like
-  /// net11.0 are treated as directories, not file names.
-  /// </summary>
   public static string ResolvePublishedEntry(string include, string packagePath)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(include);

@@ -2,19 +2,13 @@
 // Syntax node for a parameter segment that captures a value from arguments.
 #endregion
 
+#region Design
+// Forms: name, a typed count, an optional file, one-star catch-all, two-star raw catch-all, and a
+// repeated value with a trailing star inside options. IsRaw takes every remaining token unchanged.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// A parameter segment that captures a value from command line arguments.
-/// Examples: {name}, {count:int}, {file?}, {*args}, {**args}, {value}*
-/// </summary>
-/// <param name="Name">The parameter name.</param>
-/// <param name="IsCatchAll">True if this is a catch-all parameter ({*args} or {**args}).</param>
-/// <param name="IsOptional">True if this parameter is optional ({name?}).</param>
-/// <param name="IsRepeated">True if this parameter can be repeated ({value}* in options).</param>
-/// <param name="Type">The type constraint (e.g., "int", "double"), if specified.</param>
-/// <param name="Description">Parameter description from pipe syntax, if specified.</param>
-/// <param name="IsRaw">True if this catch-all takes every remaining token unchanged ({**args}).</param>
 internal record ParameterSyntax
 (
   string Name,

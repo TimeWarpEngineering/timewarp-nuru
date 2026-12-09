@@ -9,34 +9,29 @@
 // After a same-repo full success it writes artifacts/green-key/marker.json and appends
 // green_key_artifact=&lt;name&gt; to GITHUB_OUTPUT. The workflow upload step publishes that file.
 // Fork pull requests must not stage a marker. A path-filter skip did not run tests, so it does not stage.
+// The artifact list jq projection uses the short branch name for head_branch (master, not
+// refs/heads/master), and carry probes keep master rows. Picking an earlier green run takes the
+// earliest non-expired artifact, or null when none remain. The marker file is gitignored under
+// artifacts/ and the step output is set only when a marker is staged.
 #endregion
 
 namespace DevCli;
 
-/// <summary>Green marker artifacts for a key.</summary>
 internal static class GreenKeyMarkers
 {
-  /// <summary>Marker file the upload step publishes. Gitignored under <c>artifacts/</c>.</summary>
   internal const string MarkerRelativePath = "artifacts/green-key/marker.json";
 
-  /// <summary>Step output the workflow's upload step reads. Set only when a marker is staged.</summary>
   internal const string ArtifactOutputName = "green_key_artifact";
 
-  /// <summary>
-  /// jq projection for one artifact row. <c>head_branch</c> is the short branch name
-  /// (<c>master</c>, not <c>refs/heads/master</c>). Carry probes keep master rows.
-  /// </summary>
   internal const string ArtifactListJq =
     ".artifacts[] | {id,expired,created_at,run_id:.workflow_run.id,head_sha:.workflow_run.head_sha,head_branch:.workflow_run.head_branch}";
 
-  /// <summary>Artifact name for a key. Repo-scoped lookup uses this exact name.</summary>
   internal static string ArtifactName(string key)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
     return GreenKeyManifest.FormatId + "-" + key.ToLowerInvariant();
   }
 
-  /// <summary>One artifact list row. <paramref name="jsonLine"/> is one object from <see cref="ArtifactListJq"/>.</summary>
   internal static bool TryParseArtifactRow(string jsonLine, out GreenKeyArtifactRow row)
   {
     row = default;
@@ -80,7 +75,6 @@ internal static class GreenKeyMarkers
     }
   }
 
-  /// <summary>Earliest non-expired artifact. Null when none remain.</summary>
   internal static GreenKeyMarker? SelectMarker(string key, IEnumerable<GreenKeyArtifactRow> rows)
   {
     ArgumentNullException.ThrowIfNull(key);
@@ -117,7 +111,6 @@ internal static class GreenKeyMarkers
     return new GreenKeyMarker(key, chosen.RunId ?? 0, chosen.Commit ?? "", chosen.ArtifactId);
   }
 
-  /// <summary>JSON document stored at <see cref="MarkerRelativePath"/>.</summary>
   internal static string MarkerDocument(string key, string runId, string commit)
   {
     ArgumentNullException.ThrowIfNull(key);
@@ -137,7 +130,6 @@ internal static class GreenKeyMarkers
     return Encoding.UTF8.GetString(stream.ToArray());
   }
 
-  /// <summary>One <c>GITHUB_OUTPUT</c> line. The workflow upload step reads this name.</summary>
   internal static string ArtifactOutputLine(string key)
   {
     ArgumentNullException.ThrowIfNull(key);
@@ -145,10 +137,8 @@ internal static class GreenKeyMarkers
   }
 }
 
-/// <summary>A previous green artifact for this key.</summary>
 internal sealed record GreenKeyMarker(string Key, long RunId, string Commit, long ArtifactId);
 
-/// <summary>One row from the artifact list.</summary>
 internal readonly record struct GreenKeyArtifactRow(
   long ArtifactId,
   bool Expired,

@@ -2,16 +2,20 @@
 // MCP tool that serves TimeWarp.Nuru code examples from GitHub with caching.
 #endregion
 
+#region Design
+// MemoryCache is a ConcurrentDictionary because MCP tool calls run concurrently. The example manifest is
+// cached for a day and persisted to disk so later processes survive GitHub being unreachable or
+// rate-limited; when a fetch fails the last good manifest on disk is used regardless of its age, since
+// a stale manifest beats a dead tool. Manifest rows whose id is not a safe cache key, or whose path does
+// not resolve under the allowed example prefix, are dropped before they can drive fetch or cache keys.
+// Cache read and write errors are ignored: a cache problem must not fail the tool call.
+#endregion
+
 namespace TimeWarp.Nuru.Mcp.Tools;
 
-/// <summary>
-/// MCP tool that provides TimeWarp.Nuru code examples from GitHub with caching.
-/// </summary>
 internal sealed class GetExampleTool
 {
   private static readonly HttpClient HttpClient = new() { Timeout = TimeSpan.FromSeconds(10) };
-  // ConcurrentDictionary: MCP tool calls dispatch concurrently (same hazard as
-  // GitHubCacheService.MemoryCache, fixed in kanban 454-024).
   private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, CachedExample> MemoryCache = [];
   private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(1);
   private static readonly TimeSpan ManifestCacheTtl = TimeSpan.FromHours(24);
@@ -37,7 +41,6 @@ internal sealed class GetExampleTool
       [Description("Example name or 'list' to see all available examples")] string name = "list",
       [Description("Force refresh from GitHub, bypassing cache")] bool forceRefresh = false)
   {
-    // Get examples (dynamic or fallback)
     Dictionary<string, ExampleInfo> examples = await GetExamplesAsync(forceRefresh);
 
     if (string.Equals(name, "list", StringComparison.OrdinalIgnoreCase))
@@ -50,31 +53,26 @@ internal sealed class GetExampleTool
       return $"Example '{name}' not found. Available examples: {string.Join(", ", examples.Keys)}";
     }
 
-    // Check memory cache first (unless force refresh)
     if (!forceRefresh && MemoryCache.TryGetValue(name, out CachedExample? cached) && cached.IsValid)
     {
       return cached.Content;
     }
 
-    // Check disk cache (unless force refresh)
     if (!forceRefresh)
     {
       string? diskCached = await ReadFromDiskCacheAsync(name);
       if (diskCached is not null)
       {
-        // Update memory cache
         MemoryCache[name] = new CachedExample(diskCached, DateTime.UtcNow);
         return diskCached;
       }
     }
 
-    // Fetch from GitHub
     try
     {
       string content = await FetchFromGitHubAsync(example.Path);
       string result = FormatExample(Path.GetFileName(example.Path), example.Description, example.Path, content);
 
-      // Update caches
       MemoryCache[name] = new CachedExample(result, DateTime.UtcNow);
       await WriteToDiskCacheAsync(name, result);
 
@@ -86,7 +84,6 @@ internal sealed class GetExampleTool
     }
     catch (HttpRequestException ex)
     {
-      // Try disk cache as fallback
       string? fallback = await ReadFromDiskCacheAsync(name);
       if (fallback is not null)
       {
@@ -136,7 +133,6 @@ internal sealed class GetExampleTool
       if (!File.Exists(metaFile))
         return null;
 
-      // Check TTL
       string metaContent = await File.ReadAllTextAsync(metaFile);
       if (DateTime.TryParse(metaContent, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime cachedTime))
       {
@@ -148,11 +144,9 @@ internal sealed class GetExampleTool
     }
     catch (IOException)
     {
-      // Ignore cache read errors
     }
     catch (UnauthorizedAccessException)
     {
-      // Ignore permission errors
     }
 
     return null;
@@ -173,11 +167,9 @@ internal sealed class GetExampleTool
     }
     catch (IOException)
     {
-      // Ignore cache write errors
     }
     catch (UnauthorizedAccessException)
     {
-      // Ignore permission errors
     }
   }
 
@@ -197,35 +189,25 @@ internal sealed class GetExampleTool
             """;
   }
 
-  /// <summary>
-  /// Gets the GitHub URL for viewing a specific file.
-  /// </summary>
   private static string GetGitHubFileUrl(string path)
   {
     return $"https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/{path}";
   }
 
-  /// <summary>
-  /// Gets the GitHub URL for browsing the containing folder.
-  /// This allows users to explore related files in folder-based samples.
-  /// </summary>
   private static string GetGitHubFolderUrl(string path)
   {
-    // Get the directory containing the file
     string? directory = Path.GetDirectoryName(path);
     if (string.IsNullOrEmpty(directory))
     {
       return "https://github.com/TimeWarpEngineering/timewarp-nuru/tree/master/samples";
     }
 
-    // Normalize path separators for URL
     directory = directory.Replace('\\', '/');
     return $"https://github.com/TimeWarpEngineering/timewarp-nuru/tree/master/{directory}";
   }
 
   private static async Task<Dictionary<string, ExampleInfo>> GetExamplesAsync(bool forceRefresh)
   {
-    // Check if we need to refresh the manifest
     if (!forceRefresh &&
         DynamicExamples is not null &&
         DateTime.UtcNow - ManifestLastFetched < ManifestCacheTtl)
@@ -236,7 +218,6 @@ internal sealed class GetExampleTool
     string? failureReason;
     try
     {
-      // Fetch manifest from GitHub
       Uri manifestUrl = new("https://raw.githubusercontent.com/TimeWarpEngineering/timewarp-nuru/master/samples/examples.json");
       HttpResponseMessage response = await HttpClient.GetAsync(manifestUrl);
 
@@ -249,7 +230,6 @@ internal sealed class GetExampleTool
         {
           DynamicExamples = examples;
           ManifestLastFetched = DateTime.UtcNow;
-          // Persist so later processes survive GitHub being unreachable or rate-limited
           await WriteToDiskCacheAsync("manifest", json);
           return DynamicExamples;
         }
@@ -274,8 +254,6 @@ internal sealed class GetExampleTool
       failureReason = $"Failed to parse manifest JSON: {ex.Message}";
     }
 
-    // Fetch failed - fall back to the last successfully fetched manifest on disk,
-    // ignoring TTL (a stale manifest beats a dead tool).
     Dictionary<string, ExampleInfo>? cached = await TryLoadManifestFromDiskAsync();
     if (cached is not null)
     {
@@ -296,7 +274,6 @@ internal sealed class GetExampleTool
     Dictionary<string, ExampleInfo> examples = [];
     foreach (ExampleEntry entry in manifest.Examples)
     {
-      // Drop poisoned manifest rows before they can drive fetch or disk-cache keys.
       if (!GitHubCacheService.IsSafeCacheId(entry.Id))
         continue;
 

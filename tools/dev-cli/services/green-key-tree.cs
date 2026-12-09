@@ -10,10 +10,8 @@
 
 namespace DevCli;
 
-/// <summary>Parses a committed tree into a green key.</summary>
 internal static class GreenKeyTree
 {
-  /// <summary>Reads <paramref name="lsTree"/> (`git ls-tree -r HEAD`) into a key. Never fails on text shape.</summary>
   internal static GreenKeyComputation FromLsTree(
     string? lsTree,
     string sdkVersion,
@@ -93,5 +91,4 @@ internal static class GreenKeyTree
   }
 }
 
-/// <summary>A parsed tree. <c>TreeCount</c> is the code-input lines, not the explicit component lines.</summary>
 internal sealed record GreenKeyComputation(string Key, string Manifest, int TreeCount);

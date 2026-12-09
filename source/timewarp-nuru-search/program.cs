@@ -3,10 +3,13 @@
 // endpoints.
 #endregion
 
+#region Design
+// Warnings and errors go to stderr (StandardErrorLoggerProvider) so stdout stays results-only.
+#endregion
+
 NuruApp app = NuruApp.CreateBuilder()
   .ConfigureServices(services =>
   {
-    // Warnings and errors go to stderr so stdout stays results-only (kanban 545)
     services.AddLogging(builder => builder
       .SetMinimumLevel(LogLevel.Warning)
       .AddProvider(new StandardErrorLoggerProvider()));

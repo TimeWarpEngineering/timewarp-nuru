@@ -54,6 +54,10 @@
 //   not be treated as IsPackable=false (470 M23).
 // - IsPackable=true with a null/blank PackageId is a configuration error, not
 //   "not packable" — throws naming the project instead of silently excluding it.
+// - A failing evaluation is recorded rather than thrown inside the parallel loop, so the other
+//   projects still finish and one broken csproj does not hide the next.
+// - EvaluateWithMsBuildAsync uses the base DotNet builder because DotNet.MsBuild() has no
+//   -nodeReuse option yet.
 // - ValidateDerivedSet throws on a duplicate PackageId across two projects
 //   (would otherwise collapse in a HashSet or overwrite a .nupkg on push) and
 //   is where the final PackageId-ordinal sort happens, so downstream output
@@ -66,17 +70,12 @@ internal sealed class PackableProjectService : IPackableProjectService
 {
   private readonly ITerminal Terminal;
 
-  /// <summary>
-  /// Creates the service. The progress line goes to <paramref name="terminal"/>
-  /// so a test terminal can observe it and stdout stays the command result.
-  /// </summary>
   public PackableProjectService(ITerminal terminal)
   {
     ArgumentNullException.ThrowIfNull(terminal);
     Terminal = terminal;
   }
 
-  /// <inheritdoc />
   public async ValueTask<IReadOnlyList<PackableProject>> GetPackableProjectsAsync
   (
     string repoRoot,
@@ -109,18 +108,6 @@ internal sealed class PackableProjectService : IPackableProjectService
     ).ConfigureAwait(false);
   }
 
-  /// <summary>
-  /// Evaluates <paramref name="projectPaths"/> with bounded parallelism and
-  /// returns the packable subset sorted by PackageId. <paramref name="evaluate"/>
-  /// is the per-project MSBuild call in production and a stub in tests. One
-  /// failure is rethrown with its original message. More than one throw
-  /// <see cref="InvalidOperationException"/> naming every failure, with those
-  /// exceptions kept in an inner <see cref="AggregateException"/>. Finish order
-  /// does not change the list <see cref="ValidateDerivedSet"/> sees.
-  /// <paramref name="reportProgress"/> receives one line before evaluation when
-  /// there is at least one project. Production passes the injected
-  /// <see cref="ITerminal"/> error writer so stdout stays the command result.
-  /// </summary>
   internal static async ValueTask<IReadOnlyList<PackableProject>> EvaluateProjectsAsync
   (
     IReadOnlyList<string> projectPaths,
@@ -169,8 +156,6 @@ internal sealed class PackableProjectService : IPackableProjectService
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-          // Finish the other projects so one broken csproj does not hide the next.
-          // Parallel.ForEachAsync reports a single failure and cancels the rest.
           errors[index] = exception;
         }
       }
@@ -214,8 +199,6 @@ internal sealed class PackableProjectService : IPackableProjectService
 
   private static Task<CommandOutput> EvaluateWithMsBuildAsync(string projectPath, CancellationToken cancellationToken)
   {
-    // DotNet.MsBuild() has no -nodeReuse option yet (timewarp-amuru task 154), so this
-    // uses the base DotNet builder with the same argument list.
     return DotNet.Builder()
       .WithArguments("msbuild", projectPath, "-nologo", "-nodeReuse:false", "-getProperty:IsPackable,PackageId")
       .WithNoValidation()
@@ -247,12 +230,6 @@ internal sealed class PackableProjectService : IPackableProjectService
     return new PackableProject(projectPath, packageId);
   }
 
-  /// <summary>
-  /// Validates a derived packable-project list — throws on a duplicate
-  /// PackageId across two different projects — and returns it sorted by
-  /// PackageId (Ordinal). Extracted as a pure static so the duplicate-ID
-  /// guard is unit-testable without invoking MSBuild.
-  /// </summary>
   public static IReadOnlyList<PackableProject> ValidateDerivedSet(IReadOnlyList<PackableProject> projects)
   {
     ArgumentNullException.ThrowIfNull(projects);
@@ -272,14 +249,6 @@ internal sealed class PackableProjectService : IPackableProjectService
     return [.. projects.OrderBy(p => p.PackageId, StringComparer.Ordinal)];
   }
 
-  /// <summary>
-  /// Parses the stdout of <c>dotnet msbuild -getProperty:IsPackable,PackageId</c>
-  /// into (IsPackable, PackageId). Pure convenience wrapper over
-  /// <see cref="TryParseGetPropertyOutput"/> — returns <c>(false, null)</c>
-  /// when the Properties JSON cannot be located or deserialized. Callers that
-  /// must fail-loud on unparseable exit-0 output (derivation) should use
-  /// <see cref="TryParseGetPropertyOutput"/> and throw when it returns false.
-  /// </summary>
   public static (bool IsPackable, string? PackageId) ParseGetPropertyOutput(string stdout)
   {
     return TryParseGetPropertyOutput(stdout, out bool isPackable, out string? packageId)
@@ -287,15 +256,6 @@ internal sealed class PackableProjectService : IPackableProjectService
       : (false, null);
   }
 
-  /// <summary>
-  /// Tries to parse the stdout of <c>dotnet msbuild -getProperty:IsPackable,PackageId</c>.
-  /// Returns <c>false</c> when the Properties JSON cannot be located or
-  /// deserialized (missing marker, no preceding brace, JsonException, or null
-  /// Properties). Returns <c>true</c> with IsPackable/PackageId when a Properties
-  /// object was obtained — including IsPackable=false. Tolerant of leading
-  /// non-JSON noise (log banners before the JSON payload, even noise containing
-  /// its own brace) and case-insensitive boolean parsing.
-  /// </summary>
   public static bool TryParseGetPropertyOutput
   (
     string stdout,
@@ -308,12 +268,6 @@ internal sealed class PackableProjectService : IPackableProjectService
     isPackable = false;
     packageId = null;
 
-    // Anchor on "Properties" and walk backward to the nearest preceding '{'
-    // (only whitespace allowed in between) rather than the first '{' in
-    // stdout — a log line with a stray brace before the real payload must not
-    // be mistaken for the JSON start. Handles both msbuild's actual
-    // pretty-printed shape (`{\n  "Properties"`) and a compact shape
-    // (`{"Properties"`).
     int propertiesIndex = stdout.IndexOf("\"Properties\"", StringComparison.Ordinal);
     if (propertiesIndex < 0)
     {
@@ -377,10 +331,6 @@ internal sealed class PackableProjectService : IPackableProjectService
   }
 }
 
-/// <summary>
-/// Shape of <c>dotnet msbuild -getProperty:...</c> JSON stdout:
-/// <c>{"Properties":{"IsPackable":"true","PackageId":"TimeWarp.Nuru"}}</c>.
-/// </summary>
 internal sealed class MsBuildEvaluationOutput
 {
   public Dictionary<string, string>? Properties { get; init; }

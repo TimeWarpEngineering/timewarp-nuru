@@ -1,5 +1,5 @@
 #region Purpose
-// The `dev doctor` checks of area dotnet (kanban task 611): the .NET SDK satisfies the repo's
+// The `dev doctor` checks of area dotnet: the .NET SDK satisfies the repo's
 // global.json, and the native AOT toolchain `dev self-install` needs is present.
 #endregion
 #region Design
@@ -12,11 +12,13 @@
 // vswhere call): Linux needs clang on PATH and zlib.h in a system include folder; macOS needs
 // the Xcode command line tools; Windows needs the Visual Studio C++ tools. The remedy is the
 // install command for the package manager found on PATH. It needs sudo, so it is NeedsHuman.
+
+// A global.json that does not parse or has no sdk.version fails with a fix-the-file remedy. A
+// missing dotnet on PATH fails as NeedsHuman, since installing an SDK needs a person.
 #endregion
 
 namespace DevCli;
 
-/// <summary>The .NET SDK satisfies the repo's <c>global.json</c>.</summary>
 internal sealed class DotNetSdkDoctorCheck : IDevDoctorCheck
 {
   public string Name => "dotnet-sdk";
@@ -62,10 +64,6 @@ internal sealed class DotNetSdkDoctorCheck : IDevDoctorCheck
       : DevDoctorCheckResult.Pass($"SDK {version} satisfies global.json {requested}");
   }
 
-  /// <summary>
-  /// Reads <c>sdk.version</c> and <c>sdk.rollForward</c> from global.json text, as
-  /// <c>11.0.100 (rollForward latestFeature)</c>, or <see langword="null"/> when it does not parse.
-  /// </summary>
   public static string? ReadRequest(string globalJson)
   {
     try
@@ -96,7 +94,6 @@ internal sealed class DotNetSdkDoctorCheck : IDevDoctorCheck
   }
 }
 
-/// <summary>The native AOT toolchain <c>dev self-install</c> needs is present.</summary>
 internal sealed class AotToolchainDoctorCheck : IDevDoctorCheck
 {
   private static readonly string[] ZlibHeaderPaths = ["/usr/include/zlib.h", "/usr/local/include/zlib.h"];
@@ -150,7 +147,6 @@ internal sealed class AotToolchainDoctorCheck : IDevDoctorCheck
     );
   }
 
-  /// <summary>The clang and zlib install command for the package manager found on PATH.</summary>
   public static string LinuxInstallCommand()
   {
     (string Manager, string Command)[] installs =

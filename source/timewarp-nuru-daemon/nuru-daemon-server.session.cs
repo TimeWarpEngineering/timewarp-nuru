@@ -2,11 +2,15 @@
 // The Session nested class of NuruDaemonServer: one run of the accept loop and the idle timer.
 #endregion
 
+#region Design
+// The runtime rules for a call (own terminal, directory, exit code, exclusive gate, cancellation on
+// disconnect, error mapping) are written in the Design region of nuru-daemon-server.cs.
+#endregion
+
 namespace TimeWarp.Nuru.Daemon;
 
 public static partial class NuruDaemonServer
 {
-  /// <summary>One run of the accept loop and the idle timer.</summary>
   private sealed class Session(NuruApp app, NuruDaemonOptions options, string socketPath, NuruDaemonBuild build, Socket listener, CancellationTokenSource stopping)
   {
     private readonly System.Collections.Concurrent.ConcurrentDictionary<Task, byte> Handlers = new();
@@ -38,7 +42,7 @@ public static partial class NuruDaemonServer
       finally
       {
         await stopping.CancelAsync().ConfigureAwait(false);
-        listener.Close(); // New connections are refused at once, so a stop is visible while calls finish.
+        listener.Close();
         await Task.WhenAll([idle, .. Handlers.Keys]).ConfigureAwait(false);
       }
     }
@@ -65,7 +69,6 @@ public static partial class NuruDaemonServer
       }
       catch (OperationCanceledException)
       {
-        // The server is stopping.
       }
     }
 
@@ -100,15 +103,12 @@ public static partial class NuruDaemonServer
       }
       catch (OperationCanceledException)
       {
-        // The server is stopping, or the client sent nothing.
       }
       catch (IOException)
       {
-        // The client went away; nothing to answer.
       }
       catch (SocketException)
       {
-        // Same.
       }
     }
 
@@ -169,10 +169,6 @@ public static partial class NuruDaemonServer
       }
     }
 
-    /// <summary>
-    /// Cancels <paramref name="call"/> when the client closes its side before the response. Ends when
-    /// <paramref name="watchToken"/> is cancelled (the call finished).
-    /// </summary>
     private static async Task CancelOnDisconnectAsync(StreamReader reader, CancellationTokenSource call, CancellationToken watchToken)
     {
       char[] buffer = new char[1];
@@ -184,7 +180,6 @@ public static partial class NuruDaemonServer
       }
       catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException or IOException or SocketException)
       {
-        // The call finished first or the server is stopping.
         _ = exception;
       }
     }
@@ -214,10 +209,6 @@ public static partial class NuruDaemonServer
       }, cancellationToken, problemErrors: true).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Runs one call in its own <see cref="NuruCallContext"/>: its own terminal (console writes included),
-    /// the client's directory, and the exclusive gate when the options ask for it (see Design).
-    /// </summary>
     private async Task<NuruForwardResult> RunCallAsync(
       string? workingDirectory,
       Func<NuruCallContext, TestTerminal, Task<NuruForwardResult>> run,
@@ -252,13 +243,8 @@ public static partial class NuruDaemonServer
       }
     }
 
-    /// <summary>A plain-text terminal for one call: no color, not interactive.</summary>
     private static TestTerminal CreateCallTerminal() => new() { SupportsColor = false, IsInteractive = false };
 
-    /// <summary>
-    /// <paramref name="problem"/> rendered with the app's problem renderer, without a trailing newline, or
-    /// <paramref name="fallback"/> when the app has none or the renderer throws.
-    /// </summary>
     private string RenderProblemOr(SharedProblemDetails problem, string fallback)
     {
       try

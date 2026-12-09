@@ -4,10 +4,6 @@
 
 namespace TimeWarp.Nuru.Mcp.Tools;
 
-/// <summary>
-/// MCP tool that provides TimeWarp.Nuru version information including version number,
-/// git commit hash, and build date from assembly metadata.
-/// </summary>
 internal sealed class GetVersionInfoTool
 {
   [McpServerTool]
@@ -16,27 +12,22 @@ internal sealed class GetVersionInfoTool
   {
     Assembly assembly = typeof(NuruApp).Assembly;
 
-    // Get version from AssemblyInformationalVersionAttribute (includes +commit if present)
     string? informationalVersion = assembly
       .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
       .InformationalVersion;
 
-    // Get simple version from AssemblyVersionAttribute
     string? version = assembly.GetName().Version?.ToString();
 
-    // Try to get git commit hash from assembly metadata (injected by TimeWarp.Build.Tasks)
     string? commitHash = assembly
       .GetCustomAttributes<AssemblyMetadataAttribute>()
       .FirstOrDefault(a => a.Key == "CommitHash")?
       .Value;
 
-    // Try to get commit date from assembly metadata (injected by TimeWarp.Build.Tasks)
     string? commitDate = assembly
       .GetCustomAttributes<AssemblyMetadataAttribute>()
       .FirstOrDefault(a => a.Key == "CommitDate")?
       .Value;
 
-    // Format the output
     StringBuilder builder = new();
     builder.AppendLine("TimeWarp.Nuru Version Information");
     builder.AppendLine("==================================");

@@ -2,11 +2,22 @@
 // Fetches content from GitHub with multi-tier caching for the MCP tools.
 #endregion
 
+#region Design
+// Cache order is memory, then disk, then GitHub; ForceRefresh skips the first two. When the fetch fails
+// with an HTTP error, a disk entry is served even if expired. Fetches are limited to
+// raw.githubusercontent.com under the repo path, to the allowed path prefixes (samples and
+// documentation by default), and reject scheme, traversal and percent-encoded forms; the check is
+// repeated on the normalized absolute path so an encoding trick missed by the literal checks is still
+// blocked. IsSafeCacheId guards ids used as cache or manifest keys. Disk cache names keep the full
+// relative path with separators replaced and keep the extension, so same-named files in different
+// directories or differing only by extension do not collide, and a path cannot escape the cache
+// directory; a hash is the fallback for pathological names. A disk entry with a .md name is still read
+// for compatibility with older caches. MemoryCache is a ConcurrentDictionary because tool calls run
+// concurrently.
+#endregion
+
 namespace TimeWarp.Nuru.Mcp.Services;
 
-/// <summary>
-/// Shared service for fetching content from GitHub with multi-tier caching.
-/// </summary>
 internal static class GitHubCacheService
 {
   private static readonly HttpClient HttpClient = new() { Timeout = TimeSpan.FromSeconds(10) };
@@ -17,9 +28,6 @@ internal static class GitHubCacheService
   internal const string AllowedRawHost = "raw.githubusercontent.com";
   internal const string AllowedRepoPathPrefix = "/TimeWarpEngineering/timewarp-nuru/";
 
-  /// <summary>
-  /// Prefixes allowed for shared doc/example fetches from this repo.
-  /// </summary>
   internal static readonly string[] DefaultAllowedPathPrefixes =
   [
     "samples/",
@@ -32,14 +40,6 @@ internal static class GitHubCacheService
       "cache"
   );
 
-  /// <summary>
-  /// Fetches content from GitHub with memory and disk caching.
-  /// </summary>
-  /// <param name="relativePath">Path relative to repo root (e.g., "documentation/reference/foo.md")</param>
-  /// <param name="cacheCategory">Cache subdirectory name (e.g., "examples", "behaviors")</param>
-  /// <param name="forceRefresh">Bypass cache and fetch fresh content</param>
-  /// <param name="cacheTtl">Optional custom TTL (defaults to 1 hour)</param>
-  /// <returns>The content, or null if fetch failed and no cache available</returns>
   public static async Task<string?> FetchAsync(
       string relativePath,
       string cacheCategory,
@@ -56,13 +56,11 @@ internal static class GitHubCacheService
     string cacheDir = Path.Combine(BaseCacheDirectory, cacheCategory);
     string safeName = GetSafeCacheFileName(relativePath);
 
-    // Check memory cache first (unless force refresh)
     if (!forceRefresh && MemoryCache.TryGetValue(cacheKey, out CachedContent? cached) && cached.IsValid(ttl))
     {
       return cached.Content;
     }
 
-    // Check disk cache (unless force refresh)
     if (!forceRefresh)
     {
       string? diskCached = await ReadFromDiskCacheAsync(cacheDir, safeName, ttl);
@@ -73,7 +71,6 @@ internal static class GitHubCacheService
       }
     }
 
-    // Fetch from GitHub
     try
     {
       string content = await FetchFromGitHubAsync(relativePath);
@@ -83,7 +80,6 @@ internal static class GitHubCacheService
     }
     catch (HttpRequestException)
     {
-      // Try disk cache as fallback (even if expired)
       string? fallback = await ReadFromDiskCacheAsync(cacheDir, safeName, TimeSpan.MaxValue);
       if (fallback is not null)
       {
@@ -94,13 +90,6 @@ internal static class GitHubCacheService
     }
   }
 
-  /// <summary>
-  /// Validates a relative repo path and builds a raw.githubusercontent.com URI that
-  /// stays under TimeWarpEngineering/timewarp-nuru (rejects .., absolute roots, schemes).
-  /// </summary>
-  /// <param name="relativePath">Path relative to the repo root.</param>
-  /// <param name="uri">Resolved URI when validation succeeds.</param>
-  /// <param name="allowedPrefixes">When non-empty, path must start with one of these (forward-slash form).</param>
   internal static bool TryResolveRawContentUri(
       string? relativePath,
       [NotNullWhen(true)] out Uri? uri,
@@ -115,7 +104,6 @@ internal static class GitHubCacheService
 
     string normalized = relativePath.Replace('\\', '/').Trim();
 
-    // Reject schemes, traversal, and percent-encoding (Uri would decode %2e%2e → "..").
     if (normalized.Contains("://", StringComparison.Ordinal) ||
         normalized.Contains("..", StringComparison.Ordinal) ||
         normalized.Contains('%', StringComparison.Ordinal))
@@ -160,8 +148,6 @@ internal static class GitHubCacheService
       return false;
     }
 
-    // After Uri normalization, AbsolutePath must still sit under master/<allowlist>.
-    // Blocks any future encoding tricks that slip past the literal checks above.
     if (matchedPrefix is not null)
     {
       string resolvedAllowlistPrefix = $"{AllowedRepoPathPrefix}master/{matchedPrefix}";
@@ -175,10 +161,6 @@ internal static class GitHubCacheService
     return true;
   }
 
-  /// <summary>
-  /// Returns whether <paramref name="id"/> is safe to use as a cache / manifest key
-  /// (no traversal, absolute roots, URI schemes, or path separators).
-  /// </summary>
   internal static bool IsSafeCacheId(string? id)
   {
     if (string.IsNullOrWhiteSpace(id))
@@ -218,7 +200,6 @@ internal static class GitHubCacheService
       string cacheFile = Path.Combine(cacheDir, $"{name}.cache");
       if (!File.Exists(cacheFile))
       {
-        // Also try .md extension for backwards compatibility
         cacheFile = Path.Combine(cacheDir, $"{name}.md");
         if (!File.Exists(cacheFile))
           return null;
@@ -261,12 +242,6 @@ internal static class GitHubCacheService
 
   internal static string GetSafeCacheFileName(string path)
   {
-    // Use the full relative path with separators replaced by '-', KEEPING the
-    // extension. This prevents collisions both between directories sharing a
-    // filename ("examples/routing/foo.md" vs "examples/parser/foo.md") and between
-    // same-directory files differing only by extension ("docs/foo.md" vs
-    // "docs/foo.json"). Also collapses ".." / rooted forms so Path.Combine cannot
-    // escape the cache directory.
     string safe = path.Replace('/', '-').Replace('\\', '-');
 
     if (safe is "." or ".." ||
@@ -274,7 +249,6 @@ internal static class GitHubCacheService
         Path.IsPathRooted(safe) ||
         safe.Contains(':', StringComparison.Ordinal))
     {
-      // Hash fallback for pathological inputs that survive separator replacement.
       byte[] hash = System.Security.Cryptography.SHA256.HashData(
           System.Text.Encoding.UTF8.GetBytes(path));
       return Convert.ToHexString(hash).ToLowerInvariant();

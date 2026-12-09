@@ -7,13 +7,22 @@
 // uses, so delegate routes, [NuruRoute] classes and referenced-assembly endpoints (opt-in via
 // [assembly: NuruEndpointAssembly] or Map<T>()) resolve by one set of rules. Failures while
 // extracting are logged at low importance and extraction continues, so one unreadable file does not
-// lose the types found in others.
+// lose the types found in others. ExtractFromDelegateRoutes also interprets method bodies, since DSL
+// code can live in a method as well as in top-level statements. Return type names unwrap Task of T; a
+// void result and an anonymous result register nothing (an anonymous type has no name typeof can use,
+// and the invoker prints it through ToString()). For an endpoint, a problem pair writes only its
+// success value, and a value with a renderer is never serialized. Only classes and record classes with
+// NuruRoute or Operation (with or without a namespace prefix) are extracted. ShouldSerializeAsJson
+// excludes what prints raw or as ISO 8601: Unit, string, numeric types, bool, char, Guid and the
+// date and time types. Option members register only when they bind as one JSON value, with a trailing
+// nullable mark removed. Referenced endpoints are found by the generator's own opt-ins: an
+// assembly-level NuruEndpointAssembly attribute and the type argument of Map of T.
 #endregion
 
 #region Open Questions
 // Q1 (2026-11-14, claude): The method-body loop in ExtractFromDelegateRoutes ends in a bare catch
 //     that swallows every exception, while Execute's comment says unexpected extraction bugs must
-//     not fall back silently (470 M24). Is that loop meant to stay fail-soft for "method has no DSL",
+//     not fall back silently. Is that loop meant to stay fail-soft for "method has no DSL",
 //     or should it catch only the expected case and let real bugs fail the build?
 #endregion
 
@@ -21,9 +30,6 @@ namespace TimeWarp.Nuru.Build;
 
 public partial class GenerateNuruJsonContextTask
 {
-  /// <summary>
-  /// Extracts return types from delegate routes using DslInterpreter.
-  /// </summary>
   private void ExtractFromDelegateRoutes(
     CompilationUnitSyntax root,
     SemanticModel semanticModel,
@@ -33,7 +39,6 @@ public partial class GenerateNuruJsonContextTask
   {
     try
     {
-      // Use DslInterpreter for top-level statements
       DslInterpreter interpreter = new(semanticModel, cancellationToken);
       IReadOnlyList<AppModel> models = interpreter.InterpretTopLevelStatements(root);
 
@@ -52,7 +57,6 @@ public partial class GenerateNuruJsonContextTask
         }
       }
 
-      // Also check for method bodies containing DSL code
       foreach (MethodDeclarationSyntax method in root.DescendantNodes().OfType<MethodDeclarationSyntax>())
       {
         if (method.Body is not null)
@@ -76,21 +80,16 @@ public partial class GenerateNuruJsonContextTask
           }
           catch
           {
-            // Method doesn't contain DSL code - that's fine, continue
           }
         }
       }
     }
     catch (Exception ex)
     {
-      // DSL interpretation failed - log and continue with endpoints
       Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: DSL interpretation skipped: {ex.Message}");
     }
   }
 
-  /// <summary>
-  /// Extracts return types from [NuruRoute] and [Operation] endpoint classes using EndpointExtractor.
-  /// </summary>
   private void ExtractFromEndpoints(
     CompilationUnitSyntax root,
     SemanticModel semanticModel,
@@ -121,11 +120,6 @@ public partial class GenerateNuruJsonContextTask
     }
   }
 
-  /// <summary>
-  /// Extracts endpoint types that live in referenced assemblies, using the generator's opt-in rules:
-  /// every endpoint in an assembly that <c>[assembly: NuruEndpointAssembly]</c> names, and the type
-  /// argument of each <c>Map&lt;T&gt;()</c> that is a referenced endpoint type.
-  /// </summary>
   private void ExtractFromReferencedEndpoints(
     CSharpCompilation compilation,
     List<SyntaxTree> syntaxTrees,
@@ -162,9 +156,6 @@ public partial class GenerateNuruJsonContextTask
     }
   }
 
-  /// <summary>
-  /// Registers an endpoint's JSON response type and JSON member types.
-  /// </summary>
   private void AddEndpointJsonTypes(RouteDefinition route, HashSet<string> jsonTypes, HashSet<string> jsonMemberTypes)
   {
     string? returnTypeName = GetEndpointJsonTypeName(route.Handler);
@@ -177,9 +168,6 @@ public partial class GenerateNuruJsonContextTask
     AddJsonMemberTypes(route, jsonMemberTypes);
   }
 
-  /// <summary>
-  /// Registers complex members that bind as one JSON value. Property names stay as declared.
-  /// </summary>
   private void AddJsonMemberTypes(RouteDefinition route, HashSet<string> jsonMemberTypes)
   {
     foreach (OptionDefinition option in route.Options)
@@ -196,35 +184,23 @@ public partial class GenerateNuruJsonContextTask
     }
   }
 
-  /// <summary>
-  /// Gets the actual return type name from a HandlerReturnType.
-  /// For Task&lt;T&gt;, returns T. For non-async, returns the full type name.
-  /// An anonymous result returns null, because a JSON context cannot register it.
-  /// </summary>
   private static string? GetReturnTypeName(HandlerReturnType returnType)
   {
     if (returnType.IsVoid)
       return null;
 
-    // An anonymous result has no name typeof can use; the invoker prints it through ToString() (kanban 585).
     if (returnType.ValueKind == ResultValueKind.Anonymous)
       return null;
 
-    // For Task<T>, use the unwrapped type
     if (returnType.IsTask && returnType.UnwrappedTypeName is not null)
       return returnType.UnwrappedTypeName;
 
-    // For non-async with a value
     if (!returnType.IsTask && returnType.FullTypeName != "void")
       return returnType.FullTypeName;
 
     return null;
   }
 
-  /// <summary>
-  /// Gets the type an endpoint writes as JSON. A problem pair writes only its success value,
-  /// and a value with a renderer is never serialized.
-  /// </summary>
   private static string? GetEndpointJsonTypeName(HandlerDefinition handler)
   {
     if (handler.RendererTypeName is not null)
@@ -236,9 +212,6 @@ public partial class GenerateNuruJsonContextTask
     return GetReturnTypeName(handler.ReturnType);
   }
 
-  /// <summary>
-  /// Checks if a class declaration has [NuruRoute] or [Operation].
-  /// </summary>
   private static bool HasContractAttribute(TypeDeclarationSyntax classDecl)
   {
     return classDecl.AttributeLists
@@ -254,20 +227,14 @@ public partial class GenerateNuruJsonContextTask
       });
   }
 
-  /// <summary>
-  /// Determines if a type should be serialized as JSON (not a primitive, Unit, etc.).
-  /// </summary>
   private static bool ShouldSerializeAsJson(string typeName)
   {
     return typeName switch
     {
-      // Unit = no output (void equivalent)
       "global::TimeWarp.Mediator.Unit" or "TimeWarp.Mediator.Unit" or "Unit" => false,
 
-      // String = raw output
       "global::System.String" or "System.String" or "string" => false,
 
-      // Numeric types = raw ToString()
       "global::System.Int32" or "System.Int32" or "int" => false,
       "global::System.Int64" or "System.Int64" or "long" => false,
       "global::System.Int16" or "System.Int16" or "short" => false,
@@ -282,17 +249,14 @@ public partial class GenerateNuruJsonContextTask
       "global::System.Boolean" or "System.Boolean" or "bool" => false,
       "global::System.Char" or "System.Char" or "char" => false,
 
-      // Guid = raw
       "global::System.Guid" or "System.Guid" or "Guid" => false,
 
-      // Date/Time types = ISO 8601
       "global::System.DateTime" or "System.DateTime" or "DateTime" => false,
       "global::System.DateTimeOffset" or "System.DateTimeOffset" or "DateTimeOffset" => false,
       "global::System.DateOnly" or "System.DateOnly" or "DateOnly" => false,
       "global::System.TimeOnly" or "System.TimeOnly" or "TimeOnly" => false,
       "global::System.TimeSpan" or "System.TimeSpan" or "TimeSpan" => false,
 
-      // Everything else = JSON
       _ => true
     };
   }

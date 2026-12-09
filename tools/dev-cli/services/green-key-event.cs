@@ -11,10 +11,8 @@
 
 namespace DevCli;
 
-/// <summary>Classifies workflow events for the green-key ledger.</summary>
 internal static class GreenKeyEvent
 {
-  /// <summary>Classifies a GitHub Actions event for lookup and marker writes.</summary>
   internal static GreenKeyDisposition Classify(
     string? eventName,
     string? githubRef,
@@ -75,10 +73,8 @@ internal static class GreenKeyEvent
     return GreenKeyDisposition.Excluded;
   }
 
-  /// <summary>Reads <c>pull_request.head.repo.full_name</c>. Null when the event has no head repo.</summary>
   internal static string? TryReadHeadRepository(string? json) => ReadHead(json, "repo");
 
-  /// <summary>Reads <c>pull_request.head.sha</c>. Null when the event has no pull request head.</summary>
   internal static string? TryReadPullRequestHeadSha(string? json) => ReadHead(json, "sha");
 
   private static string? ReadHead(string? json, string property)
@@ -130,15 +126,11 @@ internal static class GreenKeyEvent
       : null;
 }
 
-/// <summary>Whether a run may write a green marker, may only look one up, or is excluded.</summary>
 internal enum GreenKeyDisposition
 {
-  /// <summary>Same-repo master push or same-repo pull request. Lookup, and write after a full green run.</summary>
   Candidate,
 
-  /// <summary>Fork pull request. Lookup, never write.</summary>
   Fork,
 
-  /// <summary>Release, schedule, manual, or any other event. No lookup, no write.</summary>
   Excluded
 }

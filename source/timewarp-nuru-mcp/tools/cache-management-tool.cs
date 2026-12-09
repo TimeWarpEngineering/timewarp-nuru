@@ -4,9 +4,6 @@
 
 namespace TimeWarp.Nuru.Mcp.Tools;
 
-/// <summary>
-/// MCP tool for managing all TimeWarp.Nuru.Mcp caches.
-/// </summary>
 internal sealed class CacheManagementTool
 {
   private static string BaseCacheDirectory => Path.Combine(

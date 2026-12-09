@@ -17,10 +17,6 @@ public sealed partial class WorkflowCommand
 {
   internal sealed partial class Handler
   {
-    /// <summary>
-    /// Attests, and on a master skip downloads the carried packages into <c>artifacts/packages</c>.
-    /// A failure sets the process exit code.
-    /// </summary>
     private async Task RunGreenKeySkipAsync()
     {
       string repoRoot = ResolveRepoRoot();

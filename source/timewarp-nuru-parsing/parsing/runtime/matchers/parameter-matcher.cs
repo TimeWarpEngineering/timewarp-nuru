@@ -9,34 +9,13 @@
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Represents a parameter matcher in a route pattern that extracts a value.
-/// </summary>
 public class ParameterMatcher : RouteMatcher
 {
-  /// <summary>
-  /// Gets the name of the parameter.
-  /// </summary>
   public string Name { get; }
-  /// <summary>
-  /// Gets whether this is a catch-all parameter (*).
-  /// </summary>
   public bool IsCatchAll { get; }
-  /// <summary>
-  /// Gets the constraint for this parameter (e.g., "int" in {id:int}).
-  /// </summary>
   public string? Constraint { get; }
-  /// <summary>
-  /// Gets the description for this parameter.
-  /// </summary>
   public string? Description { get; }
-  /// <summary>
-  /// Gets whether this parameter is optional.
-  /// </summary>
   public bool IsOptional { get; }
-  /// <summary>
-  /// Gets whether this catch-all takes every remaining token unchanged ({**name}).
-  /// </summary>
   public bool IsRaw { get; }
 
   public ParameterMatcher(string name, bool isCatchAll = false, string? constraint = null, string? description = null, bool isOptional = false, bool isRaw = false)
@@ -52,7 +31,7 @@ public class ParameterMatcher : RouteMatcher
   public override bool TryMatch(string arg, out string? extractedValue)
   {
     extractedValue = arg;
-    return true; // Constraint validation happens during parameter binding
+    return true;
   }
 
   public override string ToDisplayString()

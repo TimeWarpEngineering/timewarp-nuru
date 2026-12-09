@@ -4,10 +4,6 @@
 
 namespace TimeWarp.Nuru.Mcp.Tools;
 
-/// <summary>
-/// MCP tool that provides information about pipeline behaviors in TimeWarp.Nuru.
-/// Requires internet access to fetch documentation from GitHub.
-/// </summary>
 internal sealed class GetBehaviorTool
 {
   private const string DocPath = "documentation/user/features/pipeline-behaviors.md";

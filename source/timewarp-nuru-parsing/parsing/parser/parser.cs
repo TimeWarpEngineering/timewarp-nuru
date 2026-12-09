@@ -2,20 +2,19 @@
 // Recursive descent parser for route patterns.
 #endregion
 
+#region Design
+// The parser is split across parser.segments.cs, parser.validation.cs and parser.navigation.cs.
+// Errors do not stop parsing: a segment error is recorded, the parser resynchronises and carries on,
+// so one bad segment does not hide later ones. After parsing, the SemanticValidator runs on the tree.
+// Adjacent parameter blocks with no whitespace, such as a-b braces back to back, are rejected, and the
+// error spans the whole second parameter so editor squiggles cover the segment. That diagnostic is
+// recorded even when parsing later throws, and the check itself does not throw.
+// Option descriptions run until a token that starts a new segment; unexpected tokens inside a
+// description are skipped.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Recursive descent parser for route patterns.
-/// </summary>
-/// <remarks>
-/// This partial class is split across multiple files:
-/// <list type="bullet">
-///   <item><description><c>parser.cs</c> - Main parsing logic and AST construction</description></item>
-///   <item><description><c>parser.segments.cs</c> - Segment parsing methods (literals, parameters, options)</description></item>
-///   <item><description><c>parser.validation.cs</c> - Type and identifier validation</description></item>
-///   <item><description><c>parser.navigation.cs</c> - Token navigation helpers</description></item>
-/// </list>
-/// </remarks>
 internal sealed partial class Parser : IParser
 {
 #if !ANALYZER_BUILD
@@ -38,16 +37,13 @@ internal sealed partial class Parser : IParser
   public Parser() { }
 #endif
 
-  /// <inheritdoc />
   public ParseResult<Syntax> Parse(string pattern)
   {
     ArgumentNullException.ThrowIfNull(pattern);
 
-    // Reset state
     CurrentIndex = 0;
     ParseErrors = null;
 
-    // Tokenize input
 #if !ANALYZER_BUILD
     Lexer lexer = LoggerFactory is not null
       ? new Lexer(pattern, LoggerFactory.CreateLogger<Lexer>())
@@ -65,12 +61,9 @@ internal sealed partial class Parser : IParser
     }
 #endif
 
-    // Parse tokens into AST
-
     List<SegmentSyntax> segments = ParsePattern();
     Syntax ast = new(segments);
 
-    // Perform semantic validation using the SemanticValidator
     IReadOnlyList<SemanticError>? semanticErrors = SemanticValidator.Validate(ast);
 
     ParseResult<Syntax> result = new()
@@ -90,11 +83,6 @@ internal sealed partial class Parser : IParser
     return result;
   }
 
-  /// <summary>
-  /// Returns a diagnostic dump of a syntax tree for debugging.
-  /// </summary>
-  /// <param name="ast">The syntax tree to dump.</param>
-  /// <returns>A formatted string showing the syntax tree structure.</returns>
   public static string DumpAst(Syntax ast)
   {
     ArgumentNullException.ThrowIfNull(ast);
@@ -102,7 +90,6 @@ internal sealed partial class Parser : IParser
     StringBuilder sb = new();
     sb.Append("→ ").Append(ast.Segments.Count).Append(" segments: ");
 
-    // Build inline segment list
     List<string> segmentList = [];
     for (int i = 0; i < ast.Segments.Count; i++)
     {
@@ -130,7 +117,6 @@ internal sealed partial class Parser : IParser
       }
       catch (ParseException)
       {
-        // Try to recover and continue parsing
         Synchronize();
       }
     }
@@ -142,7 +128,6 @@ internal sealed partial class Parser : IParser
   {
     Token token = Peek();
 
-    // M14: Detect adjacent parameter blocks with no whitespace separator (e.g., "{a}{b}")
     bool isAdjacentParameter = token.Type == RouteTokenType.LeftBrace
         && CurrentIndex > 0
         && Previous().Type == RouteTokenType.RightBrace
@@ -166,8 +151,6 @@ internal sealed partial class Parser : IParser
     {
       if (isAdjacentParameter)
       {
-        // Span the full second parameter (e.g. "{b}" not just "{") so analyzer squiggles cover the segment.
-        // Record the diagnostic even when parsing throws, and do not throw from this check.
         int length = segment is not null ? segment.Length : token.Length;
         AddParseError(new AdjacentParametersError(token.Position, length));
       }
@@ -184,7 +167,6 @@ internal sealed partial class Parser : IParser
     {
       Token token = Peek();
 
-      // Stop conditions
       if (stopAtRightBrace && token.Type == RouteTokenType.RightBrace)
       {
         break;
@@ -192,14 +174,12 @@ internal sealed partial class Parser : IParser
 
       if (!stopAtRightBrace)
       {
-        // For option descriptions, stop at new segment indicators
         if (token.Type is RouteTokenType.DoubleDash or RouteTokenType.SingleDash or RouteTokenType.LeftBrace or RouteTokenType.EndOfOptions)
         {
           break;
         }
       }
 
-      // Add token value to description
       if (token.Type == RouteTokenType.Identifier)
       {
         description.Add(token.Value);
@@ -211,7 +191,6 @@ internal sealed partial class Parser : IParser
       }
       else
       {
-        // Skip unexpected tokens in descriptions
         Advance();
       }
     }

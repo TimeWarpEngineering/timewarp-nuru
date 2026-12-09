@@ -59,6 +59,7 @@ Restore the line before you commit. Only the last task for each rule removes it.
 - [ ] DevCli content still clean of TWA0023, TW0007 and TWA0054.
 - [ ] `./bin/dev build` passes, and `dev self-install` succeeds after the `tools/dev-cli` edits.
 - [ ] Tests that cover the touched files pass, including `tests/devcli-consumer-check`.
+- [ ] `cd tests/devcli-consumer-check && dotnet build` is clean before pushing. It builds the content without the repo `.editorconfig`, so rules the repo silences (TWA0023 broke 611's first CI run) are errors there. Do not suppress rules in the content.
 
 ## Depends on
 

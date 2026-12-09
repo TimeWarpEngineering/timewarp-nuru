@@ -96,6 +96,7 @@ Automatic tab completion for CLI applications:
 - Command, option, and enum completion
 - Static (zero runtime overhead)
 - Type-aware parameter hints
+- Custom sources and directives: [Custom Completion Sources](custom-completion-sources.md)
 
 ### [Terminal Abstractions](terminal-abstractions.md)
 Testable I/O and colored output:

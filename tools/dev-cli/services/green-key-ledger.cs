@@ -9,16 +9,19 @@
 // they did not retest. Forks, path-filter skips, and excluded events stage nothing.
 // Lookup uses gh api. A run step has no ACTIONS_RUNTIME_TOKEN, so this type does not call the
 // artifact service. Observe never throws: a failure is outcome=error, green_key_run=full, and exit stays 0.
+// Finish: the end line for the ci job reads the observe job outputs from the environment and does
+// not recompute the key, because this job runner may not match the one that hashed it. Finish is
+// idempotent per workflow invocation, and the pipeline argument is a GreenKeyLog pipeline value.
+// The stage result Detail is a short status, never a URL or token. Lookup is ok, failed or
+// unavailable.
 #endregion
 
 namespace DevCli;
 
-/// <summary>Wires the green-key ledger into one <c>dev workflow</c> invocation.</summary>
 internal static partial class GreenKeyLedger
 {
   private const int CarryRunLimit = 8;
 
-  /// <summary>Computes the key, looks it up, and logs what phase 2 would do. Never throws.</summary>
   internal static async Task<GreenKeyObservation> ObserveAsync(
     ITerminal terminal,
     bool releaseMode,
@@ -58,10 +61,6 @@ internal static partial class GreenKeyLedger
     }
   }
 
-  /// <summary>
-  /// Logs the end line and stages a marker after a full success.
-  /// <paramref name="pipeline"/> is a <see cref="GreenKeyLog"/> pipeline value.
-  /// </summary>
   internal static void Finish(ITerminal terminal, GreenKeyObservation observation, string pipeline)
   {
     ArgumentNullException.ThrowIfNull(terminal);
@@ -138,10 +137,6 @@ internal static partial class GreenKeyLedger
     }
   }
 
-  /// <summary>
-  /// End line for the <c>ci</c> job. Reads the observe job's outputs from the environment
-  /// and does not recompute the key: this job's runner may not match the one that hashed it.
-  /// </summary>
   internal static void FinishFromEnvironment(ITerminal terminal)
   {
     ArgumentNullException.ThrowIfNull(terminal);
@@ -465,7 +460,6 @@ internal static partial class GreenKeyLedger
   }
 }
 
-/// <summary>One workflow invocation's ledger state. Finish is idempotent.</summary>
 internal sealed class GreenKeyObservation
 {
   internal bool Completed { get; set; }
@@ -485,12 +479,10 @@ internal sealed class GreenKeyObservation
   internal string ObservationLine { get; init; } = "";
 }
 
-/// <summary>Marker lookup. <c>Lookup</c> is <c>ok</c>, <c>failed</c>, or <c>unavailable</c>.</summary>
 internal readonly record struct GreenKeyLookup(
   bool StoreAvailable,
   GreenKeyMarker? Marker,
   string Lookup,
   IReadOnlyList<GreenKeyArtifactRow> Rows);
 
-/// <summary>Marker stage. <c>Detail</c> is a short status, never a URL or token.</summary>
 internal readonly record struct GreenKeyStageResult(bool Staged, string? Detail);

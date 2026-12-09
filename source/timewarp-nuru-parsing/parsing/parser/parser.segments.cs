@@ -9,18 +9,22 @@
 // patterns and matched by exact token equality, so multi-char shorts are unambiguous.
 // The trade-off: POSIX-style flag grouping (-la == -l -a) is deliberately NOT
 // supported — grouping and multi-char shorts are mutually exclusive conventions,
-// and grouping would require interpreting undeclared tokens (kanban 454-005/454-014).
+// and grouping would require interpreting undeclared tokens.
 // A second asterisk ({**name}) is a raw catch-all: the same catch-all, and the matcher
-// copies every remaining token with no option check (task 602). One asterisk stays fail-closed.
+// copies every remaining token with no option check. One asterisk stays fail-closed.
 // Parameter names use IsValidIdentifierFormat (letter or underscore, then letters, digits,
 // and underscores). Hyphens stay legal on option names only (--dry-run).
+// A parameter followed by a repeat marker, as in an option value with a trailing asterisk, means the
+// option can be repeated. A catch-all inside an option is invalid parameter syntax. Combining
+// catch-all with optional is rejected, and the error spans through the question mark so the
+// squiggle underlines the offending modifier rather than just the name. Angle-bracket tokens get
+// dedicated handling that reports the curly-brace form. After an unexpected token or a stray right
+// brace the parser consumes it, otherwise it would loop forever. End-of-options becomes its own
+// segment type, not a literal. Invalid type constraints are reported with the shared built-in list.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Segment parsing methods for the parser.
-/// </summary>
 internal sealed partial class Parser
 {
   private LiteralSyntax ParseLiteral()
@@ -37,7 +41,6 @@ internal sealed partial class Parser
   {
     Token token = Consume(RouteTokenType.EndOfOptions, "Expected '--'");
 
-    // Create an end-of-options segment (semantically distinct from literals)
     return new EndOfOptionsSyntax()
     {
       Position = token.Position,
@@ -50,7 +53,6 @@ internal sealed partial class Parser
     Token leftBrace = Consume(RouteTokenType.LeftBrace, "Expected '{'");
     int startPos = leftBrace.Position;
 
-    // One asterisk is a catch-all. A second asterisk is the raw form ({**name}).
     bool isCatchAll = false;
     bool isRaw = false;
     if (Match(RouteTokenType.Asterisk))
@@ -60,11 +62,9 @@ internal sealed partial class Parser
         isRaw = true;
     }
 
-    // Parameter name
     Token nameToken = Consume(RouteTokenType.Identifier, "Expected parameter name");
     string paramName = nameToken.Value;
 
-    // Reject names that cannot be C# identifiers. Option names are not checked here.
     if (!IsValidIdentifierFormat(paramName))
     {
       AddParseError
@@ -78,15 +78,10 @@ internal sealed partial class Parser
       );
     }
 
-    // Optional marker
     bool isOptional = Match(RouteTokenType.Question);
 
-    // Validate that catch-all and optional are not combined
     if (isCatchAll && isOptional)
     {
-      // isOptional is true here only because the '?' was just matched, so Previous() is that
-      // '?' token — span through it so the diagnostic underlines the offending modifier, not
-      // just the name (e.g. covers `{*name?` rather than `{*name`).
       AddParseError
       (
         new InvalidModifierCombinationError
@@ -98,21 +93,18 @@ internal sealed partial class Parser
       );
     }
 
-    // Type constraint
     string? typeConstraint = null;
     if (Match(RouteTokenType.Colon))
     {
       Token typeToken = Consume(RouteTokenType.Identifier, "Expected type name after ':'");
       typeConstraint = typeToken.Value;
 
-      // Type might also be optional (e.g., int?)
       if (Match(RouteTokenType.Question))
       {
         isOptional = true;
         typeConstraint += "?";
       }
 
-      // Validate type constraint (NURU004)
       string baseType = typeConstraint.TrimEnd('?');
       if (!IsValidTypeConstraint(baseType))
       {
@@ -128,7 +120,6 @@ internal sealed partial class Parser
       }
     }
 
-    // Description
     string? description = null;
     if (Match(RouteTokenType.Pipe))
     {
@@ -148,21 +139,17 @@ internal sealed partial class Parser
   {
     Token optionToken = Current();
     bool isLong = optionToken.Type == RouteTokenType.DoubleDash;
-    Advance(); // Consume the dash(es)
+    Advance();
 
     int startPos = optionToken.Position;
     Token optionNameToken = Consume(RouteTokenType.Identifier, "Expected option name");
 
-    // Parse option forms (long/short)
     (string? longForm, string? shortForm) = ParseOptionForms(isLong, optionNameToken);
 
-    // Check for optional modifier (?)
     bool isOptional = Match(RouteTokenType.Question);
 
-    // Parse description if present
     string? description = ParseOptionDescription();
 
-    // Parse option parameter if present
     ParameterSyntax? parameter = ParseOptionParameter();
 
     int endPos = Previous().EndPosition;
@@ -181,7 +168,6 @@ internal sealed partial class Parser
       string longForm = optionNameToken.Value;
       string? shortForm = null;
 
-      // Check for short alias
       if (Match(RouteTokenType.Comma))
       {
         Consume(RouteTokenType.SingleDash, "Expected '-' after comma");
@@ -193,8 +179,6 @@ internal sealed partial class Parser
     }
     else
     {
-      // Single-dash options may be multi-character (-bl, -verbosity), matching
-      // real-world tools like dotnet/msbuild. See the Design region.
       string shortForm = optionNameToken.Value;
       return (null, shortForm);
     }
@@ -219,10 +203,8 @@ internal sealed partial class Parser
 
     ParameterSyntax parameter = ParseParameter();
 
-    // Validate that catch-all is not used in options
     if (parameter.IsCatchAll)
     {
-      // Catch-all in options is invalid parameter syntax
       AddParseError
       (
         new InvalidParameterSyntaxError
@@ -235,8 +217,6 @@ internal sealed partial class Parser
       );
     }
 
-    // Check for repeated modifier (*) after the parameter
-    // e.g., --tag {value}* means the option can be repeated
     if (Match(RouteTokenType.Asterisk))
     {
       parameter = parameter with { IsRepeated = true };
@@ -249,10 +229,9 @@ internal sealed partial class Parser
   {
     Token token = Advance();
 
-    // Special handling for angle bracket syntax
     if (token.Value.StartsWith('<', StringComparison.Ordinal) && token.Value.EndsWith('>', StringComparison.Ordinal))
     {
-      string paramName = token.Value[1..^1]; // Remove < and >
+      string paramName = token.Value[1..^1];
       string suggestion = $"{{{paramName}}}";
 
       AddParseError
@@ -279,12 +258,12 @@ internal sealed partial class Parser
       );
     }
 
-    return null; // Skip invalid tokens
+    return null;
   }
 
   private SegmentSyntax? HandleUnexpectedRightBrace()
   {
-    Token token = Advance(); // Consume the right brace to avoid infinite loop
+    Token token = Advance();
     AddParseError
     (
       new UnexpectedTokenError
@@ -301,8 +280,7 @@ internal sealed partial class Parser
 
   private SegmentSyntax? HandleUnexpectedToken()
   {
-    Token token = Advance(); // Consume the unexpected token to avoid infinite loop
-    // Unexpected token - truly unexpected case
+    Token token = Advance();
     AddParseError
     (
       new InvalidCharacterError

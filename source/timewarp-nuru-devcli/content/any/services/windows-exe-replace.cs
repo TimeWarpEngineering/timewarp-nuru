@@ -13,16 +13,8 @@
 
 namespace DevCli;
 
-/// <summary>
-/// Helpers for Windows in-place executable replacement used by self-install.
-/// </summary>
 internal static class WindowsExeReplace
 {
-  /// <summary>
-  /// Best-effort delete of <paramref name="oldExe"/> after a successful
-  /// Windows self-install. Returns <c>true</c> when the file is gone (or
-  /// was already absent); <c>false</c> when delete failed (lock / IO).
-  /// </summary>
   public static bool TryDeleteOldExecutable(string oldExe, ITerminal? terminal = null)
   {
     ArgumentNullException.ThrowIfNull(oldExe);

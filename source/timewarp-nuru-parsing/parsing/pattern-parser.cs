@@ -12,18 +12,8 @@
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Parses route pattern strings into CompiledRoute objects.
-/// </summary>
 public static class PatternParser
 {
-
-  /// <summary>
-  /// Parses a route pattern string into a CompiledRoute object.
-  /// </summary>
-  /// <param name="routePattern">The route pattern to parse (e.g., "git commit --amend").</param>
-  /// <returns>A compiled representation of the route.</returns>
-  /// <exception cref="ArgumentException">Thrown when the route pattern is invalid.</exception>
   public static CompiledRoute Parse(string routePattern)
   {
 #if !ANALYZER_BUILD
@@ -46,7 +36,6 @@ public static class PatternParser
   {
     ArgumentNullException.ThrowIfNull(routePattern);
 
-    // Create parser and compiler with typed loggers if factory provided
     Parser parser = loggerFactory is not null
       ? new Parser(loggerFactory.CreateLogger<Parser>(), loggerFactory)
       : new Parser();
@@ -64,14 +53,6 @@ public static class PatternParser
   }
 #endif
 
-  /// <summary>
-  /// Tries to parse a route pattern string into a CompiledRoute object.
-  /// </summary>
-  /// <param name="routePattern">The route pattern to parse.</param>
-  /// <param name="compiledRoute">The compiled route if successful.</param>
-  /// <param name="errors">The parsing errors if unsuccessful.</param>
-  /// <param name="semanticErrors">The semantic errors if unsuccessful.</param>
-  /// <returns>True if parsing was successful, false otherwise.</returns>
   public static bool TryParse(string routePattern, out CompiledRoute? compiledRoute, out IReadOnlyList<ParseError>? errors, out IReadOnlyList<SemanticError>? semanticErrors)
   {
     compiledRoute = null;
@@ -84,7 +65,6 @@ public static class PatternParser
       return false;
     }
 
-    // Create parser and compiler without logger for now
     Parser parser = new();
     Compiler compiler = new();
     ParseResult<Syntax> result = parser.Parse(routePattern);

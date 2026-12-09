@@ -1,5 +1,5 @@
 #region Purpose
-// `dev audit`: runs this repo's fast pre-test checks (kanban task 600). `ganda repo
+// `dev audit`: runs this repo's fast pre-test checks `ganda repo
 // audit` runs it when the repo's dev CLI has it and fails on a non-zero exit.
 #endregion
 #region Design
@@ -7,7 +7,7 @@
 // cannot both own it. A repo adds checks through DevAuditChecks.AddRepoChecks
 // (dev-audit-checks.cs). With none registered this prints that there is nothing to run
 // and exits 0. DevAuditRunner does the work; any failed check sets exit code 1.
-// Kanban task 601: --force and --verbose/-v reach every check through DevAuditContext,
+// --force and --verbose/-v reach every check through DevAuditContext,
 // with the repo root (the current directory when no git root is found). The repo's
 // optional pass cache (DevAuditChecks.ConfigurePassCache) skips a run whose inputs
 // already passed; --force runs every check anyway.
@@ -16,9 +16,6 @@
 
 namespace DevCli;
 
-/// <summary>
-/// Run this repo's fast pre-test audit checks.
-/// </summary>
 [NuruRoute("audit", Description = "Run this repo's fast pre-test checks (called by ganda repo audit)")]
 internal sealed class AuditCommand : ICommand<Unit>
 {

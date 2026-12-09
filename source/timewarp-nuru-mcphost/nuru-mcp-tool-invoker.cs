@@ -18,25 +18,25 @@
 // The server binds the same JSON object with the same public binder and returns the same texts.
 // When the app has an IResponseRenderer<SharedProblemDetails>, a bind failure (NuruProblems.FromBindError, Type
 // Invalid) and an escaped exception (NuruProblems.FromException, Type Faulted) are rendered with it, so a model
-// sees one error format; the server does the same for a forwarded call (task 508-018).
+// sees one error format; the server does the same for a forwarded call. A problem renderer that throws
+// falls back to plain "Error: ..." text so a tool error never becomes a protocol error. Caller
+// cancellation is rethrown, not reported as a tool error. Partial terminal output written before a
+// handler exception is kept in the error text.
+// Json content format: structuredContent comes from the invoke result and the text RenderAsync wrote,
+// never from captured console output, so handler log lines stay in the text content and cannot corrupt
+// the structured value. A JSON object result is used as is, any other value is wrapped as
+// {"result": value}, a route that returns nothing has none, and a renderer that writes non-JSON text
+// for a JSON route also yields none. For a forwarded call the CLR value stayed in the server, so
+// numbers and booleans are parsed back from the rendered text by the catalog's return type name.
 #endregion
 
 namespace TimeWarp.Nuru.McpHost;
 
-/// <summary>
-/// Runs <c>tools/call</c> requests against a Nuru app through <see cref="NuruApp.TryBind"/>,
-/// <see cref="NuruApp.InvokeAsync"/>, and <see cref="NuruApp.RenderAsync"/>.
-/// </summary>
 public sealed class NuruMcpToolInvoker
 {
   private readonly NuruApp App;
   private readonly NuruMcpHostOptions Options;
 
-  /// <summary>
-  /// Creates an invoker for <paramref name="app"/>.
-  /// </summary>
-  /// <param name="app">The app whose routes the tools call.</param>
-  /// <param name="options">Host options; null uses the defaults.</param>
   public NuruMcpToolInvoker(NuruApp app, NuruMcpHostOptions? options = null)
   {
     ArgumentNullException.ThrowIfNull(app);
@@ -44,16 +44,6 @@ public sealed class NuruMcpToolInvoker
     Options = options?.Clone() ?? new NuruMcpHostOptions();
   }
 
-  /// <summary>
-  /// Binds <paramref name="arguments"/> to <paramref name="endpoint"/>, runs it, and returns the result.
-  /// </summary>
-  /// <param name="endpoint">The catalog endpoint the tool maps to.</param>
-  /// <param name="arguments">The <c>tools/call</c> arguments; null binds none.</param>
-  /// <param name="cancellationToken">Cancels the call.</param>
-  /// <returns>
-  /// The CLI text as content. A bind error, a handler exception, or a non-zero CLI exit code
-  /// returns <see cref="CallToolResult.IsError"/> true with the message as content.
-  /// </returns>
   public async Task<CallToolResult> CallAsync(
     EndpointCapability endpoint,
     IDictionary<string, JsonElement>? arguments,
@@ -90,7 +80,6 @@ public sealed class NuruMcpToolInvoker
     }
   }
 
-  /// <summary>A plain-text terminal for one call: no color, not interactive.</summary>
   private static TestTerminal CreateCallTerminal() => new() { SupportsColor = false, IsInteractive = false };
 
   private async Task<CallToolResult> InvokeAsync(
@@ -151,10 +140,6 @@ public sealed class NuruMcpToolInvoker
     return success;
   }
 
-  /// <summary>
-  /// A tool result from a call a served app's server ran: the same texts and exit code rules as a
-  /// local call. Structured content comes from the rendered text, since the CLR value stayed in the server.
-  /// </summary>
   private CallToolResult ForwardedResult(EndpointCapability endpoint, NuruForwardResult forwarded)
   {
     string stdout = forwarded.Output + forwarded.RenderedOutput;
@@ -183,10 +168,6 @@ public sealed class NuruMcpToolInvoker
     return success;
   }
 
-  /// <summary>
-  /// The scalar a forwarded call rendered, typed by the catalog's return type name: numbers and
-  /// booleans parse back to their value, everything else stays the rendered text.
-  /// </summary>
   private static object? ParseRenderedScalar(EndpointCapability endpoint, string text)
   {
     if (text.Length == 0)
@@ -210,14 +191,6 @@ public sealed class NuruMcpToolInvoker
     };
   }
 
-  /// <summary>
-  /// The JSON for <see cref="NuruMcpContentFormat.Json"/>: a JSON object result as is, any other value
-  /// as <c>{"result": value}</c>, and nothing for a route that returns no value.
-  /// </summary>
-  /// <remarks>
-  /// Built from <paramref name="result"/> and the text RenderAsync wrote, never from captured console
-  /// output: a handler's log lines stay in the text content and do not corrupt the structured value.
-  /// </remarks>
   private static JsonElement? CreateStructuredContent(EndpointCapability endpoint, object? result, string text)
   {
     ReturnTypeKind? kind = endpoint.ReturnType?.Kind;
@@ -235,7 +208,6 @@ public sealed class NuruMcpToolInvoker
       }
       catch (JsonException)
       {
-        // A response renderer wrote text that is not JSON; the text content still carries it.
         return null;
       }
     }
@@ -275,7 +247,6 @@ public sealed class NuruMcpToolInvoker
       case double value when double.IsFinite(value): writer.WriteNumberValue(value); break;
       case decimal value: writer.WriteNumberValue(value); break;
       case string value: writer.WriteStringValue(value); break;
-      // Other scalars (char, Guid, dates) use the CLI's rendering of the value.
       default: writer.WriteStringValue(text); break;
     }
   }
@@ -304,10 +275,6 @@ public sealed class NuruMcpToolInvoker
     return JsonDocument.Parse(buffer.WrittenMemory);
   }
 
-  /// <summary>
-  /// <paramref name="problem"/> rendered with the app's problem renderer, or <paramref name="fallback"/> when the
-  /// app has none or the renderer throws: the plain text the host wrote before task 508-018.
-  /// </summary>
   private string RenderProblemOr(SharedProblemDetails problem, string fallback)
   {
     try

@@ -11,6 +11,7 @@ global using System.Collections.Generic;
 global using System.Diagnostics;
 global using System.Runtime.CompilerServices;
 global using System.Runtime.InteropServices;
+global using System.Xml.Linq;
 
 global using TimeWarp.Nuru;
 global using TimeWarp.Mediator;

@@ -88,10 +88,6 @@
 
 namespace DevCli;
 
-/// <summary>
-/// Outcome of a single release guard: <see cref="Ok"/> plus, when failed, an
-/// operator-facing <see cref="Reason"/>.
-/// </summary>
 internal sealed record GuardVerdict(bool Ok, string? Reason)
 {
   public static GuardVerdict Pass() => new(true, null);
@@ -99,18 +95,8 @@ internal sealed record GuardVerdict(bool Ok, string? Reason)
   public static GuardVerdict Fail(string reason) => new(false, reason);
 }
 
-/// <summary>
-/// One first-parent commit walked back from HEAD: its sha, the paths it changes
-/// against its first parent, and the id of its preferred successful
-/// <c>workflow.yml</c> run (<see langword="null"/> when it has none).
-/// </summary>
 internal sealed record ReleaseTargetCommit(string Sha, IReadOnlyList<string> ChangedPaths, long? SuccessfulRunId);
 
-/// <summary>
-/// Outcome of <see cref="ReleaseGuard.SelectReleaseTarget"/>: the commit to tag, its
-/// CI run, and how many kanban-only commits HEAD is past it. When it fails,
-/// <see cref="Reason"/> holds the operator-facing refusal.
-/// </summary>
 internal sealed record ReleaseTargetVerdict(bool Ok, string? TargetSha, long? RunId, int SkippedCommitCount, string? Reason)
 {
   public static ReleaseTargetVerdict Target(string targetSha, long runId, int skippedCommitCount) =>
@@ -119,16 +105,10 @@ internal sealed record ReleaseTargetVerdict(bool Ok, string? TargetSha, long? Ru
   public static ReleaseTargetVerdict Fail(string reason) => new(false, null, null, 0, reason);
 }
 
-/// <summary>
-/// Pure per-guard classifiers for the `dev release` pipeline. See the Design
-/// region above for the rationale behind each guard's pass/fail boundary.
-/// </summary>
 internal static class ReleaseGuard
 {
-  /// <summary>Paths under this prefix never ship, so commits that touch only them may sit past the tagged commit.</summary>
   public const string NonShippingPathPrefix = "kanban/";
 
-  /// <summary>How many first-parent commits back from HEAD the release-target walk looks for a green run.</summary>
   public const int ReleaseTargetWalkLimit = 50;
 
   public static GuardVerdict CheckWorkingTree(string statusPorcelainOutput)
@@ -228,10 +208,6 @@ internal static class ReleaseGuard
     }
   }
 
-  /// <summary>
-  /// The first path in <paramref name="changedPaths"/> outside
-  /// <see cref="NonShippingPathPrefix"/>, or <see langword="null"/> when every path is under it.
-  /// </summary>
   public static string? FindShippingPath(IReadOnlyList<string> changedPaths)
   {
     ArgumentNullException.ThrowIfNull(changedPaths);

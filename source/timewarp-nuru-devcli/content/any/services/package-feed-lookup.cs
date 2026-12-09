@@ -25,6 +25,13 @@
 // Feeds list versions in different orders (nuget.org ascending, GitHub
 // Packages newest first, observed 2026-10-29), so LatestVersion is the SemVer
 // maximum, never the last entry.
+//
+// PackageFeedUnreadableException covers every way the GitHub Packages feed cannot be read: no
+// token, 401 or 403, any other non-404 status, a timeout or network error, or a malformed
+// answer. It derives from HttpRequestException so a caller that catches lookup failures
+// generically still fails closed. The constructor rejects a GitHub Packages failure when that
+// feed is not among the declared feeds. StatusDisplay reads "no HTTP response" when there is
+// no status code.
 #endregion
 
 namespace DevCli;
@@ -65,19 +72,14 @@ internal sealed class PackageFeedLookup
 
   public string PackageId { get; }
 
-  /// <summary>The feeds that were read: the repo's declared feed set.</summary>
   public PackageFeeds PackageFeeds { get; }
 
-  /// <summary>Empty when nuget.org answered 404, or is not a declared feed.</summary>
   public IReadOnlyList<string> NuGetOrgVersions { get; }
 
-  /// <summary>Empty when GitHub Packages answered 404, could not be read, or is not a declared feed.</summary>
   public IReadOnlyList<string> GitHubPackagesVersions { get; }
 
-  /// <summary>Why GitHub Packages could not be read, or <see langword="null"/> when it answered.</summary>
   public PackageFeedUnreadableException? GitHubPackageFeedUnreadableException { get; }
 
-  /// <summary>The highest version on any declared feed (SemVer precedence), or <see langword="null"/>.</summary>
   public string? LatestVersion
   {
     get
@@ -108,9 +110,6 @@ internal sealed class PackageFeedLookup
     return GitHubPackageFeedUnreadableException is null ? PackagePublishVerdict.NotPublished : PackagePublishVerdict.Unknown;
   }
 
-  /// <summary>
-  /// The lines both gates print when <see cref="Check"/> is Unknown.
-  /// </summary>
   public IReadOnlyList<string> FormatUnknownRefusal(string version)
   {
     ArgumentNullException.ThrowIfNull(version);
@@ -132,12 +131,6 @@ internal sealed class PackageFeedLookup
   }
 }
 
-/// <summary>
-/// The org GitHub Packages feed could not be read: no token, 401/403, any other
-/// non-404 status, a timeout or network error, or a malformed answer. Derives
-/// from <see cref="HttpRequestException"/> so a caller that catches lookup
-/// failures generically still fails closed.
-/// </summary>
 internal sealed class PackageFeedUnreadableException : HttpRequestException
 {
   public PackageFeedUnreadableException(string message, Exception? innerException, System.Net.HttpStatusCode? httpStatusCode)
@@ -164,7 +157,6 @@ internal sealed class PackageFeedUnreadableException : HttpRequestException
   {
   }
 
-  /// <summary>"HTTP 401 Unauthorized", or "no HTTP response" for a missing token or network failure.</summary>
   public string StatusDisplay => StatusCode is System.Net.HttpStatusCode httpStatusCode
     ? $"HTTP {(int)httpStatusCode} {httpStatusCode}"
     : "no HTTP response";

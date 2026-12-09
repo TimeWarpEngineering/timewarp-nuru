@@ -21,24 +21,15 @@
 // A source version behind the latest published prerelease is a negative
 // distance ("behind"), not a skipped-release warning.
 // Numeric identifiers that do not fit in int (date-stamped ids) return null
-// so the gate skips the line instead of overflowing.
+// so the gate skips the line instead of overflowing. Leading zeros are insignificant
+// with beta.007 the same as beta.7, and a label must contain a letter. The skipped-release warning
+// exists only for a distance above 1 (IsStrictFailure) and counts the intermediate bumps.
 #endregion
 
 namespace DevCli;
 
-/// <summary>
-/// Prerelease-increment distance between a source version and the latest
-/// published version. See the Design region for which shapes return a distance.
-/// </summary>
 internal static class PrereleaseDistance
 {
-  /// <summary>
-  /// Returns how many prerelease increments <paramref name="sourceVersion"/> is
-  /// ahead of <paramref name="latestVersion"/> (negative when source is behind).
-  /// Returns <see langword="null"/> when the pair is not an honest
-  /// label-plus-number gap, including when <paramref name="latestVersion"/> is
-  /// missing.
-  /// </summary>
   public static int? TryGetIncrements(string sourceVersion, string? latestVersion)
   {
     ArgumentNullException.ThrowIfNull(sourceVersion);
@@ -81,17 +72,8 @@ internal static class PrereleaseDistance
     return sourceNumber - latestNumber;
   }
 
-  /// <summary>
-  /// True when <paramref name="increments"/> is a skipped-release gap
-  /// (more than one prerelease increment ahead). <c>--strict</c> exits
-  /// non-zero for that gap.
-  /// </summary>
   public static bool IsStrictFailure(int? increments) => increments is > 1;
 
-  /// <summary>
-  /// Distance line, e.g. <c>Source is 5 prerelease increments ahead of v2.0.0-beta.9</c>.
-  /// Build metadata on <paramref name="latestVersion"/> is omitted.
-  /// </summary>
   public static string FormatDistanceLine(int increments, string latestVersion)
   {
     ArgumentNullException.ThrowIfNull(latestVersion);
@@ -103,11 +85,6 @@ internal static class PrereleaseDistance
     return $"Source is {magnitude} {noun} {relation} v{display}";
   }
 
-  /// <summary>
-  /// Skipped-release warning for a distance greater than 1, or
-  /// <see langword="null"/> otherwise. The count is the intermediate bumps
-  /// (distance minus the source version being released).
-  /// </summary>
   public static string? FormatSkippedReleaseWarning(int increments)
   {
     if (!IsStrictFailure(increments))
@@ -231,9 +208,6 @@ internal static class PrereleaseDistance
       return false;
     }
 
-    // Leading zeros are numerically insignificant (beta.007 == beta.7).
-    // int.MaxValue is the largest gap this gate will state; wider identifiers
-    // (date stamps) return null so the caller skips the distance line.
     string trimmed = identifier.TrimStart('0');
     if (trimmed.Length == 0)
     {

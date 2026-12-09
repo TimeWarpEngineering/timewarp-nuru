@@ -66,8 +66,6 @@ public sealed class IndexRebuildCommand : IndexGroup, ICommand<Unit>
 
       foreach (CliInfo cli in existingClis)
       {
-        // Run the executable that was indexed, not the capabilities name: the name comes from
-        // WithName or the assembly name and need not resolve to anything (482-011 / S-3).
         bool success = await TryIndexCliAsync(cli.CliPath ?? cli.Name, cancellationToken).ConfigureAwait(false);
 
         if (success)
@@ -107,9 +105,6 @@ public sealed class IndexRebuildCommand : IndexGroup, ICommand<Unit>
       }
     }
 
-    /// <summary>
-    /// Resolves <c>--cli</c> to an absolute executable path: an existing file, or a name on PATH.
-    /// </summary>
     private static string? ResolveCliPath(string cli)
     {
       if (File.Exists(cli))

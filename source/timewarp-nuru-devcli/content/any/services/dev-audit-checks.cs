@@ -1,6 +1,6 @@
 #region Purpose
-// The registry `dev audit` reads its checks and its optional pass cache from (kanban
-// tasks 600 and 601), plus the named-subset selection an in-process caller uses.
+// The registry `dev audit` reads its checks and its optional pass cache from,
+// plus the named-subset selection an in-process caller uses.
 #endregion
 #region Design
 // Partial methods, not DI or reflection. DevCli is a source-only package, so this
@@ -19,20 +19,15 @@
 // resolve IEnumerable<T> parameters, which ruled out a DI multi-registration.
 //
 // Named(...) picks checks by Name for a run that does not go through the route (ganda's PR
-// workflow runs only its deps check, task 601). It keeps registry order, and an unknown
+// workflow runs only its deps check). It keeps registry order, and an unknown
 // name throws: a typo there is the caller's bug, and silently running fewer checks would
 // hide it.
 #endregion
 
 namespace DevCli;
 
-/// <summary>
-/// The repo's <see cref="IDevAuditCheck"/> list, in the order the repo adds them, and its
-/// optional <see cref="IDevAuditPassCache"/>.
-/// </summary>
 internal static partial class DevAuditChecks
 {
-  /// <summary>Returns every check the repo registered in <c>AddRepoChecks</c>.</summary>
   public static IReadOnlyList<IDevAuditCheck> All()
   {
     List<IDevAuditCheck> checks = [];
@@ -40,19 +35,8 @@ internal static partial class DevAuditChecks
     return checks;
   }
 
-  /// <summary>
-  /// Returns the registered checks whose <see cref="IDevAuditCheck.Name"/> is in
-  /// <paramref name="names"/>, in registry order. Run them with
-  /// <see cref="DevAuditRunner"/> and no pass cache.
-  /// </summary>
-  /// <exception cref="ArgumentException">A name matches no registered check.</exception>
   public static IReadOnlyList<IDevAuditCheck> Named(params IEnumerable<string> names) => Select(All(), names);
 
-  /// <summary>
-  /// The checks in <paramref name="checks"/> named in <paramref name="names"/>, in the order of
-  /// <paramref name="checks"/>. Names compare ordinally.
-  /// </summary>
-  /// <exception cref="ArgumentException">A name matches none of <paramref name="checks"/>.</exception>
   public static IReadOnlyList<IDevAuditCheck> Select(IReadOnlyList<IDevAuditCheck> checks, IEnumerable<string> names)
   {
     ArgumentNullException.ThrowIfNull(checks);
@@ -72,10 +56,6 @@ internal static partial class DevAuditChecks
     return [.. checks.Where(check => wanted.Contains(check.Name))];
   }
 
-  /// <summary>
-  /// Returns the pass cache the repo set in <c>ConfigurePassCache</c>, or <see langword="null"/>
-  /// when it set none.
-  /// </summary>
   public static IDevAuditPassCache? PassCache()
   {
     IDevAuditPassCache? devAuditPassCache = null;
@@ -83,12 +63,7 @@ internal static partial class DevAuditChecks
     return devAuditPassCache;
   }
 
-  /// <summary>Implemented by the repo's own tools/dev-cli to add its checks in run order.</summary>
   static partial void AddRepoChecks(List<IDevAuditCheck> checks);
 
-  /// <summary>
-  /// Implemented by the repo's own tools/dev-cli to turn on a pass cache, usually
-  /// <c>devAuditPassCache = DevAuditTreeStamp.Create();</c>.
-  /// </summary>
   static partial void ConfigurePassCache(ref IDevAuditPassCache? devAuditPassCache);
 }

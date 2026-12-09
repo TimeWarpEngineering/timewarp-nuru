@@ -1,5 +1,6 @@
 #region Purpose
-// Dev CLI command for TimeWarp.Nuru development workflow
+// Orchestrates the full CI/CD pipeline for dev ci, detecting the mode from GITHUB_EVENT_NAME or an
+// explicit --mode flag.
 #endregion
 
 #region Design
@@ -7,13 +8,13 @@
 // log can be compared phase by phase without scraping timestamps.
 // The same boundaries are child spans (WorkflowStageSpan) parented to the
 // workflow command span. The terminal lines stay; the trace is a second copy.
-// --stage runs one slice of the PR/merge pipeline (task 538). workflow.yml runs
+// --stage runs one slice of the PR/merge pipeline. workflow.yml runs
 // build, samples, test-multi and test-standalone as parallel jobs, and its
 // final `ci` job uploads the build job's packages once every job passed.
 // The package integrity gate needs build and tests on one machine, so only
 // the full pipeline (stage all, the local default) runs it. In CI the
 // separate runners give the same guarantee.
-// Pull request build decision (task 595): PullRequestBuildClassifier from
+// Pull request build decision: PullRequestBuildClassifier from
 // TimeWarp.Nuru.DevCli content decides whether a pull request needs build and
 // test. --stage classify runs only that decision and writes code=true|false to
 // GITHUB_OUTPUT; workflow.yml's changes job runs it, and the stage jobs skip on
@@ -21,7 +22,7 @@
 // stops before attestation when the answer is skip. The single stages never
 // re-ask: the changes job already did. Repo additions to the rule live in
 // .timewarp/dev.jsonc under pullRequestBuild.
-// Green-key ledger (task 540, enable task 603): --stage green-key logs hit or
+// Green-key ledger: --stage green-key logs hit or
 // miss and writes green_key_run. The workflow skips stages on skip, runs only
 // the build stage on pack-only, and runs every stage on full. --stage
 // green-key-skip attests and, on a master skip, downloads the carried
@@ -29,32 +30,31 @@
 // line and stages a marker after a full success only. A skip does not retest,
 // so it does not stage a marker. classify and all observe too.
 // Partial files: .verification, .release, .attestation, .publish.
+// Modes: pr and merge run the pull request build decision, attestation, clean, build, verify-samples
+// and test (--stage runs one slice, --stage classify only the decision). release runs tag-gate,
+// check-version, locate-run, download-artifact, verify and push with no rebuild: it promotes
+// the exact nupkg set that master-merge CI already built, tested and uploaded for this commit.
+// Event mapping: pull_request is pr, push is merge, release is release, workflow_dispatch is
+// merge. A manual dispatch never publishes by default; a break-glass release requires an explicit
+// --mode release, wired in workflow.yml behind a confirm input.
+// The --stage check runs before the release check, because a release event may log the green key
+// and must not be told that --stage applies to PR/merge mode only.
+// When --stage classify finds code=false, the ci job does not run, so the end line is logged in
+// that stage.
+// Package integrity gate: part 1 snapshots the hash of every nupkg after the build step. Part 2
+// runs after the pipeline and requires the uploaded artifact to be byte-identical to the Release
+// packages verified in the build step, proving the samples and test steps did not rebuild or
+// repack them. Only the full pipeline runs build, samples and tests on one machine. Split CI
+// builds and uploads packages in the build job, and the samples and test jobs run on other runners
+// that cannot touch them.
+// Test legs on GitHub Actions collect coverage; the workflow installs dotnet-coverage and uploads
+// artifacts/coverage. The shared test command sets the exit code instead of throwing.
+// The attestation advisory (warn mode only) is repeated immediately before the SUCCEEDED banner so
+// it is not lost above scrollback from the clean, build, verify-samples and test output.
 #endregion
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// WORKFLOW COMMAND
-// ═══════════════════════════════════════════════════════════════════════════════
-// Orchestrates the full CI/CD pipeline with mode detection.
-// Auto-detects mode from GITHUB_EVENT_NAME or accepts explicit --mode flag.
-//
-// Modes:
-//   pr/merge:  [pull request build decision] -> attestation -> clean -> build -> verify-samples -> test
-//              (--stage build|samples|test-multi|test-standalone runs one slice;
-//              --stage classify runs only the decision)
-//   release:   tag-gate -> check-version -> locate-run -> download-artifact -> verify -> push
-//              (no rebuild — promotes the exact .nupkg set that master-merge CI
-//              already built+tested+uploaded for this commit; kanban task 458-002)
-//
-// Event mapping: pull_request -> pr, push -> merge, release -> release,
-// workflow_dispatch -> merge (manual dispatch never publishes by default;
-// break-glass release requires explicit --mode release, wired in workflow.yml
-// behind a confirm input).
 
 namespace DevCli;
 
-/// <summary>
-/// Run the full CI/CD pipeline.
-/// </summary>
 [NuruRoute("workflow", Description = "Run full CI/CD pipeline")]
 public sealed partial class WorkflowCommand : ICommand<Unit>
 {
@@ -106,7 +106,6 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(WorkflowCommand command, CancellationToken ct)
     {
-      // Determine CI mode
       CiMode mode = DetermineMode(command.Mode);
 
       Terminal.WriteLine("===============================================================================");
@@ -123,8 +122,6 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           $"Unknown stage: {stage}. Valid options: all, classify, build, samples, test-multi, test-standalone, green-key, green-key-skip, green-key-finish");
       }
 
-      // Before the release check. A release event may log the key, and must not
-      // be told that --stage applies to PR/merge mode only.
       if (stage == StageGreenKey)
       {
         await GreenKeyLedger.ObserveAsync(Terminal, mode == CiMode.Release, ct).ConfigureAwait(false);
@@ -160,14 +157,12 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         {
           if (stage is StageAll or StageClassify)
           {
-            // Task 595: the fleet pull request build decision, one call.
             PullRequestBuildDecision decision = await PullRequestBuildClassifier.DecideAsync(ResolveRepoRoot(), ct);
             Terminal.WriteLine(decision.Message);
             observation = await GreenKeyLedger.ObserveAsync(Terminal, releaseMode: false, ct).ConfigureAwait(false);
             await WriteGitHubOutputAsync("code", decision.RequiresBuild ? "true" : "false", ct);
             if (!decision.RequiresBuild)
             {
-              // ci does not run when code=false, so the end line is logged here.
               greenPipeline = GreenKeyLog.PathSkipped;
               return Unit.Value;
             }
@@ -327,7 +322,6 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
 
       if (runBuild)
       {
-        // Attestation
         bool attestationOk = await InStageAsync(mode, "attestation", async () =>
         {
           string label = BeginStep(++stepNumber, stepNames);
@@ -350,7 +344,6 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           return;
         }
 
-        // Clean
         await InStageAsync(mode, "clean", async () =>
         {
           string label = BeginStep(++stepNumber, stepNames);
@@ -360,7 +353,6 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           return WorkflowStageSpan.Result.Done;
         }).ConfigureAwait(false);
 
-        // Build
         bool buildOk = await InStageAsync(mode, "build", async () =>
         {
           string label = BeginStep(++stepNumber, stepNames);
@@ -372,9 +364,6 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
             return WorkflowStageSpan.Result.Stop(WorkflowStageSpan.PackageLayoutGate);
           }
 
-          // Package integrity gate (task 503), part 1: snapshot the hash of every nupkg
-          // so the end of the pipeline can prove the samples/tests steps did not
-          // rebuild or repack them.
           packageHashes = HashPackages(packagesDir);
           WriteStepDuration(step, label);
           return WorkflowStageSpan.Result.Done;
@@ -403,11 +392,8 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         {
           string label = BeginStep(++stepNumber, stepNames);
           TestCommand.Handler testHandler = new(Terminal);
-          // GitHub Actions legs collect coverage (task 574); the workflow
-          // installs dotnet-coverage and uploads artifacts/coverage.
           bool coverage = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
           await testHandler.Handle(new TestCommand { Phase = testPhase, Coverage = coverage }, CancellationToken.None);
-          // The shared test command (task 614) sets the exit code instead of throwing.
           if (Environment.ExitCode != 0)
           {
             throw new InvalidOperationException($"Tests failed with exit code {Environment.ExitCode}");
@@ -418,11 +404,6 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         }).ConfigureAwait(false);
       }
 
-      // Package integrity gate (task 503), part 2: the artifact uploaded after this
-      // pipeline must be byte-identical to the Release packages verified in the
-      // build step. Only the full pipeline runs build, samples and tests on one
-      // machine. Split CI (task 538) builds and uploads the packages in the build
-      // job; the samples and test jobs run on other runners and cannot touch them.
       if (all && packageHashes is not null)
       {
         if (!VerifyPackagesUnchanged(packagesDir, packageHashes))
@@ -434,9 +415,6 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
       pipeline.Stop();
       Terminal.WriteLine($"Pipeline finished in {FormatSeconds(pipeline.Elapsed)}");
 
-      // Attestation advisory (warn mode only) is repeated here, immediately
-      // before the SUCCEEDED banner, so it is not lost above scrollback from
-      // clean/build/verify-samples/test output (round-1 self-review finding).
       if (attestationResult?.RepeatAdvisory is not null)
       {
         Terminal.WriteLine("");

@@ -2,17 +2,14 @@
 // Contract for parsing route patterns into abstract syntax trees.
 #endregion
 
+#region Design
+// Parse returns a ParseResult carrying either the tree or the errors; it reports problems rather than
+// throwing, so callers can show every error at once.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Interface for parsing route patterns into Abstract Syntax Trees.
-/// </summary>
 internal interface IParser
 {
-  /// <summary>
-  /// Parses a route pattern string into a syntax tree.
-  /// </summary>
-  /// <param name="pattern">The route pattern to parse (e.g., "git commit --amend {message}").</param>
-  /// <returns>A parse result containing either the syntax tree or parsing errors.</returns>
   ParseResult<Syntax> Parse(string pattern);
 }

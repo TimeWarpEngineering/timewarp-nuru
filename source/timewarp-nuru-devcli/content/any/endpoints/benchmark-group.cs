@@ -1,5 +1,5 @@
 #region Purpose
-// The `benchmark` route group for the shared dev benchmark contract (kanban task 578).
+// The `benchmark` route group for the shared dev benchmark contract.
 #endregion
 #region Design
 // The routes live here, in DevCli, so every TimeWarp repo answers `dev benchmark list`
@@ -9,6 +9,5 @@
 
 namespace DevCli;
 
-/// <summary>Route prefix for <c>dev benchmark list</c> and <c>dev benchmark run</c>.</summary>
 [NuruRouteGroup("benchmark")]
 internal abstract class BenchmarkGroup;

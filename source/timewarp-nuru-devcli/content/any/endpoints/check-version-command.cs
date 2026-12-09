@@ -7,8 +7,9 @@
 // The props version comes from the shared PropsVersionReader (trimmed, same
 // reader as release-command) and a NuGet lookup that fails for any reason
 // other than 404 aborts the gate with exit code 1 rather than being counted
-// as "not published" (kanban task 470-007, findings M9/M10/M31).
-// Package set precedence (kanban task 458-004): --package overrides everything
+// as "not published": it fails closed, so a 429, 5xx or network failure never reads as safe to
+// release.
+// Package set precedence: --package overrides everything
 // for a single ad-hoc run; else .timewarp/dev.jsonc's checkVersionConfig.packages
 // (an explicit, repo-level override); else the derived set of packable projects
 // under source/ (IPackableProjectService, IsPackable=true via MSBuild evaluation)
@@ -25,7 +26,7 @@
 // exit code 1 for CI. Every other shape (core change, different label, no
 // published version) keeps the two version lines and omits the distance.
 //
-// Declared feeds (kanban tasks 536, 564): each package is read from the feeds
+// Declared feeds: each package is read from the feeds
 // the repo publishes to, checkVersionConfig.feeds resolved by
 // PackageFeedsResolver (default nuget.org; `dev release` uses the same
 // resolver), through NuGetVersionService.LookupAsync. A version on any
@@ -36,6 +37,14 @@
 // "already released". The handler records LastCheckVersionOutcome and
 // GitHubPackageFeedUnreadableException so a pipeline running the gate can name the cause
 // (CheckVersionAbort.FormatAbortReason).
+//
+// --package values become URL path segments, so every id is validated against the NuGet id grammar
+// before any HTTP call. When the package set comes from checkVersionConfig.packages, the handler
+// prints a nudge to delete it and derive from IsPackable; --package gets no nudge because it is an
+// intentional single-run override. A partial publish (some packages already at the version) warns
+// and exits 0: the run resumes the push, which is safe only for the same commit, and the release
+// gate's tag-pin check enforces that. SourceVersion is a test seam, not a CLI option: when set it
+// replaces the version read from source/Directory.Build.props.
 #endregion
 
 namespace DevCli;
@@ -50,10 +59,6 @@ internal sealed class CheckVersionCommand : ICommand<Unit>
   [Option("strict", Description = "Exit non-zero when source is more than one prerelease increment ahead of the latest published version")]
   public bool Strict { get; set; }
 
-  /// <summary>
-  /// Test seam, not a CLI option: when set, used instead of the Version read from
-  /// source/Directory.Build.props so tests can pin a prerelease source version.
-  /// </summary>
   public string? SourceVersion { get; set; }
 
   internal sealed class Handler : IRequestHandler<CheckVersionCommand, Unit>
@@ -63,10 +68,8 @@ internal sealed class CheckVersionCommand : ICommand<Unit>
     private readonly IRepoConfigService RepoConfigService;
     private readonly IPackableProjectService PackableProjectService;
 
-    /// <summary>How the last <see cref="Handle"/> call ended.</summary>
     public CheckVersionOutcome LastCheckVersionOutcome { get; private set; }
 
-    /// <summary>The GitHub Packages failure behind <see cref="CheckVersionOutcome.GitHubPackagesUnreadable"/>.</summary>
     public PackageFeedUnreadableException? GitHubPackageFeedUnreadableException { get; private set; }
 
     public Handler
@@ -96,7 +99,6 @@ internal sealed class CheckVersionCommand : ICommand<Unit>
         .GetConfigAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      // 564: the feeds this repo publishes to, shared with `dev release`.
       PackageFeedsResolution packageFeedsResolution = PackageFeedsResolver.Resolve(repoConfig.CheckVersionConfig?.Feeds);
       if (packageFeedsResolution.Error is not null)
       {
@@ -133,17 +135,11 @@ internal sealed class CheckVersionCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      // Round-1 review finding #2: a repo hand-maintaining checkVersionConfig
-      // .packages otherwise gets zero signal that derivation exists, so it
-      // never learns to stop. Only for the config-override path — --package
-      // is an intentional single-run override and needs no nudge.
       if (usingConfigOverride)
       {
         Terminal.WriteLine("Using configured package override; delete checkVersionConfig.packages to derive the set from IsPackable.");
       }
 
-      // M31 (470-007): --package is user input that becomes a URL path segment;
-      // reject anything outside NuGet id grammar before any HTTP call.
       List<string> invalidPackages = [.. packages.Where(p => !NuGetVersionService.IsValidPackageId(p))];
       if (invalidPackages.Count > 0)
       {
@@ -177,9 +173,6 @@ internal sealed class CheckVersionCommand : ICommand<Unit>
         }
         catch (HttpRequestException httpRequestException)
         {
-          // M9 (470-007): fail closed. An empty list means "never published"
-          // downstream, so a 429/5xx/network failure must NOT be reported as
-          // "safe to release" — refuse to answer instead.
           Terminal.WriteErrorLine($"Error: NuGet lookup for '{pkg}' failed: {httpRequestException.Message}");
           Terminal.WriteErrorLine("  Cannot determine whether this version is already published; refusing to report it as safe to release. Retry when NuGet is reachable.");
           LastCheckVersionOutcome = CheckVersionOutcome.NuGetOrgLookupFailed;
@@ -191,8 +184,6 @@ internal sealed class CheckVersionCommand : ICommand<Unit>
 
         if (packagePublishVerdict == PackagePublishVerdict.Unknown)
         {
-          // 536: on no declared feed and GitHub Packages unreadable. Unknown,
-          // so refuse; never "not published", and never "already released".
           foreach (string line in packageFeedLookup.FormatUnknownRefusal(version))
           {
             Terminal.WriteErrorLine(line);

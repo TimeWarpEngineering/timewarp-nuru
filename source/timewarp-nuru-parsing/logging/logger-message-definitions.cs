@@ -2,16 +2,18 @@
 // LoggerMessage.Define definitions for parsing logs, avoiding allocations when logging is disabled.
 #endregion
 
+#region Design
+// Event ids are banded by area so a log line's id identifies its source: registration 1000-1049,
+// lexer 1050-1099, parser 1100-1199, matcher 1200-1399 with positional matching at 1300-1349 and option
+// matching at 1350-1399, binder 1400-1499, type converter 1500-1599, help generation 1600-1699,
+// configuration 1700-1799. The binder, type converter and help bands are reserved and unused so far.
+#endregion
+
 #if !ANALYZER_BUILD
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// High-performance logger message definitions using LoggerMessage.Define
-/// to avoid allocations when logging is disabled.
-/// </summary>
 internal static class ParsingLoggerMessages
 {
-  // ===== Registration Messages (1000-1099) =====
   internal static readonly Action<ILogger, Exception?> StartingRouteRegistration =
     LoggerMessage.Define(
       LogLevel.Information,
@@ -24,7 +26,6 @@ internal static class ParsingLoggerMessages
       new EventId(1001, "RegisteringRoute"),
       "Registering route: '{RoutePattern}'");
 
-  // ===== Lexer Messages (1050-1099) =====
   internal static readonly Action<ILogger, string, Exception?> StartingLexicalAnalysis =
     LoggerMessage.Define<string>(
       LogLevel.Trace,
@@ -37,7 +38,6 @@ internal static class ParsingLoggerMessages
       new EventId(1051, "CompletedLexicalAnalysis"),
       "Lexical analysis complete. Generated {TokenCount} tokens");
 
-  // ===== Parser Messages (1100-1199) =====
   internal static readonly Action<ILogger, string, Exception?> ParsingPattern =
     LoggerMessage.Define<string>(
       LogLevel.Debug,
@@ -62,7 +62,6 @@ internal static class ParsingLoggerMessages
       new EventId(1103, "SettingBooleanOptionParameter"),
       "Setting boolean option parameter name to: '{ParameterName}'");
 
-  // ===== Matcher Messages (1200-1399) =====
   internal static readonly Action<ILogger, string, Exception?> ResolvingCommand =
     LoggerMessage.Define<string>(
       LogLevel.Information,
@@ -129,7 +128,6 @@ internal static class ParsingLoggerMessages
       new EventId(1210, "ExtractedValue"),
       "  {Key} = '{Value}'");
 
-  // ===== Positional Matching Messages (1300-1349) =====
   internal static readonly Action<ILogger, int, int, Exception?> MatchingPositionalSegments =
     LoggerMessage.Define<int, int>(
       LogLevel.Trace,
@@ -202,7 +200,6 @@ internal static class ParsingLoggerMessages
       new EventId(1311, "PositionalMatchingComplete"),
       "Positional matching complete. Consumed {ConsumedCount} arguments.");
 
-  // ===== Option Matching Messages (1350-1399) =====
   internal static readonly Action<ILogger, string, Exception?> BooleanOptionSet =
     LoggerMessage.Define<string>(
       LogLevel.Trace,
@@ -239,16 +236,6 @@ internal static class ParsingLoggerMessages
       new EventId(1355, "RequiredOptionValueNotProvided"),
       "Required option '{Option}' expects a value but none was provided");
 
-  // ===== Binder Messages (1400-1499) =====
-  // Currently no binder messages, but reserved for future use
-
-  // ===== Type Converter Messages (1500-1599) =====
-  // Reserved for future type converter messages
-
-  // ===== Help Generation Messages (1600-1699) =====
-  // Reserved for future help generation messages
-
-  // ===== Configuration Messages (1700-1799) =====
   internal static readonly Action<ILogger, string, string, Exception?> ConfigurationBasePath =
     LoggerMessage.Define<string, string>(
       LogLevel.Debug,

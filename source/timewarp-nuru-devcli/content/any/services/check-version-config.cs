@@ -2,7 +2,7 @@
 // Configuration model for the check-version command.
 // Deserialized from .timewarp/dev.jsonc under the "checkVersionConfig" key.
 // PackageFeedsResolver turns checkVersionConfig.feeds into the feed set both
-// publish gates (check-version and `dev release`) read (kanban task 564).
+// publish gates (check-version and `dev release`) read.
 #endregion
 #region Design
 // feeds uses the grammar of packages: comma-separated, entries trimmed, empty
@@ -16,66 +16,42 @@
 // report it before any network call. Silently reading nuget.org only for a
 // typo such as "github-package" would let a version already on GitHub
 // Packages look unpublished.
+
+// Packages is a comma-separated list of NuGet package IDs to check. Resolve returns an error
+// string naming the valid feed values, with the feed set None, for any invalid feeds value.
 #endregion
 
 namespace DevCli;
 
-/// <summary>
-/// Per-repo configuration for version checking.
-/// </summary>
 internal sealed class CheckVersionConfig
 {
-  /// <summary>
-  /// Comma-separated NuGet package IDs to check.
-  /// </summary>
   public string? Packages { get; init; }
 
-  /// <summary>
-  /// Comma-separated feeds the repo publishes to: <c>nuget.org</c>, <c>github-packages</c>.
-  /// Absent means <c>nuget.org</c>. See <see cref="PackageFeedsResolver"/>.
-  /// </summary>
   public string? Feeds { get; init; }
 }
 
-/// <summary>The feeds a repo publishes to, and so the feeds the publish gates read.</summary>
 [Flags]
 internal enum PackageFeeds
 {
   None = 0,
 
-  /// <summary>https://api.nuget.org.</summary>
   NuGetOrg = 1,
 
-  /// <summary>The org GitHub Packages feed (<see cref="NuGetVersionService.GitHubPackagesServiceIndexUrl"/>).</summary>
   GitHubPackages = 2,
 
   Both = NuGetOrg | GitHubPackages
 }
 
-/// <summary>
-/// Result of <see cref="PackageFeedsResolver.Resolve"/>: <see cref="Error"/> is
-/// non-null when the value is invalid, and then <see cref="PackageFeedsResolution.ResolvedPackageFeeds"/> is
-/// <see cref="PackageFeeds.None"/>.
-/// </summary>
 internal readonly record struct PackageFeedsResolution(PackageFeeds ResolvedPackageFeeds, string? Error);
 
-/// <summary>
-/// Pure resolver for <c>checkVersionConfig.feeds</c>. No I/O.
-/// </summary>
 internal static class PackageFeedsResolver
 {
   public const string NuGetOrgName = "nuget.org";
 
   public const string GitHubPackagesName = "github-packages";
 
-  /// <summary>The feed set when <c>feeds</c> is absent.</summary>
   public const PackageFeeds DefaultPackageFeeds = PackageFeeds.NuGetOrg;
 
-  /// <summary>
-  /// Resolve a raw <c>checkVersionConfig.feeds</c> value. <see langword="null"/> →
-  /// <see cref="DefaultPackageFeeds"/>. Known names, comma-separated → their union. A value
-  /// with no names, or with an unknown name → an error naming the valid values.
-  /// </summary>
   public static PackageFeedsResolution Resolve(string? rawFeeds)
   {
     if (rawFeeds is null)

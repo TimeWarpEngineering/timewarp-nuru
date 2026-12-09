@@ -8,21 +8,18 @@
 // nothing when NURU_DAEMON_DETACHED=1), and on Linux setsid puts the server in its own session so a
 // Ctrl+C in the client's terminal does not reach it. TimeWarp.Amuru's Shell.Builder awaits the process
 // and owns its streams, which is the opposite of a detached daemon, so this type uses ProcessStartInfo
-// directly (RS0030 suppressed here only).
+// directly, with RS0030 suppressed in this file only. The child is told the exact socket this client probes, so it
+// listens there whatever its own options or working directory resolve to. If the child exits before it
+// answers, another client may have started a server at the same moment; that child then exits with
+// "already running". So StartAsync probes once more before it reports a failure.
 #endregion
 
 namespace TimeWarp.Nuru.Daemon;
 
-/// <summary>Starts a server for a served app.</summary>
 internal static class NuruDaemonLauncher
 {
   private const string SetsidPath = "/usr/bin/setsid";
 
-  /// <summary>
-  /// Starts <c>&lt;app&gt; serve</c> detached on <paramref name="socketPath"/> and waits for a server of
-  /// <paramref name="build"/> to answer.
-  /// </summary>
-  /// <returns>Null when a server of this build answers; otherwise the error message.</returns>
   public static async Task<string?> StartAsync(NuruApp app, NuruDaemonOptions options, string socketPath, NuruDaemonBuild build, CancellationToken cancellationToken)
   {
     string name = app.Capabilities.Name;
@@ -63,7 +60,6 @@ internal static class NuruDaemonLauncher
 
       if (process.HasExited)
       {
-        // Another client may have started one at the same time; this one then exits with "already running".
         status = await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false);
         if (status?.BuildId == buildId)
           return null;
@@ -93,7 +89,6 @@ internal static class NuruDaemonLauncher
     };
     foreach (string argument in arguments)
       startInfo.ArgumentList.Add(argument);
-    // The child listens exactly where this client probes, whatever its options or directory resolve to.
     startInfo.Environment[NuruDaemonServer.LaunchSocketEnvironmentVariable] = socketPath;
     startInfo.Environment[NuruDaemonServer.DetachedEnvironmentVariable] = "1";
 

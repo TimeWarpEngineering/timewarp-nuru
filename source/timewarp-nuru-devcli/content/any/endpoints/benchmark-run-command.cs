@@ -1,5 +1,5 @@
 #region Purpose
-// `dev benchmark run <name> --base <ref>` (kanban task 578): build and run the named
+// `dev benchmark run <name> --base <ref>`: build and run the named
 // benchmark at the base ref and at the working tree in the same run, then print one JSON
 // verdict (win / noise / regression) on stdout.
 #endregion
@@ -23,7 +23,6 @@
 
 namespace DevCli;
 
-/// <summary>Run a named benchmark at a base ref and at the working tree and print the verdict.</summary>
 [NuruRoute("run", Description = "Run a named benchmark at --base and at the working tree; print a JSON verdict")]
 internal sealed class BenchmarkRunCommand : BenchmarkGroup, ICommand<Unit>
 {

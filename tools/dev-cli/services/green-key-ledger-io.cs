@@ -6,6 +6,8 @@
 // Split from green-key-ledger.cs so each file stays within the line limit. Lookup uses gh api.
 // A run step has no ACTIONS_RUNTIME_TOKEN, so Stage writes a file and a GITHUB_OUTPUT name
 // for the workflow upload step. It does not call the artifact service.
+// Stage: no outputs means the ci job does not upload a marker. The step summary is only a copy;
+// the terminal lines are the record.
 #endregion
 
 namespace DevCli;
@@ -159,7 +161,6 @@ internal static partial class GreenKeyLedger
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
     {
-      // No outputs means the ci job does not upload a marker.
     }
   }
 
@@ -338,7 +339,6 @@ internal static partial class GreenKeyLedger
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
     {
-      // The terminal lines are the record. The summary is a copy.
     }
   }
 

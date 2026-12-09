@@ -1,7 +1,7 @@
 #region Purpose
-// DevCli's ready-made `dev audit` pass cache (kanban task 601): a pass recorded for the
+// DevCli's ready-made `dev audit` pass cache: a pass recorded for the
 // committed tree, so the next run on the same tree skips every check. Ported from ganda's
-// DevAuditStamp (ganda task 707).
+// DevAuditStamp.
 #endregion
 #region Design
 // The key is SHA-256 of HEAD's root tree listing without the ignored top-level entries
@@ -19,16 +19,10 @@
 
 namespace DevCli;
 
-/// <summary>
-/// A <see cref="IDevAuditPassCache"/> keyed by the committed tree and the .NET SDK version.
-/// Turn it on with <c>devAuditPassCache = DevAuditTreeStamp.Create();</c> in <c>ConfigurePassCache</c>.
-/// </summary>
 internal sealed class DevAuditTreeStamp : IDevAuditPassCache
 {
-  /// <summary>Path of the pass file, relative to the repository root.</summary>
   public const string RelativePath = "artifacts/dev-audit/passed.key";
 
-  /// <summary>The top-level entries ignored when no list is given.</summary>
   public static readonly IReadOnlyList<string> DefaultIgnoredEntries = ["kanban"];
 
   private readonly HashSet<string> IgnoredEntries;
@@ -38,17 +32,12 @@ internal sealed class DevAuditTreeStamp : IDevAuditPassCache
     IgnoredEntries = new HashSet<string>(ignoredEntries, StringComparer.Ordinal);
   }
 
-  /// <summary>
-  /// A tree stamp that ignores <paramref name="ignoredEntries"/> (top-level file or folder
-  /// names), or <see cref="DefaultIgnoredEntries"/> when none are given.
-  /// </summary>
   public static DevAuditTreeStamp Create(params IEnumerable<string>? ignoredEntries)
   {
     List<string> entries = ignoredEntries is null ? [] : [.. ignoredEntries];
     return new DevAuditTreeStamp(entries.Count == 0 ? DefaultIgnoredEntries : entries);
   }
 
-  /// <inheritdoc />
   public async ValueTask<string?> KeyAsync(DevAuditContext context, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(context);
@@ -81,7 +70,6 @@ internal sealed class DevAuditTreeStamp : IDevAuditPassCache
     return Compute(treeCommandOutput.Stdout, sdkCommandOutput.Stdout.Trim());
   }
 
-  /// <inheritdoc />
   public bool HasPass(DevAuditContext context, string key)
   {
     ArgumentNullException.ThrowIfNull(context);
@@ -92,7 +80,6 @@ internal sealed class DevAuditTreeStamp : IDevAuditPassCache
       && string.Equals(File.ReadAllText(path).Trim(), key, StringComparison.Ordinal);
   }
 
-  /// <inheritdoc />
   public void RecordPass(DevAuditContext context, string key)
   {
     ArgumentNullException.ThrowIfNull(context);
@@ -103,7 +90,6 @@ internal sealed class DevAuditTreeStamp : IDevAuditPassCache
     File.WriteAllText(path, key + "\n");
   }
 
-  /// <summary>Key from a <c>git ls-tree HEAD</c> listing and an SDK version, without the ignored entries.</summary>
   public string Compute(string rootTreeListing, string sdkVersion)
   {
     ArgumentNullException.ThrowIfNull(rootTreeListing);
@@ -127,10 +113,6 @@ internal sealed class DevAuditTreeStamp : IDevAuditPassCache
     return Convert.ToHexStringLower(hash);
   }
 
-  /// <summary>
-  /// True when every path in a <c>git status --porcelain</c> listing sits under an ignored
-  /// top-level entry (an empty listing is true).
-  /// </summary>
   public bool OnlyIgnoredChanges(string porcelain)
   {
     ArgumentNullException.ThrowIfNull(porcelain);

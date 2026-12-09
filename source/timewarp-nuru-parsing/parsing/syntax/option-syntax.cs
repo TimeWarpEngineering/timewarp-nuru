@@ -2,17 +2,13 @@
 // Syntax node for an option segment of a route pattern.
 #endregion
 
+#region Design
+// Forms: --verbose, -v, a value-taking option such as config with a mode parameter, and an optional
+// flag marked with a question mark. Description comes from the pipe syntax.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// An option segment that represents a command line option.
-/// Examples: --verbose, -v, --config {mode}, --force?
-/// </summary>
-/// <param name="LongForm">The long form option name (without --).</param>
-/// <param name="ShortForm">The short form option name (without -), if specified.</param>
-/// <param name="Description">Option description from pipe syntax, if specified.</param>
-/// <param name="Parameter">Associated parameter for options that take values.</param>
-/// <param name="IsOptional">True if this option is optional (--flag?).</param>
 internal record OptionSyntax
 (
   string? LongForm = null,

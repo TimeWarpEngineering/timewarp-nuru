@@ -1,5 +1,5 @@
 #region Purpose
-// The `dev doctor` checks of area nuget (kanban task 611): the TimeWarp GitHub Packages NuGet
+// The `dev doctor` checks of area nuget: the TimeWarp GitHub Packages NuGet
 // source is configured, and a credential for it exists.
 #endregion
 #region Design
@@ -29,37 +29,28 @@
 // otherwise GitHubPackagesCredential (GITHUB_TOKEN, GH_TOKEN, `gh auth token`), the same lookup
 // `dev check-version` and `dev release` use against that feed. None fails: those commands fail
 // closed without it. The remedy is a gh login, which is interactive, so NeedsHuman.
+
+// A packageSourceCredentials key with spaces is written by NuGet as an element name with
+// _x0020_ in place of each space, so the credential lookup must match that form.
 #endregion
 
 namespace DevCli;
 
-/// <summary>Where a NuGet source was found.</summary>
-/// <param name="ConfigPath">The NuGet config file that lists it.</param>
-/// <param name="Key">The source's key in that file.</param>
-/// <param name="HasStoredCredential">A searched config file has a username and password for that key.</param>
 internal readonly record struct DevDoctorNuGetSource(string ConfigPath, string Key, bool HasStoredCredential);
 
-/// <summary>The effective NuGet source list, read for the TimeWarp GitHub Packages source.</summary>
-/// <param name="DevDoctorNuGetSource">The source, when it is on the effective list.</param>
-/// <param name="ClearedBy">The last config file whose packageSources has a <c>clear</c>, or null.</param>
 internal readonly record struct DevDoctorNuGetResolution(DevDoctorNuGetSource? DevDoctorNuGetSource, string? ClearedBy);
 
-/// <summary>Reads NuGet config files for the TimeWarp GitHub Packages source.</summary>
 internal static class DevDoctorNuGetConfig
 {
-  /// <summary>The org GitHub Packages feed.</summary>
   public const string SourceUrl = "https://nuget.pkg.github.com/TimeWarpEngineering/index.json";
 
-  /// <summary>The key <c>--fix</c> adds the source under.</summary>
   public const string SourceKey = "TimeWarpEngineering";
 
-  /// <summary>The user-level NuGet config path for this OS.</summary>
   public static string UserConfigPath() =>
     OperatingSystem.IsWindows()
       ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NuGet", "NuGet.Config")
       : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "NuGet", "NuGet.Config");
 
-  /// <summary>The config files to search: the user config, then the checkout's nuget.config in any casing.</summary>
   public static IReadOnlyList<string> ConfigPaths(string userConfigPath, string repoRoot)
   {
     List<string> paths = [userConfigPath];
@@ -75,14 +66,8 @@ internal static class DevDoctorNuGetConfig
     return paths;
   }
 
-  /// <summary>The effective entry for <see cref="SourceUrl"/> across <paramref name="configPaths"/>, or null.</summary>
   public static DevDoctorNuGetSource? Find(IReadOnlyList<string> configPaths) => Resolve(configPaths).DevDoctorNuGetSource;
 
-  /// <summary>
-  /// Applies <paramref name="configPaths"/> in order, lowest priority first, the way NuGet merges
-  /// them: an <c>add</c> adds or replaces its key, and a <c>clear</c> drops every source listed
-  /// before it, in that file or an earlier one.
-  /// </summary>
   public static DevDoctorNuGetResolution Resolve(IReadOnlyList<string> configPaths)
   {
     ArgumentNullException.ThrowIfNull(configPaths);
@@ -121,8 +106,6 @@ internal static class DevDoctorNuGetConfig
       return new DevDoctorNuGetResolution(null, clearedBy);
     }
 
-    // NuGet merges packageSourceCredentials across the files too, and writes a key with spaces
-    // as an element name with _x0020_.
     string elementName = System.Xml.XmlConvert.EncodeLocalName(found.Key);
     bool hasStoredCredential = configurations.Any(configurationXElement => HasCredential(configurationXElement.Element("packageSourceCredentials")?.Element(elementName)));
     return new DevDoctorNuGetResolution(new DevDoctorNuGetSource(found.ConfigPath, found.Key, hasStoredCredential), clearedBy);
@@ -154,9 +137,6 @@ internal static class DevDoctorNuGetConfig
   }
 }
 
-/// <summary>The TimeWarp GitHub Packages NuGet source is configured.</summary>
-/// <param name="userConfigPath">The user NuGet config to read and fix; null uses this OS's default.</param>
-/// <param name="resolveCredential">Finds the token the fix stores; null uses <see cref="GitHubPackagesCredential.ResolveAsync"/>.</param>
 internal sealed class GitHubPackagesSourceDoctorCheck
 (
   string? userConfigPath = null,
@@ -260,15 +240,12 @@ internal sealed class GitHubPackagesSourceDoctorCheck
       : DevDoctorFixOutcome.Failed($"dotnet nuget add source exited {commandOutput.ExitCode}: {DevDoctorPath.FirstLine(commandOutput)}");
   }
 
-  /// <summary>The checkout config that clears sources after the user config, or null.</summary>
   private string? CheckoutClearedBy(DevDoctorNuGetResolution devDoctorNuGetResolution) =>
     devDoctorNuGetResolution.ClearedBy is { } clearedBy && !string.Equals(Path.GetFullPath(clearedBy), Path.GetFullPath(UserConfigPath), StringComparison.Ordinal)
       ? clearedBy
       : null;
 }
 
-/// <summary>A credential for the TimeWarp GitHub Packages source exists.</summary>
-/// <param name="userConfigPath">The user NuGet config to read; null uses this OS's default.</param>
 internal sealed class GitHubPackagesCredentialDoctorCheck(string? userConfigPath = null) : IDevDoctorCheck
 {
   private readonly string UserConfigPath = userConfigPath ?? DevDoctorNuGetConfig.UserConfigPath();

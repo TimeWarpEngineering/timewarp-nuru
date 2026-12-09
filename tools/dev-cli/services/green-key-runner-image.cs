@@ -5,7 +5,7 @@
 #region Design
 // Runner image: GREEN_KEY_RUNNER_IMAGE when set. Otherwise the hosted ImageOS/ImageVersion, and the
 // SHA-256 of /var/lib/dpkg/status when that file exists. The wslc image publishes no image id into
-// the job, so the package-status hash is the image version there (task 539). A rebuild that changes
+// the job, so the package-status hash is the image version there. A rebuild that changes
 // no installed package does not bust the key.
 // Container images: docker/podman/nerdctl pull lines and a workflow image: key. Nuru's workflow pulls
 // none. An unresolved tag is recorded as tag@unresolved so a tag string change still busts the key.
@@ -13,7 +13,6 @@
 
 namespace DevCli;
 
-/// <summary>Describes the runner image and the container images a workflow pulls.</summary>
 internal static class GreenKeyRunnerImage
 {
   private static readonly Regex ImagePull = new(
@@ -26,7 +25,6 @@ internal static class GreenKeyRunnerImage
     RegexOptions.CultureInvariant | RegexOptions.Multiline,
     TimeSpan.FromSeconds(1));
 
-  /// <summary>Hosted image version, dpkg status hash, or an explicit override.</summary>
   internal static string Describe(string? overrideImage, string? imageOs, string? imageVersion, string? dpkgStatusSha256)
   {
     if (!string.IsNullOrWhiteSpace(overrideImage))
@@ -49,7 +47,6 @@ internal static class GreenKeyRunnerImage
     return parts.Count == 0 ? "unknown" : string.Join('|', parts);
   }
 
-  /// <summary>Image references a workflow or script would pull, sorted and distinct.</summary>
   internal static IReadOnlyList<string> FindImagePulls(string text)
   {
     ArgumentNullException.ThrowIfNull(text);
@@ -61,7 +58,6 @@ internal static class GreenKeyRunnerImage
     return tags;
   }
 
-  /// <summary><c>tag@digest</c> lines. A null digest becomes <c>tag@unresolved</c>.</summary>
   internal static IReadOnlyList<string> ImageLines(IReadOnlyList<string> tags, IReadOnlyDictionary<string, string?> digests)
   {
     ArgumentNullException.ThrowIfNull(tags);

@@ -8,12 +8,13 @@
 // indexed CLI (SearchIndex.ResolveCliNamesAsync). Auto-index runs only when neither matches, and it
 // resolves the value on PATH, so it needs the executable name. The CLI is stored under its capabilities
 // name with the resolved path, so the same value finds it on the next search without re-indexing.
+// The handler writes the human listing itself and returns Unit: a non-Unit return value would be
+// serialized by the generated invoker and appended to stdout after the listing. FormatResultHeader:
+// Pattern already holds any route-group prefix, and groupPath is metadata, not a command prefix.
 #endregion
 
 namespace TimeWarp.Nuru.Search.Endpoints;
 
-// The handler writes the human listing itself and returns Unit: a non-Unit return value would be
-// serialized by the generated invoker and appended to stdout after the listing (482-009 / S-1).
 [NuruRoute("", Description = "Search indexed CLI endpoints")]
 public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
 {
@@ -53,7 +54,6 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
         return default;
       }
 
-      // On-demand indexing: if --cli is specified, ensure it's indexed
       if (!string.IsNullOrEmpty(query.Cli))
       {
         await EnsureCliIndexedAsync(query.Cli, cancellationToken).ConfigureAwait(false);
@@ -90,7 +90,6 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
 
     private async Task EnsureCliIndexedAsync(string cliName, CancellationToken cancellationToken)
     {
-      // Already indexed under this app name or executable name?
       IReadOnlyList<string> indexedNames = await searchIndex.ResolveCliNamesAsync(cliName, cancellationToken).ConfigureAwait(false);
 
       if (indexedNames.Count > 0)
@@ -99,7 +98,6 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
         return;
       }
 
-      // Find CLI in PATH using Amuru's PathResolver
       string? cliPath = PathResolver.ResolveExecutable(cliName);
       if (cliPath is null)
       {
@@ -109,7 +107,6 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
 
       LogAutoIndexingCli(logger, cliName, cliPath);
 
-      // Get capabilities from CLI
       CliCapabilities? capabilities = await capabilitiesClient.GetCapabilitiesAsync(cliPath, cancellationToken).ConfigureAwait(false);
       if (capabilities is null)
       {
@@ -117,7 +114,6 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
         return;
       }
 
-      // Index the CLI
       await searchIndex.IndexCliAsync(
         capabilities.Name,
         capabilities.Version,
@@ -129,15 +125,10 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
       await terminal.WriteLineAsync($"Auto-indexed {capabilities.Name} v{capabilities.Version} ({capabilities.Endpoints.Count} endpoints)").ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Formats the first line of a result: the full route pattern followed by the owning CLI in
-    /// brackets, with <c>@version</c> appended when <paramref name="showVersion"/> is set.
-    /// </summary>
     internal static string FormatResultHeader(SearchResult result, bool showVersion)
     {
       ArgumentNullException.ThrowIfNull(result);
 
-      // Pattern already holds any route-group prefix; groupPath is metadata, not a command prefix.
       string fullPattern = result.Pattern;
 
       string cliInfo = showVersion

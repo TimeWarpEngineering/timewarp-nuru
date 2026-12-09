@@ -26,11 +26,6 @@
 
 namespace DevCli;
 
-/// <summary>The route options of one <c>dev doctor</c> run.</summary>
-/// <param name="Fix"><c>--fix</c>: run Local fixes and check again.</param>
-/// <param name="Json"><c>--json</c>: print one report and no table.</param>
-/// <param name="Only"><c>--only</c>: areas or check names to keep.</param>
-/// <param name="Skip"><c>--skip</c>: areas or check names to drop.</param>
 internal sealed record DevDoctorOptions
 (
   bool Fix = false,
@@ -39,7 +34,6 @@ internal sealed record DevDoctorOptions
   IReadOnlyList<string>? Skip = null
 )
 {
-  /// <summary>Splits a comma-separated option value; null or blank gives null.</summary>
   public static IReadOnlyList<string>? SplitList(string? value)
   {
     if (string.IsNullOrWhiteSpace(value))
@@ -51,17 +45,10 @@ internal sealed record DevDoctorOptions
   }
 }
 
-/// <summary>Runs <see cref="IDevDoctorCheck"/>s and prints the table or the JSON report.</summary>
 internal static class DevDoctorRunner
 {
-  /// <summary>The start of the summary line of a table run.</summary>
   public const string SummaryPrefix = "dev doctor:";
 
-  /// <summary>
-  /// Selects from <paramref name="checks"/> by <see cref="DevDoctorOptions.Only"/> and
-  /// <see cref="DevDoctorOptions.Skip"/>, runs them in order with <paramref name="devDoctorContext"/>,
-  /// applies Local fixes when <see cref="DevDoctorOptions.Fix"/> is set, and prints the result.
-  /// </summary>
   public static async Task<DevDoctorReport> RunAsync
   (
     IReadOnlyList<IDevDoctorCheck> checks,
@@ -152,11 +139,6 @@ internal static class DevDoctorRunner
     return devDoctorReport;
   }
 
-  /// <summary>
-  /// Keeps the checks <paramref name="only"/> matches (all when null), then drops the ones
-  /// <paramref name="skip"/> matches. A value matches a check's area or name, case-insensitively.
-  /// Returns an error message when a value matches no check, otherwise null.
-  /// </summary>
   public static string? TrySelect
   (
     IReadOnlyList<IDevDoctorCheck> checks,

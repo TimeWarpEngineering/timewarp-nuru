@@ -1,6 +1,6 @@
 #region Purpose
 // `dev test`: runs the repo's full suite, or only the named test files one at a time, with
-// Jaribu's selection options (kanban task 614).
+// Jaribu's selection options.
 #endregion
 #region Design
 // The route and its options live here, so every repo that opts in has the same contract:
@@ -24,9 +24,6 @@
 
 namespace DevCli;
 
-/// <summary>
-/// Run the repo's tests: the full suite, or only the named files.
-/// </summary>
 [NuruRoute("test", Description = "Run the full test suite, or only the named test files one at a time")]
 internal sealed partial class TestCommand : ICommand<Unit>
 {
@@ -48,7 +45,6 @@ internal sealed partial class TestCommand : ICommand<Unit>
   [Option("filter-method", Description = "Run test methods whose name contains this text")]
   public string? FilterMethod { get; set; }
 
-  /// <summary>The selection options this command carries.</summary>
   public DevTestSelection DevTestSelection => DevTestSelection.Create(Filter, FilterTags, ExcludeTags, FilterClass, FilterMethod);
 
   internal sealed class Handler : IRequestHandler<TestCommand, Unit>

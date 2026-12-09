@@ -9,13 +9,15 @@
 // Standalone "--" followed by end/whitespace is EndOfOptions; otherwise DoubleDash.
 // Whitespace separates tokens and is not itself a token.
 // See documentation/developer/design/lexer/ for the full token-type rationale.
+// Compound identifiers may contain single dashes such as no-edit. A trailing dash, as in test-, or a
+// double dash inside an identifier, as in test--case, is scanned as an invalid token instead.
+// Angle-bracket parameters such as <name> are scanned up to the closing bracket as one invalid token,
+// so the parser can report that curly braces were meant. Other unrecognised characters also become
+// invalid tokens. The lexer never throws; errors surface as tokens for the parser to report.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Lexer for tokenizing route pattern strings.
-/// </summary>
 internal class Lexer
 {
 #if !ANALYZER_BUILD
@@ -25,10 +27,6 @@ internal class Lexer
   private int Position;
   private readonly List<Token> Tokens = [];
 
-  /// <summary>
-  /// Initializes a new instance of the <see cref="Lexer"/> class.
-  /// </summary>
-  /// <param name="input">The input string to tokenize.</param>
 #if !ANALYZER_BUILD
   public Lexer(string input) : this(input, null) { }
 
@@ -44,10 +42,6 @@ internal class Lexer
   }
 #endif
 
-  /// <summary>
-  /// Tokenizes the input string into a list of tokens.
-  /// </summary>
-  /// <returns>A list of tokens representing the input.</returns>
   public IReadOnlyList<Token> Tokenize()
   {
     Tokens.Clear();
@@ -75,11 +69,6 @@ internal class Lexer
     return Tokens;
   }
 
-  /// <summary>
-  /// Returns a diagnostic dump of the tokens for debugging.
-  /// </summary>
-  /// <param name="tokens">The tokens to dump.</param>
-  /// <returns>A formatted string showing all tokens.</returns>
   public static string DumpTokens(IReadOnlyList<Token> tokens)
   {
     ArgumentNullException.ThrowIfNull(tokens);
@@ -108,7 +97,6 @@ internal class Lexer
       case '\t':
       case '\r':
       case '\n':
-        // Skip whitespace
         break;
 
       case '{':
@@ -138,8 +126,6 @@ internal class Lexer
       case '-':
         if (Match('-'))
         {
-          // Check if this is standalone -- (end-of-options separator)
-          // It should be followed by whitespace or end of input
           if (IsAtEnd() || char.IsWhiteSpace(Peek()))
           {
             AddToken(RouteTokenType.EndOfOptions, "--");
@@ -151,9 +137,6 @@ internal class Lexer
         }
         else
         {
-          // Single dash - valid for both single and multi-character options
-          // Examples: -h, -v, -bl, -verbosity
-          // Real-world tools like dotnet CLI use multi-char short options: dotnet run -bl
           AddToken(RouteTokenType.SingleDash, "-");
         }
 
@@ -164,7 +147,6 @@ internal class Lexer
         break;
 
       case '<':
-        // This is likely an error - user used angle brackets instead of curly braces
         ScanInvalidParameterSyntax();
         break;
 
@@ -175,7 +157,6 @@ internal class Lexer
         }
         else
         {
-          // Invalid character
           AddToken(RouteTokenType.Invalid, c.ToString());
         }
 
@@ -198,10 +179,8 @@ internal class Lexer
       }
       else if (c == '-')
       {
-        // Check for various dash patterns
         if (Position + 1 >= Input.Length)
         {
-          // Trailing dash at end of input: "test-"
           identifier.Append(Advance());
           AddToken(RouteTokenType.Invalid, identifier.ToString(), start);
           return;
@@ -210,8 +189,6 @@ internal class Lexer
         char next = Input[Position + 1];
         if (next == '-')
         {
-          // Double dash within identifier: "test--case"
-          // Scan the rest as invalid
           while (!IsAtEnd() && (IsAlphaNumeric(Peek()) || Peek() == '-'))
           {
             identifier.Append(Advance());
@@ -222,12 +199,10 @@ internal class Lexer
         }
         else if (IsAlphaNumeric(next))
         {
-          // Valid compound identifier: "no-edit"
           identifier.Append(Advance());
         }
         else
         {
-          // Trailing dash before space or other char: "test- " or "test-}"
           identifier.Append(Advance());
           AddToken(RouteTokenType.Invalid, identifier.ToString(), start);
           return;
@@ -248,7 +223,6 @@ internal class Lexer
     StringBuilder invalidSyntax = new();
     invalidSyntax.Append('<');
 
-    // Scan until we find the closing > or end of input
     while (!IsAtEnd() && Peek() != '>')
     {
       invalidSyntax.Append(Advance());
@@ -256,7 +230,7 @@ internal class Lexer
 
     if (!IsAtEnd() && Peek() == '>')
     {
-      invalidSyntax.Append(Advance()); // Include the closing >
+      invalidSyntax.Append(Advance());
     }
 
     AddToken(RouteTokenType.Invalid, invalidSyntax.ToString(), start);

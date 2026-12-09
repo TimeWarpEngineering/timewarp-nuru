@@ -1,9 +1,37 @@
 #region Purpose
-// ReleaseCommand.Handler steps split out of Handle: the tag-availability guard (step 6),
-// the check-version publish-state gate (step 7), the release-target walk (step 8), the
-// release-target attestation guard (step 9, kanban task 592) and the tag/push/gh release
-// create execution (step 11). Guard helpers print their own refusal and return false;
+// ReleaseCommand.Handler steps split out of Handle: the tag-availability guard, the
+// check-version publish-state gate, the release-target walk, the release-target attestation
+// guard and the tag/push/gh release create execution. Guard helpers print their own refusal and return false;
 // Handle sets the exit code.
+#endregion
+#region Design
+// CheckTagAvailableAsync: the tag must be absent locally and on origin. A non-zero local
+// rev-parse with empty stderr means the tag is absent; any stderr text or a failing ls-remote is an
+// error, not "available", so an unreachable origin never reads as a free tag.
+//
+// CheckNotYetPublishedAsync: package ids come from checkVersionConfig.packages, else the derived
+// packable projects. Ids are validated against the NuGet id grammar before any HTTP call. The
+// lookup fails closed: an unreachable or erroring feed is refused, never read as "not yet
+// published". A version on no declared feed while a declared GitHub Packages feed was unreadable
+// is refused with that feed's own message, not the already-released one. Then the 3-state publish
+// classification (None proceeds; Partial and All refuse) decides.
+//
+// CheckTargetAttestedAsync: the mode comes from the repo's attestation config as the release job
+// resolves it; mode Off skips verification. A warn verdict prints and passes, a refusal returns
+// false. Verification errors print and refuse.
+//
+// ExecuteReleaseAsync: tag locally, push, then gh release create. A push failure deletes the
+// local tag (nothing is public yet). A release-create failure after the push keeps the tag, since
+// it is public, prints the exact command to retry by hand, and re-running dev release refuses at
+// the tag-availability guard by design.
+//
+// LocateReleaseTargetAsync: walks first-parent history from HEAD, at most the walk limit. A run
+// counts only when the release event could promote it, meaning a live Packages-* artifact; a
+// probe dispatch run is printed as skipped and the commit is walked like one with no run. Changed
+// paths are listed with --no-renames so a move from source/ into kanban/ still shows the source/
+// path, whatever diff.renames is set to. The walk stops at the first releasable commit or the
+// first commit touching a path outside kanban/. Returns null after printing the error when git or
+// gh fails.
 #endregion
 
 namespace DevCli;
@@ -12,10 +40,6 @@ internal sealed partial class ReleaseCommand
 {
   internal sealed partial class Handler
   {
-    /// <summary>
-    /// Step 6: refuses when tag <paramref name="tag"/> already exists locally or on origin.
-    /// Prints the refusal and returns <see langword="false"/>.
-    /// </summary>
     private async Task<bool> CheckTagAvailableAsync(string tag, CancellationToken cancellationToken)
     {
       CommandOutput localTagCommandOutput = await Shell.Builder("git")
@@ -64,10 +88,6 @@ internal sealed partial class ReleaseCommand
       return true;
     }
 
-    /// <summary>
-    /// Step 7: the check-version 3-state gate over the declared feeds. Prints the refusal
-    /// and returns <see langword="false"/> unless no package has <paramref name="version"/> yet.
-    /// </summary>
     private async Task<bool> CheckNotYetPublishedAsync
     (
       RepoConfig repoConfig,
@@ -122,8 +142,6 @@ internal sealed partial class ReleaseCommand
         }
         catch (HttpRequestException httpRequestException)
         {
-          // Fail closed (470-007 M9): an unreachable/erroring NuGet must not
-          // be read as "not yet published".
           Terminal.WriteErrorLine($"Error: NuGet lookup for '{pkg}' failed: {httpRequestException.Message}");
           Terminal.WriteErrorLine("  Cannot determine whether this version is already published; refusing to release. Retry when NuGet is reachable.");
           return false;
@@ -133,8 +151,6 @@ internal sealed partial class ReleaseCommand
 
         if (packagePublishVerdict == PackagePublishVerdict.Unknown)
         {
-          // 536: on no declared feed and GitHub Packages unreadable — refuse
-          // with the feed's own message, not the already-released one.
           foreach (string line in packageFeedLookup.FormatUnknownRefusal(version))
           {
             Terminal.WriteErrorLine(line);
@@ -162,11 +178,6 @@ internal sealed partial class ReleaseCommand
       return true;
     }
 
-    /// <summary>
-    /// Step 9: verifies the ganda-audit note on <paramref name="targetSha"/>'s tree under the
-    /// attestation mode the release job uses (ReleaseAttestationGuard). Prints the pass,
-    /// advisory or refusal lines and returns <see langword="false"/> only on a refusal.
-    /// </summary>
     private async Task<bool> CheckTargetAttestedAsync
     (
       RepoConfig repoConfig,
@@ -229,10 +240,6 @@ internal sealed partial class ReleaseCommand
       }
     }
 
-    /// <summary>
-    /// Step 11: creates the annotated tag at <paramref name="targetSha"/>, pushes it, then runs
-    /// gh release create. Sets <see cref="Environment.ExitCode"/> to 1 on failure.
-    /// </summary>
     private async Task ExecuteReleaseAsync
     (
       string tag,
@@ -300,14 +307,6 @@ internal sealed partial class ReleaseCommand
       Terminal.WriteLine($"✓ Released {tag}".Green());
     }
 
-    /// <summary>
-    /// Walks first-parent history back from <paramref name="headSha"/> (at most
-    /// <see cref="ReleaseGuard.ReleaseTargetWalkLimit"/> commits) and returns
-    /// <see cref="ReleaseGuard.SelectReleaseTarget"/>'s verdict over what it found. The walk
-    /// stops at the first commit with a successful run that has a live Packages-* artifact
-    /// (task 568; other runs are printed as skipped) or a path outside kanban/. Returns
-    /// <see langword="null"/> after printing the error when git or gh fails.
-    /// </summary>
     private async Task<ReleaseTargetVerdict?> LocateReleaseTargetAsync(string headSha, CancellationToken cancellationToken)
     {
       CommandOutput revListCommandOutput = await Shell.Builder("git")
@@ -345,9 +344,6 @@ internal sealed partial class ReleaseCommand
         List<CiRunSummary>? runs = System.Text.Json.JsonSerializer.Deserialize(runListCommandOutput.Stdout, DevCliJsonContext.Default.ListCiRunSummary);
         IReadOnlyList<CiRunSummary> candidateRuns = CiRunPromotion.OrderCandidateRuns(runs ?? [], sha);
 
-        // 568: a run counts only when the release event could promote it (a live
-        // Packages-* artifact). A probe dispatch run is skipped, and a commit whose
-        // runs are all skipped is walked like a commit with no run.
         long? releasableRunId = null;
         foreach (CiRunSummary ciRunSummary in candidateRuns)
         {
@@ -380,8 +376,6 @@ internal sealed partial class ReleaseCommand
           break;
         }
 
-        // --no-renames lists both sides of a rename, so a move from source/ into
-        // kanban/ still shows the source/ path, whatever diff.renames is set to.
         CommandOutput diffCommandOutput = await Shell.Builder("git")
           .WithArguments("diff", "--name-only", "--no-renames", $"{sha}^1", sha)
           .WithNoValidation()

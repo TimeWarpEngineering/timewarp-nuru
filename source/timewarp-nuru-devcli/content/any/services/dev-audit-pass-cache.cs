@@ -1,5 +1,5 @@
 #region Purpose
-// The optional pass-cache hook for `dev audit` (kanban task 601): skip every check when
+// The optional pass-cache hook for `dev audit`: skip every check when
 // these inputs already passed, and record a pass only when every check passed.
 #endregion
 #region Design
@@ -14,20 +14,11 @@
 
 namespace DevCli;
 
-/// <summary>
-/// Remembers that <c>dev audit</c> passed for one set of inputs.
-/// </summary>
 internal interface IDevAuditPassCache
 {
-  /// <summary>
-  /// A key for the current inputs, or <see langword="null"/> when they cannot be named
-  /// (then the run goes ahead and nothing is recorded).
-  /// </summary>
   ValueTask<string?> KeyAsync(DevAuditContext devAuditContext, CancellationToken cancellationToken);
 
-  /// <summary>True when a pass was recorded for <paramref name="key"/>.</summary>
   bool HasPass(DevAuditContext devAuditContext, string key);
 
-  /// <summary>Records a pass for <paramref name="key"/>. The runner calls this only after every check passed.</summary>
   void RecordPass(DevAuditContext devAuditContext, string key);
 }

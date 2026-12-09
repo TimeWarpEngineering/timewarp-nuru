@@ -1,6 +1,6 @@
 #region Purpose
-// Nuru's own `dev doctor` check (kanban task 611): runfile cache entries built before the
-// newest change under source/timewarp-nuru-analyzers/ are stale.
+// Nuru's own dev doctor check: runfile cache entries built before the newest change under
+// source/timewarp-nuru-analyzers/ are stale.
 #endregion
 #region Design
 // The .NET runfile cache skips a rebuild when the runfile's own inputs did not change, so a
@@ -19,19 +19,14 @@
 
 namespace DevCli;
 
-/// <summary>Runfile cache entries built before the newest analyzer source change.</summary>
-/// <param name="cacheDirectories">Runfile cache folders to read; null uses this machine's.</param>
-/// <param name="findGanda">Finds ganda's path; null searches PATH.</param>
 internal sealed class RunfileCacheDoctorCheck
 (
   IReadOnlyList<string>? cacheDirectories = null,
   Func<string?>? findGanda = null
 ) : IDevDoctorCheck
 {
-  /// <summary>The analyzer source folder, relative to the repo root.</summary>
   public const string AnalyzerDirectory = "source/timewarp-nuru-analyzers";
 
-  /// <summary>The command that clears the cache.</summary>
   public const string ClearCommand = "ganda runfile cache --clear";
 
   private readonly IReadOnlyList<string> CacheDirectories = cacheDirectories ?? DefaultCacheDirectories();
@@ -41,7 +36,6 @@ internal sealed class RunfileCacheDoctorCheck
 
   public string Area => "cache";
 
-  /// <summary>The runfile cache folders the .NET SDK may use on this machine.</summary>
   public static IReadOnlyList<string> DefaultCacheDirectories() =>
   [
     .. new[]

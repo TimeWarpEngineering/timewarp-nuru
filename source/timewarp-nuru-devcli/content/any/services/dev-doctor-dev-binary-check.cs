@@ -1,5 +1,5 @@
 #region Purpose
-// The `dev doctor` check of area dev-cli (kanban task 611): `./bin/dev` exists and is not
+// The `dev doctor` check of area dev-cli: `./bin/dev` exists and is not
 // older than the newest file under tools/dev-cli/.
 #endregion
 #region Design
@@ -20,14 +20,12 @@
 
 namespace DevCli;
 
-/// <summary><c>./bin/dev</c> exists and is not older than the newest file under <c>tools/dev-cli/</c>.</summary>
 internal sealed class DevBinaryDoctorCheck : IDevDoctorCheck
 {
   public string Name => "dev-binary";
 
   public string Area => DevDoctorChecks.DevCliArea;
 
-  /// <summary>The dev CLI binary under <paramref name="repoRoot"/>: <c>bin/dev</c>, or <c>bin/dev.exe</c> on Windows.</summary>
   public static string BinaryPath(string repoRoot) =>
     Path.Combine(repoRoot, "bin", OperatingSystem.IsWindows() ? "dev.exe" : "dev");
 

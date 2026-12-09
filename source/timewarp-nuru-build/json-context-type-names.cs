@@ -1,6 +1,6 @@
 #region Purpose
 // Gives a JsonSerializable registration its own TypeInfoPropertyName when the STJ source
-// generator would name two types the same (SYSLIB1031).
+// generator would name two types the same, which is warning SYSLIB1031.
 #endregion
 
 #region Design
@@ -11,21 +11,18 @@
 // a colliding group is registered with a name built from its full name; a registered type
 // gets the name on its own attribute, a reached type gets an extra registration. Types that
 // do not collide keep the default name. A type name that does not resolve is registered
-// as before, without a graph.
+// as before, without a graph. The graph walk skips static, JsonIgnore and non-public members, includes
+// a public field only with JsonInclude, stops at enums and System types, and follows type arguments and
+// array elements. An extra registration is made only for a reached type the generated context can name
+// with typeof: public, or internal to this compilation. The default name mirrors the STJ source
+// generator (generic arguments appended, arrays as Array or ArrayND); renamed names are made unique
+// with a numeric suffix.
 #endregion
 
 namespace TimeWarp.Nuru.Build;
 
-/// <summary>
-/// One [JsonSerializable] registration.
-/// </summary>
-/// <param name="TypeName">The type passed to typeof.</param>
-/// <param name="TypeInfoPropertyName">An explicit metadata property name, or null for the STJ default.</param>
 internal sealed record JsonContextRegistration(string TypeName, string? TypeInfoPropertyName);
 
-/// <summary>
-/// Assigns TypeInfoPropertyName to registrations whose STJ names collide.
-/// </summary>
 internal static class JsonContextTypeNames
 {
   internal static IReadOnlyList<JsonContextRegistration> Assign(Compilation compilation, IEnumerable<string> typeNames)
@@ -140,7 +137,6 @@ internal static class JsonContextTypeNames
   private static bool HasAttribute(ISymbol symbol, string attributeName) =>
     symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == attributeName);
 
-  // Mirrors the STJ source generator's default metadata property name.
   private static string DefaultName(ITypeSymbol type)
   {
     if (type is IArrayTypeSymbol array)
@@ -189,7 +185,6 @@ internal static class JsonContextTypeNames
   private static string Display(ITypeSymbol type) =>
     type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-  // typeof in the generated context needs a public type, or an internal one from this compilation.
   private static bool IsAccessible(ITypeSymbol type, IAssemblySymbol assembly)
   {
     switch (type)

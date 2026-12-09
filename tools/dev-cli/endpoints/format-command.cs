@@ -1,17 +1,14 @@
 #region Purpose
-// Dev CLI command for TimeWarp.Nuru development workflow
+// Check or fix code formatting with dotnet format.
 #endregion
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// FORMAT COMMAND
-// ═══════════════════════════════════════════════════════════════════════════════
-// Check or fix code formatting using dotnet format.
+#region Design
+// Format goes through the generic DotNet.Builder because Amuru has no dedicated DotNet.Format
+// builder yet.
+#endregion
 
 namespace DevCli;
 
-/// <summary>
-/// Check or fix code formatting.
-/// </summary>
 [NuruRoute("format", Description = "Check or fix code formatting")]
 public sealed class FormatCommand : ICommand<Unit>
 {
@@ -32,7 +29,6 @@ public sealed class FormatCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(FormatCommand command, CancellationToken ct)
     {
-      // Get repo root using Git.FindRoot
       string? repoRoot = Git.FindRoot();
 
       if (repoRoot is null)
@@ -40,7 +36,6 @@ public sealed class FormatCommand : ICommand<Unit>
         throw new InvalidOperationException("Could not find git repository root (.git not found)");
       }
 
-      // Verify we're in the right place
       if (!File.Exists(Path.Combine(repoRoot, "timewarp-nuru.slnx")))
       {
         throw new InvalidOperationException("Could not find repository root (timewarp-nuru.slnx not found)");
@@ -64,7 +59,6 @@ public sealed class FormatCommand : ICommand<Unit>
         args.Add("--verify-no-changes");
       }
 
-      // No DotNet.Format() builder yet (timewarp-amuru task 154).
       CommandResult formatResult = DotNet.Builder()
         .WithArguments([.. args])
         .Build();

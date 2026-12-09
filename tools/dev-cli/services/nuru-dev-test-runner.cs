@@ -1,6 +1,6 @@
 #region Purpose
-// Nuru's `dev test` runner (kanban task 614): DevCli's Jaribu runner pointed at the CI suite,
-// with --phase and --coverage turned into the environment the suite reads.
+// Nuru's dev test runner: DevCli's Jaribu runner pointed at the CI suite, with --phase and
+// --coverage turned into the environment the suite reads.
 #endregion
 #region Design
 // The one implementation of DevTestRunners.ConfigureRunner for this dev CLI. The full suite
@@ -8,7 +8,7 @@
 // phase unless NURU_CI_PHASE=multi), or tests/ci-standalone/run-standalone-tests.cs for
 // --phase standalone. Named files run as they are, with Jaribu's tag variables only.
 //
-// Coverage is Jaribu's job (timewarp-jaribu 060): the runner's RunAllTests relaunches
+// Coverage is Jaribu's job: the runner's RunAllTests relaunches
 // itself under dotnet-coverage when JARIBU_COVERAGE=1. This only sets the environment. The
 // module filter replaces Jaribu's default excludes with one rule that drops every assembly
 // whose file name does not start with TimeWarp.Nuru, so the multi-mode runner assembly
@@ -17,6 +17,11 @@
 //
 // --phase and --coverage with named files throw: both pick how the full suite runs, and
 // quietly dropping them would report a run that did not happen.
+// The coverage module filter is a Jaribu module-exclude regex matching every assembly whose file
+// name does not start with TimeWarp.Nuru. Coverage is written to coverage.cobertura.xml in a
+// directory relative to the repository root. The environment variables set are the ones read by
+// Jaribu runfile coverage mode (RunfileCoverageOptions); the dev CLI does not reference Jaribu. An
+// unknown phase throws ArgumentException.
 #endregion
 
 namespace DevCli;
@@ -27,19 +32,12 @@ internal static partial class DevTestRunners
     devTestRunner = NuruDevTestRunner.Create(testCommand);
 }
 
-/// <summary>Builds Nuru's <see cref="JaribuDevTestRunner"/> from <see cref="TestCommand"/>.</summary>
 internal static class NuruDevTestRunner
 {
-  /// <summary>Directory, relative to the repository root, that receives coverage.cobertura.xml.</summary>
   internal const string CoverageResultsDirectory = "artifacts/coverage";
 
-  /// <summary>
-  /// Jaribu module-exclude regex: every assembly whose file name does not start with TimeWarp.Nuru.
-  /// </summary>
   internal const string CoverageModuleFilter = @"(?i)[/\\](?!timewarp\.nuru)[^/\\]*\.(dll|exe)$";
 
-  /// <summary>The runner for <paramref name="testCommand"/>.</summary>
-  /// <exception cref="ArgumentException">An unknown phase, or --phase or --coverage with named files.</exception>
   public static IDevTestRunner Create(TestCommand testCommand)
   {
     ArgumentNullException.ThrowIfNull(testCommand);
@@ -75,10 +73,6 @@ internal static class NuruDevTestRunner
   }
 }
 
-/// <summary>
-/// Environment variables read by Jaribu's runfile coverage mode
-/// (<c>TimeWarp.Jaribu.RunfileCoverageOptions</c>; the dev CLI does not reference Jaribu).
-/// </summary>
 internal static class RunfileCoverageVariables
 {
   internal const string Enable = "JARIBU_COVERAGE";

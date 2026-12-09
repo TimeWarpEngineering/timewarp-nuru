@@ -19,60 +19,52 @@
 // fixed when the server starts (a rebuild while it runs must not make it claim the new build), and a
 // run or invoke that names another build is refused. Ping reports the build's entry file and write time,
 // and serve --status lists every build's server of the app in the default socket directory (the
-// default socket is per build, task 508-017), so a user sees which build serves. The idle timer counts from the last call to finish and never
-// fires while a call runs. The served app is marked so its own forwarder declines (no loop): generated
+// default socket is per build), so a user sees which build serves. The idle timer counts from the
+// last call to finish and never fires while a call runs. The served app is marked so its own forwarder declines (no loop): generated
 // code in this process runs every route locally.
 // An invoke's bind failure and an escaped exception are rendered with the app's problem renderer when it has
-// one (NuruProblems, task 508-018), so a forwarded MCP call gets the text an in-process one would. A run (argv)
-// keeps its plain exception text unless the app called UseProblemRendererForErrors().
+// one (through NuruProblems), so a forwarded MCP call gets the text an in-process one would. A run
+// (argv) keeps its plain exception text unless the app called UseProblemRendererForErrors().
+//
+// RunAsync: the socket the launching client resolved (NURU_DAEMON_LAUNCH_SOCKET) wins over the options
+// so the server listens where the client probes. Both that variable and NURU_DAEMON_DETACHED are
+// cleared at start so handlers' child processes do not inherit them. A detached server writes nothing
+// to the inherited streams. The lock is held for the server's whole life, so the stale check, delete
+// and bind are never interleaved with another server's start or shutdown. A server answers a ping only
+// while it holds the lock, unless it predates the lock. A socket file left behind by a server that did
+// not stop cleanly is deleted under the lock. The listener uses the system maximum backlog because
+// calls run concurrently and many clients may connect at once. AcquireServerLockAsync: FileShare.None
+// is an exclusive advisory lock on Unix that the OS drops when the process dies; while another server
+// holds it, give up as soon as that server answers, or after the start timeout (it may be finishing a
+// call before it exits). TryDelete is best effort because the next server deletes a stale socket.
+//
+// Session: the listener is closed at once on stop so a stop is visible while calls finish. A request
+// line must arrive within 30 seconds. A client that closes its side before the response cancels only
+// its own call (CancelOnDisconnectAsync). A cancelled call returns exit code 130 and a handler failure
+// returns exit code 1 with the message on standard error. If the problem renderer throws, the plain
+// message is used so the original error is not hidden. The client's working directory is used only
+// when it exists on the server's machine. Each call gets a plain-text terminal without color and not
+// interactive. Environment.ExitCode is never read for a call.
 #endregion
 
 namespace TimeWarp.Nuru.Daemon;
 
-/// <summary>
-/// Serves a Nuru app's routes on a local socket for its forwarding CLI and MCP host.
-/// </summary>
-/// <remarks>
-/// <see cref="RunAsync"/> is what the built-in <c>serve</c> route runs (<c>AddServeRoute()</c>).
-/// </remarks>
 public static partial class NuruDaemonServer
 {
-  /// <summary>
-  /// Set to <c>1</c> by a client that starts the server in the background. The server then writes
-  /// nothing to the inherited standard streams.
-  /// </summary>
   public const string DetachedEnvironmentVariable = "NURU_DAEMON_DETACHED";
 
-  /// <summary>
-  /// The absolute socket path a client that starts the server resolved. It wins over the options, so the
-  /// server listens where the client probes.
-  /// </summary>
   internal const string LaunchSocketEnvironmentVariable = "NURU_DAEMON_LAUNCH_SOCKET";
 
   private static readonly ConditionalWeakTable<NuruApp, object> ServingApps = [];
 
   private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
-  /// <summary>
-  /// True while <paramref name="app"/> is being served in this process. Its forwarder then runs every
-  /// route locally.
-  /// </summary>
-  /// <param name="app">The app.</param>
-  /// <returns>True while <see cref="RunAsync"/> serves the app.</returns>
   public static bool IsServing(NuruApp app)
   {
     ArgumentNullException.ThrowIfNull(app);
     return ServingApps.TryGetValue(app, out _);
   }
 
-  /// <summary>
-  /// Serves <paramref name="app"/> until <c>serve --stop</c>, the idle timeout, Ctrl+C or SIGTERM, or
-  /// <paramref name="cancellationToken"/>.
-  /// </summary>
-  /// <param name="app">The app to serve.</param>
-  /// <param name="options">Daemon options; null uses the defaults.</param>
-  /// <param name="cancellationToken">Stops the server.</param>
-  /// <returns>0 after a normal stop; 1 when another server already answers on the socket.</returns>
   public static async Task<int> RunAsync(NuruApp app, NuruDaemonOptions? options = null, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(app);
@@ -80,7 +72,7 @@ public static partial class NuruDaemonServer
     string socketPath = TakeLaunchedSocketPath() ?? daemonOptions.ResolveSocketPath(app);
     bool detached = Environment.GetEnvironmentVariable(DetachedEnvironmentVariable) == "1";
     if (detached)
-      Environment.SetEnvironmentVariable(DetachedEnvironmentVariable, null); // Not for the handlers' child processes.
+      Environment.SetEnvironmentVariable(DetachedEnvironmentVariable, null);
     string name = app.Capabilities.Name;
 
     try
@@ -93,8 +85,6 @@ public static partial class NuruDaemonServer
       return 1;
     }
 
-    // The lock is held for the server's whole life, so the stale check, the delete, and the bind below
-    // are never interleaved with another server's start or shutdown (see Design).
     (FileStream? serverLock, string? lockFailure) = await AcquireServerLockAsync(app, socketPath, daemonOptions.StartTimeout, cancellationToken).ConfigureAwait(false);
     if (serverLock is null)
     {
@@ -104,7 +94,6 @@ public static partial class NuruDaemonServer
 
     using (serverLock)
     {
-      // A server answers only while it holds the lock, unless it predates the lock.
       if (await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false) is NuruDaemonStatus running)
       {
         await app.Terminal.WriteErrorLineAsync(AlreadyRunning(name, socketPath, running)).ConfigureAwait(false);
@@ -112,7 +101,7 @@ public static partial class NuruDaemonServer
       }
 
       if (File.Exists(socketPath))
-        File.Delete(socketPath); // Left by a server that did not stop cleanly; it no longer holds the lock.
+        File.Delete(socketPath);
 
       using Socket listener = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
       try
@@ -132,7 +121,7 @@ public static partial class NuruDaemonServer
       try
       {
         NuruDaemonPaths.RestrictSocketFile(socketPath);
-        listener.Listen(); // The system maximum backlog: many clients may connect at once (calls run concurrently).
+        listener.Listen();
         bound = true;
       }
       finally
@@ -162,7 +151,7 @@ public static partial class NuruDaemonServer
       finally
       {
         ServingApps.Remove(app);
-        TryDelete(socketPath); // Still under the lock, so it is this server's socket.
+        TryDelete(socketPath);
         if (previous is { } writers)
           ConsoleRedirect.Restore(writers);
       }
@@ -171,18 +160,6 @@ public static partial class NuruDaemonServer
     return 0;
   }
 
-  /// <summary>
-  /// Prints whether a server for <paramref name="app"/> is running, and which build it is
-  /// (<c>serve --status</c>).
-  /// </summary>
-  /// <remarks>
-  /// With the default socket it also lists the servers of other builds of the app in the socket
-  /// directory, and how to stop each.
-  /// </remarks>
-  /// <param name="app">The app.</param>
-  /// <param name="options">Daemon options; null uses the defaults.</param>
-  /// <param name="cancellationToken">Cancels the probe.</param>
-  /// <returns>0 when a server answers on this build's socket; 1 when none does.</returns>
   public static async Task<int> StatusAsync(NuruApp app, NuruDaemonOptions? options = null, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(app);
@@ -227,13 +204,6 @@ public static partial class NuruDaemonServer
     return status is null ? 1 : 0;
   }
 
-  /// <summary>
-  /// Stops a running server for <paramref name="app"/> (<c>serve --stop</c>).
-  /// </summary>
-  /// <param name="app">The app.</param>
-  /// <param name="options">Daemon options; null uses the defaults.</param>
-  /// <param name="cancellationToken">Cancels the request.</param>
-  /// <returns>0 whether or not a server was running.</returns>
   public static async Task<int> StopAsync(NuruApp app, NuruDaemonOptions? options = null, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(app);
@@ -244,10 +214,6 @@ public static partial class NuruDaemonServer
     return 0;
   }
 
-  /// <summary>
-  /// Reads (and clears, so a handler's child processes do not inherit it) the absolute socket path a
-  /// starting client resolved for this server.
-  /// </summary>
   private static string? TakeLaunchedSocketPath()
   {
     string? launched = Environment.GetEnvironmentVariable(LaunchSocketEnvironmentVariable);
@@ -258,10 +224,6 @@ public static partial class NuruDaemonServer
     return Path.IsPathFullyQualified(launched) ? launched : null;
   }
 
-  /// <summary>
-  /// Takes the exclusive lock beside the socket. While another server holds it, gives up as soon as that
-  /// server answers, or after <paramref name="timeout"/> (it may be finishing a call before it exits).
-  /// </summary>
   private static async Task<(FileStream? Lock, string? Failure)> AcquireServerLockAsync(
     NuruApp app, string socketPath, TimeSpan timeout, CancellationToken cancellationToken)
   {
@@ -272,7 +234,6 @@ public static partial class NuruDaemonServer
     {
       try
       {
-        // FileShare.None is an exclusive advisory lock (flock) on Unix; the OS drops it when the process dies.
         return (new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None), null);
       }
       catch (UnauthorizedAccessException exception)
@@ -281,7 +242,6 @@ public static partial class NuruDaemonServer
       }
       catch (IOException)
       {
-        // Another server holds it.
       }
 
       if (await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false) is NuruDaemonStatus running)
@@ -321,11 +281,9 @@ public static partial class NuruDaemonServer
     }
     catch (IOException)
     {
-      // Best effort: the next server deletes a stale socket file.
     }
     catch (UnauthorizedAccessException)
     {
-      // Same.
     }
   }
 }

@@ -7,11 +7,17 @@
 // skip=pack-only. A tally must not read the old shadow=log-only lines as skips. false_skip=true is a
 // hit whose full run then failed. key-skipped, key-skip-failed, pack-only, path-skipped, and cancelled
 // are rate=out and false_skip=false. rate=in is a run that spent build and test minutes (succeeded or failed).
+// End-of-run pipeline value: a cancelled stage wins, and a skip whose carry step failed is
+// KeySkipFailed. Any pipeline value the end line does not accept becomes Failed, the one value
+// that can mark a false skip. Only succeeded and failed runs have wall minutes. FormatActed is
+// used instead of FormatWould for a hit the workflow acts on; it returns null when the earlier
+// result is not a hit. A skip line names the trusted marker and, on master, the run whose
+// Packages-* it carries.
+// Error strings are stripped of bearer tokens before they reach a log line or the job summary.
 #endregion
 
 namespace DevCli;
 
-/// <summary>Green-key log lines for <c>dev workflow</c>.</summary>
 internal static class GreenKeyLog
 {
   internal const string Succeeded = "succeeded";
@@ -20,25 +26,18 @@ internal static class GreenKeyLog
 
   internal const string PathSkipped = "path-skipped";
 
-  /// <summary>A cancelled stage. Rate-out, and not a false skip.</summary>
   internal const string Cancelled = "cancelled";
 
-  /// <summary>A green-key hit that skipped build and test.</summary>
   internal const string KeySkipped = "key-skipped";
 
-  /// <summary>A green-key skip whose attestation or package carry failed.</summary>
   internal const string KeySkipFailed = "key-skip-failed";
 
-  /// <summary>A pack-only run whose build failed. Rate-out, and not a false skip.</summary>
   internal const string PackOnlyFailed = "pack-only-failed";
 
-  /// <summary>Workflow output for a full pipeline.</summary>
   internal const string RunFull = "full";
 
-  /// <summary>Workflow output for a skip.</summary>
   internal const string RunSkip = "skip";
 
-  /// <summary>Workflow output and pipeline value for a pack-only run.</summary>
   internal const string RunPackOnly = "pack-only";
 
   private const string FormatId = GreenKeyManifest.FormatId;
@@ -50,7 +49,6 @@ internal static class GreenKeyLog
     RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
     TimeSpan.FromSeconds(1));
 
-  /// <summary>One log line for hit, miss, or excluded. The would-line says what phase 2 would do.</summary>
   internal static string FormatObservation(
     GreenKeyDisposition disposition,
     string reason,
@@ -87,7 +85,6 @@ internal static class GreenKeyLog
       + " lookup=" + lookupText + " writer=" + writer;
   }
 
-  /// <summary>Second log line: the inputs that explain a later false skip.</summary>
   internal static string FormatDetail(string sdk, string runnerImage, int imageCount, int treeCount)
   {
     ArgumentNullException.ThrowIfNull(sdk);
@@ -98,7 +95,6 @@ internal static class GreenKeyLog
       + " tree_entries=" + treeCount.ToString(CultureInfo.InvariantCulture);
   }
 
-  /// <summary>Observation line when the key could not be computed.</summary>
   internal static string FormatError(string? error, string runId, string commit)
   {
     ArgumentNullException.ThrowIfNull(runId);
@@ -107,10 +103,6 @@ internal static class GreenKeyLog
       + " run=" + One(runId) + " commit=" + One(commit);
   }
 
-  /// <summary>
-  /// Phase-2 decision line. <paramref name="would"/> is <c>full</c>, <c>skip</c>, or <c>pack-only</c>.
-  /// A hit the workflow acts on uses <see cref="FormatActed"/> instead.
-  /// </summary>
   internal static string FormatWould(string would, string reason, string key, string runId, string commit, long? carryRunId)
   {
     ArgumentNullException.ThrowIfNull(would);
@@ -128,7 +120,6 @@ internal static class GreenKeyLog
     return line;
   }
 
-  /// <summary>Maps the phase-2 would string onto a run kind.</summary>
   internal static GreenKeyRunKind RunKindFromWould(string would) => would switch
   {
     RunSkip => GreenKeyRunKind.Skip,
@@ -136,7 +127,6 @@ internal static class GreenKeyLog
     _ => GreenKeyRunKind.Full
   };
 
-  /// <summary>Workflow output value for <paramref name="kind"/>.</summary>
   internal static string RunKindName(GreenKeyRunKind kind) => kind switch
   {
     GreenKeyRunKind.Skip => RunSkip,
@@ -144,11 +134,6 @@ internal static class GreenKeyLog
     _ => RunFull
   };
 
-  /// <summary>
-  /// The line a tally counts, for a hit. Null when <paramref name="earlier"/> is not a hit:
-  /// the caller logs <see cref="FormatWould"/> instead. A skip names the trusted marker and,
-  /// on master, the run whose <c>Packages-*</c> it carries.
-  /// </summary>
   internal static string? FormatActed(
     GreenKeyRunKind kind,
     string reason,
@@ -182,7 +167,6 @@ internal static class GreenKeyLog
     return FormatSkipDeclined(key, runId, commit, reason);
   }
 
-  /// <summary>Skip line. <paramref name="carryRunId"/> is set when a master skip carries <c>Packages-*</c>.</summary>
   internal static string FormatSkip(
     string key,
     string runId,
@@ -211,7 +195,6 @@ internal static class GreenKeyLog
     return line;
   }
 
-  /// <summary>Pack-only line. <paramref name="carry"/> is why nothing was carried.</summary>
   internal static string FormatPackOnly(string key, string runId, string commit, GreenKeyMarker trusted, string carry)
   {
     ArgumentNullException.ThrowIfNull(key);
@@ -226,7 +209,6 @@ internal static class GreenKeyLog
       + " carry=" + One(carry);
   }
 
-  /// <summary>A hit that still runs the full pipeline, and why.</summary>
   internal static string FormatSkipDeclined(string key, string runId, string commit, string reason)
   {
     ArgumentNullException.ThrowIfNull(key);
@@ -237,11 +219,6 @@ internal static class GreenKeyLog
       + " key=" + One(key) + " run=" + One(runId) + " commit=" + One(commit);
   }
 
-  /// <summary>
-  /// End-of-run pipeline value. <paramref name="stageResult"/> and <paramref name="carryResult"/>
-  /// are GitHub Actions results (<c>success</c>, <c>failure</c>, <c>cancelled</c>, <c>skipped</c>).
-  /// A cancelled stage wins. A skip whose carry step failed is <see cref="KeySkipFailed"/>.
-  /// </summary>
   internal static string PipelineFor(string? runKind, string? stageResult, string? carryResult)
   {
     if (string.Equals(stageResult, Cancelled, StringComparison.Ordinal))
@@ -264,10 +241,6 @@ internal static class GreenKeyLog
     return stageOk ? Succeeded : Failed;
   }
 
-  /// <summary>
-  /// End-of-run line. <c>false_skip=true</c> means a hit whose full run then failed.
-  /// <c>rate=in</c> is a run that spent pipeline minutes.
-  /// </summary>
   internal static string FormatPipelineEnd(string earlier, string pipeline, string key, string runId, string commit)
   {
     ArgumentNullException.ThrowIfNull(earlier);
@@ -287,22 +260,16 @@ internal static class GreenKeyLog
       + " commit=" + One(commit);
   }
 
-  /// <summary>
-  /// A pipeline value the end line accepts. Anything else is <see cref="Failed"/>,
-  /// the value that can mark a false skip.
-  /// </summary>
   internal static string NormalizePipeline(string? pipeline) =>
     pipeline is Succeeded or Failed or PathSkipped or Cancelled
       or KeySkipped or KeySkipFailed or RunPackOnly or PackOnlyFailed
       ? pipeline
       : Failed;
 
-  /// <summary>True for <c>succeeded</c> and <c>failed</c>. Those runs have wall minutes.</summary>
   internal static bool CountsTowardHitRate(string pipeline) =>
     string.Equals(pipeline, Succeeded, StringComparison.Ordinal)
     || string.Equals(pipeline, Failed, StringComparison.Ordinal);
 
-  /// <summary>Marker upload result.</summary>
   internal static string FormatMarkerWrite(string status, string key, string runId, string commit, string? detail)
   {
     ArgumentNullException.ThrowIfNull(status);
@@ -316,7 +283,6 @@ internal static class GreenKeyLog
       + (string.IsNullOrWhiteSpace(detail) ? "" : " " + One(detail));
   }
 
-  /// <summary>Job summary block. Append to <c>GITHUB_STEP_SUMMARY</c>.</summary>
   internal static string FormatSummary(string observationLine, string? pipelineLine)
   {
     StringBuilder builder = new();
@@ -331,7 +297,6 @@ internal static class GreenKeyLog
     return builder.ToString();
   }
 
-  /// <summary>Strips bearer tokens from a short error string.</summary>
   internal static string Redact(string? text)
   {
     if (string.IsNullOrEmpty(text))

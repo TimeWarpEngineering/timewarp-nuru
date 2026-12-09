@@ -1,5 +1,5 @@
 #region Purpose
-// What one `dev audit` run hands each check and the pass cache (kanban task 601): the repo
+// What one `dev audit` run hands each check and the pass cache: the repo
 // root and the route's --force and --verbose options.
 #endregion
 #region Design
@@ -10,13 +10,4 @@
 
 namespace DevCli;
 
-/// <summary>
-/// The inputs of one <c>dev audit</c> run, passed to every <see cref="IDevAuditCheck"/>
-/// and to the <see cref="IDevAuditPassCache"/>.
-/// </summary>
-/// <param name="RepoRoot">The repository root the checks read.</param>
-/// <param name="Force">
-/// <c>--force</c>: run every check even when the pass cache says these inputs already passed.
-/// </param>
-/// <param name="Verbose"><c>--verbose</c> / <c>-v</c>: a check may print more detail.</param>
 internal sealed record DevAuditContext(string RepoRoot, bool Force = false, bool Verbose = false);

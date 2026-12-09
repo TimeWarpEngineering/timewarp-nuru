@@ -1,5 +1,5 @@
 #region Purpose
-// Where `dev test` gets the repo's runner (kanban task 614).
+// Where `dev test` gets the repo's runner.
 #endregion
 #region Design
 // A partial method, like DevAuditChecks.AddRepoChecks: DevCli is a source-only package, so
@@ -21,13 +21,8 @@
 
 namespace DevCli;
 
-/// <summary>Returns the runner the repo registered for <c>dev test</c>.</summary>
 internal static partial class DevTestRunners
 {
-  /// <summary>
-  /// The runner the repo set in <c>ConfigureRunner</c> for <paramref name="testCommand"/>, or
-  /// <see langword="null"/> when it set none.
-  /// </summary>
   public static IDevTestRunner? For(TestCommand testCommand)
   {
     ArgumentNullException.ThrowIfNull(testCommand);
@@ -37,9 +32,5 @@ internal static partial class DevTestRunners
     return devTestRunner;
   }
 
-  /// <summary>
-  /// Implemented by the repo's own tools/dev-cli to set the runner for this run, usually a
-  /// <c>JaribuDevTestRunner</c> pointed at the repo's suite runfile.
-  /// </summary>
   static partial void ConfigureRunner(TestCommand testCommand, ref IDevTestRunner? devTestRunner);
 }

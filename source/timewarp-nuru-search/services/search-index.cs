@@ -8,7 +8,8 @@
 // of its rows in one transaction, so a failed rebuild leaves the previous index intact. Schema
 // creation is idempotent and lazy (InitializeAsync runs on first use), and a column added after the
 // first release (clis.cli_path) is migrated in place; old rows keep a null path and rebuild falls
-// back to the CLI name. The data source is injectable (":memory:") so tests never open the real
+// back to the CLI name (rebuild runs the stored cli_path, not the capabilities name). Each endpoint's
+// group_path is stored space-separated and its full JSON is kept in endpoint_json. The data source is injectable (":memory:") so tests never open the real
 // ~/.nuru database. The class owns its connection and is disposed by its container.
 #endregion
 
@@ -32,10 +33,6 @@ public sealed partial class SearchIndex : IAsyncDisposable
   {
   }
 
-  /// <summary>
-  /// Opens the index at an explicit SQLite data source (e.g. <c>:memory:</c>). Used by tests so
-  /// the production path under <c>~/.nuru</c> is never touched.
-  /// </summary>
   internal SearchIndex(ILogger<SearchIndex> logger, string dataSource)
   {
     ArgumentNullException.ThrowIfNull(logger);
@@ -162,10 +159,6 @@ public sealed partial class SearchIndex : IAsyncDisposable
     await EnsureCliPathColumnAsync(cancellationToken).ConfigureAwait(false);
   }
 
-  /// <summary>
-  /// Adds <c>clis.cli_path</c> to an index created before the column existed (482-011 / S-3).
-  /// Rows from that index keep a null path; rebuild falls back to the CLI name for them.
-  /// </summary>
   private async Task EnsureCliPathColumnAsync(CancellationToken cancellationToken)
   {
     await using (SqliteCommand cmd = Connection.CreateCommand())
@@ -184,13 +177,6 @@ public sealed partial class SearchIndex : IAsyncDisposable
     await alter.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
   }
 
-  /// <summary>
-  /// Indexes a CLI under its capabilities <paramref name="cliName"/> (the app's WithName). A
-  /// <c>--cli</c> filter matches that name or the file name of <paramref name="cliPath"/>; see
-  /// <see cref="ResolveCliNamesAsync"/>. <paramref name="cliPath"/> is
-  /// the executable that was actually run; <c>index rebuild --all</c> runs it again. The name and
-  /// the path differ when the executable file name is not the capabilities name.
-  /// </summary>
   public async Task IndexCliAsync(
     string cliName,
     string version,
@@ -376,10 +362,6 @@ public sealed class SearchResult
 {
   public required string CliName { get; init; }
 
-  /// <summary>
-  /// Version of the CLI that owns this endpoint, as recorded when it was indexed
-  /// (<c>clis.version</c>). Null only if the owning <c>clis</c> row is missing.
-  /// </summary>
   public string? CliVersion { get; init; }
 
   public required string Pattern { get; init; }
@@ -395,6 +377,5 @@ public sealed class CliInfo
   public required DateTime IndexedAt { get; init; }
   public required int EndpointCount { get; init; }
 
-  /// <summary>Executable that was run to index this CLI. Null for rows indexed before the path was stored.</summary>
   public string? CliPath { get; init; }
 }

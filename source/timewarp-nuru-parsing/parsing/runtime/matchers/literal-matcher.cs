@@ -8,14 +8,8 @@
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Represents a literal matcher in a route pattern that must match exactly.
-/// </summary>
 public class LiteralMatcher : RouteMatcher
 {
-  /// <summary>
-  /// Gets the literal value that must be matched.
-  /// </summary>
   public string Value { get; }
 
   public LiteralMatcher(string value)

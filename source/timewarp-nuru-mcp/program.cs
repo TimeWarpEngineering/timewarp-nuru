@@ -2,12 +2,14 @@
 // Entry point of the Nuru MCP server: configures stderr logging, stdio transport, and registers the tools.
 #endregion
 
+#region Design
+// Logs go to stderr at every level because stdout carries the MCP protocol messages.
+#endregion
+
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
 
-// Configure all logs to go to stderr (stdout is used for the MCP protocol messages).
 builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
 
-// Add the MCP services: the transport to use (stdio) and the tools to register.
 builder.Services
     .AddMcpServer()
     .WithStdioServerTransport()

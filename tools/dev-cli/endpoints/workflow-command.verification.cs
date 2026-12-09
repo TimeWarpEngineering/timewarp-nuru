@@ -2,6 +2,25 @@
 // Workflow handler: step bookkeeping, package verification, attestation policy step, and repo helpers.
 #endregion
 
+#region Design
+// The package layout gate verifies that the critical payload is inside the nupkgs this run
+// uploads, because they are the exact bytes a future release promotes. Pack can silently produce
+// hollow packages and tests never look inside a nupkg. Layout and Release-configuration gates
+// return false and set the exit code when the built packages must not ship. The Release-configuration
+// gate exists because published betas up to beta.80 shipped Debug assemblies after
+// later steps repacked over the Release package.
+// Attestation policy is shared by PR/merge and release. Precedence: CLI --attestation (is not
+// null, so an empty value still overrides), then config attestation.mode, then the context default
+// (DefaultPrAttestationMode or DefaultReleaseAttestationMode). Mode interpretation is pure in
+// AttestationConfigResolver; the method only applies it. Off skips verify. Require verifies and
+// aborts on non-Valid. Warn verifies and shows an advisory without aborting, with RepeatAdvisory
+// set so PR can re-print before SUCCEEDED. Unrecognized non-blank raw values surface a typo
+// warning then EffectiveMode(whenUnset), never silently Off.
+// Repo root heuristic shared by both pipeline modes: prefer the AOT-published binary on-disk
+// layout (bin/<rid>/, so the repo root is four levels up), and fall back to the current directory
+// when that guess misses, for example under dotnet run tools/dev-cli/dev.cs.
+#endregion
+
 namespace DevCli;
 
 public sealed partial class WorkflowCommand
@@ -22,14 +41,8 @@ public sealed partial class WorkflowCommand
       return label;
     }
 
-    // Package layout and Release-configuration gates. Returns false (and sets
-    // the exit code) when the built packages must not ship.
     private bool VerifyBuiltPackages()
     {
-      // Package layout gate (kanban 461): the nupkgs this run uploads are the
-      // exact bytes a future release promotes — verify the critical payload is
-      // inside them, because pack can silently produce hollow packages and
-      // tests never look inside a nupkg.
       string layoutRepoRoot = ResolveRepoRoot();
       string? layoutVersion = ReadPropsVersion(layoutRepoRoot);
       if (string.IsNullOrWhiteSpace(layoutVersion))
@@ -57,8 +70,6 @@ public sealed partial class WorkflowCommand
 
       Terminal.WriteLine($"Package layout verified: TimeWarp.Nuru.{layoutVersion}.nupkg contains all {NupkgLayoutCheck.NuruRequiredPackageEntries.Length} required payload entries.");
 
-      // Release-configuration gate (task 503): published betas up to beta.80 shipped
-      // Debug assemblies because later steps repacked over the Release package.
       AssemblyBuildInfo packedBuildInfo = NupkgLayoutCheck.ReadPackedAssemblyBuildInfo(nuruNupkg, "lib/net11.0/TimeWarp.Nuru.dll");
       if (!string.Equals(packedBuildInfo.Configuration, "Release", StringComparison.Ordinal) || !packedBuildInfo.IsOptimized)
       {
@@ -71,7 +82,6 @@ public sealed partial class WorkflowCommand
       return true;
     }
 
-    // Package integrity gate (task 503), part 2.
     private bool VerifyPackagesUnchanged(string packagesDir, Dictionary<string, string> packageHashes)
     {
       Dictionary<string, string> finalHashes = HashPackages(packagesDir);
@@ -107,15 +117,6 @@ public sealed partial class WorkflowCommand
       return true;
     }
 
-    // Shared attestation policy for PR/merge and release (kanban task 458-011).
-    // Precedence: CLI --attestation (is not null so empty still overrides) >
-    // config attestation.mode > context default (whenUnset: DefaultPrAttestationMode /
-    // DefaultReleaseAttestationMode). Mode interpretation is pure in
-    // AttestationConfigResolver; this method only applies the switch:
-    // Off → skip verify; Require → verify + abort on non-Valid; Warn → verify
-    // + advisory, never abort (RepeatAdvisory set so PR can re-print before
-    // SUCCEEDED). Unrecognized non-blank raw values surface a typo warning
-    // then EffectiveMode(whenUnset) — never silently Off.
     private async Task<AttestationStepResult> RunAttestationPolicyStepAsync(
       string repoRoot,
       string? cliAttestationMode,
@@ -193,10 +194,6 @@ public sealed partial class WorkflowCommand
       Environment.ExitCode = 1;
     }
 
-    // Repo root heuristic shared by both pipeline modes: prefer the
-    // AOT-published binary's on-disk layout (bin/<rid>/ -> repo root is four
-    // levels up); fall back to CWD when that guess misses (e.g. running via
-    // `dotnet run tools/dev-cli/dev.cs` instead of the published binary).
     private static string ResolveRepoRoot()
     {
       string repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));

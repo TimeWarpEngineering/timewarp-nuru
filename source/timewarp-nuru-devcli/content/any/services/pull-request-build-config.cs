@@ -22,21 +22,9 @@
 
 namespace DevCli;
 
-/// <summary>
-/// Repo additions to the pull request build rule, from <c>.timewarp/dev.jsonc</c> key
-/// <c>pullRequestBuild</c>. See <see cref="PullRequestBuildClassifier"/>.
-/// </summary>
 internal sealed class PullRequestBuildConfig
 {
-  /// <summary>
-  /// Extra paths that always build, even when a default non-build path covers them
-  /// (for example <c>readme.md</c> when the readme is packed into a package).
-  /// </summary>
   public IReadOnlyList<string>? BuildPaths { get; init; }
 
-  /// <summary>
-  /// Extra non-build paths (for example <c>skills/**</c>). They cannot cover the
-  /// protected build roots, <c>.github/workflows</c>, or <c>.editorconfig</c>.
-  /// </summary>
   public IReadOnlyList<string>? NonBuildPaths { get; init; }
 }

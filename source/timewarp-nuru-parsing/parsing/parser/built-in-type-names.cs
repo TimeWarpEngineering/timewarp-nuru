@@ -10,9 +10,6 @@
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Built-in type-constraint names the parser accepts, in display order.
-/// </summary>
 internal static class BuiltInTypeNames
 {
   internal static IReadOnlyList<string> Names { get; } =

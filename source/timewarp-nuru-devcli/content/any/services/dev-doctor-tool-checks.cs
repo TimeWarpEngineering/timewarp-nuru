@@ -14,7 +14,6 @@
 
 namespace DevCli;
 
-/// <summary><c>gh</c> is on PATH and has a stored login.</summary>
 internal sealed class GhDoctorCheck : IDevDoctorCheck
 {
   public string Name => "gh";
@@ -40,7 +39,6 @@ internal sealed class GhDoctorCheck : IDevDoctorCheck
   }
 }
 
-/// <summary><c>pwsh</c> is on PATH.</summary>
 internal sealed class PwshDoctorCheck : IDevDoctorCheck
 {
   public string Name => "pwsh";
@@ -64,7 +62,6 @@ internal sealed class PwshDoctorCheck : IDevDoctorCheck
   }
 }
 
-/// <summary><c>git</c> is on PATH and the checkout is a git work tree.</summary>
 internal sealed class GitDoctorCheck : IDevDoctorCheck
 {
   public string Name => "git";

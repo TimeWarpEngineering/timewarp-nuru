@@ -1,14 +1,14 @@
 #region Purpose
-// Process half of the ganda-audit attestation verify (kanban tasks 458-010, 592): fetch
+// Process half of the ganda-audit attestation verify: fetch
 // refs/notes/ganda-audit, resolve a commit's tree, read its note, run the pure
 // AttestationVerifier.Evaluate and, when it says ReadyToVerify, the openssl Ed25519
 // check. One implementation for `dev workflow` (repo-local, HEAD) and `dev release`
 // (the selected release target), so the local guard and the release job agree.
 #endregion
 #region Design
-// Moved out of tools/dev-cli/endpoints/workflow-command.attestation.cs (task 592).
+// Moved out of tools/dev-cli/endpoints/workflow-command.attestation.cs.
 // The tree is resolved from a commit-ish (`<commitish>^{tree}`), not hard-wired to
-// HEAD: `dev release` may tag a commit behind HEAD (kanban-only walk, task 543), and
+// HEAD: `dev release` may tag a commit behind HEAD in a kanban-only walk, and
 // a note on HEAD's tree must not satisfy that target.
 //
 // Never throws for an attestation-shaped failure: every branch returns a distinct
@@ -31,12 +31,6 @@
 
 namespace DevCli;
 
-/// <summary>
-/// Outcome of <see cref="AttestationVerifyRunner.VerifyAsync"/>: any
-/// <see cref="AttestationVerificationStatus"/> except
-/// <see cref="AttestationVerificationStatus.ReadyToVerify"/>, the tree checked, and the
-/// note fields parsed far enough to cite (null when no note was parsed).
-/// </summary>
 internal sealed record AttestationVerifyOutcome(
   AttestationVerificationStatus AttestationVerificationStatus,
   string? Tree,
@@ -45,17 +39,8 @@ internal sealed record AttestationVerifyOutcome(
   string? Detail,
   string? KeyId = null);
 
-/// <summary>
-/// Runs the git/openssl steps of the attestation verify around the pure
-/// <see cref="AttestationVerifier"/>.
-/// </summary>
 internal static class AttestationVerifyRunner
 {
-  /// <summary>
-  /// Verifies the ganda-audit note on the tree of <paramref name="commitish"/> in the
-  /// repository at <paramref name="repoRoot"/>.
-  /// </summary>
-  /// <exception cref="InvalidOperationException">The tree of <paramref name="commitish"/> cannot be resolved.</exception>
   public static async Task<AttestationVerifyOutcome> VerifyAsync
   (
     string repoRoot,
@@ -67,8 +52,6 @@ internal static class AttestationVerifyRunner
     ArgumentException.ThrowIfNullOrWhiteSpace(repoRoot);
     ArgumentException.ThrowIfNullOrWhiteSpace(commitish);
 
-    // (a) Best-effort forced fetch of the notes ref. Exit 128 with "couldn't find
-    // remote ref" means origin has never been attested: RefMissing below, not a failure.
     CommandOutput fetchCommandOutput = await Shell.Builder("git")
       .WithArguments("fetch", "origin", $"+{AttestationVerifier.NotesRef}:{AttestationVerifier.NotesRef}")
       .WithWorkingDirectory(repoRoot)
@@ -81,7 +64,6 @@ internal static class AttestationVerifyRunner
     bool remoteNotesRefMissing = fetchCommandOutput.ExitCode == 128
       && fetchCommandOutput.Stderr.Contains("couldn't find remote ref", StringComparison.OrdinalIgnoreCase);
 
-    // (b) The note is keyed by tree, not commit.
     CommandOutput treeCommandOutput = await Shell.Builder("git")
       .WithArguments("rev-parse", $"{commitish}^{{tree}}")
       .WithWorkingDirectory(repoRoot)
@@ -96,7 +78,6 @@ internal static class AttestationVerifyRunner
 
     string treeSha = treeCommandOutput.Stdout.Trim();
 
-    // (c) Read the note for this tree.
     CommandOutput noteCommandOutput = await Shell.Builder("git")
       .WithArguments("notes", $"--ref={AttestationVerifier.NotesRefShort}", "show", treeSha)
       .WithWorkingDirectory(repoRoot)
@@ -113,7 +94,6 @@ internal static class AttestationVerifyRunner
       bool noLocalNote = noteCommandOutput.ExitCode == 1
         && noteCommandOutput.Stderr.Contains("no note found", StringComparison.OrdinalIgnoreCase);
 
-      // RefMissing only when BOTH the remote ref and a local note are absent.
       AttestationVerificationStatus attestationVerificationStatus = remoteNotesRefMissing && noLocalNote
         ? AttestationVerificationStatus.RefMissing
         : AttestationVerificationStatus.NoNote;
@@ -121,7 +101,6 @@ internal static class AttestationVerifyRunner
       return new AttestationVerifyOutcome(attestationVerificationStatus, treeSha, null, null, null);
     }
 
-    // (d) Pure evaluation: parse, schema/field checks, key lookup, tree match.
     AttestationEvaluation attestationEvaluation = AttestationVerifier.Evaluate(noteJson, treeSha, keyOverride);
 
     if (attestationEvaluation.AttestationVerificationStatus != AttestationVerificationStatus.ReadyToVerify)
@@ -129,7 +108,6 @@ internal static class AttestationVerifyRunner
       return new AttestationVerifyOutcome(attestationEvaluation.AttestationVerificationStatus, treeSha, attestationEvaluation.AttestationNoteDto?.CheckSet, attestationEvaluation.AttestationNoteDto?.Ts, attestationEvaluation.Detail, attestationEvaluation.AttestationNoteDto?.KeyId);
     }
 
-    // (e) Ed25519 verify via openssl.
     DirectoryInfo tempDirectoryInfo = Directory.CreateTempSubdirectory("dev-attest-");
     try
     {
@@ -179,10 +157,6 @@ internal static class AttestationVerifyRunner
     }
   }
 
-  /// <summary>
-  /// The one-line operator message for <paramref name="attestationVerifyOutcome"/>, used by the
-  /// `dev workflow` PR/merge and release policy steps (task 458-010 guidance text).
-  /// </summary>
   public static string Describe(AttestationVerifyOutcome attestationVerifyOutcome)
   {
     ArgumentNullException.ThrowIfNull(attestationVerifyOutcome);

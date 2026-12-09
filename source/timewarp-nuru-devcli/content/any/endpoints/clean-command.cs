@@ -8,9 +8,6 @@
 
 namespace DevCli;
 
-/// <summary>
-/// Clean solution and build artifacts.
-/// </summary>
 [NuruRoute("clean", Description = "Clean solution and build artifacts")]
 internal sealed class CleanCommand : ICommand<Unit>
 {

@@ -1,6 +1,6 @@
 #region Purpose
 // Runs one benchmark's base and head sides in the same process and compares them
-// (kanban task 578). The engine behind `dev benchmark run`.
+//. The engine behind `dev benchmark run`.
 #endregion
 #region Design
 // Takes the benchmark and both trees as parameters so tests drive it with a fake
@@ -19,7 +19,6 @@
 
 namespace DevCli;
 
-/// <summary>Sample counts and the noise floor for one <c>dev benchmark run</c>.</summary>
 internal sealed record DevBenchmarkRunOptions
 (
   int Samples = DevBenchmarkRunOptions.DefaultSamples,
@@ -27,14 +26,11 @@ internal sealed record DevBenchmarkRunOptions
   double NoiseFloor = BenchmarkComparison.DefaultNoiseFloor
 )
 {
-  /// <summary>Samples kept per side by default.</summary>
   public const int DefaultSamples = 30;
 
-  /// <summary>Discarded warmup samples per side by default.</summary>
   public const int DefaultWarmup = 3;
 }
 
-/// <summary>Prepares both sides of a benchmark, takes interleaved samples, and compares them.</summary>
 internal static class DevBenchmarkRunner
 {
   public static async Task<BenchmarkComparison> RunAsync

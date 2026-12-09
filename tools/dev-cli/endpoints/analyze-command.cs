@@ -1,19 +1,9 @@
 #region Purpose
-// Dev CLI command for TimeWarp.Nuru development workflow
-#endregion
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// ANALYZE COMMAND
-// ═══════════════════════════════════════════════════════════════════════════════
 // Run Roslynator analysis and fixes on all projects.
+#endregion
 
 namespace DevCli;
 
-using System.Xml.Linq;
-
-/// <summary>
-/// Run Roslynator analysis and fixes.
-/// </summary>
 [NuruRoute("analyze", Description = "Run Roslynator analysis and fixes")]
 public sealed class AnalyzeCommand : ICommand<Unit>
 {
@@ -34,7 +24,6 @@ public sealed class AnalyzeCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(AnalyzeCommand command, CancellationToken ct)
     {
-      // Get repo root using Git.FindRoot
       string? repoRoot = Git.FindRoot();
 
       if (repoRoot is null)
@@ -42,7 +31,6 @@ public sealed class AnalyzeCommand : ICommand<Unit>
         throw new InvalidOperationException("Could not find git repository root (.git not found)");
       }
 
-      // Verify we're in the right place
       if (!File.Exists(Path.Combine(repoRoot, "timewarp-nuru.slnx")))
       {
         throw new InvalidOperationException("Could not find repository root (timewarp-nuru.slnx not found)");
@@ -51,7 +39,6 @@ public sealed class AnalyzeCommand : ICommand<Unit>
       Terminal.WriteLine("Running Roslynator analysis and fixes...");
       Terminal.WriteLine($"Working from: {repoRoot}");
 
-      // Read the .slnx file to get all project paths
       string slnxPath = Path.Combine(repoRoot, "timewarp-nuru.slnx");
       List<string> projects = [];
 

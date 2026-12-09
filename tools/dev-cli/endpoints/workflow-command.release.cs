@@ -2,6 +2,20 @@
 // Workflow handler: the release-mode pipeline (tag gate through NuGet push).
 #endregion
 
+#region Design
+// Step order: tag gate, check-version, derive packable set, locate CI run, download artifact,
+// verify package set, push. Check-version names the real cause on failure: a job token without
+// packages: read makes it refuse, which is not a version already released.
+// The packable set is derived once, right after check-version and before Clean and Build. An empty
+// set must abort before those steps waste time. The same list goes to both Pack and Push and is
+// printed so release logs show exactly what will ship.
+// The attestation gate honors attestation.mode and the --attestation CLI override. The unset
+// default is Require, which preserves the original hard gate when the key is absent. Explicit off,
+// warn and require follow the shared policy helper; typos fail closed to Require.
+// propsVersion is non-null at the verify step because check-version fails the pipeline whenever it
+// cannot read Version from source/Directory.Build.props.
+#endregion
+
 namespace DevCli;
 
 public sealed partial class WorkflowCommand
@@ -15,13 +29,11 @@ public sealed partial class WorkflowCommand
       Terminal.WriteLine("Pipeline: tag-gate -> check-version -> locate-run -> download-artifact -> verify -> push");
       Terminal.WriteLine("");
 
-      // Get repo root for pack/push operations
       string repoRoot = ResolveRepoRoot();
       string? propsVersion = null;
       IReadOnlyList<PackableProject> packableProjects = [];
       LocateRunOutcome? locateOutcome = null;
 
-      // Step 1: Release Gate — Tag Assertions
       bool tagGateOk = await InStageAsync(mode, "tag-gate", async () =>
       {
         Terminal.WriteLine("===============================================================================");
@@ -114,10 +126,6 @@ public sealed partial class WorkflowCommand
             return WorkflowStageSpan.Result.Stop(WorkflowStageSpan.PipelineAbort);
         }
 
-        // Attestation gate — honors attestation.mode (and --attestation CLI
-        // override). Unset default is Require (TimeWarp-first: preserves the
-        // pre-458-011 hard gate when the key is absent). Explicit off/warn/
-        // require follow the shared policy helper; typos fail closed to Require.
         AttestationStepResult attestationResult = await RunAttestationPolicyStepAsync(
           repoRoot,
           cliAttestationMode,
@@ -136,7 +144,6 @@ public sealed partial class WorkflowCommand
         return;
       }
 
-      // Step 2: Check Version. An empty packable set aborts inside this stage.
       bool checkVersionOk = await InStageAsync(mode, "check-version", async () =>
       {
         Terminal.WriteLine("");
@@ -148,17 +155,10 @@ public sealed partial class WorkflowCommand
 
         if (Environment.ExitCode != 0)
         {
-          // 536: name the real cause. A job token without packages: read makes
-          // check-version refuse, and that is not "version already released".
           AbortPipeline(CheckVersionAbort.FormatAbortReason(checkVersionHandler.LastCheckVersionOutcome, checkVersionHandler.GitHubPackageFeedUnreadableException));
           return WorkflowStageSpan.Result.Stop(WorkflowStageSpan.PipelineAbort);
         }
 
-        // Derive the packable set once, right after check-version and before
-        // Clean/Build — an empty derived set must abort before those steps
-        // waste time, not at Step 5 (round-1 review finding #3). The same list
-        // is threaded through to both Pack and Push below, and printed here so
-        // release logs always show exactly what will ship (finding #1c).
         packableProjects = await PackableProjectService
           .GetPackableProjectsAsync(repoRoot, CancellationToken.None)
           .ConfigureAwait(false);
@@ -178,7 +178,6 @@ public sealed partial class WorkflowCommand
         return;
       }
 
-      // Step 3: Locate CI Run
       bool locateOk = await InStageAsync(mode, "locate-run", async () =>
       {
         Terminal.WriteLine("===============================================================================");
@@ -221,7 +220,6 @@ public sealed partial class WorkflowCommand
         return;
       }
 
-      // Step 4: Download Artifact
       bool downloadOk = await InStageAsync(mode, "download-artifact", async () =>
       {
         Terminal.WriteLine("");
@@ -255,7 +253,6 @@ public sealed partial class WorkflowCommand
         return;
       }
 
-      // Step 5: Verify Package Set
       bool verifyOk = await InStageAsync(mode, "verify", async () =>
       {
         Terminal.WriteLine("");
@@ -267,8 +264,6 @@ public sealed partial class WorkflowCommand
         string[] actualNupkgPaths = Directory.Exists(artifactsDir) ? Directory.GetFiles(artifactsDir, "*.nupkg") : [];
         IReadOnlyList<string> actualFileNames = [.. actualNupkgPaths.Select(Path.GetFileName)!];
 
-        // propsVersion is guaranteed non-null here: Step 2/6 (Check Version) fails
-        // the pipeline above whenever it cannot read <Version> from source/Directory.Build.props.
         PackageSetVerification verification = CiRunPromotion.VerifyPackageSet(actualFileNames, packableProjects, propsVersion!);
 
         if (!verification.IsMatch)
@@ -296,7 +291,6 @@ public sealed partial class WorkflowCommand
         return;
       }
 
-      // Step 6: Push
       bool pushOk = await InStageAsync(mode, "push", async () =>
       {
         Terminal.WriteLine("");

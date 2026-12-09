@@ -4,16 +4,11 @@
 
 namespace TimeWarp.Nuru.Mcp.Tools;
 
-/// <summary>
-/// MCP tool that provides information about error handling in TimeWarp.Nuru.
-/// Requires internet access to fetch documentation from GitHub.
-/// </summary>
 internal sealed class ErrorHandlingTool
 {
   private const string DocPath = "documentation/developer/reference/error-handling.md";
   private const string CacheCategory = "error-handling";
 
-  // Sections in the error handling documentation
   private static readonly Dictionary<string, string> SectionHeaders = new()
   {
     ["overview"] = "# Error Handling in TimeWarp.Nuru",
@@ -152,7 +147,6 @@ internal sealed class ErrorHandlingTool
       return string.Empty;
     }
 
-    // Find the next section header after this one
     int endIndex = content.Length;
     foreach (string header in SectionHeaders.Values)
     {

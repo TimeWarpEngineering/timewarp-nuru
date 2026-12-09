@@ -9,6 +9,10 @@
 // The IsDslBuilderMethod guard prevents unrelated builder methods from being dispatched.
 #endregion
 
+#region Design
+// Fluent calls unrelated to Nuru must not produce NURU_S999 (unrecognized DSL method).
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -47,10 +51,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen32UnrelatedFluent
       return ran.GetRunResult();
     }
 
-    /// <summary>
-    /// Unrelated WithDescription/WithAlias/WithGroupPrefix on a non-Nuru object
-    /// must not produce NURU_S999 and must not affect real routes.
-    /// </summary>
     public static async Task Should_ignore_unrelated_fluent_calls()
     {
       const string Source = """
@@ -73,7 +73,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen32UnrelatedFluent
       result.Results.Length.ShouldBe(1);
       result.Results[0].Exception.ShouldBeNull();
 
-      // No NURU_S999 (unrecognized DSL method) should be emitted
       result.Diagnostics.Any(d => d.Id == "NURU_S999").ShouldBeFalse();
 
       await Task.CompletedTask;

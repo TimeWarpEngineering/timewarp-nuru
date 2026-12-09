@@ -5,6 +5,12 @@
 // command prefixes on a token boundary, and resolves user and keyword types for RegisterForType.
 #endregion
 
+#region Design
+// - The cursor selects the parameter slot: the second parameter of "app copy from-a <TAB>", the first of
+//   "app move <TAB>", and the catch-all slot for "app pack <TAB>" and "app pack a.txt <TAB>".
+// - "app github <TAB>" must not resolve to the route for git's {repo}; command prefixes match on a token boundary.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -20,7 +26,6 @@ public class CompletionParameterInfoTests
 
   public static async Task Complete_should_use_source_for_second_parameter()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -33,10 +38,8 @@ public class CompletionParameterInfoTests
       })
       .Build();
 
-    // Act - cursor on the second parameter: "app copy from-a <TAB>"
     int exitCode = await app.RunAsync(["__complete", "3", "app", "copy", "from-a"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("to-a").ShouldBeTrue();
     terminal.OutputContains("to-b").ShouldBeTrue();
@@ -45,7 +48,6 @@ public class CompletionParameterInfoTests
 
   public static async Task Complete_should_use_source_for_first_parameter_of_two()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -58,10 +60,8 @@ public class CompletionParameterInfoTests
       })
       .Build();
 
-    // Act - cursor on the first parameter: "app move <TAB>"
     int exitCode = await app.RunAsync(["__complete", "2", "app", "move"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("from-a").ShouldBeTrue();
     terminal.OutputContains("to-a").ShouldBeFalse();
@@ -69,7 +69,6 @@ public class CompletionParameterInfoTests
 
   public static async Task Complete_should_not_treat_git_as_prefix_of_github()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -82,10 +81,8 @@ public class CompletionParameterInfoTests
       })
       .Build();
 
-    // Act - "app github <TAB>" must not resolve to git's {repo}
     int exitCode = await app.RunAsync(["__complete", "2", "app", "github"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("repo-one").ShouldBeFalse();
     terminal.OutputContains("repo-two").ShouldBeFalse();
@@ -93,7 +90,6 @@ public class CompletionParameterInfoTests
 
   public static async Task Complete_should_resolve_registered_user_type()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -105,10 +101,8 @@ public class CompletionParameterInfoTests
       })
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["__complete", "2", "app", "ship"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("custom-alpha").ShouldBeTrue();
     terminal.OutputContains("custom-beta").ShouldBeTrue();
@@ -116,7 +110,6 @@ public class CompletionParameterInfoTests
 
   public static async Task Complete_should_resolve_registered_keyword_type()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -128,10 +121,8 @@ public class CompletionParameterInfoTests
       })
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["__complete", "2", "app", "pause"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("100").ShouldBeTrue();
     terminal.OutputContains("250").ShouldBeTrue();
@@ -139,7 +130,6 @@ public class CompletionParameterInfoTests
 
   public static async Task Complete_should_resolve_registered_type_for_catch_all()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -151,10 +141,8 @@ public class CompletionParameterInfoTests
       })
       .Build();
 
-    // Act - cursor on the catch-all slot: "app pack <TAB>"
     int exitCode = await app.RunAsync(["__complete", "2", "app", "pack"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("a.txt").ShouldBeTrue();
     terminal.OutputContains("b.txt").ShouldBeTrue();
@@ -162,7 +150,6 @@ public class CompletionParameterInfoTests
 
   public static async Task Complete_should_resolve_catch_all_type_past_the_first_word()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -174,36 +161,24 @@ public class CompletionParameterInfoTests
       })
       .Build();
 
-    // Act - cursor past the first catch-all word: "app pack a.txt <TAB>"
     int exitCode = await app.RunAsync(["__complete", "3", "app", "pack", "a.txt"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("a.txt").ShouldBeTrue();
     terminal.OutputContains("b.txt").ShouldBeTrue();
   }
 }
 
-// ==========================================================================
-// Test Helpers
-// ==========================================================================
-
-/// <summary>
-/// A user-defined parameter type for RegisterForType resolution.
-/// </summary>
 public enum ShipTarget
 {
   Alpha,
   Beta
 }
 
-/// <summary>
-/// Completion source that returns a fixed list of values.
-/// </summary>
 sealed class FixedSource(params string[] values) : ICompletionSource
 {
   public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext) =>
     values.Select(v => new CompletionCandidate(Value: v, Description: null, CompletionType: CompletionType.Parameter));
 }
 
-} // namespace TimeWarp.Nuru.Tests.Completion.ParameterInfo
+}

@@ -126,9 +126,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen60JsonContextReferencedEndpoints
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Runs the task over one source file and returns the generated context, or empty.
-    /// </summary>
     private static string RunTask(string source)
     {
       string directory = Path.Combine(Path.GetTempPath(), $"gen60-{Guid.NewGuid():N}");

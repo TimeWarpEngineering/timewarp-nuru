@@ -4,6 +4,14 @@
 // Pins that packed assemblies are Release builds, via assembly metadata inspection of the nupkg contents.
 #endregion
 
+#region Design
+// - Published betas once shipped Debug assemblies; the helper must read the AssemblyConfiguration and Debuggable flags
+//   from a packed assembly.
+// - Fixtures are emitted in memory so the test does not depend on how the repo was last built. They are hand-built with
+//   MetadataBuilder because the multi-mode test assembly is AOT-compatible, so Reflection.Emit
+//   (PersistedAssemblyBuilder) is unavailable.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -18,12 +26,6 @@ using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
 using global::DevCli;
 
-/// <summary>
-/// Release-configuration gate (task 503): published betas up to beta.80 shipped
-/// Debug assemblies. The helper must read AssemblyConfiguration and Debuggable
-/// flags from a packed assembly. Fixtures are emitted in memory so the test
-/// does not depend on how the repo was last built.
-/// </summary>
 [TestTag("DevCli")]
 public class NupkgLayoutReleaseConfigurationTests
 {
@@ -32,8 +34,6 @@ public class NupkgLayoutReleaseConfigurationTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<NupkgLayoutReleaseConfigurationTests>();
 
-  // Hand-built with MetadataBuilder: the multi-mode test assembly is AOT-compatible,
-  // so Reflection.Emit (PersistedAssemblyBuilder) is unavailable.
   private static byte[] EmitAssembly(string configuration, int debuggableFlags)
   {
     MetadataBuilder metadata = new();
@@ -138,4 +138,4 @@ public class NupkgLayoutReleaseConfigurationTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

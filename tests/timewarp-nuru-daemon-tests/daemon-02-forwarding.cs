@@ -8,6 +8,12 @@
 // Tests call NuruApp.ExecuteAsync because RunAsync interception needs the builder chain at the call site.
 #endregion
 
+#region Design
+// The route used is the catalog pattern (EndpointCapability.Pattern), the key TryBind uses.
+// A value that fails conversion ("abc" for an int) fails before the forwarder is asked.
+// The recording forwarder records each request and answers with a fixed result; null means run locally.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -38,7 +44,6 @@ public sealed class DfRemoteEndpointQuery : IQuery<string>
   }
 }
 
-/// <summary>Records each request and answers with a fixed result (null: run locally).</summary>
 public sealed class RecordingForwarder(NuruForwardResult? result) : INuruRouteForwarder
 {
   public System.Collections.ObjectModel.Collection<NuruForwardRequest> Requests { get; } = [];
@@ -110,7 +115,6 @@ public class DaemonForwardingTests
     app.NuruRouteForwarder = forwarder;
 
     (await app.ExecuteAsync(["df-remote-endpoint", "x"])).ShouldBe(7);
-    // The route is the catalog pattern (EndpointCapability.Pattern), the key TryBind uses.
     forwarder.Requests.Single().Route.ShouldBe(app.CapabilitiesResponse.Endpoints.Single(e => e.Description == "Endpoint that forwards").Pattern);
   }
 
@@ -176,7 +180,6 @@ public class DaemonForwardingTests
     RecordingForwarder forwarder = new(ServerResult);
     app.NuruRouteForwarder = forwarder;
 
-    // "abc" is not an int: conversion fails here, before the forwarder is asked.
     (await app.ExecuteAsync(["df-count", "abc"])).ShouldNotBe(0);
     forwarder.Requests.ShouldBeEmpty();
   }

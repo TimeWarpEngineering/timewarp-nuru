@@ -4,6 +4,11 @@
 // Pins CI mode detection for the dev CLI workflow command, including workflow_dispatch resolving to Merge.
 #endregion
 
+#region Design
+// - workflow_dispatch must auto-detect Merge, never Release, so a manual dispatch cannot publish without an explicit
+//   --mode release and a confirmed break-glass gate in workflow.yml.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -13,19 +18,11 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// CI mode detection matrix for the dev CLI workflow command.
-/// Task 458-001: workflow_dispatch must auto-detect Merge (not Release) so a
-/// manual dispatch never publishes without an explicit --mode release + a
-/// confirmed break-glass gate in workflow.yml.
-/// </summary>
 [TestTag("DevCli")]
 public class ModeDetectionTests
 {
   [ModuleInitializer]
   internal static void Register() => RegisterTests<ModeDetectionTests>();
-
-  // --- Auto-detect (explicitMode null) ---
 
   public static async Task Pull_request_auto_detects_pr()
   {
@@ -47,7 +44,6 @@ public class ModeDetectionTests
 
   public static async Task Workflow_dispatch_auto_detects_merge_not_release()
   {
-    // The bug this task fixes: dispatch must never default to Release.
     CiModeDetector.DetermineMode(null, "workflow_dispatch").ShouldBe(CiMode.Merge);
     await Task.CompletedTask;
   }
@@ -69,8 +65,6 @@ public class ModeDetectionTests
     CiModeDetector.DetermineMode(null, "merge_group").ShouldBe(CiMode.Pr);
     await Task.CompletedTask;
   }
-
-  // --- Explicit override ---
 
   public static async Task Explicit_pr_wins()
   {
@@ -115,8 +109,6 @@ public class ModeDetectionTests
     await Task.CompletedTask;
   }
 
-  // --- Break-glass precedence ---
-
   public static async Task Explicit_release_overrides_workflow_dispatch_auto_merge()
   {
     CiModeDetector.DetermineMode("release", "workflow_dispatch").ShouldBe(CiMode.Release);
@@ -130,4 +122,4 @@ public class ModeDetectionTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

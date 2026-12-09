@@ -15,6 +15,10 @@
 // Roslyn-hosted like generator-63, so the CI multi-mode assembly excludes it (CS0433) and it runs
 // standalone. Assertions read the generated source for the resolution expression; the end-to-end
 // logging write through a delegate is covered by generator-66.
+// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
+// ILogger<ILoggerFactory> ends with ILoggerFactory but is a logger, so it gets CreateLogger<T>() and warns like any other category.
+// A user interface whose name merely contains ILogger is an ordinary service, not a logger.
+// UseTelemetry() logs through app.LoggerFactory, so the logger is not a NullLogger.
 #endregion
 
 #if !JARIBU_MULTI
@@ -49,8 +53,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
       {
-        // The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app
-        // loads it as an analyzer, not as a reference.
         if (Path.GetFileNameWithoutExtension(path) == "TimeWarp.Nuru.Analyzers")
           continue;
         references.Add(MetadataReference.CreateFromFile(path));
@@ -127,8 +129,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
 
     public static async Task Should_treat_logger_of_logger_factory_category_as_logger()
     {
-      // Review 541 M1: ILogger<ILoggerFactory> ends with "ILoggerFactory" but is a logger, so it gets
-      // CreateLogger<T>() and warns like any other category, not the factory itself.
       const string Source = """
         using Microsoft.Extensions.Logging;
         using TimeWarp.Nuru;
@@ -172,7 +172,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
 
     public static async Task Should_not_warn_when_telemetry_configures_logging()
     {
-      // UseTelemetry() logs through app.LoggerFactory, so the logger is not a NullLogger.
       const string Source = """
         using Microsoft.Extensions.Logging;
         using TimeWarp.Nuru;
@@ -254,7 +253,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
 
     public static async Task Should_report_nuru050_for_service_named_like_a_logger()
     {
-      // A user interface whose name contains "ILogger" is an ordinary service, not a logger.
       const string Source = """
         using TimeWarp.Nuru;
 

@@ -8,6 +8,10 @@
 // and NURU_A005 (Parameter Name is not an identifier).
 #endregion
 
+#region Design
+// RunResult.Diagnostics is already every generator diagnostic; concatenating Results again doubles them.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -193,7 +197,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen79BindingAttributeDiagnostics
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
       CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      // RunResult.Diagnostics is already every generator diagnostic. Concatenating Results again doubles them.
       return driver.RunGenerators(compilation).GetRunResult();
     }
   }

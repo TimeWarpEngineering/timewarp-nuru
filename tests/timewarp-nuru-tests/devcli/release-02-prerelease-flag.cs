@@ -4,6 +4,11 @@
 // Pins that dev release marks the GitHub Release prerelease exactly when the props version has a suffix.
 #endregion
 
+#region Design
+// - The printed command (dry-run and recovery) and the executed gh arguments come from the same argument list, so they
+//   cannot drift.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -13,12 +18,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// `dev release` marks the GitHub Release as prerelease exactly when the props
-/// version has a SemVer prerelease suffix, mirroring NuGet (kanban task 486).
-/// The printed command (dry-run / recovery) and the executed gh arguments come
-/// from the same argument list, so they cannot drift.
-/// </summary>
 [TestTag("DevCli")]
 public class ReleasePrereleaseFlagTests
 {
@@ -72,4 +71,4 @@ public class ReleasePrereleaseFlagTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

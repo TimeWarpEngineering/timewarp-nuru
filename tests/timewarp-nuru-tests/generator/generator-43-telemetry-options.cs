@@ -15,6 +15,11 @@
 // not a lambda reports NURU_T002.
 #endregion
 
+#region Design
+// A non-literal option value is ignored and the environment variable fallback is emitted; a constant in the same lambda still applies.
+// Each exporter gets its own endpoint expression, not the shared base URL.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -197,7 +202,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
       diagnostics[0].Location.SourceSpan.Start.ShouldBe(Source.IndexOf("= endpoint)", StringComparison.Ordinal) + 2);
       diagnostics[0].Location.SourceSpan.Length.ShouldBe("endpoint".Length);
 
-      // The value is ignored: the env var fallback is emitted.
       generated.ShouldContain("string? __otlpEndpoint = global::System.Environment.GetEnvironmentVariable(\"OTEL_EXPORTER_OTLP_ENDPOINT\");");
 
       await Task.CompletedTask;
@@ -241,7 +245,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
       messages.ShouldContain(static m => m.Contains("'EnableMetrics'"));
       messages.ShouldContain(static m => m.Contains("'ActivitySources.Add'"));
 
-      // The constant in the same lambda still applies.
       generated.ShouldContain("1.2.3");
       generated.Contains("http://127.0.0.1:4318").ShouldBeFalse();
 
@@ -275,7 +278,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
 
     private static void AssertConfigurePerSignal(string generated)
     {
-      // Before kanban 551 every exporter got o => o.Endpoint = __endpoint (the base URL).
       generated.Contains("o.Endpoint = __endpoint").ShouldBeFalse();
       generated.Contains("__endpoint = new(").ShouldBeFalse();
       foreach (string signal in new[] { "Traces", "Metrics", "Logs" })
@@ -381,9 +383,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Returns each "&lt;builder&gt;.AddSource(...)" or ".AddMeter(...)" call, in emit order.
-    /// </summary>
     private static string[] AddCalls(string generated, string method) =>
     [
       .. System.Text.RegularExpressions.Regex.Matches(generated, $@"__\w+Builder\.{method}\([^)]*\)")

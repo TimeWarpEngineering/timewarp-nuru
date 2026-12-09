@@ -4,30 +4,16 @@
 // Pins generator handling of [NuruRoute] endpoint classes with [Parameter] and [Option] attributes.
 #endregion
 
+#region Design
+// Each test maps the one endpoint it runs with Map<T>() so endpoints from other files do not leak in.
+// Should option with default: when --replicas is not given the int option is its default, 0.
+#endregion
+
 #pragma warning disable CA1819 // Properties should not return arrays
 #pragma warning disable CA1725 // Parameter names should match base declaration
 #pragma warning disable CA1849 // Call async methods when in async method
 #pragma warning disable CA1062 // Validate arguments of public methods
 #pragma warning disable RCS1248 // Use pattern matching to check for null
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// GENERATOR TEST: Endpoints (#309, #310, #311)
-// ═══════════════════════════════════════════════════════════════════════════════
-//
-// PURPOSE: Verify the source generator correctly handles [NuruRoute] endpoint
-// classes with [Parameter] and [Option] attributes.
-//
-// REGRESSION TESTS FOR:
-// - Bug #309: Typed option properties (int, double, etc.) must generate type conversion
-// - Bug #310: Hyphenated option names (--no-cache) must generate correct camelCase vars
-// - Bug #311: Catch-all params named Args must not collide with method args parameter
-//
-// HOW IT WORKS:
-// 1. Define command classes with [NuruRoute], [Parameter], [Option] attributes
-// 2. Source generator discovers these and generates routing + invocation code
-// 3. If it compiles and runs correctly, the generated code is valid
-//
-// ═══════════════════════════════════════════════════════════════════════════════
 
 #if !JARIBU_MULTI
 return await RunAllTests();
@@ -35,11 +21,6 @@ return await RunAllTests();
 
 namespace TimeWarp.Nuru.Tests.Generator.Endpoints
 {
-  /// <summary>
-  /// Tests for endpoint generation ([NuruRoute] pattern).
-  /// These tests verify that the source generator correctly handles
-  /// command classes with [NuruRoute], [Parameter], and [Option] attributes.
-  /// </summary>
   [TestTag("Generator")]
   [TestTag("Endpoints")]
   public class EndpointTests
@@ -47,12 +28,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Endpoints
     [ModuleInitializer]
     internal static void Register() => RegisterTests<EndpointTests>();
 
-    /// <summary>
-    /// Test basic endpoint with simple string parameter.
-    /// </summary>
     public static async Task Should_handle_basic_endpoint()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -60,21 +37,14 @@ namespace TimeWarp.Nuru.Tests.Generator.Endpoints
         .Map<GreetCommand>()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["greet", "World"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("Hello, World!").ShouldBeTrue();
     }
 
-    /// <summary>
-    /// Regression test for bug #309: Typed option properties (int, double, etc.)
-    /// must generate proper type conversion code.
-    /// </summary>
     public static async Task Should_convert_typed_option_to_int()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -82,21 +52,14 @@ namespace TimeWarp.Nuru.Tests.Generator.Endpoints
         .Map<DeployCommand>()
         .Build();
 
-      // Act - deploy with --replicas option (int type)
       int exitCode = await app.RunAsync(["deploy", "prod", "--replicas", "5"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("Replicas: 5").ShouldBeTrue();
     }
 
-    /// <summary>
-    /// Regression test for bug #310: Hyphenated option names (e.g., --no-cache)
-    /// must generate correct camelCase variable names (noCache).
-    /// </summary>
     public static async Task Should_handle_hyphenated_flag_option()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -104,21 +67,14 @@ namespace TimeWarp.Nuru.Tests.Generator.Endpoints
         .Map<BuildCommand>()
         .Build();
 
-      // Act - build with --no-cache flag
       int exitCode = await app.RunAsync(["build", ".", "--no-cache"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("--no-cache").ShouldBeTrue();
     }
 
-    /// <summary>
-    /// Regression test for bug #311: Catch-all parameters named Args
-    /// must not collide with the method's args parameter.
-    /// </summary>
     public static async Task Should_handle_catch_all_named_args()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -126,20 +82,14 @@ namespace TimeWarp.Nuru.Tests.Generator.Endpoints
         .Map<ExecCommand>()
         .Build();
 
-      // Act - exec with catch-all args
       int exitCode = await app.RunAsync(["exec", "ls", "--", "-la", "/tmp"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("exec ls -la /tmp").ShouldBeTrue();
     }
 
-    /// <summary>
-    /// Test that multiple typed options work correctly together.
-    /// </summary>
     public static async Task Should_handle_multiple_typed_options()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -147,10 +97,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Endpoints
         .Map<DeployCommand>()
         .Build();
 
-      // Act - deploy with multiple options
       int exitCode = await app.RunAsync(["deploy", "staging", "--force", "--replicas", "3", "--config", "app.json"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("staging").ShouldBeTrue();
       terminal.OutputContains("Force: True").ShouldBeTrue();
@@ -158,12 +106,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Endpoints
       terminal.OutputContains("app.json").ShouldBeTrue();
     }
 
-    /// <summary>
-    /// Test that option with default value works when not provided.
-    /// </summary>
     public static async Task Should_use_default_for_optional_int_option()
     {
-      // Arrange
       using TestTerminal terminal = new();
 
       NuruApp app = NuruApp.CreateBuilder()
@@ -171,24 +115,14 @@ namespace TimeWarp.Nuru.Tests.Generator.Endpoints
         .Map<DeployCommand>()
         .Build();
 
-      // Act - deploy without --replicas (should use default)
       int exitCode = await app.RunAsync(["deploy", "dev"]);
 
-      // Assert
       exitCode.ShouldBe(0);
-      // Default replicas is 0 (default int when option not provided)
       terminal.OutputContains("Replicas:").ShouldBeTrue();
     }
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// Command definitions with nested handlers - each test maps the one it runs with Map<T>()
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/// <summary>
-/// Simple greeting command to test basic endpoint.
-/// </summary>
 [NuruRoute("greet", Description = "Greet someone")]
 public sealed class GreetCommand : ICommand<Unit>
 {
@@ -205,9 +139,6 @@ public sealed class GreetCommand : ICommand<Unit>
   }
 }
 
-/// <summary>
-/// Deploy command to test typed options (bug #309).
-/// </summary>
 [NuruRoute("deploy", Description = "Deploy to environment")]
 public sealed class DeployCommand : ICommand<Unit>
 {
@@ -236,9 +167,6 @@ public sealed class DeployCommand : ICommand<Unit>
   }
 }
 
-/// <summary>
-/// Build command to test hyphenated flag options (bug #310).
-/// </summary>
 [NuruRoute("build", Description = "Build something")]
 public sealed class BuildCommand : ICommand<Unit>
 {
@@ -263,9 +191,6 @@ public sealed class BuildCommand : ICommand<Unit>
   }
 }
 
-/// <summary>
-/// Exec command to test catch-all Args parameter (bug #311).
-/// </summary>
 [NuruRoute("exec", Description = "Execute command with arguments")]
 public sealed class ExecCommand : ICommand<Unit>
 {

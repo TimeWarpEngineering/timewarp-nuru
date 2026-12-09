@@ -13,6 +13,9 @@
 #region Design
 // Roslyn-hosted like generator-69, so the CI multi-mode assembly excludes it (CS0433) and it runs
 // standalone. Each test compiles the generated source and reads its text.
+// The analyzers assembly shares parsing types with timewarp-nuru (CS0433).
+// A runtime container can hand IConfiguration to any type it builds.
+// AddConfiguration builds the full root, and both dispatch methods receive it.
 #endregion
 
 #if !JARIBU_MULTI
@@ -46,7 +49,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen80StartupWorkOmission
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
       {
-        // The analyzers assembly shares parsing types with timewarp-nuru (CS0433).
         if (Path.GetFileNameWithoutExtension(path) == "TimeWarp.Nuru.Analyzers")
           continue;
         references.Add(MetadataReference.CreateFromFile(path));
@@ -71,7 +73,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen80StartupWorkOmission
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
       string.Join("\n", diagnostics.Select(static d => d.ToString()));
 
-    // The text of the generated ExecuteRouteAsync method, up to its closing brace.
     private static string ExecuteRouteAsyncBody(string generated)
     {
       int start = generated.IndexOf("private static async Task<int> ExecuteRouteAsync", StringComparison.Ordinal);
@@ -107,7 +108,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen80StartupWorkOmission
 
     public static async Task Runtime_dependency_injection_should_keep_the_blank_root()
     {
-      // A runtime container can hand IConfiguration to any type it builds.
       const string Source = """
         using TimeWarp.Nuru;
 
@@ -149,7 +149,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen80StartupWorkOmission
 
     public static async Task Configuration_read_by_a_dispatch_method_should_be_passed()
     {
-      // AddConfiguration builds the full root; both dispatch methods receive it.
       const string Source = """
         using Microsoft.Extensions.Configuration;
         using TimeWarp.Nuru;

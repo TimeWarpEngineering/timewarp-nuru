@@ -11,6 +11,12 @@
 // the app in-memory with Roslyn, where only the usings in the source text below are in scope.
 #endregion
 
+#region Design
+// The reference list carries the OpenTelemetry and Microsoft.Extensions.Logging assemblies timewarp-nuru references, so only a using is missing, as in a user's app.
+// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
+// With no options the endpoint comes from OTEL_EXPORTER_OTLP_ENDPOINT, and tracing, metrics and logging setup are all emitted.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -35,14 +41,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63TelemetryWithoutLoggingUsing
         .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "TimeWarp.Nuru.Generated")]);
       SyntaxTree tree = CSharpSyntaxTree.ParseText(source, parseOptions, path: "app.cs");
 
-      // The TPA list carries the OpenTelemetry and Microsoft.Extensions.Logging assemblies that
-      // timewarp-nuru references, so the only thing missing is a using, as in a user's app.
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
       {
-        // The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app
-        // loads it as an analyzer, not as a reference.
         if (Path.GetFileNameWithoutExtension(path) == "TimeWarp.Nuru.Analyzers")
           continue;
         references.Add(MetadataReference.CreateFromFile(path));
@@ -93,8 +95,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63TelemetryWithoutLoggingUsing
 
     public static async Task Should_compile_default_telemetry_setup_without_a_logging_using()
     {
-      // No options: the endpoint comes from OTEL_EXPORTER_OTLP_ENDPOINT, and tracing, metrics
-      // and logging setup are all emitted.
       const string Source = """
         using TimeWarp.Nuru;
 

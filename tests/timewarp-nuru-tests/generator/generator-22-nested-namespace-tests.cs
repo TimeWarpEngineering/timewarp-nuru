@@ -8,7 +8,6 @@
 return await RunAllTests();
 #endif
 
-// Namespacd service with parameterized constructor (mimics timewarp-ganda pattern)
 namespace TimeWarp.Zana.Kanban
 {
   public interface IWorkspaceService

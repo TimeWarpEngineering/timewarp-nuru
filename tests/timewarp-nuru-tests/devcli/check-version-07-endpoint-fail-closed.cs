@@ -6,8 +6,18 @@
 
 #region Design
 // Guarded ENTIRELY by #if !JARIBU_MULTI: CheckVersionCommand's endpoint file compiles here but not into the
-// ci-tests multi-mode assembly, which collects endpoints globally (task 454-022 A2), so multi-mode would fail
-// with CS0246. CiTestExcludes lists this file; run-ci-tests.cs runs it in its second phase (task 456).
+// ci-tests multi-mode assembly, which collects endpoints globally, so multi-mode would fail
+// with CS0246. CiTestExcludes lists this file; run-ci-tests.cs runs it in its second phase.
+// - Runs from inside the repo, so Git.FindRoot() finds this worktree's source/Directory.Build.props and
+//   PropsVersionReader.Read succeeds; the lookup itself is what must fail closed.
+// - A version not on nuget.org where GitHub Packages answers 403 (a token without read:packages) is refused and must
+//   never say "already released".
+// - GitHub Packages lists versions newest first; nuget.org has nothing in that case.
+// - The version used is a fixed prerelease, independent of the repo's real (possibly stable) version.
+// - The service helper builds both feeds with a fake GitHub token: nuget.org requests go to one handler, the GitHub
+//   Packages service index has the live shape, and flat-container requests go to the second handler or 404.
+// - A fixed .timewarp/dev.jsonc lets a test choose the declared feeds instead of reading this repo's config, which
+//   declares nuget.org only.
 #endregion
 
 #if !JARIBU_MULTI
@@ -19,12 +29,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 using System.Text;
 using global::DevCli;
 
-/// <summary>
-/// Endpoint-level fail-closed coverage for CheckVersionCommand.Handler (kanban task 470-007,
-/// parent-470 findings M9/M31): a NuGet outage must abort with exit code 1 and never report
-/// "safe to release", and an invalid --package id must be rejected before any HTTP lookup. This
-/// drives the real Handler (not just NuGetVersionService in isolation) so the wiring is covered.
-/// </summary>
 [TestTag("DevCli")]
 public class CheckVersionEndpointFailClosedTests
 {
@@ -46,9 +50,6 @@ public class CheckVersionEndpointFailClosedTests
 
       CheckVersionCommand.Handler handler = new(terminal, nuGetVersionService, configService, packableProjectService);
 
-      // Runs from inside the repo, so Git.FindRoot() finds this worktree's
-      // source/Directory.Build.props and PropsVersionReader.Read succeeds —
-      // the lookup itself is what must fail closed here.
       await handler.Handle(new CheckVersionCommand { Package = "TimeWarp.Nuru" }, CancellationToken.None);
 
       terminal.ErrorContains("NuGet lookup for 'TimeWarp.Nuru' failed").ShouldBeTrue();
@@ -126,8 +127,6 @@ public class CheckVersionEndpointFailClosedTests
 
   public static async Task Token_without_packages_access_refuses_with_the_feed_message()
   {
-    // 536: not on nuget.org and GitHub Packages answers 403 (a token without
-    // read:packages, observed in ganda 363). Refuse, and never say "already released".
     int originalExitCode = Environment.ExitCode;
 
     try
@@ -167,7 +166,6 @@ public class CheckVersionEndpointFailClosedTests
 
   public static async Task Found_on_github_packages_only_is_already_released()
   {
-    // Newest first, as GitHub Packages lists them; nuget.org has nothing.
     await RunAsync
     (
       new CheckVersionCommand { Package = "TimeWarp.Taratibu", SourceVersion = "1.0.0-beta.15" },
@@ -310,7 +308,6 @@ public class CheckVersionEndpointFailClosedTests
 
   private static string ReadSourceVersion()
   {
-    // Fixed prerelease, independent of the repo's real (possibly stable) version.
     const string Source = "3.0.0-beta.80";
     PrereleaseDistance.TryGetIncrements(Source, Source).ShouldBe(0);
     return Source;
@@ -345,11 +342,6 @@ public class CheckVersionEndpointFailClosedTests
       Content = new StringContent($"{{\"versions\":[{string.Join(",", versions.Select(v => $"\"{v}\""))}]}}", Encoding.UTF8, "application/json")
     };
 
-  /// <summary>
-  /// A service over both feeds with a fake GitHub token. nuget.org requests go
-  /// to <paramref name="nuGetOrg"/>; the GitHub Packages service index is the live
-  /// shape; flat-container requests go to <paramref name="gitHubPackages"/>, or 404.
-  /// </summary>
   private static NuGetVersionService TwoFeeds
   (
     Func<HttpRequestMessage, HttpResponseMessage> nuGetOrg,
@@ -411,10 +403,6 @@ public class CheckVersionEndpointFailClosedTests
 
   private const string BothFeeds = "nuget.org,github-packages";
 
-  /// <summary>
-  /// A fixed .timewarp/dev.jsonc (kanban task 564), so a test chooses the declared
-  /// feeds instead of reading this repo's config (which declares nuget.org only).
-  /// </summary>
   private sealed class FixedConfig : IRepoConfigService
   {
     private readonly RepoConfig Config;
@@ -451,5 +439,5 @@ public class CheckVersionEndpointFailClosedTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}
 #endif

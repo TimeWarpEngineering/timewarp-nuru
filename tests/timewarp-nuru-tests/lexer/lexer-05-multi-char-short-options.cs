@@ -4,6 +4,10 @@
 // Pins lexer handling of multi-character short options.
 #endregion
 
+#region Design
+// - Multi-character short options follow real-world patterns such as dotnet -bl.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,19 +18,16 @@ public class MultiCharShortOptionsTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<MultiCharShortOptionsTests>();
 
-  // Multi-character short options (real-world patterns like dotnet -bl)
   [Input("-test", "test")]
   [Input("-bl", "bl")]
   [Input("-verbosity", "verbosity")]
   [Input("-abc", "abc")]
   public static async Task Should_tokenize_multi_char_short_options(string pattern, string expectedIdentifier)
   {
-    // Arrange
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert
-    tokens.Count.ShouldBe(3); // SingleDash + Identifier + EndOfInput
+    tokens.Count.ShouldBe(3);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.SingleDash);
     tokens[0].Value.ShouldBe("-");
     tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);

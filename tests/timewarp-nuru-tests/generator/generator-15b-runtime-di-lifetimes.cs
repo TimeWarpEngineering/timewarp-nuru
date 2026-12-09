@@ -7,6 +7,7 @@
 
 #region Design
 // Split from generator-15 (#392): the counter types live with the lifetime tests so each file defines every type it uses.
+// Transient and singleton counters are separate types so they do not conflict through the shared ServiceProvider.
 #endregion
 
 using System.Globalization;
@@ -16,14 +17,6 @@ using Microsoft.Extensions.DependencyInjection;
 return await RunAllTests();
 #endif
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// SERVICE INTERFACES AND IMPLEMENTATIONS (global scope for generator discovery)
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/// <summary>
-/// Service that tracks instance count for transient lifetime testing.
-/// Uses separate type from singleton counter to avoid shared ServiceProvider conflicts.
-/// </summary>
 public interface IRdi15TransientCounter
 {
   int GetInstanceId();
@@ -44,10 +37,6 @@ public class Rdi15TransientCounter : IRdi15TransientCounter
   public static void Reset() => s_instanceCount = 0;
 }
 
-/// <summary>
-/// Service that tracks instance count for singleton lifetime testing.
-/// Uses separate type from transient counter to avoid shared ServiceProvider conflicts.
-/// </summary>
 public interface IRdi15SingletonCounter
 {
   int GetInstanceId();
@@ -68,15 +57,8 @@ public class Rdi15SingletonCounter : IRdi15SingletonCounter
   public static void Reset() => s_instanceCount = 0;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// JARIBU TESTS
-// ═══════════════════════════════════════════════════════════════════════════════
-
 namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
 {
-  /// <summary>
-  /// Tests that verify UseMicrosoftDependencyInjection() keeps transient and singleton lifetimes.
-  /// </summary>
   [TestTag("Generator")]
   [TestTag("DI")]
   [TestTag("RuntimeDI")]
@@ -86,12 +68,8 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
     [ModuleInitializer]
     internal static void Register() => RegisterTests<RuntimeDILifetimeTests>();
 
-    /// <summary>
-    /// Verify transient lifetime creates new instances each time.
-    /// </summary>
     public static async Task Should_respect_transient_lifetime()
     {
-      // Arrange
       Rdi15TransientCounter.Reset();
       using TestTerminal terminal = new();
 
@@ -108,7 +86,6 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
           .Done()
         .Build();
 
-      // Act - call twice
       await app.RunAsync(["rdi15-transient-counter"]);
       string firstOutput = terminal.Output;
       terminal.ClearOutput();
@@ -116,17 +93,12 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
       await app.RunAsync(["rdi15-transient-counter"]);
       string secondOutput = terminal.Output;
 
-      // Assert - each call should get a new instance
       firstOutput.ShouldContain("1");
       secondOutput.ShouldContain("2");
     }
 
-    /// <summary>
-    /// Verify singleton lifetime returns same instance.
-    /// </summary>
     public static async Task Should_respect_singleton_lifetime()
     {
-      // Arrange
       Rdi15SingletonCounter.Reset();
       using TestTerminal terminal = new();
 
@@ -143,7 +115,6 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
           .Done()
         .Build();
 
-      // Act - call twice
       await app.RunAsync(["rdi15-singleton-counter"]);
       string firstOutput = terminal.Output;
       terminal.ClearOutput();
@@ -151,7 +122,6 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
       await app.RunAsync(["rdi15-singleton-counter"]);
       string secondOutput = terminal.Output;
 
-      // Assert - both calls should get same instance (id = 1)
       firstOutput.ShouldContain("1");
       secondOutput.ShouldContain("1");
     }

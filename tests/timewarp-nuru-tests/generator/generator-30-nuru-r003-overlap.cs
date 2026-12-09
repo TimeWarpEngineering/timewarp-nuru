@@ -19,6 +19,12 @@
 // Map(...) string instead of Location.None.
 #endregion
 
+#region Design
+// An unbound boolean flag discriminator (list --all vs list {filter?}) gives different required signatures, so NURU_R003 must not fire.
+// A bound boolean flag stays optional at match time, so list --verbose (bool) and list reduce to the same signature and NURU_R003 must fire.
+// Diagnostics anchor on the source route string and render optional parameters in PatternParser form ({tag?}, {tag:int?}), never the rejected [name] form.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -36,10 +42,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
     [ModuleInitializer]
     internal static void Register() => RegisterTests<NuruR003OverlapTests>();
 
-    /// <summary>
-    /// Runs NuruGenerator over the given source with the test process's own
-    /// assemblies as metadata references (includes TimeWarp.Nuru).
-    /// </summary>
     private static GeneratorDriverRunResult RunNuruGenerator(string source)
     {
       SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
@@ -62,11 +64,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
       return ran.GetRunResult();
     }
 
-    /// <summary>
-    /// Unbound boolean flag discriminator: "list --all" and "list {filter?}" have
-    /// different required signatures after 454-013, so the generator must not report
-    /// NURU_R003.
-    /// </summary>
     public static async Task Should_not_emit_nuru_r003_for_unbound_flag_discriminator()
     {
       const string Source = """
@@ -89,10 +86,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Bound boolean flag remains optional at match time, so "list --verbose" (bool)
-    /// and "list" reduce to the same required signature and NURU_R003 must still fire.
-    /// </summary>
     public static async Task Should_still_emit_nuru_r003_for_genuine_shadow()
     {
       const string Source = """
@@ -115,16 +108,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Returns every diagnostic with the given id from the generator run.
-    /// </summary>
     private static List<Diagnostic> DiagnosticsWithId(GeneratorDriverRunResult result, string id) =>
       [.. result.Diagnostics.Concat(result.Results.SelectMany(r => r.Diagnostics)).Where(d => d.Id == id).Distinct()];
 
-    /// <summary>
-    /// Duplicate optional routes: NURU_R002 must squiggle the Map(...) string and render
-    /// the pattern as {tag?}, which PatternParser accepts.
-    /// </summary>
     public static async Task Should_anchor_nuru_r002_at_optional_route_string_with_parseable_pattern()
     {
       const string Source = """
@@ -154,10 +140,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Two routes that overlap on an optional parameter with different type constraints:
-    /// NURU_R001 must anchor at the source route string and render {tag?} / {tag:int?}.
-    /// </summary>
     public static async Task Should_anchor_nuru_r001_overlap_on_optional_tag()
     {
       const string Source = """
@@ -190,10 +172,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// PatternSyntax renders optional parameters in PatternParser form ({name?} and
-    /// {name:type?}, as covered by parser-03), never the rejected [name] form.
-    /// </summary>
     public static async Task Should_render_optional_parameter_pattern_syntax_in_parser_form()
     {
       ParameterDefinition untyped = new(0, "tag", null, null, IsOptional: true, IsCatchAll: false, null);

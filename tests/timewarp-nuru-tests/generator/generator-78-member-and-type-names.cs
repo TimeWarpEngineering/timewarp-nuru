@@ -14,6 +14,8 @@
 // its own identifier and to compile. The collision case imports both namespaces and requires the
 // handler signature, the result local, and the render cast to use global:: names.
 // Roslyn-hosted, so the CI multi-mode assembly excludes it. Standalone runs it.
+// A short Mode used as a type is not preceded by . or :, whereas global::Ns1.Mode is; a property named Mode (the route parameter) is followed by { so it is not a type use.
+// A real app loads the analyzers assembly as an analyzer, not as a reference (CS0433).
 #endregion
 
 #if !JARIBU_MULTI
@@ -28,17 +30,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
   using Microsoft.CodeAnalysis.CSharp;
   using TimeWarp.Nuru.Generators;
 
-  /// <summary>
-  /// Keyword member names and same-named enum return types in generated code.
-  /// </summary>
   [TestTag("generator")]
   public class MemberAndTypeNameTests
   {
     [ModuleInitializer]
     internal static void Register() => RegisterTests<MemberAndTypeNameTests>();
 
-    // A short Mode used as a type. global::Ns1.Mode is preceded by '.'. A property named Mode
-    // (the route parameter) is followed by '{', so it is not a type use.
     private static readonly Regex ShortMode = new(
       @"(?<![:.\w])Mode(?=\s+(?!{)|\)|>|,)",
       RegexOptions.CultureInvariant);
@@ -59,7 +56,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
       {
-        // A real app loads the analyzers assembly as an analyzer, not as a reference (CS0433).
         if (Path.GetFileNameWithoutExtension(path) == "TimeWarp.Nuru.Analyzers")
           continue;
 
@@ -105,10 +101,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
       compileErrors.ShouldBeEmpty(Describe(compileErrors));
     }
 
-    /// <summary>
-    /// An endpoint property named Type is a keyword local. The generated file keeps @type whole
-    /// and builds converter, parse, and repeated-element locals from the bare name.
-    /// </summary>
     public static async Task Should_compile_endpoint_property_named_type()
     {
       const string Source = """
@@ -180,10 +172,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Two enums with the same simple name are both in scope. Handler signatures, result locals,
-    /// and render casts use the global:: name.
-    /// </summary>
     public static async Task Should_qualify_handler_return_types_when_enum_names_collide()
     {
       const string Source = """
@@ -216,7 +204,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
       result.Generated.ShouldContain("global::Ns1.Mode result");
       result.Generated.ShouldContain("global::Ns2.Mode result");
       result.Generated.ShouldContain("global::System.Threading.Tasks.Task<global::Ns1.Mode>");
-      // global::Ns1.Mode contains the letters Mode. A short name is Mode not preceded by '.' or ':'.
       List<string> shortNames = [];
       foreach (string line in result.Generated.Split('\n'))
       {
@@ -229,10 +216,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Bug 442: an async handler that returns Unit emits global::TimeWarp.Mediator.Unit.
-    /// The same path now qualifies every return type, so Unit is not a special case.
-    /// </summary>
     public static async Task Should_qualify_unit_return_type()
     {
       const string Source = """

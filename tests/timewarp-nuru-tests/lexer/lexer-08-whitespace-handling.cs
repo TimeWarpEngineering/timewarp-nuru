@@ -4,6 +4,12 @@
 // Pins lexer whitespace handling between route pattern tokens.
 #endregion
 
+#region Design
+// - Every whitespace variation (single or multiple spaces, tab, leading, trailing) must produce an identical token
+//   sequence.
+// - Adjacency diagnostics are emitted by the parser, not the lexer.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,19 +20,16 @@ public class WhitespaceHandlingTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<WhitespaceHandlingTests>();
 
-  // All whitespace variations should produce identical token sequences
-  [Input("git log")]          // single space
-  [Input("git   log")]         // multiple spaces
-  [Input("git\tlog")]          // tab character
-  [Input("  git log")]         // leading whitespace
-  [Input("git log  ")]         // trailing whitespace
+  [Input("git log")]
+  [Input("git   log")]
+  [Input("git\tlog")]
+  [Input("  git log")]
+  [Input("git log  ")]
   public static async Task Should_produce_identical_tokens_regardless_of_whitespace(string pattern)
   {
-    // Arrange
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert - whitespace quantity and type don't affect tokenization
     tokens.Count.ShouldBe(3);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[0].Value.ShouldBe("git");
@@ -39,12 +42,10 @@ public class WhitespaceHandlingTests
 
   public static async Task Should_handle_whitespace_around_special_characters()
   {
-    // Arrange
     string pattern = "{ param }";
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert - whitespace separates special chars from identifiers
     tokens.Count.ShouldBe(4);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
     tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
@@ -57,12 +58,10 @@ public class WhitespaceHandlingTests
 
   public static async Task Should_handle_no_whitespace_between_special_characters()
   {
-    // Arrange
     string pattern = "{}";
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert - special chars are self-delimiting
     tokens.Count.ShouldBe(3);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
     tokens[1].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
@@ -73,13 +72,10 @@ public class WhitespaceHandlingTests
 
   public static async Task Should_tokenize_adjacent_parameter_blocks_without_special_token()
   {
-    // Arrange
     string pattern = "run {a}{b}";
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    // Assert - lexer tokenizes {a}{b} as two separate parameter groups;
-    // the adjacency diagnostic is emitted by the parser, not the lexer.
     tokens.Count.ShouldBe(8);
     tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[0].Value.ShouldBe("run");

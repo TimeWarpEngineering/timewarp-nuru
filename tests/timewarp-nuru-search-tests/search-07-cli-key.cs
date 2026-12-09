@@ -6,6 +6,17 @@
 // the executable name of an indexed CLI (task 534).
 #endregion
 
+#region Design
+// An app built with WithName("probe") from an executable named core-routing was indexed, and `nuru search --cli
+// core-routing` found nothing: the filter compared the value to the app name only, while auto-index had resolved it as
+// an executable on PATH. Both names now select the CLI.
+// "tool" can be one CLI's app name and another CLI's executable name, which must stay unambiguous.
+// End to end through the real tool, `--cli <executable name>` auto-indexes from PATH, finds the route, and does not
+// index again on the next search; `--cli <app name>` finds the same route.
+// The fake executable is a shell script in a temp directory and every index is in memory or under a temp HOME, so
+// ~/.nuru is never touched.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -19,11 +30,6 @@ using TimeWarp.Amuru;
 using TimeWarp.Nuru.Search.Endpoints;
 using TimeWarp.Terminal;
 
-// 534: an app built with WithName("probe") from an executable named core-routing was indexed, and
-// `nuru search --cli core-routing` found nothing: the filter compared the value to the app name only,
-// while auto-index had resolved it as an executable on PATH. Both names now select the CLI. The fake
-// executable is a shell script in a temp directory and every index is in memory or under a temp HOME,
-// so ~/.nuru is never touched.
 [TestTag("Search")]
 public class CliKeyTests
 {
@@ -79,7 +85,6 @@ public class CliKeyTests
   {
     await using SearchIndex index = new(NullLogger<SearchIndex>.Instance, ":memory:");
 
-    // "tool" is one CLI's app name and another CLI's executable name.
     await index.IndexCliAsync("tool", "1.0.0", "{}", [AddEndpoint()], "/opt/tools/tool-exe");
     await index.IndexCliAsync("other", "1.0.0", "{}", [AddEndpoint()], "/opt/tools/tool");
 
@@ -133,8 +138,6 @@ public class CliKeyTests
     (await index.ListClisAsync()).Count.ShouldBe(1);
   }
 
-  // End to end through the real tool: `--cli <executable name>` auto-indexes from PATH, finds the
-  // route, and does not index again on the next search; `--cli <app name>` finds the same route.
   public static async Task Should_auto_index_by_executable_name_then_search_by_either_name()
   {
     if (OperatingSystem.IsWindows())
@@ -188,4 +191,4 @@ public class CliKeyTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Search
+}

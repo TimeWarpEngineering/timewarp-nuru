@@ -4,6 +4,11 @@
 // Pins the release-gate tag assertion of the dev CLI workflow command on a release event.
 #endregion
 
+#region Design
+// - On a release event the triggering tag must equal "v" plus the Version in source/Directory.Build.props, or the
+//   release aborts.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -13,11 +18,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Release-gate tag assertion matrix for the dev CLI workflow command.
-/// Task 458-003: on a `release` event the triggering tag must equal
-/// "v" + &lt;Version&gt; from source/Directory.Build.props, or the release aborts.
-/// </summary>
 [TestTag("DevCli")]
 public class ReleaseTagAssertionTests
 {
@@ -127,4 +127,4 @@ public class ReleaseTagAssertionTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

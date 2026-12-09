@@ -9,6 +9,19 @@
 // reference that generator. The same typed IDs bind through --json-args and McpHost arguments.
 #endregion
 
+#region Design
+// A typed ID wrapping a Guid is a string with a uuid format; one that does not wrap a Guid is a string with no
+// format. The stand-in types are shaped like the typed-ID generator's output: a Guid Value, a converter that writes the
+// Guid string, and IParsable.
+// The same schema must come out of --capabilities (the option's own schema) and the McpHost inputSchema (with the
+// member description).
+// A nullable struct member accepts null; nested in an object, the description is kept and nullable struct and nullable
+// reference members add null. Arrays and dictionary values of typed IDs get string items.
+// A string-enum converter still publishes its names.
+// RunAsync is intercepted on an app built in the calling method, so this app is built there.
+// A typed ID member takes a JSON string, not an object; a value it does not parse is a bind error, not a crash.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -45,16 +58,13 @@ public class McpHostTypedIdSchemaTests
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
 
-    // --capabilities: the option's own schema.
     OptionCapability owner = Option(app, "Owner");
     JsonElement ownerSchema = owner.Schema!.Value;
     ownerSchema.GetProperty("type").GetString().ShouldBe("string");
     ownerSchema.GetProperty("format").GetString().ShouldBe("uuid");
 
-    // A nullable struct member accepts null.
     TypeNames(Option(app, "Reviewer").Schema!.Value).ShouldBe(["string", "null"]);
 
-    // McpHost inputSchema: the same schema, with the member description.
     JsonElement properties = Schema(app).GetProperty("properties");
     TypeNames(properties.GetProperty("Owner")).ShouldBe(["string"]);
     properties.GetProperty("Owner").GetProperty("format").GetString().ShouldBe("uuid");
@@ -69,7 +79,6 @@ public class McpHostTypedIdSchemaTests
     NuruApp app = CreateApp(terminal);
     JsonElement properties = Schema(app).GetProperty("properties");
 
-    // An array of typed IDs gets string items.
     JsonElement members = properties.GetProperty("Members");
     members.GetProperty("type").GetString().ShouldBe("array");
     members.GetProperty("description").GetString().ShouldBe("Members to add. Default: [].");
@@ -77,7 +86,6 @@ public class McpHostTypedIdSchemaTests
     TypeNames(item).ShouldBe(["string"]);
     item.GetProperty("format").GetString().ShouldBe("uuid");
 
-    // Nested in an object: description kept, nullable struct and nullable reference add null.
     JsonElement details = properties.GetProperty("Details");
     TypeNames(details).ShouldBe(["object", "null"]);
     JsonElement nested = details.GetProperty("properties");
@@ -87,12 +95,10 @@ public class McpHostTypedIdSchemaTests
     approver.GetProperty("description").GetString().ShouldBe("Who approved");
     TypeNames(nested.GetProperty("Backup")).ShouldBe(["string", "null"]);
 
-    // A typed ID that does not wrap a Guid is a string with no format.
     JsonElement slug = nested.GetProperty("Slug");
     TypeNames(slug).ShouldBe(["string", "null"]);
     slug.TryGetProperty("format", out _).ShouldBeFalse();
 
-    // A list of typed IDs inside the object, and dictionary values.
     JsonElement watchers = nested.GetProperty("Watchers");
     watchers.GetProperty("type").GetString().ShouldBe("array");
     TypeNames(watchers.GetProperty("items")).ShouldBe(["string"]);
@@ -100,7 +106,6 @@ public class McpHostTypedIdSchemaTests
     TypeNames(aliases.GetProperty("additionalProperties")).ShouldBe(["string"]);
     aliases.GetProperty("additionalProperties").GetProperty("format").GetString().ShouldBe("uuid");
 
-    // A string-enum converter still publishes its names.
     string[] roles = [.. nested.GetProperty("Role").GetProperty("enum").EnumerateArray().Select(v => v.GetString()!)];
     roles.ShouldBe(["Viewer", "Editor"]);
     await Task.CompletedTask;
@@ -113,7 +118,6 @@ public class McpHostTypedIdSchemaTests
       """;
     string expected = $"owner:{OwnerId}|reviewer:none|members:{MemberId}|approver:{MemberId}|slug:blue|watchers:1|aliases:1|role:Editor";
 
-    // RunAsync is intercepted on an app built in the calling method, so this app is built here.
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -130,12 +134,10 @@ public class McpHostTypedIdSchemaTests
     result.IsError.ShouldBe(false, Text(result));
     Text(result).ShouldBe(expected);
 
-    // A typed ID member takes a JSON string, not an object.
     CallToolResult wrongKind = await invoker.CallAsync(Endpoint(app), Args("{\"Owner\":{\"Value\":\"" + OwnerId + "\"}}"));
     wrongKind.IsError.ShouldBe(true);
     Text(wrongKind).ShouldContain("Expected string");
 
-    // A value the typed ID does not parse is a bind error, not a crash.
     CallToolResult rejected = await invoker.CallAsync(Endpoint(app), Args("""{"Owner":"not-a-guid"}"""));
     rejected.IsError.ShouldBe(true);
   }
@@ -165,7 +167,6 @@ public class McpHostTypedIdSchemaTests
     string.Join("\n", result.Content.OfType<TextContentBlock>().Select(c => c.Text));
 }
 
-/// <summary>Shaped like the timewarp-architecture typed-ID generator's output: a Guid Value, a converter that writes the Guid string, and IParsable.</summary>
 [JsonConverter(typeof(TidPrincipalIdJsonConverter))]
 public readonly record struct TidPrincipalId(Guid Value) : ISpanParsable<TidPrincipalId>
 {
@@ -200,7 +201,6 @@ public sealed class TidPrincipalIdJsonConverter : JsonConverter<TidPrincipalId>
   }
 }
 
-/// <summary>A reference-type typed ID that does not wrap a Guid.</summary>
 [JsonConverter(typeof(TidSlugJsonConverter))]
 public sealed record TidSlug(string Value) : IParsable<TidSlug>
 {

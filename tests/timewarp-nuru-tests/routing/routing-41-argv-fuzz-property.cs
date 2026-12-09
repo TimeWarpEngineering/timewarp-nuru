@@ -23,6 +23,23 @@
 // The builder stays inside RunArgvAsync: the generator intercepts RunAsync only when it can trace
 // the app to a builder in the same method.
 // CsCheck is a test-only dependency. This file and tests/ci-tests reference it; product code never does.
+// A well-formed argv is generated per route; random argv is weighted toward tokens that reach deep into
+// matching, including flags the generator handles before or beside user routes. Invisible and bidi characters
+// are built from code points so the source shows what they are.
+// A walk where nothing reached a handler would pass vacuously, so the well-formed walk checks that handlers
+// ran.
+// Argv value errors, unknown options and unmatched routes all go to stderr.
+// Two known findings are kept out of the build-blocking walk. A single-dash token with '=' ("-v=true") makes
+// AddCommandLine throw FormatException, so its '=' becomes ':'. "--json-args -" reads the process stdin
+// through System.Console, not the app's terminal, so with an open stdin pipe RunAsync waits for EOF; it
+// becomes "--json-args @-".
+// A free-text value that starts with '-' reads as an option, so it gets a leading 'v'. One that starts with
+// '/' is peeled as a configuration override before routing, so it gets the same treatment.
+// The matcher converts option values before it checks the route's literals, so a route that declares --ratio
+// as double rejects "zoom --ratio fast" before the zoom route is tried (own skipped test).
+// Opt-in exploration: set NURU_ARGV_FUZZ_EXPLORE=1, optionally CsCheck_Iter or CsCheck_Time. A failure prints
+// a CsCheck_Seed that replays as the first case of the pinned walks. The pinned walks start from a fixed seed
+// when CsCheck_Seed is not set.
 #endregion
 
 #if !JARIBU_MULTI
@@ -41,10 +58,8 @@ public class ArgvFuzzPropertyTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<ArgvFuzzPropertyTests>();
 
-  /// <summary>The seed each build-blocking walk starts from when CsCheck_Seed is not set.</summary>
   public const string PinnedSeed = "0N0XIzNsQ0O2";
 
-  /// <summary>How many cases each build-blocking walk runs.</summary>
   public const int PinnedCaseCount = 1000;
 
   public enum Stage
@@ -54,17 +69,10 @@ public class ArgvFuzzPropertyTests
     Prod
   }
 
-  /// <summary>A well-formed argv and the text its handler must write.</summary>
   internal sealed record Command(string[] Argv, string Expected);
 
-  /// <summary>What one RunAsync call did.</summary>
   internal sealed record RunResult(int ExitCode, string Output, string ErrorOutput, string? Exception);
 
-  // ---------------------------------------------------------------------------------------------
-  // Generators: random argv
-  // ---------------------------------------------------------------------------------------------
-
-  // Tokens a user of this route table would type
   static readonly string[] KnownWords =
   [
     "status", "greet", "delay", "deploy", "build", "copy", "docker", "scale", "sum",
@@ -77,7 +85,6 @@ public class ArgvFuzzPropertyTests
     "--id", "--stage", "-s", "--env", "--label", "--dry-run"
   ];
 
-  // Flags the generator handles before or beside user routes
   static readonly string[] BuiltInTokens =
   [
     "--help", "-h", "--version", "--capabilities", "--search", "--json-args", "--check-updates",
@@ -93,7 +100,6 @@ public class ArgvFuzzPropertyTests
     "\"quoted\"", "'single'", "back\\slash", "a b", "a=b", "--no-verbose"
   ];
 
-  // Invisible and bidi characters are built from code points, so the source shows what they are
   static readonly string[] UnicodeTokens =
   [
     "café", "日本語", "😀", "👨" + Code(0x200D) + "👩" + Code(0x200D) + "👧",
@@ -110,7 +116,6 @@ public class ArgvFuzzPropertyTests
   static readonly Gen<string> IntToken =
     Gen.Int[-1000, 1000].Select(static i => i.ToString(CultureInfo.InvariantCulture));
 
-  /// <summary>One argv token, weighted toward tokens that reach deep into matching.</summary>
   public static readonly Gen<string> Token = Gen.Frequency(
     (6, Gen.OneOf(KnownWords)),
     (5, Gen.OneOf(KnownOptions)),
@@ -122,15 +127,8 @@ public class ArgvFuzzPropertyTests
     (1, Gen.String.AlphaNumeric),
     (1, Gen.String[0, 6]));
 
-  /// <summary>A whole random argv: empty through ten tokens.</summary>
   public static readonly Gen<string[]> Argv = Token.Array[0, 10].Select(WithoutKnownFindings);
 
-  /// <summary>
-  /// Keeps two task 497 findings out of the build-blocking walk; each has its own skipped test or note:
-  /// a single-dash token with '=' ("-v=true") makes AddCommandLine throw FormatException, so its '=' becomes ':';
-  /// "--json-args -" reads the process stdin through System.Console, not the app's terminal, so with an open
-  /// stdin pipe RunAsync waits for EOF, and it becomes "--json-args @-".
-  /// </summary>
   static string[] WithoutKnownFindings(string[] argv)
   {
     for (int index = 0; index < argv.Length; index++)
@@ -146,15 +144,6 @@ public class ArgvFuzzPropertyTests
     return argv;
   }
 
-  // ---------------------------------------------------------------------------------------------
-  // Generators: well-formed argv per route
-  // ---------------------------------------------------------------------------------------------
-
-  /// <summary>
-  /// A free-text value. A value that starts with '-' reads as an option, so it gets a leading 'v'.
-  /// So does one that starts with '/': the config filter peels "/name=..." and "/name:..." before "--" as
-  /// configuration overrides before routing (task 497 finding; task 591-001 kept that for undeclared names).
-  /// </summary>
   static readonly Gen<string> Value =
     Gen.Frequency(
       (3, Gen.String.AlphaNumeric),
@@ -172,7 +161,6 @@ public class ArgvFuzzPropertyTests
 
   static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
 
-  /// <summary>Joins option groups in the given order, so option order is part of the input.</summary>
   static string[] Join(string[] head, bool reverse, params string[][] groups) =>
     [.. head, .. (reverse ? groups.Reverse() : groups).SelectMany(static group => group)];
 
@@ -238,34 +226,22 @@ public class ArgvFuzzPropertyTests
     Gen.Select(Value, Value.Array[0, 4], static (level, rest) => new Command(
       ["log", level, .. rest], $"log:{level}|{rest.Length}"));
 
-  /// <summary>A well-formed argv for one of the app's routes.</summary>
   internal static readonly Gen<Command> WellFormed = Gen.OneOf(
     Status, Greet, Delay, Deploy, Build, Copy, Docker, Scale, Sum, Commit, Process, Release, Run, Log);
 
-  // ---------------------------------------------------------------------------------------------
-  // Properties
-  // ---------------------------------------------------------------------------------------------
-
-  /// <summary>Random argv never throws and always ends with a defined exit code.</summary>
   public static async Task Random_argv_never_throws_and_exits_with_defined_code()
   {
     int successCount = await WalkAsync(Argv, static argv => argv, static (_, result) => CheckDefinedOutcome(result));
 
-    // A walk where nothing reached a handler would pass vacuously
     successCount.ShouldBeGreaterThan(0, "no random argv reached a handler");
   }
 
-  /// <summary>Well-formed argv for a route always reaches that route's handler.</summary>
   public static async Task Well_formed_argv_reaches_its_handler()
   {
     int successCount = await WalkAsync(WellFormed, static command => command.Argv, CheckWellFormed);
     successCount.ShouldBe(PinnedCaseCount);
   }
 
-  /// <summary>
-  /// Opt-in random exploration with shrinking. Set NURU_ARGV_FUZZ_EXPLORE=1, and optionally CsCheck_Iter
-  /// or CsCheck_Time. A failure prints a CsCheck_Seed that replays as the first case of the walks above.
-  /// </summary>
   public static async Task Explore_random_argv_with_shrinking()
   {
     if (Environment.GetEnvironmentVariable("NURU_ARGV_FUZZ_EXPLORE") != "1")
@@ -287,14 +263,9 @@ public class ArgvFuzzPropertyTests
       print: static command => Describe(command.Argv));
   }
 
-  /// <summary>
-  /// Task 497 finding: the matcher converts option values before it checks the route's literals, so a
-  /// route that declares --ratio as double rejects "zoom --ratio fast" before the zoom route is tried.
-  /// </summary>
   [Skip("Task 497 finding: option value conversion runs before literal matching, so another route's --ratio:double rejects a valid zoom command")]
   public static async Task Option_value_error_on_another_route_does_not_block_a_valid_command()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -304,22 +275,15 @@ public class ArgvFuzzPropertyTests
       .Map("zoom --ratio {level}").WithHandler((string level) => $"zoom:{level}").AsCommand().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["zoom", "--ratio", "fast"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("zoom:fast").ShouldBeTrue();
   }
 
-  /// <summary>
-  /// Task 497 finding: with configuration on, every argv also goes to AddCommandLine, which throws
-  /// FormatException for a single-dash token with '=' that has no switch mapping.
-  /// </summary>
   [Skip("Task 497 finding: AddCommandLine throws FormatException for -v=true out of RunAsync when configuration is on")]
   public static async Task Short_option_with_equals_does_not_crash_a_configured_app()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -327,25 +291,17 @@ public class ArgvFuzzPropertyTests
       .Map("greet {name}").WithHandler((string name) => $"greet:{name}").AsQuery().Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["greet", "x", "-v=true"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("-v").ShouldBeTrue();
   }
 
-  // ---------------------------------------------------------------------------------------------
-  // Checks
-  // ---------------------------------------------------------------------------------------------
-
-  /// <summary>Why a result is outside the defined outcomes, or null when it is inside them.</summary>
   static string? CheckDefinedOutcome(RunResult result)
   {
     if (result.Exception is not null)
       return $"RunAsync threw {result.Exception}";
 
-    // An argv value error, an unknown option, and an unmatched route all go to stderr.
     return result.ExitCode switch
     {
       0 => null,
@@ -376,10 +332,6 @@ public class ArgvFuzzPropertyTests
       throw new ShouldAssertException(failure);
   }
 
-  /// <summary>
-  /// Runs <see cref="PinnedCaseCount"/> cases of <paramref name="gen"/> from the walk seed, fails with every
-  /// failing case's own seed, and returns how many cases exited 0.
-  /// </summary>
   static async Task<int> WalkAsync<T>(Gen<T> gen, Func<T, string[]> argvOf, Func<T, RunResult, string?> check)
   {
     string seed = Check.Seed ?? PinnedSeed;
@@ -416,7 +368,6 @@ public class ArgvFuzzPropertyTests
     return successCount;
   }
 
-  /// <summary>Builds the fuzz app and runs one argv through it.</summary>
   static async Task<RunResult> RunArgvAsync(string[] argv)
   {
     using TestTerminal terminal = new();
@@ -453,10 +404,6 @@ public class ArgvFuzzPropertyTests
       return new RunResult(-1, terminal.Output, terminal.ErrorOutput, $"{exception.GetType().Name}: {exception.Message}");
     }
   }
-
-  // ---------------------------------------------------------------------------------------------
-  // Printing
-  // ---------------------------------------------------------------------------------------------
 
   static string Describe(string[] argv) =>
     "[" + string.Join(", ", argv.Select(static token => "\"" + Escape(token) + "\"")) + "]";

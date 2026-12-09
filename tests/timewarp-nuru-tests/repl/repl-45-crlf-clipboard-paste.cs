@@ -12,6 +12,8 @@
 // UserInput kept \r while the multiline linear domain counts one char per break.
 // CRLF splitting itself is covered in repl-31 InsertText tests; these TestTerminal
 // cases exercise the paste command path (clipboard or kill-ring fallback).
+// After pasting CRLF text, typing continues at the right place: CursorPosition must not advance by the raw
+// CRLF length, or later typing would land past the end or leave a hole.
 #endregion
 
 #if !JARIBU_MULTI
@@ -33,10 +35,10 @@ public class CrlfClipboardPasteTests
   {
     using TestTerminal terminal = new();
     terminal.QueueKeys("hello");
-    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true); // select all
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);              // cut → clipboard + kill ring
+    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
+    terminal.QueueKey(ConsoleKey.X, ctrl: true);
     terminal.QueueKeys("echo ");
-    terminal.QueueKey(ConsoleKey.V, ctrl: true);              // paste
+    terminal.QueueKey(ConsoleKey.V, ctrl: true);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -57,9 +59,6 @@ public class CrlfClipboardPasteTests
 
   public static async Task Typing_after_paste_appends_at_end_of_pasted_text()
   {
-    // If CursorPosition advanced by raw CRLF length, further typing would land past
-    // the \n-domain end (or leave a hole). After paste of "hel", typing "lo" must
-    // produce "echo hello".
     using TestTerminal terminal = new();
     terminal.QueueKeys("hel");
     terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
@@ -90,10 +89,10 @@ public class CrlfClipboardPasteTests
     using TestTerminal terminal = new();
     terminal.QueueKeys("ok");
     terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);              // cut "ok"
+    terminal.QueueKey(ConsoleKey.X, ctrl: true);
     terminal.QueueKeys("xxxx");
-    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true); // select "xxxx"
-    terminal.QueueKey(ConsoleKey.V, ctrl: true);              // replace with "ok"
+    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
+    terminal.QueueKey(ConsoleKey.V, ctrl: true);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -140,4 +139,4 @@ public class CrlfClipboardPasteTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.ReplTests.CrlfClipboardPaste
+}

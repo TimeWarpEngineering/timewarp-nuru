@@ -13,6 +13,10 @@
 #region Design
 // Roslyn-hosted like generator-69, so the CI multi-mode assembly excludes it (CS0433) and it runs
 // standalone. Assertions read the generator diagnostics and the compile errors of the output.
+// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
+// target?.RunAsync(...) must be reported when it is neither intercepted nor otherwise handled.
+// Each call binds to the app the local holds at that point; binding through the final value puts the first app's calls on the second and two interceptors for one call site fail to compile.
+// A lambda or local function declared between two assignments runs after the second, so source order would bind it to the first app; a captured local assigned two apps is not traced.
 #endregion
 
 #if !JARIBU_MULTI
@@ -46,8 +50,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotIntercepted
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
       {
-        // The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app
-        // loads it as an analyzer, not as a reference.
         if (Path.GetFileNameWithoutExtension(path) == "TimeWarp.Nuru.Analyzers")
           continue;
         references.Add(MetadataReference.CreateFromFile(path));
@@ -166,7 +168,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotIntercepted
 
     public static async Task Should_warn_for_conditional_access_on_a_parameter()
     {
-      // Review round 1 M2: target?.RunAsync(...) was neither intercepted nor reported
       const string Source = """
         using System.Threading.Tasks;
         using TimeWarp.Nuru;
@@ -195,9 +196,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotIntercepted
 
     public static async Task Should_bind_a_reassigned_local_in_source_order()
     {
-      // Review round 1 M1: each call binds to the app the local holds at that point. Binding through
-      // the final value put the first app's calls on the second app too, and two interceptors for one
-      // call site fail to compile.
       const string Source = """
         using System.Collections.Generic;
         using System.Threading.Tasks;
@@ -228,8 +226,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotIntercepted
 
     public static async Task Should_warn_for_a_lambda_that_captures_a_reassigned_local()
     {
-      // Review round 2 M4: the lambda sits between the two assignments but runs after the second,
-      // so source order bound it to the first app. A captured local assigned two apps is not traced.
       const string Source = """
         using System;
         using System.Threading.Tasks;
@@ -258,7 +254,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotIntercepted
 
     public static async Task Should_warn_for_a_local_function_that_captures_a_reassigned_local()
     {
-      // Review round 2 M4: the same hole through a local function declared between the assignments
       const string Source = """
         using System.Threading.Tasks;
         using TimeWarp.Nuru;

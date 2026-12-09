@@ -6,9 +6,14 @@
 // usings.
 #endregion
 
+#region Design
+// CallBlocker completes its wait when the expected number of handlers have entered or been cancelled.
+// A blocked handler resumes on its release by name or on its call's cancellation.
+// CcPathResult resolves its name as a path against the call's directory while rendering.
+#endregion
+
 #pragma warning disable CA1050 // Global on purpose; see above.
 
-/// <summary>Writes to the process console, as a handler that ignores ITerminal does.</summary>
 public static class CcConsole
 {
 #pragma warning disable RS0030 // The point is a direct console write.
@@ -16,7 +21,6 @@ public static class CcConsole
 #pragma warning restore RS0030
 }
 
-/// <summary>Lets a test hold handlers inside a call and release them by name.</summary>
 public sealed class CcRendezvous(int expected)
 {
   private readonly ConcurrentDictionary<string, TaskCompletionSource> Releases = new();
@@ -27,12 +31,10 @@ public sealed class CcRendezvous(int expected)
 
   public static CcRendezvous Current { get; set; } = new(1);
 
-  /// <summary>Completes when <c>expected</c> handlers have entered (or been cancelled).</summary>
   public Task AllEntered => All.Task;
 
   public IReadOnlyList<string> CancelledNames => [.. CancelledQueue];
 
-  /// <summary>Called by a handler: counts it in, then waits for its release (or its call's cancellation).</summary>
   public async Task EnterAsync(string name, CancellationToken cancellationToken)
   {
     TaskCompletionSource release = Gate(name);
@@ -40,14 +42,12 @@ public sealed class CcRendezvous(int expected)
     await release.Task.WaitAsync(cancellationToken);
   }
 
-  /// <summary>Called by a handler whose call was cancelled.</summary>
   public void Cancelled(string name)
   {
     CancelledQueue.Enqueue(name);
     Arrive();
   }
 
-  /// <summary>Completes once at least <paramref name="count"/> handlers have entered.</summary>
   public async Task EnteredAtLeast(int count)
   {
     while (Volatile.Read(ref Entered) < count)
@@ -78,7 +78,6 @@ public sealed class CcRendezvous(int expected)
   }
 }
 
-/// <summary>Counts how many handlers run at once.</summary>
 public sealed class CcTracker
 {
   private int Active;
@@ -108,10 +107,8 @@ public sealed class CcTracker
   }
 }
 
-/// <summary>A result whose renderer resolves <see cref="Name"/> as a path while rendering.</summary>
 public sealed record CcPathResult(string Name);
 
-/// <summary>Renders a <see cref="CcPathResult"/> with the path it resolves against the call's directory.</summary>
 public sealed class CcPathRenderer : TimeWarp.Contracts.IResponseRenderer<CcPathResult>
 {
   public string Render(CcPathResult response)

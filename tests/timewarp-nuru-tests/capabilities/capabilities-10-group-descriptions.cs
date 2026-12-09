@@ -22,7 +22,6 @@ public class CapabilitiesGroupDescriptionTests
 
   public static async Task Should_list_group_descriptions_in_capabilities_json()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -30,10 +29,8 @@ public class CapabilitiesGroupDescriptionTests
       .Map<T617BoardColumnShowQuery>()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["--capabilities"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     using JsonDocument document = JsonDocument.Parse(terminal.AllOutput);
     JsonElement groups = document.RootElement.GetProperty("groups");
@@ -48,7 +45,6 @@ public class CapabilitiesGroupDescriptionTests
 
   public static async Task Should_roundtrip_groups_and_tolerate_their_absence()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -64,12 +60,10 @@ public class CapabilitiesGroupDescriptionTests
       }
       """;
 
-    // Act
     int exitCode = await app.RunAsync(["--capabilities"]);
     CapabilitiesResponse? loaded = JsonSerializer.Deserialize(terminal.AllOutput, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
     CapabilitiesResponse? legacy = JsonSerializer.Deserialize(legacyJson, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    // Assert
     exitCode.ShouldBe(0);
     loaded.ShouldNotBeNull();
     loaded.Groups.ShouldNotBeNull();
@@ -86,17 +80,14 @@ public class CapabilitiesGroupDescriptionTests
 
   public static async Task Should_omit_groups_when_no_group_has_a_description()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map<T617PlainPingQuery>()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["--capabilities"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("\"groups\"").ShouldBeFalse("A catalog with no group description has no groups member");
     terminal.OutputContains("t617plain ping").ShouldBeTrue();
@@ -104,7 +95,6 @@ public class CapabilitiesGroupDescriptionTests
 
   public static async Task Should_keep_only_groups_under_the_filter()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -112,11 +102,9 @@ public class CapabilitiesGroupDescriptionTests
       .Map<T617BoardColumnShowQuery>()
       .Build();
 
-    // Act
     CapabilitiesResponse filtered = app.CapabilitiesResponse.FilterByGroup("t617board column");
     CapabilitiesResponse none = app.CapabilitiesResponse.FilterByGroup("missing");
 
-    // Assert
     filtered.Groups.ShouldNotBeNull();
     filtered.Groups.Count.ShouldBe(1);
     filtered.Groups[0].Path.ShouldBe(["t617board", "column"]);
@@ -128,7 +116,6 @@ public class CapabilitiesGroupDescriptionTests
 
   public static async Task Should_show_group_description_in_root_help()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -136,10 +123,8 @@ public class CapabilitiesGroupDescriptionTests
       .Map<T617BoardColumnShowQuery>()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     string output = terminal.AllOutput;
     int boardHeading = output.IndexOf("t617board:", StringComparison.Ordinal);
@@ -155,7 +140,6 @@ public class CapabilitiesGroupDescriptionTests
 
   public static async Task Should_show_group_description_in_group_help()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -163,10 +147,8 @@ public class CapabilitiesGroupDescriptionTests
       .Map<T617BoardColumnShowQuery>()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["t617board", "column", "--help"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     string output = terminal.AllOutput;
     int header = output.IndexOf("t617board column commands:", StringComparison.Ordinal);
@@ -177,18 +159,15 @@ public class CapabilitiesGroupDescriptionTests
 
   public static async Task Should_key_descriptions_by_the_stripped_prefix_in_a_filtered_edition()
   {
-    // Arrange: filtering by the root group strips its prefix, so "t617board column" becomes "column".
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .DiscoverEndpoints(typeof(T617BoardGroup))
       .Build();
 
-    // Act
     CapabilitiesResponse catalog = app.CapabilitiesResponse;
     int exitCode = await app.RunAsync(["column", "--help"]);
 
-    // Assert
     catalog.Groups.ShouldNotBeNull();
     catalog.Groups.Count.ShouldBe(1);
     catalog.Groups[0].Path.ShouldBe(["column"]);
@@ -236,4 +215,4 @@ public sealed class T617PlainPingQuery : T617PlainGroup, IQuery<string>
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Core.CapabilitiesGroupDescriptions
+}

@@ -8,6 +8,16 @@
 // ExclusiveCalls serializes in-process calls.
 #endregion
 
+#region Design
+// The handler's NuruCallContext.CurrentExitCode survives render: 7 is a tool error, 0 is not. The renderer resolves
+// the relative path against the call's directory.
+// notifications/cancelled for a request cancels that call's token only, and a cancelled request gets no response.
+// The server serves one instance of the app and the MCP host forwards from another of the same build; cancelling the
+// MCP request closes its forwarded connection and the server cancels that call only.
+// The raw JSON-RPC client over pipes exists for requests in flight at once and for notifications/cancelled, because the
+// SDK client on protocol 2026-07-28 does not send that notification over a stream transport.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -102,8 +112,6 @@ public class McpHostConcurrencyTests
     await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
     CcRendezvous.Current.ReleaseAll();
 
-    // The handler's NuruCallContext.CurrentExitCode survives render: 7 is a tool error, 0 is not.
-    // The renderer resolves the relative path against the call's directory.
     JsonElement resultA = await a.WaitAsync(Limit);
     JsonElement resultB = await b.WaitAsync(Limit);
     resultA.GetProperty("isError").GetBoolean().ShouldBeFalse();
@@ -161,9 +169,8 @@ public class McpHostConcurrencyTests
     Task<JsonElement> a = session.CallAsync(10, "mcc-wait", """{"name":"a"}""");
     Task<JsonElement> b = session.CallAsync(11, "mcc-hold", """{"name":"b"}""");
     await CcRendezvous.Current.EnteredAtLeast(1).WaitAsync(Limit);
-    await Task.Delay(100); // mcc-wait a is waiting in its handler too.
+    await Task.Delay(100);
 
-    // notifications/cancelled for request 10 cancels that call's token only.
     await session.CancelAsync(10);
     await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
     CcRendezvous.Current.CancelledNames.ShouldBe(["a"]);
@@ -171,7 +178,7 @@ public class McpHostConcurrencyTests
 
     CcRendezvous.Current.ReleaseAll();
     MccRawSession.Text(await b.WaitAsync(Limit)).ShouldBe("start b\nconsole b\ndone b");
-    _ = a; // A cancelled request gets no response.
+    _ = a;
   }
 
   public static async Task Should_serialize_in_process_calls_with_exclusive_calls()
@@ -194,7 +201,6 @@ public class McpHostConcurrencyTests
 
   public static async Task Should_run_forwarded_tool_calls_concurrently_and_cancel_them_alone()
   {
-    // The server serves one instance of the app; the MCP host forwards from another (same build).
     NuruApp served = CreateApp();
     NuruDaemonOptions options = new()
     {
@@ -220,7 +226,6 @@ public class McpHostConcurrencyTests
       await CcRendezvous.Current.EnteredAtLeast(2).WaitAsync(Limit);
       await Task.Delay(100);
 
-      // Cancelling the MCP request closes its forwarded connection; the server cancels that call only.
       await session.CancelAsync(22);
       await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
       CcRendezvous.Current.CancelledNames.ShouldBe(["c"]);
@@ -265,7 +270,6 @@ public sealed class MccCodeQuery : IQuery<CcPathResult>
   }
 }
 
-/// <summary>An MCP client and the app's MCP server over in-memory pipes.</summary>
 internal sealed class McpSession : IAsyncDisposable
 {
   private readonly Pipe ToServer = new();
@@ -296,10 +300,6 @@ internal sealed class McpSession : IAsyncDisposable
   }
 }
 
-/// <summary>
-/// Raw JSON-RPC over pipes, for requests in flight at once and <c>notifications/cancelled</c>. (The SDK
-/// client on protocol 2026-07-28 does not send that notification over a stream transport.)
-/// </summary>
 internal sealed class MccRawSession : IAsyncDisposable
 {
   private readonly Pipe ToServer = new();

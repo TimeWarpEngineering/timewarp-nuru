@@ -31,6 +31,12 @@
 // name a runtime type belongs in a case here. Generator-65 keeps its narrower check-updates case.
 // Roslyn-hosted (the analyzers library collides with timewarp-nuru's parsing types, CS0433), so it
 // runs in the standalone phase.
+// A real app loads the analyzers assembly as an analyzer, not as a reference; referencing it collides with timewarp-nuru's parsing types (CS0433).
+// The System.Text.Json generator fills the JSON contexts as in a consumer build, and ships in the targeting pack matching the running runtime.
+// A consumer build writes JSON contexts through the TimeWarp.Nuru.Build MSBuild task before compile; an in-memory compilation runs no MSBuild, so each case supplies internal partial contexts in TimeWarp.Nuru.Generated.
+// Errors in generated code carry the offending line so a failure names what the emitter wrote.
+// Each case lists markers, text its generated code must contain, so a builder change that silently drops an emitter path cannot leave the case green.
+// Cases cover: interceptor scaffold, matcher, invoker, help, version, capabilities, --json-args, converters; command classes, behaviors, DI, configuration, logging, telemetry; REPL, completion, check-updates, runtime DI; operation endpoints and the problem renderer; daemon serve and MCP host routes, emitted only when those packages are referenced.
 #endregion
 
 #if !JARIBU_MULTI
@@ -81,8 +87,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
       {
-        // A real app loads the analyzers assembly as an analyzer, not as a reference; referencing it
-        // collides with timewarp-nuru's parsing types (CS0433).
         if (Path.GetFileNameWithoutExtension(path) == "TimeWarp.Nuru.Analyzers")
           continue;
         references.Add(MetadataReference.CreateFromFile(path));
@@ -94,7 +98,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
 
-      // The System.Text.Json generator fills the JSON contexts, as it does in a consumer build.
       CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(
         generators: [new NuruGenerator().AsSourceGenerator(), .. LoadSystemTextJsonGenerators()],
         parseOptions: parseOptions);
@@ -110,9 +113,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
       return (output.GetDiagnostics(), generated);
     }
 
-    // In a consumer build the TimeWarp.Nuru.Build MSBuild task (GenerateNuruJsonContextTask) writes the
-    // consumer's JSON contexts before compile. An in-memory compilation runs no MSBuild, so each case
-    // supplies the same shape: internal partial contexts in TimeWarp.Nuru.Generated.
     private static string BuildTaskJsonContexts(string[] jsonTypes, string[] jsonMemberTypes)
     {
       System.Text.StringBuilder sb = new();
@@ -128,7 +128,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
       return sb.ToString();
     }
 
-    // The System.Text.Json generator ships in the targeting pack that matches the running runtime.
     private static IEnumerable<ISourceGenerator> LoadSystemTextJsonGenerators()
     {
       string runtimeDirectory = System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory();
@@ -147,7 +146,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
         .Select(static type => ((IIncrementalGenerator)Activator.CreateInstance(type)!).AsSourceGenerator());
     }
 
-    // Errors in generated code carry the offending line so a failure names what the emitter wrote.
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
       string.Join("\n", diagnostics.Select(static d =>
       {
@@ -159,8 +157,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
         return d + "\n    > " + tree.GetText().Lines[line].ToString().Trim();
       }));
 
-    // markers: text each case's generated code must contain, so the case keeps reaching the emitters it
-    // names (a builder change that silently drops a path would otherwise leave the case green).
     private static void ShouldCompileAsConsumer(string source, string[] jsonTypes, string[] jsonMemberTypes, string[] markers)
     {
       (ImmutableArray<Diagnostic> diagnostics, string generated) = CompileWithGenerator(source, jsonTypes, jsonMemberTypes);
@@ -184,8 +180,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
       await Task.CompletedTask;
     }
 
-    // Interceptor scaffold, route matcher, handler invoker, help, route help, version, capabilities,
-    // --json-args, unknown options, custom type converters, user enum and struct results (kanban 583).
     public static async Task Should_compile_fluent_routes_with_public_surface_only()
     {
       const string Source = """
@@ -259,9 +253,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
       await Task.CompletedTask;
     }
 
-    // Command classes and Map<T> endpoints, typed properties, nested handlers with constructor DI,
-    // behaviors (global, filtered, Implements<T>), service resolver and runtime DI with per-run scopes,
-    // configuration and IOptions, logging, telemetry.
     public static async Task Should_compile_endpoints_services_and_behaviors_with_public_surface_only()
     {
       const string Source = """
@@ -375,7 +366,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
       await Task.CompletedTask;
     }
 
-    // REPL, shell completion, check-updates, runtime Microsoft DI (NuruCommandLease).
     public static async Task Should_compile_repl_completion_and_check_updates_with_public_surface_only()
     {
       const string Source = """
@@ -403,8 +393,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
       await Task.CompletedTask;
     }
 
-    // Operation endpoints ([Operation], OneOf results), the problem renderer, verbatim renderer output,
-    // and direct invoke.
     public static async Task Should_compile_operation_endpoints_and_renderers_with_public_surface_only()
     {
       const string Source = """
@@ -461,7 +449,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
       await Task.CompletedTask;
     }
 
-    // Daemon serve route and MCP host route, emitted only when those packages are referenced.
     public static async Task Should_compile_daemon_and_mcp_routes_with_public_surface_only()
     {
       const string Source = """

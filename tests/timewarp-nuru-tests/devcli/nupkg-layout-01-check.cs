@@ -4,6 +4,10 @@
 // Pins the NupkgLayoutCheck matrix: the package layout gate that rejects malformed .nupkg contents.
 #endregion
 
+#region Design
+// - The layout gate keeps hollow nupkgs (missing build-task payload) from shipping.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,10 +18,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 using System.IO.Compression;
 using global::DevCli;
 
-/// <summary>
-/// NupkgLayoutCheck matrix (kanban 461): the package layout gate that keeps
-/// hollow nupkgs (missing build-task payload) from shipping.
-/// </summary>
 [TestTag("DevCli")]
 public class NupkgLayoutCheckTests
 {
@@ -92,4 +92,4 @@ public class NupkgLayoutCheckTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

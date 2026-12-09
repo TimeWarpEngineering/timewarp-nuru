@@ -12,6 +12,7 @@
 // Covers #394: single, multiple, multi-level, diamond, and mixed built-in/custom dependencies; optional
 // parameters; constructor selection; transient services; circular detection (NURU055); lifetime
 // mismatch warnings (NURU056).
+// When a service has several constructors, the generator picks the one with the most resolvable parameters.
 #endregion
 
 using Microsoft.Extensions.Logging;
@@ -19,10 +20,6 @@ using Microsoft.Extensions.Logging;
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST 1: Single Dependency - ServiceA depends on IServiceB
-// ═══════════════════════════════════════════════════════════════════════════════
 
 public interface IGen26ServiceB
 {
@@ -50,10 +47,6 @@ public class Gen26ServiceA : IGen26ServiceA
 
   public string GetMessage() => $"A depends on {_serviceB.GetValue()}";
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST 2: Multiple Dependencies - ServiceA depends on IServiceB and IServiceC
-// ═══════════════════════════════════════════════════════════════════════════════
 
 public interface IGen26MultiC
 {
@@ -83,10 +76,6 @@ public class Gen26MultiA : IGen26MultiA
 
   public string GetCombined() => $"{_serviceB.GetValue()} + {_serviceC.GetC()}";
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST 7: Multiple Constructors - Choose one with most resolvable params
-// ═══════════════════════════════════════════════════════════════════════════════
 
 public interface IGen26MultiCtor
 {
@@ -130,10 +119,6 @@ public class Gen26MultiCtor : IGen26MultiCtor
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST 9: Mixed Built-in and Custom Types (ILogger + custom service)
-// ═══════════════════════════════════════════════════════════════════════════════
-
 public interface IGen26MixedService
 {
   string LogAndGet(string message);
@@ -157,10 +142,6 @@ public class Gen26MixedService : IGen26MixedService
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST 10: Transient with Dependencies
-// ═══════════════════════════════════════════════════════════════════════════════
-
 public interface IGen26TransientWithDeps
 {
   string Process(string input);
@@ -181,10 +162,6 @@ public class Gen26TransientWithDeps : IGen26TransientWithDeps
 
   public static void Reset() => s_counter = 0;
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// JARIBU TESTS
-// ═══════════════════════════════════════════════════════════════════════════════
 
 namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
 {

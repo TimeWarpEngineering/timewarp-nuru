@@ -21,7 +21,6 @@ public class RunReplAsyncInlineTests
 
   public static async Task Should_intercept_run_repl_async_inline()
   {
-    // Arrange - all inline, no Setup method
     using TestTerminal terminal = new();
     terminal.QueueLine("exit");
 
@@ -34,10 +33,8 @@ public class RunReplAsyncInlineTests
       .AddRepl()
       .Build();
 
-    // Act - call RunReplAsync directly inline
     await app.RunReplAsync();
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("RunReplAsync should be intercepted when called inline");
   }

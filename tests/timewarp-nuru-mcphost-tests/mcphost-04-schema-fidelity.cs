@@ -7,6 +7,14 @@
 // keep "null".
 #endregion
 
+#region Design
+// An object array's items are the element's object schema with its required members.
+// A string-enum converter publishes its names; nested objects nest.
+// A nullable JSON member accepts null; a non-nullable one is published without null and the binder rejects null.
+// The host override wins for every hint it sets; the rest stay derived.
+// --capabilities builds the sample first, so the MCP launch that follows does not compile.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -50,7 +58,6 @@ public class McpHostSchemaFidelityTests
     NuruApp app = CreateApp(terminal);
     JsonElement properties = Schema(app, "mf-batch").GetProperty("properties");
 
-    // An object array: items are the element's object schema, with its required members.
     JsonElement operations = properties.GetProperty("Operations");
     operations.GetProperty("type").GetString().ShouldBe("array");
     operations.GetProperty("description").GetString().ShouldBe("Operations to run in order");
@@ -61,14 +68,12 @@ public class McpHostSchemaFidelityTests
     item.GetProperty("properties").GetProperty("Weight").GetProperty("type").GetString().ShouldBe("number");
     item.GetProperty("required").EnumerateArray().Select(v => v.GetString()).ShouldBe(["Tool"]);
 
-    // A string-enum converter publishes its names; nested objects nest.
     string[] modes = [.. item.GetProperty("properties").GetProperty("Mode").GetProperty("enum").EnumerateArray().Select(v => v.GetString()!)];
     modes.ShouldBe(["Fast", "Thorough"]);
     JsonElement options = properties.GetProperty("Options");
     options.GetProperty("type").GetString().ShouldBe("object");
     options.GetProperty("properties").GetProperty("Limits").GetProperty("properties").GetProperty("Max").GetProperty("type").GetString().ShouldBe("integer");
 
-    // A nullable JSON member accepts null; a non-nullable one does not.
     TypeNames(options).ShouldBe(["object"]);
     TypeNames(properties.GetProperty("Context")).ShouldBe(["object", "null"]);
 
@@ -131,7 +136,6 @@ public class McpHostSchemaFidelityTests
     plainHints.OpenWorldHint.ShouldBeNull();
     plainHints.Title.ShouldBeNull();
 
-    // The host override wins for every hint it sets; the rest stay derived.
     NuruMcpHostOptions options = new();
     options.ToolAnnotations["mf-purge"] = new ToolAnnotations { Title = "Wipe", OpenWorldHint = false };
     options.ToolAnnotations["mf-plain"] = new ToolAnnotations { DestructiveHint = true, IdempotentHint = true };
@@ -187,7 +191,6 @@ public class McpHostSchemaFidelityTests
     CallToolResult omitted = await invoker.CallAsync(Endpoint(app, "mf-level"), Args("{}"));
     Text(omitted).ShouldBe("none");
 
-    // A non-nullable member is published without null, and the binder rejects one.
     TypeNames(Schema(app, "mf-limit").GetProperty("properties").GetProperty("count")).ShouldBe(["integer"]);
     CallToolResult rejected = await invoker.CallAsync(Endpoint(app, "mf-limit"), Args("""{"count":null}"""));
     rejected.IsError.ShouldBe(true);
@@ -195,7 +198,6 @@ public class McpHostSchemaFidelityTests
 
   public static async Task Should_serve_the_contracts_sample_schema_and_call_it_over_stdio()
   {
-    // --capabilities builds the sample first, so the MCP launch below does not compile.
     CommandOutput capabilities = await DotNet.Run()
       .WithFile(SamplePath())
       .WithArguments("--capabilities")

@@ -4,6 +4,16 @@
 // Pins the pure classifiers of ReleaseGuard that gate the dev release command.
 #endregion
 
+#region Design
+// - Pure classifiers only, with no process execution; release-command.cs owns the git and gh orchestration that feeds
+//   them, and --dry-run simulations exercise that wiring separately.
+// - Releasable runs: ramani v1.0.0-beta.23 had a push run that built Packages-43, while HEAD was a kanban-only commit
+//   whose only green run was a probe dispatch (OIDC login, no artifact). Step 8 used to stop at HEAD on the probe run;
+//   it must skip runs without a live Packages-* artifact and keep walking back.
+// - The step 8 helper mirrors one commit of ReleaseCommand's walk: order the commit's runs, take the first with a live
+//   Packages-* artifact, and collect a skip line for each run before it.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -13,19 +23,11 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Guard matrix for ReleaseGuard's pure classifiers (kanban task
-/// 458-006, parent 458 finding F7). No process execution — release-command.cs
-/// owns the git/gh orchestration that feeds these; --dry-run simulations
-/// exercise that wiring separately (this task's verification steps).
-/// </summary>
 [TestTag("DevCli")]
 public class ReleaseGuardTests
 {
   [ModuleInitializer]
   internal static void Register() => RegisterTests<ReleaseGuardTests>();
-
-  // --- CheckWorkingTree ---
 
   public static async Task Empty_status_output_passes()
   {
@@ -63,8 +65,6 @@ public class ReleaseGuardTests
 
     await Task.CompletedTask;
   }
-
-  // --- CheckBranch ---
 
   public static async Task Master_branch_passes()
   {
@@ -114,8 +114,6 @@ public class ReleaseGuardTests
 
     await Task.CompletedTask;
   }
-
-  // --- CheckSync ---
 
   public static async Task Zero_ahead_zero_behind_passes()
   {
@@ -168,8 +166,6 @@ public class ReleaseGuardTests
     await Task.CompletedTask;
   }
 
-  // --- CheckTagAvailability ---
-
   public static async Task Tag_absent_everywhere_passes()
   {
     GuardVerdict verdict = ReleaseGuard.CheckTagAvailability("v1.0.0", existsLocally: false, existsOnRemote: false);
@@ -212,8 +208,6 @@ public class ReleaseGuardTests
     await Task.CompletedTask;
   }
 
-  // --- CheckPublishState ---
-
   public static async Task Publish_state_none_passes()
   {
     GuardVerdict verdict = ReleaseGuard.CheckPublishState(PublishState.None, "1.0.0");
@@ -245,8 +239,6 @@ public class ReleaseGuardTests
 
     await Task.CompletedTask;
   }
-
-  // --- SelectReleaseTarget (kanban task 543) ---
 
   public static async Task Green_head_is_the_target()
   {
@@ -346,13 +338,8 @@ public class ReleaseGuardTests
     await Task.CompletedTask;
   }
 
-  // --- Releasable runs (kanban task 568) ---
-
   public static async Task Probe_dispatch_run_at_head_is_skipped_for_the_push_run_one_kanban_commit_back()
   {
-    // timewarp-ramani v1.0.0-beta.23: the push run at 0d899d7 built Packages-43; HEAD
-    // 64f9d13 is a kanban-only commit whose only green run is a probe dispatch (OIDC
-    // login, no artifact). Step 8 used to stop at HEAD on the probe run.
     CiRunSummary probe = new() { DatabaseId = 42448431673, Event = "workflow_dispatch", HeadSha = "64f9d13", CreatedAt = "2026-11-08T18:05:00Z" };
     CiRunSummary push = new() { DatabaseId = 42448301249, Event = "push", HeadSha = "0d899d7", CreatedAt = "2026-11-08T17:40:00Z" };
     Dictionary<long, IReadOnlyList<RunArtifact>> artifactsByRun = new()
@@ -426,10 +413,6 @@ public class ReleaseGuardTests
     await Task.CompletedTask;
   }
 
-  /// <summary>
-  /// Mirrors one commit of ReleaseCommand's step 8 walk: order the commit's runs, take the
-  /// first with a live Packages-* artifact, and collect a skip line for each run before it.
-  /// </summary>
   private static long? ReleasableRunId
   (
     IReadOnlyList<CiRunSummary> runs,
@@ -451,8 +434,6 @@ public class ReleaseGuardTests
 
     return null;
   }
-
-  // --- CheckTargetVersion ---
 
   public static async Task Matching_target_version_passes()
   {
@@ -486,4 +467,4 @@ public class ReleaseGuardTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

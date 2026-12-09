@@ -5,6 +5,10 @@
 // Pins that the non-intercepted RunReplAsync stub tells the caller to enable the source generator.
 #endregion
 
+#region Design
+// A method group conversion is not an invocation, so it is never intercepted.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -20,20 +24,16 @@ public class RunReplAsyncStubMessageTests
 
   public static async Task Should_tell_caller_to_enable_source_generator()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Build();
 
-    // Method group conversion is not an invocation, so it is never intercepted
     Func<CancellationToken, Task> runRepl = app.RunReplAsync;
 
-    // Act
     InvalidOperationException exception =
       await Should.ThrowAsync<InvalidOperationException>(() => runRepl(CancellationToken.None));
 
-    // Assert
     exception.Message.ShouldBe(
       "RunReplAsync was not intercepted. Ensure AddRepl() is called and the source generator is enabled.");
     exception.Message.ShouldNotContain("not enabled");

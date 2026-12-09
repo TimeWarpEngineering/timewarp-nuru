@@ -18,14 +18,12 @@ public class WordOperationTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<WordOperationTests>();
 
-  // === UpcaseWord Tests (Alt+U) ===
-
   public static async Task Should_upcase_word_from_cursor_to_end()
   {
     using TestTerminal terminal = new();
     terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.Home);        // Go to start
-    terminal.QueueKey(ConsoleKey.U, alt: true); // Upcase "hello" -> "HELLO"
+    terminal.QueueKey(ConsoleKey.Home);
+    terminal.QueueKey(ConsoleKey.U, alt: true);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -38,10 +36,8 @@ public class WordOperationTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Success!")
       .ShouldBeTrue("UpcaseWord should convert word to uppercase");
 
@@ -52,10 +48,10 @@ public class WordOperationTests
   {
     using TestTerminal terminal = new();
     terminal.QueueKeys("hello");
-    terminal.QueueKey(ConsoleKey.Home);        // Go to start
-    terminal.QueueKey(ConsoleKey.RightArrow);  // Move to after 'h'
-    terminal.QueueKey(ConsoleKey.RightArrow);  // Move to after 'e' (cursor at 'l')
-    terminal.QueueKey(ConsoleKey.U, alt: true); // Upcase "llo" -> "LLO"
+    terminal.QueueKey(ConsoleKey.Home);
+    terminal.QueueKey(ConsoleKey.RightArrow);
+    terminal.QueueKey(ConsoleKey.RightArrow);
+    terminal.QueueKey(ConsoleKey.U, alt: true);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -68,25 +64,20 @@ public class WordOperationTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Success!")
       .ShouldBeTrue("UpcaseWord should convert from cursor to end of word");
 
     await Task.CompletedTask;
   }
 
-  // === DowncaseWord Tests (Alt+L) ===
-
   public static async Task Should_downcase_word_from_cursor_to_end()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("HELLO WORLD");
-    terminal.QueueKey(ConsoleKey.Home);        // Go to start
-    terminal.QueueKey(ConsoleKey.L, alt: true); // Downcase "HELLO" -> "hello"
+    terminal.QueueKey(ConsoleKey.Home);
+    terminal.QueueKey(ConsoleKey.L, alt: true);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -99,10 +90,8 @@ public class WordOperationTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Success!")
       .ShouldBeTrue("DowncaseWord should convert word to lowercase");
 
@@ -111,13 +100,12 @@ public class WordOperationTests
 
   public static async Task Should_downcase_from_middle_of_word()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("HELLO");
-    terminal.QueueKey(ConsoleKey.Home);        // Go to start
-    terminal.QueueKey(ConsoleKey.RightArrow);  // Move to after 'H'
-    terminal.QueueKey(ConsoleKey.RightArrow);  // Move to after 'E' (cursor at 'L')
-    terminal.QueueKey(ConsoleKey.L, alt: true); // Downcase "LLO" -> "llo"
+    terminal.QueueKey(ConsoleKey.Home);
+    terminal.QueueKey(ConsoleKey.RightArrow);
+    terminal.QueueKey(ConsoleKey.RightArrow);
+    terminal.QueueKey(ConsoleKey.L, alt: true);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -130,25 +118,20 @@ public class WordOperationTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Success!")
       .ShouldBeTrue("DowncaseWord should convert from cursor to end of word");
 
     await Task.CompletedTask;
   }
 
-  // === CapitalizeWord Tests (Alt+C) ===
-
   public static async Task Should_capitalize_word_from_cursor()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.Home);        // Go to start
-    terminal.QueueKey(ConsoleKey.C, alt: true); // Capitalize "hello" -> "Hello"
+    terminal.QueueKey(ConsoleKey.Home);
+    terminal.QueueKey(ConsoleKey.C, alt: true);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -161,10 +144,8 @@ public class WordOperationTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Success!")
       .ShouldBeTrue("CapitalizeWord should capitalize first char, lowercase rest");
 
@@ -173,11 +154,10 @@ public class WordOperationTests
 
   public static async Task Should_capitalize_uppercase_word()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("HELLO");
-    terminal.QueueKey(ConsoleKey.Home);        // Go to start
-    terminal.QueueKey(ConsoleKey.C, alt: true); // Capitalize "HELLO" -> "Hello"
+    terminal.QueueKey(ConsoleKey.Home);
+    terminal.QueueKey(ConsoleKey.C, alt: true);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -190,27 +170,22 @@ public class WordOperationTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Success!")
       .ShouldBeTrue("CapitalizeWord should handle all-caps words");
 
     await Task.CompletedTask;
   }
 
-  // === SwapCharacters Tests (Ctrl+T) ===
-
   public static async Task Should_swap_characters_at_cursor()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("teh");
-    terminal.QueueKey(ConsoleKey.Home);        // Go to start
-    terminal.QueueKey(ConsoleKey.RightArrow);  // Move to after 't'
-    terminal.QueueKey(ConsoleKey.RightArrow);  // Move to after 'e' (cursor at 'h')
-    terminal.QueueKey(ConsoleKey.T, ctrl: true); // Swap 'e' and 'h' -> "the"
+    terminal.QueueKey(ConsoleKey.Home);
+    terminal.QueueKey(ConsoleKey.RightArrow);
+    terminal.QueueKey(ConsoleKey.RightArrow);
+    terminal.QueueKey(ConsoleKey.T, ctrl: true);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -223,10 +198,8 @@ public class WordOperationTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Success!")
       .ShouldBeTrue("SwapCharacters should transpose characters");
 
@@ -235,11 +208,9 @@ public class WordOperationTests
 
   public static async Task Should_swap_at_end_of_line()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("teh");
-    // Cursor is at end after typing
-    terminal.QueueKey(ConsoleKey.T, ctrl: true); // Swap 'e' and 'h' -> "the"
+    terminal.QueueKey(ConsoleKey.T, ctrl: true);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -252,10 +223,8 @@ public class WordOperationTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Success!")
       .ShouldBeTrue("SwapCharacters at end should swap last two chars");
 
@@ -264,11 +233,10 @@ public class WordOperationTests
 
   public static async Task Should_swap_at_beginning_of_line()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("eth");
-    terminal.QueueKey(ConsoleKey.Home);         // Go to start
-    terminal.QueueKey(ConsoleKey.T, ctrl: true); // Swap first two chars -> "teh"
+    terminal.QueueKey(ConsoleKey.Home);
+    terminal.QueueKey(ConsoleKey.T, ctrl: true);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -281,10 +249,8 @@ public class WordOperationTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Success!")
       .ShouldBeTrue("SwapCharacters at beginning should swap first two chars");
 
@@ -292,4 +258,4 @@ public class WordOperationTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.ReplTests.WordOperations
+}

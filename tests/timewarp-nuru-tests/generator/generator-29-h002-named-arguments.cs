@@ -16,6 +16,12 @@
 // generator-28 for why this cannot compile into the multi-mode assembly).
 #endregion
 
+#region Design
+// A named argument, a property-pattern name (NameColon) or an anonymous-type member name (NameEquals) is not a closure capture and must not report NURU_H002.
+// A genuine capture must still be reported. The captured identifier is nested in an expression because DetectClosures walks
+// Body.DescendantNodes(), which misses a body that is a lone identifier; that false negative is known.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -54,10 +60,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen29H002NamedArguments
       return ran.GetRunResult();
     }
 
-    /// <summary>
-    /// The review's exact repro: a named argument whose name matches the callee's
-    /// parameter. Must NOT report NURU_H002.
-    /// </summary>
     public static async Task Should_not_report_H002_for_named_argument()
     {
       const string Source = """
@@ -78,10 +80,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen29H002NamedArguments
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Property-pattern names bind to the matched type's members via NameColon —
-    /// also not captures.
-    /// </summary>
     public static async Task Should_not_report_H002_for_property_pattern()
     {
       const string Source = """
@@ -101,9 +99,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen29H002NamedArguments
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Anonymous-type member names (NameEquals) are not captures.
-    /// </summary>
     public static async Task Should_not_report_H002_for_anonymous_type_member()
     {
       const string Source = """
@@ -123,12 +118,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen29H002NamedArguments
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// A genuine capture must still be reported — the fix must not weaken detection.
-    /// (The captured identifier is nested in an expression because DetectClosures walks
-    /// Body.DescendantNodes(), which misses a body that IS a lone identifier — a known
-    /// false negative, noted in kanban 454-004.)
-    /// </summary>
     public static async Task Should_still_report_H002_for_genuine_closure()
     {
       const string Source = """

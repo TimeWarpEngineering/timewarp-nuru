@@ -4,23 +4,6 @@
 // Pins the GroupOption feature: options shared across route groups via base class properties.
 #endregion
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// GROUP OPTION TESTS - Task 419
-// ═══════════════════════════════════════════════════════════════════════════════
-//
-// PURPOSE: Comprehensive tests for GroupOption feature allowing shared options
-// across route groups via base class properties.
-//
-// Test scenarios covered:
-// 1. Basic GroupOption inheritance (single option, long/short forms, defaults)
-// 2. Multiple GroupOptions on same base class
-// 3. GroupOptions coexisting with route-level [Option] attributes
-// 4. Nested route groups with GroupOptions
-// 5. Help text generation for GroupOptions
-// 6. Typed GroupOptions (string, int, nullable)
-//
-// ═══════════════════════════════════════════════════════════════════════════════
-
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -33,10 +16,6 @@ public class GroupOptionTests
 {
   [ModuleInitializer]
   internal static void Register() => RegisterTests<GroupOptionTests>();
-
-  // ═════════════════════════════════════════════════════════════════════════════
-  // TEST 1: Basic GroupOption Inheritance
-  // ═════════════════════════════════════════════════════════════════════════════
 
   public static async Task Should_inherit_single_group_option_with_long_form()
   {
@@ -83,10 +62,6 @@ public class GroupOptionTests
     terminal.OutputContains("Status: verbose=False").ShouldBeTrue();
   }
 
-  // ═════════════════════════════════════════════════════════════════════════════
-  // TEST 2: Multiple GroupOptions
-  // ═════════════════════════════════════════════════════════════════════════════
-
   public static async Task Should_support_multiple_group_options()
   {
     using TestTerminal terminal = new();
@@ -131,10 +106,6 @@ public class GroupOptionTests
     exitCode.ShouldBe(0);
     terminal.OutputContains("Deploy: verbose=True, dryRun=False").ShouldBeTrue();
   }
-
-  // ═════════════════════════════════════════════════════════════════════════════
-  // TEST 3: GroupOptions with Route-Level Options
-  // ═════════════════════════════════════════════════════════════════════════════
 
   public static async Task Should_coexist_with_route_level_options()
   {
@@ -181,10 +152,6 @@ public class GroupOptionTests
     terminal.OutputContains("Commit: verbose=True, message=").ShouldBeTrue();
   }
 
-  // ═════════════════════════════════════════════════════════════════════════════
-  // TEST 4: Nested Route Groups
-  // ═════════════════════════════════════════════════════════════════════════════
-
   public static async Task Should_inherit_group_options_through_nested_groups()
   {
     using TestTerminal terminal = new();
@@ -214,10 +181,6 @@ public class GroupOptionTests
     exitCode.ShouldBe(0);
     terminal.OutputContains("Grandchild: verbose=True, dryRun=True").ShouldBeTrue();
   }
-
-  // ═════════════════════════════════════════════════════════════════════════════
-  // TEST 5: Help Text Generation
-  // ═════════════════════════════════════════════════════════════════════════════
 
   public static async Task Should_show_group_options_in_route_help()
   {
@@ -271,10 +234,6 @@ public class GroupOptionTests
     terminal.OutputContains("-m").ShouldBeTrue("Route option short form");
   }
 
-  // ═════════════════════════════════════════════════════════════════════════════
-  // TEST 6: Typed GroupOptions
-  // ═════════════════════════════════════════════════════════════════════════════
-
   public static async Task Should_support_typed_string_group_option()
   {
     using TestTerminal terminal = new();
@@ -320,7 +279,7 @@ public class GroupOptionTests
     exitCode.ShouldBe(0);
     terminal.OutputContains("verbose=True").ShouldBeTrue();
     terminal.OutputContains("count=(null)").ShouldBeTrue();
-    terminal.OutputContains("output=text").ShouldBeTrue(); // default value preserved
+    terminal.OutputContains("output=text").ShouldBeTrue();
   }
 
   public static async Task Should_support_nullable_string_group_option_with_value()
@@ -339,14 +298,6 @@ public class GroupOptionTests
     terminal.OutputContains("limit=100").ShouldBeTrue();
   }
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// ENDPOINT DEFINITIONS
-// ═══════════════════════════════════════════════════════════════════════════════
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// Basic GroupOption Tests
-// ═══════════════════════════════════════════════════════════════════════════════
 
 [NuruRouteGroup("task419 basic")]
 public abstract class Task419BasicGroupBase
@@ -368,10 +319,6 @@ public sealed class Task419BasicStatusCommand : Task419BasicGroupBase, ICommand<
     }
   }
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// Multiple GroupOptions Tests
-// ═══════════════════════════════════════════════════════════════════════════════
 
 [NuruRouteGroup("task419 multi")]
 public abstract class Task419MultiGroupBase
@@ -397,10 +344,6 @@ public sealed class Task419MultiDeployCommand : Task419MultiGroupBase, ICommand<
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// Mixed GroupOption + Route Option Tests
-// ═══════════════════════════════════════════════════════════════════════════════
-
 [NuruRouteGroup("task419 mixed")]
 public abstract class Task419MixedGroupBase
 {
@@ -424,10 +367,6 @@ public sealed class Task419MixedCommitCommand : Task419MixedGroupBase, ICommand<
     }
   }
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// Nested Route Groups Tests
-// ═══════════════════════════════════════════════════════════════════════════════
 
 [NuruRouteGroup("task419 parent")]
 public abstract class Task419ParentGroupBase
@@ -456,10 +395,6 @@ public sealed class Task419GrandchildCommand : Task419ChildGroupBase, ICommand<U
     }
   }
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// Typed GroupOptions Tests
-// ═══════════════════════════════════════════════════════════════════════════════
 
 [NuruRouteGroup("task419 typed")]
 public abstract class Task419TypedGroupBase
@@ -493,4 +428,4 @@ public sealed class Task419TypedConfigCommand : Task419TypedGroupBase, ICommand<
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.GroupOptions
+}

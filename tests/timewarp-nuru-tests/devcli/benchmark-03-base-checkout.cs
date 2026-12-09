@@ -7,6 +7,11 @@
 // commit is refused, and the head revision reports uncommitted changes.
 #endregion
 
+#region Design
+// - A ref that starts with a dash is treated as a ref, not an option.
+// - git writes read-only object files; the cleanup clears that attribute because Windows refuses to delete them.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -16,7 +21,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>BenchmarkBaseCheckout against a fixture repository built with git.</summary>
 [TestTag("DevCli")]
 public class BenchmarkBaseCheckoutTests
 {
@@ -36,7 +40,6 @@ public class BenchmarkBaseCheckoutTests
         checkoutRoot = checkout.Root;
         checkout.Commit.ShouldBe(baseCommit);
         (await File.ReadAllTextAsync(Path.Combine(checkout.Root, "value.txt"))).ShouldBe("base");
-        // The head tree still has its own content.
         (await File.ReadAllTextAsync(Path.Combine(repo, "value.txt"))).ShouldBe("head");
       }
 
@@ -60,7 +63,6 @@ public class BenchmarkBaseCheckoutTests
       );
       exception.Message.ShouldContain("--base 'no-such-ref' does not name a commit");
 
-      // A ref that starts with a dash is a ref, not an option.
       (await BenchmarkBaseCheckout.ResolveCommitAsync(repo, "--all", CancellationToken.None)).ShouldBeNull();
     }
     finally
@@ -121,7 +123,6 @@ public class BenchmarkBaseCheckoutTests
       return;
     }
 
-    // git writes read-only object files; Windows refuses to delete those.
     foreach (string file in Directory.EnumerateFiles(repo, "*", SearchOption.AllDirectories))
     {
       File.SetAttributes(file, FileAttributes.Normal);
@@ -131,4 +132,4 @@ public class BenchmarkBaseCheckoutTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

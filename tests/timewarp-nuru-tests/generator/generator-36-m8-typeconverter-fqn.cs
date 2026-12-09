@@ -11,6 +11,11 @@
 // which would emit a broken, namespace-less type name into generated code.
 #endregion
 
+#region Design
+// A converter type reachable only by a qualified name with no using is emitted fully qualified (global::...), not as raw syntax text.
+// A converter type that cannot be resolved at all produces NURU_S009 and must never leak an unqualified or broken type name into generated code.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -49,11 +54,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen36TypeConverterFqn
       return ran.GetRunResult();
     }
 
-    /// <summary>
-    /// A converter type qualified by a namespace with no "using" for it (only reachable
-    /// via the qualified name "Gen36Converters.EmailConverter") must be emitted into
-    /// generated code fully-qualified (global::...), not as raw unqualified syntax text.
-    /// </summary>
     public static async Task Should_emit_fully_qualified_converter_type_name()
     {
       const string Source = """
@@ -107,11 +107,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen36TypeConverterFqn
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// A converter type that cannot be resolved at all (neither GetSymbolInfo nor
-    /// GetTypeInfo succeed — the namespace/type genuinely does not exist) must produce
-    /// NURU_S009 and must NOT leak an unqualified/broken type name into generated code.
-    /// </summary>
     public static async Task Should_emit_diagnostic_for_unresolvable_converter_type()
     {
       const string Source = """
@@ -140,7 +135,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen36TypeConverterFqn
         "\n",
         result.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
 
-      // The unresolved type must never be emitted, qualified or not.
       generatedSource.ShouldNotContain("MissingConverter");
 
       await Task.CompletedTask;

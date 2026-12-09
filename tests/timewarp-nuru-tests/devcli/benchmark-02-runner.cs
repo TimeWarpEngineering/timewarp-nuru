@@ -7,6 +7,12 @@
 // registry, and ReportedMetricBenchmark's key=value parsing.
 #endregion
 
+#region Design
+// - This test compilation implements no AddRepoBenchmarks, like a repo outside the perf sweep.
+// - With Warmup 2 and 4 measured rounds, even rounds run base first and odd rounds run head first; the first two
+//   samples of each side are discarded and never reach the statistics.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -17,7 +23,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 using System.Text.Json;
 using global::DevCli;
 
-/// <summary>DevBenchmarkRunner driven with a fake benchmark; the result and list formats.</summary>
 [TestTag("DevCli")]
 public class DevBenchmarkRunnerTests
 {
@@ -29,7 +34,6 @@ public class DevBenchmarkRunnerTests
 
   public static async Task Empty_registry_has_no_benchmarks()
   {
-    // This test compilation implements no AddRepoBenchmarks, like a repo outside the perf sweep.
     DevBenchmarks.All().Count.ShouldBe(0);
     DevBenchmarkResult.ListToJson(DevBenchmarks.All()).ShouldBe("[]");
 
@@ -62,7 +66,6 @@ public class DevBenchmarkRunnerTests
     );
 
     benchmark.Calls.Take(2).ShouldBe(["prepare base", "prepare head"]);
-    // Warmup rounds 0-1, then measured rounds 0-3: even rounds base first, odd rounds head first.
     benchmark.Calls.Skip(2).ShouldBe
     ([
       "base", "head", "head", "base",
@@ -77,7 +80,6 @@ public class DevBenchmarkRunnerTests
 
   public static async Task Warmup_samples_are_discarded()
   {
-    // The first two samples of each side are huge; with Warmup 2 they never reach the statistics.
     FakeBenchmark benchmark = new([1000, 1000, 10, 10, 10], [1000, 1000, 10, 10, 10]);
 
     BenchmarkComparison comparison = await DevBenchmarkRunner.RunAsync
@@ -191,7 +193,6 @@ public class DevBenchmarkRunnerTests
   }
 }
 
-/// <summary>Records every prepare and measure call; returns queued samples per side.</summary>
 internal sealed class FakeBenchmark(double[] baseSamples, double[] headSamples) : IDevBenchmark
 {
   public string Name => "fake";
@@ -226,4 +227,4 @@ internal sealed class FakeBenchmark(double[] baseSamples, double[] headSamples) 
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

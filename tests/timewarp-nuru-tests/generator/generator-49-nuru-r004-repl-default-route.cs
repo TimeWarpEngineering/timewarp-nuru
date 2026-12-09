@@ -38,10 +38,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
     [ModuleInitializer]
     internal static void Register() => RegisterTests<NuruR004ReplDefaultRouteTests>();
 
-    /// <summary>
-    /// Runs NuruGenerator over the given source with the test process's own
-    /// assemblies as metadata references (includes TimeWarp.Nuru).
-    /// </summary>
     private static GeneratorDriverRunResult RunNuruGenerator(string source)
     {
       SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
@@ -75,9 +71,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
     private static string GeneratedSource(GeneratorDriverRunResult result) =>
       string.Join("\n", result.Results.SelectMany(r => r.GeneratedSources).Select(g => g.SourceText.ToString()));
 
-    /// <summary>
-    /// Fluent Map("") plus AutoStartWhenEmpty is NURU_R004, anchored at the empty pattern.
-    /// </summary>
     public static async Task Should_emit_nuru_r004_for_fluent_default_route()
     {
       const string Source = """
@@ -101,9 +94,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Map&lt;T&gt;() of a [NuruRoute("")] endpoint plus AutoStartWhenEmpty is NURU_R004.
-    /// </summary>
     public static async Task Should_emit_nuru_r004_for_attributed_default_route()
     {
       const string Source = """
@@ -139,9 +129,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// DiscoverEndpoints() pulls in a top-level [NuruRoute("")] and reports NURU_R004.
-    /// </summary>
     public static async Task Should_emit_nuru_r004_for_discovered_default_route()
     {
       const string Source = """
@@ -177,9 +164,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// A "" route inside a fluent group still requires the prefix, so it does not conflict.
-    /// </summary>
     public static async Task Should_not_emit_nuru_r004_for_empty_route_inside_fluent_group()
     {
       const string Source = """
@@ -205,9 +189,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// A [NuruRoute("")] endpoint under [NuruRouteGroup] is not a top-level default route.
-    /// </summary>
     public static async Task Should_not_emit_nuru_r004_for_empty_route_inside_attributed_group()
     {
       const string Source = """
@@ -246,9 +227,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// AutoStartWhenEmpty false leaves the default route reachable.
-    /// </summary>
     public static async Task Should_not_emit_nuru_r004_when_autostart_is_false()
     {
       const string Source = """
@@ -269,9 +247,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// A default route without AddRepl() is not a conflict.
-    /// </summary>
     public static async Task Should_not_emit_nuru_r004_when_repl_is_not_added()
     {
       const string Source = """
@@ -291,10 +266,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// A required positional parameter does not match an empty argument list, so
-    /// AutoStartWhenEmpty does not hide the route.
-    /// </summary>
     public static async Task Should_not_emit_nuru_r004_for_required_parameter_on_empty_pattern()
     {
       const string Source = """
@@ -334,10 +305,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// An optional parameter still matches an empty argument list, so AutoStartWhenEmpty
-    /// hides that invocation and NURU_R004 still fires.
-    /// </summary>
     public static async Task Should_emit_nuru_r004_for_optional_parameter_on_empty_pattern()
     {
       const string Source = """
@@ -377,11 +344,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Endpoint locations are stored under EffectivePattern. A fluent Map("") owns the
-    /// empty OriginalPattern key. NURU_R004 for [NuruRoute("")] with an optional parameter
-    /// must still squiggle the attribute, and the fluent diagnostic must squiggle Map("").
-    /// </summary>
     public static async Task Should_anchor_endpoint_nuru_r004_beside_fluent_empty_route()
     {
       const string Source = """
@@ -432,9 +394,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Returns every diagnostic with the given id from the generator run.
-    /// </summary>
     private static List<Diagnostic> DiagnosticsWithId(GeneratorDriverRunResult result, string id) =>
       [.. result.Diagnostics.Concat(result.Results.SelectMany(r => r.Diagnostics)).Where(d => d.Id == id).Distinct()];
   }

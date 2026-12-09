@@ -5,6 +5,17 @@
 // 458-010).
 #endregion
 
+#region Design
+// - Must never read, copy, or sign with anything under ~/.timewarp/ganda/keys/; that is the production trust root.
+//   The throwaway Ed25519 public key is injected through AttestationVerifier.Evaluate's keyOverride seam, never via
+//   AttestationVerifier.KnownKeys.
+// - Reproduces the exact command AttestationVerifyRunner.VerifyAsync runs against a real note:
+//   `openssl pkeyutl -verify -pubin -inkey <pem> -rawin -in <payload> -sigfile <sig>`, using the evaluation's own derived
+//   bytes and PEM, so the PEM that reaches openssl in production is what is tested.
+// - SPKI DER for Ed25519 is a fixed 12-byte prefix plus the 32-byte raw key (RFC 8410), matching BuildPublicKeyPem.
+// - Flipping one signature byte must make verification fail with a nonzero exit.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,22 +25,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// End-to-end proof of the openssl verify loop (kanban task 458-010) using a
-/// THROWAWAY Ed25519 keypair generated fresh in this test via
-/// <c>openssl genpkey</c>. This NEVER reads, copies, or signs with anything
-/// under <c>~/.timewarp/ganda/keys/</c> — that path is the production trust
-/// root and is out of bounds for tests (prefs SSOT rule; the production key
-/// was rotated 2026-08-08 after an earlier near-miss). The throwaway public
-/// key is injected via AttestationVerifier.Evaluate's `keyOverride`
-/// parameter — the test seam documented in attestation-verifier.cs's Design
-/// region — never via AttestationVerifier.KnownKeys.
-///
-/// This reproduces, byte for byte, the exact command shape
-/// AttestationVerifyRunner.VerifyAsync runs against a real ganda
-/// note: `openssl pkeyutl -verify -pubin -inkey &lt;pem&gt; -rawin -in
-/// &lt;payload&gt; -sigfile &lt;sig&gt;`.
-/// </summary>
 [TestTag("DevCli")]
 public class AttestationOpenSslVerifyTests
 {
@@ -49,7 +44,6 @@ public class AttestationOpenSslVerifyTests
       string privPemPath = Path.Combine(workDir.FullName, "throwaway-priv.pem");
       string pubDerPath = Path.Combine(workDir.FullName, "throwaway-pub.der");
 
-      // --- Generate a THROWAWAY keypair (never the production key) ---
       CommandOutput genResult = await Shell.Builder("openssl")
         .WithArguments("genpkey", "-algorithm", "ed25519", "-out", privPemPath)
         .WithNoValidation()
@@ -62,10 +56,6 @@ public class AttestationOpenSslVerifyTests
         .CaptureAsync(CancellationToken.None);
       pubDerResult.ExitCode.ShouldBe(0, pubDerResult.Stderr);
 
-      // SPKI DER for Ed25519 is a fixed 12-byte prefix + the 32-byte raw
-      // public key (RFC 8410) — the last 32 bytes of the DER are the raw
-      // key, matching AttestationVerifier.BuildPublicKeyPem's own prefix
-      // (verified against real `openssl pkey -pubout` output).
       byte[] pubDer = await File.ReadAllBytesAsync(pubDerPath);
       pubDer.Length.ShouldBe(44);
       byte[] throwawayRawKey = pubDer[^32..];
@@ -73,7 +63,6 @@ public class AttestationOpenSslVerifyTests
 
       Dictionary<string, string> keyOverride = new(StringComparer.Ordinal) { [ThrowawayKeyId] = throwawayHex };
 
-      // --- Build and sign the canonical payload for a fake tree ---
       byte[] canonicalBytes = AttestationVerifier.BuildCanonicalBytes(FakeTree, FakeCheckSet, FakeTs, ThrowawayKeyId);
       string payloadPath = Path.Combine(workDir.FullName, "payload.bin");
       await File.WriteAllBytesAsync(payloadPath, canonicalBytes);
@@ -89,8 +78,6 @@ public class AttestationOpenSslVerifyTests
       sigBytes.Length.ShouldBe(64);
       string sigBase64Url = Convert.ToBase64String(sigBytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-      // --- Construct the note and evaluate through the SAME pure path the
-      // caller uses, with the throwaway key injected via keyOverride ---
       string noteJson =
         $$"""{"v":1,"alg":"ed25519","tree":"{{FakeTree}}","check_set":"{{FakeCheckSet}}","ts":"{{FakeTs}}","key_id":"{{ThrowawayKeyId}}","sig":"{{sigBase64Url}}"}""";
 
@@ -103,11 +90,6 @@ public class AttestationOpenSslVerifyTests
       evaluation.CanonicalBytes.ShouldBe(canonicalBytes);
       evaluation.SignatureBytes.ShouldBe(sigBytes);
 
-      // --- Run the EXACT command shape that
-      // AttestationVerifyRunner.VerifyAsync runs, using the evaluation's own derived
-      // bytes/PEM (not the raw openssl-generated files above) — this
-      // proves AttestationVerifier's derived PEM is what actually gets
-      // handed to openssl in production, not just structurally similar. ---
       string derivedPayloadPath = Path.Combine(workDir.FullName, "derived-payload.bin");
       string derivedSigPath = Path.Combine(workDir.FullName, "derived-sig.bin");
       string derivedPemPath = Path.Combine(workDir.FullName, "derived-pub.pem");
@@ -123,7 +105,6 @@ public class AttestationOpenSslVerifyTests
 
       verifyResult.ExitCode.ShouldBe(0, verifyResult.Stderr);
 
-      // --- Flip one signature byte -> verify must fail (nonzero exit) ---
       byte[] tamperedSig = (byte[])evaluation.SignatureBytes!.Clone();
       tamperedSig[0] ^= 0xFF;
       string tamperedSigPath = Path.Combine(workDir.FullName, "tampered-sig.bin");
@@ -143,4 +124,4 @@ public class AttestationOpenSslVerifyTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

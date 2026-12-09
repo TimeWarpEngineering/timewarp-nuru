@@ -7,6 +7,11 @@
 // sourced (task 509).
 #endregion
 
+#region Design
+// - The script must complete on the first Tab when compinit autoloads it from fpath, and must still register with
+//   compdef when sourced or eval'd.
+#endregion
+
 using TimeWarp.Amuru;
 
 #if !JARIBU_MULTI
@@ -16,10 +21,6 @@ return await RunAllTests();
 namespace TimeWarp.Nuru.Tests.Completion.ZshAutoload
 {
 
-/// <summary>
-/// The generated zsh script must complete on the first Tab when compinit autoloads it
-/// from fpath, and must still register with compdef when sourced or eval'd — kanban task 509.
-/// </summary>
 [TestTag("Completion")]
 public class ZshAutoloadTests
 {
@@ -247,4 +248,4 @@ public class ZshAutoloadTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Completion.ZshAutoload
+}

@@ -20,10 +20,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
   [Timeout(5000)]
   public static async Task Should_complete_single_match()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("sta");
-    terminal.QueueKey(ConsoleKey.Tab);  // Should complete to "status"
+    terminal.QueueKey(ConsoleKey.Tab);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -36,10 +35,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Single completion should work");
   }
@@ -47,10 +44,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
   [Timeout(5000)]
   public static async Task Should_show_multiple_matches()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("s");
-    terminal.QueueKey(ConsoleKey.Tab);  // Should show "status", "start"
+    terminal.QueueKey(ConsoleKey.Tab);
     terminal.QueueKey(ConsoleKey.Escape);
     terminal.QueueLine("exit");
 
@@ -61,10 +57,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Available completions")
       .ShouldBeTrue("Multiple completions should be displayed");
   }
@@ -72,12 +66,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
   [Timeout(5000)]
   public static async Task Should_cycle_through_completions()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("s");
-    terminal.QueueKey(ConsoleKey.Tab);  // Show completions
-    terminal.QueueKey(ConsoleKey.Tab);  // Cycle to first
-    terminal.QueueKey(ConsoleKey.Tab);  // Cycle to second
+    terminal.QueueKey(ConsoleKey.Tab);
+    terminal.QueueKey(ConsoleKey.Tab);
+    terminal.QueueKey(ConsoleKey.Tab);
     terminal.QueueKey(ConsoleKey.Escape);
     terminal.QueueLine("exit");
 
@@ -88,10 +81,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should cycle through completions");
   }
@@ -99,12 +90,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
   [Timeout(5000)]
   public static async Task Should_reverse_cycle_with_shift_tab()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("s");
-    terminal.QueueKey(ConsoleKey.Tab);  // Show completions
-    terminal.QueueKey(ConsoleKey.Tab);  // Cycle forward
-    terminal.QueueKey(ConsoleKey.Tab, shift: true);  // Cycle backward
+    terminal.QueueKey(ConsoleKey.Tab);
+    terminal.QueueKey(ConsoleKey.Tab);
+    terminal.QueueKey(ConsoleKey.Tab, shift: true);
     terminal.QueueKey(ConsoleKey.Escape);
     terminal.QueueLine("exit");
 
@@ -115,10 +105,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Shift+Tab should reverse cycle");
   }
@@ -126,10 +114,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
   [Timeout(5000)]
   public static async Task Should_not_change_on_no_matches()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("xyz");
-    terminal.QueueKey(ConsoleKey.Tab);  // No matches
+    terminal.QueueKey(ConsoleKey.Tab);
     terminal.QueueKey(ConsoleKey.Backspace);
     terminal.QueueKey(ConsoleKey.Backspace);
     terminal.QueueKey(ConsoleKey.Backspace);
@@ -141,10 +128,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("No matches should leave input unchanged");
   }
@@ -152,9 +137,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
   [Timeout(5000)]
   public static async Task Should_complete_at_empty_prompt()
   {
-    // Arrange
     using TestTerminal terminal = new();
-    terminal.QueueKey(ConsoleKey.Tab);  // Tab at empty prompt - show all commands
+    terminal.QueueKey(ConsoleKey.Tab);
     terminal.QueueKey(ConsoleKey.Escape);
     terminal.QueueLine("exit");
 
@@ -165,10 +149,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Available completions")
       .ShouldBeTrue("Empty prompt should show all commands");
   }
@@ -176,10 +158,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
   [Timeout(5000)]
   public static async Task Should_replace_partial_word()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("deplo");
-    terminal.QueueKey(ConsoleKey.Tab);  // Complete "deploy"
+    terminal.QueueKey(ConsoleKey.Tab);
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -189,10 +170,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Partial word should be replaced with completion");
   }
@@ -200,10 +179,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
   [Timeout(5000)]
   public static async Task Should_complete_with_arguments()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("deploy prod");
-    terminal.QueueKey(ConsoleKey.Tab);  // Complete after argument
+    terminal.QueueKey(ConsoleKey.Tab);
     terminal.QueueKey(ConsoleKey.Escape);
     terminal.QueueLine("exit");
 
@@ -216,10 +194,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Completion should work with arguments");
   }

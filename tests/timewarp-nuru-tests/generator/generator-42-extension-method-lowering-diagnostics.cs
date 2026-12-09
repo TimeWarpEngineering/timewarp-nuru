@@ -8,6 +8,11 @@
 // and NURU054 for internal impls lowered from AddX. Excluded from JARIBU_MULTI (CS0433).
 #endregion
 
+#region Design
+// Generated code compiles into the app assembly, so an internal implementation declared in the app is reachable and must not raise NURU054.
+// DevCli content is internal and compiled into the consumer.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -363,9 +368,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
       await Task.CompletedTask;
     }
 
-    // Task 560: generated code compiles into the app assembly, so an internal impl
-    // declared in the app is reachable and must not raise NURU054 (DevCli content
-    // is internal and is compiled into the consumer).
     public static async Task Should_not_report_nuru054_for_internal_impl_in_same_compilation()
     {
       const string App = AppPreamble + """

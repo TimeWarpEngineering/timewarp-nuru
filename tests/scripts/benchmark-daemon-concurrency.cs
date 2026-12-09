@@ -6,6 +6,10 @@
 // one call at a time versus 8 at once, for a no-op route and a route that waits 50 ms.
 #endregion
 
+#region Design
+// Each case runs a warm-up first so server start and JIT cost stay out of the measured calls.
+#endregion
+
 using TimeWarp.Nuru.Daemon;
 
 const int Rounds = 10;
@@ -37,7 +41,7 @@ string[][] routes = [["bench-noop"], ["bench-wait", "50"]];
 foreach (string[] route in routes)
 {
   for (int i = 0; i < 5; i++)
-    await client.RunAsync(app, route); // Warm up.
+    await client.RunAsync(app, route);
 
   List<double> single = [];
   for (int i = 0; i < Rounds * Parallel; i++)

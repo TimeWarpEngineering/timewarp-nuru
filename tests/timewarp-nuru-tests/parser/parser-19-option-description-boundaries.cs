@@ -4,6 +4,10 @@
 // Pins option-description boundaries, parameter-name shape, and built-in type error text.
 #endregion
 
+#region Design
+// The corrupt parse treated an unterminated description as success: description "a b" and {x} as --opt's value.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -52,10 +56,8 @@ public class OptionDescriptionBoundaryTests
 
   public static async Task Should_keep_end_of_options_after_option_description()
   {
-    // Arrange & Act — "|desc" must not swallow the following "--"
     CompiledRoute route = PatternParser.Parse("run --flag|desc -- {*args}");
 
-    // Assert
     route.HasCatchAll.ShouldBeTrue();
     route.CatchAllParameterName.ShouldBe("args");
     route.OptionMatchers.Count.ShouldBe(1);
@@ -71,10 +73,8 @@ public class OptionDescriptionBoundaryTests
 
   public static async Task Should_keep_multi_word_description_and_end_of_options()
   {
-    // Arrange & Act
     CompiledRoute route = PatternParser.Parse("run --flag|hello world -- {*args}");
 
-    // Assert
     route.HasCatchAll.ShouldBeTrue();
     route.CatchAllParameterName.ShouldBe("args");
 
@@ -87,7 +87,6 @@ public class OptionDescriptionBoundaryTests
 
   public static async Task Should_not_swallow_end_of_options_into_option_description()
   {
-    // The corrupt parse treated this as success: description "a b" and {x} as --opt's value.
     bool parsed = PatternParser.TryParse
     (
       "cmd --opt | a -- b {x}",
@@ -182,4 +181,4 @@ public class OptionDescriptionBoundaryTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Parser
+}

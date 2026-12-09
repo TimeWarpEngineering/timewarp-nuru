@@ -5,6 +5,10 @@
 // including nullable [Operation] properties of those types and of Uri.
 #endregion
 
+#region Design
+// RunAsync is intercepted only when its field is assigned from a Build() in this compilation.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -13,18 +17,12 @@ namespace TimeWarp.Nuru.Tests.Routing
 {
 using TimeWarp.Contracts;
 
-/// <summary>
-/// Endpoint properties of <see cref="FileInfo"/>, <see cref="DirectoryInfo"/>, and <see cref="IPAddress"/>
-/// convert through the same constraint names a fluent route uses. A nullable [Operation] property of
-/// those types, and of <see cref="Uri"/>, binds from argv and stays unset when omitted.
-/// </summary>
 [TestTag("Routing")]
 public class EndpointFileDirectoryIpTests
 {
   [ModuleInitializer]
   internal static void Register() => RegisterTests<EndpointFileDirectoryIpTests>();
 
-  // RunAsync is intercepted only when this field is assigned from a Build() in this compilation.
   private static NuruApp App = null!;
 
   private static void CreateApp(TestTerminal terminal)
@@ -248,4 +246,4 @@ public sealed class T591007OptionalQuery : IQuery<string>
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Routing
+}

@@ -17,9 +17,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
     [ModuleInitializer]
     internal static void Register() => RegisterTests<NoDuplicateOptionsTests>();
 
-    /// <summary>
-    /// Test implementation of IReplRouteProvider that tracks yielded options.
-    /// </summary>
     private sealed class TestReplRouteProvider : IReplRouteProvider
     {
       private readonly string[] _commandPrefixes;
@@ -42,10 +39,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
 
     public static async Task Should_not_duplicate_options_in_completion()
     {
-      // This test verifies the generated code contains proper deduplication
-      // by checking that yielded.Add() is called with the option string
-
-      // Arrange - Create completion list with potential duplicate
       List<CompletionCandidate> completions =
       [
         new CompletionCandidate("--verbose", "Verbose output", CompletionType.Option),
@@ -53,7 +46,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
         new CompletionCandidate("--help", "Show help", CompletionType.Option),
       ];
 
-      // Count duplicates in the list
       Dictionary<string, int> optionCounts = [];
       foreach (CompletionCandidate c in completions)
       {
@@ -66,7 +58,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
         }
       }
 
-      // Simulate the deduplication logic using yielded HashSet
       global::System.Collections.Generic.HashSet<string> yielded = new(global::System.StringComparer.OrdinalIgnoreCase);
       List<CompletionCandidate> deduplicated = [];
 
@@ -78,7 +69,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
         }
       }
 
-      // Assert - deduplicated should have no duplicates
       Dictionary<string, int> dedupCounts = [];
       foreach (CompletionCandidate c in deduplicated)
       {
@@ -88,7 +78,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
         }
       }
 
-      // Each option should appear exactly once after deduplication
       dedupCounts["--verbose"].ShouldBe(1, "--verbose should appear exactly once after deduplication");
       dedupCounts["--help"].ShouldBe(1, "--help should appear exactly once after deduplication");
 
@@ -98,7 +87,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
     [Timeout(5000)]
     public static async Task Should_show_unique_options_for_deploy()
     {
-      // Arrange
       using TestTerminal terminal = new();
       terminal.QueueKeys("deploy --");
       terminal.QueueKey(ConsoleKey.Tab);
@@ -114,10 +102,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
         .AddRepl(options => options.EnableArrowHistory = true)
         .Build();
 
-      // Act
       await app.RunAsync(["--interactive"]);
 
-      // Assert
       terminal.OutputContains("Goodbye!").ShouldBeTrue("Should complete options without duplicates");
 
       await Task.CompletedTask;
@@ -126,7 +112,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
     [Timeout(5000)]
     public static async Task Should_show_unique_short_options()
     {
-      // Arrange
       using TestTerminal terminal = new();
       terminal.QueueKeys("deploy -");
       terminal.QueueKey(ConsoleKey.Tab);
@@ -142,10 +127,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
         .AddRepl(options => options.EnableArrowHistory = true)
         .Build();
 
-      // Act
       await app.RunAsync(["--interactive"]);
 
-      // Assert
       terminal.OutputContains("Goodbye!").ShouldBeTrue("Should complete short options without duplicates");
 
       await Task.CompletedTask;

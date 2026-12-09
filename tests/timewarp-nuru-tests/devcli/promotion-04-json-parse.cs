@@ -4,6 +4,13 @@
 // Pins parsing of real gh CLI and REST payload shapes through the AOT source-generated JSON context.
 #endregion
 
+#region Design
+// - Both payloads are verbatim from live `gh run list --json databaseId,event,headSha,createdAt` and
+//   `gh api repos/{owner}/{repo}/actions/runs/{id}/artifacts` output. The REST payload carries many fields RunArtifact
+//   does not declare; System.Text.Json ignores unmapped members, so this proves the source-generated DevCliJsonContext
+//   tolerates the full real response shape and not just a trimmed fixture.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,20 +21,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 using System.Text.Json;
 using global::DevCli;
 
-/// <summary>
-/// Parses REAL gh CLI/REST payload shapes through the AOT source-generated
-/// DevCliJsonContext (kanban task 458-002, Design B — build-once/promote).
-/// Both payloads below are verbatim from live commands run against this repo:
-/// <c>gh run list --workflow workflow.yml --commit
-/// b2eea2c9acdd5f1a0cd3f1a07af36ed1658409b1 --status success --json
-/// databaseId,event,headSha,createdAt</c> and <c>gh api
-/// repos/{owner}/{repo}/actions/runs/27553073284/artifacts</c>. The REST
-/// artifacts payload carries many fields RunArtifact does not declare
-/// (node_id, size_in_bytes, url, digest, workflow_run, ...) — System.Text.Json
-/// ignores unmapped members by default, so this also proves the source-gen
-/// context tolerates the full real response shape, not just a hand-trimmed
-/// fixture.
-/// </summary>
 [TestTag("DevCli")]
 public class PromotionJsonParseTests
 {
@@ -130,4 +123,4 @@ public class PromotionJsonParseTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

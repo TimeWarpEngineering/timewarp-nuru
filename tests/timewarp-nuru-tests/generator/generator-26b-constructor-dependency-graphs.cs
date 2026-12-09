@@ -5,18 +5,16 @@
 // and the lifetime mismatch warning; the single, multiple, mixed, and transient cases stay in generator-26.
 #endregion
 
-
 #region Design
 // Split from generator-26: types and tests are grouped so each file defines every service type it uses.
+// Circular dependency would produce NURU055, so its test uses runtime DI to bypass the generator error.
+// Optional constructor parameters with defaults are not supported by source-gen DI, so that test uses runtime DI to show the pattern.
+// A singleton depending on a transient produces the NURU056 warning, which the test suppresses with #pragma.
 #endregion
 
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST 3: Multi-Level Chain - ServiceA → IServiceB → IServiceC
-// ═══════════════════════════════════════════════════════════════════════════════
 
 public interface IGen26ChainC
 {
@@ -61,10 +59,6 @@ public class Gen26ChainA : IGen26ChainA
 
   public string GetChainA() => $"ChainA({_chainB.GetChainB()})";
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST 4: Diamond Pattern - ServiceA → IServiceB, IServiceC → IServiceD
-// ═══════════════════════════════════════════════════════════════════════════════
 
 public interface IGen26DiamondD
 {
@@ -129,11 +123,6 @@ public class Gen26DiamondA : IGen26DiamondA
   public string GetDiamondA() => $"A({_diamondB.GetDiamondB()}, {_diamondC.GetDiamondC()})";
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST 5: Circular Dependency - ServiceX → ServiceY → ServiceX
-// NOTE: This would produce NURU055 error. Test uses runtime DI to bypass.
-// ═══════════════════════════════════════════════════════════════════════════════
-
 public interface IGen26CircularX
 {
   string GetName();
@@ -143,12 +132,6 @@ public interface IGen26CircularY
 {
   string GetName();
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST 6: Optional Parameter with Default Value
-// NOTE: Source-gen DI does not support non-service constructor parameters.
-// This test uses runtime DI to demonstrate the pattern.
-// ═══════════════════════════════════════════════════════════════════════════════
 
 public interface IGen26Optional
 {
@@ -166,11 +149,6 @@ public class Gen26Optional : IGen26Optional
 
   public string GetValue() => $"{_prefix}-Value";
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST 8: Singleton depends on Transient - NURU056 warning
-// NOTE: This produces NURU056 warning. Test uses #pragma to suppress.
-// ═══════════════════════════════════════════════════════════════════════════════
 
 public interface IGen26TransientDep
 {
@@ -203,10 +181,6 @@ public class Gen26SingletonWithTransient : IGen26SingletonWithTransient
 
   public int GetTransientInstanceId() => _transientDep.GetInstanceId();
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// JARIBU TESTS
-// ═══════════════════════════════════════════════════════════════════════════════
 
 namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolutionGraphs
 {

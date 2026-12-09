@@ -4,6 +4,17 @@
 // Pins the two-feed publish lookup (task 536) across nuget.org and the org GitHub Packages feed.
 #endregion
 
+#region Design
+// - The fake handler answers with the shapes observed live: the real GitHub Packages service index, newest-first
+//   version lists, NAME_UNKNOWN 404s, and 401 or 403 for missing access. No test touches the network or the machine's
+//   tokens. The latest version is still the SemVer maximum even though GitHub Packages lists newest first.
+// - On nuget.org-only repos GitHub Packages answers NAME_UNKNOWN, which means not found. With no usable token it
+//   answers 401 for the service index; a token lacking read:packages gets 403 on the flat container.
+// - One package only on GitHub Packages and one on neither is Partial, not None (the `dev release` resume step).
+// - The routing handler defaults to nuget.org 404, the real GitHub Packages service index, and NAME_UNKNOWN 404 for
+//   every id; flat-container URLs end in .../{id}/index.json.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,13 +25,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 using System.Text;
 using global::DevCli;
 
-/// <summary>
-/// NuGetVersionService.LookupAsync reads both feeds and PackageFeedLookup.Check counts a version
-/// on either as published. The fake handler answers with the shapes observed live on 2026-10-29
-/// (see nuget-version-service.cs Design): the real service index, newest-first version lists,
-/// NAME_UNKNOWN 404s, and 401/403 for missing access. No test touches the network or the machine's
-/// tokens. These tests declare both feeds; the declared-feed tests (kanban task 564) follow them.
-/// </summary>
 [TestTag("DevCli")]
 public class TwoFeedLookupTests
 {
@@ -41,7 +45,6 @@ public class TwoFeedLookupTests
 
   public static async Task Found_on_github_packages_only_is_published()
   {
-    // GitHub Packages lists newest first; the latest must still be the SemVer maximum.
     FeedStub feeds = new() { GitHubPackages = _ => FeedStub.Versions("1.0.0-beta.16", "1.0.0-beta.15", "1.0.0-beta.9") };
     using NuGetVersionService service = feeds.CreateService();
 
@@ -69,7 +72,6 @@ public class TwoFeedLookupTests
 
   public static async Task Github_packages_404_for_unknown_id_is_not_found()
   {
-    // nuget.org-only repos: GitHub Packages answers NAME_UNKNOWN, which is "not found".
     FeedStub feeds = new();
     using NuGetVersionService service = feeds.CreateService();
 
@@ -82,7 +84,6 @@ public class TwoFeedLookupTests
 
   public static async Task Github_packages_auth_failure_is_unknown()
   {
-    // No usable token: the feed answers 401 for the service index (observed).
     FeedStub feeds = new() { GitHubIndex = () => FeedStub.Unauthorized() };
     using NuGetVersionService service = feeds.CreateService();
 
@@ -102,7 +103,6 @@ public class TwoFeedLookupTests
 
   public static async Task Token_without_packages_access_is_unknown_not_published()
   {
-    // A token lacking read:packages: 403 on the flat container (ganda 363).
     FeedStub feeds = new() { GitHubPackages = _ => new HttpResponseMessage(HttpStatusCode.Forbidden) };
     using NuGetVersionService service = feeds.CreateService();
 
@@ -227,7 +227,6 @@ public class TwoFeedLookupTests
 
   public static async Task Release_gate_partial_state_counts_both_feeds()
   {
-    // `dev release` step 7: one package only on GitHub Packages, one on neither, is Partial, not None.
     FeedStub feeds = new()
     {
       GitHubPackages = id => id == "timewarp.taratibu" ? FeedStub.Versions("1.0.0") : FeedStub.GitHubNotFound(id)
@@ -264,8 +263,6 @@ public class TwoFeedLookupTests
     await Task.CompletedTask;
   }
 
-  /// <summary>Routes requests by feed, answering like the live feeds. Defaults: nuget.org 404, the real
-  /// GitHub Packages service index, and a NAME_UNKNOWN 404 for every id.</summary>
   private sealed class FeedStub : HttpMessageHandler
   {
     public const string Token = "ghs_fake_token_for_tests";
@@ -335,10 +332,8 @@ public class TwoFeedLookupTests
       throw new InvalidOperationException($"Unexpected request {uri}");
     }
 
-    // .../{id}/index.json -> id
     private static string IdFrom(Uri uri) => uri.Segments[^2].TrimEnd('/');
 
-    // The live service index, abridged to the resources that matter.
     private string ServiceIndexBody() =>
       $$"""
       {"version":"3.0.0-beta.1","resources":[
@@ -351,4 +346,4 @@ public class TwoFeedLookupTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

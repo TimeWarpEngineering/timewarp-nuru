@@ -6,6 +6,10 @@
 // structured content) through the public binder.
 #endregion
 
+#region Design
+// Enums nested in a class get the same enum list as top-level ones; a nullable one keeps "null".
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -127,7 +131,6 @@ public class McpHostToolsTests
     string[] allowed = [.. env.GetProperty("enum").EnumerateArray().Select(v => v.GetString()!)];
     allowed.ShouldBe(["Dev", "Staging", "Prod"]);
 
-    // Task 508-009: enums nested in a class get the same enum list; a nullable one keeps "null".
     JsonElement tierProperties = Schema(tools, "mh-tier").GetProperty("properties");
     JsonElement tier = tierProperties.GetProperty("tier");
     string[] tierTypes = [.. tier.GetProperty("type").EnumerateArray().Select(v => v.GetString()!)];

@@ -6,6 +6,14 @@
 // Pins --json-args option defaults, missing required positionals, conversion errors, and stdin/TTY handling (task 478); split from routing-33-json-args.cs.
 #endregion
 
+#region Design
+// DotNet.Run() has no WithStandardInput yet, so the harness is built once with the typed builder and its
+// apphost runs directly with stdin piped in.
+// util-linux `script` gives the child a pty. It is in the wslc runner image and on ubuntu-latest; python3 is
+// not in the image. The child's stdout and stderr go to files, so only stdin is a TTY, and `-e` returns the
+// child's exit code.
+#endregion
+
 using TimeWarp.Amuru;
 
 #if !JARIBU_MULTI
@@ -150,8 +158,6 @@ public class JsonArgsStdinAndDefaultsTests
   private static string HarnessOutputDir(string harness) =>
     Path.Combine(Path.GetDirectoryName(harness)!, "bin-478");
 
-  // DotNet.Run() has no WithStandardInput yet (timewarp-amuru task 154), so the harness is built
-  // once with the typed builder and its apphost runs directly with stdin piped in.
   private static async Task<string> BuildHarness(string harness)
   {
     string output = HarnessOutputDir(harness);
@@ -176,9 +182,6 @@ public class JsonArgsStdinAndDefaultsTests
     return (output.ExitCode, output.Stdout, output.Stderr);
   }
 
-  // util-linux `script` gives the child a pty. It is in the wslc runner image and on ubuntu-latest;
-  // python3 is not in the image (task 539). The child's stdout and stderr go to files, so only stdin
-  // is a TTY, and `-e` returns the child's exit code.
   private static async Task<(int ExitCode, string Stdout, string Stderr)> RunOnPty(string harness, string[] args)
   {
     string stem = Path.Combine(Path.GetTempPath(), $"nuru-json-args-478-pty-{Guid.NewGuid():N}");

@@ -5,6 +5,12 @@
 // Reproduces the tab completion cycling bug where tabs after the first cycle are read as text input.
 #endregion
 
+#region Design
+// Expected behavior: "git " plus Tab shows completions (commit, log, status), then each further Tab cycles
+// to "git commit", "git log", "git status".
+// The old bug typed "commite" after cycling. Cycling to the first completion works.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -65,54 +71,36 @@ public class TabCyclingBugTests
   [Timeout(5000)]
   public static async Task Tab_cycling_should_cycle_through_all_completions()
   {
-    // Tests that tab cycling works through all completions
-    //
-    // Expected behavior:
-    // 1. "git " + Tab     → Show completions (commit, log, status)
-    // 2. Tab              → Cycle to "git commit"
-    // 3. Tab              → Cycle to "git log"
-    // 4. Tab              → Cycle to "git status"
-
-    // Arrange
     Terminal!.QueueKeys("git ");
-    Terminal.QueueKey(ConsoleKey.Tab);   // Show completions
-    Terminal.QueueKey(ConsoleKey.Tab);   // Cycle to "commit"
-    Terminal.QueueKey(ConsoleKey.Tab);   // Cycle to "log"
-    Terminal.QueueKey(ConsoleKey.Tab);   // Cycle to "status"
+    Terminal.QueueKey(ConsoleKey.Tab);
+    Terminal.QueueKey(ConsoleKey.Tab);
+    Terminal.QueueKey(ConsoleKey.Tab);
+    Terminal.QueueKey(ConsoleKey.Tab);
     Terminal.QueueLine("exit");
 
-    // Act
     Log("About to call RunReplAsync");
     await App!.RunReplAsync();
     Log("RunReplAsync completed");
 
-    // Assert
-    // Check that all three completions appeared in sequence
     Terminal.OutputContains("commit").ShouldBeTrue("Should cycle to 'commit'");
     Terminal.OutputContains("log").ShouldBeTrue("Should cycle to 'log'");
     Terminal.OutputContains("status").ShouldBeTrue("Should cycle to 'status'");
 
-    // Should NOT have the old bug where it typed "commite"
     Terminal.OutputContains("commite").ShouldBeFalse("Should not type characters after cycling");
   }
 
   [Timeout(5000)]
   public static async Task Tab_cycling_first_completion_works()
   {
-    // This part of tab completion DOES work: cycling to first completion
-
-    // Arrange
     Terminal!.QueueKeys("git ");
-    Terminal.QueueKey(ConsoleKey.Tab);   // Show completions
-    Terminal.QueueKey(ConsoleKey.Tab);   // Cycle to "commit" ✓ WORKS
+    Terminal.QueueKey(ConsoleKey.Tab);
+    Terminal.QueueKey(ConsoleKey.Tab);
     Terminal.QueueLine("exit");
 
-    // Act
     Log("About to call RunReplAsync (second test)");
     await App!.RunReplAsync();
     Log("RunReplAsync completed (second test)");
 
-    // Assert
     Terminal.OutputContains("Available completions").ShouldBeTrue(
       "Should show completions list"
     );
@@ -122,4 +110,4 @@ public class TabCyclingBugTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.ReplTests.TabCyclingBug
+}

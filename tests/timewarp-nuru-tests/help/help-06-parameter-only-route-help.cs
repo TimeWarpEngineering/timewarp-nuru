@@ -8,6 +8,11 @@
 // instead of showing help. This tests the fix for that bug.
 #endregion
 
+#region Design
+// Routes made only of parameters (single, multiple, optional, catch-all) must not intercept --help, -h or
+// --version, and still work with valid arguments.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -21,10 +26,6 @@ public class ParameterOnlyRouteHelpTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<ParameterOnlyRouteHelpTests>();
 
-  /// <summary>
-  /// Task #433: Parameter-only route should not intercept --help.
-  /// Route pattern: "{searchTerm}" (single parameter, no literals)
-  /// </summary>
   public static async Task Should_show_help_not_execute_handler_for_single_parameter_route()
   {
     using TestTerminal terminal = new();
@@ -42,9 +43,6 @@ public class ParameterOnlyRouteHelpTests
     terminal.OutputContains("searchTerm").ShouldBeTrue("Help should show parameter name");
   }
 
-  /// <summary>
-  /// Task #433: Parameter-only route with -h short form should also show help.
-  /// </summary>
   public static async Task Should_show_help_with_short_form_for_parameter_route()
   {
     using TestTerminal terminal = new();
@@ -61,9 +59,6 @@ public class ParameterOnlyRouteHelpTests
     terminal.OutputContains("getleads").ShouldBeTrue("Help should show app name");
   }
 
-  /// <summary>
-  /// Task #433: Parameter-only route with --version should show version, not execute handler.
-  /// </summary>
   public static async Task Should_show_version_for_parameter_route()
   {
     using TestTerminal terminal = new();
@@ -79,9 +74,6 @@ public class ParameterOnlyRouteHelpTests
     terminal.OutputContains("Searching for: --version").ShouldBeFalse("Handler should NOT execute with --version as parameter");
   }
 
-  /// <summary>
-  /// Task #433: Parameter-only route should still work with valid arguments.
-  /// </summary>
   public static async Task Should_execute_parameter_route_with_valid_arg()
   {
     using TestTerminal terminal = new();
@@ -97,10 +89,6 @@ public class ParameterOnlyRouteHelpTests
     terminal.OutputContains("Searching for: electricians").ShouldBeTrue("Handler should execute with valid parameter");
   }
 
-  /// <summary>
-  /// Task #433: Multiple parameters route should not intercept --help.
-  /// Route pattern: "{category} {item}"
-  /// </summary>
   public static async Task Should_show_help_for_multiple_parameters_route()
   {
     using TestTerminal terminal = new();
@@ -117,10 +105,6 @@ public class ParameterOnlyRouteHelpTests
     terminal.OutputContains("catalog").ShouldBeTrue("Help should show app name");
   }
 
-  /// <summary>
-  /// Task #433: Optional parameter route should not intercept --help.
-  /// Route pattern: "{searchTerm?}"
-  /// </summary>
   public static async Task Should_show_help_for_optional_parameter_route()
   {
     using TestTerminal terminal = new();
@@ -137,10 +121,6 @@ public class ParameterOnlyRouteHelpTests
     terminal.OutputContains("search").ShouldBeTrue("Help should show app name");
   }
 
-  /// <summary>
-  /// Task #433: Catch-all route should not intercept --help.
-  /// Route pattern: "{*args}"
-  /// </summary>
   public static async Task Should_show_help_for_catch_all_route()
   {
     using TestTerminal terminal = new();
@@ -158,4 +138,4 @@ public class ParameterOnlyRouteHelpTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Help
+}

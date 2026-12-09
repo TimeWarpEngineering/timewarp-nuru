@@ -4,6 +4,12 @@
 // Pins that NupkgLayoutCheck.NuruRequiredPackageEntries stays in sync with the csproj pack gates.
 #endregion
 
+#region Design
+// - Drift in either direction means the layout gate silently stops covering a packed file, or gates a path the csproj
+//   never packs. The entries must match the explicit Pack="true" None items under build/ and analyzers/ in
+//   timewarp-nuru.csproj.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,12 +20,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 using System.Xml.Linq;
 using global::DevCli;
 
-/// <summary>
-/// Kanban 462: keep NupkgLayoutCheck.NuruRequiredPackageEntries in sync with
-/// the explicit Pack="true" None items under build/ and analyzers/ in
-/// timewarp-nuru.csproj. Drift either way means the layout gate silently
-/// stops covering a packed file (or gates a path the csproj never packs).
-/// </summary>
 [TestTag("DevCli")]
 public class NupkgLayoutCsprojGateParityTests
 {
@@ -159,4 +159,4 @@ public class NupkgLayoutCsprojGateParityTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

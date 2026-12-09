@@ -7,6 +7,11 @@
 // never skips, and a named subset of checks runs in process without the cache.
 #endregion
 
+#region Design
+// - A pass is recorded so the next run on the same inputs skips.
+// - This test compilation implements neither AddRepoChecks nor ConfigurePassCache, like a repo that opts out of each.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -16,9 +21,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// DevAuditRunner with a fake pass cache, and DevAuditChecks.Select for the subset run.
-/// </summary>
 [TestTag("DevCli")]
 public class DevAuditPassCacheAndSubsetTests
 {
@@ -84,7 +86,6 @@ public class DevAuditPassCacheAndSubsetTests
 
     cache.Recorded.ShouldBe("key-2");
 
-    // The next run on the same inputs skips.
     using TestTerminal again = new();
     DevAuditSummary second = await DevAuditRunner.RunAsync(
       [new ContextCheck("a", DevAuditCheckResult.Pass())], new DevAuditContext("/repo"), again, cache, CancellationToken.None);
@@ -187,7 +188,6 @@ public class DevAuditPassCacheAndSubsetTests
 
   public static async Task Named_on_an_empty_registry_throws()
   {
-    // This test compilation implements no AddRepoChecks.
     Should.Throw<ArgumentException>(() => DevAuditChecks.Named("deps-check"))
       .Message.ShouldContain("registered: none");
     DevAuditChecks.Named().Count.ShouldBe(0);
@@ -212,7 +212,6 @@ public class DevAuditPassCacheAndSubsetTests
 
   public static async Task Empty_registry_sets_no_pass_cache()
   {
-    // This test compilation implements no ConfigurePassCache, like a repo that opts out.
     DevAuditChecks.PassCache().ShouldBeNull();
     await Task.CompletedTask;
   }
@@ -259,4 +258,4 @@ public class DevAuditPassCacheAndSubsetTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

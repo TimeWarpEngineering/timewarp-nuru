@@ -83,17 +83,14 @@ public class MediatorMessageKindTests
 
   public static async Task Should_run_idempotent_command_handler()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map<MkIdempotentCommand>()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["mk-idempotent"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("mk-idempotent handled").ShouldBeTrue();
   }
@@ -169,4 +166,4 @@ public sealed class MkCommandAndQuery : ICommand<string>, IQuery<string>
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Capabilities.MediatorMessageKind
+}

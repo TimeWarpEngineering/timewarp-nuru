@@ -4,12 +4,14 @@
 // Pins that the shared `audit` route accepts --force and --verbose/-v (kanban task 601).
 #endregion
 
-// Guarded ENTIRELY by #if !JARIBU_MULTI, like check-version-04: it maps AuditCommand, whose
-// endpoint file is compiled into this directory's standalone runfiles
-// (tests/timewarp-nuru-tests/devcli/Directory.Build.props) but not into the tests/ci-tests
-// multi-mode assembly. Listed in CiTestExcludes and run by
-// tests/ci-standalone/run-standalone-tests.cs. Manual:
-//   dotnet run --file tests/timewarp-nuru-tests/devcli/audit-02-endpoint.cs
+#region Design
+// - Guarded entirely by #if !JARIBU_MULTI: it maps AuditCommand, whose endpoint file is compiled into this directory's
+//   standalone runfiles (devcli/Directory.Build.props) but not into the tests/ci-tests multi-mode assembly. It is
+//   listed in CiTestExcludes and run by tests/ci-standalone/run-standalone-tests.cs.
+// - Manual run: dotnet run --file tests/timewarp-nuru-tests/devcli/audit-02-endpoint.cs
+// - This compilation registers no checks, so a parsed route prints the nothing-to-run line and exits 0; the options'
+//   effect on checks and the pass cache is pinned in audit-03-pass-cache-and-subset.cs.
+#endregion
 
 #if !JARIBU_MULTI
 return await RunAllTests();
@@ -19,11 +21,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Routes <c>audit</c> through a NuruApp. This compilation registers no checks, so a parsed
-/// route prints the nothing-to-run line and exits 0; the options' effect on checks and the
-/// pass cache is pinned in audit-03-pass-cache-and-subset.cs.
-/// </summary>
 [TestTag("DevCli")]
 public class AuditEndpointTests
 {
@@ -82,5 +79,5 @@ public class AuditEndpointTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}
 #endif

@@ -8,6 +8,12 @@
 // and is attached as NuruApp.ProblemRenderer; Roslyn-hosted so it stays out of the CI multi-mode compilation.
 #endregion
 
+#region Design
+// The renderer is registered with ConfigureServices, and an internal constructor keeps it from being the visible renderer.
+// Top-level statements must precede the type declarations.
+// CS9137 is this harness: it does not enable the interceptors feature.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -58,7 +64,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen56ProblemRenderer
       }
       """;
 
-    // Registered with ConfigureServices. An internal constructor keeps it from being the visible renderer.
     private const string RegisteredRenderer = """
       public sealed class T511RegisteredProblemRenderer : IResponseRenderer<SharedProblemDetails>
       {
@@ -68,12 +73,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen56ProblemRenderer
       }
       """;
 
-    // Top-level statements must precede the type declarations.
     private static string Generate(string program, string types)
     {
       string source = Usings + program + "\n" + types;
       UpdateCompilation(source, null, out string generated, out IEnumerable<Diagnostic> diagnostics);
-      // CS9137 is this harness: it does not enable the interceptors feature.
       List<Diagnostic> errors =
       [
         .. diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error && diagnostic.Id != "CS9137")

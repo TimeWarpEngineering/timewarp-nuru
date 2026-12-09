@@ -4,6 +4,18 @@
 // Pins PackableProjectService.GetPackableProjectsAsync against throwaway repo-shaped temp directories.
 #endregion
 
+#region Design
+// - Each test builds a throwaway repo-shaped tree under a unique temp path, shells out to real `dotnet msbuild` (no
+//   build or restore is needed for -getProperty evaluation), and cleans up in `finally`.
+// - Two-level default: source/Directory.Build.props sets IsPackable true for everything under source/ (mirroring the
+//   real repo) and a csproj can override it to false. A project with an AssemblyName but no explicit PackageId is
+//   included with the PackageId MSBuild itself derives from AssemblyName.
+// - The blank-PackageId fixture deliberately does not use Microsoft.NET.Sdk: the SDK's NuGet pack targets backfill a
+//   blank PackageId from AssemblyName, so no SDK-style project can evaluate to a blank PackageId. A bare <Project>
+//   with no Sdk that imports Directory.Build.props is the only way to reproduce IsPackable=true with a blank PackageId.
+// - The missing-source test deliberately does not create {root}/source.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -13,16 +25,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Temp-root fixture tests for PackableProjectService.GetPackableProjectsAsync
-/// (kanban task 458-004). Each test builds a throwaway repo-shaped directory
-/// tree under a unique temp path, shells out to the real `dotnet msbuild` (no
-/// build/restore needed for -getProperty evaluation), and cleans up in
-/// `finally`. Covers the two-level IsPackable default flip (source/Directory
-/// .Build.props sets true, individual csproj can override to false) and the
-/// AssemblyName-derived PackageId case (MSBuild's own SDK default, not
-/// something PackableProjectService computes itself).
-/// </summary>
 [TestTag("DevCli")]
 public class PackableProjectDerivationFixtureTests
 {
@@ -38,9 +40,6 @@ public class PackableProjectDerivationFixtureTests
       string sourceDir = Path.Combine(root, "source");
       Directory.CreateDirectory(sourceDir);
 
-      // Two-level default: source/Directory.Build.props flips IsPackable to
-      // true for everything under source/ (mirrors the real repo's
-      // source/Directory.Build.props).
       await File.WriteAllTextAsync
       (
         Path.Combine(sourceDir, "Directory.Build.props"),
@@ -54,8 +53,6 @@ public class PackableProjectDerivationFixtureTests
         CancellationToken.None
       ).ConfigureAwait(false);
 
-      // fake-a: relies on the inherited IsPackable=true default, explicit
-      // PackageId -> included.
       await WriteFixtureProjectAsync
       (
         sourceDir,
@@ -70,7 +67,6 @@ public class PackableProjectDerivationFixtureTests
         """
       ).ConfigureAwait(false);
 
-      // fake-b: overrides IsPackable to false -> excluded.
       await WriteFixtureProjectAsync
       (
         sourceDir,
@@ -86,9 +82,6 @@ public class PackableProjectDerivationFixtureTests
         """
       ).ConfigureAwait(false);
 
-      // fake-c: has an AssemblyName but NO explicit PackageId -> included,
-      // with the PackageId MSBuild itself derives from AssemblyName (matches
-      // timewarp-nuru.csproj in the real repo, which has neither).
       await WriteFixtureProjectAsync
       (
         sourceDir,
@@ -140,16 +133,6 @@ public class PackableProjectDerivationFixtureTests
         CancellationToken.None
       ).ConfigureAwait(false);
 
-      // Deliberately NOT Microsoft.NET.Sdk: the SDK's own
-      // NuGet.Build.Tasks.Pack.targets unconditionally backfills a blank
-      // PackageId from AssemblyName (`PackageId Condition="'$(PackageId)'
-      // == ''">$(AssemblyName)`), imported as part of the SDK's own
-      // Sdk.targets — so no ordinary SDK-style project (with or without an
-      // explicit `<PackageId></PackageId>` element) can actually produce a
-      // blank evaluated PackageId to exercise this guard. A bare `<Project>`
-      // (no Sdk, no pack-defaulting targets) that manually imports Directory
-      // .Build.props is the only way to reproduce IsPackable=true with a
-      // genuinely blank PackageId via real MSBuild evaluation.
       string projectDir = Path.Combine(sourceDir, "fake-blank");
       Directory.CreateDirectory(projectDir);
       await File.WriteAllTextAsync
@@ -224,7 +207,6 @@ public class PackableProjectDerivationFixtureTests
 
     try
     {
-      // Deliberately do NOT create {root}/source.
       using TestTerminal terminal = new();
       PackableProjectService service = new(terminal);
       IReadOnlyList<PackableProject> result = await service
@@ -255,4 +237,4 @@ public class PackableProjectDerivationFixtureTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

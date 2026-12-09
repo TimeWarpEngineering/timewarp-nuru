@@ -4,6 +4,11 @@
 // Regression test for #387: enum parameters in option positions (--option {enumValue}) must bind.
 #endregion
 
+#region Design
+// Regression: enum option parameters (--option {enumValue}) were not converted by the source generator.
+// A declared option's --name=value is a route token, not a configuration override.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -11,11 +16,6 @@ return await RunAllTests();
 namespace TimeWarp.Nuru.Tests.Routing
 {
 
-/// <summary>
-/// Tests for enum parameters in option positions (--option {enumValue}).
-/// This specifically tests the fix for #387 where enum option parameters
-/// were not being converted properly by the source generator.
-/// </summary>
 [TestTag("Routing")]
 [TestTag("Enum")]
 public class EnumOptionParameterTests
@@ -38,13 +38,8 @@ public class EnumOptionParameterTests
     Error
   }
 
-  // ============================================================================
-  // BASIC ENUM OPTION TESTS
-  // ============================================================================
-
   public static async Task Should_bind_enum_option_parameter()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -54,17 +49,14 @@ public class EnumOptionParameterTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--env", "Prod"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("env:Prod").ShouldBeTrue();
   }
 
   public static async Task Should_bind_enum_option_case_insensitive()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -74,18 +66,14 @@ public class EnumOptionParameterTests
         .Done()
       .Build();
 
-    // Act - lowercase input
     int exitCode = await app.RunAsync(["deploy", "--env", "prod"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("env:Prod").ShouldBeTrue();
   }
 
-  // A declared option's --name=value is a route token, not a configuration override (task 591-001)
   public static async Task Should_bind_enum_option_with_equals_syntax()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -95,17 +83,14 @@ public class EnumOptionParameterTests
         .Done()
       .Build();
 
-    // Act - --env=value syntax
     int exitCode = await app.RunAsync(["deploy", "--env=staging"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("env:Staging").ShouldBeTrue();
   }
 
   public static async Task Should_show_error_for_invalid_enum_value()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -115,10 +100,8 @@ public class EnumOptionParameterTests
         .Done()
       .Build();
 
-    // Act - invalid enum value
     int exitCode = await app.RunAsync(["deploy", "--env", "invalid"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("Error").ShouldBeTrue();
     terminal.ErrorContains("Dev").ShouldBeTrue("Should show valid values");
@@ -126,13 +109,8 @@ public class EnumOptionParameterTests
     terminal.ErrorContains("Prod").ShouldBeTrue("Should show valid values");
   }
 
-  // ============================================================================
-  // OPTIONAL ENUM OPTION TESTS
-  // ============================================================================
-
   public static async Task Should_bind_optional_enum_option_when_provided()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -142,17 +120,14 @@ public class EnumOptionParameterTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--env", "Dev"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("env:Dev").ShouldBeTrue();
   }
 
   public static async Task Should_bind_optional_enum_option_when_not_provided()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -162,21 +137,14 @@ public class EnumOptionParameterTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("env:null").ShouldBeTrue();
   }
 
-  // ============================================================================
-  // MIXED PARAMETER TESTS
-  // ============================================================================
-
   public static async Task Should_bind_enum_option_with_positional_params()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -186,17 +154,14 @@ public class EnumOptionParameterTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "myapp", "--env", "Staging"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("name:myapp|env:Staging").ShouldBeTrue();
   }
 
   public static async Task Should_bind_enum_option_with_flag()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -206,17 +171,14 @@ public class EnumOptionParameterTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--env", "Prod", "--verbose"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("env:Prod|verbose:True").ShouldBeTrue();
   }
 
   public static async Task Should_bind_multiple_enum_options()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -226,17 +188,14 @@ public class EnumOptionParameterTests
         .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["deploy", "--env", "Staging", "--log", "Debug"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("env:Staging|log:Debug").ShouldBeTrue();
   }
 
   public static async Task Should_bind_enum_option_with_short_form()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -246,13 +205,11 @@ public class EnumOptionParameterTests
         .Done()
       .Build();
 
-    // Act - using short form
     int exitCode = await app.RunAsync(["deploy", "-e", "Dev"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("env:Dev").ShouldBeTrue();
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Routing
+}

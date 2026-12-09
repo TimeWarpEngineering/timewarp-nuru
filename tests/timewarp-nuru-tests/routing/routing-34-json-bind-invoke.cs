@@ -6,6 +6,16 @@
 // --json-args (task 508-003).
 #endregion
 
+#region Design
+// One app per case keeps the CLI's route selection to the single route under test.
+// RunAsync is intercepted only on an app built in the calling method. The interpreter intercepts RunAsync only
+// in block-level statements and models one app per method, so the cases are unrolled and the compare helper
+// has its own method.
+// InvokeAsync runs route execution with empty argv; that must not count as "no arguments".
+// TryBind binds with the route's literal words as argv. Handler side effects go to the app's terminal; the
+// rendered result goes to its own.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -29,7 +39,6 @@ public class JsonBindInvokeTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<JsonBindInvokeTests>();
 
-  // One app per case keeps the CLI's route selection to the single route under test.
   private static NuruApp ParityApp(TestTerminal terminal)
   {
     NuruApp app = NuruApp.CreateBuilder()
@@ -53,7 +62,6 @@ public class JsonBindInvokeTests
   public static async Task Should_bind_and_report_like_json_args_for_every_binding_case()
   {
 
-    // RunAsync is intercepted on an app built in the calling method, so this app is built here.
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -71,7 +79,6 @@ public class JsonBindInvokeTests
       .Map<JbiShipCommand>()
       .Build();
 
-    // The interpreter intercepts RunAsync only in block-level statements, so the cases are unrolled.
     int cli;
     terminal.ClearOutput();
     cli = await app.RunAsync([.. LiteralWords("jbi-deploy {env}"), "--json-args", """{"env":"prod"}"""]);
@@ -236,7 +243,6 @@ public class JsonBindInvokeTests
 
   public static async Task Should_not_start_the_repl_on_an_app_that_starts_it_when_empty()
   {
-    // InvokeAsync runs route execution with empty argv; that must not count as "no arguments".
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -327,7 +333,6 @@ public class JsonBindInvokeTests
     await Should.ThrowAsync<ArgumentException>(() => second.InvokeAsync(request));
   }
 
-  // Its own method: the interpreter models one app per method.
   private static NuruApp SecondApp(TestTerminal terminal)
   {
     NuruApp app = NuruApp.CreateBuilder()
@@ -344,11 +349,9 @@ public class JsonBindInvokeTests
     return (error.NuruBindErrorKind, error.Key);
   }
 
-  // The route's literal words: the argv TryBind binds with.
   private static string[] LiteralWords(string pattern) =>
     [.. pattern.Split(' ').Where(w => !w.StartsWith('{') && !(w.StartsWith('-') && w != "--"))];
 
-  // Compares the --json-args run just made on terminal with the same JSON through TryBind and InvokeAsync.
   private static async Task AssertParity(NuruApp app, TestTerminal terminal, int cliExitCode, string pattern, string json, bool bound, string expect)
   {
     (bool Ok, string Text) cli = cliExitCode == 0 ? (true, terminal.Output) : (false, terminal.ErrorOutput.Trim());
@@ -366,7 +369,6 @@ public class JsonBindInvokeTests
     if (!app.TryBind(pattern, doc.RootElement, out NuruBoundRequest? request, out NuruBindError? error))
       return (false, error.Message);
 
-    // Handler side effects go to the app's terminal; the rendered result to its own.
     terminal.ClearOutput();
     object? result = await app.InvokeAsync(request);
     using TestTerminal render = new();

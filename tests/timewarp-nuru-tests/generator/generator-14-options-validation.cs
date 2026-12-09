@@ -5,16 +5,9 @@
 // Pins that the generator runs IValidateOptions<T> automatically when IOptions<T> is bound.
 #endregion
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST: IValidateOptions<T> automatic validation
-// ═══════════════════════════════════════════════════════════════════════════════
-//
-// Verifies that:
-// 1. Generator detects IValidateOptions<T> implementations
-// 2. Validation runs automatically when IOptions<T> is bound
-// 3. Valid options pass validation
-// 4. Invalid options throw OptionsValidationException
-// ═══════════════════════════════════════════════════════════════════════════════
+#region Design
+// Invalid-options tests use try/catch instead of Should.ThrowAsync because interceptors cannot intercept calls inside lambdas.
+#endregion
 
 #if !JARIBU_MULTI
 return await RunAllTests();
@@ -30,12 +23,8 @@ namespace TimeWarp.Nuru.Tests.Generator.OptionsValidation
     [ModuleInitializer]
     internal static void Register() => RegisterTests<OptionsValidationTests>();
 
-    /// <summary>
-    /// Valid options should pass validation without throwing.
-    /// </summary>
     public static async Task Should_pass_validation_with_valid_options()
     {
-      // Arrange - Default values in TestOptions are valid
       using TestTerminal terminal = new();
       NuruApp app = NuruApp.CreateBuilder()
         .UseTerminal(terminal)
@@ -44,17 +33,12 @@ namespace TimeWarp.Nuru.Tests.Generator.OptionsValidation
           .Done()
         .Build();
 
-      // Act & Assert - Should not throw
       int exitCode = await app.RunAsync(["test"]);
       exitCode.ShouldBe(0);
     }
 
-    /// <summary>
-    /// Invalid port (0) should throw OptionsValidationException.
-    /// </summary>
     public static async Task Should_throw_when_port_invalid()
     {
-      // Arrange - Pass invalid port via command line config
       string[] testArgs = ["test", "--Test:Port=0"];
       using TestTerminal terminal = new();
       NuruApp app = NuruApp.CreateBuilder()
@@ -64,7 +48,6 @@ namespace TimeWarp.Nuru.Tests.Generator.OptionsValidation
           .Done()
         .Build();
 
-      // Act & Assert
       try
       {
         await app.RunAsync(testArgs);
@@ -76,12 +59,8 @@ namespace TimeWarp.Nuru.Tests.Generator.OptionsValidation
       }
     }
 
-    /// <summary>
-    /// Empty required field should throw OptionsValidationException.
-    /// </summary>
     public static async Task Should_throw_when_required_field_empty()
     {
-      // Arrange - Pass empty name via command line config
       string[] testArgs = ["test", "--Test:Name="];
       using TestTerminal terminal = new();
       NuruApp app = NuruApp.CreateBuilder()
@@ -91,9 +70,6 @@ namespace TimeWarp.Nuru.Tests.Generator.OptionsValidation
           .Done()
         .Build();
 
-      // Act & Assert
-      // Note: Using try-catch instead of Should.ThrowAsync because interceptors
-      // cannot intercept calls inside lambdas (see #367)
       try
       {
         await app.RunAsync(testArgs);
@@ -105,12 +81,8 @@ namespace TimeWarp.Nuru.Tests.Generator.OptionsValidation
       }
     }
 
-    /// <summary>
-    /// Multiple validation failures should all be reported.
-    /// </summary>
     public static async Task Should_report_multiple_validation_failures()
     {
-      // Arrange - Pass multiple invalid values
       string[] testArgs = ["test", "--Test:Name=", "--Test:Port=0"];
       using TestTerminal terminal = new();
       NuruApp app = NuruApp.CreateBuilder()
@@ -120,9 +92,6 @@ namespace TimeWarp.Nuru.Tests.Generator.OptionsValidation
           .Done()
         .Build();
 
-      // Act & Assert
-      // Note: Using try-catch instead of Should.ThrowAsync because interceptors
-      // cannot intercept calls inside lambdas (see #367)
       try
       {
         await app.RunAsync(testArgs);
@@ -135,12 +104,8 @@ namespace TimeWarp.Nuru.Tests.Generator.OptionsValidation
       }
     }
 
-    /// <summary>
-    /// Options without a validator should work normally (no validation).
-    /// </summary>
     public static async Task Should_work_without_validator()
     {
-      // Arrange
       using TestTerminal terminal = new();
       NuruApp app = NuruApp.CreateBuilder()
         .UseTerminal(terminal)
@@ -149,34 +114,23 @@ namespace TimeWarp.Nuru.Tests.Generator.OptionsValidation
           .Done()
         .Build();
 
-      // Act & Assert - Should not throw
       int exitCode = await app.RunAsync(["unvalidated"]);
       exitCode.ShouldBe(0);
     }
   }
 
-  // ═══════════════════════════════════════════════════════════════════════════════
-  // HANDLERS
-  // ═══════════════════════════════════════════════════════════════════════════════
-
   internal static class Handlers
   {
     internal static void TestHandler(IOptions<TestOptions> options)
     {
-      // Just access the options to trigger binding and validation
       _ = options.Value;
     }
 
     internal static void UnvalidatedHandler(IOptions<UnvalidatedOptions> options)
     {
-      // Just access the options to trigger binding
       _ = options.Value;
     }
   }
-
-  // ═══════════════════════════════════════════════════════════════════════════════
-  // OPTIONS CLASSES
-  // ═══════════════════════════════════════════════════════════════════════════════
 
   [ConfigurationKey("Test")]
   public class TestOptions
@@ -185,18 +139,11 @@ namespace TimeWarp.Nuru.Tests.Generator.OptionsValidation
     public int Port { get; set; } = 8080;
   }
 
-  /// <summary>
-  /// Options class without a validator - should work without validation.
-  /// </summary>
   [ConfigurationKey("Unvalidated")]
   public class UnvalidatedOptions
   {
     public string Value { get; set; } = "anything";
   }
-
-  // ═══════════════════════════════════════════════════════════════════════════════
-  // VALIDATORS
-  // ═══════════════════════════════════════════════════════════════════════════════
 
   public class TestOptionsValidator : IValidateOptions<TestOptions>
   {

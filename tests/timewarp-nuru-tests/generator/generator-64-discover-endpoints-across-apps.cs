@@ -7,6 +7,12 @@
 // Pins NURU_A003: unfiltered DiscoverEndpoints() warns when the compilation builds apps in more than one source file.
 #endregion
 
+#region Design
+// The diagnostic location starts at DiscoverEndpoints, not at the start of the builder chain.
+// A standalone Jaribu test file builds one app per test, all in the same file.
+// The generator reports a pragma'd diagnostic but the compiler drops it because the location is bound to the pragma'd source tree; replaying it through an analyzer applies the same filter.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -118,7 +124,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63DiscoverEndpointsAcrossApps
       message.ShouldContain("in 2 source files");
       message.ShouldContain("Map<TEndpoint>()");
 
-      // The location starts at DiscoverEndpoints, not at the start of the builder chain.
       FileLinePositionSpan span = diagnostic.Location.GetLineSpan();
       span.Path.ShouldBe("program.cs");
       span.StartLinePosition.Line.ShouldBe(3);
@@ -141,7 +146,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63DiscoverEndpointsAcrossApps
 
     public static async Task Should_not_warn_for_many_apps_in_one_file()
     {
-      // A standalone Jaribu test file builds one app per test, all in the same file.
       const string ManyApps = """
         using TimeWarp.Nuru;
 
@@ -220,8 +224,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63DiscoverEndpointsAcrossApps
         ("other-app.cs", OtherApp),
         ("endpoints.cs", Endpoints));
 
-      // The generator reports it; the compiler drops it because the location is bound to the
-      // pragma'd source tree. Replaying it through an analyzer applies the same pragma filter.
       reported.Length.ShouldBe(1);
       ImmutableArray<Diagnostic> afterPragma = await compilation
         .WithAnalyzers([new ReplayAnalyzer(reported)])
@@ -232,7 +234,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63DiscoverEndpointsAcrossApps
 
     public static async Task Should_survive_pragma_filter_without_pragma()
     {
-      // Control for the pragma test: the same replay keeps an unsuppressed diagnostic.
       (CSharpCompilation compilation, ImmutableArray<Diagnostic> reported) = Run(
         ("program.cs", DiscoveringProgram),
         ("other-app.cs", OtherApp),
@@ -246,9 +247,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63DiscoverEndpointsAcrossApps
       afterPragma[0].Id.ShouldBe("NURU_A003");
     }
 
-    /// <summary>
-    /// Re-reports generator diagnostics as analyzer diagnostics, so Roslyn's #pragma filter runs on them.
-    /// </summary>
 #pragma warning disable RS1001, RS1036 // Test-only analyzer, never shipped.
     private sealed class ReplayAnalyzer(ImmutableArray<Diagnostic> diagnostics) : DiagnosticAnalyzer
 #pragma warning restore RS1001, RS1036

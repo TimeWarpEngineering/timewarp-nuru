@@ -6,6 +6,11 @@
 // Validates that quotes properly preserve spaces and special characters within arguments.
 #endregion
 
+#region Design
+// Quotes are stripped and spaces preserved inside quoted strings. Escaped quotes become literal quotes, and
+// two backslashes become one. A Tab triggers completion rather than inserting a literal tab.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -21,17 +26,12 @@ public class QuotedStringTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<QuotedStringTests>();
 
-  // ============================================================================
-  // Double-Quoted Strings
-  // ============================================================================
-
   public static async Task Should_parse_double_quoted_string_with_spaces()
   {
     #region Purpose
     // Double-quoted strings preserve spaces within the argument.
     // This mirrors PSReadLine behavior where "a message" becomes a single argument.
     #endregion
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("echo \"a message with spaces\"");
     terminal.QueueKey(ConsoleKey.Enter);
@@ -46,10 +46,8 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - quotes stripped, spaces preserved
     terminal.OutputContains("ECHO:'a message with spaces'").ShouldBeTrue(
       "Double-quoted string should be single argument with spaces preserved");
   }
@@ -59,7 +57,6 @@ public class QuotedStringTests
     #region Purpose
     // Multiple quoted strings on the command line should each be parsed correctly.
     #endregion
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("send \"first message\" \"second message\"");
     terminal.QueueKey(ConsoleKey.Enter);
@@ -74,24 +71,17 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("first='first message'").ShouldBeTrue("First quoted arg preserved");
     terminal.OutputContains("second='second message'").ShouldBeTrue("Second quoted arg preserved");
   }
-
-  // ============================================================================
-  // Single-Quoted Strings
-  // ============================================================================
 
   public static async Task Should_parse_single_quoted_string_with_spaces()
   {
     #region Purpose
     // Single-quoted strings also preserve spaces (alternative to double quotes).
     #endregion
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("echo 'hello world'");
     terminal.QueueKey(ConsoleKey.Enter);
@@ -106,24 +96,17 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("ECHO:'hello world'").ShouldBeTrue(
       "Single-quoted string should be single argument with spaces preserved");
   }
-
-  // ============================================================================
-  // Mixed Quoted and Unquoted Arguments
-  // ============================================================================
 
   public static async Task Should_handle_mixed_quoted_and_unquoted()
   {
     #region Purpose
     // Mix of quoted and unquoted arguments should parse correctly.
     #endregion
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("send user \"a message here\" urgent");
     terminal.QueueKey(ConsoleKey.Enter);
@@ -139,10 +122,8 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("to='user'").ShouldBeTrue("Unquoted arg preserved");
     terminal.OutputContains("msg='a message here'").ShouldBeTrue("Quoted arg preserved");
     terminal.OutputContains("pri='urgent'").ShouldBeTrue("Unquoted arg preserved");
@@ -153,7 +134,6 @@ public class QuotedStringTests
     #region Purpose
     // Quoted string as the last argument.
     #endregion
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("send message \"final argument\"");
     terminal.QueueKey(ConsoleKey.Enter);
@@ -168,24 +148,17 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("action='message'").ShouldBeTrue("First arg preserved");
     terminal.OutputContains("arg='final argument'").ShouldBeTrue("Quoted last arg preserved");
   }
-
-  // ============================================================================
-  // Quotes Inside Quotes
-  // ============================================================================
 
   public static async Task Should_handle_single_quote_inside_double_quotes()
   {
     #region Purpose
     // Single quotes inside double-quoted strings should be preserved.
     #endregion
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("echo \"it's working\"");
     terminal.QueueKey(ConsoleKey.Enter);
@@ -200,10 +173,8 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("ECHO:'it's working'").ShouldBeTrue(
       "Single quote inside double quotes should be preserved");
   }
@@ -213,7 +184,6 @@ public class QuotedStringTests
     #region Purpose
     // Double quotes inside single-quoted strings should be preserved.
     #endregion
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("echo 'say \"hello\"'");
     terminal.QueueKey(ConsoleKey.Enter);
@@ -228,24 +198,17 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("ECHO:'say \"hello\"'").ShouldBeTrue(
       "Double quote inside single quotes should be preserved");
   }
-
-  // ============================================================================
-  // Escaped Quotes
-  // ============================================================================
 
   public static async Task Should_handle_escaped_double_quote_inside_double_quotes()
   {
     #region Purpose
     // Escaped quotes (\") inside double-quoted strings should result in a literal quote.
     #endregion
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("echo \"Hello \\\"World\\\"\"");
     terminal.QueueKey(ConsoleKey.Enter);
@@ -260,10 +223,8 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - escaped quotes become literal quotes
     terminal.OutputContains("ECHO:'Hello \"World\"'").ShouldBeTrue(
       "Escaped quotes should become literal quotes");
   }
@@ -273,7 +234,6 @@ public class QuotedStringTests
     #region Purpose
     // Escaped single quotes (\') inside single-quoted strings should result in a literal quote.
     #endregion
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("echo 'It\\'s working'");
     terminal.QueueKey(ConsoleKey.Enter);
@@ -288,24 +248,17 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("ECHO:'It's working'").ShouldBeTrue(
       "Escaped single quote should become literal single quote");
   }
-
-  // ============================================================================
-  // Empty Quoted Strings
-  // ============================================================================
 
   public static async Task Should_handle_empty_double_quoted_string()
   {
     #region Purpose
     // Empty double-quoted strings should result in empty string argument.
     #endregion
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("send \"\"");
     terminal.QueueKey(ConsoleKey.Enter);
@@ -320,10 +273,8 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("SEND:empty=True").ShouldBeTrue(
       "Empty quoted string should result in empty string argument");
   }
@@ -333,7 +284,6 @@ public class QuotedStringTests
     #region Purpose
     // Empty single-quoted strings should result in empty string argument.
     #endregion
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("send ''");
     terminal.QueueKey(ConsoleKey.Enter);
@@ -348,17 +298,11 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("SEND:empty=True").ShouldBeTrue(
       "Empty single-quoted string should result in empty string argument");
   }
-
-  // ============================================================================
-  // Newlines Inside Quotes (Multiline Quoted Strings)
-  // ============================================================================
 
   public static async Task Should_preserve_newline_inside_double_quoted_string()
   {
@@ -366,14 +310,13 @@ public class QuotedStringTests
     // Newlines inside double-quoted strings should be preserved as part of the argument.
     // This is PSReadLine behavior - quotes protect content from line-based splitting.
     #endregion
-    // Arrange - type echo, Shift+Enter, then quoted string with embedded newline
     using TestTerminal terminal = new();
     terminal.QueueKeys("echo");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);  // Enter multiline mode
+    terminal.QueueKey(ConsoleKey.Enter, shift: true);
     terminal.QueueKeys("\"hello");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);  // Continue inside quotes
+    terminal.QueueKey(ConsoleKey.Enter, shift: true);
     terminal.QueueKeys("world\"");
-    terminal.QueueKey(ConsoleKey.Enter);  // Execute
+    terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -385,10 +328,8 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - newline preserved inside quotes
     terminal.OutputContains("ECHO:msg='hello").ShouldBeTrue("First part preserved");
     terminal.OutputContains("world'").ShouldBeTrue("Second part preserved (newline between)");
   }
@@ -398,7 +339,6 @@ public class QuotedStringTests
     #region Purpose
     // Newlines inside single-quoted strings should also be preserved.
     #endregion
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("echo");
     terminal.QueueKey(ConsoleKey.Enter, shift: true);
@@ -417,24 +357,17 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("ECHO:msg='line1").ShouldBeTrue("First part preserved");
     terminal.OutputContains("line2'").ShouldBeTrue("Second part preserved");
   }
-
-  // ============================================================================
-  // Escaped Backslashes
-  // ============================================================================
 
   public static async Task Should_handle_escaped_backslash_in_quoted_string()
   {
     #region Purpose
     // Escaped backslashes (\\) inside quoted strings should result in a single backslash.
     #endregion
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("echo \"path\\\\to\\\\file\"");
     terminal.QueueKey(ConsoleKey.Enter);
@@ -449,17 +382,11 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - two backslashes become one in the result
     terminal.OutputContains("ECHO:'path\\to\\file'").ShouldBeTrue(
       "Escaped backslashes should become single backslashes");
   }
-
-  // ============================================================================
-  // Tabs and Special Whitespace Inside Quotes
-  // ============================================================================
 
   [Skip("PSReadLine does not support literal tab insertion - Tab always triggers completion")]
   public static async Task Should_preserve_tabs_inside_quoted_string()
@@ -469,10 +396,9 @@ public class QuotedStringTests
     // Literal tab insertion requires Ctrl+V followed by Tab (verbatim mode).
     // This test is skipped as literal tab via Tab key is not supported.
     #endregion
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueKeys("echo \"hello");
-    terminal.QueueKey(ConsoleKey.Tab);  // Triggers completion, not literal tab
+    terminal.QueueKey(ConsoleKey.Tab);
     terminal.QueueKeys("world\"");
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
@@ -486,14 +412,11 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("ECHO:'hello\tworld'").ShouldBeTrue(
       "Tab character inside quotes should be preserved");
   }
 }
 }
 
-// EOF

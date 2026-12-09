@@ -5,6 +5,20 @@
 // Pins SearchIndex.SearchAsync end to end against the real schema, using in-memory SQLite (task 470-008).
 #endregion
 
+#region Design
+// The tests run SearchIndex.SearchAsync against the real schema, in-memory SQLite via the internal data-source
+// constructor, so ~/.nuru is never touched.
+// CliVersion is joined from clis.version onto every SearchResult.
+// A query with an embedded NUL neither throws nor crashes the search (it used to be a SqliteException: fts5 syntax
+// error / unterminated string); the result count is irrelevant.
+// "hello" and "world" both prefix-match the deploy description.
+// The endpoint_json column is written by the source-generated JSON context. It must produce the same shape the
+// reflection-based serializer did (PascalCase, enum via its string converter, unindented) so existing index.db rows
+// remain readable after upgrade.
+// --group accepts the dotted filter the capabilities filter documents and matches whole group-path segments, not raw
+// string prefixes.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -15,10 +29,6 @@ namespace TimeWarp.Nuru.Tests.Search
 using Microsoft.Extensions.Logging.Abstractions;
 using TimeWarp.Nuru.Search.Services;
 
-// 470-008 end-to-end coverage of SearchIndex.SearchAsync against the real schema (in-memory
-// SQLite via the internal data-source constructor, so ~/.nuru is never touched):
-//   M11 — CliVersion is joined from clis.version onto every SearchResult.
-//   M12 — a query with an embedded NUL neither throws nor crashes the search.
 [TestTag("Search")]
 public class SearchIndexTests
 {
@@ -93,10 +103,8 @@ public class SearchIndexTests
   {
     await using SearchIndex index = await CreateIndexedCliAsync();
 
-    // Before 470-008 this surfaced as SqliteException: fts5: syntax error / unterminated string.
     IReadOnlyList<SearchResult> results = await index.SearchAsync("hello\0world");
 
-    // "hello" and "world" both prefix-match the deploy description.
     results.Count.ShouldBe(1);
     results[0].Pattern.ShouldBe("deploy {env}");
   }
@@ -116,15 +124,11 @@ public class SearchIndexTests
 
     IReadOnlyList<SearchResult> results = await index.SearchAsync("\u0001(\0\"*\u007f");
 
-    // Result count is irrelevant; the assertion is that no SqliteException escaped.
     results.ShouldNotBeNull();
   }
 
   public static async Task Should_store_endpoint_json_in_legacy_pascal_case_format()
   {
-    // The endpoint_json column was previously written by reflection-based JsonSerializer
-    // (PascalCase, enum via its string converter, unindented). The source-generated context must produce the
-    // same shape so existing ~/.nuru/index.db rows remain readable after upgrade.
     EndpointCapability endpoint = new()
     {
       Pattern = "deploy {env}",
@@ -161,8 +165,6 @@ public class SearchIndexTests
     results[0].CliVersion.ShouldBe("9.9.9");
   }
 
-  // 482-010 (S-2): --group accepts the dotted filter the capabilities filter documents and matches
-  // whole group-path segments, not raw string prefixes.
   private static async Task<SearchIndex> CreateNestedGroupCliAsync()
   {
     SearchIndex index = new(NullLogger<SearchIndex>.Instance, ":memory:");
@@ -262,4 +264,4 @@ public class SearchIndexTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Search
+}

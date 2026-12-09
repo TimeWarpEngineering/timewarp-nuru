@@ -67,10 +67,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen38H002SoleIdentifierBody
         .Diagnostics;
     }
 
-    /// <summary>
-    /// The regression: a handler whose entire body is a captured runtime local must now
-    /// report NURU_H002 (previously silently missed).
-    /// </summary>
     public static async Task Should_report_H002_for_sole_captured_identifier_body()
     {
       ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator("runtimeLocal");
@@ -80,9 +76,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen38H002SoleIdentifierBody
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// A self-contained handler body (no capture) must NOT report NURU_H002.
-    /// </summary>
     public static async Task Should_not_report_H002_for_sole_literal_body()
     {
       ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator("\"hello\"");

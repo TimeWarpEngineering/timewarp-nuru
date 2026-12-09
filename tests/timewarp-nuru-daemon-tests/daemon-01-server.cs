@@ -7,6 +7,20 @@
 // from another build never stops a server and the default socket is per build (task 508-017).
 #endregion
 
+#region Design
+// The default terminal is used (no UseTerminal): the server captures what routes write through it.
+// A served call reports its own exit code, because Environment.ExitCode is process-wide.
+// The socket directory comes from CreateTempSubdirectory, which makes a 0700 directory as the server requires.
+// The build identity a person can read is the entry file and its write time.
+// A parse failure on the server gives the CLI's own message and exit code. The client's directory travels with the call.
+// A bind error is exit 1 with exactly the message TryBind (and --json-args) gives.
+// An abandoned handler is cancelled and the next call runs.
+// With no server and no auto-start the caller runs the route; --no-daemon never forwards; the served app runs its
+// routes itself even with --daemon.
+// The forwarding instance is built inline: a second app in the shared method used only with ForwardAsync got no catalog.
+// When the CLI reads '-' from its own stdin, the server gets the object text, never '-'.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -22,7 +36,6 @@ public class DaemonServerTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<DaemonServerTests>();
 
-  // Default terminal (no UseTerminal): the server captures what routes write through it.
   private static NuruApp CreateServedApp()
   {
     NuruApp app = NuruApp.CreateBuilder()
@@ -32,7 +45,7 @@ public class DaemonServerTests
       .Map("dm-fail {code:int}").WithHandler((int code) =>
       {
         Console.Error.WriteLine("dm failing");
-        NuruCallContext.CurrentExitCode = code; // A served call's own exit code (Environment.ExitCode is process-wide).
+        NuruCallContext.CurrentExitCode = code;
       }).AsCommand().Done()
 #pragma warning restore RS0030
       .Map("dm-wait").WithHandler(async (CancellationToken cancellationToken) =>
@@ -50,7 +63,6 @@ public class DaemonServerTests
     return app;
   }
 
-  // CreateTempSubdirectory makes a 0700 directory, which the server requires for its socket.
   private static NuruDaemonOptions CreateOptions(TimeSpan? idleTimeout = null) => new()
   {
     SocketPath = Path.Combine(Directory.CreateTempSubdirectory("nuru-dm-").FullName, "dm.sock"),
@@ -87,7 +99,6 @@ public class DaemonServerTests
       status.ProcessId.ShouldBe(Environment.ProcessId);
       status.BuildId.ShouldBe(NuruDaemonPaths.GetBuildId(app));
       status.SocketPath.ShouldBe(Path.GetFullPath(options.SocketPath!));
-      // The build a person can read: entry file and its write time (task 508-017).
       status.EntryPath.ShouldNotBeNullOrEmpty();
       status.BuildId.ShouldContain(status.EntryPath);
       status.WriteTime.ShouldEndWith("Z");
@@ -122,12 +133,10 @@ public class DaemonServerTests
       fail.ExitCode.ShouldBe(3);
       fail.ErrorOutput.ShouldContain("dm failing");
 
-      // A parse failure on the server is the CLI's own message and exit code.
       NuruForwardResult unknown = await client.RunAsync(app, ["dm-nope"]);
       unknown.ExitCode.ShouldBe(1);
       unknown.ErrorOutput.ShouldContain("Unknown command");
 
-      // The client's directory travels with the call.
       NuruForwardResult cwd = await client.RunAsync(app, ["dm-cwd"]);
       cwd.Output.TrimEnd().ShouldBe(Environment.CurrentDirectory);
     }
@@ -151,7 +160,6 @@ public class DaemonServerTests
       add.RenderedOutput.TrimEnd().ShouldBe("9");
       add.Output.ShouldBeEmpty();
 
-      // A bind error is exit 1 with exactly the message TryBind (and --json-args) gives.
       using JsonDocument bad = JsonDocument.Parse("""{"x":4,"y":5,"z":6}""");
       app.TryBind("dm-add {x:int} {y:int}", bad.RootElement, out _, out NuruBindError? expected).ShouldBeFalse();
       NuruForwardResult unknownKey = await client.InvokeAsync(app, "dm-add {x:int} {y:int}", bad.RootElement);
@@ -177,7 +185,6 @@ public class DaemonServerTests
         await Should.ThrowAsync<OperationCanceledException>(() => client.RunAsync(app, ["dm-wait"], giveUp.Token));
       }
 
-      // The abandoned handler was cancelled, and the next call runs.
       using CancellationTokenSource limit = new(TimeSpan.FromSeconds(10));
       NuruForwardResult add = await client.RunAsync(app, ["dm-add", "1", "1"], limit.Token);
       add.Output.TrimEnd().ShouldBe("2");
@@ -247,22 +254,17 @@ public class DaemonServerTests
     NuruDaemonClient client = new(options);
     NuruForwardRequest request = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Auto);
 
-    // No server and no auto-start: the caller runs the route.
     (await client.ForwardAsync(app, request, CancellationToken.None)).ShouldBeNull();
 
-    // --no-daemon never forwards.
     NuruForwardRequest never = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Never);
     (await client.ForwardAsync(app, never, CancellationToken.None)).ShouldBeNull();
 
-    // The app being served runs its routes itself, even with --daemon.
     (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
     try
     {
       NuruForwardRequest require = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Require);
       (await client.ForwardAsync(app, require, CancellationToken.None)).ShouldBeNull();
 
-      // Another instance of the same build forwards to it. It is built inline, a second app in
-      // this method used only with ForwardAsync, which once got no catalog (task 508-008).
       NuruApp other = NuruApp.CreateBuilder()
         .WithName("dm-app")
         .Map("dm-add {x:int} {y:int}").WithHandler((int x, int y) => x + y).AsQuery().Done()
@@ -284,7 +286,6 @@ public class DaemonServerTests
     (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
     try
     {
-      // The CLI read '-' from its own stdin; the server gets the object text, never '-'.
       NuruApp client = CreateServedApp();
       NuruForwardRequest request = NuruForwardRequest.ForArgs(
         "dm-add {x:int} {y:int}", ["dm-add", "--json-args", "-"], """{"x":20,"y":22}""", NuruForwardMode.Auto);

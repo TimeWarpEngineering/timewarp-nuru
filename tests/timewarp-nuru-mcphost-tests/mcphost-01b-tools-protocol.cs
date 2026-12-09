@@ -6,6 +6,19 @@
 // the route forwarder, console capture, and the mcp route help line.
 #endregion
 
+#region Design
+// An [Operation(Group)] is the groupPath the tools filter reads; the tool keeps the operation name.
+// An unknown key gives a tool result with isError, not a JSON-RPC error.
+// A served app's forwarder takes the call and the text is what the server rendered; structured content parses the
+// rendered number back by the catalog return type. A failed forwarded call (a bind error in the server) is a tool error
+// with its message. A forwarder that declines (no server) leaves the call local.
+// Without UseTerminal, handlers get the default terminal, which writes to the console.
+// Help keeps the route column at its natural width, and a narrow test terminal wraps the description onto continuation
+// lines, so the test joins the mcp row's last cell with the rows below it.
+// A method group keeps the handler void; ITerminal.WriteLine as a lambda body would make its return value the result.
+// The recording forwarder records forwarded requests and answers with a fixed result; null means run locally.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -69,7 +82,6 @@ public class McpHostToolsProtocolTests
     await Task.CompletedTask;
   }
 
-  // 508-014: an [Operation(Group)] is the groupPath the filter reads. The tool keeps the operation name.
   public static async Task Should_filter_by_operation_group_without_renaming_the_tool()
   {
     using TestTerminal terminal = new();
@@ -138,7 +150,6 @@ public class McpHostToolsProtocolTests
     await using RawMcpSession session = new(app, new NuruMcpHostOptions());
     await session.InitializeAsync();
 
-    // Unknown key: a tool result with isError, not a JSON-RPC error.
     JsonElement unknown = await session.RequestAsync("tools/call", """{"name":"mh-greet","arguments":{"name":"Ada","nope":1}}""");
     IsError(unknown).ShouldBeTrue();
     Text(unknown).ShouldContain("Unknown key 'nope'");
@@ -177,7 +188,6 @@ public class McpHostToolsProtocolTests
     EndpointCapability greet = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mh-greet {name}");
     EndpointCapability run = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("mh-run", StringComparison.Ordinal));
 
-    // A served app's forwarder takes the call: the text is what the server rendered.
     McpRecordingForwarder forwarder = new(new NuruForwardResult(0, "", "", "Hello from server\n"));
     app.NuruRouteForwarder = forwarder;
     CallToolResult forwarded = await new NuruMcpToolInvoker(app).CallAsync(greet, Args("""{"name":"Ada"}"""));
@@ -188,19 +198,16 @@ public class McpHostToolsProtocolTests
     request.Args.ShouldBeNull();
     request.JsonArguments.ShouldBe("""{"name":"Ada"}""");
 
-    // Structured content parses the rendered number back by the catalog return type.
     app.NuruRouteForwarder = new McpRecordingForwarder(new NuruForwardResult(0, "", "", "42\n"));
     CallToolResult number = await new NuruMcpToolInvoker(app, new NuruMcpHostOptions { NuruMcpContentFormat = NuruMcpContentFormat.Json })
       .CallAsync(run, Args("""{"count":42}"""));
     number.StructuredContent!.Value.GetProperty("result").GetInt32().ShouldBe(42);
 
-    // A failed forwarded call (a bind error in the server) is a tool error with its message.
     app.NuruRouteForwarder = new McpRecordingForwarder(new NuruForwardResult(1, "", "Error: Unknown key 'nope' for 'mh-greet {name}'.\n"));
     CallToolResult failed = await new NuruMcpToolInvoker(app).CallAsync(greet, Args("""{"nope":1}"""));
     failed.IsError.ShouldBe(true);
     ((TextContentBlock)failed.Content[0]).Text.ShouldBe("Error: Unknown key 'nope' for 'mh-greet {name}'.");
 
-    // A forwarder that declines (no server) leaves the call local.
     app.NuruRouteForwarder = new McpRecordingForwarder(null);
     CallToolResult local = await new NuruMcpToolInvoker(app).CallAsync(greet, Args("""{"name":"Ada"}"""));
     ((TextContentBlock)local.Content[0]).Text.ShouldBe("Hello, Ada!");
@@ -208,7 +215,6 @@ public class McpHostToolsProtocolTests
 
   public static async Task Should_capture_default_terminal_output_into_the_result()
   {
-    // No UseTerminal: handlers get the default terminal, which writes to the console.
     NuruApp app = NuruApp.CreateBuilder()
       .Map("mh-term").WithHandler(McpHostToolsProtocolTests.WriteViaTerminal).AsCommand().Done()
       .Build();
@@ -233,9 +239,6 @@ public class McpHostToolsProtocolTests
 
     exitCode.ShouldBe(0);
 
-    // Help keeps the route column at its natural width (task 616), and a narrow test terminal
-    // wraps the description onto continuation lines (TimeWarp.Terminal 2.0.0-beta.7, task 605).
-    // Join the mcp row's last cell with the continuation rows below it.
     List<string> parts = [];
     bool inRow = false;
     foreach (string line in terminal.Output.Split('\n'))
@@ -266,8 +269,6 @@ public class McpHostToolsProtocolTests
     string.Join(' ', parts.Where(part => part.Length != 0)).ShouldBe("Serve the routes as MCP tools over stdio");
   }
 
-  // A method group keeps the handler void: ITerminal.WriteLine as a lambda body would make the handler's
-  // return value the result.
   internal static void WriteViaTerminal(ITerminal terminal) => terminal.WriteLine("via terminal");
 
   private static EndpointCapability Endpoint(string pattern, EndpointKind kind) => new()
@@ -292,7 +293,6 @@ public class McpHostToolsProtocolTests
     string.Join("\n", result.GetProperty("content").EnumerateArray().Select(c => c.GetProperty("text").GetString()));
 }
 
-/// <summary>Records forwarded requests and answers with a fixed result (null: run locally).</summary>
 internal sealed class McpRecordingForwarder(NuruForwardResult? result) : INuruRouteForwarder
 {
   public List<NuruForwardRequest> Requests { get; } = [];

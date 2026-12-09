@@ -13,11 +13,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// WindowsExeReplace.TryDeleteOldExecutable coverage (470 M41): after a
-/// successful Windows self-install the renamed previous binary (dev.exe.old)
-/// must be best-effort deleted so successful installs do not litter.
-/// </summary>
 [TestTag("DevCli")]
 public class WindowsExeReplaceTests
 {
@@ -56,4 +51,4 @@ public class WindowsExeReplaceTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

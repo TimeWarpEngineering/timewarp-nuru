@@ -19,7 +19,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.BuiltinCommands
 
   public static async Task Should_handle_exit_command()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("exit");
 
@@ -28,17 +27,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.BuiltinCommands
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Exit command should terminate session");
   }
 
   public static async Task Should_handle_quit_command()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("quit");
 
@@ -47,17 +43,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.BuiltinCommands
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Quit command should terminate session");
   }
 
   public static async Task Should_handle_q_shortcut()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("q");
 
@@ -66,17 +59,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.BuiltinCommands
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("q shortcut should terminate session");
   }
 
   public static async Task Should_handle_help_command()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("help");
     terminal.QueueLine("exit");
@@ -87,17 +77,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.BuiltinCommands
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - help is routed through app, verify session completed
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Help command should work");
   }
 
   public static async Task Should_handle_clear_command()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("clear");
     terminal.QueueLine("exit");
@@ -107,17 +94,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.BuiltinCommands
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("[CLEAR]")
       .ShouldBeTrue("Clear command should clear screen");
   }
 
   public static async Task Should_handle_cls_command()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("cls");
     terminal.QueueLine("exit");
@@ -127,17 +111,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.BuiltinCommands
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("[CLEAR]")
       .ShouldBeTrue("cls command should clear screen");
   }
 
   public static async Task Should_handle_history_command()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("status");
     terminal.QueueLine("history");
@@ -149,17 +130,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.BuiltinCommands
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - history output goes through app routing
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("History command should work");
   }
 
   public static async Task Should_handle_clear_history_command()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("status");
     terminal.QueueLine("clear-history");
@@ -172,10 +150,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.BuiltinCommands
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - after clear-history, history should be empty
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Clear-history command should work");
   }

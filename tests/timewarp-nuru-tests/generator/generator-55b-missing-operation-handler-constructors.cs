@@ -8,6 +8,10 @@
 // and optional constructor parameters compile.
 #endregion
 
+#region Design
+// CS9137 is this harness: it does not enable the interceptors feature.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -197,7 +201,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandlerConstructors
       UpdateCompilation(Source, config, out string generated, out IEnumerable<Diagnostic> diagnostics);
       generated.ShouldContain("The TimeWarp.Mediator generated mediator is not available in this compilation.");
       generated.ShouldNotContain("IMediator __mediator = __GetMediator()");
-      // CS9137 is this harness: it does not enable the interceptors feature.
       List<Diagnostic> errors =
       [
         .. diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error && diagnostic.Id != "CS9137")

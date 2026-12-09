@@ -6,6 +6,11 @@
 // and the non-zero exit code.
 #endregion
 
+#region Design
+// - This test compilation implements no AddRepoChecks, like a repo without repo checks.
+// - A failing check does not stop the run: later checks still report.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -15,11 +20,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// DevAuditRunner driven with fake checks and no pass cache. AuditCommand passes
-/// DevAuditChecks.All() to the same runner and copies a non-zero ExitCode to
-/// Environment.ExitCode. The pass cache and subset run are in audit-03-pass-cache-and-subset.cs.
-/// </summary>
 [TestTag("DevCli")]
 public class DevAuditRunnerTests
 {
@@ -42,7 +42,6 @@ public class DevAuditRunnerTests
 
   public static async Task Empty_registry_has_no_checks()
   {
-    // This test compilation implements no AddRepoChecks, like a repo without checks.
     DevAuditChecks.All().Count.ShouldBe(0);
 
     await Task.CompletedTask;
@@ -85,7 +84,6 @@ public class DevAuditRunnerTests
     summary.Failed.ShouldBe(1);
     terminal.OutputContains("FAIL deps-check (").ShouldBeTrue();
     terminal.OutputContains(message).ShouldBeTrue();
-    // A failure does not stop the run: later checks still report.
     after.Ran.ShouldBeTrue();
     terminal.OutputContains("PASS after-check (").ShouldBeTrue();
     terminal.OutputContains("dev audit: 1 passed, 1 failed").ShouldBeTrue();
@@ -134,4 +132,4 @@ internal sealed class ThrowingAuditCheck : IDevAuditCheck
     throw new InvalidOperationException("config file missing");
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

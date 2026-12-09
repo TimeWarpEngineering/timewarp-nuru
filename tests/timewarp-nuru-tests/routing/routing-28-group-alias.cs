@@ -38,9 +38,6 @@ return await RunAllTests();
 namespace TimeWarp.Nuru.Tests.Routing.Issue178
 {
 
-/// <summary>
-/// Tests for GitHub issue #178: NuruRouteAlias does not propagate from group base classes.
-/// </summary>
 [TestTag("Routing")]
 [TestTag("Issue178")]
 public class GroupAliasTests
@@ -48,14 +45,6 @@ public class GroupAliasTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<GroupAliasTests>();
 
-  // ═══════════════════════════════════════════════════════════════════════════════
-  // Test 1: Direct alias on command class (should work if endpoint extractor extracts it)
-  // ═══════════════════════════════════════════════════════════════════════════════
-
-  /// <summary>
-  /// Verifies [NuruRouteAlias] directly on command class works.
-  /// Pattern: "goodbye" with aliases "bye" and "cya"
-  /// </summary>
   public static async Task Should_match_command_with_direct_alias_bye()
   {
     using TestTerminal terminal = new();
@@ -86,14 +75,6 @@ public class GroupAliasTests
     terminal.OutputContains("Goodbye!").ShouldBeTrue();
   }
 
-  // ═══════════════════════════════════════════════════════════════════════════════
-  // Test 2: Alias on group base class - single level (the main bug scenario)
-  // ═══════════════════════════════════════════════════════════════════════════════
-
-  /// <summary>
-  /// Verifies the primary route (without alias) works on a grouped command.
-  /// Pattern: "issue178-workspace info"
-  /// </summary>
   public static async Task Should_match_workspace_info_without_alias()
   {
     using TestTerminal terminal = new();
@@ -109,11 +90,6 @@ public class GroupAliasTests
     terminal.OutputContains("Workspace info").ShouldBeTrue();
   }
 
-  /// <summary>
-  /// Verifies [NuruRouteAlias] on group base class propagates to commands.
-  /// Pattern: "ws info" should match "issue178-workspace info"
-  /// This is the main bug scenario from issue #178.
-  /// </summary>
   public static async Task Should_match_workspace_info_with_group_alias()
   {
     using TestTerminal terminal = new();
@@ -129,10 +105,6 @@ public class GroupAliasTests
     terminal.OutputContains("Workspace info").ShouldBeTrue();
   }
 
-  /// <summary>
-  /// Verifies second alias "work" also works.
-  /// Pattern: "work info" should match "issue178-workspace info"
-  /// </summary>
   public static async Task Should_match_workspace_info_with_second_group_alias()
   {
     using TestTerminal terminal = new();
@@ -148,14 +120,6 @@ public class GroupAliasTests
     terminal.OutputContains("Workspace info").ShouldBeTrue();
   }
 
-  // ═══════════════════════════════════════════════════════════════════════════════
-  // Test 3: Alias on nested group base class
-  // ═══════════════════════════════════════════════════════════════════════════════
-
-  /// <summary>
-  /// Verifies the primary route (without alias) works on a nested grouped command.
-  /// Pattern: "issue178-workspace repo info"
-  /// </summary>
   public static async Task Should_match_nested_workspace_repo_info_without_alias()
   {
     using TestTerminal terminal = new();
@@ -171,10 +135,6 @@ public class GroupAliasTests
     terminal.OutputContains("Repo info").ShouldBeTrue();
   }
 
-  /// <summary>
-  /// Verifies [NuruRouteAlias] on parent group propagates through nested groups.
-  /// Pattern: "ws repo info" should match "issue178-workspace repo info"
-  /// </summary>
   public static async Task Should_match_nested_workspace_repo_info_with_parent_alias()
   {
     using TestTerminal terminal = new();
@@ -191,13 +151,6 @@ public class GroupAliasTests
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// Endpoints for Test 1: Direct alias on command class
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/// <summary>
-/// Command with direct alias - no group inheritance involved.
-/// </summary>
 [NuruRoute("issue178-goodbye", Description = "Say goodbye")]
 [NuruRouteAlias("issue178-bye", "issue178-cya")]
 public sealed class Issue178GoodbyeCommand : ICommand<Unit>
@@ -212,21 +165,10 @@ public sealed class Issue178GoodbyeCommand : ICommand<Unit>
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// Endpoints for Test 2: Alias on group base class - single level
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/// <summary>
-/// Group base class with alias.
-/// Commands inheriting from this should be accessible via "issue178-workspace" or "issue178-ws" or "issue178-work".
-/// </summary>
 [NuruRouteGroup("issue178-workspace")]
 [NuruRouteAlias("issue178-ws", "issue178-work")]
 public abstract class Issue178WorkspaceGroup;
 
-/// <summary>
-/// Simple command in the workspace group.
-/// </summary>
 [NuruRoute("info", Description = "Show workspace info")]
 public sealed class Issue178WorkspaceInfoCommand : Issue178WorkspaceGroup, ICommand<Unit>
 {
@@ -240,19 +182,9 @@ public sealed class Issue178WorkspaceInfoCommand : Issue178WorkspaceGroup, IComm
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// Endpoints for Test 3: Alias on nested group base class
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/// <summary>
-/// Repo group nested under workspace group.
-/// </summary>
 [NuruRouteGroup("repo")]
 public abstract class Issue178RepoGroup : Issue178WorkspaceGroup;
 
-/// <summary>
-/// Nested command: workspace repo info should be accessible via ws repo info.
-/// </summary>
 [NuruRoute("info", Description = "Show repo info")]
 public sealed class Issue178RepoInfoCommand : Issue178RepoGroup, ICommand<Unit>
 {

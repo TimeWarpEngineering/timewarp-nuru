@@ -5,6 +5,12 @@
 // 456).
 #endregion
 
+#region Design
+// - Distance is defined only when major.minor.patch and the prerelease label match and the numeric identifier differs.
+//   The warning fires above 1; the intermediate count is the distance minus the source version (beta.9 published and
+//   beta.14 in source is five increments with four intermediates never published).
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,12 +20,6 @@ namespace TimeWarp.Nuru.Tests.DevCli
 
 using global::DevCli;
 
-/// <summary>
-/// Honest prerelease-increment distance for check-version (kanban task 456).
-/// Distance is only defined when major.minor.patch and the prerelease label
-/// match and the numeric identifier differs. The warning fires above 1; the
-/// count is the intermediates (distance minus the source version).
-/// </summary>
 [TestTag("DevCli")]
 public class PrereleaseDistanceTests
 {
@@ -50,8 +50,6 @@ public class PrereleaseDistanceTests
 
   public static async Task Distance_above_one_warns_about_the_unreleased_intermediates()
   {
-    // Incident shape: beta.9 published, beta.14 in source. Five increments,
-    // four intermediate numbers never published.
     PrereleaseDistance.TryGetIncrements("2.0.0-beta.14", "2.0.0-beta.9").ShouldBe(5);
     PrereleaseDistance.IsStrictFailure(5).ShouldBeTrue();
     PrereleaseDistance.FormatDistanceLine(5, "2.0.0-beta.9")
@@ -158,4 +156,4 @@ public class PrereleaseDistanceTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCli
+}

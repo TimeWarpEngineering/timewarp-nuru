@@ -6,6 +6,13 @@
 // stdout (task 482-009).
 #endregion
 
+#region Design
+// `nuru search` used to write the human listing and then return SearchResult[], which the generated invoker
+// serialized and appended to stdout as a JSON array. The listing must be the only stdout, for both a hit and a miss.
+// The real TimeWarp.Nuru.Search assembly runs as a child process, because its generated invoker lives in that
+// assembly, against an index seeded under a temporary HOME, so ~/.nuru is never touched.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -17,11 +24,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using TimeWarp.Amuru;
 using TimeWarp.Nuru.Search.Services;
 
-// 482-009 (S-1): `nuru search` wrote the human listing and then returned SearchResult[], which
-// the generated invoker serialized and appended to stdout as a JSON array. The listing must be
-// the only stdout for both a hit and a miss. The real TimeWarp.Nuru.Search assembly runs as a
-// child process (its generated invoker lives in that assembly) against an index seeded under a
-// temporary HOME, so ~/.nuru is never touched.
 [TestTag("Search")]
 public class SearchQueryOutputTests
 {
@@ -94,4 +96,4 @@ public class SearchQueryOutputTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Search
+}

@@ -6,6 +6,17 @@
 // handler exceptions.
 #endregion
 
+#region Design
+// Handler methods are internal rather than private so the source-generated interceptor can reference the
+// method group.
+// History Load replaces existing entries rather than appending, and Save merges with entries written by
+// another REPL instance instead of clobbering them.
+// Completion template filters tokenize via the AST, not a naive split. Only the ':' directive line is
+// stripped; a standalone number is a valid candidate.
+// The REPL must survive an unexpected command exception such as TimeoutException (not just Argument or
+// InvalidOperation). It once propagated out of RunAsync so the next command never ran.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -24,12 +35,7 @@ public class LowSevSweepTests
   private static string TempHistoryPath() =>
     Path.Combine(Path.GetTempPath(), $"nuru-454-030-{Guid.NewGuid():N}.txt");
 
-  // internal (not private) so the source-generated interceptor can reference the method group.
   internal static string ThrowBoom() => throw new TimeoutException("kaboom");
-
-  // ============================================================================
-  // Item 2 — history: clear-on-Load, merge-on-Save
-  // ============================================================================
 
   public static async Task Load_twice_does_not_duplicate_entries()
   {
@@ -43,7 +49,7 @@ public class LowSevSweepTests
       ReplHistory history = new(options, terminal);
 
       history.Load();
-      history.Load(); // second Load must replace, not append
+      history.Load();
 
       history.Count.ShouldBe(2, "a second Load must not duplicate the loaded entries");
     }
@@ -64,15 +70,14 @@ public class LowSevSweepTests
       history.Add("mine-1");
       history.Add("mine-2");
 
-      // Simulate another REPL instance writing the shared file after we loaded.
       await File.WriteAllLinesAsync(path, ["other-1", "other-2"]);
 
       history.Save();
 
       string[] saved = await File.ReadAllLinesAsync(path);
-      saved.ShouldContain("other-1"); // concurrent writer's entries preserved (not clobbered)
+      saved.ShouldContain("other-1");
       saved.ShouldContain("other-2");
-      saved.ShouldContain("mine-1"); // our entries present
+      saved.ShouldContain("mine-1");
       saved.ShouldContain("mine-2");
     }
     finally
@@ -81,15 +86,11 @@ public class LowSevSweepTests
     }
   }
 
-  // ============================================================================
-  // Item 3 — completion template filters / argument passing
-  // ============================================================================
-
   public static async Task Pwsh_template_tokenizes_via_ast_not_space_split()
   {
     string script = DynamicCompletionScriptGenerator.GeneratePowerShell("myapp");
 
-    script.ShouldContain("CommandElements"); // tokenized via the AST, not a naive split
+    script.ShouldContain("CommandElements");
     script.Contains("-split ' '").ShouldBeFalse("must not space-split the command line (breaks quoted args)");
     script.Contains("$words -join ' '").ShouldBeFalse("must not naively re-join args into one unquoted string");
 
@@ -102,7 +103,6 @@ public class LowSevSweepTests
     string fish = DynamicCompletionScriptGenerator.GenerateFish("myapp");
     string zsh = DynamicCompletionScriptGenerator.GenerateZsh("myapp");
 
-    // Only the ':' directive line is stripped; a standalone number is a valid candidate.
     pwsh.Contains("^\\d+$").ShouldBeFalse("pwsh must not skip standalone-number completion candidates");
     fish.Contains("^0$").ShouldBeFalse("fish must not drop the '0' completion candidate");
     fish.ShouldContain("string match -q -r '^:'");
@@ -111,15 +111,11 @@ public class LowSevSweepTests
     await Task.CompletedTask;
   }
 
-  // ============================================================================
-  // Item 5 — REPL survives an unexpected command exception
-  // ============================================================================
-
   public static async Task Repl_survives_unexpected_handler_exception()
   {
     using TestTerminal terminal = new();
-    terminal.QueueLine("boom");   // handler throws TimeoutException (not Argument/InvalidOperation)
-    terminal.QueueLine("ok");     // must still run — REPL not torn down
+    terminal.QueueLine("boom");
+    terminal.QueueLine("ok");
     terminal.QueueLine("exit");
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -140,7 +136,6 @@ public class LowSevSweepTests
       })
       .Build();
 
-    // Pre-fix, the uncaught TimeoutException propagated out of RunAsync and "ok" never ran.
     await app.RunAsync(["--interactive"]);
 
     terminal.OutputContains("OK-RAN")
@@ -148,4 +143,4 @@ public class LowSevSweepTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.ReplTests.LowSevSweep
+}

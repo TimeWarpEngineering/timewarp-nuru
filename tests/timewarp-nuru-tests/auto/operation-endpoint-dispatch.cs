@@ -5,6 +5,15 @@
 // Pins mediator dispatch for [Operation] endpoints: direct-invoke opt-out, renderers, and problem details.
 #endregion
 
+#region Design
+// [NuruRoute] endpoints are collected for every app in the CI multi-mode compilation. A handler dependency
+// that only one builder registers fails NURU050 on the other apps.
+// RunAsync must share a field with Build(). The generator records intercept sites from the method that
+// contains Build(), or from later calls on the field that Build() assigns.
+// The assembly pipeline behavior counts the two probe requests and forwards every other request, because the
+// attribute applies to the whole multi-mode test compilation.
+#endregion
+
 #pragma warning disable CA1062 // Handlers trust the mediator request instance
 #pragma warning disable CA1805 // `= false` is the flag initializer this task derives
 
@@ -25,9 +34,6 @@ using OneOf;
 using TimeWarp.Contracts;
 using TimeWarp.Foundation.Types;
 
-/// <summary>
-/// Mediator dispatch, direct-invoke opt-out, renderers, and problem details.
-/// </summary>
 [TestTag("Auto")]
 public class OperationEndpointDispatchTests
 {
@@ -98,8 +104,6 @@ public class OperationEndpointDispatchTests
     T508DispatchCounts.External.ShouldBe(1);
   }
 
-  // [NuruRoute] endpoints are collected for every app in the CI multi-mode compilation.
-  // A handler dependency that only one builder registers fails NURU050 on the other apps.
 #if !JARIBU_MULTI
   public static async Task Should_construct_a_typed_http_client_on_the_mediator_path()
   {
@@ -118,8 +122,6 @@ public class OperationEndpointDispatchTests
   }
 #endif
 
-  // RunAsync must share a field with Build(). The generator records intercept sites from
-  // the method that contains Build(), or from later calls on the field that Build() assigns.
   private static NuruApp MediatorApp = null!;
   private static NuruApp DirectApp = null!;
   private static NuruApp ExternalApp = null!;
@@ -257,9 +259,6 @@ public sealed class T508ProblemQuery : IQuery<OneOf<string, SharedProblemDetails
   }
 }
 
-/// <summary>
-/// Counts mediator pipeline entries for the two dispatch probes in this file.
-/// </summary>
 public static class T508DispatchCounts
 {
   public static int Direct { get; set; }
@@ -267,10 +266,6 @@ public static class T508DispatchCounts
   public static int External { get; set; }
 }
 
-/// <summary>
-/// Assembly pipeline behavior. It counts the two probe requests and forwards every other request,
-/// because this attribute applies to the whole multi-mode test compilation.
-/// </summary>
 public sealed class T508DispatchProbe<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
   where TRequest : notnull
 {
@@ -350,4 +345,4 @@ public sealed class T508HttpQuery : IQuery<string>
 }
 #endif
 
-} // namespace TimeWarp.Nuru.Tests.Auto
+}

@@ -9,6 +9,10 @@
 // identifiers so generated interceptor code compiles.
 #endregion
 
+#region Design
+// Keyword parameter names are escaped: an untyped param becomes @event, a typed contextual keyword becomes @when, and local function signatures are escaped too.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -56,11 +60,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen39KeywordParamIdentifiers
         result.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
     }
 
-    /// <summary>
-    /// schedule {event} {when:DateTime} with (string @event, DateTime when) must emit
-    /// escaped identifiers: string @event and DateTime @when — never bare "event =" or
-    /// bare type-like "when" misuse that fails to compile.
-    /// </summary>
     public static async Task Should_escape_event_and_when_route_params()
     {
       const string Source = """
@@ -78,24 +77,16 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen39KeywordParamIdentifiers
 
       string generatedSource = GetGeneratedSource(RunNuruGenerator(Source));
 
-      // Untyped keyword param: capture variable must be @event
       generatedSource.ShouldContain("string @event =");
       generatedSource.ShouldNotContain("string event =");
 
-      // Typed contextual keyword: converted variable must be @when
       generatedSource.ShouldContain("DateTime @when");
-      // Local function signature should also escape
       generatedSource.ShouldContain("string @event");
       generatedSource.ShouldContain("DateTime @when");
 
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Reserved keywords class/ref/for must be @-escaped when used as untyped
-    /// positional param names. (SyntaxFacts does not treat "value" as always-keyword;
-    /// bare "value" is a legal identifier and need not be escaped.)
-    /// </summary>
     public static async Task Should_escape_class_ref_and_for_route_params()
     {
       const string Source = """

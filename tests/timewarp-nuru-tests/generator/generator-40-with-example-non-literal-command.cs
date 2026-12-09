@@ -23,6 +23,10 @@
 // was the one broken link. See app-extractor.cs "No model produced" for the fix.
 #endregion
 
+#region Design
+// A route mismatch is caught locally before the WithExample throw aborts the rest of the chain, and that route's diagnostic must survive too.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -61,13 +65,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen40WithExampleNonLiteralCommand
       return ran.GetRunResult();
     }
 
-    /// <summary>
-    /// .WithExample(SomeHelper.ExampleCommand) where ExampleCommand is a const string reference
-    /// (an IdentifierNameSyntax, not a LiteralExpressionSyntax) must raise NURU_S999 rather than
-    /// being treated as an empty/absent command and silently skipped. A sibling route with an
-    /// unrelated, locally-caught mismatch (NURU_H005, per generator-31's pattern) proves
-    /// diagnostics from earlier in the chain survive the abort too - both must be reported.
-    /// </summary>
     public static async Task Should_emit_nuru_s999_for_non_literal_example_command()
     {
       const string Source = """
@@ -95,8 +92,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen40WithExampleNonLiteralCommand
       message.ShouldContain("WithExample");
       message.ShouldContain("command string literal");
 
-      // The "greet" route's mismatch is caught locally (TryDoneRoute) before WithExample's
-      // uncaught throw aborts the rest of the chain - its diagnostic must survive too.
       Diagnostic[] h005Diagnostics = [.. result.Diagnostics.Where(d => d.Id == "NURU_H005")];
       h005Diagnostics.Length.ShouldBe(1);
 

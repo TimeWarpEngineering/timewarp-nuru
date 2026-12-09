@@ -5,6 +5,16 @@
 // Pins that sensitive commands are excluded from REPL history via the ignore-command rules.
 #endregion
 
+#region Design
+// Should_save_history_with_restricted_permissions uses a temp tree so the real ~/.nuru is never touched.
+// Save must create parent directories as 0700 and the history file as 0600 on Unix, and replacing an
+// existing permissive file must harden it to 0600. Windows relies on profile ACLs.
+// clear-history is never added to history, so it does not appear after the clear.
+// Patterns with regex special characters are escaped, so they match literally. Patterns like *apikey* and
+// *token* must match shapes that miss the other wildcard forms.
+// A helper subclass exposes ReplSession's ShouldIgnoreCommand method for testing.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -17,7 +27,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
     [ModuleInitializer]
     internal static void Register() => RegisterTests<ShouldIgnoreCommandTests>();
 
-  // Shared helper instance for all tests
   private static ReplSessionHelper? Helper;
 
   public static async Task Setup()
@@ -34,7 +43,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_block_common_secrets_with_default_patterns()
   {
-    // Arrange
     ReplOptions options = new();
     List<string> testCommands =
     [
@@ -43,7 +51,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
       "deploy --token xyz",
       "export SECRET_KEY=value",
       "configure --credential admin",
-      // M32: shapes that miss *apikey* / *token* alone
       "curl -H 'Authorization: Bearer eyJhbGciOi'",
       "export Authorization=secret-value",
       "set api_key=ABC123",
@@ -51,7 +58,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
       "openai sk-proj-abcdefghijklmnopqrstuvwxyz"
     ];
 
-    // Act & Assert
     foreach (string cmd in testCommands)
     {
       bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
@@ -67,13 +73,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
   [Input("PaSsWoRd=000")]
   public static async Task Should_match_case_insensitive_patterns(string caseVariant)
   {
-    // Arrange
     ReplOptions options = new();
 
-    // Act
     bool isBlocked = Helper!.ShouldIgnoreCommand(caseVariant, options);
 
-    // Assert
     isBlocked.ShouldBeTrue($"Case variant should be blocked: {caseVariant}");
 
     await Task.CompletedTask;
@@ -81,19 +84,16 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_match_wildcard_asterisk_patterns()
   {
-    // Arrange
     ReplOptions options = new() { HistoryIgnorePatterns = ["*secret*"] };
     string[] shouldMatch = ["secret", "mysecret", "secretvalue", "has_secret_in_middle"];
     string[] shouldNotMatch = ["secure", "secrecy", "sacred"];
 
-    // Act & Assert - Should match
     foreach (string cmd in shouldMatch)
     {
       bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
       isBlocked.ShouldBeTrue($"Should match '*secret*': {cmd}");
     }
 
-    // Act & Assert - Should not match
     foreach (string cmd in shouldNotMatch)
     {
       bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
@@ -105,19 +105,16 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_match_wildcard_question_mark_patterns()
   {
-    // Arrange
     ReplOptions options = new() { HistoryIgnorePatterns = ["log?n"] };
-    string[] shouldMatch = ["login", "log1n", "logXn", "loggn"];  // ? matches any single char including 'g'
-    string[] shouldNotMatch = ["logiin", "lon", "log123n", "logn"];  // These don't have exactly one char between log and n
+    string[] shouldMatch = ["login", "log1n", "logXn", "loggn"];
+    string[] shouldNotMatch = ["logiin", "lon", "log123n", "logn"];
 
-    // Act & Assert - Should match
     foreach (string cmd in shouldMatch)
     {
       bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
       isBlocked.ShouldBeTrue($"Should match 'log?n': {cmd}");
     }
 
-    // Act & Assert - Should not match
     foreach (string cmd in shouldNotMatch)
     {
       bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
@@ -129,7 +126,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_filter_with_custom_patterns()
   {
-    // Arrange
     ReplOptions options = new()
     {
       HistoryIgnorePatterns = ["deploy prod*", "*staging*", "test-*-command"]
@@ -147,19 +143,17 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
     string[] shouldAllow =
     [
     "deploy dev",
-      "production deploy",  // doesn't start with "deploy prod"
+      "production deploy",
       "test",
       "command-test"
     ];
 
-    // Act & Assert - Should block
     foreach (string cmd in shouldBlock)
     {
       bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
       isBlocked.ShouldBeTrue($"Should block: {cmd}");
     }
 
-    // Act & Assert - Should allow
     foreach (string cmd in shouldAllow)
     {
       bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
@@ -171,15 +165,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_allow_all_commands_with_null_or_empty_patterns()
   {
-    // Arrange & Act - Test null patterns
     ReplOptions nullOptions = new() { HistoryIgnorePatterns = null };
     bool nullBlocks = Helper!.ShouldIgnoreCommand("password=123", nullOptions);
 
-    // Arrange & Act - Test empty patterns
     ReplOptions emptyOptions = new() { HistoryIgnorePatterns = [] };
     bool emptyBlocks = Helper!.ShouldIgnoreCommand("secret=456", emptyOptions);
 
-    // Assert
     nullBlocks.ShouldBeFalse("Null patterns should allow all commands");
     emptyBlocks.ShouldBeFalse("Empty patterns should allow all commands");
 
@@ -188,23 +179,18 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_escape_special_regex_characters()
   {
-    // Arrange
     ReplOptions options = new() { HistoryIgnorePatterns = ["login.*", "test[123]", "end$"] };
 
-    // These should match exactly (special chars are escaped)
     string[] shouldMatchExact = ["login.*", "test[123]", "end$"];
 
-    // These should NOT match (regex chars are literal)
     string[] shouldNotMatch = ["loginABC", "test1", "test2", "test3", "end", "endX"];
 
-    // Act & Assert - Should match exactly
     foreach (string cmd in shouldMatchExact)
     {
       bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
       isBlocked.ShouldBeTrue($"Should match exactly: {cmd}");
     }
 
-    // Act & Assert - Should not match
     foreach (string cmd in shouldNotMatch)
     {
       bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
@@ -214,10 +200,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
     await Task.CompletedTask;
   }
 
-  [Timeout(5000)] // 5 second timeout
+  [Timeout(5000)]
   public static async Task Should_perform_pattern_matching_efficiently()
   {
-    // Arrange
     ReplOptions options = new()
     {
       HistoryIgnorePatterns =
@@ -227,7 +212,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
     ]
     };
 
-    // Act
     Stopwatch stopwatch = Stopwatch.StartNew();
     for (int i = 0; i < 1000; i++)
     {
@@ -237,7 +221,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
     stopwatch.Stop();
 
-    // Assert
     double perCheck = stopwatch.ElapsedMilliseconds / 2000.0;
     perCheck.ShouldBeLessThan(1.0, $"Performance too slow: {perCheck:F3}ms per check");
 
@@ -246,7 +229,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_match_combined_wildcard_patterns()
   {
-    // Arrange
     ReplOptions options = new() { HistoryIgnorePatterns = ["deploy?prod*", "*-secret-*"] };
 
     string[] shouldMatch =
@@ -261,19 +243,17 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
     string[] shouldNotMatch =
     [
     "deploy-dev",
-      "deployproduction",  // Missing single char between deploy and prod
-      "secret-value",      // Missing first dash
+      "deployproduction",
+      "secret-value",
       "test-secure-value"
     ];
 
-    // Act & Assert - Should match
     foreach (string cmd in shouldMatch)
     {
       bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
       isBlocked.ShouldBeTrue($"Should match pattern: {cmd}");
     }
 
-    // Act & Assert - Should not match
     foreach (string cmd in shouldNotMatch)
     {
       bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
@@ -285,7 +265,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_have_correct_default_patterns()
   {
-    // Arrange
     ReplOptions defaultOptions = new();
     string[] expectedDefaults =
     [
@@ -302,7 +281,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
       "clear-history"
     ];
 
-    // Act & Assert
     defaultOptions.HistoryIgnorePatterns.ShouldNotBeNull("Default patterns should not be null");
 
     foreach (string pattern in expectedDefaults)
@@ -316,21 +294,15 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_block_clear_history_command()
   {
-    // Arrange - clear-history should never be added to history
-    // This prevents confusing behavior where clear-history appears after clearing
     ReplOptions options = new();
 
-    // Act
     bool isBlocked = Helper!.ShouldIgnoreCommand("clear-history", options);
 
-    // Assert
     isBlocked.ShouldBeTrue("clear-history command should be blocked from history");
 
     await Task.CompletedTask;
   }
 
-  // 470-011 (M17): Save must create parent dirs 0700 and the history file 0600 on Unix.
-  // Uses a temp tree so the real ~/.nuru is never touched. Windows relies on profile ACLs.
   public static async Task Should_save_history_file_owner_only_on_unix()
   {
     if (OperatingSystem.IsWindows())
@@ -366,7 +338,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
       File.GetUnixFileMode(historyDir).ShouldBe(ownerOnlyDirectory);
       File.GetUnixFileMode(historyPath).ShouldBe(ownerOnlyFile);
 
-      // Replace of an existing permissive file must also harden to 0600.
       File.SetUnixFileMode(historyPath, UnixFileMode.UserRead | UnixFileMode.UserWrite |
         UnixFileMode.GroupRead | UnixFileMode.OtherRead);
       history.Add("echo again");
@@ -382,7 +353,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
   }
   }
 
-  // Helper class to test ReplSession's ShouldIgnoreCommand method
   internal sealed class ReplSessionHelper
   {
     private readonly NuruApp App;

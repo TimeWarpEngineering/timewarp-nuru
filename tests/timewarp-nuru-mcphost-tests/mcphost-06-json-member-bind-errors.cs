@@ -11,6 +11,12 @@
 // tests attach the renderer the generator would attach.
 #endregion
 
+#region Design
+// Each case pairs the JSON with the "member: path" the message must name.
+// Each Build() is its own app, and RunAsync is intercepted only beside its builder, so the tests use ExecuteAsync.
+// A handler exception is not a bind error: in process it still escapes the CLI as itself.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -36,7 +42,6 @@ public class McpHostJsonMemberBindErrorsTests
   private const string UnparsableNested = """{"Steps":[{"Tool":"Find","Target":"not-a-guid"}]}""";
   private const string HandlerThrows = """{"Steps":[]}""";
 
-  // Each case: the JSON, and the "member: path" the message must name.
   private static readonly (string Json, string Location)[] Cases =
   [
     (UnknownEnum, "Steps: $[0].Tool"),
@@ -44,7 +49,6 @@ public class McpHostJsonMemberBindErrorsTests
     (UnparsableNested, "Steps: $[0].Target")
   ];
 
-  // Each Build() is its own app; RunAsync is intercepted only beside its builder, so the tests use ExecuteAsync.
   private static NuruApp CreateApp(TestTerminal terminal) =>
     NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -140,7 +144,6 @@ public class McpHostJsonMemberBindErrorsTests
       noDaemon.ErrorOutput.ShouldContain(location);
     }
 
-    // A handler exception is not a bind error: in process it still escapes the CLI as itself.
     using TestTerminal faulted = new();
     NuruApp boom = CreateRenderingApp(faulted);
     boom.NuruRouteForwarder = null;

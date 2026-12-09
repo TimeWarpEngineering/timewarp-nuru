@@ -9,6 +9,8 @@
 // Source-gen DI does not resolve IEnumerable<T> parameters; these tests record the runtime behavior
 // the generator should match: detect the parameter, resolve every registration, return an empty
 // collection when none exist, and respect each implementation's lifetime.
+// With no implementations registered, an IEnumerable<T> dependency resolves to an empty sequence.
+// Registration order is preserved in the injected IEnumerable<T>.
 #endregion
 
 using System.Globalization;
@@ -16,11 +18,6 @@ using System.Globalization;
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST 1: Single IEnumerable<IService> Dependency
-// Service that takes IEnumerable<IHandler> in constructor
-// ═══════════════════════════════════════════════════════════════════════════════
 
 public interface IGen27Handler
 {
@@ -85,11 +82,6 @@ public class Gen27Processor : IGen27Processor
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST 2: Service with Empty IEnumerable Dependency
-// Demonstrates behavior when no implementations are registered
-// ═══════════════════════════════════════════════════════════════════════════════
-
 public interface IGen27OptionalPlugin
 {
   void Apply();
@@ -127,11 +119,6 @@ public class Gen27PluginHost : IGen27PluginHost
     return $"Executed {_plugins.Count()} plugins";
   }
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST 3: Mixed Lifetime Implementations
-// Singleton and Transient implementations of same interface
-// ═══════════════════════════════════════════════════════════════════════════════
 
 public interface IGen27MixedLifetime
 {
@@ -199,10 +186,6 @@ public class Gen27MixedConsumer : IGen27MixedConsumer
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TEST 4: Ordered IEnumerable (registration order preserved)
-// ═══════════════════════════════════════════════════════════════════════════════
-
 public interface IGen27OrderedStep
 {
   int Order { get; }
@@ -252,10 +235,6 @@ public class Gen27Pipeline : IGen27Pipeline
     return string.Join(" -> ", results);
   }
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// JARIBU TESTS
-// ═══════════════════════════════════════════════════════════════════════════════
 
 namespace TimeWarp.Nuru.Tests.Generator.IEnumerableDependency
 {

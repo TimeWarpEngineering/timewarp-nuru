@@ -10,6 +10,10 @@
 // collection interface) was previously misclassified as a repeated option.
 #endregion
 
+#region Design
+// A real repeated option makes the emitter generate a list accumulator, but a service interface such as IListManager must not trigger the repeated-option path.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -48,11 +52,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen34IListManagerRepeated
       return ran.GetRunResult();
     }
 
-    /// <summary>
-    /// An [Option] property typed as a user interface named IListManager (not a
-    /// collection) must NOT be classified as a repeated option, while a real string[]
-    /// option on the same endpoint must still be classified as repeated.
-    /// </summary>
     public static async Task Should_not_treat_user_ilistmanager_as_repeated()
     {
       const string Source = """
@@ -94,7 +93,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen34IListManagerRepeated
       result.Results.Length.ShouldBe(1);
       result.Results[0].Exception.ShouldBeNull();
 
-      // No error-severity diagnostics: extraction must succeed cleanly.
       Diagnostic[] errors = [.. result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)];
       errors.ShouldBeEmpty();
 
@@ -102,10 +100,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen34IListManagerRepeated
         "\n",
         result.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
 
-      // Real repeated option: emitter generates a "..._list_" accumulator for it.
       generatedSource.ShouldContain("tags_list");
 
-      // Bug repro: IListManager must NOT trigger the repeated-option code path.
       generatedSource.ShouldNotContain("manager_list");
 
       await Task.CompletedTask;

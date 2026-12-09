@@ -4,20 +4,6 @@
 // Pins lowering of in-project AddX extension methods into source-gen DI with TryAdd order preserved.
 #endregion
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// GENERATOR TEST: Lower in-project AddX into source-gen DI (task 395)
-// ═══════════════════════════════════════════════════════════════════════════════
-//
-// PURPOSE: Verify pure public closed-type AddX scripts in this compilation are
-// inlined into source-gen DI (new Impl / Lazy<T>), with TryAdd order preserved.
-//
-// WHAT THIS TESTS:
-// - Simple public AddX wrapping AddSingleton<IFoo, Foo>
-// - Nested same-assembly helpers (A → B → AddScoped)
-// - Mix of inline AddSingleton and lowerable AddX (TryAdd does not replace)
-// - Generic AddX<T>() that registers T as a public closed type
-// ═══════════════════════════════════════════════════════════════════════════════
-
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

@@ -11,6 +11,11 @@
 // PathTooLongException and NotSupportedException stay on the invalid-value path.
 #endregion
 
+#region Design
+// A constructor default is emitted as the value the constant actually has after the inner parse.
+// An unqualified member name does not resolve in the generated file, so defaults must be qualified.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -58,10 +63,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen45ConstructorDefaultLiterals
         result.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
     }
 
-    /// <summary>
-    /// The inner C# source (parsed by the generator) is a regular string literal
-    /// a\"b\\c\n. Raw-string content keeps those escapes for that parse.
-    /// </summary>
     public static async Task Should_emit_escaped_string_and_qualified_enum_defaults()
     {
       const string Source = """
@@ -105,13 +106,11 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen45ConstructorDefaultLiterals
       GeneratorDriverRunResult result = RunNuruGenerator(Source);
       string generatedSource = GeneratedSource(result);
 
-      // Value the constructor constant actually has, after the inner parse.
       string expectedLiteral = SymbolDisplay.FormatLiteral("a\"b\\c\n", quote: true);
       string expectedCall =
         $"new global::Gen45Ns.Gen45Service({expectedLiteral}, global::Gen45Ns.Gen45Mode.Prod)";
       generatedSource.ShouldContain(expectedCall);
 
-      // An unqualified member name does not resolve in the generated file.
       generatedSource.ShouldNotContain("new global::Gen45Ns.Gen45Service(" + expectedLiteral + ", Prod)");
 
       await Task.CompletedTask;
@@ -188,7 +187,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen45ConstructorDefaultLiterals
         searchFrom = at + construction.Length;
       }
 
-      // Each route emits the matcher conversion plus the --json-args argv branch and JSON branch.
       found.ShouldBe(12);
     }
   }

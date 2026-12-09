@@ -4,6 +4,10 @@
 // Pins lexer tokenization of repeated parameters and optional/repeated flag combinations; split from lexer-15-advanced-features.cs.
 #endregion
 
+#region Design
+// - An asterisk after the closing brace ({var}*) marks a repeatable parameter.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,18 +18,12 @@ public class RepeatedParametersTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<RepeatedParametersTests>();
 
-    /// <summary>
-    /// Tests repeated parameter modifier: {var}*
-    /// Asterisk after closing brace indicates repeatable param
-    /// </summary>
     public static async Task Should_tokenize_repeated_parameter()
     {
-        // Arrange
         string pattern = "--env {var}*";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(7);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
@@ -44,17 +42,12 @@ public class RepeatedParametersTests
         await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Tests repeated typed parameter: {p:int}*
-    /// </summary>
     public static async Task Should_tokenize_repeated_typed_parameter()
     {
-        // Arrange
         string pattern = "--port {p:int}*";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(9);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
@@ -77,17 +70,12 @@ public class RepeatedParametersTests
         await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Tests multiple repeated parameters
-    /// </summary>
     public static async Task Should_tokenize_multiple_repeated_parameters()
     {
-        // Arrange
         string pattern = "--label {l}* --tag {t}*";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(13);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
@@ -118,17 +106,12 @@ public class RepeatedParametersTests
         await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Tests combined optional flag and repeated parameter
-    /// </summary>
     public static async Task Should_tokenize_optional_flag_with_repeated_parameter()
     {
-        // Arrange
         string pattern = "--env? {var}*";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(8);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
@@ -149,17 +132,12 @@ public class RepeatedParametersTests
         await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Tests complex optional repeated combination: --opt? {val?}*
-    /// </summary>
     public static async Task Should_tokenize_complex_optional_repeated_combination()
     {
-        // Arrange
         string pattern = "--opt? {val?}*";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(9);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
@@ -182,17 +160,12 @@ public class RepeatedParametersTests
         await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Tests optional repeated flag: --flag?*
-    /// </summary>
     public static async Task Should_tokenize_optional_repeated_flag()
     {
-        // Arrange
         string pattern = "--flag?*";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(5);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
@@ -207,17 +180,12 @@ public class RepeatedParametersTests
         await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Tests deploy with multiple optional flags
-    /// </summary>
     public static async Task Should_tokenize_deploy_with_multiple_optional_flags()
     {
-        // Arrange
         string pattern = "deploy {env} --force? --dry-run?";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(11);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[0].Value.ShouldBe("deploy");
@@ -244,17 +212,12 @@ public class RepeatedParametersTests
         await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Tests docker with optional repeated and catch-all
-    /// </summary>
     public static async Task Should_tokenize_docker_with_optional_repeated_and_catchall()
     {
-        // Arrange
         string pattern = "docker --env? {e}* {*cmd}";
         Lexer lexer = CreateLexer(pattern);
         IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-        // Assert
         tokens.Count.ShouldBe(13);
         tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[0].Value.ShouldBe("docker");

@@ -6,6 +6,11 @@
 // 508-018).
 #endregion
 
+#region Design
+// Each Build() is its own app and RunAsync is intercepted only beside its builder, so the tests use
+// ExecuteAsync.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -24,7 +29,6 @@ public class ProblemErrorsTests
   private static string Outline(SharedProblemDetails problem) =>
     $"error={problem.Type}\nerrorMessage={problem.Detail}\nkind={(problem.Extensions.TryGetValue(NuruProblems.KindExtension, out object? kind) ? kind : "")}";
 
-  // Each Build() is its own app; RunAsync is intercepted only beside its builder, so the tests use ExecuteAsync.
   private static NuruApp CreateApp(TestTerminal terminal, bool optIn)
   {
     NuruApp app = optIn ? CreateOptedInApp(terminal) : CreateDefaultApp(terminal);

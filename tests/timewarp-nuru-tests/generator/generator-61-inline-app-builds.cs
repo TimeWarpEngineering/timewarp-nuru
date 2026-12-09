@@ -5,6 +5,10 @@
 // Pins that every Build() call gets its own capabilities catalog, whatever statement or member it sits in.
 #endregion
 
+#region Design
+// Built-in routes (--help, --version, ...) are not in the catalog; user routes are, in order.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -20,7 +24,6 @@ public class InlineAppBuildTests
 
   public static async Task Should_attach_its_own_catalog_to_each_of_three_apps_in_one_method()
   {
-    // Arrange
     NuruApp first = NuruApp.CreateBuilder()
       .Map("iab-first").WithHandler(() => "first").AsQuery().Done()
       .Build();
@@ -39,7 +42,6 @@ public class InlineAppBuildTests
       looped.Add(app);
     }
 
-    // Act + Assert
     Patterns(first).ShouldBe(["iab-first"]);
     Patterns(second).ShouldBe(["iab-second {name}", "iab-second-extra"]);
     looped.Count.ShouldBe(2);
@@ -51,7 +53,6 @@ public class InlineAppBuildTests
 
   public static async Task Should_dispatch_each_inline_app_to_its_own_routes()
   {
-    // Arrange
     using TestTerminal firstTerminal = new();
     NuruApp first = NuruApp.CreateBuilder()
       .UseTerminal(firstTerminal)
@@ -64,11 +65,9 @@ public class InlineAppBuildTests
       .Map("iab-run").WithHandler(() => "from-second").AsQuery().Done()
       .Build();
 
-    // Act
     int firstExit = await first.RunAsync(["iab-run"]);
     int secondExit = await second.RunAsync(["iab-run"]);
 
-    // Assert
     firstExit.ShouldBe(0);
     secondExit.ShouldBe(0);
     firstTerminal.Output.ShouldContain("from-first");
@@ -79,7 +78,6 @@ public class InlineAppBuildTests
 
   public static async Task Should_attach_a_catalog_inside_if_using_and_lock_bodies()
   {
-    // Arrange
     NuruApp? inIf = null;
     if (Environment.ProcessId > 0)
     {
@@ -113,7 +111,6 @@ public class InlineAppBuildTests
         .Build();
     }
 
-    // Act + Assert
     inIf.ShouldNotBeNull();
     Patterns(inIf).ShouldBe(["iab-if"]);
     Patterns(inUsing).ShouldBe(["iab-using"]);
@@ -125,7 +122,6 @@ public class InlineAppBuildTests
 
   public static async Task Should_attach_a_catalog_in_lambdas_and_local_functions()
   {
-    // Arrange
     Func<NuruApp> expressionLambda = () => NuruApp.CreateBuilder()
       .Map("iab-expression-lambda").WithHandler(() => "x").AsQuery().Done()
       .Build();
@@ -138,7 +134,6 @@ public class InlineAppBuildTests
       return app;
     };
 
-    // Act + Assert
     Patterns(expressionLambda()).ShouldBe(["iab-expression-lambda"]);
     Patterns(blockLambda()).ShouldBe(["iab-block-lambda"]);
     Patterns(LocalBlock()).ShouldBe(["iab-local-block"]);
@@ -163,7 +158,6 @@ public class InlineAppBuildTests
 
   public static async Task Should_attach_a_catalog_in_expression_bodied_members()
   {
-    // Act + Assert
     Patterns(ExpressionBodiedMethod()).ShouldBe(["iab-expression-method"]);
     Patterns(ExpressionBodiedProperty).ShouldBe(["iab-expression-property"]);
 
@@ -182,7 +176,6 @@ public class InlineAppBuildTests
 
   private static NuruApp Argument(NuruApp app) => app;
 
-  // Built-in routes (--help, --version, ...) are not in the catalog; user routes are, in order.
   private static string[] Patterns(NuruApp app) => [.. app.CapabilitiesResponse.Endpoints.Select(e => e.Pattern)];
 }
 

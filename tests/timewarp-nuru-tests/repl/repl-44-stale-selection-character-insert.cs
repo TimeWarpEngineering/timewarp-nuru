@@ -11,6 +11,9 @@
 // buffer mutation (Task 470-002 / parent 470 M4).
 // Shift+Left then Ctrl+K (or select-all then Up to a shorter history entry) left
 // SelectionState.End past UserInput.Length; typing then threw ArgumentOutOfRangeException.
+// Each test repros a stale selection whose End is past the current buffer, so a typed character must not
+// throw ArgumentOutOfRangeException. Cases: Ctrl+K after selecting a suffix, Up-arrow to a shorter history
+// entry after select-all, and undo restoring a shorter buffer.
 #endregion
 
 #if !JARIBU_MULTI
@@ -29,12 +32,11 @@ public class StaleSelectionCharacterInsertTests
 
   public static async Task Typing_after_shift_left_then_kill_line_does_not_throw()
   {
-    // Repro: select a suffix (Shift+Left), Ctrl+K (End now past UserInput.Length), type.
     using TestTerminal terminal = new();
     terminal.QueueKeys("hello");
-    terminal.QueueKey(ConsoleKey.LeftArrow, shift: true);  // select 'o'; cursor at 4
-    terminal.QueueKey(ConsoleKey.K, ctrl: true);           // kill from cursor → "hell"; selection stale
-    terminal.QueueKeys("x");                               // would throw ArgumentOutOfRangeException
+    terminal.QueueKey(ConsoleKey.LeftArrow, shift: true);
+    terminal.QueueKey(ConsoleKey.K, ctrl: true);
+    terminal.QueueKeys("x");
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -55,13 +57,12 @@ public class StaleSelectionCharacterInsertTests
 
   public static async Task Typing_after_select_all_then_shorter_history_does_not_throw()
   {
-    // Repro: select-all, Up-arrow to a shorter history entry, type.
     using TestTerminal terminal = new();
-    terminal.QueueLine("hi");                             // seed shorter history
+    terminal.QueueLine("hi");
     terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);  // select all (End=11)
-    terminal.QueueKey(ConsoleKey.UpArrow);                     // replace with "hi"; selection stale
-    terminal.QueueKeys("x");                                   // would throw ArgumentOutOfRangeException
+    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
+    terminal.QueueKey(ConsoleKey.UpArrow);
+    terminal.QueueKeys("x");
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -86,15 +87,14 @@ public class StaleSelectionCharacterInsertTests
 
   public static async Task Typing_after_select_all_then_undo_to_shorter_buffer_does_not_throw()
   {
-    // Undo restores a shorter buffer without going through selection handlers.
     using TestTerminal terminal = new();
     terminal.QueueKeys("ab");
-    terminal.QueueKey(ConsoleKey.LeftArrow);              // break consecutive-char undo grouping
+    terminal.QueueKey(ConsoleKey.LeftArrow);
     terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKeys("cdef");                           // buffer "abcdef"
-    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);  // select all (End=6)
-    terminal.QueueKey(ConsoleKey.Z, ctrl: true);               // undo → "ab"; selection stale
-    terminal.QueueKeys("x");                                   // would throw ArgumentOutOfRangeException
+    terminal.QueueKeys("cdef");
+    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
+    terminal.QueueKey(ConsoleKey.Z, ctrl: true);
+    terminal.QueueKeys("x");
     terminal.QueueKey(ConsoleKey.Enter);
     terminal.QueueLine("exit");
 
@@ -114,4 +114,4 @@ public class StaleSelectionCharacterInsertTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.ReplTests.StaleSelectionCharacterInsert
+}

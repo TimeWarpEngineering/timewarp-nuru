@@ -13,10 +13,6 @@ return await RunAllTests();
 namespace TimeWarp.Nuru.Tests.Routing
 {
 
-/// <summary>
-/// Tests for nullable value type options (long?, int?, etc.)
-/// Reproduces GitHub issue #146: Source generator doesn't handle nullable value types for Options
-/// </summary>
 [TestTag("Routing")]
 public class NullableValueTypeOptionTests
 {
@@ -25,7 +21,6 @@ public class NullableValueTypeOptionTests
 
   public static async Task Should_parse_nullable_long_option_with_value()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -35,10 +30,8 @@ public class NullableValueTypeOptionTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["test", "--id", "123"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("id:123").ShouldBeTrue();
 
@@ -47,7 +40,6 @@ public class NullableValueTypeOptionTests
 
   public static async Task Should_parse_nullable_int_option_with_value()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -57,10 +49,8 @@ public class NullableValueTypeOptionTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["test", "--count", "42"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("count:42").ShouldBeTrue();
 
@@ -69,7 +59,6 @@ public class NullableValueTypeOptionTests
 
   public static async Task Should_return_null_for_nullable_long_option_without_value()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -79,10 +68,8 @@ public class NullableValueTypeOptionTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["test"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("id:null").ShouldBeTrue();
 
@@ -91,7 +78,6 @@ public class NullableValueTypeOptionTests
 
   public static async Task Should_error_on_invalid_nullable_long_option_value()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -101,10 +87,8 @@ public class NullableValueTypeOptionTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["test", "--id", "notanumber"]);
 
-    // Assert
     exitCode.ShouldBe(1);
     terminal.ErrorContains("Error").ShouldBeTrue();
 
@@ -113,7 +97,6 @@ public class NullableValueTypeOptionTests
 
   public static async Task Should_parse_nullable_double_option_with_value()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -123,10 +106,8 @@ public class NullableValueTypeOptionTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["test", "--rate", "3.14"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("rate:3.14").ShouldBeTrue();
 
@@ -135,7 +116,6 @@ public class NullableValueTypeOptionTests
 
   public static async Task Should_parse_nullable_bool_option_with_value()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -145,10 +125,8 @@ public class NullableValueTypeOptionTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["test", "--flag", "true"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("flag:True").ShouldBeTrue();
 
@@ -157,7 +135,6 @@ public class NullableValueTypeOptionTests
 
   public static async Task Should_return_null_for_nullable_bool_option_without_value()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -167,10 +144,8 @@ public class NullableValueTypeOptionTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["test"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("flag:null").ShouldBeTrue();
 
@@ -179,7 +154,6 @@ public class NullableValueTypeOptionTests
 
   public static async Task Should_parse_nullable_guid_option_with_value()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -189,10 +163,8 @@ public class NullableValueTypeOptionTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["test", "--guid", "12345678-1234-1234-1234-123456789012"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("guid:12345678-1234-1234-1234-123456789012").ShouldBeTrue();
 
@@ -201,7 +173,6 @@ public class NullableValueTypeOptionTests
 
   public static async Task Should_parse_nullable_datetime_option_with_value()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -211,10 +182,8 @@ public class NullableValueTypeOptionTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["test", "--date", "2024-01-15"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("date:2024-01-15").ShouldBeTrue();
 
@@ -223,7 +192,6 @@ public class NullableValueTypeOptionTests
 
   public static async Task Should_handle_multiple_nullable_options()
   {
-    // Arrange
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -233,10 +201,8 @@ public class NullableValueTypeOptionTests
       .Done()
       .Build();
 
-    // Act
     int exitCode = await app.RunAsync(["test", "--id", "123"]);
 
-    // Assert
     exitCode.ShouldBe(0);
     terminal.OutputContains("id:123").ShouldBeTrue();
     terminal.OutputContains("count:null").ShouldBeTrue();
@@ -245,4 +211,4 @@ public class NullableValueTypeOptionTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Routing
+}

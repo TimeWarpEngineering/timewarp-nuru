@@ -5,6 +5,10 @@
 // Pins that two apps in one file with behaviors on delegate routes generate correctly named command classes.
 #endregion
 
+#region Design
+// Behaviors read the route and the generated command's public properties by reflection on the instance they receive, so each app must hand its behaviors its own command class.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -21,7 +25,6 @@ public class DelegateBehaviorCommandClassTests
 
   public static async Task Should_compile_and_dispatch_two_apps_with_behaviors_on_delegate_routes()
   {
-    // Arrange
     DbcTrace.Commands.Clear();
 
     using TestTerminal greetTerminal = new();
@@ -39,12 +42,10 @@ public class DelegateBehaviorCommandClassTests
       .Map("dbc-status").WithHandler(() => "ok").AsQuery().Done()
       .Build();
 
-    // Act
     int greetExit = await greetApp.RunAsync(["dbc-greet", "ada"]);
     int deployExit = await deployApp.RunAsync(["dbc-deploy", "prod", "--replicas", "3"]);
     int statusExit = await deployApp.RunAsync(["dbc-status"]);
 
-    // Assert
     greetExit.ShouldBe(0);
     deployExit.ShouldBe(0);
     statusExit.ShouldBe(0);
@@ -64,8 +65,6 @@ public static class DbcTrace
   public static Collection<string> Commands { get; } = [];
 }
 
-// Records the route and the generated command's public properties, read by reflection on the
-// instance the behavior receives, so each app must hand its behaviors its own command class.
 public sealed class DbcTraceBehavior : INuruBehavior
 {
   public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)

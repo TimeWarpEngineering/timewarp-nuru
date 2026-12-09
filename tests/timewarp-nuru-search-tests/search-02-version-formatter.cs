@@ -6,6 +6,13 @@
 // M11).
 #endregion
 
+#region Design
+// The `nuru search --version` flag is documented as "Show CLI version in results", so the header formatter must
+// print clis.version, never EndpointCapability.Kind.
+// The catalog pattern already holds any route-group prefix and an [Operation(Group)] path is metadata, so the header
+// never prepends groupPath.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -16,8 +23,6 @@ namespace TimeWarp.Nuru.Tests.Search
 using TimeWarp.Nuru.Search.Endpoints;
 using TimeWarp.Nuru.Search.Services;
 
-// 470-008 (M11): `nuru search --version` is documented as "Show CLI version in results" but
-// used to print result.EndpointCapability.Kind. The header formatter must print clis.version instead.
 [TestTag("Search")]
 public class SearchVersionFormatterTests
 {
@@ -62,7 +67,6 @@ public class SearchVersionFormatterTests
 
   public static async Task Should_not_print_endpoint_kind_as_version()
   {
-    // Regression for M11: Kind must never leak into the version slot.
     string line = SearchQuery.Handler.FormatResultHeader(CreateResult("1.2.3", kind: EndpointKind.Query), showVersion: true);
 
     line.ShouldNotContain("Query");
@@ -81,8 +85,6 @@ public class SearchVersionFormatterTests
     await Task.CompletedTask;
   }
 
-  // 508-014: the catalog pattern already holds any route-group prefix, and an [Operation(Group)]
-  // path is metadata, so the header never prepends groupPath.
   public static async Task Should_not_prefix_group_path_to_pattern()
   {
     string line = SearchQuery.Handler.FormatResultHeader(CreateResult("2.0.0", groupPath: "index"), showVersion: true);
@@ -93,4 +95,4 @@ public class SearchVersionFormatterTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Search
+}

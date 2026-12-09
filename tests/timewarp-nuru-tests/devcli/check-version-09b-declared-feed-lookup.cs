@@ -4,6 +4,13 @@
 // Pins the declared-feed behavior of the publish lookup (task 564): nuget.org only, GitHub Packages only, empty or unknown feed sets, and credential order.
 #endregion
 
+#region Design
+// - The failing shape is a package that is on no declared feed and has no token anywhere; an absent feeds key and an
+//   absent section both give the default feed set.
+// - The routing handler defaults to nuget.org 404, the real GitHub Packages service index (abridged to the resources
+//   that matter), and NAME_UNKNOWN 404 for every id; flat-container URLs end in .../{id}/index.json.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -14,17 +21,11 @@ namespace TimeWarp.Nuru.Tests.DevCliDeclaredFeeds
 using System.Text;
 using global::DevCli;
 
-/// <summary>
-/// Declared-feed tests for NuGetVersionService.LookupAsync (kanban task 564), split from check-version-09. The fake
-/// handler answers with the same live shapes as the two-feed tests.
-/// </summary>
 [TestTag("DevCli")]
 public class DeclaredFeedLookupTests
 {
   [ModuleInitializer]
   internal static void Register() => RegisterTests<DeclaredFeedLookupTests>();
-
-  // --- Declared feeds (kanban task 564) ------------------------------------
 
   public static async Task Nuget_org_only_never_touches_github_packages_or_a_credential()
   {
@@ -49,7 +50,6 @@ public class DeclaredFeedLookupTests
 
   public static async Task Nuget_org_only_without_a_token_is_not_unknown()
   {
-    // The Mediator v15.0.0-beta.3 failure: no token anywhere, not on nuget.org.
     FeedStub feeds = new();
     using NuGetVersionService service = feeds.CreateService(credential: null);
 
@@ -127,7 +127,6 @@ public class DeclaredFeedLookupTests
     PackageFeedsResolver.Resolve(null).ShouldBe(new PackageFeedsResolution(PackageFeeds.NuGetOrg, null));
     PackageFeedsResolver.DefaultPackageFeeds.ShouldBe(PackageFeeds.NuGetOrg);
 
-    // Absent key and absent section both give the default.
     RepoConfig noKey = RepoConfigService.Parse("""{ "checkVersionConfig": { "packages": "TimeWarp.Mediator" } }""");
     RepoConfig noSection = RepoConfigService.Parse("{}");
     PackageFeedsResolver.Resolve(noKey.CheckVersionConfig?.Feeds).ResolvedPackageFeeds.ShouldBe(PackageFeeds.NuGetOrg);
@@ -198,8 +197,6 @@ public class DeclaredFeedLookupTests
     }
   }
 
-  /// <summary>Routes requests by feed, answering like the live feeds. Defaults: nuget.org 404, the real
-  /// GitHub Packages service index, and a NAME_UNKNOWN 404 for every id.</summary>
   private sealed class FeedStub : HttpMessageHandler
   {
     public const string Token = "ghs_fake_token_for_tests";
@@ -269,10 +266,8 @@ public class DeclaredFeedLookupTests
       throw new InvalidOperationException($"Unexpected request {uri}");
     }
 
-    // .../{id}/index.json -> id
     private static string IdFrom(Uri uri) => uri.Segments[^2].TrimEnd('/');
 
-    // The live service index, abridged to the resources that matter.
     private string ServiceIndexBody() =>
       $$"""
       {"version":"3.0.0-beta.1","resources":[
@@ -285,4 +280,4 @@ public class DeclaredFeedLookupTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.DevCliDeclaredFeeds
+}

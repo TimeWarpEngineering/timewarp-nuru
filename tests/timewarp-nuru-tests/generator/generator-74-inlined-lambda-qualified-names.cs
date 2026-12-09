@@ -31,7 +31,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen74InlinedLambdaQualifiedNames
 
     public static async Task Should_resolve_a_namespace_type_in_an_expression_body_under_a_behavior()
     {
-      // Arrange
       Gen74Trace.Calls.Clear();
       using TestTerminal terminal = new();
       NuruApp app = NuruApp.CreateBuilder()
@@ -40,10 +39,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen74InlinedLambdaQualifiedNames
         .Map("gen74-probe").WithHandler(() => Gen74Probe.Ping()).AsQuery().Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["gen74-probe"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("pong").ShouldBeTrue();
       Gen74Trace.Calls.ShouldContain("behavior:gen74-probe");
@@ -51,24 +48,20 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen74InlinedLambdaQualifiedNames
 
     public static async Task Should_resolve_a_namespace_type_in_an_expression_body_without_behaviors()
     {
-      // Arrange
       using TestTerminal terminal = new();
       NuruApp app = NuruApp.CreateBuilder()
         .UseTerminal(terminal)
         .Map("gen74-plain {name}").WithHandler((string name) => Gen74Format.Shout(name)).AsQuery().Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["gen74-plain", "ada"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("ADA!").ShouldBeTrue();
     }
 
     public static async Task Should_resolve_types_static_members_and_extensions_in_a_block_body()
     {
-      // Arrange
       Gen74Trace.Calls.Clear();
       using TestTerminal terminal = new();
       NuruApp app = NuruApp.CreateBuilder()
@@ -83,10 +76,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen74InlinedLambdaQualifiedNames
         }).AsCommand().Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["gen74-block", "3"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("Many:3:xx:10").ShouldBeTrue();
       Gen74Trace.Calls.ShouldContain("Gen74Format");
@@ -95,7 +86,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen74InlinedLambdaQualifiedNames
 
     public static async Task Should_resolve_a_namespace_type_in_a_handler_that_takes_a_service()
     {
-      // Arrange
       using TestTerminal terminal = new();
       NuruApp app = NuruApp.CreateBuilder()
         .UseTerminal(terminal)
@@ -107,20 +97,16 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen74InlinedLambdaQualifiedNames
           .Done()
         .Build();
 
-      // Act
       int exitCode = await app.RunAsync(["gen74-greet", "ada"]);
 
-      // Assert
       exitCode.ShouldBe(0);
       terminal.OutputContains("HELLO ADA!").ShouldBeTrue();
     }
 
     public static async Task Should_resolve_an_unqualified_static_member_of_the_enclosing_class()
     {
-      // Act
       (int exitCode, string output) = await Gen74Probe.RunInnerAsync();
 
-      // Assert
       exitCode.ShouldBe(0);
       output.ShouldContain("pong");
     }
@@ -132,10 +118,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen74InlinedLambdaQualifiedNames
 
     public static string Ping() => "pong";
 
-    /// <summary>
-    /// Builds and runs an app whose handler calls <see cref="Ping"/> unqualified, as code inside
-    /// this class may.
-    /// </summary>
     public static async Task<(int ExitCode, string Output)> RunInnerAsync()
     {
       using TestTerminal terminal = new();

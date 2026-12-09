@@ -7,6 +7,13 @@
 // set, and allowed values.
 #endregion
 
+#region Design
+// --capabilities builds the sample first, so the MCP launch that follows does not compile.
+// The schema the server sends is the one the catalog projects to, and that projection is the catalog's members, member
+// for member.
+// factorial writes with Console.WriteLine; the host captures it into the result, off the protocol stream.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -27,7 +34,6 @@ public class McpHostCalculatorParityTests
 
   public static async Task Should_publish_the_capabilities_contract_as_tools()
   {
-    // --capabilities builds the sample first, so the MCP launch below does not compile.
     CapabilitiesResponse catalog = await ReadCapabilitiesAsync();
     catalog.Endpoints.Count.ShouldBeGreaterThan(0);
 
@@ -45,10 +51,8 @@ public class McpHostCalculatorParityTests
 
       protocol.Description.ShouldBe(endpoint.Description);
 
-      // The schema the server sends is the one the catalog projects to.
       JsonElement.DeepEquals(protocol.InputSchema, NuruMcpToolCatalog.CreateInputSchema(endpoint)).ShouldBeTrue(name);
 
-      // And that projection is the catalog's members, member for member.
       JsonElement properties = protocol.InputSchema.GetProperty("properties");
       string[] members = [.. endpoint.Parameters.Select(p => p.Name), .. endpoint.Options.Select(o => o.Name)];
       properties.EnumerateObject().Select(p => p.Name).ShouldBe(members, name);
@@ -86,7 +90,6 @@ public class McpHostCalculatorParityTests
     add.IsError.ShouldBe(false);
     Text(add).ShouldBe("5.5");
 
-    // factorial writes with Console.WriteLine; the host captures it into the result, off the protocol stream.
     CallToolResult factorial = await client.CallToolAsync(Call("factorial", """{"n":5}"""));
     factorial.IsError.ShouldBe(false);
     Text(factorial).ShouldBe("5! = 120");

@@ -5,6 +5,11 @@
 // Pins REPL edge cases such as empty and unusual input (Section 15 of the REPL test plan).
 #endregion
 
+#region Design
+// Null and empty HistoryIgnorePatterns are tested in repl-03b-history-security.cs. The property is init-
+// only, so it cannot be set through an Action<ReplOptions> lambda.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -19,7 +24,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EdgeCases
 
   public static async Task Should_handle_very_long_input()
   {
-    // Arrange
     using TestTerminal terminal = new();
     string longArg = new('x', 1000);
     terminal.QueueLine($"echo {longArg}");
@@ -34,17 +38,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EdgeCases
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle very long input");
   }
 
   public static async Task Should_handle_unicode_input()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("exit");
 
@@ -53,20 +54,17 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EdgeCases
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert - basic unicode handling (emoji would need different test setup)
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle unicode characters");
   }
 
   public static async Task Should_handle_empty_input()
   {
-    // Arrange
     using TestTerminal terminal = new();
-    terminal.QueueLine("");  // Empty input
-    terminal.QueueLine("");  // Another empty
+    terminal.QueueLine("");
+    terminal.QueueLine("");
     terminal.QueueLine("exit");
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -74,20 +72,17 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EdgeCases
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle empty input");
   }
 
   public static async Task Should_handle_whitespace_only_input()
   {
-    // Arrange
     using TestTerminal terminal = new();
-    terminal.QueueLine("   ");  // Whitespace only
-    terminal.QueueLine("\t");   // Tab only
+    terminal.QueueLine("   ");
+    terminal.QueueLine("\t");
     terminal.QueueLine("exit");
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -95,20 +90,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EdgeCases
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle whitespace-only input");
   }
 
-  // Note: Null/empty HistoryIgnorePatterns tested in repl-03b-history-security.cs
-  // HistoryIgnorePatterns is init-only so can't be set via Action<ReplOptions> lambda
-
   public static async Task Should_handle_special_characters_in_commands()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("echo \"Hello!@#$%^&*()\"");
     terminal.QueueLine("exit");
@@ -122,20 +111,16 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EdgeCases
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle special characters");
   }
 
   public static async Task Should_handle_rapid_commands()
   {
-    // Arrange
     using TestTerminal terminal = new();
 
-    // Queue many commands rapidly
     for (int i = 0; i < 50; i++)
     {
       terminal.QueueLine("noop");
@@ -149,19 +134,16 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EdgeCases
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle rapid commands");
   }
 
   public static async Task Should_handle_window_width_edge_cases()
   {
-    // Arrange
     using TestTerminal terminal = new();
-    terminal.WindowWidth = 10;  // Very narrow window
+    terminal.WindowWidth = 10;
     terminal.QueueLine("exit");
 
     NuruApp app = NuruApp.CreateBuilder()
@@ -169,17 +151,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EdgeCases
       .AddRepl()
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle narrow window");
   }
 
   public static async Task Should_handle_zero_max_history()
   {
-    // Arrange
     using TestTerminal terminal = new();
     terminal.QueueLine("cmd1");
     terminal.QueueLine("cmd2");
@@ -191,10 +170,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EdgeCases
       .AddRepl(options => options.MaxHistorySize = 0)
       .Build();
 
-    // Act
     await app.RunAsync(["--interactive"]);
 
-    // Assert
     terminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle zero max history");
   }

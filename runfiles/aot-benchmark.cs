@@ -1,27 +1,24 @@
 #!/usr/bin/env -S dotnet --
 
-// aot-benchmark.cs - Build and benchmark AOT CLI framework comparison
-//
-// This script:
-// 1. Publishes each CLI framework benchmark project as Native AOT
-// 2. Records which frameworks successfully compile with AOT
-// 3. Measures binary sizes
-// 4. Uses hyperfine to benchmark cold-start times
-// 5. Generates a markdown report
-//
-// Usage:
-//   dotnet run -- runfiles/aot-benchmark.cs
-//   dotnet run -- runfiles/aot-benchmark.cs --skip-build   # Skip build, just run benchmarks
-//   dotnet run -- runfiles/aot-benchmark.cs --build-only   # Only build, don't benchmark
+#region Purpose
+// Builds each CLI framework benchmark project as Native AOT, records which frameworks compile, measures binary
+// sizes, benchmarks cold start with hyperfine, and writes a markdown report.
+// Options: --skip-build runs only the benchmarks; --build-only skips them.
+#endregion
+
+#region Design
+// Relative paths resolve from the script directory, so the script works from any working directory.
+// Build failures keep only the relevant error line, not the full command output, and the report lists them separately.
+// The hyperfine command line is run through bash so its argument quoting is parsed correctly.
+// Hyperfine is optional: when it is not installed the benchmark phase is skipped and the report omits its results.
+#endregion
 
 using System.Globalization;
 using System.Text;
 
-// Parse arguments
 bool skipBuild = args.Contains("--skip-build");
 bool buildOnly = args.Contains("--build-only");
 
-// Change to script directory for relative paths
 string scriptDir = (AppContext.GetData("EntryPointFileDirectoryPath") as string)!;
 Directory.SetCurrentDirectory(scriptDir);
 
@@ -30,7 +27,6 @@ string publishDir = Path.Combine(aotBenchmarksDir, "publish");
 string resultsDir = Path.Combine(aotBenchmarksDir, "results");
 string benchmarkArgs = "--str hello -i 13 -b";
 
-// Framework projects to benchmark
 string[] projects =
 [
     "bench-consoleappframework",
@@ -45,7 +41,6 @@ string[] projects =
     "bench-spectreconsole"
 ];
 
-// Track build results
 Dictionary<string, (bool Success, string? Error, long? SizeBytes)> buildResults = [];
 
 WriteLine("╔══════════════════════════════════════════════════════════════════╗");
@@ -53,7 +48,6 @@ WriteLine("║         AOT CLI Framework Benchmark Suite                        
 WriteLine("╚══════════════════════════════════════════════════════════════════╝");
 WriteLine();
 
-// Ensure directories exist
 Directory.CreateDirectory(publishDir);
 Directory.CreateDirectory(resultsDir);
 
@@ -72,13 +66,11 @@ if (!skipBuild)
 
         try
         {
-            // Clean previous build
             if (Directory.Exists(projectOutputDir))
             {
                 Directory.Delete(projectOutputDir, recursive: true);
             }
 
-            // Publish with AOT
             CommandResult publishResult = DotNet.Publish()
                 .WithProject(projectDir)
                 .WithConfiguration("Release")
@@ -102,14 +94,12 @@ if (!skipBuild)
         }
         catch (Exception ex)
         {
-            // Extract just the relevant error message, not the full command
             string errorMessage = ex.Message;
             int commandIndex = errorMessage.IndexOf("\n\nCommand:", StringComparison.Ordinal);
             if (commandIndex > 0)
             {
                 errorMessage = errorMessage[..commandIndex].Trim();
             }
-            // Also simplify "Command execution failed..." messages
             if (errorMessage.StartsWith("Command execution failed", StringComparison.Ordinal))
             {
                 errorMessage = "AOT publish failed (non-zero exit code)";
@@ -129,7 +119,6 @@ else
     WriteLine("=== Skipping build phase (--skip-build) ===");
     WriteLine();
 
-    // Check for existing builds
     foreach (string project in projects)
     {
         string executablePath = Path.Combine(publishDir, project, project);
@@ -152,7 +141,6 @@ if (buildOnly)
     return;
 }
 
-// Phase 2: Run hyperfine benchmark
 WriteLine("=== Phase 2: Running Hyperfine Benchmark ===");
 WriteLine();
 
@@ -167,7 +155,6 @@ if (successfulProjects.Count == 0)
     return;
 }
 
-// Check if hyperfine is available
 CommandResult hyperfineCheck = Shell.Builder("hyperfine")
     .WithArguments("--version")
     .Build();
@@ -180,11 +167,9 @@ if (await hyperfineCheck.RunAsync() != 0)
     return;
 }
 
-// Build hyperfine command
 string hyperfineResultsFile = Path.Combine(resultsDir, "hyperfine-results.md");
 string hyperfineJsonFile = Path.Combine(resultsDir, "hyperfine-results.json");
 
-// Build the full hyperfine command as a shell command
 StringBuilder hyperfineCmd = new();
 hyperfineCmd.Append("hyperfine --warmup 3 --runs 100 --ignore-failure ");
 hyperfineCmd.Append(CultureInfo.InvariantCulture, $"--export-markdown '{hyperfineResultsFile}' ");
@@ -199,7 +184,6 @@ foreach (string project in successfulProjects)
 WriteLine($"  Benchmarking {successfulProjects.Count} frameworks with 100 runs each...");
 WriteLine();
 
-// Run via bash to properly handle argument parsing
 CommandResult hyperfineResult = Shell.Builder("bash")
     .WithArguments("-c", hyperfineCmd.ToString())
     .Build();
@@ -208,12 +192,9 @@ await hyperfineResult.RunAsync();
 
 WriteLine();
 
-// Phase 3: Generate report
 await GenerateReport();
 
 return;
-
-// === Helper Functions ===
 
 async Task GenerateReport()
 {
@@ -231,7 +212,6 @@ async Task GenerateReport()
     report.AppendLine(CultureInfo.InvariantCulture, $"**Runtime:** {Environment.Version}");
     report.AppendLine();
 
-    // AOT Compatibility Table
     report.AppendLine("## AOT Compatibility");
     report.AppendLine();
     report.AppendLine("| Framework | AOT Support | Binary Size | Notes |");
@@ -248,7 +228,6 @@ async Task GenerateReport()
 
     report.AppendLine();
 
-    // Binary Size Ranking (successful builds only)
     List<KeyValuePair<string, (bool Success, string? Error, long? SizeBytes)>> successfulBuilds = [.. buildResults
         .Where(r => r.Value.Success && r.Value.SizeBytes.HasValue)
         .OrderBy(r => r.Value.SizeBytes!.Value)];
@@ -270,7 +249,6 @@ async Task GenerateReport()
         report.AppendLine();
     }
 
-    // Include hyperfine results if available
     if (File.Exists(Path.Combine(resultsDir, "hyperfine-results.md")))
     {
         report.AppendLine("## Cold Start Performance (hyperfine)");
@@ -280,7 +258,6 @@ async Task GenerateReport()
         report.AppendLine();
     }
 
-    // Failed builds details
     List<KeyValuePair<string, (bool Success, string? Error, long? SizeBytes)>> failedBuilds = [.. buildResults
         .Where(r => !r.Value.Success)];
 
@@ -297,7 +274,6 @@ async Task GenerateReport()
         }
     }
 
-    // Summary
     report.AppendLine("## Summary");
     report.AppendLine();
     report.AppendLine(CultureInfo.InvariantCulture, $"- **Total frameworks tested:** {projects.Length}");
@@ -310,7 +286,6 @@ async Task GenerateReport()
     WriteLine($"  Report saved to: {reportPath}");
     WriteLine();
 
-    // Print summary to console
     WriteLine("╔══════════════════════════════════════════════════════════════════╗");
     WriteLine("║                           Summary                                ║");
     WriteLine("╠══════════════════════════════════════════════════════════════════╣");

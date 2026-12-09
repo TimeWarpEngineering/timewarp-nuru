@@ -7,6 +7,17 @@
 // mixed soak returns every caller its own result.
 #endregion
 
+#region Design
+// Run and invoke requests carry their own "cwd", as a forwarding CLI or MCP host in another directory sends it.
+// The handler's NuruCallContext.CurrentExitCode is the call's exit code after render, and the renderer resolves a
+// relative path against the caller's directory.
+// While both handlers are inside at once, ping still answers and the server process's own state does not move.
+// An exclusive route under ExclusiveCalls does not wait for its own call.
+// The forwarding CLI giving up (Ctrl+C) closes its connection and the server cancels that call only.
+// Idle time counts from the last call to finish.
+// A problem result's status is the exit code; its title and detail are stderr.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -85,7 +96,6 @@ public class DaemonConcurrencyTests
     stop.Dispose();
   }
 
-  // A run request with its own "cwd", as a forwarding CLI in another directory sends it.
   private static async Task<(int ExitCode, string Stdout, string Stderr)> RunInAsync(string socketPath, string workingDirectory, params string[] args)
   {
     using Socket socket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
@@ -113,7 +123,6 @@ public class DaemonConcurrencyTests
     return (root.GetProperty("exitCode").GetInt32(), root.GetProperty("stdout").GetString()!, root.GetProperty("stderr").GetString()!);
   }
 
-  // An invoke request with its own "cwd", as a forwarding MCP host in another directory sends it.
   private static async Task<(int ExitCode, string Rendered, string Stderr)> InvokeInAsync(string socketPath, string workingDirectory, string route, string argumentsJson)
   {
     using Socket socket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
@@ -156,8 +165,6 @@ public class DaemonConcurrencyTests
       await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
       CcRendezvous.Current.ReleaseAll();
 
-      // The handler's NuruCallContext.CurrentExitCode is the call's exit code after render, and the
-      // renderer resolves a relative path against the caller's directory.
       (int ExitCode, string Rendered, string Stderr) resultA = await a.WaitAsync(Limit);
       (int ExitCode, string Rendered, string Stderr) resultB = await b.WaitAsync(Limit);
       resultA.ExitCode.ShouldBe(5, resultA.Stderr);
@@ -185,7 +192,6 @@ public class DaemonConcurrencyTests
       Task<(int ExitCode, string Stdout, string Stderr)> a = RunInAsync(options.SocketPath!, dirA, "dcc-hold", "a");
       Task<(int ExitCode, string Stdout, string Stderr)> b = RunInAsync(options.SocketPath!, dirB, "dcc-hold", "b");
 
-      // Both handlers are inside at once; ping still answers.
       await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
       (await new NuruDaemonClient(options).PingAsync(app)).ShouldNotBeNull();
       CcRendezvous.Current.ReleaseAll();
@@ -199,7 +205,6 @@ public class DaemonConcurrencyTests
       resultA.Stderr.ShouldBeEmpty();
       resultB.Stderr.ShouldBeEmpty();
 
-      // The server process's own state did not move.
       Environment.CurrentDirectory.ShouldBe(processDirectory);
     }
     finally
@@ -241,7 +246,6 @@ public class DaemonConcurrencyTests
       free.ShouldAllBe(result => result.ExitCode == 0);
       CcTracker.Current.MaxActive.ShouldBe(1);
 
-      // An exclusive route under ExclusiveCalls does not wait for its own call.
       CcTracker.Current = new CcTracker();
       (await client.RunAsync(app, ["dcc-excl", "1"]).WaitAsync(Limit)).ExitCode.ShouldBe(0);
     }
@@ -264,9 +268,8 @@ public class DaemonConcurrencyTests
       Task<NuruForwardResult> a = client.RunAsync(app, ["dcc-wait", "a"], cancelA.Token);
       Task<NuruForwardResult> b = client.RunAsync(app, ["dcc-hold", "b"]);
       await CcRendezvous.Current.EnteredAtLeast(1).WaitAsync(Limit);
-      await Task.Delay(100); // dcc-wait a is waiting in its handler too.
+      await Task.Delay(100);
 
-      // The forwarding CLI gives up (Ctrl+C): its connection closes and the server cancels that call only.
       await cancelA.CancelAsync();
       await Should.ThrowAsync<OperationCanceledException>(() => a.WaitAsync(Limit));
       await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
@@ -303,7 +306,6 @@ public class DaemonConcurrencyTests
       CcRendezvous.Current.ReleaseAll();
       (await call.WaitAsync(Limit)).ExitCode.ShouldBe(4);
 
-      // Idle counts from the last call to finish.
       (await server.WaitAsync(TimeSpan.FromSeconds(10))).ShouldBe(0);
     }
   }
@@ -348,7 +350,6 @@ public class DaemonConcurrencyTests
         }
         else
         {
-          // A problem result: its status is the exit code, its title and detail are stderr.
           result.ExitCode.ShouldBe(DccSoakQuery.StatusFor(n), $"call {n}");
           result.ErrorOutput.ShouldContain($"Soak {n} failed");
           result.ErrorOutput.ShouldContain($"odd {n}");

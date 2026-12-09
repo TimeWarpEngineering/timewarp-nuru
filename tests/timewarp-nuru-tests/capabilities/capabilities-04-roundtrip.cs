@@ -22,7 +22,6 @@ public class CapabilitiesRoundtripTests
 
   public static async Task Should_roundtrip_capabilities_response()
   {
-    // Arrange
     CapabilitiesResponse original = new()
     {
       Name = "mytool",
@@ -52,11 +51,9 @@ public class CapabilitiesRoundtripTests
       ]
     };
 
-    // Act: serialize then deserialize
     string json = System.Text.Json.JsonSerializer.Serialize(original, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
     CapabilitiesResponse? roundtripped = System.Text.Json.JsonSerializer.Deserialize(json, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    // Assert
     roundtripped.ShouldNotBeNull();
     roundtripped.Name.ShouldBe("mytool");
     roundtripped.Version.ShouldBe("1.2.3");
@@ -82,7 +79,6 @@ public class CapabilitiesRoundtripTests
 
   public static async Task Should_roundtrip_all_endpoint_kinds()
   {
-    // Arrange
     EndpointKind[] kinds = [EndpointKind.Query, EndpointKind.Command, EndpointKind.IdempotentCommand, EndpointKind.Unspecified];
 
     foreach (EndpointKind kind in kinds)
@@ -104,11 +100,9 @@ public class CapabilitiesRoundtripTests
         ]
       };
 
-      // Act
       string json = System.Text.Json.JsonSerializer.Serialize(original, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
       CapabilitiesResponse? roundtripped = System.Text.Json.JsonSerializer.Deserialize(json, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-      // Assert
       roundtripped.ShouldNotBeNull();
       roundtripped.Endpoints[0].Kind.ShouldBe(kind, $"Kind {kind} should roundtrip correctly");
     }
@@ -118,7 +112,6 @@ public class CapabilitiesRoundtripTests
 
   public static async Task Should_parse_capabilities_output_as_valid_json()
   {
-    // Integration: run --capabilities and parse output as JSON
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -129,7 +122,6 @@ public class CapabilitiesRoundtripTests
 
     string output = terminal.AllOutput;
 
-    // Should not throw
     using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(output);
     doc.RootElement.GetProperty("name").GetString().ShouldNotBeNullOrEmpty();
     doc.RootElement.GetProperty("version").GetString().ShouldNotBeNullOrEmpty();
@@ -147,7 +139,6 @@ public class CapabilitiesRoundtripTests
 
   public static async Task Should_deserialize_capabilities_output_to_dto()
   {
-    // Integration: run --capabilities and deserialize to CapabilitiesResponse
     using TestTerminal terminal = new();
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
@@ -270,4 +261,4 @@ public class CapabilitiesRoundtripTests
   }
 }
 
-} // namespace TimeWarp.Nuru.Tests.Core.CapabilitiesRoundtrip
+}

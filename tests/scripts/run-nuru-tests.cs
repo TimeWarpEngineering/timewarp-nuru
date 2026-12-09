@@ -6,11 +6,13 @@
 // Legacy entry point that delegates to the official CI runner, tests/ci-tests/run-ci-tests.cs.
 #endregion
 
+#region Design
+// The runner itself is a legacy entry point that delegates to the official CI runner.
+// Prefer: dotnet run tests/ci-tests/run-ci-tests.cs
+#endregion
+
 using TimeWarp.Amuru;
 using TimeWarp.Terminal;
-
-// Legacy entry point — delegates to the official CI runner (task 470-012 / M27).
-// Prefer: dotnet run tests/ci-tests/run-ci-tests.cs
 
 string scriptsDir = AppContext.GetData("EntryPointFileDirectoryPath") as string
   ?? Environment.CurrentDirectory;

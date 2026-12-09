@@ -117,8 +117,11 @@ deleted. Pages changed:
   its timeout argument and `DefaultTelemetryFlushTimeoutMs`.
 - `documentation/user/features/served-apps.md`: "Creating a call context" (`NuruCallContext`
   constructor, `WorkingDirectory`, `ExitCode`, `CaptureConsole`).
-- `documentation/user/features/shell-completion.md`: "Completion directives" (`CompletionDirective`
-  values and when `NoFileComp` and `FilterDirs` are added).
+- `documentation/user/features/custom-completion-sources.md` (new): "Completion Directives"
+  (`CompletionDirective` values and when `NoFileComp` and `FilterDirs` are added). The
+  "Customizing Completion Sources" example moved here from `shell-completion.md` with it, so
+  `shell-completion.md` dropped from 712 to 656 lines (line-cap baseline was 693, now 656).
+  `shell-completion.md` and `overview.md` link to the new page.
 
 Members called only by generated code (`WriteArgumentError`, `WriteBindErrorAsync`,
 `ConfigureCompletionRegistry`) got no user page; their contracts are in Design.
@@ -156,6 +159,8 @@ Gates (run after `ganda runfile cache --clear`):
   - `tests/timewarp-nuru-tests/telemetry/telemetry-07-flush-budget.cs`: passed (5)
   - `tests/timewarp-nuru-tests/type-conversion/type-conversion-01-builtin-types.cs`: passed (14)
 - `./bin/dev deps check`: not run, no package reference changed.
+- Audit fix pass (source-file-line-cap on `shell-completion.md`): docs-only move, no build or
+  test inputs changed, so no gate rerun.
 
 ### Review
 

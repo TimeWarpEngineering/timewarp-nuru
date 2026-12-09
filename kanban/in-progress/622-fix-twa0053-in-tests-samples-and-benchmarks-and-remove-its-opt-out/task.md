@@ -134,11 +134,25 @@ Gates (after `ganda runfile cache --clear`):
 - `tests/shared/call-probes.cs` and `lexer-test-helper.cs` are include files, not runfiles; they
   compile as part of the files above.
 
+### Review disposition
+
+Round 1 (general, effort 3) raised no findings. Counts: bug 0, suggestion 0, nit 0, all statuses 0. Disposition: clean. Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: 1882073 (2026-12-08)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-sonnet-5-5), session 27d527da-a3a5-4e51-88e7-8da421a4b489, max-turns 500, Done — 2026-12-09T16:03:02Z
+- Review oracle: grok, session 01a25b8b-4c1a-72e3-b0c8-20213872b8d0, effort 3, roster general (2026-12-09)
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b8b-4c1a-72e3-b0c8-20213872b8d0, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-09T16:14:23Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
 - Split from task 610 (2026-12-09). Task 610 fixed TWA0054 and removed its opt-out.
+
+## Learnings
+
+The implementer restatement narrows the task. The task names `tests/`, `samples/`, `benchmarks/`, and `runfiles/`, and it counts about 1,965 comment lines in samples. The restatement cleans files that import the root `Directory.Build.props`, and it leaves `samples/`, `benchmarks/`, `spikes/`, `tests/test-apps/`, `tools/nuru-key-bindings/`, and the skill probes. Those trees do not import that file and do not reference TimeWarp.SourceGenerators (`samples/Directory.Build.props` stops the parent import and sets `EnableNETAnalyzers` to false; `benchmarks/Directory.Build.props` stops the parent import on purpose). They emit no TWA0053 at the rule's default severity. The requirements bar — zero diagnostics repo-wide, and the `.editorconfig` line plus the suppression-baseline entry gone — is met. The sample and benchmark comment lines stay as the prose in those trees. Review round 1 did not open a finding for that gap.

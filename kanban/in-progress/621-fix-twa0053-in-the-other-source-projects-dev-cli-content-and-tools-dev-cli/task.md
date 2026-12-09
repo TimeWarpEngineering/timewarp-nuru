@@ -95,6 +95,12 @@ Acceptance:
 
 - Created: 1882073 (2026-12-08)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-sonnet-5-5), session e8d22a4e-e03b-4f21-ac17-5a085a16dd75, max-turns 500, Done — 2026-12-09T10:11:47Z
+- Review oracle: Grok, effort 3, roster general, round 1, 2026-12-09
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25a49-bec7-7660-be9d-5d7f924fb600, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-09T10:22:33Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -169,3 +175,7 @@ Gates (after `ganda runfile cache --clear`):
   - `tests/timewarp-nuru-tests/devcli/release-01-guard-matrix.cs`: passed
   - `tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs`: passed
   - `tests/timewarp-nuru-tests/devcli/workflow-01-mode-detection.cs`: passed
+
+### Review
+
+Round 1, general reviewer, effort 3. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition: clean. The implementer restatement matches the original task, so there is no misread under Learnings. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.

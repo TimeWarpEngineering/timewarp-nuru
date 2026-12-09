@@ -162,6 +162,10 @@ Gates run:
   - tests/timewarp-nuru-tests/lexer/lexer-01 through lexer-06: standalone build fails, TW0007 in the untouched `lexer-test-helper.cs`
   - tests/timewarp-nuru-tests/lexer/lexer-07 through lexer-15b (11 files): not run standalone, because they share the same `lexer-test-helper.cs` TW0007 failure; CI runs them
 
+### Review
+
+Round 1, roster general, effort 3. Counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0). Disposition: clean. No wontfix and no escalation. Paths: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Depends on
 
 - 620
@@ -171,7 +175,17 @@ Gates run:
 
 - Created: 1882073 (2026-12-08)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6759d0d9-fcee-4479-9dd1-94f1d7e6e133, max-turns 500, Done — 2026-12-09T14:02:34Z
+- Review oracle: grok session 01a25b1d-03f8-7c13-a6f7-60edec8a8bf5 (2026-12-09), effort 3, roster general, round 1, disposition clean
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b1d-03f8-7c13-a6f7-60edec8a8bf5, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-09T14:14:18Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
 - Split from task 610 (2026-12-09). Task 610 fixed TWA0054 and removed its opt-out.
+
+## Learnings
+
+- Misread: the task names `documentation/changelog/betas-2026.md` under the next beta as the place to list renamed public members. The implementer restatement says "the changelog section for the next beta" and does not name that file. The list landed in `changelog.md` under `## [Unreleased]`, which becomes `4.0.0-beta.22`. `betas-2026.md` is the archive of `3.0.0-beta.24` through `3.0.0-beta.79`. The live log is the right document for this break. The filename in the original task was the part that was dropped.

@@ -73,7 +73,7 @@ public sealed class LsSharedState : ILsSharedState
 
 public sealed class LsSharedBehavior(ILsSharedState state) : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     ArgumentNullException.ThrowIfNull(proceed);
     LsSharedState.SeenByBehavior = state;
@@ -95,7 +95,7 @@ public sealed class LsServerForwarder : INuruRouteForwarder
 {
   public int Calls { get; private set; }
 
-  public Task<NuruForwardResult?> ForwardAsync(NuruApp app, NuruForwardRequest request, CancellationToken cancellationToken)
+  public Task<NuruForwardResult?> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken)
   {
     Calls++;
     return Task.FromResult<NuruForwardResult?>(new NuruForwardResult(0, "from server\n", ""));
@@ -115,7 +115,7 @@ public class DaemonLazySingletonTests
       .WithName("ls-app")
       .ConfigureServices(services => services.AddSingleton<ILsWarmState, LsWarmState>())
       .Map("ls-measure {word}").WithHandler((string word, ILsWarmState state) => state.Measure(word)).AsQuery().Done()
-      .Map("ls-twice {n:int}").WithHandler((int n, ILsWarmState state) => n * 2 + state.Measure("")).AsQuery().Done()
+      .Map("ls-twice {n:int}").WithHandler((int n, ILsWarmState state) => (n * 2) + state.Measure("")).AsQuery().Done()
       .AddServeRoute()
       .Build();
     return app;
@@ -126,7 +126,7 @@ public class DaemonLazySingletonTests
     LsWarmState.Reset();
     using TestTerminal terminal = new();
     NuruApp app = CreateServedApp(terminal);
-    app.RouteForwarder = new LsServerForwarder();
+    app.NuruRouteForwarder = new LsServerForwarder();
 
     (await app.ExecuteAsync(["--version"])).ShouldBe(0);
     (await app.ExecuteAsync(["--capabilities"])).ShouldBe(0);
@@ -140,7 +140,7 @@ public class DaemonLazySingletonTests
     LsWarmState.Reset();
     using TestTerminal terminal = new();
     NuruApp app = CreateServedApp(terminal);
-    app.RouteForwarder = new LsServerForwarder();
+    app.NuruRouteForwarder = new LsServerForwarder();
 
     // "abc" is not an int: the call fails before the handler or forwarder runs.
     (await app.ExecuteAsync(["ls-twice", "abc"])).ShouldNotBe(0);
@@ -154,7 +154,7 @@ public class DaemonLazySingletonTests
     using TestTerminal terminal = new();
     NuruApp app = CreateServedApp(terminal);
     LsServerForwarder forwarder = new();
-    app.RouteForwarder = forwarder;
+    app.NuruRouteForwarder = forwarder;
 
     (await app.ExecuteAsync(["ls-measure", "hello"])).ShouldBe(0);
     (await app.ExecuteAsync(["ls-twice", "3"])).ShouldBe(0);
@@ -169,7 +169,7 @@ public class DaemonLazySingletonTests
     LsWarmState.Reset();
     using TestTerminal terminal = new();
     NuruApp app = CreateServedApp(terminal);
-    app.RouteForwarder = null;
+    app.NuruRouteForwarder = null;
 
     (await app.ExecuteAsync(["ls-measure", "hello"])).ShouldBe(0);
     (await app.ExecuteAsync(["ls-twice", "4"])).ShouldBe(0);

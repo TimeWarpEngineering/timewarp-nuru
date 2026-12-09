@@ -20,7 +20,7 @@ internal sealed class GetExampleTool
   private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(1);
   private static readonly TimeSpan ManifestCacheTtl = TimeSpan.FromHours(24);
   private static readonly string[] ExamplePathPrefixes = ["samples/"];
-  private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+  private static readonly JsonSerializerOptions JsonSerializerOptions = new(JsonSerializerDefaults.Web)
   {
     TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver()
   };
@@ -48,14 +48,14 @@ internal sealed class GetExampleTool
       return "Available examples:\n" + string.Join("\n", examples.Select(kvp => $"- {kvp.Key}: {kvp.Value.Description}"));
     }
 
-    if (!examples.TryGetValue(name.ToLowerInvariant(), out ExampleInfo? example))
+    if (!examples.TryGetValue(name.ToLowerInvariant(), out ExampleInfo? exampleInfo))
     {
       return $"Example '{name}' not found. Available examples: {string.Join(", ", examples.Keys)}";
     }
 
-    if (!forceRefresh && MemoryCache.TryGetValue(name, out CachedExample? cached) && cached.IsValid)
+    if (!forceRefresh && MemoryCache.TryGetValue(name, out CachedExample? cachedExample) && cachedExample.IsValid)
     {
-      return cached.Content;
+      return cachedExample.Content;
     }
 
     if (!forceRefresh)
@@ -70,31 +70,31 @@ internal sealed class GetExampleTool
 
     try
     {
-      string content = await FetchFromGitHubAsync(example.Path);
-      string result = FormatExample(Path.GetFileName(example.Path), example.Description, example.Path, content);
+      string content = await FetchFromGitHubAsync(exampleInfo.Path);
+      string result = FormatExample(Path.GetFileName(exampleInfo.Path), exampleInfo.Description, exampleInfo.Path, content);
 
       MemoryCache[name] = new CachedExample(result, DateTime.UtcNow);
       await WriteToDiskCacheAsync(name, result);
 
       return result;
     }
-    catch (InvalidOperationException ex)
+    catch (InvalidOperationException invalidOperationException)
     {
-      return $"Error getting example: {ex.Message}";
+      return $"Error getting example: {invalidOperationException.Message}";
     }
-    catch (HttpRequestException ex)
+    catch (HttpRequestException httpRequestException)
     {
       string? fallback = await ReadFromDiskCacheAsync(name);
       if (fallback is not null)
       {
-        return $"{fallback}\n\n// Note: Fetched from cache (GitHub unavailable: {ex.Message})";
+        return $"{fallback}\n\n// Note: Fetched from cache (GitHub unavailable: {httpRequestException.Message})";
       }
 
-      return $"Error fetching example from GitHub: {ex.Message}. No cached version available.";
+      return $"Error fetching example from GitHub: {httpRequestException.Message}. No cached version available.";
     }
-    catch (TaskCanceledException ex)
+    catch (TaskCanceledException taskCanceledException)
     {
-      return $"Error getting example: {ex.Message}";
+      return $"Error getting example: {taskCanceledException.Message}";
     }
   }
 
@@ -110,14 +110,14 @@ internal sealed class GetExampleTool
 
   private static async Task<string> FetchFromGitHubAsync(string path)
   {
-    if (!GitHubCacheService.TryResolveRawContentUri(path, out Uri? url, ExamplePathPrefixes))
+    if (!GitHubCacheService.TryResolveRawContentUri(path, out Uri? urlUri, ExamplePathPrefixes))
     {
       throw new InvalidOperationException($"Refusing to fetch disallowed example path: {path}");
     }
 
-    HttpResponseMessage response = await HttpClient.GetAsync(url);
-    response.EnsureSuccessStatusCode();
-    return await response.Content.ReadAsStringAsync();
+    HttpResponseMessage httpResponseMessage = await HttpClient.GetAsync(urlUri);
+    httpResponseMessage.EnsureSuccessStatusCode();
+    return await httpResponseMessage.Content.ReadAsStringAsync();
   }
 
   private static async Task<string?> ReadFromDiskCacheAsync(string name)
@@ -218,12 +218,12 @@ internal sealed class GetExampleTool
     string? failureReason;
     try
     {
-      Uri manifestUrl = new("https://raw.githubusercontent.com/TimeWarpEngineering/timewarp-nuru/master/samples/examples.json");
-      HttpResponseMessage response = await HttpClient.GetAsync(manifestUrl);
+      Uri manifestUrlUri = new("https://raw.githubusercontent.com/TimeWarpEngineering/timewarp-nuru/master/samples/examples.json");
+      HttpResponseMessage httpResponseMessage = await HttpClient.GetAsync(manifestUrlUri);
 
-      if (response.IsSuccessStatusCode)
+      if (httpResponseMessage.IsSuccessStatusCode)
       {
-        string json = await response.Content.ReadAsStringAsync();
+        string json = await httpResponseMessage.Content.ReadAsStringAsync();
         Dictionary<string, ExampleInfo>? examples = ParseManifest(json);
 
         if (examples is not null)
@@ -238,20 +238,20 @@ internal sealed class GetExampleTool
       }
       else
       {
-        failureReason = $"GitHub returned {(int)response.StatusCode} ({response.StatusCode})";
+        failureReason = $"GitHub returned {(int)httpResponseMessage.StatusCode} ({httpResponseMessage.StatusCode})";
       }
     }
-    catch (HttpRequestException ex)
+    catch (HttpRequestException httpRequestException)
     {
-      failureReason = $"Network error: {ex.Message}";
+      failureReason = $"Network error: {httpRequestException.Message}";
     }
-    catch (TaskCanceledException ex)
+    catch (TaskCanceledException taskCanceledException)
     {
-      failureReason = $"Request timed out: {ex.Message}";
+      failureReason = $"Request timed out: {taskCanceledException.Message}";
     }
-    catch (JsonException ex)
+    catch (JsonException jsonException)
     {
-      failureReason = $"Failed to parse manifest JSON: {ex.Message}";
+      failureReason = $"Failed to parse manifest JSON: {jsonException.Message}";
     }
 
     Dictionary<string, ExampleInfo>? cached = await TryLoadManifestFromDiskAsync();
@@ -267,20 +267,20 @@ internal sealed class GetExampleTool
 
   private static Dictionary<string, ExampleInfo>? ParseManifest(string json)
   {
-    ExampleManifest? manifest = JsonSerializer.Deserialize<ExampleManifest>(json, JsonOptions);
-    if (manifest?.Examples is null)
+    ExampleManifest? exampleManifest = JsonSerializer.Deserialize<ExampleManifest>(json, JsonSerializerOptions);
+    if (exampleManifest?.Examples is null)
       return null;
 
     Dictionary<string, ExampleInfo> examples = [];
-    foreach (ExampleEntry entry in manifest.Examples)
+    foreach (ExampleEntry exampleEntry in exampleManifest.Examples)
     {
-      if (!GitHubCacheService.IsSafeCacheId(entry.Id))
+      if (!GitHubCacheService.IsSafeCacheId(exampleEntry.Id))
         continue;
 
-      if (!GitHubCacheService.TryResolveRawContentUri(entry.Path, out _, ExamplePathPrefixes))
+      if (!GitHubCacheService.TryResolveRawContentUri(exampleEntry.Path, out _, ExamplePathPrefixes))
         continue;
 
-      examples[entry.Id] = new ExampleInfo(entry.Path, entry.Description);
+      examples[exampleEntry.Id] = new ExampleInfo(exampleEntry.Path, exampleEntry.Description);
     }
 
     return examples.Count > 0 ? examples : null;

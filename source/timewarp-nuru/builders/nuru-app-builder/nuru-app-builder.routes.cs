@@ -67,9 +67,9 @@ public partial class NuruAppBuilder
     return new EndpointBuilder<NuruAppBuilder>(this);
   }
 
-  public virtual NuruAppBuilder AddTypeConverter(IRouteTypeConverter converter)
+  public virtual NuruAppBuilder AddTypeConverter(IRouteTypeConverter routeTypeConverter)
   {
-    _ = converter;
+    _ = routeTypeConverter;
     return this;
   }
 

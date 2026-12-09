@@ -38,7 +38,7 @@ public class KeyBindingConfigLoaderTests
     return new ReplConsoleReader
     (
       history: [],
-      routeProvider: new EmptyRoutes(),
+      replRouteProvider: new EmptyRoutes(),
       replOptions: options,
       loggerFactory: null,
       terminal: terminal

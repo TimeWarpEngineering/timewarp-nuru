@@ -19,9 +19,9 @@ namespace TimeWarp.Nuru;
 
 public sealed partial class ReplConsoleReader
 {
-  private readonly MultilineBuffer MultilineInput = new();
+  private readonly MultilineBuffer InputMultilineBuffer = new();
 
-  private bool IsMultilineMode => MultilineInput.IsMultiline;
+  private bool IsMultilineMode => InputMultilineBuffer.IsMultiline;
 
   private string ContinuationPrompt => ReplOptions.ContinuationPrompt ?? ">> ";
 
@@ -31,12 +31,12 @@ public sealed partial class ReplConsoleReader
 
     SyncToMultilineBuffer();
 
-    MultilineInput.AddLine();
+    InputMultilineBuffer.AddLine();
 
     SyncFromMultilineBuffer();
 
     PrefixSearchString = null;
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
     ResetKillTracking();
 
     RedrawMultiline();
@@ -45,17 +45,17 @@ public sealed partial class ReplConsoleReader
 
   private void SyncFromMultilineBuffer()
   {
-    UserInput = MultilineInput.GetFullText();
-    CursorPosition = MultilineInput.CursorToPosition(MultilineInput.Cursor);
+    UserInput = InputMultilineBuffer.GetFullText();
+    CursorPosition = InputMultilineBuffer.CursorToPosition(InputMultilineBuffer.MultilineCursor);
   }
 
   private void SyncToMultilineBuffer()
   {
-    MultilineInput.SetText(UserInput);
+    InputMultilineBuffer.SetText(UserInput);
     if (UserInput.Length > 0)
     {
-      MultilineCursor cursor = MultilineInput.PositionToCursor(CursorPosition);
-      MultilineInput.SetCursor(cursor.Line, cursor.Column);
+      MultilineCursor multilineCursor = InputMultilineBuffer.PositionToCursor(CursorPosition);
+      InputMultilineBuffer.SetCursor(multilineCursor.Line, multilineCursor.Column);
     }
   }
 
@@ -63,11 +63,11 @@ public sealed partial class ReplConsoleReader
   {
     ReplLoggerMessages.LineRedrawn(Logger, UserInput, null);
 
-    int lineCount = MultilineInput.LineCount;
+    int lineCount = InputMultilineBuffer.LineCount;
 
     (int _, int currentTop) = Terminal.GetCursorPosition();
 
-    int startRow = currentTop - MultilineInput.Cursor.Line;
+    int startRow = currentTop - InputMultilineBuffer.MultilineCursor.Line;
     if (startRow < 0) startRow = 0;
 
     for (int i = 0; i < lineCount; i++)
@@ -88,7 +88,7 @@ public sealed partial class ReplConsoleReader
 
       Terminal.Write(linePrompt);
 
-      string lineContent = MultilineInput.Lines[i];
+      string lineContent = InputMultilineBuffer.Lines[i];
       if (ReplOptions.EnableColors)
       {
         Terminal.Write(SyntaxHighlighter.Highlight(lineContent));
@@ -109,13 +109,13 @@ public sealed partial class ReplConsoleReader
 
   private void UpdateMultilineCursorPosition(int startRow)
   {
-    MultilineCursor cursor = MultilineInput.Cursor;
-    int promptLength = cursor.Line == 0
+    MultilineCursor multilineCursor = InputMultilineBuffer.MultilineCursor;
+    int promptLength = multilineCursor.Line == 0
       ? ReplOptions.Prompt.Length
       : ContinuationPrompt.Length;
 
-    int row = startRow + cursor.Line;
-    int col = promptLength + cursor.Column;
+    int row = startRow + multilineCursor.Line;
+    int col = promptLength + multilineCursor.Column;
 
     if (col < Terminal.WindowWidth)
     {
@@ -125,11 +125,11 @@ public sealed partial class ReplConsoleReader
 
   private void InitializeMultilineFromSingleLine()
   {
-    if (!MultilineInput.IsMultiline)
+    if (!InputMultilineBuffer.IsMultiline)
     {
-      MultilineInput.SetText(UserInput);
-      MultilineCursor cursor = MultilineInput.PositionToCursor(CursorPosition);
-      MultilineInput.SetCursor(cursor.Line, cursor.Column);
+      InputMultilineBuffer.SetText(UserInput);
+      MultilineCursor multilineCursor = InputMultilineBuffer.PositionToCursor(CursorPosition);
+      InputMultilineBuffer.SetCursor(multilineCursor.Line, multilineCursor.Column);
     }
   }
 }

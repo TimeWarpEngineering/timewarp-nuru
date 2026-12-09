@@ -50,8 +50,8 @@ internal sealed partial class Parser
 
   private ParameterSyntax ParseParameter()
   {
-    Token leftBrace = Consume(RouteTokenType.LeftBrace, "Expected '{'");
-    int startPos = leftBrace.Position;
+    Token leftBraceToken = Consume(RouteTokenType.LeftBrace, "Expected '{'");
+    int startPos = leftBraceToken.Position;
 
     bool isCatchAll = false;
     bool isRaw = false;
@@ -126,19 +126,19 @@ internal sealed partial class Parser
       description = ConsumeDescription(stopAtRightBrace: true);
     }
 
-    Token rightBrace = Consume(RouteTokenType.RightBrace, "Expected '}'");
+    Token rightBraceToken = Consume(RouteTokenType.RightBrace, "Expected '}'");
 
     return new ParameterSyntax(paramName, isCatchAll, isOptional, false, typeConstraint, description, isRaw)
     {
       Position = startPos,
-      Length = rightBrace.EndPosition - startPos
+      Length = rightBraceToken.EndPosition - startPos
     };
   }
 
   private OptionSyntax ParseOption()
   {
     Token optionToken = Current();
-    bool isLong = optionToken.Type == RouteTokenType.DoubleDash;
+    bool isLong = optionToken.RouteTokenType == RouteTokenType.DoubleDash;
     Advance();
 
     int startPos = optionToken.Position;
@@ -150,11 +150,11 @@ internal sealed partial class Parser
 
     string? description = ParseOptionDescription();
 
-    ParameterSyntax? parameter = ParseOptionParameter();
+    ParameterSyntax? parameterSyntax = ParseOptionParameter();
 
     int endPos = Previous().EndPosition;
 
-    return new OptionSyntax(longForm, shortForm, description, parameter, isOptional)
+    return new OptionSyntax(longForm, shortForm, description, parameterSyntax, isOptional)
     {
       Position = startPos,
       Length = endPos - startPos
@@ -201,28 +201,28 @@ internal sealed partial class Parser
       return null;
     }
 
-    ParameterSyntax parameter = ParseParameter();
+    ParameterSyntax parameterSyntax = ParseParameter();
 
-    if (parameter.IsCatchAll)
+    if (parameterSyntax.IsCatchAll)
     {
       AddParseError
       (
         new InvalidParameterSyntaxError
         (
-          parameter.Position,
-          parameter.Length,
-          $"{{*{parameter.Name}}}",
-          parameter.Name
+          parameterSyntax.Position,
+          parameterSyntax.Length,
+          $"{{*{parameterSyntax.Name}}}",
+          parameterSyntax.Name
         )
       );
     }
 
     if (Match(RouteTokenType.Asterisk))
     {
-      parameter = parameter with { IsRepeated = true };
+      parameterSyntax = parameterSyntax with { IsRepeated = true };
     }
 
-    return parameter;
+    return parameterSyntax;
   }
 
   private SegmentSyntax? ParseInvalidToken()

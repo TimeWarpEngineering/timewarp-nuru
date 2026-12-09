@@ -16,39 +16,39 @@ namespace TimeWarp.Nuru;
 
 public interface IKeyBindingBuilder<TSelf> where TSelf : IKeyBindingBuilder<TSelf>
 {
-  TSelf Bind(ConsoleKey key, Func<Task> action);
+  TSelf Bind(ConsoleKey consoleKey, Func<Task> action);
 
-  TSelf Bind(ConsoleKey key, ConsoleModifiers modifiers, Func<Task> action);
+  TSelf Bind(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers, Func<Task> action);
 
-  TSelf BindExit(ConsoleKey key, Func<Task> action);
+  TSelf BindExit(ConsoleKey consoleKey, Func<Task> action);
 
-  TSelf BindExit(ConsoleKey key, ConsoleModifiers modifiers, Func<Task> action);
+  TSelf BindExit(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers, Func<Task> action);
 
-  TSelf Remove(ConsoleKey key);
+  TSelf Remove(ConsoleKey consoleKey);
 
-  TSelf Remove(ConsoleKey key, ConsoleModifiers modifiers);
+  TSelf Remove(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers);
 
   TSelf Clear();
 
-  TSelf LoadFrom(IKeyBindingProfile profile, ReplConsoleReader reader);
+  TSelf LoadFrom(IKeyBindingProfile keyBindingProfile, ReplConsoleReader replConsoleReader);
 
-  TSelf MarkAsExit(ConsoleKey key);
+  TSelf MarkAsExit(ConsoleKey consoleKey);
 
-  TSelf MarkAsExit(ConsoleKey key, ConsoleModifiers modifiers);
+  TSelf MarkAsExit(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers);
 
-  TSelf UnmarkAsExit(ConsoleKey key);
+  TSelf UnmarkAsExit(ConsoleKey consoleKey);
 
-  TSelf UnmarkAsExit(ConsoleKey key, ConsoleModifiers modifiers);
+  TSelf UnmarkAsExit(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers);
 
   int BindingCount { get; }
 
   int ExitKeyCount { get; }
 
-  bool IsBound(ConsoleKey key);
+  bool IsBound(ConsoleKey consoleKey);
 
-  bool IsBound(ConsoleKey key, ConsoleModifiers modifiers);
+  bool IsBound(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers);
 
-  bool IsExitKey(ConsoleKey key);
+  bool IsExitKey(ConsoleKey consoleKey);
 
-  bool IsExitKey(ConsoleKey key, ConsoleModifiers modifiers);
+  bool IsExitKey(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers);
 }

@@ -69,7 +69,7 @@ public class McpHostJsonMemberBindErrorsTests
     $"error={problem.Type}\nerrorMessage={problem.Detail}";
 
   private static string Pattern(NuruApp app) =>
-    app.Capabilities.Endpoints.Single(e => e.Pattern.StartsWith("jb-batch", StringComparison.Ordinal)).Pattern;
+    app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("jb-batch", StringComparison.Ordinal)).Pattern;
 
   private static Dictionary<string, JsonElement> Args(string json)
   {
@@ -79,7 +79,7 @@ public class McpHostJsonMemberBindErrorsTests
 
   private static Task<CallToolResult> CallAsync(NuruApp app, string json)
   {
-    EndpointCapability endpoint = app.Capabilities.Endpoints.Single(e => e.Pattern == Pattern(app));
+    EndpointCapability endpoint = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == Pattern(app));
     return new NuruMcpToolInvoker(app).CallAsync(endpoint, Args(json));
   }
 
@@ -96,7 +96,7 @@ public class McpHostJsonMemberBindErrorsTests
       using JsonDocument document = JsonDocument.Parse(json);
       app.TryBind(Pattern(app), document.RootElement, out _, out NuruBindError? error).ShouldBeFalse(json);
       error.ShouldNotBeNull();
-      error.Kind.ShouldBe(NuruBindErrorKind.InvalidValue);
+      error.NuruBindErrorKind.ShouldBe(NuruBindErrorKind.InvalidValue);
       error.Key.ShouldBe(location.Split(':')[0]);
       error.Message.ShouldStartWith($"Error: Invalid value for '{error.Key}' on '{Pattern(app)}'. {location}: ");
       error.Message.ShouldNotContain(" at ");
@@ -127,7 +127,7 @@ public class McpHostJsonMemberBindErrorsTests
     {
       using TestTerminal terminal = new();
       NuruApp app = CreateRenderingApp(terminal);
-      app.RouteForwarder = null;
+      app.NuruRouteForwarder = null;
 
       (await app.ExecuteAsync(["jb-batch", "--json-args", json])).ShouldBe(1, json);
       terminal.ErrorOutput.ShouldContain("error=Invalid");
@@ -143,7 +143,7 @@ public class McpHostJsonMemberBindErrorsTests
     // A handler exception is not a bind error: in process it still escapes the CLI as itself.
     using TestTerminal faulted = new();
     NuruApp boom = CreateRenderingApp(faulted);
-    boom.RouteForwarder = null;
+    boom.NuruRouteForwarder = null;
     InvalidOperationException thrown = await Should.ThrowAsync<InvalidOperationException>(
       () => boom.ExecuteAsync(["jb-batch", "--json-args", HandlerThrows]));
     thrown.Message.ShouldBe("no steps");
@@ -154,7 +154,7 @@ public class McpHostJsonMemberBindErrorsTests
   {
     using TestTerminal terminal = new();
     NuruApp app = CreateRenderingApp(terminal);
-    app.RouteForwarder = null;
+    app.NuruRouteForwarder = null;
 
     foreach ((string json, string location) in Cases)
     {
@@ -173,7 +173,7 @@ public class McpHostJsonMemberBindErrorsTests
   {
     using TestTerminal servedTerminal = new();
     NuruApp served = CreateRenderingApp(servedTerminal);
-    served.RouteForwarder = null;
+    served.NuruRouteForwarder = null;
     NuruDaemonOptions options = new()
     {
       SocketPath = Path.Combine(Directory.CreateTempSubdirectory("nuru-jb-").FullName, "jb.sock"),
@@ -189,13 +189,13 @@ public class McpHostJsonMemberBindErrorsTests
     {
       using TestTerminal localTerminal = new();
       NuruApp local = CreateRenderingApp(localTerminal);
-      local.RouteForwarder = null;
+      local.NuruRouteForwarder = null;
 
       foreach ((string json, string location) in Cases)
       {
         using TestTerminal hostTerminal = new();
         NuruApp host = CreateRenderingApp(hostTerminal);
-        host.RouteForwarder = daemon;
+        host.NuruRouteForwarder = daemon;
 
         CallToolResult forwarded = await CallAsync(host, json);
         CallToolResult inProcess = await CallAsync(local, json);
@@ -211,7 +211,7 @@ public class McpHostJsonMemberBindErrorsTests
 
       using TestTerminal boomTerminal = new();
       NuruApp boomHost = CreateRenderingApp(boomTerminal);
-      boomHost.RouteForwarder = daemon;
+      boomHost.NuruRouteForwarder = daemon;
       CallToolResult forwardedBoom = await CallAsync(boomHost, HandlerThrows);
       forwardedBoom.IsError.ShouldBe(true);
       Text(forwardedBoom).ShouldBe("error=Faulted\nerrorMessage=no steps");

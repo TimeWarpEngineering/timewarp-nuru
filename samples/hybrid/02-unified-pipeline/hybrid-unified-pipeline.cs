@@ -67,11 +67,11 @@ return await app.RunAsync(args);
 
 public sealed class LoggingBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    WriteLine($"[PIPELINE] Handling {context.CommandName}");
+    WriteLine($"[PIPELINE] Handling {behaviorContext.CommandName}");
     await proceed();
-    WriteLine($"[PIPELINE] Completed {context.CommandName}");
+    WriteLine($"[PIPELINE] Completed {behaviorContext.CommandName}");
   }
 }
 
@@ -79,16 +79,16 @@ public sealed class PerformanceBehavior : INuruBehavior
 {
   private const int SlowThresholdMs = 500;
 
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     Stopwatch sw = Stopwatch.StartNew();
     await proceed();
     sw.Stop();
 
     if (sw.ElapsedMilliseconds > SlowThresholdMs)
-      WriteLine($"[PERF] SLOW: {context.CommandName} took {sw.ElapsedMilliseconds}ms");
+      WriteLine($"[PERF] SLOW: {behaviorContext.CommandName} took {sw.ElapsedMilliseconds}ms");
     else
-      WriteLine($"[PERF] {context.CommandName} took {sw.ElapsedMilliseconds}ms");
+      WriteLine($"[PERF] {behaviorContext.CommandName} took {sw.ElapsedMilliseconds}ms");
   }
 }
 

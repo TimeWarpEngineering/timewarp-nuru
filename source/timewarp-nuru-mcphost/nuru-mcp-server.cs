@@ -15,48 +15,48 @@ namespace TimeWarp.Nuru.McpHost;
 
 public static class NuruMcpServer
 {
-  public static IReadOnlyList<NuruMcpTool> CreateTools(NuruApp app, NuruMcpHostOptions? options = null)
+  public static IReadOnlyList<NuruMcpTool> CreateTools(NuruApp nuruApp, NuruMcpHostOptions? nuruMcpHostOptions = null)
   {
-    ArgumentNullException.ThrowIfNull(app);
+    ArgumentNullException.ThrowIfNull(nuruApp);
 
-    NuruMcpToolInvoker invoker = new(app, options);
+    NuruMcpToolInvoker nuruMcpToolInvoker = new(nuruApp, nuruMcpHostOptions);
     return
     [
-      .. NuruMcpToolCatalog.CreateTools(app.Capabilities, options)
-        .Select(definition => new NuruMcpTool(definition, invoker))
+      .. NuruMcpToolCatalog.CreateTools(nuruApp.CapabilitiesResponse, nuruMcpHostOptions)
+        .Select(definition => new NuruMcpTool(definition, nuruMcpToolInvoker))
     ];
   }
 
-  public static McpServerOptions CreateServerOptions(NuruApp app, NuruMcpHostOptions? options = null)
+  public static McpServerOptions CreateServerOptions(NuruApp nuruApp, NuruMcpHostOptions? nuruMcpHostOptions = null)
   {
-    ArgumentNullException.ThrowIfNull(app);
+    ArgumentNullException.ThrowIfNull(nuruApp);
 
-    CapabilitiesResponse catalog = app.Capabilities;
-    McpServerOptions serverOptions = new()
+    CapabilitiesResponse catalogCapabilitiesResponse = nuruApp.CapabilitiesResponse;
+    McpServerOptions mcpServerOptions = new()
     {
-      ServerInfo = new Implementation { Name = catalog.Name, Version = catalog.Version },
-      ServerInstructions = NuruMcpToolCatalog.CreateInstructions(catalog, options),
+      ServerInfo = new Implementation { Name = catalogCapabilitiesResponse.Name, Version = catalogCapabilitiesResponse.Version },
+      ServerInstructions = NuruMcpToolCatalog.CreateInstructions(catalogCapabilitiesResponse, nuruMcpHostOptions),
       ToolCollection = []
     };
 
-    foreach (NuruMcpTool tool in CreateTools(app, options))
-      serverOptions.ToolCollection.Add(tool);
+    foreach (NuruMcpTool nuruMcpTool in CreateTools(nuruApp, nuruMcpHostOptions))
+      mcpServerOptions.ToolCollection.Add(nuruMcpTool);
 
-    return serverOptions;
+    return mcpServerOptions;
   }
 
-  public static async Task<int> RunStdioAsync(NuruApp app, NuruMcpHostOptions? options = null, CancellationToken cancellationToken = default)
+  public static async Task<int> RunStdioAsync(NuruApp nuruApp, NuruMcpHostOptions? nuruMcpHostOptions = null, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(app);
+    ArgumentNullException.ThrowIfNull(nuruApp);
 
-    McpServerOptions serverOptions = CreateServerOptions(app, options);
+    McpServerOptions mcpServerOptions = CreateServerOptions(nuruApp, nuruMcpHostOptions);
     (TextWriter Out, TextWriter Error) previous = ConsoleRedirect.RedirectOutToError();
     try
     {
-      StdioServerTransport transport = new(serverOptions);
-      await using (transport.ConfigureAwait(false))
+      StdioServerTransport stdioServerTransport = new(mcpServerOptions);
+      await using (stdioServerTransport.ConfigureAwait(false))
       {
-        await RunAsync(transport, serverOptions, cancellationToken).ConfigureAwait(false);
+        await RunAsync(stdioServerTransport, mcpServerOptions, cancellationToken).ConfigureAwait(false);
       }
     }
     finally
@@ -67,28 +67,28 @@ public static class NuruMcpServer
     return 0;
   }
 
-  public static async Task RunAsync(NuruApp app, Stream input, Stream output, NuruMcpHostOptions? options = null, CancellationToken cancellationToken = default)
+  public static async Task RunAsync(NuruApp nuruApp, Stream inputStream, Stream outputStream, NuruMcpHostOptions? nuruMcpHostOptions = null, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    ArgumentNullException.ThrowIfNull(input);
-    ArgumentNullException.ThrowIfNull(output);
+    ArgumentNullException.ThrowIfNull(nuruApp);
+    ArgumentNullException.ThrowIfNull(inputStream);
+    ArgumentNullException.ThrowIfNull(outputStream);
 
-    McpServerOptions serverOptions = CreateServerOptions(app, options);
-    StreamServerTransport transport = new(input, output, serverOptions.ServerInfo?.Name);
-    await using (transport.ConfigureAwait(false))
+    McpServerOptions mcpServerOptions = CreateServerOptions(nuruApp, nuruMcpHostOptions);
+    StreamServerTransport streamServerTransport = new(inputStream, outputStream, mcpServerOptions.ServerInfo?.Name);
+    await using (streamServerTransport.ConfigureAwait(false))
     {
-      await RunAsync(transport, serverOptions, cancellationToken).ConfigureAwait(false);
+      await RunAsync(streamServerTransport, mcpServerOptions, cancellationToken).ConfigureAwait(false);
     }
   }
 
-  private static async Task RunAsync(ITransport transport, McpServerOptions serverOptions, CancellationToken cancellationToken)
+  private static async Task RunAsync(ITransport transport, McpServerOptions mcpServerOptions, CancellationToken cancellationToken)
   {
-    McpServer server = McpServer.Create(transport, serverOptions);
-    await using (server.ConfigureAwait(false))
+    McpServer mcpServer = McpServer.Create(transport, mcpServerOptions);
+    await using (mcpServer.ConfigureAwait(false))
     {
       try
       {
-        await server.RunAsync(cancellationToken).ConfigureAwait(false);
+        await mcpServer.RunAsync(cancellationToken).ConfigureAwait(false);
       }
       catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
       {

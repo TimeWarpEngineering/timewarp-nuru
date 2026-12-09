@@ -141,7 +141,7 @@ public class McpHostTypedIdSchemaTests
   }
 
   private static EndpointCapability Endpoint(NuruApp app) =>
-    app.Capabilities.Endpoints.Single(e => e.Pattern == "tid-assign" || e.Pattern.StartsWith("tid-assign ", StringComparison.Ordinal));
+    app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "tid-assign" || e.Pattern.StartsWith("tid-assign ", StringComparison.Ordinal));
 
   private static OptionCapability Option(NuruApp app, string name) =>
     Endpoint(app).Options.Single(o => o.Name == name);

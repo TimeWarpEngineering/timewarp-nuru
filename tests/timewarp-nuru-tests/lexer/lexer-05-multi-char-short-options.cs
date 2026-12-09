@@ -27,11 +27,11 @@ public class MultiCharShortOptionsTests
 
     // Assert
     tokens.Count.ShouldBe(3); // SingleDash + Identifier + EndOfInput
-    tokens[0].Type.ShouldBe(RouteTokenType.SingleDash);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.SingleDash);
     tokens[0].Value.ShouldBe("-");
-    tokens[1].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[1].Value.ShouldBe(expectedIdentifier);
-    tokens[2].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[2].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }

@@ -62,43 +62,43 @@ internal sealed partial class Parser : IParser
 #endif
 
     List<SegmentSyntax> segments = ParsePattern();
-    Syntax ast = new(segments);
+    Syntax syntax = new(segments);
 
-    IReadOnlyList<SemanticError>? semanticErrors = SemanticValidator.Validate(ast);
+    IReadOnlyList<SemanticError>? semanticErrors = SemanticValidator.Validate(syntax);
 
-    ParseResult<Syntax> result = new()
+    ParseResult<Syntax> parseResult = new()
     {
-      Value = ast,
+      Value = syntax,
       ParseErrors = ParseErrors,
       SemanticErrors = semanticErrors
     };
 
 #if !ANALYZER_BUILD
-    if (result.Success && Logger.IsEnabled(LogLevel.Debug))
+    if (parseResult.Success && Logger.IsEnabled(LogLevel.Debug))
     {
-      ParsingLoggerMessages.DumpingAst(Logger, DumpAst(ast), null);
+      ParsingLoggerMessages.DumpingAst(Logger, DumpAst(syntax), null);
     }
 #endif
 
-    return result;
+    return parseResult;
   }
 
-  public static string DumpAst(Syntax ast)
+  public static string DumpAst(Syntax syntax)
   {
-    ArgumentNullException.ThrowIfNull(ast);
+    ArgumentNullException.ThrowIfNull(syntax);
 
-    StringBuilder sb = new();
-    sb.Append("→ ").Append(ast.Segments.Count).Append(" segments: ");
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append("→ ").Append(syntax.Segments.Count).Append(" segments: ");
 
     List<string> segmentList = [];
-    for (int i = 0; i < ast.Segments.Count; i++)
+    for (int i = 0; i < syntax.Segments.Count; i++)
     {
-      segmentList.Add(ast.Segments[i].ToString());
+      segmentList.Add(syntax.Segments[i].ToString());
     }
 
-    sb.AppendJoin(", ", segmentList);
+    stringBuilder.AppendJoin(", ", segmentList);
 
-    return sb.ToString();
+    return stringBuilder.ToString();
   }
 
   private List<SegmentSyntax> ParsePattern()
@@ -109,10 +109,10 @@ internal sealed partial class Parser : IParser
     {
       try
       {
-        SegmentSyntax? segment = ParseSegment();
-        if (segment is not null)
+        SegmentSyntax? segmentSyntax = ParseSegment();
+        if (segmentSyntax is not null)
         {
-          segments.Add(segment);
+          segments.Add(segmentSyntax);
         }
       }
       catch (ParseException)
@@ -128,15 +128,15 @@ internal sealed partial class Parser : IParser
   {
     Token token = Peek();
 
-    bool isAdjacentParameter = token.Type == RouteTokenType.LeftBrace
+    bool isAdjacentParameter = token.RouteTokenType == RouteTokenType.LeftBrace
         && CurrentIndex > 0
-        && Previous().Type == RouteTokenType.RightBrace
+        && Previous().RouteTokenType == RouteTokenType.RightBrace
         && Previous().EndPosition == token.Position;
 
-    SegmentSyntax? segment = null;
+    SegmentSyntax? segmentSyntax = null;
     try
     {
-      segment = token.Type switch
+      segmentSyntax = token.RouteTokenType switch
       {
         RouteTokenType.LeftBrace => ParseParameter(),
         RouteTokenType.DoubleDash or RouteTokenType.SingleDash => ParseOption(),
@@ -151,12 +151,12 @@ internal sealed partial class Parser : IParser
     {
       if (isAdjacentParameter)
       {
-        int length = segment is not null ? segment.Length : token.Length;
+        int length = segmentSyntax is not null ? segmentSyntax.Length : token.Length;
         AddParseError(new AdjacentParametersError(token.Position, length));
       }
     }
 
-    return segment;
+    return segmentSyntax;
   }
 
   private string ConsumeDescription(bool stopAtRightBrace)
@@ -167,25 +167,25 @@ internal sealed partial class Parser : IParser
     {
       Token token = Peek();
 
-      if (stopAtRightBrace && token.Type == RouteTokenType.RightBrace)
+      if (stopAtRightBrace && token.RouteTokenType == RouteTokenType.RightBrace)
       {
         break;
       }
 
       if (!stopAtRightBrace)
       {
-        if (token.Type is RouteTokenType.DoubleDash or RouteTokenType.SingleDash or RouteTokenType.LeftBrace or RouteTokenType.EndOfOptions)
+        if (token.RouteTokenType is RouteTokenType.DoubleDash or RouteTokenType.SingleDash or RouteTokenType.LeftBrace or RouteTokenType.EndOfOptions)
         {
           break;
         }
       }
 
-      if (token.Type == RouteTokenType.Identifier)
+      if (token.RouteTokenType == RouteTokenType.Identifier)
       {
         description.Add(token.Value);
         Advance();
       }
-      else if (token.Type == RouteTokenType.EndOfInput)
+      else if (token.RouteTokenType == RouteTokenType.EndOfInput)
       {
         break;
       }
@@ -198,9 +198,9 @@ internal sealed partial class Parser : IParser
     return string.Join(" ", description);
   }
 
-  private void AddParseError(ParseError error)
+  private void AddParseError(ParseError parseError)
   {
     ParseErrors ??= [];
-    ParseErrors.Add(error);
+    ParseErrors.Add(parseError);
   }
 }

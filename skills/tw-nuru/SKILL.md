@@ -533,7 +533,7 @@ For CLIs with multiple endpoint files, use a `Directory.Build.props` to include 
 
 `--capabilities` prints the agent catalog. `parameters[]` and `options[]` `name` values are the argument schema. The optional top-level `invocation` object names the `--json-args` transport (`-` for stdin, `@` for a file, `argvOverridesJson`).
 
-Each endpoint ends with `returnType` (`name`, and `kind` of `unit`, `primitive`, or `json`). In process, `app.Capabilities` returns the same `CapabilitiesResponse` right after `Build()` (no reflection, AOT-safe), and `app.Capabilities.FilterByGroup("admin")` matches `--group-filter admin`.
+Each endpoint ends with `returnType` (`name`, and `kind` of `unit`, `primitive`, or `json`). In process, `app.CapabilitiesResponse` returns the same `CapabilitiesResponse` right after `Build()` (no reflection, AOT-safe), and `app.CapabilitiesResponse.FilterByGroup("admin")` matches `--group-filter admin`.
 
 To run a route from JSON in process (an MCP host, a batch), call `app.TryBind(pattern, jsonElement, out var request, out var error)`, then `await app.InvokeAsync(request)` for the typed result, and `await app.RenderAsync(request, result, terminal)` for the CLI text. With a `NuruCallContext`, pass it to both (`InvokeAsync(request, context)`, `RenderAsync(request, result, terminal, context)`) so the handler's `CurrentExitCode` and the call's directory carry into render. Binding is the `--json-args` binder; `error.Message` is what `--json-args` prints.
 

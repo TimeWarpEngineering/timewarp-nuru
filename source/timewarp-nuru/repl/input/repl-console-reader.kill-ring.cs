@@ -37,7 +37,7 @@ public sealed partial class ReplConsoleReader
 
     UserInput = UserInput[..CursorPosition];
     LastCommandWasKill = true;
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -64,7 +64,7 @@ public sealed partial class ReplConsoleReader
     UserInput = UserInput[CursorPosition..];
     CursorPosition = 0;
     LastCommandWasKill = true;
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -98,7 +98,7 @@ public sealed partial class ReplConsoleReader
 
     UserInput = UserInput[..CursorPosition] + UserInput[startPos..];
     LastCommandWasKill = true;
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -133,7 +133,7 @@ public sealed partial class ReplConsoleReader
     UserInput = UserInput[..startPos] + UserInput[CursorPosition..];
     CursorPosition = startPos;
     LastCommandWasKill = true;
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -167,7 +167,7 @@ public sealed partial class ReplConsoleReader
 
     UserInput = UserInput[..CursorPosition] + UserInput[endPos..];
     LastCommandWasKill = true;
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -188,7 +188,7 @@ public sealed partial class ReplConsoleReader
     CursorPosition += text.Length;
     LastCommandWasKill = false;
     LastCommandWasYank = true;
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -215,7 +215,7 @@ public sealed partial class ReplConsoleReader
     LastYankLength = text.Length;
     LastCommandWasYank = true;
 
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }

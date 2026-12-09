@@ -22,13 +22,13 @@ public static class PatternParser
     ArgumentNullException.ThrowIfNull(routePattern);
     Parser parser = new();
     Compiler compiler = new();
-    ParseResult<Syntax> result = parser.Parse(routePattern);
-    if (!result.Success)
+    ParseResult<Syntax> parseResult = parser.Parse(routePattern);
+    if (!parseResult.Success)
     {
-      throw new PatternException(routePattern, result.ParseErrors, result.SemanticErrors);
+      throw new PatternException(routePattern, parseResult.ParseErrors, parseResult.SemanticErrors);
     }
 
-    return compiler.Compile(result.Value!);
+    return compiler.Compile(parseResult.Value!);
 #endif
   }
 #if !ANALYZER_BUILD
@@ -42,14 +42,14 @@ public static class PatternParser
     Compiler compiler = loggerFactory is not null
       ? new Compiler(loggerFactory.CreateLogger<Compiler>())
       : new Compiler();
-    ParseResult<Syntax> result = parser.Parse(routePattern);
+    ParseResult<Syntax> parseResult = parser.Parse(routePattern);
 
-    if (!result.Success)
+    if (!parseResult.Success)
     {
-      throw new PatternException(routePattern, result.ParseErrors, result.SemanticErrors);
+      throw new PatternException(routePattern, parseResult.ParseErrors, parseResult.SemanticErrors);
     }
 
-    return compiler.Compile(result.Value!);
+    return compiler.Compile(parseResult.Value!);
   }
 #endif
 
@@ -67,13 +67,13 @@ public static class PatternParser
 
     Parser parser = new();
     Compiler compiler = new();
-    ParseResult<Syntax> result = parser.Parse(routePattern);
-    errors = result.ParseErrors;
-    semanticErrors = result.SemanticErrors;
+    ParseResult<Syntax> parseResult = parser.Parse(routePattern);
+    errors = parseResult.ParseErrors;
+    semanticErrors = parseResult.SemanticErrors;
 
-    if (result.Success)
+    if (parseResult.Success)
     {
-      compiledRoute = compiler.Compile(result.Value!);
+      compiledRoute = compiler.Compile(parseResult.Value!);
       return true;
     }
 

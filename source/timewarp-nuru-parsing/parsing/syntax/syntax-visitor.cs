@@ -11,29 +11,29 @@ namespace TimeWarp.Nuru;
 
 internal abstract class SyntaxVisitor<T> : ISyntaxVisitor<T>
 {
-  public virtual T VisitPattern(Syntax pattern)
+  public virtual T VisitPattern(Syntax patternSyntax)
   {
-    ArgumentNullException.ThrowIfNull(pattern, nameof(pattern));
+    ArgumentNullException.ThrowIfNull(patternSyntax, nameof(patternSyntax));
 
-    foreach (SegmentSyntax segment in pattern.Segments)
+    foreach (SegmentSyntax segmentSyntax in patternSyntax.Segments)
     {
-      Visit(segment);
+      Visit(segmentSyntax);
     }
 
     return default(T)!;
   }
 
-  public abstract T VisitLiteral(LiteralSyntax literal);
-  public abstract T VisitParameter(ParameterSyntax parameter);
-  public abstract T VisitOption(OptionSyntax optionNode);
-  public abstract T VisitEndOfOptions(EndOfOptionsSyntax endOfOptions);
+  public abstract T VisitLiteral(LiteralSyntax literalSyntax);
+  public abstract T VisitParameter(ParameterSyntax parameterSyntax);
+  public abstract T VisitOption(OptionSyntax nodeOptionSyntax);
+  public abstract T VisitEndOfOptions(EndOfOptionsSyntax endOfOptionsSyntax);
 
-  protected T Visit(SegmentSyntax node) => node switch
+  protected T Visit(SegmentSyntax segmentSyntax) => segmentSyntax switch
   {
-    LiteralSyntax literal => VisitLiteral(literal),
-    ParameterSyntax parameter => VisitParameter(parameter),
-    OptionSyntax option => VisitOption(option),
-    EndOfOptionsSyntax endOfOptions => VisitEndOfOptions(endOfOptions),
-    _ => throw new ArgumentException($"Unknown segment node type: {node.GetType()}")
+    LiteralSyntax literalSyntax => VisitLiteral(literalSyntax),
+    ParameterSyntax parameterSyntax => VisitParameter(parameterSyntax),
+    OptionSyntax optionSyntax => VisitOption(optionSyntax),
+    EndOfOptionsSyntax endOfOptionsSyntax => VisitEndOfOptions(endOfOptionsSyntax),
+    _ => throw new ArgumentException($"Unknown segment node type: {segmentSyntax.GetType()}")
   };
 }

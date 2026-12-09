@@ -37,9 +37,9 @@ public class EndpointBuilder<TBuilder>
 
   public TBuilder Done() => ParentBuilder;
 
-  public EndpointBuilder<TBuilder> WithHandler(Delegate handler)
+  public EndpointBuilder<TBuilder> WithHandler(Delegate handlerDelegate)
   {
-    _ = handler;
+    _ = handlerDelegate;
     return this;
   }
 
@@ -105,13 +105,13 @@ public class EndpointBuilder<TBuilder>
   public TBuilder Builder => ParentBuilder;
 
 #pragma warning disable CA2225, CA1062 // Implicit conversion provides better fluent API ergonomics
-  public static implicit operator TBuilder(EndpointBuilder<TBuilder> configurator) => configurator.ParentBuilder;
+  public static implicit operator TBuilder(EndpointBuilder<TBuilder> endpointBuilder) => endpointBuilder.ParentBuilder;
 #pragma warning restore CA2225, CA1062
 }
 
 public sealed class EndpointBuilder : EndpointBuilder<NuruAppBuilder>
 {
-  internal EndpointBuilder(NuruAppBuilder builder) : base(builder)
+  internal EndpointBuilder(NuruAppBuilder nuruAppBuilder) : base(nuruAppBuilder)
   {
   }
 }

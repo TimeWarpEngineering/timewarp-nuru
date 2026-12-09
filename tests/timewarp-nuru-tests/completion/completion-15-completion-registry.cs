@@ -249,13 +249,13 @@ enum TestEnum
 
 sealed class TestCompletionSource(string id) : ICompletionSource
 {
-  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context)
+  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext)
   {
     // Return test candidates with source ID in description
     yield return new CompletionCandidate(
       Value: "test-value",
       Description: $"From {id}",
-      Type: CompletionType.Parameter
+      CompletionType: CompletionType.Parameter
     );
   }
 

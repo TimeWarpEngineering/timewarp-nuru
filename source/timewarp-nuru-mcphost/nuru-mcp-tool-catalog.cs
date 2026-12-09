@@ -33,59 +33,59 @@
 
 namespace TimeWarp.Nuru.McpHost;
 
-public sealed record NuruMcpToolDefinition(Tool Tool, EndpointCapability Endpoint);
+public sealed record NuruMcpToolDefinition(Tool Tool, EndpointCapability EndpointCapability);
 
 public static partial class NuruMcpToolCatalog
 {
   private const string JsonTypePrefix = "json ";
 
-  public static IReadOnlyList<NuruMcpToolDefinition> CreateTools(CapabilitiesResponse catalog, NuruMcpHostOptions? options = null)
+  public static IReadOnlyList<NuruMcpToolDefinition> CreateTools(CapabilitiesResponse catalogCapabilitiesResponse, NuruMcpHostOptions? nuruMcpHostOptions = null)
   {
-    ArgumentNullException.ThrowIfNull(catalog);
-    options ??= new NuruMcpHostOptions();
+    ArgumentNullException.ThrowIfNull(catalogCapabilitiesResponse);
+    nuruMcpHostOptions ??= new NuruMcpHostOptions();
 
-    CapabilitiesResponse published = string.IsNullOrEmpty(options.GroupFilter)
-      ? catalog
-      : catalog.FilterByGroup(options.GroupFilter);
+    CapabilitiesResponse publishedCapabilitiesResponse = string.IsNullOrEmpty(nuruMcpHostOptions.GroupFilter)
+      ? catalogCapabilitiesResponse
+      : catalogCapabilitiesResponse.FilterByGroup(nuruMcpHostOptions.GroupFilter);
 
     HashSet<string> names = [with(StringComparer.Ordinal)];
     List<NuruMcpToolDefinition> tools = [];
 
-    foreach (EndpointCapability endpoint in published.Endpoints)
+    foreach (EndpointCapability endpointCapability in publishedCapabilitiesResponse.Endpoints)
     {
-      string baseName = GetToolName(endpoint, options.ToolNameSeparator);
+      string baseName = GetToolName(endpointCapability, nuruMcpHostOptions.ToolNameSeparator);
       string name = baseName;
       for (int suffix = 2; !names.Add(name); suffix++)
       {
         name = $"{baseName}_{suffix.ToString(CultureInfo.InvariantCulture)}";
       }
 
-      ToolAnnotations annotations = CreateAnnotations(endpoint);
-      if (options.ToolAnnotations.TryGetValue(name, out ToolAnnotations? overrides))
-        annotations = MergeAnnotations(annotations, overrides);
+      ToolAnnotations toolAnnotations = CreateAnnotations(endpointCapability);
+      if (nuruMcpHostOptions.ToolAnnotations.TryGetValue(name, out ToolAnnotations? overridesToolAnnotations))
+        toolAnnotations = MergeAnnotations(toolAnnotations, overridesToolAnnotations);
 
       Tool tool = new()
       {
         Name = name,
-        Title = annotations.Title,
-        Description = endpoint.Description,
-        InputSchema = CreateInputSchema(endpoint),
-        Annotations = annotations
+        Title = toolAnnotations.Title,
+        Description = endpointCapability.Description,
+        InputSchema = CreateInputSchema(endpointCapability),
+        Annotations = toolAnnotations
       };
 
-      tools.Add(new NuruMcpToolDefinition(tool, endpoint));
+      tools.Add(new NuruMcpToolDefinition(tool, endpointCapability));
     }
 
     return tools;
   }
 
-  public static string GetToolName(EndpointCapability endpoint, string separator = NuruMcpHostOptions.DefaultToolNameSeparator)
+  public static string GetToolName(EndpointCapability endpointCapability, string separator = NuruMcpHostOptions.DefaultToolNameSeparator)
   {
-    ArgumentNullException.ThrowIfNull(endpoint);
+    ArgumentNullException.ThrowIfNull(endpointCapability);
     ArgumentNullException.ThrowIfNull(separator);
 
     List<string> words = [];
-    foreach (string token in endpoint.Pattern.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+    foreach (string token in endpointCapability.Pattern.Split(' ', StringSplitOptions.RemoveEmptyEntries))
     {
       if (token.StartsWith('{', StringComparison.Ordinal) || token.StartsWith('-', StringComparison.Ordinal))
         continue;
@@ -99,62 +99,62 @@ public static partial class NuruMcpToolCatalog
     return Sanitize(string.Join(separator, words));
   }
 
-  public static JsonElement CreateInputSchema(EndpointCapability endpoint)
+  public static JsonElement CreateInputSchema(EndpointCapability endpointCapability)
   {
-    ArgumentNullException.ThrowIfNull(endpoint);
+    ArgumentNullException.ThrowIfNull(endpointCapability);
 
-    ArrayBufferWriter<byte> buffer = new();
-    using (Utf8JsonWriter writer = new(buffer))
+    ArrayBufferWriter<byte> arrayBufferWriter = new();
+    using (Utf8JsonWriter utf8JsonWriter = new(arrayBufferWriter))
     {
-      writer.WriteStartObject();
-      writer.WriteString("type", "object");
-      writer.WritePropertyName("properties");
-      writer.WriteStartObject();
+      utf8JsonWriter.WriteStartObject();
+      utf8JsonWriter.WriteString("type", "object");
+      utf8JsonWriter.WritePropertyName("properties");
+      utf8JsonWriter.WriteStartObject();
 
       List<string> required = [];
 
-      foreach (ParameterCapability parameter in endpoint.Parameters)
+      foreach (ParameterCapability parameterCapability in endpointCapability.Parameters)
       {
-        writer.WritePropertyName(parameter.Name);
-        WriteMemberSchema(writer, parameter.Type, isArray: parameter.IsCatchAll, parameter.Description, parameter.DefaultValue, parameter.AllowedValues, schema: null);
-        if (parameter.Required)
-          required.Add(parameter.Name);
+        utf8JsonWriter.WritePropertyName(parameterCapability.Name);
+        WriteMemberSchema(utf8JsonWriter, parameterCapability.Type, isArray: parameterCapability.IsCatchAll, parameterCapability.Description, parameterCapability.DefaultValue, parameterCapability.AllowedValues, schema: null);
+        if (parameterCapability.Required)
+          required.Add(parameterCapability.Name);
       }
 
-      foreach (OptionCapability option in endpoint.Options)
+      foreach (OptionCapability optionCapability in endpointCapability.Options)
       {
-        writer.WritePropertyName(option.Name);
-        string type = option.IsFlag ? "bool" : option.Type;
-        string? defaultValue = option.IsFlag ? option.DefaultValue ?? "false" : option.DefaultValue;
-        WriteMemberSchema(writer, type, isArray: option.IsRepeated, option.Description, defaultValue, option.AllowedValues, option.Schema);
-        if (option.Required && !option.IsFlag)
-          required.Add(option.Name);
+        utf8JsonWriter.WritePropertyName(optionCapability.Name);
+        string type = optionCapability.IsFlag ? "bool" : optionCapability.Type;
+        string? defaultValue = optionCapability.IsFlag ? optionCapability.DefaultValue ?? "false" : optionCapability.DefaultValue;
+        WriteMemberSchema(utf8JsonWriter, type, isArray: optionCapability.IsRepeated, optionCapability.Description, defaultValue, optionCapability.AllowedValues, optionCapability.Schema);
+        if (optionCapability.Required && !optionCapability.IsFlag)
+          required.Add(optionCapability.Name);
       }
 
-      writer.WriteEndObject();
+      utf8JsonWriter.WriteEndObject();
 
       if (required.Count > 0)
       {
-        writer.WritePropertyName("required");
-        writer.WriteStartArray();
+        utf8JsonWriter.WritePropertyName("required");
+        utf8JsonWriter.WriteStartArray();
         foreach (string name in required)
-          writer.WriteStringValue(name);
-        writer.WriteEndArray();
+          utf8JsonWriter.WriteStringValue(name);
+        utf8JsonWriter.WriteEndArray();
       }
 
-      writer.WriteBoolean("additionalProperties", false);
-      writer.WriteEndObject();
+      utf8JsonWriter.WriteBoolean("additionalProperties", false);
+      utf8JsonWriter.WriteEndObject();
     }
 
-    using JsonDocument document = JsonDocument.Parse(buffer.WrittenMemory);
-    return document.RootElement.Clone();
+    using JsonDocument jsonDocument = JsonDocument.Parse(arrayBufferWriter.WrittenMemory);
+    return jsonDocument.RootElement.Clone();
   }
 
-  public static ToolAnnotations CreateAnnotations(EndpointCapability endpoint)
+  public static ToolAnnotations CreateAnnotations(EndpointCapability endpointCapability)
   {
-    ArgumentNullException.ThrowIfNull(endpoint);
+    ArgumentNullException.ThrowIfNull(endpointCapability);
 
-    (bool? readOnly, bool? idempotent) = endpoint.Kind switch
+    (bool? readOnly, bool? idempotent) = endpointCapability.Kind switch
     {
       EndpointKind.Query => (true, true),
       EndpointKind.IdempotentCommand => (false, true),
@@ -164,36 +164,36 @@ public static partial class NuruMcpToolCatalog
 
     return new ToolAnnotations
     {
-      Title = endpoint.Title,
+      Title = endpointCapability.Title,
       ReadOnlyHint = readOnly,
       IdempotentHint = idempotent,
-      DestructiveHint = endpoint.Destructive,
-      OpenWorldHint = endpoint.OpenWorld
+      DestructiveHint = endpointCapability.Destructive,
+      OpenWorldHint = endpointCapability.OpenWorld
     };
   }
 
-  public static ToolAnnotations MergeAnnotations(ToolAnnotations derived, ToolAnnotations overrides)
+  public static ToolAnnotations MergeAnnotations(ToolAnnotations derivedToolAnnotations, ToolAnnotations overridesToolAnnotations)
   {
-    ArgumentNullException.ThrowIfNull(derived);
-    ArgumentNullException.ThrowIfNull(overrides);
+    ArgumentNullException.ThrowIfNull(derivedToolAnnotations);
+    ArgumentNullException.ThrowIfNull(overridesToolAnnotations);
 
     return new ToolAnnotations
     {
-      Title = overrides.Title ?? derived.Title,
-      ReadOnlyHint = overrides.ReadOnlyHint ?? derived.ReadOnlyHint,
-      IdempotentHint = overrides.IdempotentHint ?? derived.IdempotentHint,
-      DestructiveHint = overrides.DestructiveHint ?? derived.DestructiveHint,
-      OpenWorldHint = overrides.OpenWorldHint ?? derived.OpenWorldHint
+      Title = overridesToolAnnotations.Title ?? derivedToolAnnotations.Title,
+      ReadOnlyHint = overridesToolAnnotations.ReadOnlyHint ?? derivedToolAnnotations.ReadOnlyHint,
+      IdempotentHint = overridesToolAnnotations.IdempotentHint ?? derivedToolAnnotations.IdempotentHint,
+      DestructiveHint = overridesToolAnnotations.DestructiveHint ?? derivedToolAnnotations.DestructiveHint,
+      OpenWorldHint = overridesToolAnnotations.OpenWorldHint ?? derivedToolAnnotations.OpenWorldHint
     };
   }
 
-  public static string? CreateInstructions(CapabilitiesResponse catalog, NuruMcpHostOptions? options = null)
+  public static string? CreateInstructions(CapabilitiesResponse catalogCapabilitiesResponse, NuruMcpHostOptions? nuruMcpHostOptions = null)
   {
-    ArgumentNullException.ThrowIfNull(catalog);
+    ArgumentNullException.ThrowIfNull(catalogCapabilitiesResponse);
 
     string[] parts =
     [
-      .. new[] { catalog.Description, options?.Instructions }
+      .. new[] { catalogCapabilitiesResponse.Description, nuruMcpHostOptions?.Instructions }
         .Where(p => !string.IsNullOrWhiteSpace(p))
         .Select(p => p!.Trim())
     ];

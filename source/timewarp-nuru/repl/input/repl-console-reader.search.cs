@@ -23,11 +23,11 @@ public sealed partial class ReplConsoleReader
 {
   internal Task HandleReverseSearchHistoryAsync()
   {
-    if (CurrentMode == EditMode.Normal)
+    if (CurrentEditMode == EditMode.Normal)
     {
       EnterSearchMode(reverse: true);
     }
-    else if (CurrentMode == EditMode.Search)
+    else if (CurrentEditMode == EditMode.Search)
     {
       SearchDirectionIsReverse = true;
       FindNextMatch(reverse: true);
@@ -38,11 +38,11 @@ public sealed partial class ReplConsoleReader
 
   internal Task HandleForwardSearchHistoryAsync()
   {
-    if (CurrentMode == EditMode.Normal)
+    if (CurrentEditMode == EditMode.Normal)
     {
       EnterSearchMode(reverse: false);
     }
-    else if (CurrentMode == EditMode.Search)
+    else if (CurrentEditMode == EditMode.Search)
     {
       SearchDirectionIsReverse = false;
       FindNextMatch(reverse: false);
@@ -56,7 +56,7 @@ public sealed partial class ReplConsoleReader
     SavedInputBeforeSearch = UserInput;
     SavedCursorBeforeSearch = CursorPosition;
 
-    CurrentMode = EditMode.Search;
+    CurrentEditMode = EditMode.Search;
     SearchPattern = string.Empty;
     SearchMatchIndex = reverse ? History.Count : -1;
     SearchDirectionIsReverse = reverse;
@@ -66,7 +66,7 @@ public sealed partial class ReplConsoleReader
 
   private void ExitSearchMode(bool acceptMatch)
   {
-    CurrentMode = EditMode.Normal;
+    CurrentEditMode = EditMode.Normal;
     ClearSelection();
 
     if (acceptMatch && SearchMatchIndex >= 0 && SearchMatchIndex < History.Count)
@@ -87,38 +87,38 @@ public sealed partial class ReplConsoleReader
     RedrawLine();
   }
 
-  private async Task<string?> HandleSearchModeKeyAsync(ConsoleKeyInfo keyInfo)
+  private async Task<string?> HandleSearchModeKeyAsync(ConsoleKeyInfo consoleKeyInfo)
   {
-    ConsoleModifiers mods = keyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift);
+    ConsoleModifiers consoleModifiers = consoleKeyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift);
 
-    if (keyInfo.Key == ConsoleKey.R && mods == ConsoleModifiers.Control)
+    if (consoleKeyInfo.Key == ConsoleKey.R && consoleModifiers == ConsoleModifiers.Control)
     {
       SearchDirectionIsReverse = true;
       FindNextMatch(reverse: true);
       return null;
     }
 
-    if (keyInfo.Key == ConsoleKey.S && mods == ConsoleModifiers.Control)
+    if (consoleKeyInfo.Key == ConsoleKey.S && consoleModifiers == ConsoleModifiers.Control)
     {
       SearchDirectionIsReverse = false;
       FindNextMatch(reverse: false);
       return null;
     }
 
-    if (keyInfo.Key == ConsoleKey.Enter)
+    if (consoleKeyInfo.Key == ConsoleKey.Enter)
     {
       ExitSearchMode(acceptMatch: true);
       await HandleEnterAsync().ConfigureAwait(false);
       return UserInput;
     }
 
-    if (keyInfo.Key == ConsoleKey.Escape)
+    if (consoleKeyInfo.Key == ConsoleKey.Escape)
     {
       ExitSearchMode(acceptMatch: false);
       return null;
     }
 
-    if (keyInfo.Key == ConsoleKey.Backspace)
+    if (consoleKeyInfo.Key == ConsoleKey.Backspace)
     {
       if (SearchPattern.Length > 0)
       {
@@ -130,30 +130,30 @@ public sealed partial class ReplConsoleReader
       return null;
     }
 
-    if (keyInfo.Key == ConsoleKey.G && mods == ConsoleModifiers.Control)
+    if (consoleKeyInfo.Key == ConsoleKey.G && consoleModifiers == ConsoleModifiers.Control)
     {
       ExitSearchMode(acceptMatch: false);
       return null;
     }
 
-    if (!char.IsControl(keyInfo.KeyChar))
+    if (!char.IsControl(consoleKeyInfo.KeyChar))
     {
-      SearchPattern += keyInfo.KeyChar;
+      SearchPattern += consoleKeyInfo.KeyChar;
       FindNextMatch(SearchDirectionIsReverse, includeCurrent: true);
       return null;
     }
 
     ExitSearchMode(acceptMatch: true);
 
-    ConsoleModifiers normalizedMods = keyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift);
-    (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (keyInfo.Key, normalizedMods);
+    ConsoleModifiers normalizedConsoleModifiers = consoleKeyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift);
+    (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (consoleKeyInfo.Key, normalizedConsoleModifiers);
 
     if (KeyBindings.TryGetValue(keyBinding, out Func<Task>? handler))
     {
       await handler().ConfigureAwait(false);
       if (ExitKeys.Contains(keyBinding))
       {
-        return keyInfo.Key == ConsoleKey.Enter ? UserInput : null;
+        return consoleKeyInfo.Key == ConsoleKey.Enter ? UserInput : null;
       }
     }
 

@@ -48,116 +48,116 @@ public sealed class NuruAsyncLease : IAsyncDisposable
 
 public sealed class NuruCommandLease : IAsyncDisposable
 {
-  private readonly IServiceProvider? Root;
-  private readonly IServiceScope? Scope;
+  private readonly IServiceProvider? RootServiceProvider;
+  private readonly IServiceScope? ServiceScope;
   private readonly bool ResetSession;
   private readonly Action<IServiceScope?>? SetScope;
 
   private NuruCommandLease
   (
-    IServiceProvider? root,
-    IServiceScope? scope,
+    IServiceProvider? rootServiceProvider,
+    IServiceScope? serviceScope,
     bool resetSession,
     Action<IServiceScope?>? setScope
   )
   {
-    Root = root;
-    Scope = scope;
+    RootServiceProvider = rootServiceProvider;
+    ServiceScope = serviceScope;
     ResetSession = resetSession;
     SetScope = setScope;
   }
 
   public static NuruCommandLease Enter
   (
-    IServiceProvider root,
+    IServiceProvider rootServiceProvider,
     bool fromRepl,
     Action<IServiceScope?> setScope,
     bool hostRepl = false,
     bool isolatedCall = false
   )
   {
-    ArgumentNullException.ThrowIfNull(root);
+    ArgumentNullException.ThrowIfNull(rootServiceProvider);
     ArgumentNullException.ThrowIfNull(setScope);
 
     if (isolatedCall && !fromRepl)
     {
-      IServiceScope callScope = root.CreateScope();
-      setScope(callScope);
-      root.GetService<NuruCommandCache>()?.Begin();
-      return new NuruCommandLease(root, callScope, resetSession: true, setScope);
+      IServiceScope callServiceScope = rootServiceProvider.CreateScope();
+      setScope(callServiceScope);
+      rootServiceProvider.GetService<NuruCommandCache>()?.Begin();
+      return new NuruCommandLease(rootServiceProvider, callServiceScope, resetSession: true, setScope);
     }
 
     if (hostRepl && !fromRepl)
     {
       setScope(null);
-      return new NuruCommandLease(root: null, scope: null, resetSession: false, setScope);
+      return new NuruCommandLease(rootServiceProvider: null, serviceScope: null, resetSession: false, setScope);
     }
 
-    NuruCommandCache? commands = root.GetService<NuruCommandCache>();
+    NuruCommandCache? nuruCommandCache = rootServiceProvider.GetService<NuruCommandCache>();
 
     if (!fromRepl)
     {
       setScope(null);
-      commands?.Begin();
-      return new NuruCommandLease(root, scope: null, resetSession: true, setScope);
+      nuruCommandCache?.Begin();
+      return new NuruCommandLease(rootServiceProvider, serviceScope: null, resetSession: true, setScope);
     }
 
-    IServiceScope scope = root.CreateScope();
-    setScope(scope);
-    commands?.Begin();
-    return new NuruCommandLease(root, scope, resetSession: false, setScope);
+    IServiceScope serviceScope = rootServiceProvider.CreateScope();
+    setScope(serviceScope);
+    nuruCommandCache?.Begin();
+    return new NuruCommandLease(rootServiceProvider, serviceScope, resetSession: false, setScope);
   }
 
-  public static async ValueTask ResetSessionAsync(IServiceProvider? root)
+  public static async ValueTask ResetSessionAsync(IServiceProvider? rootServiceProvider)
   {
-    if (root is null)
+    if (rootServiceProvider is null)
       return;
 
-    NuruSessionCache? session = root.GetService<NuruSessionCache>();
-    if (session is not null)
-      await session.ResetAsync().ConfigureAwait(false);
+    NuruSessionCache? nuruSessionCache = rootServiceProvider.GetService<NuruSessionCache>();
+    if (nuruSessionCache is not null)
+      await nuruSessionCache.ResetAsync().ConfigureAwait(false);
   }
 
   public async ValueTask DisposeAsync()
   {
-    if (Root is null)
+    if (RootServiceProvider is null)
       return;
 
-    NuruCommandCache? commands = Root.GetService<NuruCommandCache>();
-    if (commands is not null)
-      await commands.EndAsync(disposeInstances: Scope is null).ConfigureAwait(false);
+    NuruCommandCache? nuruCommandCache = RootServiceProvider.GetService<NuruCommandCache>();
+    if (nuruCommandCache is not null)
+      await nuruCommandCache.EndAsync(disposeInstances: ServiceScope is null).ConfigureAwait(false);
 
-    if (Scope is not null)
+    if (ServiceScope is not null)
     {
-      NuruSessionCache? session = Root.GetService<NuruSessionCache>();
-      if (session is not null)
-        ReleaseSessionInstances(Scope, session);
+      NuruSessionCache? nuruSessionCache = RootServiceProvider.GetService<NuruSessionCache>();
+      if (nuruSessionCache is not null)
+        ReleaseSessionInstances(ServiceScope, nuruSessionCache);
 
-      if (Scope is IAsyncDisposable asyncScope)
-        await asyncScope.DisposeAsync().ConfigureAwait(false);
+      if (ServiceScope is IAsyncDisposable scopeAsyncDisposable)
+        await scopeAsyncDisposable.DisposeAsync().ConfigureAwait(false);
       else
-        Scope.Dispose();
+        ServiceScope.Dispose();
 
       SetScope?.Invoke(null);
     }
 
     if (ResetSession)
-      await ResetSessionAsync(Root).ConfigureAwait(false);
+      await ResetSessionAsync(RootServiceProvider).ConfigureAwait(false);
   }
 
   [UnconditionalSuppressMessage(
     "Trimming",
     "IL2075",
     Justification = "Microsoft.Extensions.DependencyInjection stores scope-owned disposables in a private list. Session instances are transients so a later invocation can replace them, and a command scope must not dispose them.")]
-  private static void ReleaseSessionInstances(IServiceScope scope, NuruSessionCache session)
+  private static void ReleaseSessionInstances(IServiceScope serviceScope, NuruSessionCache nuruSessionCache)
   {
-    for (Type? type = scope.GetType(); type is not null; type = type.BaseType)
+    for (Type? type = serviceScope.GetType(); type is not null; type = type.BaseType)
     {
-      FieldInfo? field = type.GetField("_disposables", BindingFlags.Instance | BindingFlags.NonPublic);
-      if (field?.GetValue(scope) is not List<object> disposables)
+      FieldInfo? fieldInfo = type.GetField("_disposables", BindingFlags.Instance | BindingFlags.NonPublic);
+      if (fieldInfo?.GetValue(serviceScope) is not List<object> disposables)
         continue;
 
-      disposables.RemoveAll(session.Tracks);
+      disposables.RemoveAll(nuruSessionCache.Tracks);
       return;
     }
   }

@@ -41,11 +41,11 @@ public sealed class IndexClearCommand : IndexGroup, ICommand<Unit>
       return default;
     }
 
-    private async Task ClearSingleCliAsync(IndexClearCommand command, CancellationToken cancellationToken)
+    private async Task ClearSingleCliAsync(IndexClearCommand indexClearCommand, CancellationToken cancellationToken)
     {
-      if (!command.Force)
+      if (!indexClearCommand.Force)
       {
-        terminal.Write($"Clear index for '{command.Cli}'? [y/N] ");
+        terminal.Write($"Clear index for '{indexClearCommand.Cli}'? [y/N] ");
         string? response = terminal.ReadLine();
 
         if (response?.ToLowerInvariant() != "y")
@@ -55,11 +55,11 @@ public sealed class IndexClearCommand : IndexGroup, ICommand<Unit>
         }
       }
 
-      IReadOnlyList<string> cliNames = await searchIndex.ResolveCliNamesAsync(command.Cli!, cancellationToken).ConfigureAwait(false);
+      IReadOnlyList<string> cliNames = await searchIndex.ResolveCliNamesAsync(indexClearCommand.Cli!, cancellationToken).ConfigureAwait(false);
 
       if (cliNames.Count == 0)
       {
-        await terminal.WriteLineAsync($"No indexed CLI matches: {command.Cli}").ConfigureAwait(false);
+        await terminal.WriteLineAsync($"No indexed CLI matches: {indexClearCommand.Cli}").ConfigureAwait(false);
         return;
       }
 
@@ -70,9 +70,9 @@ public sealed class IndexClearCommand : IndexGroup, ICommand<Unit>
       }
     }
 
-    private async Task ClearAllAsync(IndexClearCommand command, CancellationToken cancellationToken)
+    private async Task ClearAllAsync(IndexClearCommand indexClearCommand, CancellationToken cancellationToken)
     {
-      if (!command.Force)
+      if (!indexClearCommand.Force)
       {
         terminal.Write("Clear entire search index? [y/N] ");
         string? response = terminal.ReadLine();

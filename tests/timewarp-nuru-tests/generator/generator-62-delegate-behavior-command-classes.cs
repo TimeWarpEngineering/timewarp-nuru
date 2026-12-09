@@ -68,18 +68,18 @@ public static class DbcTrace
 // instance the behavior receives, so each app must hand its behaviors its own command class.
 public sealed class DbcTraceBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    ArgumentNullException.ThrowIfNull(context);
+    ArgumentNullException.ThrowIfNull(behaviorContext);
     ArgumentNullException.ThrowIfNull(proceed);
 
-    object? command = context.Command;
+    object? command = behaviorContext.Command;
     string properties = command is null
       ? ""
       : string.Join(",", command.GetType().GetProperties()
         .OrderBy(p => p.Name, StringComparer.Ordinal)
         .Select(p => $"{p.Name}={p.GetValue(command)}"));
-    DbcTrace.Commands.Add($"{context.CommandName}|{properties}");
+    DbcTrace.Commands.Add($"{behaviorContext.CommandName}|{properties}");
 
     await proceed();
   }

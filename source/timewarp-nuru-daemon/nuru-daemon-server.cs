@@ -55,25 +55,25 @@ public static partial class NuruDaemonServer
 
   internal const string LaunchSocketEnvironmentVariable = "NURU_DAEMON_LAUNCH_SOCKET";
 
-  private static readonly ConditionalWeakTable<NuruApp, object> ServingApps = [];
+  private static readonly ConditionalWeakTable<NuruApp, object> ServingAppsConditionalWeakTable = [];
 
-  private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+  private static readonly UTF8Encoding NoBomUTF8Encoding = new(encoderShouldEmitUTF8Identifier: false);
 
-  public static bool IsServing(NuruApp app)
+  public static bool IsServing(NuruApp nuruApp)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    return ServingApps.TryGetValue(app, out _);
+    ArgumentNullException.ThrowIfNull(nuruApp);
+    return ServingAppsConditionalWeakTable.TryGetValue(nuruApp, out _);
   }
 
-  public static async Task<int> RunAsync(NuruApp app, NuruDaemonOptions? options = null, CancellationToken cancellationToken = default)
+  public static async Task<int> RunAsync(NuruApp nuruApp, NuruDaemonOptions? nuruDaemonOptions = null, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    NuruDaemonOptions daemonOptions = options?.Clone() ?? new NuruDaemonOptions();
-    string socketPath = TakeLaunchedSocketPath() ?? daemonOptions.ResolveSocketPath(app);
+    ArgumentNullException.ThrowIfNull(nuruApp);
+    NuruDaemonOptions resolvedNuruDaemonOptions = nuruDaemonOptions?.Clone() ?? new NuruDaemonOptions();
+    string socketPath = TakeLaunchedSocketPath() ?? resolvedNuruDaemonOptions.ResolveSocketPath(nuruApp);
     bool detached = Environment.GetEnvironmentVariable(DetachedEnvironmentVariable) == "1";
     if (detached)
       Environment.SetEnvironmentVariable(DetachedEnvironmentVariable, null);
-    string name = app.Capabilities.Name;
+    string name = nuruApp.CapabilitiesResponse.Name;
 
     try
     {
@@ -81,38 +81,38 @@ public static partial class NuruDaemonServer
     }
     catch (Exception exception) when (exception is NuruDaemonException or IOException or UnauthorizedAccessException)
     {
-      await app.Terminal.WriteErrorLineAsync(exception.Message.StartsWith("Error:", StringComparison.Ordinal) ? exception.Message : "Error: " + exception.Message).ConfigureAwait(false);
+      await nuruApp.Terminal.WriteErrorLineAsync(exception.Message.StartsWith("Error:", StringComparison.Ordinal) ? exception.Message : "Error: " + exception.Message).ConfigureAwait(false);
       return 1;
     }
 
-    (FileStream? serverLock, string? lockFailure) = await AcquireServerLockAsync(app, socketPath, daemonOptions.StartTimeout, cancellationToken).ConfigureAwait(false);
-    if (serverLock is null)
+    (FileStream? serverLockFileStream, string? lockFailure) = await AcquireServerLockAsync(nuruApp, socketPath, resolvedNuruDaemonOptions.StartTimeout, cancellationToken).ConfigureAwait(false);
+    if (serverLockFileStream is null)
     {
-      await app.Terminal.WriteErrorLineAsync(lockFailure).ConfigureAwait(false);
+      await nuruApp.Terminal.WriteErrorLineAsync(lockFailure).ConfigureAwait(false);
       return 1;
     }
 
-    using (serverLock)
+    using (serverLockFileStream)
     {
-      if (await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false) is NuruDaemonStatus running)
+      if (await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false) is NuruDaemonStatus runningNuruDaemonStatus)
       {
-        await app.Terminal.WriteErrorLineAsync(AlreadyRunning(name, socketPath, running)).ConfigureAwait(false);
+        await nuruApp.Terminal.WriteErrorLineAsync(AlreadyRunning(name, socketPath, runningNuruDaemonStatus)).ConfigureAwait(false);
         return 1;
       }
 
       if (File.Exists(socketPath))
         File.Delete(socketPath);
 
-      using Socket listener = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+      using Socket listenerSocket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
       try
       {
-        listener.Bind(new UnixDomainSocketEndPoint(socketPath));
+        listenerSocket.Bind(new UnixDomainSocketEndPoint(socketPath));
       }
-      catch (SocketException exception) when (exception.SocketErrorCode == SocketError.AddressAlreadyInUse)
+      catch (SocketException socketException) when (socketException.SocketErrorCode == SocketError.AddressAlreadyInUse)
       {
-        NuruDaemonStatus? other = await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false);
-        await app.Terminal.WriteErrorLineAsync(other is not null
-          ? AlreadyRunning(name, socketPath, other)
+        NuruDaemonStatus? otherNuruDaemonStatus = await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false);
+        await nuruApp.Terminal.WriteErrorLineAsync(otherNuruDaemonStatus is not null
+          ? AlreadyRunning(name, socketPath, otherNuruDaemonStatus)
           : $"Error: another process took {socketPath} while this {name} server was starting.").ConfigureAwait(false);
         return 1;
       }
@@ -121,7 +121,7 @@ public static partial class NuruDaemonServer
       try
       {
         NuruDaemonPaths.RestrictSocketFile(socketPath);
-        listener.Listen();
+        listenerSocket.Listen();
         bound = true;
       }
       finally
@@ -131,26 +131,26 @@ public static partial class NuruDaemonServer
       }
 
       (TextWriter Out, TextWriter Error)? previous = detached ? ConsoleRedirect.Redirect(TextWriter.Null, TextWriter.Null) : null;
-      using CancellationTokenSource stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-      using PosixSignalRegistration? interrupt = TryRegister(PosixSignal.SIGINT, stopping);
-      using PosixSignalRegistration? terminate = TryRegister(PosixSignal.SIGTERM, stopping);
-      ServingApps.AddOrUpdate(app, new object());
+      using CancellationTokenSource stoppingCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+      using PosixSignalRegistration? interruptPosixSignalRegistration = TryRegister(PosixSignal.SIGINT, stoppingCancellationTokenSource);
+      using PosixSignalRegistration? terminatePosixSignalRegistration = TryRegister(PosixSignal.SIGTERM, stoppingCancellationTokenSource);
+      ServingAppsConditionalWeakTable.AddOrUpdate(nuruApp, new object());
       try
       {
         if (!detached)
         {
-          string idle = daemonOptions.IdleTimeout > TimeSpan.Zero
-            ? $"stops after {daemonOptions.IdleTimeout.TotalSeconds.ToString(CultureInfo.InvariantCulture)} s idle"
+          string idle = resolvedNuruDaemonOptions.IdleTimeout > TimeSpan.Zero
+            ? $"stops after {resolvedNuruDaemonOptions.IdleTimeout.TotalSeconds.ToString(CultureInfo.InvariantCulture)} s idle"
             : "no idle timeout";
-          await app.Terminal.WriteErrorLineAsync($"Serving {name} on {socketPath} ({idle}). Ctrl+C or '{string.Join(' ', daemonOptions.ServeArguments)} --stop' stops it.").ConfigureAwait(false);
+          await nuruApp.Terminal.WriteErrorLineAsync($"Serving {name} on {socketPath} ({idle}). Ctrl+C or '{string.Join(' ', resolvedNuruDaemonOptions.ServeArguments)} --stop' stops it.").ConfigureAwait(false);
         }
 
-        Session session = new(app, daemonOptions, socketPath, NuruDaemonPaths.GetBuild(app), listener, stopping);
+        Session session = new(nuruApp, resolvedNuruDaemonOptions, socketPath, NuruDaemonPaths.GetBuild(nuruApp), listenerSocket, stoppingCancellationTokenSource);
         await session.RunAsync().ConfigureAwait(false);
       }
       finally
       {
-        ServingApps.Remove(app);
+        ServingAppsConditionalWeakTable.Remove(nuruApp);
         TryDelete(socketPath);
         if (previous is { } writers)
           ConsoleRedirect.Restore(writers);
@@ -160,57 +160,57 @@ public static partial class NuruDaemonServer
     return 0;
   }
 
-  public static async Task<int> StatusAsync(NuruApp app, NuruDaemonOptions? options = null, CancellationToken cancellationToken = default)
+  public static async Task<int> StatusAsync(NuruApp nuruApp, NuruDaemonOptions? nuruDaemonOptions = null, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    NuruDaemonOptions daemonOptions = options ?? new NuruDaemonOptions();
-    string socketPath = daemonOptions.ResolveSocketPath(app);
-    string name = app.Capabilities.Name;
+    ArgumentNullException.ThrowIfNull(nuruApp);
+    NuruDaemonOptions resolvedNuruDaemonOptions = nuruDaemonOptions ?? new NuruDaemonOptions();
+    string socketPath = resolvedNuruDaemonOptions.ResolveSocketPath(nuruApp);
+    string name = nuruApp.CapabilitiesResponse.Name;
     if (NuruDaemonPaths.CheckSocketDirectory(socketPath) is { } unsafeDirectory)
     {
-      await app.Terminal.WriteErrorLineAsync(unsafeDirectory).ConfigureAwait(false);
+      await nuruApp.Terminal.WriteErrorLineAsync(unsafeDirectory).ConfigureAwait(false);
       return 1;
     }
 
-    NuruDaemonBuild build = NuruDaemonPaths.GetBuild(app);
-    NuruDaemonStatus? status = await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false);
-    if (status is null)
+    NuruDaemonBuild nuruDaemonBuild = NuruDaemonPaths.GetBuild(nuruApp);
+    NuruDaemonStatus? nuruDaemonStatus = await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false);
+    if (nuruDaemonStatus is null)
     {
-      await app.Terminal.WriteLineAsync($"{name} server is not running ({socketPath}).").ConfigureAwait(false);
+      await nuruApp.Terminal.WriteLineAsync($"{name} server is not running ({socketPath}).").ConfigureAwait(false);
     }
     else
     {
-      string other = status.BuildId == build.Id ? "" : $"; that is another build, this is {build.Describe()}";
-      await app.Terminal.WriteLineAsync(
-        $"{name} server is running: pid {status.ProcessId.ToString(CultureInfo.InvariantCulture)}, {status.DescribeBuild()}, socket {status.SocketPath}{other}.").ConfigureAwait(false);
+      string other = nuruDaemonStatus.BuildId == nuruDaemonBuild.Id ? "" : $"; that is another build, this is {nuruDaemonBuild.Describe()}";
+      await nuruApp.Terminal.WriteLineAsync(
+        $"{name} server is running: pid {nuruDaemonStatus.ProcessId.ToString(CultureInfo.InvariantCulture)}, {nuruDaemonStatus.DescribeBuild()}, socket {nuruDaemonStatus.SocketPath}{other}.").ConfigureAwait(false);
     }
 
-    if (daemonOptions.UsesDefaultSocket)
+    if (resolvedNuruDaemonOptions.UsesDefaultSocket)
     {
       foreach (string path in NuruDaemonPaths.FindDefaultSocketPaths(name))
       {
         if (string.Equals(path, socketPath, StringComparison.Ordinal))
           continue;
 
-        if (await NuruDaemonClient.PingAsync(path, cancellationToken).ConfigureAwait(false) is not { } another || another.Name != name)
+        if (await NuruDaemonClient.PingAsync(path, cancellationToken).ConfigureAwait(false) is not { } anotherNuruDaemonStatus || anotherNuruDaemonStatus.Name != name)
           continue;
 
-        await app.Terminal.WriteLineAsync(
-          $"Also serving {name}: pid {another.ProcessId.ToString(CultureInfo.InvariantCulture)}, {another.DescribeBuild()}, socket {path}. "
+        await nuruApp.Terminal.WriteLineAsync(
+          $"Also serving {name}: pid {anotherNuruDaemonStatus.ProcessId.ToString(CultureInfo.InvariantCulture)}, {anotherNuruDaemonStatus.DescribeBuild()}, socket {path}. "
           + $"Stop it with 'serve --stop' from that build, or with {NuruDaemonOptions.SocketPathEnvironmentVariable}={path} set.").ConfigureAwait(false);
       }
     }
 
-    return status is null ? 1 : 0;
+    return nuruDaemonStatus is null ? 1 : 0;
   }
 
-  public static async Task<int> StopAsync(NuruApp app, NuruDaemonOptions? options = null, CancellationToken cancellationToken = default)
+  public static async Task<int> StopAsync(NuruApp nuruApp, NuruDaemonOptions? nuruDaemonOptions = null, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    NuruDaemonClient client = new(options);
-    string name = app.Capabilities.Name;
-    bool stopped = await client.StopAsync(app, cancellationToken).ConfigureAwait(false);
-    await app.Terminal.WriteLineAsync(stopped ? $"{name} server stopped." : $"{name} server is not running.").ConfigureAwait(false);
+    ArgumentNullException.ThrowIfNull(nuruApp);
+    NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
+    string name = nuruApp.CapabilitiesResponse.Name;
+    bool stopped = await nuruDaemonClient.StopAsync(nuruApp, cancellationToken).ConfigureAwait(false);
+    await nuruApp.Terminal.WriteLineAsync(stopped ? $"{name} server stopped." : $"{name} server is not running.").ConfigureAwait(false);
     return 0;
   }
 
@@ -225,10 +225,10 @@ public static partial class NuruDaemonServer
   }
 
   private static async Task<(FileStream? Lock, string? Failure)> AcquireServerLockAsync(
-    NuruApp app, string socketPath, TimeSpan timeout, CancellationToken cancellationToken)
+    NuruApp nuruApp, string socketPath, TimeSpan timeout, CancellationToken cancellationToken)
   {
     string lockPath = socketPath + ".lock";
-    string name = app.Capabilities.Name;
+    string name = nuruApp.CapabilitiesResponse.Name;
     long deadline = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
     while (true)
     {
@@ -236,16 +236,16 @@ public static partial class NuruDaemonServer
       {
         return (new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None), null);
       }
-      catch (UnauthorizedAccessException exception)
+      catch (UnauthorizedAccessException unauthorizedAccessException)
       {
-        return (null, $"Error: cannot open the {name} server lock {lockPath}: {exception.Message}");
+        return (null, $"Error: cannot open the {name} server lock {lockPath}: {unauthorizedAccessException.Message}");
       }
       catch (IOException)
       {
       }
 
-      if (await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false) is NuruDaemonStatus running)
-        return (null, AlreadyRunning(name, socketPath, running));
+      if (await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false) is NuruDaemonStatus runningNuruDaemonStatus)
+        return (null, AlreadyRunning(name, socketPath, runningNuruDaemonStatus));
 
       if (Environment.TickCount64 >= deadline)
         return (null, $"Error: another {name} server holds {lockPath} and does not answer on {socketPath}.");
@@ -254,17 +254,17 @@ public static partial class NuruDaemonServer
     }
   }
 
-  private static string AlreadyRunning(string name, string socketPath, NuruDaemonStatus running) =>
-    $"Error: a {name} server is already running on {socketPath} (pid {running.ProcessId.ToString(CultureInfo.InvariantCulture)}).";
+  private static string AlreadyRunning(string name, string socketPath, NuruDaemonStatus runningNuruDaemonStatus) =>
+    $"Error: a {name} server is already running on {socketPath} (pid {runningNuruDaemonStatus.ProcessId.ToString(CultureInfo.InvariantCulture)}).";
 
-  private static PosixSignalRegistration? TryRegister(PosixSignal signal, CancellationTokenSource stopping)
+  private static PosixSignalRegistration? TryRegister(PosixSignal posixSignal, CancellationTokenSource stoppingCancellationTokenSource)
   {
     try
     {
-      return PosixSignalRegistration.Create(signal, context =>
+      return PosixSignalRegistration.Create(posixSignal, context =>
       {
         context.Cancel = true;
-        stopping.Cancel();
+        stoppingCancellationTokenSource.Cancel();
       });
     }
     catch (PlatformNotSupportedException)

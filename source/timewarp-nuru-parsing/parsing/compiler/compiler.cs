@@ -122,8 +122,8 @@ internal sealed class Compiler : SyntaxVisitor<object?>
       ? optionShortSyntax
       : null;
 
-    bool expectsValue = option.Parameter is not null;
-    string? valueParameterName = option.Parameter?.Name;
+    bool expectsValue = option.ParameterSyntax is not null;
+    string? valueParameterName = option.ParameterSyntax?.Name;
 
     if (valueParameterName is null && !expectsValue)
     {
@@ -133,24 +133,24 @@ internal sealed class Compiler : SyntaxVisitor<object?>
 #endif
     }
 
-    bool isRepeated = option.Parameter?.IsRepeated ?? false;
+    bool isRepeated = option.ParameterSyntax?.IsRepeated ?? false;
     bool isOptional = option.IsOptional || !expectsValue || isRepeated;
 
     bool isOptionalForSpecificity = option.IsOptional;
     Specificity += isOptionalForSpecificity ? SpecificityOptionalOption : SpecificityRequiredOption;
 
-    if (option.Parameter is not null)
+    if (option.ParameterSyntax is not null)
     {
-      if (option.Parameter.IsCatchAll)
+      if (option.ParameterSyntax.IsCatchAll)
       {
-        CatchAllParameterName = option.Parameter.Name;
+        CatchAllParameterName = option.ParameterSyntax.Name;
         Specificity += SpecificityCatchAll;
       }
-      else if (option.Parameter.IsOptional)
+      else if (option.ParameterSyntax.IsOptional)
       {
         Specificity += SpecificityOptionalParameter;
       }
-      else if (!string.IsNullOrEmpty(option.Parameter.Type))
+      else if (!string.IsNullOrEmpty(option.ParameterSyntax.Type))
       {
         Specificity += SpecificityTypedParameter;
       }
@@ -169,7 +169,7 @@ internal sealed class Compiler : SyntaxVisitor<object?>
         description: option.Description,
         isOptional: isOptional,
         isRepeated: isRepeated,
-        parameterIsOptional: option.Parameter?.IsOptional ?? false
+        parameterIsOptional: option.ParameterSyntax?.IsOptional ?? false
       );
 
     Segments.Add(optionMatcher);

@@ -10,11 +10,11 @@ using static System.Console;
 
 public sealed class AuthorizationBehavior : INuruBehavior<IRequireAuthorization>
 {
-  public async ValueTask HandleAsync(BehaviorContext<IRequireAuthorization> context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext<IRequireAuthorization> behaviorContext, Func<ValueTask> proceed)
   {
     string? role = Environment.GetEnvironmentVariable("USER_ROLE") ?? "user";
     if (role != "admin")
-      throw new UnauthorizedAccessException($"Role '{role}' cannot execute {context.CommandName}");
+      throw new UnauthorizedAccessException($"Role '{role}' cannot execute {behaviorContext.CommandName}");
     WriteLine($"[AUTH] ✓ Admin access granted");
     await proceed();
   }

@@ -133,7 +133,7 @@ public class EnumSourceTests
     List<CompletionCandidate> completions = [.. source.GetCompletions(context)];
 
     // Assert
-    completions.All(c => c.Type == CompletionType.Parameter).ShouldBeTrue();
+    completions.All(c => c.CompletionType == CompletionType.Parameter).ShouldBeTrue();
 
     await Task.CompletedTask;
   }

@@ -27,296 +27,296 @@ public static class NuruServiceCollectionExtensions
 {
   public static IServiceCollection AddSessionScoped<TService, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>
   (
-    this IServiceCollection services
+    this IServiceCollection serviceCollection
   )
     where TService : class
     where TImplementation : class, TService
   {
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
     return AddSessionCached<TService>
     (
-      services,
+      serviceCollection,
       static root => ActivatorUtilities.CreateInstance<TImplementation>(root)
     );
   }
 
   public static IServiceCollection AddSessionScoped<TService>
   (
-    this IServiceCollection services,
+    this IServiceCollection serviceCollection,
     Func<IServiceProvider, TService> implementationFactory
   )
     where TService : class
   {
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
     ArgumentNullException.ThrowIfNull(implementationFactory);
-    return AddSessionCached(services, implementationFactory);
+    return AddSessionCached(serviceCollection, implementationFactory);
   }
 
   public static IServiceCollection AddSessionScoped<TService, TImplementation>
   (
-    this IServiceCollection services,
+    this IServiceCollection serviceCollection,
     Func<IServiceProvider, TImplementation> implementationFactory
   )
     where TService : class
     where TImplementation : class, TService
   {
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
     ArgumentNullException.ThrowIfNull(implementationFactory);
-    return AddSessionCached<TService>(services, implementationFactory);
+    return AddSessionCached<TService>(serviceCollection, implementationFactory);
   }
 
   public static IServiceCollection AddSessionScoped<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TService>
   (
-    this IServiceCollection services
+    this IServiceCollection serviceCollection
   )
     where TService : class
   {
-    ArgumentNullException.ThrowIfNull(services);
-    return AddSessionScoped<TService, TService>(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
+    return AddSessionScoped<TService, TService>(serviceCollection);
   }
 
   public static IServiceCollection AddSessionScoped
   (
-    this IServiceCollection services,
+    this IServiceCollection serviceCollection,
     Type serviceType,
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] Type implementationType
   )
   {
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
     ArgumentNullException.ThrowIfNull(serviceType);
     ArgumentNullException.ThrowIfNull(implementationType);
-    services.TryAddSingleton<NuruSessionCache>();
-    services.AddSingleton(new NuruSessionServiceType(serviceType));
+    serviceCollection.TryAddSingleton<NuruSessionCache>();
+    serviceCollection.AddSingleton(new NuruSessionServiceType(serviceType));
     ObjectFactory objectFactory = ActivatorUtilities.CreateFactory(implementationType, Type.EmptyTypes);
-    services.AddTransient
+    serviceCollection.AddTransient
     (
       serviceType,
       serviceProvider =>
       {
-        NuruSessionCache cache = serviceProvider.GetRequiredService<NuruSessionCache>();
-        return cache.GetOrCreate(serviceType, () => objectFactory(cache.Root, null)!);
+        NuruSessionCache nuruSessionCache = serviceProvider.GetRequiredService<NuruSessionCache>();
+        return nuruSessionCache.GetOrCreate(serviceType, () => objectFactory(nuruSessionCache.RootServiceProvider, null)!);
       }
     );
-    return services;
+    return serviceCollection;
   }
 
   public static IServiceCollection AddSessionScoped
   (
-    this IServiceCollection services,
+    this IServiceCollection serviceCollection,
     Type serviceType,
     Func<IServiceProvider, object> implementationFactory
   )
   {
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
     ArgumentNullException.ThrowIfNull(serviceType);
     ArgumentNullException.ThrowIfNull(implementationFactory);
-    services.TryAddSingleton<NuruSessionCache>();
-    services.AddSingleton(new NuruSessionServiceType(serviceType));
-    services.AddTransient
+    serviceCollection.TryAddSingleton<NuruSessionCache>();
+    serviceCollection.AddSingleton(new NuruSessionServiceType(serviceType));
+    serviceCollection.AddTransient
     (
       serviceType,
       serviceProvider =>
       {
-        NuruSessionCache cache = serviceProvider.GetRequiredService<NuruSessionCache>();
-        return cache.GetOrCreate(serviceType, () => implementationFactory(cache.Root));
+        NuruSessionCache nuruSessionCache = serviceProvider.GetRequiredService<NuruSessionCache>();
+        return nuruSessionCache.GetOrCreate(serviceType, () => implementationFactory(nuruSessionCache.RootServiceProvider));
       }
     );
-    return services;
+    return serviceCollection;
   }
 
   public static IServiceCollection AddSessionScoped<TService>
   (
-    this IServiceCollection services,
+    this IServiceCollection serviceCollection,
     TService implementationInstance
   )
     where TService : class
   {
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
     ArgumentNullException.ThrowIfNull(implementationInstance);
-    return AddSessionCached<TService>(services, _ => implementationInstance);
+    return AddSessionCached<TService>(serviceCollection, _ => implementationInstance);
   }
 
   public static IServiceCollection AddCommandScoped<TService, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>
   (
-    this IServiceCollection services
+    this IServiceCollection serviceCollection
   )
     where TService : class
     where TImplementation : class, TService
   {
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
     return AddCommandCached<TService>
     (
-      services,
+      serviceCollection,
       static provider => ActivatorUtilities.CreateInstance<TImplementation>(provider)
     );
   }
 
   public static IServiceCollection AddCommandScoped<TService>
   (
-    this IServiceCollection services,
+    this IServiceCollection serviceCollection,
     Func<IServiceProvider, TService> implementationFactory
   )
     where TService : class
   {
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
     ArgumentNullException.ThrowIfNull(implementationFactory);
-    return AddCommandCached(services, implementationFactory);
+    return AddCommandCached(serviceCollection, implementationFactory);
   }
 
   public static IServiceCollection AddCommandScoped<TService, TImplementation>
   (
-    this IServiceCollection services,
+    this IServiceCollection serviceCollection,
     Func<IServiceProvider, TImplementation> implementationFactory
   )
     where TService : class
     where TImplementation : class, TService
   {
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
     ArgumentNullException.ThrowIfNull(implementationFactory);
-    return AddCommandCached<TService>(services, implementationFactory);
+    return AddCommandCached<TService>(serviceCollection, implementationFactory);
   }
 
   public static IServiceCollection AddCommandScoped<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TService>
   (
-    this IServiceCollection services
+    this IServiceCollection serviceCollection
   )
     where TService : class
   {
-    ArgumentNullException.ThrowIfNull(services);
-    return AddCommandScoped<TService, TService>(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
+    return AddCommandScoped<TService, TService>(serviceCollection);
   }
 
   public static IServiceCollection AddCommandScoped
   (
-    this IServiceCollection services,
+    this IServiceCollection serviceCollection,
     Type serviceType,
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] Type implementationType
   )
   {
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
     ArgumentNullException.ThrowIfNull(serviceType);
     ArgumentNullException.ThrowIfNull(implementationType);
-    services.TryAddSingleton<NuruCommandCache>();
+    serviceCollection.TryAddSingleton<NuruCommandCache>();
     ObjectFactory objectFactory = ActivatorUtilities.CreateFactory(implementationType, Type.EmptyTypes);
-    services.AddTransient
+    serviceCollection.AddTransient
     (
       serviceType,
       serviceProvider =>
       {
-        NuruCommandCache cache = serviceProvider.GetRequiredService<NuruCommandCache>();
-        return cache.GetOrCreate(serviceType, serviceProvider, provider => objectFactory(provider, null)!);
+        NuruCommandCache nuruCommandCache = serviceProvider.GetRequiredService<NuruCommandCache>();
+        return nuruCommandCache.GetOrCreate(serviceType, serviceProvider, provider => objectFactory(provider, null)!);
       }
     );
-    return services;
+    return serviceCollection;
   }
 
   public static IServiceCollection AddCommandScoped
   (
-    this IServiceCollection services,
+    this IServiceCollection serviceCollection,
     Type serviceType,
     Func<IServiceProvider, object> implementationFactory
   )
   {
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
     ArgumentNullException.ThrowIfNull(serviceType);
     ArgumentNullException.ThrowIfNull(implementationFactory);
-    services.TryAddSingleton<NuruCommandCache>();
-    services.AddTransient
+    serviceCollection.TryAddSingleton<NuruCommandCache>();
+    serviceCollection.AddTransient
     (
       serviceType,
       serviceProvider =>
       {
-        NuruCommandCache cache = serviceProvider.GetRequiredService<NuruCommandCache>();
-        return cache.GetOrCreate(serviceType, serviceProvider, implementationFactory);
+        NuruCommandCache nuruCommandCache = serviceProvider.GetRequiredService<NuruCommandCache>();
+        return nuruCommandCache.GetOrCreate(serviceType, serviceProvider, implementationFactory);
       }
     );
-    return services;
+    return serviceCollection;
   }
 
   public static void TryAddSessionScoped<TService, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>
   (
-    this IServiceCollection services
+    this IServiceCollection serviceCollection
   )
     where TService : class
     where TImplementation : class, TService
   {
-    ArgumentNullException.ThrowIfNull(services);
-    if (services.Any(static descriptor => descriptor.ServiceType == typeof(TService)))
+    ArgumentNullException.ThrowIfNull(serviceCollection);
+    if (serviceCollection.Any(static descriptor => descriptor.ServiceType == typeof(TService)))
       return;
 
-    services.AddSessionScoped<TService, TImplementation>();
+    serviceCollection.AddSessionScoped<TService, TImplementation>();
   }
 
   public static void TryAddSessionScoped<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TService>
   (
-    this IServiceCollection services
+    this IServiceCollection serviceCollection
   )
     where TService : class
   {
-    ArgumentNullException.ThrowIfNull(services);
-    services.TryAddSessionScoped<TService, TService>();
+    ArgumentNullException.ThrowIfNull(serviceCollection);
+    serviceCollection.TryAddSessionScoped<TService, TService>();
   }
 
   public static void TryAddCommandScoped<TService, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>
   (
-    this IServiceCollection services
+    this IServiceCollection serviceCollection
   )
     where TService : class
     where TImplementation : class, TService
   {
-    ArgumentNullException.ThrowIfNull(services);
-    if (services.Any(static descriptor => descriptor.ServiceType == typeof(TService)))
+    ArgumentNullException.ThrowIfNull(serviceCollection);
+    if (serviceCollection.Any(static descriptor => descriptor.ServiceType == typeof(TService)))
       return;
 
-    services.AddCommandScoped<TService, TImplementation>();
+    serviceCollection.AddCommandScoped<TService, TImplementation>();
   }
 
   public static void TryAddCommandScoped<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TService>
   (
-    this IServiceCollection services
+    this IServiceCollection serviceCollection
   )
     where TService : class
   {
-    ArgumentNullException.ThrowIfNull(services);
-    services.TryAddCommandScoped<TService, TService>();
+    ArgumentNullException.ThrowIfNull(serviceCollection);
+    serviceCollection.TryAddCommandScoped<TService, TService>();
   }
 
   private static IServiceCollection AddSessionCached<TService>
   (
-    IServiceCollection services,
+    IServiceCollection serviceCollection,
     Func<IServiceProvider, TService> implementationFactory
   )
     where TService : class
   {
-    services.TryAddSingleton<NuruSessionCache>();
-    services.AddSingleton(new NuruSessionServiceType(typeof(TService)));
-    services.AddTransient<TService>
+    serviceCollection.TryAddSingleton<NuruSessionCache>();
+    serviceCollection.AddSingleton(new NuruSessionServiceType(typeof(TService)));
+    serviceCollection.AddTransient<TService>
     (
       serviceProvider =>
       {
-        NuruSessionCache cache = serviceProvider.GetRequiredService<NuruSessionCache>();
-        return cache.GetOrCreate(typeof(TService), () => implementationFactory(cache.Root));
+        NuruSessionCache nuruSessionCache = serviceProvider.GetRequiredService<NuruSessionCache>();
+        return nuruSessionCache.GetOrCreate(typeof(TService), () => implementationFactory(nuruSessionCache.RootServiceProvider));
       }
     );
-    return services;
+    return serviceCollection;
   }
 
   private static IServiceCollection AddCommandCached<TService>
   (
-    IServiceCollection services,
+    IServiceCollection serviceCollection,
     Func<IServiceProvider, TService> implementationFactory
   )
     where TService : class
   {
-    services.TryAddSingleton<NuruCommandCache>();
-    services.AddTransient<TService>
+    serviceCollection.TryAddSingleton<NuruCommandCache>();
+    serviceCollection.AddTransient<TService>
     (
       serviceProvider =>
       {
-        NuruCommandCache cache = serviceProvider.GetRequiredService<NuruCommandCache>();
-        return cache.GetOrCreate(typeof(TService), serviceProvider, implementationFactory);
+        NuruCommandCache nuruCommandCache = serviceProvider.GetRequiredService<NuruCommandCache>();
+        return nuruCommandCache.GetOrCreate(typeof(TService), serviceProvider, implementationFactory);
       }
     );
-    return services;
+    return serviceCollection;
   }
 }

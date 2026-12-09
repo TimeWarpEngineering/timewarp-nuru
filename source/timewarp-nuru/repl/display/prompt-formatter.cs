@@ -20,10 +20,10 @@ internal static class PromptFormatter
     return enableColors ? prompt.WithStyle(promptColor) : prompt;
   }
 
-  public static string Format(ReplOptions options)
+  public static string Format(ReplOptions replOptions)
   {
-    ArgumentNullException.ThrowIfNull(options);
+    ArgumentNullException.ThrowIfNull(replOptions);
 
-    return Format(options.Prompt, options.EnableColors, options.PromptColor);
+    return Format(replOptions.Prompt, replOptions.EnableColors, replOptions.PromptColor);
   }
 }

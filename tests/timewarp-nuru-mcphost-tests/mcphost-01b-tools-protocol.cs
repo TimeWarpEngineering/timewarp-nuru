@@ -63,7 +63,7 @@ public class McpHostToolsProtocolTests
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
 
-    string[] names = [.. NuruMcpToolCatalog.CreateTools(app.Capabilities, new NuruMcpHostOptions { GroupFilter = "MH-ADMIN" }).Select(t => t.Tool.Name)];
+    string[] names = [.. NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse, new NuruMcpHostOptions { GroupFilter = "MH-ADMIN" }).Select(t => t.Tool.Name)];
 
     names.ShouldBe(["mh-admin_reset"]);
     await Task.CompletedTask;
@@ -77,15 +77,15 @@ public class McpHostToolsProtocolTests
 
     foreach (string filter in new[] { "mh-symbols", "mh-symbols.read", "MH-SYMBOLS READ" })
     {
-      NuruMcpToolDefinition[] tools = [.. NuruMcpToolCatalog.CreateTools(app.Capabilities, new NuruMcpHostOptions { GroupFilter = filter })];
+      NuruMcpToolDefinition[] tools = [.. NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse, new NuruMcpHostOptions { GroupFilter = filter })];
 
       tools.Select(t => t.Tool.Name).ShouldBe(["mh-get-symbol"]);
-      tools[0].Endpoint.Pattern.ShouldBe("mh-get-symbol");
-      tools[0].Endpoint.GroupPath.ShouldBe(["mh-symbols", "read"]);
+      tools[0].EndpointCapability.Pattern.ShouldBe("mh-get-symbol");
+      tools[0].EndpointCapability.GroupPath.ShouldBe(["mh-symbols", "read"]);
     }
 
-    NuruMcpToolCatalog.CreateTools(app.Capabilities, new NuruMcpHostOptions { GroupFilter = "mh-symbols.write" }).ShouldBeEmpty();
-    NuruMcpToolCatalog.CreateTools(app.Capabilities).Select(t => t.Tool.Name).ShouldContain("mh-get-symbol");
+    NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse, new NuruMcpHostOptions { GroupFilter = "mh-symbols.write" }).ShouldBeEmpty();
+    NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse).Select(t => t.Tool.Name).ShouldContain("mh-get-symbol");
     await Task.CompletedTask;
   }
 
@@ -94,8 +94,8 @@ public class McpHostToolsProtocolTests
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
 
-    NuruMcpToolCatalog.CreateInstructions(app.Capabilities).ShouldBe("McpHost test app");
-    NuruMcpToolCatalog.CreateInstructions(app.Capabilities, new NuruMcpHostOptions { Instructions = "Prefer mh-greet." })
+    NuruMcpToolCatalog.CreateInstructions(app.CapabilitiesResponse).ShouldBe("McpHost test app");
+    NuruMcpToolCatalog.CreateInstructions(app.CapabilitiesResponse, new NuruMcpHostOptions { Instructions = "Prefer mh-greet." })
       .ShouldBe("McpHost test app\n\nPrefer mh-greet.");
     await Task.CompletedTask;
   }
@@ -159,7 +159,7 @@ public class McpHostToolsProtocolTests
   {
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
-    EndpointCapability greet = app.Capabilities.Endpoints.Single(e => e.Pattern == "mh-greet {name}");
+    EndpointCapability greet = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mh-greet {name}");
     using JsonDocument arguments = JsonDocument.Parse("""{"name":"Ada","nope":1}""");
 
     app.TryBind(greet.Pattern, arguments.RootElement, out _, out NuruBindError? error).ShouldBeFalse();
@@ -174,12 +174,12 @@ public class McpHostToolsProtocolTests
   {
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
-    EndpointCapability greet = app.Capabilities.Endpoints.Single(e => e.Pattern == "mh-greet {name}");
-    EndpointCapability run = app.Capabilities.Endpoints.Single(e => e.Pattern.StartsWith("mh-run", StringComparison.Ordinal));
+    EndpointCapability greet = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mh-greet {name}");
+    EndpointCapability run = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("mh-run", StringComparison.Ordinal));
 
     // A served app's forwarder takes the call: the text is what the server rendered.
     McpRecordingForwarder forwarder = new(new NuruForwardResult(0, "", "", "Hello from server\n"));
-    app.RouteForwarder = forwarder;
+    app.NuruRouteForwarder = forwarder;
     CallToolResult forwarded = await new NuruMcpToolInvoker(app).CallAsync(greet, Args("""{"name":"Ada"}"""));
     forwarded.IsError.ShouldBe(false);
     ((TextContentBlock)forwarded.Content[0]).Text.ShouldBe("Hello from server");
@@ -189,19 +189,19 @@ public class McpHostToolsProtocolTests
     request.JsonArguments.ShouldBe("""{"name":"Ada"}""");
 
     // Structured content parses the rendered number back by the catalog return type.
-    app.RouteForwarder = new McpRecordingForwarder(new NuruForwardResult(0, "", "", "42\n"));
-    CallToolResult number = await new NuruMcpToolInvoker(app, new NuruMcpHostOptions { ContentFormat = NuruMcpContentFormat.Json })
+    app.NuruRouteForwarder = new McpRecordingForwarder(new NuruForwardResult(0, "", "", "42\n"));
+    CallToolResult number = await new NuruMcpToolInvoker(app, new NuruMcpHostOptions { NuruMcpContentFormat = NuruMcpContentFormat.Json })
       .CallAsync(run, Args("""{"count":42}"""));
     number.StructuredContent!.Value.GetProperty("result").GetInt32().ShouldBe(42);
 
     // A failed forwarded call (a bind error in the server) is a tool error with its message.
-    app.RouteForwarder = new McpRecordingForwarder(new NuruForwardResult(1, "", "Error: Unknown key 'nope' for 'mh-greet {name}'.\n"));
+    app.NuruRouteForwarder = new McpRecordingForwarder(new NuruForwardResult(1, "", "Error: Unknown key 'nope' for 'mh-greet {name}'.\n"));
     CallToolResult failed = await new NuruMcpToolInvoker(app).CallAsync(greet, Args("""{"nope":1}"""));
     failed.IsError.ShouldBe(true);
     ((TextContentBlock)failed.Content[0]).Text.ShouldBe("Error: Unknown key 'nope' for 'mh-greet {name}'.");
 
     // A forwarder that declines (no server) leaves the call local.
-    app.RouteForwarder = new McpRecordingForwarder(null);
+    app.NuruRouteForwarder = new McpRecordingForwarder(null);
     CallToolResult local = await new NuruMcpToolInvoker(app).CallAsync(greet, Args("""{"name":"Ada"}"""));
     ((TextContentBlock)local.Content[0]).Text.ShouldBe("Hello, Ada!");
   }
@@ -212,7 +212,7 @@ public class McpHostToolsProtocolTests
     NuruApp app = NuruApp.CreateBuilder()
       .Map("mh-term").WithHandler(McpHostToolsProtocolTests.WriteViaTerminal).AsCommand().Done()
       .Build();
-    EndpointCapability endpoint = app.Capabilities.Endpoints.Single();
+    EndpointCapability endpoint = app.CapabilitiesResponse.Endpoints.Single();
 
     CallToolResult result = await new NuruMcpToolInvoker(app).CallAsync(endpoint, null);
 
@@ -226,7 +226,7 @@ public class McpHostToolsProtocolTests
     NuruApp app = NuruApp.CreateBuilder()
       .UseTerminal(terminal)
       .Map("mh-help-only").WithHandler(() => "x").AsQuery().Done()
-      .AddMcpRoute(instructions: "Use mh-help-only.", groupFilter: "none", contentFormat: NuruMcpContentFormat.Json)
+      .AddMcpRoute(instructions: "Use mh-help-only.", groupFilter: "none", nuruMcpContentFormat: NuruMcpContentFormat.Json)
       .Build();
 
     int exitCode = await app.RunAsync(["--help"]);
@@ -297,9 +297,9 @@ internal sealed class McpRecordingForwarder(NuruForwardResult? result) : INuruRo
 {
   public List<NuruForwardRequest> Requests { get; } = [];
 
-  public Task<NuruForwardResult?> ForwardAsync(NuruApp app, NuruForwardRequest request, CancellationToken cancellationToken)
+  public Task<NuruForwardResult?> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken)
   {
-    Requests.Add(request);
+    Requests.Add(nuruForwardRequest);
     return Task.FromResult(result);
   }
 }

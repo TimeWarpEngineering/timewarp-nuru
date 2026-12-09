@@ -34,59 +34,59 @@ namespace TimeWarp.Nuru.McpHost;
 
 public sealed class NuruMcpToolInvoker
 {
-  private readonly NuruApp App;
-  private readonly NuruMcpHostOptions Options;
+  private readonly NuruApp NuruApp;
+  private readonly NuruMcpHostOptions NuruMcpHostOptions;
 
-  public NuruMcpToolInvoker(NuruApp app, NuruMcpHostOptions? options = null)
+  public NuruMcpToolInvoker(NuruApp nuruApp, NuruMcpHostOptions? nuruMcpHostOptions = null)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    App = app;
-    Options = options?.Clone() ?? new NuruMcpHostOptions();
+    ArgumentNullException.ThrowIfNull(nuruApp);
+    NuruApp = nuruApp;
+    NuruMcpHostOptions = nuruMcpHostOptions?.Clone() ?? new NuruMcpHostOptions();
   }
 
   public async Task<CallToolResult> CallAsync(
-    EndpointCapability endpoint,
+    EndpointCapability endpointCapability,
     IDictionary<string, JsonElement>? arguments,
     CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(endpoint);
+    ArgumentNullException.ThrowIfNull(endpointCapability);
 
-    using JsonDocument argumentsDocument = ToJsonObject(arguments);
+    using JsonDocument argumentsJsonDocument = ToJsonObject(arguments);
 
-    if (endpoint.LocalOnly != true && App.RouteForwarder is INuruRouteForwarder forwarder)
+    if (endpointCapability.LocalOnly != true && NuruApp.NuruRouteForwarder is INuruRouteForwarder nuruRouteForwarder)
     {
-      NuruForwardResult? forwarded = await forwarder
-        .ForwardAsync(App, NuruForwardRequest.ForInvoke(endpoint.Pattern, argumentsDocument.RootElement), cancellationToken)
+      NuruForwardResult? forwardedNuruForwardResult = await nuruRouteForwarder
+        .ForwardAsync(NuruApp, NuruForwardRequest.ForInvoke(endpointCapability.Pattern, argumentsJsonDocument.RootElement), cancellationToken)
         .ConfigureAwait(false);
-      if (forwarded is not null)
-        return ForwardedResult(endpoint, forwarded);
+      if (forwardedNuruForwardResult is not null)
+        return ForwardedResult(endpointCapability, forwardedNuruForwardResult);
     }
 
-    if (!App.TryBind(endpoint.Pattern, argumentsDocument.RootElement, out NuruBoundRequest? request, out NuruBindError? error))
+    if (!NuruApp.TryBind(endpointCapability.Pattern, argumentsJsonDocument.RootElement, out NuruBoundRequest? nuruBoundRequest, out NuruBindError? nuruBindError))
     {
-      return ErrorResult(error is null
-        ? $"Error: could not bind arguments to '{endpoint.Pattern}'."
-        : RenderProblemOr(NuruProblems.FromBindError(error), error.Message));
+      return ErrorResult(nuruBindError is null
+        ? $"Error: could not bind arguments to '{endpointCapability.Pattern}'."
+        : RenderProblemOr(NuruProblems.FromBindError(nuruBindError), nuruBindError.Message));
     }
 
-    using TestTerminal terminal = CreateCallTerminal();
-    NuruCallContext context = new(terminal) { CaptureConsole = Options.CaptureConsoleOutput };
-    NuruExclusiveLease exclusive = Options.ExclusiveCalls
-      ? await NuruExclusiveLease.EnterAsync(App, context, cancellationToken).ConfigureAwait(false)
-      : NuruExclusiveLease.None;
-    await using (exclusive.ConfigureAwait(false))
+    using TestTerminal testTerminal = CreateCallTerminal();
+    NuruCallContext nuruCallContext = new(testTerminal) { CaptureConsole = NuruMcpHostOptions.CaptureConsoleOutput };
+    NuruExclusiveLease nuruExclusiveLease = NuruMcpHostOptions.ExclusiveCalls
+      ? await NuruExclusiveLease.EnterAsync(NuruApp, nuruCallContext, cancellationToken).ConfigureAwait(false)
+      : NuruExclusiveLease.EmptyNuruExclusiveLease;
+    await using (nuruExclusiveLease.ConfigureAwait(false))
     {
-      return await InvokeAsync(endpoint, request, context, terminal, cancellationToken).ConfigureAwait(false);
+      return await InvokeAsync(endpointCapability, nuruBoundRequest, nuruCallContext, testTerminal, cancellationToken).ConfigureAwait(false);
     }
   }
 
   private static TestTerminal CreateCallTerminal() => new() { SupportsColor = false, IsInteractive = false };
 
   private async Task<CallToolResult> InvokeAsync(
-    EndpointCapability endpoint,
-    NuruBoundRequest request,
-    NuruCallContext context,
-    TestTerminal terminal,
+    EndpointCapability endpointCapability,
+    NuruBoundRequest nuruBoundRequest,
+    NuruCallContext nuruCallContext,
+    TestTerminal testTerminal,
     CancellationToken cancellationToken)
   {
     string stdout;
@@ -97,14 +97,14 @@ public sealed class NuruMcpToolInvoker
 
     try
     {
-      result = await App.InvokeAsync(request, context, cancellationToken).ConfigureAwait(false);
+      result = await NuruApp.InvokeAsync(nuruBoundRequest, nuruCallContext, cancellationToken).ConfigureAwait(false);
 
-      using TestTerminal renderTerminal = CreateCallTerminal();
-      exitCode = await App.RenderAsync(request, result, renderTerminal, context).ConfigureAwait(false);
+      using TestTerminal renderTestTerminal = CreateCallTerminal();
+      exitCode = await NuruApp.RenderAsync(nuruBoundRequest, result, renderTestTerminal, nuruCallContext).ConfigureAwait(false);
 
-      rendered = renderTerminal.Output;
-      stdout = terminal.Output + rendered;
-      stderr = terminal.ErrorOutput + renderTerminal.ErrorOutput;
+      rendered = renderTestTerminal.Output;
+      stdout = testTerminal.Output + rendered;
+      stderr = testTerminal.ErrorOutput + renderTestTerminal.ErrorOutput;
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
@@ -114,66 +114,66 @@ public sealed class NuruMcpToolInvoker
     catch (Exception exception)
 #pragma warning restore CA1031
     {
-      string partial = JoinNonEmpty(terminal.Output, terminal.ErrorOutput);
+      string partial = JoinNonEmpty(testTerminal.Output, testTerminal.ErrorOutput);
       return ErrorResult(JoinNonEmpty(partial, RenderProblemOr(NuruProblems.FromException(exception), $"Error: {exception.Message}")));
     }
 
     if (exitCode != 0)
     {
       string message = JoinNonEmpty(stderr, stdout);
-      return ErrorResult(message.Length > 0 ? message : $"Error: '{endpoint.Pattern}' exited with code {exitCode.ToString(CultureInfo.InvariantCulture)}.");
+      return ErrorResult(message.Length > 0 ? message : $"Error: '{endpointCapability.Pattern}' exited with code {exitCode.ToString(CultureInfo.InvariantCulture)}.");
     }
 
-    CallToolResult success = new() { Content = [], IsError = false };
+    CallToolResult successCallToolResult = new() { Content = [], IsError = false };
 
     string text = TrimTrailingNewLine(stdout);
     if (text.Length > 0)
-      success.Content.Add(new TextContentBlock { Text = text });
+      successCallToolResult.Content.Add(new TextContentBlock { Text = text });
 
     string diagnostics = TrimTrailingNewLine(stderr);
     if (diagnostics.Length > 0)
-      success.Content.Add(new TextContentBlock { Text = diagnostics });
+      successCallToolResult.Content.Add(new TextContentBlock { Text = diagnostics });
 
-    if (Options.ContentFormat == NuruMcpContentFormat.Json)
-      success.StructuredContent = CreateStructuredContent(endpoint, result, TrimTrailingNewLine(rendered));
+    if (NuruMcpHostOptions.NuruMcpContentFormat == NuruMcpContentFormat.Json)
+      successCallToolResult.StructuredContent = CreateStructuredContent(endpointCapability, result, TrimTrailingNewLine(rendered));
 
-    return success;
+    return successCallToolResult;
   }
 
-  private CallToolResult ForwardedResult(EndpointCapability endpoint, NuruForwardResult forwarded)
+  private CallToolResult ForwardedResult(EndpointCapability endpointCapability, NuruForwardResult forwardedNuruForwardResult)
   {
-    string stdout = forwarded.Output + forwarded.RenderedOutput;
-    if (forwarded.ExitCode != 0)
+    string stdout = forwardedNuruForwardResult.Output + forwardedNuruForwardResult.RenderedOutput;
+    if (forwardedNuruForwardResult.ExitCode != 0)
     {
-      string message = JoinNonEmpty(forwarded.ErrorOutput, stdout);
-      return ErrorResult(message.Length > 0 ? message : $"Error: '{endpoint.Pattern}' exited with code {forwarded.ExitCode.ToString(CultureInfo.InvariantCulture)}.");
+      string message = JoinNonEmpty(forwardedNuruForwardResult.ErrorOutput, stdout);
+      return ErrorResult(message.Length > 0 ? message : $"Error: '{endpointCapability.Pattern}' exited with code {forwardedNuruForwardResult.ExitCode.ToString(CultureInfo.InvariantCulture)}.");
     }
 
-    CallToolResult success = new() { Content = [], IsError = false };
+    CallToolResult successCallToolResult = new() { Content = [], IsError = false };
 
     string text = TrimTrailingNewLine(stdout);
     if (text.Length > 0)
-      success.Content.Add(new TextContentBlock { Text = text });
+      successCallToolResult.Content.Add(new TextContentBlock { Text = text });
 
-    string diagnostics = TrimTrailingNewLine(forwarded.ErrorOutput);
+    string diagnostics = TrimTrailingNewLine(forwardedNuruForwardResult.ErrorOutput);
     if (diagnostics.Length > 0)
-      success.Content.Add(new TextContentBlock { Text = diagnostics });
+      successCallToolResult.Content.Add(new TextContentBlock { Text = diagnostics });
 
-    if (Options.ContentFormat == NuruMcpContentFormat.Json)
+    if (NuruMcpHostOptions.NuruMcpContentFormat == NuruMcpContentFormat.Json)
     {
-      string rendered = TrimTrailingNewLine(forwarded.RenderedOutput);
-      success.StructuredContent = CreateStructuredContent(endpoint, ParseRenderedScalar(endpoint, rendered), rendered);
+      string rendered = TrimTrailingNewLine(forwardedNuruForwardResult.RenderedOutput);
+      successCallToolResult.StructuredContent = CreateStructuredContent(endpointCapability, ParseRenderedScalar(endpointCapability, rendered), rendered);
     }
 
-    return success;
+    return successCallToolResult;
   }
 
-  private static object? ParseRenderedScalar(EndpointCapability endpoint, string text)
+  private static object? ParseRenderedScalar(EndpointCapability endpointCapability, string text)
   {
     if (text.Length == 0)
       return null;
 
-    string typeName = (endpoint.ReturnType?.Name ?? "").TrimEnd('?');
+    string typeName = (endpointCapability.ReturnType?.Name ?? "").TrimEnd('?');
     if (typeName.StartsWith("System.", StringComparison.Ordinal))
       typeName = typeName["System.".Length..];
     return typeName switch
@@ -191,20 +191,20 @@ public sealed class NuruMcpToolInvoker
     };
   }
 
-  private static JsonElement? CreateStructuredContent(EndpointCapability endpoint, object? result, string text)
+  private static JsonElement? CreateStructuredContent(EndpointCapability endpointCapability, object? result, string text)
   {
-    ReturnTypeKind? kind = endpoint.ReturnType?.Kind;
-    if (kind == ReturnTypeKind.Unit || (result is null && text.Length == 0))
+    ReturnTypeKind? returnTypeKind = endpointCapability.ReturnType?.Kind;
+    if (returnTypeKind == ReturnTypeKind.Unit || (result is null && text.Length == 0))
       return null;
 
-    if (kind == ReturnTypeKind.Json)
+    if (returnTypeKind == ReturnTypeKind.Json)
     {
       try
       {
-        using JsonDocument rendered = JsonDocument.Parse(text);
-        return rendered.RootElement.ValueKind == JsonValueKind.Object
-          ? rendered.RootElement.Clone()
-          : Wrap(writer => rendered.RootElement.WriteTo(writer));
+        using JsonDocument renderedJsonDocument = JsonDocument.Parse(text);
+        return renderedJsonDocument.RootElement.ValueKind == JsonValueKind.Object
+          ? renderedJsonDocument.RootElement.Clone()
+          : Wrap(writer => renderedJsonDocument.RootElement.WriteTo(writer));
       }
       catch (JsonException)
       {
@@ -217,69 +217,69 @@ public sealed class NuruMcpToolInvoker
 
   private static JsonElement Wrap(Action<Utf8JsonWriter> writeValue)
   {
-    ArrayBufferWriter<byte> buffer = new();
-    using (Utf8JsonWriter writer = new(buffer))
+    ArrayBufferWriter<byte> arrayBufferWriter = new();
+    using (Utf8JsonWriter utf8JsonWriter = new(arrayBufferWriter))
     {
-      writer.WriteStartObject();
-      writer.WritePropertyName("result");
-      writeValue(writer);
-      writer.WriteEndObject();
+      utf8JsonWriter.WriteStartObject();
+      utf8JsonWriter.WritePropertyName("result");
+      writeValue(utf8JsonWriter);
+      utf8JsonWriter.WriteEndObject();
     }
 
-    using JsonDocument document = JsonDocument.Parse(buffer.WrittenMemory);
-    return document.RootElement.Clone();
+    using JsonDocument jsonDocument = JsonDocument.Parse(arrayBufferWriter.WrittenMemory);
+    return jsonDocument.RootElement.Clone();
   }
 
-  private static void WriteScalar(Utf8JsonWriter writer, object? result, string text)
+  private static void WriteScalar(Utf8JsonWriter utf8JsonWriter, object? result, string text)
   {
     switch (result)
     {
-      case bool value: writer.WriteBooleanValue(value); break;
-      case byte value: writer.WriteNumberValue(value); break;
-      case sbyte value: writer.WriteNumberValue(value); break;
-      case short value: writer.WriteNumberValue(value); break;
-      case ushort value: writer.WriteNumberValue(value); break;
-      case int value: writer.WriteNumberValue(value); break;
-      case uint value: writer.WriteNumberValue(value); break;
-      case long value: writer.WriteNumberValue(value); break;
-      case ulong value: writer.WriteNumberValue(value); break;
-      case float value when float.IsFinite(value): writer.WriteNumberValue(value); break;
-      case double value when double.IsFinite(value): writer.WriteNumberValue(value); break;
-      case decimal value: writer.WriteNumberValue(value); break;
-      case string value: writer.WriteStringValue(value); break;
-      default: writer.WriteStringValue(text); break;
+      case bool value: utf8JsonWriter.WriteBooleanValue(value); break;
+      case byte value: utf8JsonWriter.WriteNumberValue(value); break;
+      case sbyte value: utf8JsonWriter.WriteNumberValue(value); break;
+      case short value: utf8JsonWriter.WriteNumberValue(value); break;
+      case ushort value: utf8JsonWriter.WriteNumberValue(value); break;
+      case int value: utf8JsonWriter.WriteNumberValue(value); break;
+      case uint value: utf8JsonWriter.WriteNumberValue(value); break;
+      case long value: utf8JsonWriter.WriteNumberValue(value); break;
+      case ulong value: utf8JsonWriter.WriteNumberValue(value); break;
+      case float value when float.IsFinite(value): utf8JsonWriter.WriteNumberValue(value); break;
+      case double value when double.IsFinite(value): utf8JsonWriter.WriteNumberValue(value); break;
+      case decimal value: utf8JsonWriter.WriteNumberValue(value); break;
+      case string value: utf8JsonWriter.WriteStringValue(value); break;
+      default: utf8JsonWriter.WriteStringValue(text); break;
     }
   }
 
   private static JsonDocument ToJsonObject(IDictionary<string, JsonElement>? arguments)
   {
-    ArrayBufferWriter<byte> buffer = new();
-    using (Utf8JsonWriter writer = new(buffer))
+    ArrayBufferWriter<byte> arrayBufferWriter = new();
+    using (Utf8JsonWriter utf8JsonWriter = new(arrayBufferWriter))
     {
-      writer.WriteStartObject();
+      utf8JsonWriter.WriteStartObject();
       if (arguments is not null)
       {
-        foreach (KeyValuePair<string, JsonElement> argument in arguments)
+        foreach (KeyValuePair<string, JsonElement> argumentKeyValuePair in arguments)
         {
-          writer.WritePropertyName(argument.Key);
-          if (argument.Value.ValueKind == JsonValueKind.Undefined)
-            writer.WriteNullValue();
+          utf8JsonWriter.WritePropertyName(argumentKeyValuePair.Key);
+          if (argumentKeyValuePair.Value.ValueKind == JsonValueKind.Undefined)
+            utf8JsonWriter.WriteNullValue();
           else
-            argument.Value.WriteTo(writer);
+            argumentKeyValuePair.Value.WriteTo(utf8JsonWriter);
         }
       }
 
-      writer.WriteEndObject();
+      utf8JsonWriter.WriteEndObject();
     }
 
-    return JsonDocument.Parse(buffer.WrittenMemory);
+    return JsonDocument.Parse(arrayBufferWriter.WrittenMemory);
   }
 
-  private string RenderProblemOr(SharedProblemDetails problem, string fallback)
+  private string RenderProblemOr(SharedProblemDetails sharedProblemDetails, string fallback)
   {
     try
     {
-      return App.TryRenderProblem(problem, out string? text) ? text : fallback;
+      return NuruApp.TryRenderProblem(sharedProblemDetails, out string? text) ? text : fallback;
     }
 #pragma warning disable CA1031 // A failing renderer must not turn a tool error into a protocol error.
     catch (Exception)

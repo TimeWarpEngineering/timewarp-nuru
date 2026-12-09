@@ -119,7 +119,7 @@ See [Auto-Help](auto-help.md) for the shared-prefix case.
 
 `--json-args` is not an endpoint. It does not appear in the `endpoints` array. Root help lists it next to `--capabilities`.
 
-The same catalog is available in process as `NuruApp.Capabilities`, with `CapabilitiesResponse.FilterByGroup(group)` for `--group-filter`. `--capabilities` prints that instance. See [In-process catalog](agent-invocation.md#in-process-catalog).
+The same catalog is available in process as `NuruApp.CapabilitiesResponse`, with `CapabilitiesResponse.FilterByGroup(group)` for `--group-filter`. `--capabilities` prints that instance. See [In-process catalog](agent-invocation.md#in-process-catalog).
 
 ## MCP Route (`mcp`)
 

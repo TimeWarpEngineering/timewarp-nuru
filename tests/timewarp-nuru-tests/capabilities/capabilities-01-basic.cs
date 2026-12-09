@@ -251,7 +251,7 @@ public class CapabilitiesBasicTests
       Name = "mytool",
       Version = "1.0.0",
       Endpoints = [],
-      Invocation = InvocationCapability.Standard
+      Invocation = InvocationCapability.StandardInvocationCapability
     };
 
     string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);

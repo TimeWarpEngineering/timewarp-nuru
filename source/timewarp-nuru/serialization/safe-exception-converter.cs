@@ -45,20 +45,20 @@ public class SafeExceptionConverter : JsonConverter<Exception>
       Write(writer, value.InnerException, options);
     }
 
-    if (value is PatternException patternEx)
+    if (value is PatternException patternException)
     {
-      writer.WriteString("routePattern", patternEx.RoutePattern);
+      writer.WriteString("routePattern", patternException.RoutePattern);
 
-      if (patternEx.ParseErrors?.Count > 0)
+      if (patternException.ParseErrors?.Count > 0)
       {
         writer.WritePropertyName("parseErrors");
-        JsonSerializer.Serialize(writer, patternEx.ParseErrors, NuruJsonSerializerContext.Default.IReadOnlyListParseError);
+        JsonSerializer.Serialize(writer, patternException.ParseErrors, NuruJsonSerializerContext.Default.IReadOnlyListParseError);
       }
 
-      if (patternEx.SemanticErrors?.Count > 0)
+      if (patternException.SemanticErrors?.Count > 0)
       {
         writer.WritePropertyName("semanticErrors");
-        JsonSerializer.Serialize(writer, patternEx.SemanticErrors, NuruJsonSerializerContext.Default.IReadOnlyListSemanticError);
+        JsonSerializer.Serialize(writer, patternException.SemanticErrors, NuruJsonSerializerContext.Default.IReadOnlyListSemanticError);
       }
     }
 

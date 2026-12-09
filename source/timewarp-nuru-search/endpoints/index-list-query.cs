@@ -32,11 +32,11 @@ public sealed class IndexListQuery : IndexGroup, IQuery<Unit>
       await terminal.WriteLineAsync($"Indexed CLIs ({clis.Count}):").ConfigureAwait(false);
       await terminal.WriteLineAsync().ConfigureAwait(false);
 
-      foreach (CliInfo cli in clis)
+      foreach (CliInfo cliInfo in clis)
       {
-        await terminal.WriteLineAsync($"  {cli.Name} v{cli.Version}").ConfigureAwait(false);
-        await terminal.WriteLineAsync($"    Endpoints: {cli.EndpointCount}").ConfigureAwait(false);
-        await terminal.WriteLineAsync($"    Indexed: {cli.IndexedAt:yyyy-MM-dd HH:mm:ss} UTC").ConfigureAwait(false);
+        await terminal.WriteLineAsync($"  {cliInfo.Name} v{cliInfo.Version}").ConfigureAwait(false);
+        await terminal.WriteLineAsync($"    Endpoints: {cliInfo.EndpointCount}").ConfigureAwait(false);
+        await terminal.WriteLineAsync($"    Indexed: {cliInfo.IndexedAt:yyyy-MM-dd HH:mm:ss} UTC").ConfigureAwait(false);
       }
 
       return default;

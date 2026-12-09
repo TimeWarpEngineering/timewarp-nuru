@@ -24,7 +24,7 @@
     <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.12" />
     <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.12" />
     <PackageVersion Include="TimeWarp.Builder" Version="2.1.0-beta.2" />
-    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.7" />
+    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.8" />
     <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.20" />
     <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.3" />
     <!-- beta.21 turns TWA0023, TWA0053 and TWA0054 on; .editorconfig turns TWA0023 and TWA0053 off until the task 610 follow-ups fix the repo. -->

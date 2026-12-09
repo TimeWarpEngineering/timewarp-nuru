@@ -92,7 +92,7 @@ These members follow `returnType` only when the route declares them. Nothing inf
 
 ## In-process catalog
 
-A host that runs in the same process as the app reads the catalog without spawning the CLI. `NuruApp.Capabilities` returns the `CapabilitiesResponse` that `--capabilities` prints, and `CapabilitiesResponse.FilterByGroup(group)` returns the document `--capabilities --group-filter {group}` prints. The source generator builds the catalog at compile time, so neither call uses reflection, and both work under AOT.
+A host that runs in the same process as the app reads the catalog without spawning the CLI. `NuruApp.CapabilitiesResponse` returns the `CapabilitiesResponse` that `--capabilities` prints, and `CapabilitiesResponse.FilterByGroup(group)` returns the document `--capabilities --group-filter {group}` prints. The source generator builds the catalog at compile time, so neither call uses reflection, and both work under AOT.
 
 ```csharp
 NuruApp app = NuruApp.CreateBuilder()
@@ -100,7 +100,7 @@ NuruApp app = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .Build();
 
-CapabilitiesResponse catalog = app.Capabilities;            // same as: myapp --capabilities
+CapabilitiesResponse catalog = app.CapabilitiesResponse;    // same as: myapp --capabilities
 CapabilitiesResponse admin = catalog.FilterByGroup("admin"); // same as: myapp --capabilities --group-filter admin
 
 foreach (EndpointCapability endpoint in catalog.Endpoints)
@@ -110,7 +110,7 @@ foreach (EndpointCapability endpoint in catalog.Endpoints)
 ```
 
 - The catalog is attached by the generated interceptor for the app's `Build()` call, so it is available before `RunAsync()`. An app whose `Build()` the generator did not see gets it at the start of `RunAsync()`. A `NuruApp` with no generated catalog throws `InvalidOperationException`.
-- `Capabilities` is built on first access and cached. `--capabilities` serializes that same instance, so the two cannot drift. Treat it as read-only.
+- `CapabilitiesResponse` is built on first access and cached. `--capabilities` serializes that same instance, so the two cannot drift. Treat it as read-only.
 - `FilterByGroup` splits the filter on `.` and compares each segment ignoring case. It returns a new response with `filter.group` set.
 - Each app built in one assembly has its own catalog with only its own routes.
 
@@ -123,7 +123,7 @@ using JsonDocument doc = JsonDocument.Parse("""{"env":"prod","count":3}""");
 
 if (!app.TryBind("deploy {env} --count {count:int}", doc.RootElement, out NuruBoundRequest? request, out NuruBindError? error))
 {
-  // error.Kind, error.Key, and error.Message (the text --json-args prints)
+  // error.NuruBindErrorKind, error.Key, and error.Message (the text --json-args prints)
   return Fail(error.Message);
 }
 
@@ -134,7 +134,7 @@ int exitCode = await app.RenderAsync(request, result, text);        // the CLI's
 ```
 
 - `TryBind(route, arguments, out request, out error)` names the route by its catalog `pattern` (ordinal). `arguments` is a JSON object; `default(JsonElement)` binds no arguments. No argv is parsed: the binder sees only the route's literal words, so every parameter and option comes from JSON. Keys, types, `null`, arrays, defaults, and the first failure reported are the same as `--json-args` without argv.
-- `NuruBindError.Kind` is `UnknownRoute`, `NotAnObject`, `UnknownKey`, `MissingValue`, `WrongType`, `InvalidValue`, or `UnexpectedArgument`. `Key` is the JSON key the failure is about, or null. `Message` is the line `--json-args` writes to stderr.
+- `NuruBindError.NuruBindErrorKind` is `UnknownRoute`, `NotAnObject`, `UnknownKey`, `MissingValue`, `WrongType`, `InvalidValue`, or `UnexpectedArgument`. `Key` is the JSON key the failure is about, or null. `Message` is the line `--json-args` writes to stderr.
 - A JSON member (an object or array property of an operation) whose value does not deserialize, such as an unknown enum name inside an array item, a nested type mismatch, or a nested value that does not parse, is `InvalidValue` for that member. `Message` names the member and the JSON path inside it, for example `Steps: $[0].Tool: The JSON value could not be converted to ...`. It is never a crash or a `Faulted` handler error.
 - `InvokeAsync(request, cancellationToken)` runs the same configuration, services, command scope, `INuruBehavior` chain, and handler (or mediator dispatch) as the CLI. It returns the handler's result boxed, without writing it: for `OneOf<T, SharedProblemDetails>` the `OneOf` itself, and null for `void` or `Unit`. Handler exceptions propagate. It throws `InvalidOperationException` when route execution stops before the handler (for example, no handler is registered), and `ArgumentException` for a request another app bound.
 - `RenderAsync(request, result, terminal)` writes the result as the CLI does for that route: a registered or declared `IResponseRenderer<T>`, problem details to stderr, otherwise the output strategy (`returnType.kind`). It returns the exit code the CLI would: the problem status, otherwise 0. `RenderAsync(request, result, terminal, context)` renders the result of `InvokeAsync(request, context, …)` as the rest of that call: it starts from the exit code the handler set (`NuruCallContext.CurrentExitCode`), resolves paths against the call's working directory, and returns the call's exit code (the problem status overwrites the handler's code). The daemon and MCP hosts render this way.

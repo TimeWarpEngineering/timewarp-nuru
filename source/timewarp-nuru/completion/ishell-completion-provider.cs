@@ -20,7 +20,7 @@ public interface IShellCompletionProvider
 
 public sealed class EmptyShellCompletionProvider : IShellCompletionProvider
 {
-  public static readonly EmptyShellCompletionProvider Instance = new();
+  public static readonly EmptyShellCompletionProvider SharedEmptyShellCompletionProvider = new();
 
   private EmptyShellCompletionProvider() { }
 

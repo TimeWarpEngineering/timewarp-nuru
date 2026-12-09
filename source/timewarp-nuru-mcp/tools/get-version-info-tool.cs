@@ -28,45 +28,45 @@ internal sealed class GetVersionInfoTool
       .FirstOrDefault(a => a.Key == "CommitDate")?
       .Value;
 
-    StringBuilder builder = new();
-    builder.AppendLine("TimeWarp.Nuru Version Information");
-    builder.AppendLine("==================================");
-    builder.AppendLine();
+    StringBuilder stringBuilder = new();
+    stringBuilder.AppendLine("TimeWarp.Nuru Version Information");
+    stringBuilder.AppendLine("==================================");
+    stringBuilder.AppendLine();
 
     if (!string.IsNullOrEmpty(informationalVersion))
     {
-      builder.Append(CultureInfo.InvariantCulture, $"Version: {informationalVersion}");
-      builder.AppendLine();
+      stringBuilder.Append(CultureInfo.InvariantCulture, $"Version: {informationalVersion}");
+      stringBuilder.AppendLine();
     }
     else if (!string.IsNullOrEmpty(version))
     {
-      builder.Append(CultureInfo.InvariantCulture, $"Version: {version}");
-      builder.AppendLine();
+      stringBuilder.Append(CultureInfo.InvariantCulture, $"Version: {version}");
+      stringBuilder.AppendLine();
     }
     else
     {
-      builder.AppendLine("Version: Unknown");
+      stringBuilder.AppendLine("Version: Unknown");
     }
 
     if (!string.IsNullOrEmpty(commitHash))
     {
-      builder.Append(CultureInfo.InvariantCulture, $"Commit:  {commitHash}");
-      builder.AppendLine();
+      stringBuilder.Append(CultureInfo.InvariantCulture, $"Commit:  {commitHash}");
+      stringBuilder.AppendLine();
     }
 
     if (!string.IsNullOrEmpty(commitDate))
     {
-      builder.Append(CultureInfo.InvariantCulture, $"Date:    {commitDate}");
-      builder.AppendLine();
+      stringBuilder.Append(CultureInfo.InvariantCulture, $"Date:    {commitDate}");
+      stringBuilder.AppendLine();
     }
 
-    builder.AppendLine();
-    builder.AppendLine("Assembly Information:");
-    builder.Append(CultureInfo.InvariantCulture, $"  Location: {assembly.Location}");
-    builder.AppendLine();
-    builder.Append(CultureInfo.InvariantCulture, $"  Full Name: {assembly.FullName}");
-    builder.AppendLine();
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("Assembly Information:");
+    stringBuilder.Append(CultureInfo.InvariantCulture, $"  Location: {assembly.Location}");
+    stringBuilder.AppendLine();
+    stringBuilder.Append(CultureInfo.InvariantCulture, $"  Full Name: {assembly.FullName}");
+    stringBuilder.AppendLine();
 
-    return Task.FromResult(builder.ToString());
+    return Task.FromResult(stringBuilder.ToString());
   }
 }

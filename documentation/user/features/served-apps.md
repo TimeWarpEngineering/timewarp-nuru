@@ -46,7 +46,7 @@ With `AddServeRoute()`, the generated CLI does this for every call:
 
 1. It removes `--daemon` and `--no-daemon` from the arguments (only before a `--` separator) and records the mode.
 2. It matches the route and converts its arguments, as usual. A parse or conversion error is reported here and is never forwarded.
-3. If the matched route is not local-only, it asks `NuruApp.RouteForwarder` to take the call. The forwarder is the `NuruDaemonClient` that `AddServeRoute()` attaches.
+3. If the matched route is not local-only, it asks `NuruApp.NuruRouteForwarder` to take the call. The forwarder is the `NuruDaemonClient` that `AddServeRoute()` attaches.
 4. The client probes the socket. If a server answers, the client sends the arguments and the caller's current directory. It then prints the server's standard output and standard error and returns the server's exit code.
 5. If no server answers, the call runs in this process. With `--daemon` or `autoStart`, the client first starts `myapp serve` in the background and waits up to 30 s for it. If the start fails, `--daemon` reports an error and exits 1, and `autoStart` runs the call locally.
 
@@ -116,7 +116,7 @@ Each call runs in its own `NuruCallContext` (core). Nothing on the call path cha
 | Services | Its own scope: `Scoped`, `AddCommandScoped` and `AddSessionScoped` services are created for the call and disposed when it returns. Singletons are shared by all calls. | Constructor or parameter injection, as usual |
 | Cancellation | Its own token, cancelled when its client goes away | The handler's `CancellationToken` |
 
-`NuruCallContext.CurrentExitCode`, `CurrentDirectory` and `GetFullPath` work outside a server too: in a plain CLI run they read and write `Environment.ExitCode` and `Environment.CurrentDirectory`. `NuruCallContext.Current` is the running call's context, or null in a plain CLI run.
+`NuruCallContext.CurrentExitCode`, `CurrentDirectory` and `GetFullPath` work outside a server too: in a plain CLI run they read and write `Environment.ExitCode` and `Environment.CurrentDirectory`. `NuruCallContext.CurrentNuruCallContext` is the running call's context, or null in a plain CLI run.
 
 ### Creating a call context
 
@@ -194,7 +194,7 @@ A daemon can also host MCP itself with `WithNuruTools(app)`. Calls inside the se
 - **Calls run concurrently.** See [Concurrent calls](#concurrent-calls) for what a handler gets per call and the exclusive opt-in.
 - **Environment.** A call carries the caller's current directory (`NuruCallContext.CurrentDirectory`), but runs with the server's environment variables, which are those of the client that started it.
 - **Output.** The server gives each call its own plain-text terminal and returns what the route wrote through any `ITerminal` or the console. A terminal set with `UseTerminal(custom)` is not used for forwarded calls. Forwarded output has no color.
-- **Turning it off.** `--no-daemon` runs one call locally. Setting `app.RouteForwarder = null` after `Build()` runs every route locally.
+- **Turning it off.** `--no-daemon` runs one call locally. Setting `app.NuruRouteForwarder = null` after `Build()` runs every route locally.
 
 ## API
 
@@ -205,7 +205,7 @@ A daemon can also host MCP itself with `WithNuruTools(app)`. Calls inside the se
 | `NuruDaemonClient` | The forwarder; also `PingAsync` (a `NuruDaemonStatus` with the build's entry file and write time, `DescribeBuild()`), `StopAsync`, `RunAsync(args)`, `InvokeAsync(route, json)` |
 | `NuruDaemonOptions` | Socket path, idle timeout, auto-start, start timeout, serve arguments, `ExclusiveCalls` |
 | `NuruDaemonPaths` | Default socket path (per build) and the build id |
-| `NuruApp.RouteForwarder`, `INuruRouteForwarder` (core) | The forwarding contract generated code calls |
+| `NuruApp.NuruRouteForwarder`, `INuruRouteForwarder` (core) | The forwarding contract generated code calls |
 | `NuruApp.ExecuteAsync(args)` (core) | Run CLI arguments from code the generator does not intercept |
 | `NuruApp.ExecuteAsync(args, context)`, `InvokeAsync(request, context)` (core) | Run a call in its own `NuruCallContext`, concurrently with others |
 | `NuruCallContext` (core) | The running call's terminal, working directory and exit code; `CurrentDirectory`, `GetFullPath`, `CurrentExitCode` |

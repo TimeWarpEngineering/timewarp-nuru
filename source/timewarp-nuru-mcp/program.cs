@@ -6,11 +6,11 @@
 // Logs go to stderr at every level because stdout carries the MCP protocol messages.
 #endregion
 
-HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
+HostApplicationBuilder hostApplicationBuilder = Host.CreateApplicationBuilder(args);
 
-builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
+hostApplicationBuilder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
 
-builder.Services
+hostApplicationBuilder.Services
     .AddMcpServer()
     .WithStdioServerTransport()
     .WithTools<TimeWarp.Nuru.Mcp.Tools.GetExampleTool>()
@@ -24,4 +24,4 @@ builder.Services
     .WithTools<TimeWarp.Nuru.Mcp.Tools.GetTypeConverterTool>()
     .WithTools<TimeWarp.Nuru.Mcp.Tools.GetEndpointTool>();
 
-await builder.Build().RunAsync().ConfigureAwait(false);
+await hostApplicationBuilder.Build().RunAsync().ConfigureAwait(false);

@@ -19,18 +19,18 @@ public sealed class TelemetryBehavior : INuruBehavior
 {
   private static readonly ActivitySource ActivitySource = new("TimeWarp.Nuru.Behavior", "1.0.0");
   private static readonly Meter Meter = new("TimeWarp.Nuru.Behavior", "1.0.0");
-  private static readonly Counter<int> CommandsInvoked = Meter.CreateCounter<int>("nuru.behavior.commands.invoked", "{commands}", "Number of commands executed");
-  private static readonly Counter<int> CommandsErrored = Meter.CreateCounter<int>("nuru.behavior.commands.errors", "{errors}", "Number of failed commands");
-  private static readonly Histogram<double> CommandDuration = Meter.CreateHistogram<double>("nuru.behavior.commands.duration", "ms", "Command execution duration in milliseconds");
+  private static readonly Counter<int> CommandsInvokedCounter = Meter.CreateCounter<int>("nuru.behavior.commands.invoked", "{commands}", "Number of commands executed");
+  private static readonly Counter<int> CommandsErroredCounter = Meter.CreateCounter<int>("nuru.behavior.commands.errors", "{errors}", "Number of failed commands");
+  private static readonly Histogram<double> CommandDurationHistogram = Meter.CreateHistogram<double>("nuru.behavior.commands.duration", "ms", "Command execution duration in milliseconds");
 
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     ArgumentNullException.ThrowIfNull(proceed);
-    ArgumentNullException.ThrowIfNull(context);
+    ArgumentNullException.ThrowIfNull(behaviorContext);
 
-    using Activity? activity = ActivitySource.StartActivity(context.CommandName, ActivityKind.Internal);
-    activity?.SetTag("command.type", context.CommandTypeName);
-    activity?.SetTag("command.name", context.CommandName);
+    using Activity? activity = ActivitySource.StartActivity(behaviorContext.CommandName, ActivityKind.Internal);
+    activity?.SetTag("command.type", behaviorContext.CommandTypeName);
+    activity?.SetTag("command.name", behaviorContext.CommandName);
 
     Stopwatch stopwatch = Stopwatch.StartNew();
 
@@ -41,24 +41,24 @@ public sealed class TelemetryBehavior : INuruBehavior
       stopwatch.Stop();
       activity?.SetStatus(ActivityStatusCode.Ok);
 
-      CommandsInvoked.Add(1, new KeyValuePair<string, object?>("command", context.CommandName));
-      CommandDuration.Record(stopwatch.Elapsed.TotalMilliseconds,
-        new KeyValuePair<string, object?>("command", context.CommandName),
+      CommandsInvokedCounter.Add(1, new KeyValuePair<string, object?>("command", behaviorContext.CommandName));
+      CommandDurationHistogram.Record(stopwatch.Elapsed.TotalMilliseconds,
+        new KeyValuePair<string, object?>("command", behaviorContext.CommandName),
         new KeyValuePair<string, object?>("status", "ok"));
     }
-    catch (Exception ex)
+    catch (Exception exception)
     {
       stopwatch.Stop();
 
       activity?.SetStatus(ActivityStatusCode.Error);
-      activity?.SetTag("error.type", ex.GetType().Name);
+      activity?.SetTag("error.type", exception.GetType().Name);
 
-      CommandsErrored.Add(1,
-        new KeyValuePair<string, object?>("command", context.CommandName),
-        new KeyValuePair<string, object?>("error.type", ex.GetType().Name));
+      CommandsErroredCounter.Add(1,
+        new KeyValuePair<string, object?>("command", behaviorContext.CommandName),
+        new KeyValuePair<string, object?>("error.type", exception.GetType().Name));
 
-      CommandDuration.Record(stopwatch.Elapsed.TotalMilliseconds,
-        new KeyValuePair<string, object?>("command", context.CommandName),
+      CommandDurationHistogram.Record(stopwatch.Elapsed.TotalMilliseconds,
+        new KeyValuePair<string, object?>("command", behaviorContext.CommandName),
         new KeyValuePair<string, object?>("status", "error"));
 
       throw;

@@ -73,7 +73,7 @@ public class CompletionDirectiveTests
   {
     CompletionDirective directive = DynamicCompletionHandler.ResolveDirective(
     [
-      new CompletionCandidate("notes.txt", null, CompletionType.File, Directive: CompletionDirective.NoFileComp)
+      new CompletionCandidate("notes.txt", null, CompletionType.File, CompletionDirective: CompletionDirective.NoFileComp)
     ]);
 
     directive.HasFlag(CompletionDirective.NoFileComp).ShouldBeTrue();
@@ -85,8 +85,8 @@ public class CompletionDirectiveTests
   {
     CompletionDirective directive = DynamicCompletionHandler.ResolveDirective(
     [
-      new CompletionCandidate("key=", null, CompletionType.Parameter, Directive: CompletionDirective.NoSpace),
-      new CompletionCandidate("first", null, CompletionType.Parameter, Directive: CompletionDirective.KeepOrder)
+      new CompletionCandidate("key=", null, CompletionType.Parameter, CompletionDirective: CompletionDirective.NoSpace),
+      new CompletionCandidate("first", null, CompletionType.Parameter, CompletionDirective: CompletionDirective.KeepOrder)
     ]);
 
     directive.ShouldBe(CompletionDirective.NoFileComp | CompletionDirective.NoSpace | CompletionDirective.KeepOrder);
@@ -176,10 +176,10 @@ public class CompletionDirectiveTests
 
 sealed class PathSource : ICompletionSource
 {
-  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context)
+  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext)
   {
-    yield return new CompletionCandidate("", null, CompletionType.File, Directive: CompletionDirective.NoSpace);
-    yield return new CompletionCandidate("my notes.txt", null, CompletionType.File, Directive: CompletionDirective.KeepOrder);
+    yield return new CompletionCandidate("", null, CompletionType.File, CompletionDirective: CompletionDirective.NoSpace);
+    yield return new CompletionCandidate("my notes.txt", null, CompletionType.File, CompletionDirective: CompletionDirective.KeepOrder);
   }
 }
 

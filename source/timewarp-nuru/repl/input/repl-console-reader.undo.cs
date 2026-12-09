@@ -16,7 +16,7 @@ public sealed partial class ReplConsoleReader
 {
   internal Task HandleUndoAsync()
   {
-    UndoUnit? undoUnit = UndoManager.Undo(UserInput, CursorPosition);
+    UndoUnit? undoUnit = UndoStack.Undo(UserInput, CursorPosition);
     if (undoUnit.HasValue)
     {
       ClearSelection();
@@ -30,12 +30,12 @@ public sealed partial class ReplConsoleReader
 
   internal Task HandleRedoAsync()
   {
-    UndoUnit? redoUnit = UndoManager.Redo(UserInput, CursorPosition);
-    if (redoUnit.HasValue)
+    UndoUnit? redoUndoUnit = UndoStack.Redo(UserInput, CursorPosition);
+    if (redoUndoUnit.HasValue)
     {
       ClearSelection();
-      UserInput = redoUnit.Value.Text;
-      CursorPosition = redoUnit.Value.CursorPosition;
+      UserInput = redoUndoUnit.Value.Text;
+      CursorPosition = redoUndoUnit.Value.CursorPosition;
       RedrawLine();
     }
 
@@ -44,24 +44,24 @@ public sealed partial class ReplConsoleReader
 
   internal Task HandleRevertLineAsync()
   {
-    UndoUnit initialState = UndoManager.GetInitialState();
+    UndoUnit initialStateUndoUnit = UndoStack.GetInitialState();
 
-    UndoManager.SaveState(UserInput, CursorPosition, isCharacterInput: false);
+    UndoStack.SaveState(UserInput, CursorPosition, isCharacterInput: false);
 
     ClearSelection();
-    UserInput = initialState.Text;
-    CursorPosition = initialState.CursorPosition;
+    UserInput = initialStateUndoUnit.Text;
+    CursorPosition = initialStateUndoUnit.CursorPosition;
     RedrawLine();
     return Task.CompletedTask;
   }
 
   private void SaveUndoState(bool isCharacterInput = false)
   {
-    UndoManager.SaveState(UserInput, CursorPosition, isCharacterInput);
+    UndoStack.SaveState(UserInput, CursorPosition, isCharacterInput);
   }
 
   private void EndUndoCharacterGrouping()
   {
-    UndoManager.EndCharacterGrouping();
+    UndoStack.EndCharacterGrouping();
   }
 }

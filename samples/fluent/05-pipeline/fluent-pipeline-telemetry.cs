@@ -91,29 +91,29 @@ public sealed class TelemetryBehavior : INuruBehavior
 {
   private static readonly ActivitySource CommandActivitySource = new("TimeWarp.Nuru.Commands", "1.0.0");
 
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     // Start activity with 'using' - automatically disposed at end of scope
-    using Activity? activity = CommandActivitySource.StartActivity(context.CommandName, ActivityKind.Internal);
+    using Activity? activity = CommandActivitySource.StartActivity(behaviorContext.CommandName, ActivityKind.Internal);
 
     // Set initial tags
-    activity?.SetTag("command.type", context.CommandTypeName);
-    activity?.SetTag("command.name", context.CommandName);
-    activity?.SetTag("correlation.id", context.CorrelationId);
+    activity?.SetTag("command.type", behaviorContext.CommandTypeName);
+    activity?.SetTag("command.name", behaviorContext.CommandName);
+    activity?.SetTag("correlation.id", behaviorContext.CorrelationId);
 
-    WriteLine($"[TELEMETRY] Started activity for {context.CommandName}, TraceId: {activity?.TraceId.ToString() ?? "none"}");
+    WriteLine($"[TELEMETRY] Started activity for {behaviorContext.CommandName}, TraceId: {activity?.TraceId.ToString() ?? "none"}");
 
     try
     {
       await proceed();
       activity?.SetStatus(ActivityStatusCode.Ok);
-      WriteLine($"[TELEMETRY] Activity completed successfully for {context.CommandName}");
+      WriteLine($"[TELEMETRY] Activity completed successfully for {behaviorContext.CommandName}");
     }
     catch (Exception ex)
     {
       activity?.SetStatus(ActivityStatusCode.Error);
       activity?.SetTag("error.type", ex.GetType().Name);
-      WriteLine($"[TELEMETRY] Activity failed for {context.CommandName}: {ex.GetType().Name}");
+      WriteLine($"[TELEMETRY] Activity failed for {behaviorContext.CommandName}: {ex.GetType().Name}");
       throw;
     }
   }
@@ -125,18 +125,18 @@ public sealed class TelemetryBehavior : INuruBehavior
 /// </summary>
 public sealed class LoggingBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    WriteLine($"[PIPELINE] [{context.CorrelationId[..8]}] Handling {context.CommandName}");
+    WriteLine($"[PIPELINE] [{behaviorContext.CorrelationId[..8]}] Handling {behaviorContext.CommandName}");
 
     try
     {
       await proceed();
-      WriteLine($"[PIPELINE] [{context.CorrelationId[..8]}] Completed {context.CommandName}");
+      WriteLine($"[PIPELINE] [{behaviorContext.CorrelationId[..8]}] Completed {behaviorContext.CommandName}");
     }
     catch (Exception ex)
     {
-      WriteLine($"[PIPELINE] [{context.CorrelationId[..8]}] Error in {context.CommandName}: {ex.GetType().Name}");
+      WriteLine($"[PIPELINE] [{behaviorContext.CorrelationId[..8]}] Error in {behaviorContext.CommandName}: {ex.GetType().Name}");
       throw;
     }
   }

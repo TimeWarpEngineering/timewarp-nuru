@@ -165,11 +165,11 @@ public sealed class TelemetryBehavior : INuruBehavior
 {
   private static readonly ActivitySource Source = new("TimeWarp.Nuru.Commands", "1.0.0");
 
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    using Activity? activity = Source.StartActivity(context.CommandName, ActivityKind.Internal);
-    activity?.SetTag("command.name", context.CommandName);
-    activity?.SetTag("correlation.id", context.CorrelationId);
+    using Activity? activity = Source.StartActivity(behaviorContext.CommandName, ActivityKind.Internal);
+    activity?.SetTag("command.name", behaviorContext.CommandName);
+    activity?.SetTag("correlation.id", behaviorContext.CorrelationId);
 
     WriteLine($"[TELEMETRY] Started activity, TraceId: {activity?.TraceId.ToString() ?? "none"}");
 
@@ -191,18 +191,18 @@ public sealed class TelemetryBehavior : INuruBehavior
 
 public sealed class LoggingBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    WriteLine($"[PIPELINE] [{context.CorrelationId[..8]}] Handling {context.CommandName}");
+    WriteLine($"[PIPELINE] [{behaviorContext.CorrelationId[..8]}] Handling {behaviorContext.CommandName}");
 
     try
     {
       await proceed();
-      WriteLine($"[PIPELINE] [{context.CorrelationId[..8]}] Completed {context.CommandName}");
+      WriteLine($"[PIPELINE] [{behaviorContext.CorrelationId[..8]}] Completed {behaviorContext.CommandName}");
     }
     catch (Exception ex)
     {
-      WriteLine($"[PIPELINE] [{context.CorrelationId[..8]}] Error: {ex.GetType().Name}");
+      WriteLine($"[PIPELINE] [{behaviorContext.CorrelationId[..8]}] Error: {ex.GetType().Name}");
       throw;
     }
   }
@@ -212,7 +212,7 @@ public sealed class PerformanceBehavior : INuruBehavior
 {
   private const int SlowThresholdMs = 500;
 
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     var stopwatch = Stopwatch.StartNew();
 
@@ -226,16 +226,16 @@ public sealed class PerformanceBehavior : INuruBehavior
       long elapsed = stopwatch.ElapsedMilliseconds;
 
       if (elapsed > SlowThresholdMs)
-        WriteLine($"[PERFORMANCE] {context.CommandName} took {elapsed}ms - SLOW!");
+        WriteLine($"[PERFORMANCE] {behaviorContext.CommandName} took {elapsed}ms - SLOW!");
       else
-        WriteLine($"[PERFORMANCE] {context.CommandName} completed in {elapsed}ms");
+        WriteLine($"[PERFORMANCE] {behaviorContext.CommandName} completed in {elapsed}ms");
     }
   }
 }
 
 public sealed class ExceptionHandlingBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     try
     {
@@ -263,9 +263,9 @@ public sealed class ExceptionHandlingBehavior : INuruBehavior
 
 public sealed class AuthorizationBehavior : INuruBehavior<IRequireAuthorization>
 {
-  public async ValueTask HandleAsync(BehaviorContext<IRequireAuthorization> context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext<IRequireAuthorization> behaviorContext, Func<ValueTask> proceed)
   {
-    string permission = context.Command.RequiredPermission;
+    string permission = behaviorContext.Command.RequiredPermission;
     WriteLine($"[AUTH] Checking permission: {permission}");
 
     string? authorized = Environment.GetEnvironmentVariable("CLI_AUTHORIZED");
@@ -283,9 +283,9 @@ public sealed class AuthorizationBehavior : INuruBehavior<IRequireAuthorization>
 
 public sealed class RetryBehavior : INuruBehavior<IRetryable>
 {
-  public async ValueTask HandleAsync(BehaviorContext<IRetryable> context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext<IRetryable> behaviorContext, Func<ValueTask> proceed)
   {
-    int maxRetries = context.Command.MaxRetries;
+    int maxRetries = behaviorContext.Command.MaxRetries;
 
     for (int attempt = 1; attempt <= maxRetries + 1; attempt++)
     {
@@ -298,11 +298,11 @@ public sealed class RetryBehavior : INuruBehavior<IRetryable>
       {
         TimeSpan delay = TimeSpan.FromSeconds(Math.Min(Math.Pow(2, attempt), 2));
         WriteLine($"[RETRY] Attempt {attempt}/{maxRetries + 1} failed: {ex.Message}. Retrying in {delay.TotalSeconds}s...");
-        await Task.Delay(delay, context.CancellationToken);
+        await Task.Delay(delay, behaviorContext.CancellationToken);
       }
     }
 
-    throw new InvalidOperationException($"Retry logic error for {context.CommandName}");
+    throw new InvalidOperationException($"Retry logic error for {behaviorContext.CommandName}");
   }
 
   private static bool IsTransient(Exception ex) =>

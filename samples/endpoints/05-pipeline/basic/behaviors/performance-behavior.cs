@@ -13,7 +13,7 @@ public sealed class PerformanceBehavior : INuruBehavior
 {
   private const int SlowThresholdMs = 500;
 
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     Stopwatch stopwatch = Stopwatch.StartNew();
 
@@ -28,11 +28,11 @@ public sealed class PerformanceBehavior : INuruBehavior
 
       if (elapsed > SlowThresholdMs)
       {
-        WriteLine($"[PERFORMANCE] {context.CommandName} took {elapsed}ms (threshold: {SlowThresholdMs}ms) - SLOW!");
+        WriteLine($"[PERFORMANCE] {behaviorContext.CommandName} took {elapsed}ms (threshold: {SlowThresholdMs}ms) - SLOW!");
       }
       else
       {
-        WriteLine($"[PERFORMANCE] {context.CommandName} completed in {elapsed}ms");
+        WriteLine($"[PERFORMANCE] {behaviorContext.CommandName} completed in {elapsed}ms");
       }
     }
   }

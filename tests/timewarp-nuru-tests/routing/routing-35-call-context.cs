@@ -106,7 +106,7 @@ public class CallContextTests
     // Nothing leaked into process state.
     Environment.ExitCode.ShouldBe(0);
     Environment.CurrentDirectory.ShouldBe(processDirectory);
-    NuruCallContext.Current.ShouldBeNull();
+    NuruCallContext.CurrentNuruCallContext.ShouldBeNull();
     NuruCallContext.CurrentDirectory.ShouldBe(processDirectory);
   }
 

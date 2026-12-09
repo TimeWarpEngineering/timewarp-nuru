@@ -15,13 +15,13 @@ namespace TimeWarp.Nuru.Search.Services;
 
 internal sealed class StandardErrorLoggerProvider : ILoggerProvider
 {
-  public ILogger CreateLogger(string categoryName) => StandardErrorLogger.Instance;
+  public ILogger CreateLogger(string categoryName) => StandardErrorLogger.SharedStandardErrorLogger;
 
   public void Dispose() { }
 
   private sealed class StandardErrorLogger : ILogger
   {
-    internal static readonly StandardErrorLogger Instance = new();
+    internal static readonly StandardErrorLogger SharedStandardErrorLogger = new();
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 

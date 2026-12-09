@@ -82,12 +82,12 @@ return await app.RunAsync(args);
 
 public class EnvironmentCompletionSource : ICompletionSource
 {
-  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context)
+  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext)
   {
     return GetEnvironments().Select(e => new CompletionCandidate(
       Value: e,
       Description: GetEnvironmentDescription(e),
-      Type: CompletionType.Parameter
+      CompletionType: CompletionType.Parameter
     ));
   }
 
@@ -113,12 +113,12 @@ public class EnvironmentCompletionSource : ICompletionSource
 
 public class TagCompletionSource : ICompletionSource
 {
-  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context)
+  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext)
   {
     return GetTags().Select(t => new CompletionCandidate(
       Value: t,
       Description: GetTagDescription(t),
-      Type: CompletionType.Parameter
+      CompletionType: CompletionType.Parameter
     ));
   }
 

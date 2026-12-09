@@ -138,7 +138,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen80StartupWorkOmission
       string body = ExecuteRouteAsyncBody(run.GeneratedSource);
       body.ShouldNotContain("JsonDocument.Parse");
       body.ShouldNotContain("__jsonMap");
-      body.ShouldNotContain("switch (__invocation.Request)");
+      body.ShouldNotContain("switch (__invocation.NuruBoundRequest)");
       body.ShouldContain("__ReadJsonArgsAsync(app, __jsonArgsValue, fromRepl, cancellationToken)");
       body.ShouldContain("return await __DispatchInvocationAsync(app, args, routeArgs, cancellationToken, fromRepl, null, __invocation)");
       body.ShouldContain("return await __DispatchJsonArgsAsync(app, args, routeArgs, cancellationToken, fromRepl, null, __jsonDoc)");

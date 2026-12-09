@@ -202,8 +202,8 @@ public enum ShipTarget
 /// </summary>
 sealed class FixedSource(params string[] values) : ICompletionSource
 {
-  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context) =>
-    values.Select(v => new CompletionCandidate(Value: v, Description: null, Type: CompletionType.Parameter));
+  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext) =>
+    values.Select(v => new CompletionCandidate(Value: v, Description: null, CompletionType: CompletionType.Parameter));
 }
 
 } // namespace TimeWarp.Nuru.Tests.Completion.ParameterInfo

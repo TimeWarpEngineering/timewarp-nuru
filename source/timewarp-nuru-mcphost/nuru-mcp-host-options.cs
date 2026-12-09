@@ -33,7 +33,7 @@ public sealed class NuruMcpHostOptions
 
   public string? GroupFilter { get; set; }
 
-  public NuruMcpContentFormat ContentFormat { get; set; } = NuruMcpContentFormat.Text;
+  public NuruMcpContentFormat NuruMcpContentFormat { get; set; } = NuruMcpContentFormat.Text;
 
   public string ToolNameSeparator { get; set; } = DefaultToolNameSeparator;
 
@@ -45,19 +45,19 @@ public sealed class NuruMcpHostOptions
 
   internal NuruMcpHostOptions Clone()
   {
-    NuruMcpHostOptions copy = new()
+    NuruMcpHostOptions copyNuruMcpHostOptions = new()
     {
       Instructions = Instructions,
       GroupFilter = GroupFilter,
-      ContentFormat = ContentFormat,
+      NuruMcpContentFormat = NuruMcpContentFormat,
       ToolNameSeparator = ToolNameSeparator,
       CaptureConsoleOutput = CaptureConsoleOutput,
       ExclusiveCalls = ExclusiveCalls
     };
 
-    foreach (KeyValuePair<string, ToolAnnotations> entry in ToolAnnotations)
-      copy.ToolAnnotations[entry.Key] = entry.Value;
+    foreach (KeyValuePair<string, ToolAnnotations> entryKeyValuePair in ToolAnnotations)
+      copyNuruMcpHostOptions.ToolAnnotations[entryKeyValuePair.Key] = entryKeyValuePair.Value;
 
-    return copy;
+    return copyNuruMcpHostOptions;
   }
 }

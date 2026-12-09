@@ -16,28 +16,28 @@ public sealed class CompletionSourceRegistry
   private readonly Dictionary<string, ICompletionSource> ParameterSources = [];
   private readonly Dictionary<Type, ICompletionSource> TypeSources = [];
 
-  public void RegisterForParameter(string parameterName, ICompletionSource source)
+  public void RegisterForParameter(string parameterName, ICompletionSource completionSource)
   {
     ArgumentNullException.ThrowIfNull(parameterName);
-    ArgumentNullException.ThrowIfNull(source);
+    ArgumentNullException.ThrowIfNull(completionSource);
 
-    ParameterSources[parameterName] = source;
+    ParameterSources[parameterName] = completionSource;
   }
 
-  public void RegisterForType(Type type, ICompletionSource source)
+  public void RegisterForType(Type type, ICompletionSource completionSource)
   {
     ArgumentNullException.ThrowIfNull(type);
-    ArgumentNullException.ThrowIfNull(source);
+    ArgumentNullException.ThrowIfNull(completionSource);
 
-    TypeSources[type] = source;
+    TypeSources[type] = completionSource;
   }
 
   public ICompletionSource? GetSourceForParameter(string parameterName)
   {
     ArgumentNullException.ThrowIfNull(parameterName);
 
-    return ParameterSources.TryGetValue(parameterName, out ICompletionSource? source)
-      ? source
+    return ParameterSources.TryGetValue(parameterName, out ICompletionSource? completionSource)
+      ? completionSource
       : null;
   }
 
@@ -45,8 +45,8 @@ public sealed class CompletionSourceRegistry
   {
     ArgumentNullException.ThrowIfNull(type);
 
-    return TypeSources.TryGetValue(type, out ICompletionSource? source)
-      ? source
+    return TypeSources.TryGetValue(type, out ICompletionSource? completionSource)
+      ? completionSource
       : null;
   }
 }

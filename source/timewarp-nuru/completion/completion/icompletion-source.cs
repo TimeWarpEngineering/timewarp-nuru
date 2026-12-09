@@ -19,7 +19,7 @@ namespace TimeWarp.Nuru;
 
 public interface ICompletionSource
 {
-  IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context);
+  IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext);
 }
 
 [Flags]

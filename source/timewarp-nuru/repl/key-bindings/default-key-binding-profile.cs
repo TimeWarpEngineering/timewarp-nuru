@@ -17,113 +17,113 @@ public sealed class DefaultKeyBindingProfile : IKeyBindingProfile
 {
   public string Name => "Default";
 
-  public Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> GetBindings(ReplConsoleReader reader)
+  public Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> GetBindings(ReplConsoleReader replConsoleReader)
   {
-    ArgumentNullException.ThrowIfNull(reader);
+    ArgumentNullException.ThrowIfNull(replConsoleReader);
 
     return new Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>>
     {
-      [(ConsoleKey.Enter, ConsoleModifiers.None)] = reader.HandleEnterAsync,
-      [(ConsoleKey.Enter, ConsoleModifiers.Shift)] = reader.HandleAddLineAsync,
+      [(ConsoleKey.Enter, ConsoleModifiers.None)] = replConsoleReader.HandleEnterAsync,
+      [(ConsoleKey.Enter, ConsoleModifiers.Shift)] = replConsoleReader.HandleAddLineAsync,
 
-      [(ConsoleKey.Tab, ConsoleModifiers.None)] = () => reader.HandleTabCompletionAsync(reverse: false),
-      [(ConsoleKey.Tab, ConsoleModifiers.Shift)] = () => reader.HandleTabCompletionAsync(reverse: true),
-      [(ConsoleKey.Oem7, ConsoleModifiers.Alt)] = reader.HandlePossibleCompletionsAsync,
+      [(ConsoleKey.Tab, ConsoleModifiers.None)] = () => replConsoleReader.HandleTabCompletionAsync(reverse: false),
+      [(ConsoleKey.Tab, ConsoleModifiers.Shift)] = () => replConsoleReader.HandleTabCompletionAsync(reverse: true),
+      [(ConsoleKey.Oem7, ConsoleModifiers.Alt)] = replConsoleReader.HandlePossibleCompletionsAsync,
 
-      [(ConsoleKey.LeftArrow, ConsoleModifiers.None)] = reader.HandleBackwardCharAsync,
-      [(ConsoleKey.B, ConsoleModifiers.Control)] = reader.HandleBackwardCharAsync,
-      [(ConsoleKey.RightArrow, ConsoleModifiers.None)] = reader.HandleForwardCharAsync,
-      [(ConsoleKey.F, ConsoleModifiers.Control)] = reader.HandleForwardCharAsync,
+      [(ConsoleKey.LeftArrow, ConsoleModifiers.None)] = replConsoleReader.HandleBackwardCharAsync,
+      [(ConsoleKey.B, ConsoleModifiers.Control)] = replConsoleReader.HandleBackwardCharAsync,
+      [(ConsoleKey.RightArrow, ConsoleModifiers.None)] = replConsoleReader.HandleForwardCharAsync,
+      [(ConsoleKey.F, ConsoleModifiers.Control)] = replConsoleReader.HandleForwardCharAsync,
 
-      [(ConsoleKey.LeftArrow, ConsoleModifiers.Control)] = reader.HandleBackwardWordAsync,
-      [(ConsoleKey.B, ConsoleModifiers.Alt)] = reader.HandleBackwardWordAsync,
-      [(ConsoleKey.RightArrow, ConsoleModifiers.Control)] = reader.HandleForwardWordAsync,
-      [(ConsoleKey.F, ConsoleModifiers.Alt)] = reader.HandleForwardWordAsync,
+      [(ConsoleKey.LeftArrow, ConsoleModifiers.Control)] = replConsoleReader.HandleBackwardWordAsync,
+      [(ConsoleKey.B, ConsoleModifiers.Alt)] = replConsoleReader.HandleBackwardWordAsync,
+      [(ConsoleKey.RightArrow, ConsoleModifiers.Control)] = replConsoleReader.HandleForwardWordAsync,
+      [(ConsoleKey.F, ConsoleModifiers.Alt)] = replConsoleReader.HandleForwardWordAsync,
 
-      [(ConsoleKey.Home, ConsoleModifiers.None)] = reader.HandleBeginningOfLineAsync,
-      [(ConsoleKey.A, ConsoleModifiers.Control)] = reader.HandleBeginningOfLineAsync,
-      [(ConsoleKey.End, ConsoleModifiers.None)] = reader.HandleEndOfLineAsync,
-      [(ConsoleKey.E, ConsoleModifiers.Control)] = reader.HandleEndOfLineAsync,
+      [(ConsoleKey.Home, ConsoleModifiers.None)] = replConsoleReader.HandleBeginningOfLineAsync,
+      [(ConsoleKey.A, ConsoleModifiers.Control)] = replConsoleReader.HandleBeginningOfLineAsync,
+      [(ConsoleKey.End, ConsoleModifiers.None)] = replConsoleReader.HandleEndOfLineAsync,
+      [(ConsoleKey.E, ConsoleModifiers.Control)] = replConsoleReader.HandleEndOfLineAsync,
 
-      [(ConsoleKey.UpArrow, ConsoleModifiers.None)] = reader.HandlePreviousHistoryAsync,
-      [(ConsoleKey.P, ConsoleModifiers.Control)] = reader.HandlePreviousHistoryAsync,
-      [(ConsoleKey.DownArrow, ConsoleModifiers.None)] = reader.HandleNextHistoryAsync,
-      [(ConsoleKey.N, ConsoleModifiers.Control)] = reader.HandleNextHistoryAsync,
+      [(ConsoleKey.UpArrow, ConsoleModifiers.None)] = replConsoleReader.HandlePreviousHistoryAsync,
+      [(ConsoleKey.P, ConsoleModifiers.Control)] = replConsoleReader.HandlePreviousHistoryAsync,
+      [(ConsoleKey.DownArrow, ConsoleModifiers.None)] = replConsoleReader.HandleNextHistoryAsync,
+      [(ConsoleKey.N, ConsoleModifiers.Control)] = replConsoleReader.HandleNextHistoryAsync,
 
-      [(ConsoleKey.OemComma, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = reader.HandleBeginningOfHistoryAsync,
-      [(ConsoleKey.OemPeriod, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = reader.HandleEndOfHistoryAsync,
+      [(ConsoleKey.OemComma, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = replConsoleReader.HandleBeginningOfHistoryAsync,
+      [(ConsoleKey.OemPeriod, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = replConsoleReader.HandleEndOfHistoryAsync,
 
-      [(ConsoleKey.F8, ConsoleModifiers.None)] = reader.HandleHistorySearchBackwardAsync,
-      [(ConsoleKey.F8, ConsoleModifiers.Shift)] = reader.HandleHistorySearchForwardAsync,
+      [(ConsoleKey.F8, ConsoleModifiers.None)] = replConsoleReader.HandleHistorySearchBackwardAsync,
+      [(ConsoleKey.F8, ConsoleModifiers.Shift)] = replConsoleReader.HandleHistorySearchForwardAsync,
 
-      [(ConsoleKey.R, ConsoleModifiers.Control)] = reader.HandleReverseSearchHistoryAsync,
-      [(ConsoleKey.S, ConsoleModifiers.Control)] = reader.HandleForwardSearchHistoryAsync,
+      [(ConsoleKey.R, ConsoleModifiers.Control)] = replConsoleReader.HandleReverseSearchHistoryAsync,
+      [(ConsoleKey.S, ConsoleModifiers.Control)] = replConsoleReader.HandleForwardSearchHistoryAsync,
 
-      [(ConsoleKey.Backspace, ConsoleModifiers.None)] = reader.HandleBackwardDeleteCharAsync,
-      [(ConsoleKey.Delete, ConsoleModifiers.None)] = reader.HandleDeleteCharAsync,
+      [(ConsoleKey.Backspace, ConsoleModifiers.None)] = replConsoleReader.HandleBackwardDeleteCharAsync,
+      [(ConsoleKey.Delete, ConsoleModifiers.None)] = replConsoleReader.HandleDeleteCharAsync,
 
-      [(ConsoleKey.K, ConsoleModifiers.Control)] = reader.HandleKillLineAsync,
-      [(ConsoleKey.U, ConsoleModifiers.Control)] = reader.HandleBackwardKillInputAsync,
-      [(ConsoleKey.W, ConsoleModifiers.Control)] = reader.HandleUnixWordRuboutAsync,
-      [(ConsoleKey.D, ConsoleModifiers.Alt)] = reader.HandleKillWordAsync,
-      [(ConsoleKey.Backspace, ConsoleModifiers.Alt)] = reader.HandleBackwardKillWordAsync,
+      [(ConsoleKey.K, ConsoleModifiers.Control)] = replConsoleReader.HandleKillLineAsync,
+      [(ConsoleKey.U, ConsoleModifiers.Control)] = replConsoleReader.HandleBackwardKillInputAsync,
+      [(ConsoleKey.W, ConsoleModifiers.Control)] = replConsoleReader.HandleUnixWordRuboutAsync,
+      [(ConsoleKey.D, ConsoleModifiers.Alt)] = replConsoleReader.HandleKillWordAsync,
+      [(ConsoleKey.Backspace, ConsoleModifiers.Alt)] = replConsoleReader.HandleBackwardKillWordAsync,
 
-      [(ConsoleKey.Y, ConsoleModifiers.Control)] = reader.HandleYankAsync,
-      [(ConsoleKey.Y, ConsoleModifiers.Alt)] = reader.HandleYankPopAsync,
+      [(ConsoleKey.Y, ConsoleModifiers.Control)] = replConsoleReader.HandleYankAsync,
+      [(ConsoleKey.Y, ConsoleModifiers.Alt)] = replConsoleReader.HandleYankPopAsync,
 
-      [(ConsoleKey.OemPeriod, ConsoleModifiers.Alt)] = reader.HandleYankLastArgAsync,
-      [(ConsoleKey.OemMinus, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = reader.HandleYankLastArgAsync,
-      [(ConsoleKey.Y, ConsoleModifiers.Alt | ConsoleModifiers.Control)] = reader.HandleYankNthArgAsync,
+      [(ConsoleKey.OemPeriod, ConsoleModifiers.Alt)] = replConsoleReader.HandleYankLastArgAsync,
+      [(ConsoleKey.OemMinus, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = replConsoleReader.HandleYankLastArgAsync,
+      [(ConsoleKey.Y, ConsoleModifiers.Alt | ConsoleModifiers.Control)] = replConsoleReader.HandleYankNthArgAsync,
 
-      [(ConsoleKey.D0, ConsoleModifiers.Alt)] = () => { reader.HandleDigitArgument(0); return Task.CompletedTask; },
-      [(ConsoleKey.D1, ConsoleModifiers.Alt)] = () => { reader.HandleDigitArgument(1); return Task.CompletedTask; },
-      [(ConsoleKey.D2, ConsoleModifiers.Alt)] = () => { reader.HandleDigitArgument(2); return Task.CompletedTask; },
-      [(ConsoleKey.D3, ConsoleModifiers.Alt)] = () => { reader.HandleDigitArgument(3); return Task.CompletedTask; },
-      [(ConsoleKey.D4, ConsoleModifiers.Alt)] = () => { reader.HandleDigitArgument(4); return Task.CompletedTask; },
-      [(ConsoleKey.D5, ConsoleModifiers.Alt)] = () => { reader.HandleDigitArgument(5); return Task.CompletedTask; },
-      [(ConsoleKey.D6, ConsoleModifiers.Alt)] = () => { reader.HandleDigitArgument(6); return Task.CompletedTask; },
-      [(ConsoleKey.D7, ConsoleModifiers.Alt)] = () => { reader.HandleDigitArgument(7); return Task.CompletedTask; },
-      [(ConsoleKey.D8, ConsoleModifiers.Alt)] = () => { reader.HandleDigitArgument(8); return Task.CompletedTask; },
-      [(ConsoleKey.D9, ConsoleModifiers.Alt)] = () => { reader.HandleDigitArgument(9); return Task.CompletedTask; },
+      [(ConsoleKey.D0, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(0); return Task.CompletedTask; },
+      [(ConsoleKey.D1, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(1); return Task.CompletedTask; },
+      [(ConsoleKey.D2, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(2); return Task.CompletedTask; },
+      [(ConsoleKey.D3, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(3); return Task.CompletedTask; },
+      [(ConsoleKey.D4, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(4); return Task.CompletedTask; },
+      [(ConsoleKey.D5, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(5); return Task.CompletedTask; },
+      [(ConsoleKey.D6, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(6); return Task.CompletedTask; },
+      [(ConsoleKey.D7, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(7); return Task.CompletedTask; },
+      [(ConsoleKey.D8, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(8); return Task.CompletedTask; },
+      [(ConsoleKey.D9, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(9); return Task.CompletedTask; },
 
-      [(ConsoleKey.U, ConsoleModifiers.Alt)] = reader.HandleUpcaseWordAsync,
-      [(ConsoleKey.L, ConsoleModifiers.Alt)] = reader.HandleDowncaseWordAsync,
-      [(ConsoleKey.C, ConsoleModifiers.Alt)] = reader.HandleCapitalizeWordAsync,
+      [(ConsoleKey.U, ConsoleModifiers.Alt)] = replConsoleReader.HandleUpcaseWordAsync,
+      [(ConsoleKey.L, ConsoleModifiers.Alt)] = replConsoleReader.HandleDowncaseWordAsync,
+      [(ConsoleKey.C, ConsoleModifiers.Alt)] = replConsoleReader.HandleCapitalizeWordAsync,
 
-      [(ConsoleKey.T, ConsoleModifiers.Control)] = reader.HandleSwapCharactersAsync,
+      [(ConsoleKey.T, ConsoleModifiers.Control)] = replConsoleReader.HandleSwapCharactersAsync,
 
-      [(ConsoleKey.Backspace, ConsoleModifiers.Control)] = reader.HandleBackwardDeleteWordAsync,
+      [(ConsoleKey.Backspace, ConsoleModifiers.Control)] = replConsoleReader.HandleBackwardDeleteWordAsync,
 
-      [(ConsoleKey.Z, ConsoleModifiers.Control)] = reader.HandleUndoAsync,
-      [(ConsoleKey.Z, ConsoleModifiers.Control | ConsoleModifiers.Shift)] = reader.HandleRedoAsync,
-      [(ConsoleKey.OemMinus, ConsoleModifiers.Control)] = reader.HandleUndoAsync,
-      [(ConsoleKey.R, ConsoleModifiers.Alt)] = reader.HandleRevertLineAsync,
+      [(ConsoleKey.Z, ConsoleModifiers.Control)] = replConsoleReader.HandleUndoAsync,
+      [(ConsoleKey.Z, ConsoleModifiers.Control | ConsoleModifiers.Shift)] = replConsoleReader.HandleRedoAsync,
+      [(ConsoleKey.OemMinus, ConsoleModifiers.Control)] = replConsoleReader.HandleUndoAsync,
+      [(ConsoleKey.R, ConsoleModifiers.Alt)] = replConsoleReader.HandleRevertLineAsync,
 
-      [(ConsoleKey.LeftArrow, ConsoleModifiers.Shift)] = reader.HandleSelectBackwardCharAsync,
-      [(ConsoleKey.RightArrow, ConsoleModifiers.Shift)] = reader.HandleSelectForwardCharAsync,
+      [(ConsoleKey.LeftArrow, ConsoleModifiers.Shift)] = replConsoleReader.HandleSelectBackwardCharAsync,
+      [(ConsoleKey.RightArrow, ConsoleModifiers.Shift)] = replConsoleReader.HandleSelectForwardCharAsync,
 
-      [(ConsoleKey.LeftArrow, ConsoleModifiers.Control | ConsoleModifiers.Shift)] = reader.HandleSelectBackwardWordAsync,
-      [(ConsoleKey.RightArrow, ConsoleModifiers.Control | ConsoleModifiers.Shift)] = reader.HandleSelectNextWordAsync,
-      [(ConsoleKey.B, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = reader.HandleSelectBackwardWordAsync,
-      [(ConsoleKey.F, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = reader.HandleSelectNextWordAsync,
+      [(ConsoleKey.LeftArrow, ConsoleModifiers.Control | ConsoleModifiers.Shift)] = replConsoleReader.HandleSelectBackwardWordAsync,
+      [(ConsoleKey.RightArrow, ConsoleModifiers.Control | ConsoleModifiers.Shift)] = replConsoleReader.HandleSelectNextWordAsync,
+      [(ConsoleKey.B, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = replConsoleReader.HandleSelectBackwardWordAsync,
+      [(ConsoleKey.F, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = replConsoleReader.HandleSelectNextWordAsync,
 
-      [(ConsoleKey.Home, ConsoleModifiers.Shift)] = reader.HandleSelectBackwardsLineAsync,
-      [(ConsoleKey.End, ConsoleModifiers.Shift)] = reader.HandleSelectLineAsync,
-      [(ConsoleKey.A, ConsoleModifiers.Control | ConsoleModifiers.Shift)] = reader.HandleSelectAllAsync,
+      [(ConsoleKey.Home, ConsoleModifiers.Shift)] = replConsoleReader.HandleSelectBackwardsLineAsync,
+      [(ConsoleKey.End, ConsoleModifiers.Shift)] = replConsoleReader.HandleSelectLineAsync,
+      [(ConsoleKey.A, ConsoleModifiers.Control | ConsoleModifiers.Shift)] = replConsoleReader.HandleSelectAllAsync,
 
-      [(ConsoleKey.C, ConsoleModifiers.Control)] = reader.HandleCopyOrCancelLineAsync,
-      [(ConsoleKey.X, ConsoleModifiers.Control)] = reader.HandleCutAsync,
-      [(ConsoleKey.V, ConsoleModifiers.Control)] = reader.HandlePasteAsync,
+      [(ConsoleKey.C, ConsoleModifiers.Control)] = replConsoleReader.HandleCopyOrCancelLineAsync,
+      [(ConsoleKey.X, ConsoleModifiers.Control)] = replConsoleReader.HandleCutAsync,
+      [(ConsoleKey.V, ConsoleModifiers.Control)] = replConsoleReader.HandlePasteAsync,
 
-      [(ConsoleKey.D, ConsoleModifiers.Control)] = reader.HandleDeleteCharOrExitAsync,
-      [(ConsoleKey.L, ConsoleModifiers.Control)] = reader.HandleClearScreenAsync,
-      [(ConsoleKey.H, ConsoleModifiers.Control)] = reader.HandleBackwardDeleteCharAsync,
-      [(ConsoleKey.Insert, ConsoleModifiers.None)] = reader.HandleToggleInsertModeAsync,
+      [(ConsoleKey.D, ConsoleModifiers.Control)] = replConsoleReader.HandleDeleteCharOrExitAsync,
+      [(ConsoleKey.L, ConsoleModifiers.Control)] = replConsoleReader.HandleClearScreenAsync,
+      [(ConsoleKey.H, ConsoleModifiers.Control)] = replConsoleReader.HandleBackwardDeleteCharAsync,
+      [(ConsoleKey.Insert, ConsoleModifiers.None)] = replConsoleReader.HandleToggleInsertModeAsync,
 
-      [(ConsoleKey.M, ConsoleModifiers.Control)] = reader.HandleEnterAsync,
-      [(ConsoleKey.J, ConsoleModifiers.Control)] = reader.HandleEnterAsync,
+      [(ConsoleKey.M, ConsoleModifiers.Control)] = replConsoleReader.HandleEnterAsync,
+      [(ConsoleKey.J, ConsoleModifiers.Control)] = replConsoleReader.HandleEnterAsync,
 
-      [(ConsoleKey.Escape, ConsoleModifiers.None)] = reader.HandleEscapeAsync,
+      [(ConsoleKey.Escape, ConsoleModifiers.None)] = replConsoleReader.HandleEscapeAsync,
     };
   }
 

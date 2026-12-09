@@ -40,77 +40,77 @@ public partial class NuruApp
   public bool TryBind(
     string route,
     JsonElement arguments,
-    [NotNullWhen(true)] out NuruBoundRequest? request,
-    [NotNullWhen(false)] out NuruBindError? error)
+    [NotNullWhen(true)] out NuruBoundRequest? nuruBoundRequest,
+    [NotNullWhen(false)] out NuruBindError? nuruBindError)
   {
     ArgumentNullException.ThrowIfNull(route);
-    NuruJsonBinder binder = JsonBinder ?? throw MissingGeneratedCode();
-    if (binder(route, arguments, out NuruBoundRequest? bound, out NuruBindError? failure) && bound is not null)
+    NuruJsonBinder nuruJsonBinder = NuruJsonBinder ?? throw MissingGeneratedCode();
+    if (nuruJsonBinder(route, arguments, out NuruBoundRequest? boundNuruBoundRequest, out NuruBindError? failureNuruBindError) && boundNuruBoundRequest is not null)
     {
-      request = bound;
-      error = null;
+      nuruBoundRequest = boundNuruBoundRequest;
+      nuruBindError = null;
       return true;
     }
 
-    request = null;
-    error = failure ?? new NuruBindError(NuruBindErrorKind.UnknownRoute, null, $"Error: Unknown route '{route}'.");
+    nuruBoundRequest = null;
+    nuruBindError = failureNuruBindError ?? new NuruBindError(NuruBindErrorKind.UnknownRoute, null, $"Error: Unknown route '{route}'.");
     return false;
   }
 
-  public Task<object?> InvokeAsync(NuruBoundRequest request, CancellationToken cancellationToken = default) =>
-    InvokeAsync(request, NuruCallContext.ForNestedCall(OwnTerminal), cancellationToken);
+  public Task<object?> InvokeAsync(NuruBoundRequest nuruBoundRequest, CancellationToken cancellationToken = default) =>
+    InvokeAsync(nuruBoundRequest, NuruCallContext.ForNestedCall(OwnTerminal), cancellationToken);
 
-  public async Task<object?> InvokeAsync(NuruBoundRequest request, NuruCallContext context, CancellationToken cancellationToken = default)
+  public async Task<object?> InvokeAsync(NuruBoundRequest nuruBoundRequest, NuruCallContext nuruCallContext, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(request);
-    ArgumentNullException.ThrowIfNull(context);
+    ArgumentNullException.ThrowIfNull(nuruBoundRequest);
+    ArgumentNullException.ThrowIfNull(nuruCallContext);
     Func<NuruApp, NuruInvocation, CancellationToken, Task<int>> executor = InvocationExecutor ?? throw MissingGeneratedCode();
-    NuruInvocation invocation = new(request);
-    int exitCode = await context.RunAsync(() => executor(this, invocation, cancellationToken)).ConfigureAwait(false);
-    context.ExitCode = exitCode;
-    if (!invocation.Dispatched)
+    NuruInvocation nuruInvocation = new(nuruBoundRequest);
+    int exitCode = await nuruCallContext.RunAsync(() => executor(this, nuruInvocation, cancellationToken)).ConfigureAwait(false);
+    nuruCallContext.ExitCode = exitCode;
+    if (!nuruInvocation.Dispatched)
     {
       throw new InvalidOperationException(
-        $"'{request.Route}' exited with code {exitCode} before its handler ran. See the app's error output.");
+        $"'{nuruBoundRequest.Route}' exited with code {exitCode} before its handler ran. See the app's error output.");
     }
 
-    return invocation.Result;
+    return nuruInvocation.Result;
   }
 
-  public Task<int> RenderAsync(NuruBoundRequest request, object? result, ITerminal terminal)
+  public Task<int> RenderAsync(NuruBoundRequest nuruBoundRequest, object? result, ITerminal terminal)
   {
     ArgumentNullException.ThrowIfNull(terminal);
-    NuruCallContext context = new(terminal, NuruCallContext.CurrentDirectory) { CaptureConsole = NuruCallContext.Current?.CaptureConsole ?? false };
-    return RenderInContextAsync(request, result, context);
+    NuruCallContext nuruCallContext = new(terminal, NuruCallContext.CurrentDirectory) { CaptureConsole = NuruCallContext.CurrentNuruCallContext?.CaptureConsole ?? false };
+    return RenderInContextAsync(nuruBoundRequest, result, nuruCallContext);
   }
 
-  public async Task<int> RenderAsync(NuruBoundRequest request, object? result, ITerminal terminal, NuruCallContext call)
+  public async Task<int> RenderAsync(NuruBoundRequest nuruBoundRequest, object? result, ITerminal terminal, NuruCallContext nuruCallContext)
   {
     ArgumentNullException.ThrowIfNull(terminal);
-    ArgumentNullException.ThrowIfNull(call);
-    NuruCallContext context = new(terminal, call.WorkingDirectory)
+    ArgumentNullException.ThrowIfNull(nuruCallContext);
+    NuruCallContext childNuruCallContext = new(terminal, nuruCallContext.WorkingDirectory)
     {
-      CaptureConsole = call.CaptureConsole,
-      HoldsExclusive = call.HoldsExclusive,
-      ExitCode = call.ExitCode
+      CaptureConsole = nuruCallContext.CaptureConsole,
+      HoldsExclusive = nuruCallContext.HoldsExclusive,
+      ExitCode = nuruCallContext.ExitCode
     };
-    int exitCode = await RenderInContextAsync(request, result, context).ConfigureAwait(false);
-    call.ExitCode = exitCode;
+    int exitCode = await RenderInContextAsync(nuruBoundRequest, result, childNuruCallContext).ConfigureAwait(false);
+    nuruCallContext.ExitCode = exitCode;
     return exitCode;
   }
 
-  private Task<int> RenderInContextAsync(NuruBoundRequest request, object? result, NuruCallContext context)
+  private Task<int> RenderInContextAsync(NuruBoundRequest nuruBoundRequest, object? result, NuruCallContext nuruCallContext)
   {
-    ArgumentNullException.ThrowIfNull(request);
+    ArgumentNullException.ThrowIfNull(nuruBoundRequest);
     Func<NuruApp, NuruInvocation, CancellationToken, Task<int>> executor = InvocationExecutor ?? throw MissingGeneratedCode();
-    NuruInvocation invocation = new(request) { RenderTerminal = context.Terminal, Result = result };
-    return context.RunAsync(() => executor(this, invocation, CancellationToken.None));
+    NuruInvocation nuruInvocation = new(nuruBoundRequest) { RenderTerminal = nuruCallContext.Terminal, Result = result };
+    return nuruCallContext.RunAsync(() => executor(this, nuruInvocation, CancellationToken.None));
   }
 
-  public bool TryRenderProblem(SharedProblemDetails problem, [NotNullWhen(true)] out string? text)
+  public bool TryRenderProblem(SharedProblemDetails sharedProblemDetails, [NotNullWhen(true)] out string? text)
   {
-    ArgumentNullException.ThrowIfNull(problem);
-    text = ProblemRenderer?.Invoke(this, problem);
+    ArgumentNullException.ThrowIfNull(sharedProblemDetails);
+    text = ProblemRenderer?.Invoke(this, sharedProblemDetails);
     return text is not null;
   }
 
@@ -119,31 +119,31 @@ public partial class NuruApp
     WriteArgumentError(message, NuruBindErrorKind.InvalidValue, key);
 
   [EditorBrowsable(EditorBrowsableState.Never)]
-  public void WriteArgumentError(string message, NuruBindErrorKind kind, string? key)
+  public void WriteArgumentError(string message, NuruBindErrorKind nuruBindErrorKind, string? key)
   {
-    if (!TryWriteProblemError(message, kind, key))
+    if (!TryWriteProblemError(message, nuruBindErrorKind, key))
       Terminal.WriteErrorLine(message);
   }
 
   [EditorBrowsable(EditorBrowsableState.Never)]
-  public Task WriteBindErrorAsync(string message, NuruBindErrorKind? kind, string? key)
+  public Task WriteBindErrorAsync(string message, NuruBindErrorKind? nuruBindErrorKind, string? key)
   {
-    if (TryWriteProblemError(message, kind, key))
+    if (TryWriteProblemError(message, nuruBindErrorKind, key))
       return Task.CompletedTask;
 
     return Terminal.WriteErrorLineAsync(message);
   }
 
   [EditorBrowsable(EditorBrowsableState.Never)]
-  public Task WriteBindErrorAsync(NuruBindError error)
+  public Task WriteBindErrorAsync(NuruBindError nuruBindError)
   {
-    ArgumentNullException.ThrowIfNull(error);
-    return WriteBindErrorAsync(error.Message, error.Kind, error.Key);
+    ArgumentNullException.ThrowIfNull(nuruBindError);
+    return WriteBindErrorAsync(nuruBindError.Message, nuruBindError.NuruBindErrorKind, nuruBindError.Key);
   }
 
-  private bool TryWriteProblemError(string message, NuruBindErrorKind? kind, string? key)
+  private bool TryWriteProblemError(string message, NuruBindErrorKind? nuruBindErrorKind, string? key)
   {
-    if (!ProblemRendererForErrors || !TryRenderProblem(NuruProblems.Invalid(message, kind, key), out string? text))
+    if (!ProblemRendererForErrors || !TryRenderProblem(NuruProblems.Invalid(message, nuruBindErrorKind, key), out string? text))
       return false;
 
     if (VerbatimRendererOutput)

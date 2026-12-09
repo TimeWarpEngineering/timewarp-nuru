@@ -322,7 +322,7 @@ public class JsonBindInvokeTests
 
     first.TryBind("jbi-first", default, out NuruBoundRequest? request, out _).ShouldBeTrue();
     second.TryBind("jbi-first", default, out _, out NuruBindError? error).ShouldBeFalse();
-    error.Kind.ShouldBe(NuruBindErrorKind.UnknownRoute);
+    error.NuruBindErrorKind.ShouldBe(NuruBindErrorKind.UnknownRoute);
 
     await Should.ThrowAsync<ArgumentException>(() => second.InvokeAsync(request));
   }
@@ -341,7 +341,7 @@ public class JsonBindInvokeTests
   {
     using JsonDocument doc = JsonDocument.Parse(json);
     app.TryBind(pattern, doc.RootElement, out _, out NuruBindError? error).ShouldBeFalse();
-    return (error.Kind, error.Key);
+    return (error.NuruBindErrorKind, error.Key);
   }
 
   // The route's literal words: the argv TryBind binds with.
@@ -383,11 +383,11 @@ public static class JbiTrace
 
 public sealed class JbiTraceBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    ArgumentNullException.ThrowIfNull(context);
+    ArgumentNullException.ThrowIfNull(behaviorContext);
     ArgumentNullException.ThrowIfNull(proceed);
-    if (context.CommandName == "jbi-traced --name {name}")
+    if (behaviorContext.CommandName == "jbi-traced --name {name}")
       JbiTrace.Hits++;
 
     await proceed();

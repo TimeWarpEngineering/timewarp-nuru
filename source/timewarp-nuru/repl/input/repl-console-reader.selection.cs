@@ -24,7 +24,7 @@ public sealed partial class ReplConsoleReader
     {
       StartOrExtendSelection();
       CursorPosition--;
-      SelectionState.ExtendTo(CursorPosition);
+      CurrentSelection.ExtendTo(CursorPosition);
       RedrawLineWithSelection();
     }
 
@@ -37,7 +37,7 @@ public sealed partial class ReplConsoleReader
     {
       StartOrExtendSelection();
       CursorPosition++;
-      SelectionState.ExtendTo(CursorPosition);
+      CurrentSelection.ExtendTo(CursorPosition);
       RedrawLineWithSelection();
     }
 
@@ -57,7 +57,7 @@ public sealed partial class ReplConsoleReader
       newPos--;
 
     CursorPosition = newPos;
-    SelectionState.ExtendTo(CursorPosition);
+    CurrentSelection.ExtendTo(CursorPosition);
     RedrawLineWithSelection();
     return Task.CompletedTask;
   }
@@ -75,7 +75,7 @@ public sealed partial class ReplConsoleReader
       newPos++;
 
     CursorPosition = newPos;
-    SelectionState.ExtendTo(CursorPosition);
+    CurrentSelection.ExtendTo(CursorPosition);
     RedrawLineWithSelection();
     return Task.CompletedTask;
   }
@@ -84,7 +84,7 @@ public sealed partial class ReplConsoleReader
   {
     StartOrExtendSelection();
     CursorPosition = 0;
-    SelectionState.ExtendTo(CursorPosition);
+    CurrentSelection.ExtendTo(CursorPosition);
     RedrawLineWithSelection();
     return Task.CompletedTask;
   }
@@ -93,25 +93,25 @@ public sealed partial class ReplConsoleReader
   {
     StartOrExtendSelection();
     CursorPosition = UserInput.Length;
-    SelectionState.ExtendTo(CursorPosition);
+    CurrentSelection.ExtendTo(CursorPosition);
     RedrawLineWithSelection();
     return Task.CompletedTask;
   }
 
   internal Task HandleSelectAllAsync()
   {
-    SelectionState.StartAt(0);
+    CurrentSelection.StartAt(0);
     CursorPosition = UserInput.Length;
-    SelectionState.ExtendTo(CursorPosition);
+    CurrentSelection.ExtendTo(CursorPosition);
     RedrawLineWithSelection();
     return Task.CompletedTask;
   }
 
   internal async Task HandleCopyOrCancelLineAsync()
   {
-    if (SelectionState.IsActive)
+    if (CurrentSelection.IsActive)
     {
-      string selectedText = SelectionState.GetSelectedText(UserInput);
+      string selectedText = CurrentSelection.GetSelectedText(UserInput);
       if (!string.IsNullOrEmpty(selectedText))
       {
         await SetClipboardTextAsync(selectedText).ConfigureAwait(false);
@@ -128,10 +128,10 @@ public sealed partial class ReplConsoleReader
 
   internal async Task HandleCutAsync()
   {
-    if (!SelectionState.IsActive)
+    if (!CurrentSelection.IsActive)
       return;
 
-    string selectedText = SelectionState.GetSelectedText(UserInput);
+    string selectedText = CurrentSelection.GetSelectedText(UserInput);
     if (string.IsNullOrEmpty(selectedText))
       return;
 
@@ -140,7 +140,7 @@ public sealed partial class ReplConsoleReader
 
     SaveUndoState(isCharacterInput: false);
 
-    (int start, int end) = SelectionState.GetClampedBounds(UserInput.Length);
+    (int start, int end) = CurrentSelection.GetClampedBounds(UserInput.Length);
     UserInput = UserInput[..start] + UserInput[end..];
     CursorPosition = start;
 
@@ -163,16 +163,16 @@ public sealed partial class ReplConsoleReader
 
     SaveUndoState(isCharacterInput: false);
 
-    if (SelectionState.IsActive)
+    if (CurrentSelection.IsActive)
     {
-      (int start, int end) = SelectionState.GetClampedBounds(UserInput.Length);
+      (int start, int end) = CurrentSelection.GetClampedBounds(UserInput.Length);
       UserInput = UserInput[..start] + UserInput[end..];
       CursorPosition = start;
       ClearSelection();
     }
 
     SyncToMultilineBuffer();
-    MultilineInput.InsertText(clipboardText);
+    InputMultilineBuffer.InsertText(clipboardText);
     SyncFromMultilineBuffer();
 
     ResetKillTracking();
@@ -181,12 +181,12 @@ public sealed partial class ReplConsoleReader
 
   internal Task HandleDeleteSelectionAsync()
   {
-    if (!SelectionState.IsActive)
+    if (!CurrentSelection.IsActive)
       return Task.CompletedTask;
 
     SaveUndoState(isCharacterInput: false);
 
-    (int start, int end) = SelectionState.GetClampedBounds(UserInput.Length);
+    (int start, int end) = CurrentSelection.GetClampedBounds(UserInput.Length);
     UserInput = UserInput[..start] + UserInput[end..];
     CursorPosition = start;
 
@@ -198,20 +198,20 @@ public sealed partial class ReplConsoleReader
 
   private void StartOrExtendSelection()
   {
-    if (!SelectionState.IsActive && SelectionState.Anchor < 0)
+    if (!CurrentSelection.IsActive && CurrentSelection.Anchor < 0)
     {
-      SelectionState.StartAt(CursorPosition);
+      CurrentSelection.StartAt(CursorPosition);
     }
   }
 
   private void ClearSelection()
   {
-    SelectionState.Clear();
+    CurrentSelection.Clear();
   }
 
   private void ClearSelectionOnMovement()
   {
-    if (SelectionState.IsActive)
+    if (CurrentSelection.IsActive)
     {
       ClearSelection();
       RedrawLine();
@@ -225,10 +225,10 @@ public sealed partial class ReplConsoleReader
 
     Terminal.Write(PromptFormatter.Format(ReplOptions));
 
-    if (SelectionState.IsActive && SelectionState.IsValidFor(UserInput.Length))
+    if (CurrentSelection.IsActive && CurrentSelection.IsValidFor(UserInput.Length))
     {
-      int start = Math.Min(SelectionState.Start, UserInput.Length);
-      int end = Math.Min(SelectionState.End, UserInput.Length);
+      int start = Math.Min(CurrentSelection.Start, UserInput.Length);
+      int end = Math.Min(CurrentSelection.End, UserInput.Length);
 
       if (start > 0)
       {

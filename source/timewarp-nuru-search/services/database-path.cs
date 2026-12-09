@@ -17,8 +17,8 @@ public static class DatabasePath
   private const string NuruDirectoryName = ".nuru";
   private const string IndexFileName = "index.db";
 
-  private const UnixFileMode OwnerOnlyDirectoryMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
-  private const UnixFileMode OwnerOnlyFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+  private const UnixFileMode OwnerOnlyDirectoryUnixFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+  private const UnixFileMode OwnerOnlyUnixFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
   public static string GetIndexPath()
   {
@@ -38,7 +38,7 @@ public static class DatabasePath
       }
       else
       {
-        Directory.CreateDirectory(nuruDirectory, OwnerOnlyDirectoryMode);
+        Directory.CreateDirectory(nuruDirectory, OwnerOnlyDirectoryUnixFileMode);
       }
     }
 
@@ -46,7 +46,7 @@ public static class DatabasePath
 
     if (!File.Exists(indexPath))
     {
-      FileStreamOptions options = new()
+      FileStreamOptions fileStreamOptions = new()
       {
         Mode = FileMode.OpenOrCreate,
         Access = FileAccess.Write,
@@ -55,10 +55,10 @@ public static class DatabasePath
 
       if (!OperatingSystem.IsWindows())
       {
-        options.UnixCreateMode = OwnerOnlyFileMode;
+        fileStreamOptions.UnixCreateMode = OwnerOnlyUnixFileMode;
       }
 
-      using FileStream stream = new(indexPath, options);
+      using FileStream fileStream = new(indexPath, fileStreamOptions);
     }
 
     return indexPath;

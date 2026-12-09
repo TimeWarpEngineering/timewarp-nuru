@@ -26,59 +26,59 @@ namespace TimeWarp.Nuru.Daemon;
 
 public sealed class NuruDaemonClient : INuruRouteForwarder
 {
-  private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+  private static readonly UTF8Encoding NoBomUTF8Encoding = new(encoderShouldEmitUTF8Identifier: false);
 
   private static readonly TimeSpan PingTimeout = TimeSpan.FromSeconds(5);
 
-  private readonly NuruDaemonOptions Options;
+  private readonly NuruDaemonOptions NuruDaemonOptions;
 
-  public NuruDaemonClient(NuruDaemonOptions? options = null)
+  public NuruDaemonClient(NuruDaemonOptions? nuruDaemonOptions = null)
   {
-    Options = options?.Clone() ?? new NuruDaemonOptions();
+    NuruDaemonOptions = nuruDaemonOptions?.Clone() ?? new NuruDaemonOptions();
   }
 
-  public string ResolveSocketPath(NuruApp app) => Options.ResolveSocketPath(app);
+  public string ResolveSocketPath(NuruApp nuruApp) => NuruDaemonOptions.ResolveSocketPath(nuruApp);
 
-  public async Task<NuruForwardResult?> ForwardAsync(NuruApp app, NuruForwardRequest request, CancellationToken cancellationToken)
+  public async Task<NuruForwardResult?> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    ArgumentNullException.ThrowIfNull(request);
+    ArgumentNullException.ThrowIfNull(nuruApp);
+    ArgumentNullException.ThrowIfNull(nuruForwardRequest);
 
-    if (request.Mode == NuruForwardMode.Never || NuruDaemonServer.IsServing(app))
+    if (nuruForwardRequest.NuruForwardMode == NuruForwardMode.Never || NuruDaemonServer.IsServing(nuruApp))
       return null;
 
-    string socketPath = Options.ResolveSocketPath(app);
-    bool mayStart = request.Mode == NuruForwardMode.Require || Options.AutoStart;
+    string socketPath = NuruDaemonOptions.ResolveSocketPath(nuruApp);
+    bool mayStart = nuruForwardRequest.NuruForwardMode == NuruForwardMode.Require || NuruDaemonOptions.AutoStart;
     if (NuruDaemonPaths.CheckSocketDirectory(socketPath) is { } unsafeDirectory)
-      return request.Mode == NuruForwardMode.Require ? new NuruForwardResult(1, "", unsafeDirectory + "\n") : null;
+      return nuruForwardRequest.NuruForwardMode == NuruForwardMode.Require ? new NuruForwardResult(1, "", unsafeDirectory + "\n") : null;
 
-    NuruDaemonBuild build = NuruDaemonPaths.GetBuild(app);
-    string buildId = build.Id;
-    NuruDaemonStatus? status = await PingAsync(socketPath, cancellationToken).ConfigureAwait(false);
-    if (status is not null && status.BuildId != buildId)
+    NuruDaemonBuild nuruDaemonBuild = NuruDaemonPaths.GetBuild(nuruApp);
+    string buildId = nuruDaemonBuild.Id;
+    NuruDaemonStatus? nuruDaemonStatus = await PingAsync(socketPath, cancellationToken).ConfigureAwait(false);
+    if (nuruDaemonStatus is not null && nuruDaemonStatus.BuildId != buildId)
     {
-      return mayStart ? new NuruForwardResult(1, "", OtherBuildMessage(app.Capabilities.Name, socketPath, status, build) + "\n") : null;
+      return mayStart ? new NuruForwardResult(1, "", OtherBuildMessage(nuruApp.CapabilitiesResponse.Name, socketPath, nuruDaemonStatus, nuruDaemonBuild) + "\n") : null;
     }
 
-    if (status is null)
+    if (nuruDaemonStatus is null)
     {
       if (!mayStart)
         return null;
 
-      string? failure = await NuruDaemonLauncher.StartAsync(app, Options, socketPath, build, cancellationToken).ConfigureAwait(false);
+      string? failure = await NuruDaemonLauncher.StartAsync(nuruApp, NuruDaemonOptions, socketPath, nuruDaemonBuild, cancellationToken).ConfigureAwait(false);
       if (failure is not null)
-        return request.Mode == NuruForwardMode.Require ? new NuruForwardResult(1, "", failure + "\n") : null;
+        return nuruForwardRequest.NuruForwardMode == NuruForwardMode.Require ? new NuruForwardResult(1, "", failure + "\n") : null;
     }
 
-    byte[] payload = request.Args is { } args
-      ? NuruDaemonProtocol.EncodeRunRequest(InlineJsonArguments(args, request.JsonArguments), Environment.CurrentDirectory, buildId)
-      : NuruDaemonProtocol.EncodeInvokeRequest(request.Route, request.JsonArguments ?? "{}", Environment.CurrentDirectory, buildId);
+    byte[] payload = nuruForwardRequest.Args is { } args
+      ? NuruDaemonProtocol.EncodeRunRequest(InlineJsonArguments(args, nuruForwardRequest.JsonArguments), Environment.CurrentDirectory, buildId)
+      : NuruDaemonProtocol.EncodeInvokeRequest(nuruForwardRequest.Route, nuruForwardRequest.JsonArguments ?? "{}", Environment.CurrentDirectory, buildId);
 
     Socket? socket = await TryConnectAsync(socketPath, cancellationToken).ConfigureAwait(false);
     if (socket is null)
     {
-      return request.Mode == NuruForwardMode.Require
-        ? new NuruForwardResult(1, "", $"Error: no {app.Capabilities.Name} server answers on {socketPath}.\n")
+      return nuruForwardRequest.NuruForwardMode == NuruForwardMode.Require
+        ? new NuruForwardResult(1, "", $"Error: no {nuruApp.CapabilitiesResponse.Name} server answers on {socketPath}.\n")
         : null;
     }
 
@@ -89,29 +89,29 @@ public sealed class NuruDaemonClient : INuruRouteForwarder
     }
     catch (Exception exception) when (exception is NuruDaemonException or IOException or SocketException or JsonException)
     {
-      return new NuruForwardResult(1, "", $"Error: the {app.Capabilities.Name} server failed the call: {exception.Message}\n");
+      return new NuruForwardResult(1, "", $"Error: the {nuruApp.CapabilitiesResponse.Name} server failed the call: {exception.Message}\n");
     }
   }
 
-  public Task<NuruDaemonStatus?> PingAsync(NuruApp app, CancellationToken cancellationToken = default) =>
-    PingAsync(Options.ResolveSocketPath(app), cancellationToken);
+  public Task<NuruDaemonStatus?> PingAsync(NuruApp nuruApp, CancellationToken cancellationToken = default) =>
+    PingAsync(NuruDaemonOptions.ResolveSocketPath(nuruApp), cancellationToken);
 
-  public Task<bool> StopAsync(NuruApp app, CancellationToken cancellationToken = default) =>
-    StopAsync(Options.ResolveSocketPath(app), cancellationToken);
+  public Task<bool> StopAsync(NuruApp nuruApp, CancellationToken cancellationToken = default) =>
+    StopAsync(NuruDaemonOptions.ResolveSocketPath(nuruApp), cancellationToken);
 
-  public async Task<NuruForwardResult> RunAsync(NuruApp app, IReadOnlyList<string> args, CancellationToken cancellationToken = default)
+  public async Task<NuruForwardResult> RunAsync(NuruApp nuruApp, IReadOnlyList<string> args, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(args);
     byte[] payload = NuruDaemonProtocol.EncodeRunRequest(args, Environment.CurrentDirectory);
-    return NuruDaemonProtocol.DecodeResult(await SendAsync(app, payload, cancellationToken).ConfigureAwait(false));
+    return NuruDaemonProtocol.DecodeResult(await SendAsync(nuruApp, payload, cancellationToken).ConfigureAwait(false));
   }
 
-  public async Task<NuruForwardResult> InvokeAsync(NuruApp app, string route, JsonElement arguments, CancellationToken cancellationToken = default)
+  public async Task<NuruForwardResult> InvokeAsync(NuruApp nuruApp, string route, JsonElement arguments, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(route);
     string json = arguments.ValueKind == JsonValueKind.Undefined ? "{}" : arguments.GetRawText();
     byte[] payload = NuruDaemonProtocol.EncodeInvokeRequest(route, json, Environment.CurrentDirectory);
-    return NuruDaemonProtocol.DecodeResult(await SendAsync(app, payload, cancellationToken).ConfigureAwait(false));
+    return NuruDaemonProtocol.DecodeResult(await SendAsync(nuruApp, payload, cancellationToken).ConfigureAwait(false));
   }
 
   internal static string[] InlineJsonArguments(IReadOnlyList<string> args, string? json)
@@ -135,9 +135,9 @@ public sealed class NuruDaemonClient : INuruRouteForwarder
     return result;
   }
 
-  internal static string OtherBuildMessage(string name, string socketPath, NuruDaemonStatus status, NuruDaemonBuild build) =>
-    $"Error: the {name} server on {socketPath} (pid {status.ProcessId.ToString(CultureInfo.InvariantCulture)}) is another build ({status.DescribeBuild()}); "
-    + $"this is {build.Describe()}. It was left running; stop it with 'serve --stop', or give each build its own socket.";
+  internal static string OtherBuildMessage(string name, string socketPath, NuruDaemonStatus nuruDaemonStatus, NuruDaemonBuild nuruDaemonBuild) =>
+    $"Error: the {name} server on {socketPath} (pid {nuruDaemonStatus.ProcessId.ToString(CultureInfo.InvariantCulture)}) is another build ({nuruDaemonStatus.DescribeBuild()}); "
+    + $"this is {nuruDaemonBuild.Describe()}. It was left running; stop it with 'serve --stop', or give each build its own socket.";
 
   internal static async Task<NuruDaemonStatus?> PingAsync(string socketPath, CancellationToken cancellationToken)
   {
@@ -145,11 +145,11 @@ public sealed class NuruDaemonClient : INuruRouteForwarder
     if (socket is null)
       return null;
 
-    using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-    timeout.CancelAfter(PingTimeout);
+    using CancellationTokenSource timeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+    timeoutCancellationTokenSource.CancelAfter(PingTimeout);
     try
     {
-      string line = await ExchangeAsync(socket, NuruDaemonProtocol.EncodeSimpleRequest(NuruDaemonOperations.Ping), timeout.Token).ConfigureAwait(false);
+      string line = await ExchangeAsync(socket, NuruDaemonProtocol.EncodeSimpleRequest(NuruDaemonOperations.Ping), timeoutCancellationTokenSource.Token).ConfigureAwait(false);
       return NuruDaemonProtocol.DecodeStatus(line);
     }
     catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -188,12 +188,12 @@ public sealed class NuruDaemonClient : INuruRouteForwarder
     return true;
   }
 
-  private async Task<string> SendAsync(NuruApp app, byte[] payload, CancellationToken cancellationToken)
+  private async Task<string> SendAsync(NuruApp nuruApp, byte[] payload, CancellationToken cancellationToken)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    string socketPath = Options.ResolveSocketPath(app);
+    ArgumentNullException.ThrowIfNull(nuruApp);
+    string socketPath = NuruDaemonOptions.ResolveSocketPath(nuruApp);
     Socket socket = await TryConnectAsync(socketPath, cancellationToken).ConfigureAwait(false)
-      ?? throw new NuruDaemonException($"No {app.Capabilities.Name} server answers on {socketPath}.");
+      ?? throw new NuruDaemonException($"No {nuruApp.CapabilitiesResponse.Name} server answers on {socketPath}.");
     return await ExchangeAsync(socket, payload, cancellationToken).ConfigureAwait(false);
   }
 
@@ -217,14 +217,14 @@ public sealed class NuruDaemonClient : INuruRouteForwarder
 
   private static async Task<string> ExchangeAsync(Socket socket, byte[] payload, CancellationToken cancellationToken)
   {
-    NetworkStream stream = new(socket, ownsSocket: true);
-    await using (stream.ConfigureAwait(false))
+    NetworkStream networkStream = new(socket, ownsSocket: true);
+    await using (networkStream.ConfigureAwait(false))
     {
-      await stream.WriteAsync(payload, cancellationToken).ConfigureAwait(false);
-      await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+      await networkStream.WriteAsync(payload, cancellationToken).ConfigureAwait(false);
+      await networkStream.FlushAsync(cancellationToken).ConfigureAwait(false);
 
-      using StreamReader reader = new(stream, Utf8NoBom, detectEncodingFromByteOrderMarks: false, bufferSize: 4096, leaveOpen: true);
-      return await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false)
+      using StreamReader streamReader = new(networkStream, NoBomUTF8Encoding, detectEncodingFromByteOrderMarks: false, bufferSize: 4096, leaveOpen: true);
+      return await streamReader.ReadLineAsync(cancellationToken).ConfigureAwait(false)
         ?? throw new NuruDaemonException("The server closed the connection before it answered.");
     }
   }

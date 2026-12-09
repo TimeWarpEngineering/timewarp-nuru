@@ -33,21 +33,21 @@ public class TypeConverterRegistry : ITypeConverterRegistry
   {
   }
 
-  public void RegisterConverter(IRouteTypeConverter converter)
+  public void RegisterConverter(IRouteTypeConverter routeTypeConverter)
   {
-    ArgumentNullException.ThrowIfNull(converter);
+    ArgumentNullException.ThrowIfNull(routeTypeConverter);
 
     ConvertersByConstraint ??= [with(StringComparer.OrdinalIgnoreCase)];
     ConvertersByType ??= [];
 
-    ConvertersByConstraint[converter.TargetType.Name] = converter;
+    ConvertersByConstraint[routeTypeConverter.TargetType.Name] = routeTypeConverter;
 
-    if (converter.ConstraintAlias is not null)
+    if (routeTypeConverter.ConstraintAlias is not null)
     {
-      ConvertersByConstraint[converter.ConstraintAlias] = converter;
+      ConvertersByConstraint[routeTypeConverter.ConstraintAlias] = routeTypeConverter;
     }
 
-    ConvertersByType[converter.TargetType] = converter;
+    ConvertersByType[routeTypeConverter.TargetType] = routeTypeConverter;
   }
 
   public IRouteTypeConverter? GetConverterByConstraint(string constraintName)
@@ -57,7 +57,7 @@ public class TypeConverterRegistry : ITypeConverterRegistry
     if (constraintName.Length == 0)
       return null;
 
-    return ConvertersByConstraint?.TryGetValue(constraintName, out IRouteTypeConverter? converter) == true ? converter : null;
+    return ConvertersByConstraint?.TryGetValue(constraintName, out IRouteTypeConverter? routeTypeConverter) == true ? routeTypeConverter : null;
   }
 
   public IRouteTypeConverter? GetConverterByType(Type targetType)
@@ -65,7 +65,7 @@ public class TypeConverterRegistry : ITypeConverterRegistry
     if (targetType is null)
       return null;
 
-    return ConvertersByType?.TryGetValue(targetType, out IRouteTypeConverter? converter) == true ? converter : null;
+    return ConvertersByType?.TryGetValue(targetType, out IRouteTypeConverter? routeTypeConverter) == true ? routeTypeConverter : null;
   }
 
   public bool TryConvert(string value, string constraintName, out object? result)
@@ -94,14 +94,14 @@ public class TypeConverterRegistry : ITypeConverterRegistry
       }
     }
 
-    IRouteTypeConverter? converter = GetConverterByConstraint(actualConstraint);
-    if (converter is null)
+    IRouteTypeConverter? routeTypeConverter = GetConverterByConstraint(actualConstraint);
+    if (routeTypeConverter is null)
     {
       result = null;
       return false;
     }
 
-    return converter.TryConvert(value, out result);
+    return routeTypeConverter.TryConvert(value, out result);
   }
 
   public bool TryConvert(string value, Type targetType, out object? result)
@@ -117,8 +117,8 @@ public class TypeConverterRegistry : ITypeConverterRegistry
         return true;
       }
 
-      IRouteTypeConverter? underlyingConverter = GetConverterByType(underlyingType);
-      if (underlyingConverter is not null && underlyingConverter.TryConvert(value, out result))
+      IRouteTypeConverter? underlyingRouteTypeConverter = GetConverterByType(underlyingType);
+      if (underlyingRouteTypeConverter is not null && underlyingRouteTypeConverter.TryConvert(value, out result))
       {
         return true;
       }
@@ -130,14 +130,14 @@ public class TypeConverterRegistry : ITypeConverterRegistry
     if (DefaultTypeConverters.TryConvert(value, targetType, out result))
       return true;
 
-    IRouteTypeConverter? converter = GetConverterByType(targetType);
-    if (converter is null)
+    IRouteTypeConverter? routeTypeConverter = GetConverterByType(targetType);
+    if (routeTypeConverter is null)
     {
       result = null;
       return false;
     }
 
-    return converter.TryConvert(value, out result);
+    return routeTypeConverter.TryConvert(value, out result);
   }
 
 }

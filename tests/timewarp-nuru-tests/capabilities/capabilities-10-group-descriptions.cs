@@ -113,8 +113,8 @@ public class CapabilitiesGroupDescriptionTests
       .Build();
 
     // Act
-    CapabilitiesResponse filtered = app.Capabilities.FilterByGroup("t617board column");
-    CapabilitiesResponse none = app.Capabilities.FilterByGroup("missing");
+    CapabilitiesResponse filtered = app.CapabilitiesResponse.FilterByGroup("t617board column");
+    CapabilitiesResponse none = app.CapabilitiesResponse.FilterByGroup("missing");
 
     // Assert
     filtered.Groups.ShouldNotBeNull();
@@ -185,7 +185,7 @@ public class CapabilitiesGroupDescriptionTests
       .Build();
 
     // Act
-    CapabilitiesResponse catalog = app.Capabilities;
+    CapabilitiesResponse catalog = app.CapabilitiesResponse;
     int exitCode = await app.RunAsync(["column", "--help"]);
 
     // Assert

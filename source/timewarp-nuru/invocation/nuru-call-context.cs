@@ -26,7 +26,7 @@ namespace TimeWarp.Nuru;
 
 public sealed class NuruCallContext
 {
-  private static readonly AsyncLocal<NuruCallContext?> CurrentContext = new();
+  private static readonly AsyncLocal<NuruCallContext?> CurrentContextAsyncLocal = new();
 
   private readonly ConcurrentDictionary<object, object> States = new(ReferenceEqualityComparer.Instance);
 
@@ -39,7 +39,7 @@ public sealed class NuruCallContext
       : Path.GetFullPath(workingDirectory, CurrentDirectory);
   }
 
-  public static NuruCallContext? Current => CurrentContext.Value;
+  public static NuruCallContext? CurrentNuruCallContext => CurrentContextAsyncLocal.Value;
 
   public ITerminal Terminal { get; }
 
@@ -49,15 +49,15 @@ public sealed class NuruCallContext
 
   public bool CaptureConsole { get; init; }
 
-  public static string CurrentDirectory => Current?.WorkingDirectory ?? Environment.CurrentDirectory;
+  public static string CurrentDirectory => CurrentNuruCallContext?.WorkingDirectory ?? Environment.CurrentDirectory;
 
   public static int CurrentExitCode
   {
-    get => Current is { } context ? context.ExitCode : Environment.ExitCode;
+    get => CurrentNuruCallContext is { } nuruCallContext ? nuruCallContext.ExitCode : Environment.ExitCode;
     set
     {
-      if (Current is { } context)
-        context.ExitCode = value;
+      if (CurrentNuruCallContext is { } nuruCallContext)
+        nuruCallContext.ExitCode = value;
       else
         Environment.ExitCode = value;
     }
@@ -72,8 +72,8 @@ public sealed class NuruCallContext
   }
 
   internal static NuruCallContext ForNestedCall(ITerminal fallbackTerminal) =>
-    Current is { } current
-      ? new NuruCallContext(current.Terminal, current.WorkingDirectory) { CaptureConsole = current.CaptureConsole, HoldsExclusive = current.HoldsExclusive }
+    CurrentNuruCallContext is { } currentNuruCallContext
+      ? new NuruCallContext(currentNuruCallContext.Terminal, currentNuruCallContext.WorkingDirectory) { CaptureConsole = currentNuruCallContext.CaptureConsole, HoldsExclusive = currentNuruCallContext.HoldsExclusive }
       : new NuruCallContext(fallbackTerminal);
 
   internal T GetState<T>(object owner, Func<T> create)
@@ -85,7 +85,7 @@ public sealed class NuruCallContext
     if (CaptureConsole)
       NuruConsoleRouter.EnsureInstalled();
 
-    CurrentContext.Value = this;
+    CurrentContextAsyncLocal.Value = this;
 #pragma warning disable RCS1174 // The await is what scopes the AsyncLocal to this call; see above.
     return await run().ConfigureAwait(false);
 #pragma warning restore RCS1174

@@ -10,9 +10,9 @@ using static System.Console;
 
 public sealed class RetryBehavior : INuruBehavior<IRetryable>
 {
-  public async ValueTask HandleAsync(BehaviorContext<IRetryable> context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext<IRetryable> behaviorContext, Func<ValueTask> proceed)
   {
-    int maxRetries = context.Command.MaxRetries;
+    int maxRetries = behaviorContext.Command.MaxRetries;
 
     for (int i = 1; i <= maxRetries + 1; i++)
     {

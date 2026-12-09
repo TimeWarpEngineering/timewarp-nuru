@@ -25,7 +25,7 @@ public sealed partial class ReplConsoleReader
       return Task.CompletedTask;
     }
 
-    if (SelectionState.IsActive)
+    if (CurrentSelection.IsActive)
     {
       HandleDeleteSelectionAsync();
       return Task.CompletedTask;
@@ -35,7 +35,7 @@ public sealed partial class ReplConsoleReader
     {
       SaveUndoState(isCharacterInput: false);
       UserInput = UserInput[..CursorPosition] + UserInput[(CursorPosition + 1)..];
-      CompletionHandler.Reset();
+      TabCompletionHandler.Reset();
       ResetKillTracking();
       RedrawLine();
     }

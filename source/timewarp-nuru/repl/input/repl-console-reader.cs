@@ -37,13 +37,13 @@ namespace TimeWarp.Nuru;
 public sealed partial class ReplConsoleReader
 {
   private readonly List<string> History;
-  private readonly IReplRouteProvider RouteProvider;
+  private readonly IReplRouteProvider ReplRouteProvider;
   private readonly ReplOptions ReplOptions;
   private readonly SyntaxHighlighter SyntaxHighlighter;
   private readonly ILogger<ReplConsoleReader> Logger;
   private readonly ILoggerFactory? LoggerFactory;
   private readonly ITerminal Terminal;
-  private readonly TabCompletionHandler CompletionHandler;
+  private readonly TabCompletionHandler TabCompletionHandler;
   private readonly Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> KeyBindings;
   private readonly HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> ExitKeys;
   private string UserInput = string.Empty;
@@ -51,7 +51,7 @@ public sealed partial class ReplConsoleReader
   private int HistoryIndex = -1;
   private string? PrefixSearchString;
 
-  private EditMode CurrentMode = EditMode.Normal;
+  private EditMode CurrentEditMode = EditMode.Normal;
   private string SearchPattern = string.Empty;
   private int SearchMatchIndex = -1;
   private string SavedInputBeforeSearch = string.Empty;
@@ -64,9 +64,9 @@ public sealed partial class ReplConsoleReader
   private int LastYankStart;
   private int LastYankLength;
 
-  private readonly UndoStack UndoManager = new();
+  private readonly UndoStack UndoStack = new();
 
-  private readonly Selection SelectionState = new();
+  private readonly Selection CurrentSelection = new();
 
   private bool ShouldExitRepl;
 
@@ -77,7 +77,7 @@ public sealed partial class ReplConsoleReader
   public ReplConsoleReader
   (
     IEnumerable<string> history,
-    IReplRouteProvider routeProvider,
+    IReplRouteProvider replRouteProvider,
     ReplOptions replOptions,
     ILoggerFactory? loggerFactory,
     ITerminal terminal
@@ -87,24 +87,24 @@ public sealed partial class ReplConsoleReader
     ArgumentNullException.ThrowIfNull(terminal);
 
     History = history?.ToList() ?? throw new ArgumentNullException(nameof(history));
-    RouteProvider = routeProvider ?? EmptyReplRouteProvider.Instance;
+    ReplRouteProvider = replRouteProvider ?? EmptyReplRouteProvider.SharedEmptyReplRouteProvider;
     ReplOptions = replOptions ?? new ReplOptions();
-    SyntaxHighlighter = new SyntaxHighlighter(RouteProvider, loggerFactory);
+    SyntaxHighlighter = new SyntaxHighlighter(ReplRouteProvider, loggerFactory);
     LoggerFactory = loggerFactory;
     Logger = LoggerFactory?.CreateLogger<ReplConsoleReader>() ?? NullLogger<ReplConsoleReader>.Instance;
     Terminal = terminal;
-    CompletionHandler = new TabCompletionHandler(RouteProvider, terminal, ReplOptions, loggerFactory);
+    TabCompletionHandler = new TabCompletionHandler(ReplRouteProvider, terminal, ReplOptions, loggerFactory);
 
-    IKeyBindingProfile profile = KeyBindingConfigLoader.ResolveStartupProfile
+    IKeyBindingProfile keyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile
     (
       ReplOptions.KeyBindingProfile,
       ReplOptions.KeyBindingProfileName,
       KeyBindingConfigLoader.CreateDefaultSearch(),
       Logger
     );
-    ProfileName = profile.Name;
-    KeyBindings = profile.GetBindings(this);
-    ExitKeys = profile.GetExitKeys();
+    ProfileName = keyBindingProfile.Name;
+    KeyBindings = keyBindingProfile.GetBindings(this);
+    ExitKeys = keyBindingProfile.GetExitKeys();
   }
 
   internal string ProfileName { get; }
@@ -121,29 +121,29 @@ public sealed partial class ReplConsoleReader
     UserInput = string.Empty;
     CursorPosition = 0;
     HistoryIndex = History.Count;
-    CompletionHandler.Reset();
-    UndoManager.Clear();
-    UndoManager.SetInitialState(string.Empty, 0);
-    MultilineInput.Clear();
+    TabCompletionHandler.Reset();
+    UndoStack.Clear();
+    UndoStack.SetInitialState(string.Empty, 0);
+    InputMultilineBuffer.Clear();
     InitializeSingleLineDisplay();
 
     while (true)
     {
-      ConsoleKeyInfo keyInfo = Terminal.ReadKey(true);
+      ConsoleKeyInfo consoleKeyInfo = Terminal.ReadKey(true);
 
-      ReplLoggerMessages.KeyPressed(Logger, keyInfo.Key.ToString(), CursorPosition, null);
+      ReplLoggerMessages.KeyPressed(Logger, consoleKeyInfo.Key.ToString(), CursorPosition, null);
 
-      if (CurrentMode == EditMode.Search)
+      if (CurrentEditMode == EditMode.Search)
       {
-        string? result = await HandleSearchModeKeyAsync(keyInfo).ConfigureAwait(false);
+        string? result = await HandleSearchModeKeyAsync(consoleKeyInfo).ConfigureAwait(false);
         if (result is not null)
           return result;
 
         continue;
       }
 
-      ConsoleModifiers normalizedMods = keyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift);
-      (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (keyInfo.Key, normalizedMods);
+      ConsoleModifiers normalizedConsoleModifiers = consoleKeyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift);
+      (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (consoleKeyInfo.Key, normalizedConsoleModifiers);
 
       if (KeyBindings.TryGetValue(keyBinding, out Func<Task>? handler))
       {
@@ -160,9 +160,9 @@ public sealed partial class ReplConsoleReader
           return UserInput;
         }
       }
-      else if (!char.IsControl(keyInfo.KeyChar))
+      else if (!char.IsControl(consoleKeyInfo.KeyChar))
       {
-        HandleCharacter(keyInfo.KeyChar);
+        HandleCharacter(consoleKeyInfo.KeyChar);
       }
     }
   }
@@ -184,13 +184,13 @@ public sealed partial class ReplConsoleReader
       }
     }
 
-    MultilineInput.Clear();
+    InputMultilineBuffer.Clear();
   }
 
   internal Task HandleTabCompletionAsync(bool reverse)
   {
     ClearSelection();
-    (UserInput, CursorPosition, bool displayedCandidates) = CompletionHandler.HandleTab(UserInput, CursorPosition, reverse);
+    (UserInput, CursorPosition, bool displayedCandidates) = TabCompletionHandler.HandleTab(UserInput, CursorPosition, reverse);
     if (displayedCandidates)
       AdoptPhysicalCursorAsNewSingleLineAnchor();
 
@@ -202,7 +202,7 @@ public sealed partial class ReplConsoleReader
 
   internal Task HandlePossibleCompletionsAsync()
   {
-    if (CompletionHandler.ShowPossibleCompletions(UserInput, CursorPosition))
+    if (TabCompletionHandler.ShowPossibleCompletions(UserInput, CursorPosition))
     {
       AdoptPhysicalCursorAsNewSingleLineAnchor();
       RedrawLine();
@@ -217,12 +217,12 @@ public sealed partial class ReplConsoleReader
 
     SaveUndoState(isCharacterInput: true);
 
-    if (SelectionState.IsActive)
+    if (CurrentSelection.IsActive)
     {
-      (int start, int end) = SelectionState.GetClampedBounds(UserInput.Length);
+      (int start, int end) = CurrentSelection.GetClampedBounds(UserInput.Length);
       UserInput = UserInput[..start] + charToInsert + UserInput[end..];
       CursorPosition = start + 1;
-      SelectionState.Clear();
+      CurrentSelection.Clear();
     }
     else if (IsOverwriteMode && CursorPosition < UserInput.Length)
     {
@@ -236,7 +236,7 @@ public sealed partial class ReplConsoleReader
     }
 
     PrefixSearchString = null;
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
     ResetKillTracking();
 
     ReplLoggerMessages.UserInputChanged(Logger, UserInput, CursorPosition, null);

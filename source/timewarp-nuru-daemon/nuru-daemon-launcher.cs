@@ -20,10 +20,10 @@ internal static class NuruDaemonLauncher
 {
   private const string SetsidPath = "/usr/bin/setsid";
 
-  public static async Task<string?> StartAsync(NuruApp app, NuruDaemonOptions options, string socketPath, NuruDaemonBuild build, CancellationToken cancellationToken)
+  public static async Task<string?> StartAsync(NuruApp nuruApp, NuruDaemonOptions nuruDaemonOptions, string socketPath, NuruDaemonBuild nuruDaemonBuild, CancellationToken cancellationToken)
   {
-    string name = app.Capabilities.Name;
-    string buildId = build.Id;
+    string name = nuruApp.CapabilitiesResponse.Name;
+    string buildId = nuruDaemonBuild.Id;
     string? processPath = Environment.ProcessPath;
     if (processPath is null)
       return $"Error: cannot find this program's executable to start the {name} server.";
@@ -38,7 +38,7 @@ internal static class NuruDaemonLauncher
       arguments.Add(entry);
     }
 
-    arguments.AddRange(options.ServeArguments);
+    arguments.AddRange(nuruDaemonOptions.ServeArguments);
     if (OperatingSystem.IsLinux() && File.Exists(SetsidPath))
     {
       arguments.Insert(0, fileName);
@@ -49,37 +49,37 @@ internal static class NuruDaemonLauncher
     if (process is null)
       return $"Error: could not start the {name} server ({fileName}).";
 
-    long deadline = Environment.TickCount64 + (long)options.StartTimeout.TotalMilliseconds;
-    NuruDaemonStatus? other = null;
+    long deadline = Environment.TickCount64 + (long)nuruDaemonOptions.StartTimeout.TotalMilliseconds;
+    NuruDaemonStatus? otherNuruDaemonStatus = null;
     while (Environment.TickCount64 < deadline)
     {
-      NuruDaemonStatus? status = await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false);
-      if (status?.BuildId == buildId)
+      NuruDaemonStatus? nuruDaemonStatus = await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false);
+      if (nuruDaemonStatus?.BuildId == buildId)
         return null;
-      other = status ?? other;
+      otherNuruDaemonStatus = nuruDaemonStatus ?? otherNuruDaemonStatus;
 
       if (process.HasExited)
       {
-        status = await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false);
-        if (status?.BuildId == buildId)
+        nuruDaemonStatus = await NuruDaemonClient.PingAsync(socketPath, cancellationToken).ConfigureAwait(false);
+        if (nuruDaemonStatus?.BuildId == buildId)
           return null;
-        if (status is not null)
-          return NuruDaemonClient.OtherBuildMessage(name, socketPath, status, build);
+        if (nuruDaemonStatus is not null)
+          return NuruDaemonClient.OtherBuildMessage(name, socketPath, nuruDaemonStatus, nuruDaemonBuild);
         return $"Error: the {name} server exited with code {process.ExitCode.ToString(CultureInfo.InvariantCulture)} before it answered on {socketPath}.";
       }
 
       await Task.Delay(50, cancellationToken).ConfigureAwait(false);
     }
 
-    return other is not null
-      ? NuruDaemonClient.OtherBuildMessage(name, socketPath, other, build)
-      : $"Error: the {name} server did not answer on {socketPath} within {options.StartTimeout.TotalSeconds.ToString(CultureInfo.InvariantCulture)} s.";
+    return otherNuruDaemonStatus is not null
+      ? NuruDaemonClient.OtherBuildMessage(name, socketPath, otherNuruDaemonStatus, nuruDaemonBuild)
+      : $"Error: the {name} server did not answer on {socketPath} within {nuruDaemonOptions.StartTimeout.TotalSeconds.ToString(CultureInfo.InvariantCulture)} s.";
   }
 
 #pragma warning disable RS0030 // A detached daemon needs ProcessStartInfo; see Design.
   private static System.Diagnostics.Process? Start(string fileName, List<string> arguments, string socketPath)
   {
-    System.Diagnostics.ProcessStartInfo startInfo = new(fileName)
+    System.Diagnostics.ProcessStartInfo processStartInfo = new(fileName)
     {
       UseShellExecute = false,
       RedirectStandardInput = true,
@@ -88,11 +88,11 @@ internal static class NuruDaemonLauncher
       WorkingDirectory = AppContext.BaseDirectory
     };
     foreach (string argument in arguments)
-      startInfo.ArgumentList.Add(argument);
-    startInfo.Environment[NuruDaemonServer.LaunchSocketEnvironmentVariable] = socketPath;
-    startInfo.Environment[NuruDaemonServer.DetachedEnvironmentVariable] = "1";
+      processStartInfo.ArgumentList.Add(argument);
+    processStartInfo.Environment[NuruDaemonServer.LaunchSocketEnvironmentVariable] = socketPath;
+    processStartInfo.Environment[NuruDaemonServer.DetachedEnvironmentVariable] = "1";
 
-    System.Diagnostics.Process? process = System.Diagnostics.Process.Start(startInfo);
+    System.Diagnostics.Process? process = System.Diagnostics.Process.Start(processStartInfo);
     process?.StandardInput.Close();
     return process;
   }

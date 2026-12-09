@@ -10,7 +10,7 @@ using static System.Console;
 
 public sealed class AuthorizationBehavior : INuruBehavior<IRequireAuthorization>
 {
-  public async ValueTask HandleAsync(BehaviorContext<IRequireAuthorization> context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext<IRequireAuthorization> behaviorContext, Func<ValueTask> proceed)
   {
     string? userRole = Environment.GetEnvironmentVariable("USER_ROLE");
 
@@ -22,13 +22,13 @@ public sealed class AuthorizationBehavior : INuruBehavior<IRequireAuthorization>
 
     if (userRole == "admin")
     {
-      WriteLine($"[AUTH] ✓ Admin access granted for {context.CommandName}");
+      WriteLine($"[AUTH] ✓ Admin access granted for {behaviorContext.CommandName}");
       await proceed();
     }
     else
     {
-      WriteLine($"[AUTH] ✗ Access denied for {context.CommandName}. Admin role required.");
-      throw new UnauthorizedAccessException($"User with role '{userRole}' cannot execute {context.CommandName}");
+      WriteLine($"[AUTH] ✗ Access denied for {behaviorContext.CommandName}. Admin role required.");
+      throw new UnauthorizedAccessException($"User with role '{userRole}' cannot execute {behaviorContext.CommandName}");
     }
   }
 }

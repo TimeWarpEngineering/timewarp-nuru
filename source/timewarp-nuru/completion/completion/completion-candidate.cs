@@ -15,7 +15,7 @@ namespace TimeWarp.Nuru;
 public record CompletionCandidate(
   string Value,
   string? Description,
-  CompletionType Type,
+  CompletionType CompletionType,
   string? ParameterType = null,
-  CompletionDirective Directive = CompletionDirective.None
+  CompletionDirective CompletionDirective = CompletionDirective.None
 );

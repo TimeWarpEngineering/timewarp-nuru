@@ -75,11 +75,11 @@ public interface IRequireAuthorization
 /// </summary>
 public sealed class LoggingBehavior(ILogger<LoggingBehavior> logger) : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    logger.LogInformation("[PIPELINE] Handling {CommandName}", context.CommandName);
+    logger.LogInformation("[PIPELINE] Handling {CommandName}", behaviorContext.CommandName);
     await proceed();
-    logger.LogInformation("[PIPELINE] Completed {CommandName}", context.CommandName);
+    logger.LogInformation("[PIPELINE] Completed {CommandName}", behaviorContext.CommandName);
   }
 }
 
@@ -89,10 +89,10 @@ public sealed class LoggingBehavior(ILogger<LoggingBehavior> logger) : INuruBeha
 /// </summary>
 public sealed class AuthorizationBehavior(ILogger<AuthorizationBehavior> logger) : INuruBehavior<IRequireAuthorization>
 {
-  public async ValueTask HandleAsync(BehaviorContext<IRequireAuthorization> context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext<IRequireAuthorization> behaviorContext, Func<ValueTask> proceed)
   {
     // No casting needed - context.Command is already IRequireAuthorization
-    string permission = context.Command.RequiredPermission;
+    string permission = behaviorContext.Command.RequiredPermission;
     logger.LogInformation("[AUTH] Checking permission: {Permission}", permission);
 
     // Simple demo: check environment variable for authorization

@@ -127,13 +127,13 @@ internal static partial class InterceptorEmitter
     stringBuilder.AppendLine($"    app.CapabilitiesProvider = GetCapabilities{methodSuffix};");
     if (EmitsExecuteRoute(appModel, generatorModel))
     {
-      stringBuilder.AppendLine($"    app.JsonBinder = {JsonArgsEmitter.TryBindMethodName(methodSuffix)};");
+      stringBuilder.AppendLine($"    app.NuruJsonBinder = {JsonArgsEmitter.TryBindMethodName(methodSuffix)};");
       stringBuilder.AppendLine($"    app.InvocationExecutor = __InvokeJson{methodSuffix};");
       stringBuilder.AppendLine($"    app.RouteExecutor = __RunArgs{methodSuffix};");
       EmitProblemRendererAttach(stringBuilder, appModel, generatorModel, methodSuffix, fallback: false);
       if (appModel.ServeRouteModel is not null)
       {
-        stringBuilder.AppendLine($"    app.RouteForwarder = new global::TimeWarp.Nuru.Daemon.NuruDaemonClient(__DaemonOptions{methodSuffix}());");
+        stringBuilder.AppendLine($"    app.NuruRouteForwarder = new global::TimeWarp.Nuru.Daemon.NuruDaemonClient(__DaemonOptions{methodSuffix}());");
       }
     }
 
@@ -243,12 +243,12 @@ internal static partial class InterceptorEmitter
     if (appModel.ServeRouteModel is not null)
     {
       stringBuilder.AppendLine("    if (app.CapabilitiesProvider is null)");
-      stringBuilder.AppendLine($"      app.RouteForwarder ??= new global::TimeWarp.Nuru.Daemon.NuruDaemonClient(__DaemonOptions{methodSuffix}());");
+      stringBuilder.AppendLine($"      app.NuruRouteForwarder ??= new global::TimeWarp.Nuru.Daemon.NuruDaemonClient(__DaemonOptions{methodSuffix}());");
     }
 
     EmitProblemRendererAttach(stringBuilder, appModel, generatorModel, methodSuffix, fallback: true);
     stringBuilder.AppendLine($"    app.CapabilitiesProvider ??= GetCapabilities{methodSuffix};");
-    stringBuilder.AppendLine($"    app.JsonBinder ??= {JsonArgsEmitter.TryBindMethodName(methodSuffix)};");
+    stringBuilder.AppendLine($"    app.NuruJsonBinder ??= {JsonArgsEmitter.TryBindMethodName(methodSuffix)};");
     stringBuilder.AppendLine($"    app.InvocationExecutor ??= __InvokeJson{methodSuffix};");
     stringBuilder.AppendLine($"    app.RouteExecutor ??= __RunArgs{methodSuffix};");
 

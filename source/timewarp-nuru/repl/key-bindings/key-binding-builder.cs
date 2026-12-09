@@ -20,49 +20,49 @@ public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, I
   private readonly Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> Bindings = [];
   private readonly HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> ExitKeys = [];
 
-  public KeyBindingBuilder Bind(ConsoleKey key, Func<Task> action)
+  public KeyBindingBuilder Bind(ConsoleKey consoleKey, Func<Task> action)
   {
     ArgumentNullException.ThrowIfNull(action);
-    Bindings[(key, ConsoleModifiers.None)] = action;
+    Bindings[(consoleKey, ConsoleModifiers.None)] = action;
     return this;
   }
 
-  public KeyBindingBuilder Bind(ConsoleKey key, ConsoleModifiers modifiers, Func<Task> action)
+  public KeyBindingBuilder Bind(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers, Func<Task> action)
   {
     ArgumentNullException.ThrowIfNull(action);
-    Bindings[(key, modifiers)] = action;
+    Bindings[(consoleKey, consoleModifiers)] = action;
     return this;
   }
 
-  public KeyBindingBuilder BindExit(ConsoleKey key, Func<Task> action)
+  public KeyBindingBuilder BindExit(ConsoleKey consoleKey, Func<Task> action)
   {
     ArgumentNullException.ThrowIfNull(action);
-    (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (key, ConsoleModifiers.None);
+    (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (consoleKey, ConsoleModifiers.None);
     Bindings[keyBinding] = action;
     ExitKeys.Add(keyBinding);
     return this;
   }
 
-  public KeyBindingBuilder BindExit(ConsoleKey key, ConsoleModifiers modifiers, Func<Task> action)
+  public KeyBindingBuilder BindExit(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers, Func<Task> action)
   {
     ArgumentNullException.ThrowIfNull(action);
-    (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (key, modifiers);
+    (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (consoleKey, consoleModifiers);
     Bindings[keyBinding] = action;
     ExitKeys.Add(keyBinding);
     return this;
   }
 
-  public KeyBindingBuilder Remove(ConsoleKey key)
+  public KeyBindingBuilder Remove(ConsoleKey consoleKey)
   {
-    (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (key, ConsoleModifiers.None);
+    (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (consoleKey, ConsoleModifiers.None);
     Bindings.Remove(keyBinding);
     ExitKeys.Remove(keyBinding);
     return this;
   }
 
-  public KeyBindingBuilder Remove(ConsoleKey key, ConsoleModifiers modifiers)
+  public KeyBindingBuilder Remove(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers)
   {
-    (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (key, modifiers);
+    (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (consoleKey, consoleModifiers);
     Bindings.Remove(keyBinding);
     ExitKeys.Remove(keyBinding);
     return this;
@@ -75,20 +75,20 @@ public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, I
     return this;
   }
 
-  public KeyBindingBuilder LoadFrom(IKeyBindingProfile profile, ReplConsoleReader reader)
+  public KeyBindingBuilder LoadFrom(IKeyBindingProfile keyBindingProfile, ReplConsoleReader replConsoleReader)
   {
-    ArgumentNullException.ThrowIfNull(profile);
-    ArgumentNullException.ThrowIfNull(reader);
+    ArgumentNullException.ThrowIfNull(keyBindingProfile);
+    ArgumentNullException.ThrowIfNull(replConsoleReader);
 
     Bindings.Clear();
     ExitKeys.Clear();
 
-    foreach (KeyValuePair<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> binding in profile.GetBindings(reader))
+    foreach (KeyValuePair<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> bindingKeyValuePair in keyBindingProfile.GetBindings(replConsoleReader))
     {
-      Bindings[binding.Key] = binding.Value;
+      Bindings[bindingKeyValuePair.Key] = bindingKeyValuePair.Value;
     }
 
-    foreach ((ConsoleKey Key, ConsoleModifiers Modifiers) exitKey in profile.GetExitKeys())
+    foreach ((ConsoleKey Key, ConsoleModifiers Modifiers) exitKey in keyBindingProfile.GetExitKeys())
     {
       ExitKeys.Add(exitKey);
     }
@@ -96,39 +96,39 @@ public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, I
     return this;
   }
 
-  public KeyBindingBuilder MarkAsExit(ConsoleKey key)
+  public KeyBindingBuilder MarkAsExit(ConsoleKey consoleKey)
   {
-    (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (key, ConsoleModifiers.None);
+    (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (consoleKey, ConsoleModifiers.None);
     if (!Bindings.ContainsKey(keyBinding))
     {
-      throw new InvalidOperationException($"Cannot mark unbound key {key} as exit key. Bind it first.");
+      throw new InvalidOperationException($"Cannot mark unbound key {consoleKey} as exit key. Bind it first.");
     }
 
     ExitKeys.Add(keyBinding);
     return this;
   }
 
-  public KeyBindingBuilder MarkAsExit(ConsoleKey key, ConsoleModifiers modifiers)
+  public KeyBindingBuilder MarkAsExit(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers)
   {
-    (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (key, modifiers);
+    (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (consoleKey, consoleModifiers);
     if (!Bindings.ContainsKey(keyBinding))
     {
-      throw new InvalidOperationException($"Cannot mark unbound key {key}+{modifiers} as exit key. Bind it first.");
+      throw new InvalidOperationException($"Cannot mark unbound key {consoleKey}+{consoleModifiers} as exit key. Bind it first.");
     }
 
     ExitKeys.Add(keyBinding);
     return this;
   }
 
-  public KeyBindingBuilder UnmarkAsExit(ConsoleKey key)
+  public KeyBindingBuilder UnmarkAsExit(ConsoleKey consoleKey)
   {
-    ExitKeys.Remove((key, ConsoleModifiers.None));
+    ExitKeys.Remove((consoleKey, ConsoleModifiers.None));
     return this;
   }
 
-  public KeyBindingBuilder UnmarkAsExit(ConsoleKey key, ConsoleModifiers modifiers)
+  public KeyBindingBuilder UnmarkAsExit(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers)
   {
-    ExitKeys.Remove((key, modifiers));
+    ExitKeys.Remove((consoleKey, consoleModifiers));
     return this;
   }
 
@@ -142,11 +142,11 @@ public sealed class KeyBindingBuilder : IKeyBindingBuilder<KeyBindingBuilder>, I
 
   public int ExitKeyCount => ExitKeys.Count;
 
-  public bool IsBound(ConsoleKey key) => Bindings.ContainsKey((key, ConsoleModifiers.None));
+  public bool IsBound(ConsoleKey consoleKey) => Bindings.ContainsKey((consoleKey, ConsoleModifiers.None));
 
-  public bool IsBound(ConsoleKey key, ConsoleModifiers modifiers) => Bindings.ContainsKey((key, modifiers));
+  public bool IsBound(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers) => Bindings.ContainsKey((consoleKey, consoleModifiers));
 
-  public bool IsExitKey(ConsoleKey key) => ExitKeys.Contains((key, ConsoleModifiers.None));
+  public bool IsExitKey(ConsoleKey consoleKey) => ExitKeys.Contains((consoleKey, ConsoleModifiers.None));
 
-  public bool IsExitKey(ConsoleKey key, ConsoleModifiers modifiers) => ExitKeys.Contains((key, modifiers));
+  public bool IsExitKey(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers) => ExitKeys.Contains((consoleKey, consoleModifiers));
 }

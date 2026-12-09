@@ -7,7 +7,7 @@ namespace TimeWarp.Nuru;
 
 public interface ITypeConverterRegistry
 {
-  void RegisterConverter(IRouteTypeConverter converter);
+  void RegisterConverter(IRouteTypeConverter routeTypeConverter);
   IRouteTypeConverter? GetConverterByConstraint(string constraintName);
   IRouteTypeConverter? GetConverterByType(Type targetType);
   bool TryConvert(string value, string constraintName, out object? result);

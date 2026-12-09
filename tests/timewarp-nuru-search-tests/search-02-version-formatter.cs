@@ -17,7 +17,7 @@ using TimeWarp.Nuru.Search.Endpoints;
 using TimeWarp.Nuru.Search.Services;
 
 // 470-008 (M11): `nuru search --version` is documented as "Show CLI version in results" but
-// used to print result.Endpoint.Kind. The header formatter must print clis.version instead.
+// used to print result.EndpointCapability.Kind. The header formatter must print clis.version instead.
 [TestTag("Search")]
 public class SearchVersionFormatterTests
 {
@@ -32,7 +32,7 @@ public class SearchVersionFormatterTests
       Pattern = "deploy {env}",
       Description = "Deploy the thing",
       GroupPath = groupPath,
-      Endpoint = new EndpointCapability
+      EndpointCapability = new EndpointCapability
       {
         Pattern = "deploy {env}",
         GroupPath = [],

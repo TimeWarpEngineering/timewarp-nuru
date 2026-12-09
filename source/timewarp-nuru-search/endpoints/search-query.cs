@@ -75,13 +75,13 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
       await terminal.WriteLineAsync($"Found {results.Count} result(s):").ConfigureAwait(false);
       await terminal.WriteLineAsync().ConfigureAwait(false);
 
-      foreach (SearchResult result in results)
+      foreach (SearchResult searchResult in results)
       {
-        await terminal.WriteLineAsync(FormatResultHeader(result, query.Version)).ConfigureAwait(false);
+        await terminal.WriteLineAsync(FormatResultHeader(searchResult, query.Version)).ConfigureAwait(false);
 
-        if (!string.IsNullOrEmpty(result.Description))
+        if (!string.IsNullOrEmpty(searchResult.Description))
         {
-          await terminal.WriteLineAsync($"    {result.Description}").ConfigureAwait(false);
+          await terminal.WriteLineAsync($"    {searchResult.Description}").ConfigureAwait(false);
         }
       }
 
@@ -107,47 +107,47 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
 
       LogAutoIndexingCli(logger, cliName, cliPath);
 
-      CliCapabilities? capabilities = await capabilitiesClient.GetCapabilitiesAsync(cliPath, cancellationToken).ConfigureAwait(false);
-      if (capabilities is null)
+      CliCapabilities? cliCapabilities = await capabilitiesClient.GetCapabilitiesAsync(cliPath, cancellationToken).ConfigureAwait(false);
+      if (cliCapabilities is null)
       {
         await terminal.WriteLineAsync($"Warning: Failed to get capabilities from '{cliName}'. Cannot auto-index.").ConfigureAwait(false);
         return;
       }
 
       await searchIndex.IndexCliAsync(
-        capabilities.Name,
-        capabilities.Version,
-        capabilities.RawJson,
-        capabilities.Endpoints,
+        cliCapabilities.Name,
+        cliCapabilities.Version,
+        cliCapabilities.RawJson,
+        cliCapabilities.Endpoints,
         cliPath,
         cancellationToken).ConfigureAwait(false);
 
-      await terminal.WriteLineAsync($"Auto-indexed {capabilities.Name} v{capabilities.Version} ({capabilities.Endpoints.Count} endpoints)").ConfigureAwait(false);
+      await terminal.WriteLineAsync($"Auto-indexed {cliCapabilities.Name} v{cliCapabilities.Version} ({cliCapabilities.Endpoints.Count} endpoints)").ConfigureAwait(false);
     }
 
-    internal static string FormatResultHeader(SearchResult result, bool showVersion)
+    internal static string FormatResultHeader(SearchResult searchResult, bool showVersion)
     {
-      ArgumentNullException.ThrowIfNull(result);
+      ArgumentNullException.ThrowIfNull(searchResult);
 
-      string fullPattern = result.Pattern;
+      string fullPattern = searchResult.Pattern;
 
       string cliInfo = showVersion
-        ? $"{result.CliName}@{result.CliVersion ?? "unknown"}"
-        : result.CliName;
+        ? $"{searchResult.CliName}@{searchResult.CliVersion ?? "unknown"}"
+        : searchResult.CliName;
 
       return $"  {fullPattern} [{cliInfo}]";
     }
 
-    private static string BuildSearchQuery(SearchQuery query)
+    private static string BuildSearchQuery(SearchQuery searchQuery)
     {
-      if (!string.IsNullOrWhiteSpace(query.Query))
+      if (!string.IsNullOrWhiteSpace(searchQuery.Query))
       {
-        return query.Query;
+        return searchQuery.Query;
       }
 
-      if (query.Terms is { Length: > 0 })
+      if (searchQuery.Terms is { Length: > 0 })
       {
-        return string.Join(" ", query.Terms);
+        return string.Join(" ", searchQuery.Terms);
       }
 
       return string.Empty;

@@ -19,12 +19,12 @@ public static class NuruMcpAppBuilderExtensions
     this TBuilder builder,
     string? instructions = null,
     string? groupFilter = null,
-    NuruMcpContentFormat contentFormat = NuruMcpContentFormat.Text)
+    NuruMcpContentFormat nuruMcpContentFormat = NuruMcpContentFormat.Text)
     where TBuilder : NuruAppBuilder
   {
     _ = instructions;
     _ = groupFilter;
-    _ = contentFormat;
+    _ = nuruMcpContentFormat;
     return builder;
   }
 }

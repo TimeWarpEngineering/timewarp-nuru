@@ -68,7 +68,7 @@ public sealed partial class ReplConsoleReader
         LastCommandWasYankArg = true;
         DigitArgument = null;
 
-        CompletionHandler.Reset();
+        TabCompletionHandler.Reset();
         RedrawLine();
         return Task.CompletedTask;
       }
@@ -111,7 +111,7 @@ public sealed partial class ReplConsoleReader
     LastCommandWasYankArg = false;
     DigitArgument = null;
 
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -150,7 +150,7 @@ public sealed partial class ReplConsoleReader
       if (i >= length)
         break;
 
-      System.Text.StringBuilder argBuilder = new();
+      System.Text.StringBuilder argStringBuilder = new();
       char quoteChar = '\0';
       bool inQuotes = false;
 
@@ -165,7 +165,7 @@ public sealed partial class ReplConsoleReader
             char next = commandLine[i + 1];
             if (next == quoteChar || next == '\\')
             {
-              argBuilder.Append(next);
+              argStringBuilder.Append(next);
               i += 2;
               continue;
             }
@@ -178,14 +178,14 @@ public sealed partial class ReplConsoleReader
             continue;
           }
 
-          argBuilder.Append(c);
+          argStringBuilder.Append(c);
           i++;
         }
         else
         {
           if (c == '\\' && i + 1 < length)
           {
-            argBuilder.Append(commandLine[i + 1]);
+            argStringBuilder.Append(commandLine[i + 1]);
             i += 2;
             continue;
           }
@@ -203,14 +203,14 @@ public sealed partial class ReplConsoleReader
             break;
           }
 
-          argBuilder.Append(c);
+          argStringBuilder.Append(c);
           i++;
         }
       }
 
-      if (argBuilder.Length > 0)
+      if (argStringBuilder.Length > 0)
       {
-        args.Add(argBuilder.ToString());
+        args.Add(argStringBuilder.ToString());
       }
     }
 

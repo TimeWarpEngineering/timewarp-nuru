@@ -119,7 +119,7 @@ internal static partial class InterceptorEmitter
     stringBuilder.AppendLine("      {");
     stringBuilder.AppendLine($"        Instructions = {instructions},");
     stringBuilder.AppendLine($"        GroupFilter = {groupFilter},");
-    stringBuilder.AppendLine($"        ContentFormat = (global::TimeWarp.Nuru.McpHost.NuruMcpContentFormat){mcpRouteModel.ContentFormat.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+    stringBuilder.AppendLine($"        NuruMcpContentFormat = (global::TimeWarp.Nuru.McpHost.NuruMcpContentFormat){mcpRouteModel.ContentFormat.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
     stringBuilder.AppendLine("      };");
     stringBuilder.AppendLine("      return await global::TimeWarp.Nuru.McpHost.NuruMcpServer.RunStdioAsync(app, __mcpOptions, cancellationToken).ConfigureAwait(false);");
     stringBuilder.AppendLine("    }");
@@ -146,7 +146,7 @@ internal static partial class InterceptorEmitter
     stringBuilder.AppendLine("    {");
     stringBuilder.AppendLine("      string[] completionWords = routeArgs.Length > 2 ? routeArgs[2..] : [];");
     stringBuilder.AppendLine("      var completionContext = new global::TimeWarp.Nuru.CompletionContext(completionWords, completionIndex);");
-    stringBuilder.AppendLine("      return global::TimeWarp.Nuru.DynamicCompletionHandler.HandleCompletion(completionContext, app.CompletionSourceRegistry, app.ShellCompletionProvider ?? global::TimeWarp.Nuru.EmptyShellCompletionProvider.Instance, app.Terminal);");
+    stringBuilder.AppendLine("      return global::TimeWarp.Nuru.DynamicCompletionHandler.HandleCompletion(completionContext, app.CompletionSourceRegistry, app.ShellCompletionProvider ?? global::TimeWarp.Nuru.EmptyShellCompletionProvider.SharedEmptyShellCompletionProvider, app.Terminal);");
     stringBuilder.AppendLine("    }");
     stringBuilder.AppendLine();
 

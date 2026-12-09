@@ -15,11 +15,11 @@ namespace TimeWarp.Nuru.Daemon;
 #pragma warning disable RS0030 // Console redirection is this type's purpose; see remarks.
 internal static class ConsoleRedirect
 {
-  public static (TextWriter Out, TextWriter Error) Redirect(TextWriter output, TextWriter error)
+  public static (TextWriter Out, TextWriter Error) Redirect(TextWriter outputTextWriter, TextWriter errorTextWriter)
   {
     (TextWriter Out, TextWriter Error) previous = (Console.Out, Console.Error);
-    Console.SetOut(output);
-    Console.SetError(error);
+    Console.SetOut(outputTextWriter);
+    Console.SetError(errorTextWriter);
     return previous;
   }
 

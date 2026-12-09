@@ -183,7 +183,7 @@ public class InlineAppBuildTests
   private static NuruApp Argument(NuruApp app) => app;
 
   // Built-in routes (--help, --version, ...) are not in the catalog; user routes are, in order.
-  private static string[] Patterns(NuruApp app) => [.. app.Capabilities.Endpoints.Select(e => e.Pattern)];
+  private static string[] Patterns(NuruApp app) => [.. app.CapabilitiesResponse.Endpoints.Select(e => e.Pattern)];
 }
 
 }

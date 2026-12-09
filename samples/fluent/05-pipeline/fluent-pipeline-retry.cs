@@ -96,18 +96,18 @@ public static class FlakyState
 /// </summary>
 public sealed class LoggingBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    WriteLine($"[PIPELINE] [{context.CorrelationId[..8]}] Handling {context.CommandName}");
+    WriteLine($"[PIPELINE] [{behaviorContext.CorrelationId[..8]}] Handling {behaviorContext.CommandName}");
 
     try
     {
       await proceed();
-      WriteLine($"[PIPELINE] [{context.CorrelationId[..8]}] Completed {context.CommandName}");
+      WriteLine($"[PIPELINE] [{behaviorContext.CorrelationId[..8]}] Completed {behaviorContext.CommandName}");
     }
     catch (Exception ex)
     {
-      WriteLine($"[PIPELINE] [{context.CorrelationId[..8]}] Error in {context.CommandName}: {ex.GetType().Name}");
+      WriteLine($"[PIPELINE] [{behaviorContext.CorrelationId[..8]}] Error in {behaviorContext.CommandName}: {ex.GetType().Name}");
       throw;
     }
   }
@@ -120,10 +120,10 @@ public sealed class LoggingBehavior : INuruBehavior
 /// </summary>
 public sealed class RetryBehavior : INuruBehavior<IRetryable>
 {
-  public async ValueTask HandleAsync(BehaviorContext<IRetryable> context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext<IRetryable> behaviorContext, Func<ValueTask> proceed)
   {
     // context.Command is already IRetryable - no casting needed!
-    int maxRetries = context.Command.MaxRetries;
+    int maxRetries = behaviorContext.Command.MaxRetries;
 
     for (int attempt = 1; attempt <= maxRetries + 1; attempt++)
     {
@@ -137,15 +137,15 @@ public sealed class RetryBehavior : INuruBehavior<IRetryable>
         // Cap delay at 2 seconds for demo purposes
         TimeSpan delay = TimeSpan.FromSeconds(Math.Min(Math.Pow(2, attempt), 2));
         WriteLine(
-          $"[RETRY] {context.CommandName} attempt {attempt}/{maxRetries + 1} failed: {ex.Message}. " +
+          $"[RETRY] {behaviorContext.CommandName} attempt {attempt}/{maxRetries + 1} failed: {ex.Message}. " +
           $"Retrying in {delay.TotalSeconds}s..."
         );
-        await Task.Delay(delay, context.CancellationToken);
+        await Task.Delay(delay, behaviorContext.CancellationToken);
       }
     }
 
     // This should not be reached - the last attempt either succeeds or throws
-    throw new InvalidOperationException($"Retry logic error for {context.CommandName}");
+    throw new InvalidOperationException($"Retry logic error for {behaviorContext.CommandName}");
   }
 
   /// <summary>

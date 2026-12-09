@@ -19,15 +19,15 @@ namespace TimeWarp.Nuru;
 
 internal sealed class TabCompletionHandler
 {
-  private readonly IReplRouteProvider RouteProvider;
+  private readonly IReplRouteProvider ReplRouteProvider;
   private readonly ITerminal Terminal;
   private readonly ReplOptions ReplOptions;
   private readonly ILogger<TabCompletionHandler> Logger;
-  private readonly CompletionState State = new();
+  private readonly CompletionState CompletionState = new();
 
   public TabCompletionHandler
   (
-    IReplRouteProvider routeProvider,
+    IReplRouteProvider replRouteProvider,
     ITerminal terminal,
     ReplOptions replOptions,
     ILoggerFactory? loggerFactory
@@ -35,7 +35,7 @@ internal sealed class TabCompletionHandler
   {
     ArgumentNullException.ThrowIfNull(terminal);
 
-    RouteProvider = routeProvider ?? EmptyReplRouteProvider.Instance;
+    ReplRouteProvider = replRouteProvider ?? EmptyReplRouteProvider.SharedEmptyReplRouteProvider;
     Terminal = terminal;
     ReplOptions = replOptions ?? new ReplOptions();
     Logger = loggerFactory?.CreateLogger<TabCompletionHandler>() ?? NullLogger<TabCompletionHandler>.Instance;
@@ -46,10 +46,10 @@ internal sealed class TabCompletionHandler
     int currentCursor,
     bool reverse)
   {
-    if (State.IsActive)
+    if (CompletionState.IsActive)
     {
-      currentInput = State.OriginalInput!;
-      currentCursor = State.OriginalCursor;
+      currentInput = CompletionState.OriginalInput!;
+      currentCursor = CompletionState.OriginalCursor;
     }
 
     List<CompletionCandidate> candidates = GetCandidates(currentInput, currentCursor);
@@ -78,7 +78,7 @@ internal sealed class TabCompletionHandler
     return false;
   }
 
-  public void Reset() => State.Reset();
+  public void Reset() => CompletionState.Reset();
 
   private List<CompletionCandidate> GetCandidates(string input, int cursor)
   {
@@ -89,7 +89,7 @@ internal sealed class TabCompletionHandler
 
     ReplLoggerMessages.TabCompletionTriggered(Logger, input, cursor, args, null);
 
-    List<CompletionCandidate> candidates = [.. RouteProvider.GetCompletions(args, hasTrailingSpace)];
+    List<CompletionCandidate> candidates = [.. ReplRouteProvider.GetCompletions(args, hasTrailingSpace)];
 
     ReplLoggerMessages.CompletionCandidatesGenerated(Logger, candidates.Count, null);
 
@@ -99,18 +99,18 @@ internal sealed class TabCompletionHandler
   private (string, int) ApplySingleCompletion(
     string input,
     int cursor,
-    CompletionCandidate candidate,
+    CompletionCandidate completionCandidate,
     bool resetState = true)
   {
     if (resetState)
-      State.Reset();
+      CompletionState.Reset();
 
     int wordStart = FindWordStart(input, cursor);
 
-    ReplLoggerMessages.CompletionApplied(Logger, candidate.Value, wordStart, null);
+    ReplLoggerMessages.CompletionApplied(Logger, completionCandidate.Value, wordStart, null);
 
-    string newInput = input[..wordStart] + candidate.Value + input[cursor..];
-    int newCursor = wordStart + candidate.Value.Length;
+    string newInput = input[..wordStart] + completionCandidate.Value + input[cursor..];
+    int newCursor = wordStart + completionCandidate.Value.Length;
 
     ReplLoggerMessages.UserInputChanged(Logger, newInput, newCursor, null);
 
@@ -125,24 +125,24 @@ internal sealed class TabCompletionHandler
   {
     List<string> candidateValues = candidates.ConvertAll(c => c.Value);
 
-    if (!State.HasCandidates ||
-        !candidateValues.SequenceEqual(State.Candidates))
+    if (!CompletionState.HasCandidates ||
+        !candidateValues.SequenceEqual(CompletionState.Candidates))
     {
-      State.BeginCycle(input, cursor);
-      State.Candidates.Clear();
-      State.Candidates.AddRange(candidateValues);
-      State.Index = -1;
+      CompletionState.BeginCycle(input, cursor);
+      CompletionState.Candidates.Clear();
+      CompletionState.Candidates.AddRange(candidateValues);
+      CompletionState.Index = -1;
       DisplayCandidates(candidates, input);
       return (input, cursor, true);
     }
 
-    State.Index = reverse
-      ? (State.Index - 1 + candidates.Count) % candidates.Count
-      : (State.Index + 1) % candidates.Count;
+    CompletionState.Index = reverse
+      ? (CompletionState.Index - 1 + candidates.Count) % candidates.Count
+      : (CompletionState.Index + 1) % candidates.Count;
 
-    ReplLoggerMessages.CompletionCycling(Logger, State.Index, candidates.Count, null);
+    ReplLoggerMessages.CompletionCycling(Logger, CompletionState.Index, candidates.Count, null);
 
-    (string newInput, int newCursor) = ApplySingleCompletion(input, cursor, candidates[State.Index], resetState: false);
+    (string newInput, int newCursor) = ApplySingleCompletion(input, cursor, candidates[CompletionState.Index], resetState: false);
     return (newInput, newCursor, false);
   }
 
@@ -161,10 +161,10 @@ internal sealed class TabCompletionHandler
 
     for (int i = 0; i < candidates.Count; i++)
     {
-      CompletionCandidate candidate = candidates[i];
-      string padded = candidate.Value.PadRight(maxLen);
+      CompletionCandidate completionCandidate = candidates[i];
+      string padded = completionCandidate.Value.PadRight(maxLen);
 
-      ReplLoggerMessages.CompletionCandidateDetails(Logger, candidate.Value, null);
+      ReplLoggerMessages.CompletionCandidateDetails(Logger, completionCandidate.Value, null);
 
       Terminal.Write(padded);
 

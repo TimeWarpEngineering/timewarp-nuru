@@ -32,17 +32,17 @@ public enum NuruForwardMode
 
 public interface INuruRouteForwarder
 {
-  Task<NuruForwardResult?> ForwardAsync(NuruApp app, NuruForwardRequest request, CancellationToken cancellationToken);
+  Task<NuruForwardResult?> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken);
 }
 
 public sealed class NuruForwardRequest
 {
-  private NuruForwardRequest(string route, IReadOnlyList<string>? args, string? jsonArguments, NuruForwardMode mode)
+  private NuruForwardRequest(string route, IReadOnlyList<string>? args, string? jsonArguments, NuruForwardMode nuruForwardMode)
   {
     Route = route;
     Args = args;
     JsonArguments = jsonArguments;
-    Mode = mode;
+    NuruForwardMode = nuruForwardMode;
   }
 
   public string Route { get; }
@@ -51,20 +51,20 @@ public sealed class NuruForwardRequest
 
   public string? JsonArguments { get; }
 
-  public NuruForwardMode Mode { get; }
+  public NuruForwardMode NuruForwardMode { get; }
 
-  public static NuruForwardRequest ForArgs(string route, IReadOnlyList<string> args, string? jsonArguments, NuruForwardMode mode)
+  public static NuruForwardRequest ForArgs(string route, IReadOnlyList<string> args, string? jsonArguments, NuruForwardMode nuruForwardMode)
   {
     ArgumentNullException.ThrowIfNull(route);
     ArgumentNullException.ThrowIfNull(args);
-    return new NuruForwardRequest(route, [.. args], jsonArguments, mode);
+    return new NuruForwardRequest(route, [.. args], jsonArguments, nuruForwardMode);
   }
 
-  public static NuruForwardRequest ForInvoke(string route, JsonElement arguments, NuruForwardMode mode = NuruForwardMode.Auto)
+  public static NuruForwardRequest ForInvoke(string route, JsonElement arguments, NuruForwardMode nuruForwardMode = NuruForwardMode.Auto)
   {
     ArgumentNullException.ThrowIfNull(route);
     string json = arguments.ValueKind == JsonValueKind.Undefined ? "{}" : arguments.GetRawText();
-    return new NuruForwardRequest(route, null, json, mode);
+    return new NuruForwardRequest(route, null, json, nuruForwardMode);
   }
 }
 
@@ -77,10 +77,10 @@ public static class NuruForwarding
 
   public const string NoDaemonFlag = "--no-daemon";
 
-  public static string[] PeelFlags(string[] args, out NuruForwardMode mode)
+  public static string[] PeelFlags(string[] args, out NuruForwardMode nuruForwardMode)
   {
     ArgumentNullException.ThrowIfNull(args);
-    mode = NuruForwardMode.Auto;
+    nuruForwardMode = NuruForwardMode.Auto;
     int separator = Array.IndexOf(args, "--");
     if (separator < 0)
       separator = args.Length;
@@ -94,9 +94,9 @@ public static class NuruForwarding
       {
         kept ??= [.. args[..i]];
         if (arg == NoDaemonFlag)
-          mode = NuruForwardMode.Never;
-        else if (mode != NuruForwardMode.Never)
-          mode = NuruForwardMode.Require;
+          nuruForwardMode = NuruForwardMode.Never;
+        else if (nuruForwardMode != NuruForwardMode.Never)
+          nuruForwardMode = NuruForwardMode.Require;
         continue;
       }
 
@@ -107,38 +107,38 @@ public static class NuruForwarding
   }
 
   public static async Task<int?> TryForwardAsync(
-    NuruApp app,
+    NuruApp nuruApp,
     string route,
     string[] args,
     string? jsonArguments,
-    NuruForwardMode mode,
+    NuruForwardMode nuruForwardMode,
     CancellationToken cancellationToken)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    if (app.RouteForwarder is not INuruRouteForwarder forwarder || mode == NuruForwardMode.Never)
+    ArgumentNullException.ThrowIfNull(nuruApp);
+    if (nuruApp.NuruRouteForwarder is not INuruRouteForwarder nuruRouteForwarder || nuruForwardMode == NuruForwardMode.Never)
       return null;
 
-    NuruForwardResult? result = await forwarder
-      .ForwardAsync(app, NuruForwardRequest.ForArgs(route, args, jsonArguments, mode), cancellationToken)
+    NuruForwardResult? nuruForwardResult = await nuruRouteForwarder
+      .ForwardAsync(nuruApp, NuruForwardRequest.ForArgs(route, args, jsonArguments, nuruForwardMode), cancellationToken)
       .ConfigureAwait(false);
-    if (result is null)
+    if (nuruForwardResult is null)
       return null;
 
-    WriteResult(app.Terminal, result);
-    return result.ExitCode;
+    WriteResult(nuruApp.Terminal, nuruForwardResult);
+    return nuruForwardResult.ExitCode;
   }
 
-  public static void WriteResult(ITerminal terminal, NuruForwardResult result)
+  public static void WriteResult(ITerminal terminal, NuruForwardResult nuruForwardResult)
   {
     ArgumentNullException.ThrowIfNull(terminal);
-    ArgumentNullException.ThrowIfNull(result);
+    ArgumentNullException.ThrowIfNull(nuruForwardResult);
 
-    if (result.Output.Length > 0)
-      terminal.Write(result.Output);
-    if (result.RenderedOutput.Length > 0)
-      terminal.Write(result.RenderedOutput);
+    if (nuruForwardResult.Output.Length > 0)
+      terminal.Write(nuruForwardResult.Output);
+    if (nuruForwardResult.RenderedOutput.Length > 0)
+      terminal.Write(nuruForwardResult.RenderedOutput);
 
-    string error = result.ErrorOutput.TrimEnd('\r', '\n');
+    string error = nuruForwardResult.ErrorOutput.TrimEnd('\r', '\n');
     if (error.Length == 0)
       return;
 

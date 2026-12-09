@@ -75,12 +75,12 @@ public sealed partial class ReplConsoleReader
 
   private static async Task<string?> GetWindowsClipboardAsync()
   {
-    CommandOutput output = await Shell.Builder("powershell")
+    CommandOutput commandOutput = await Shell.Builder("powershell")
       .WithArguments("-NoProfile", "-Command", "Get-Clipboard")
       .WithNoValidation()
       .CaptureAsync()
       .ConfigureAwait(false);
-    return output.Success ? output.Stdout.TrimEnd('\r', '\n') : null;
+    return commandOutput.Success ? commandOutput.Stdout.TrimEnd('\r', '\n') : null;
   }
 
   private static async Task SetWindowsClipboardAsync(string text)
@@ -95,11 +95,11 @@ public sealed partial class ReplConsoleReader
 
   private static async Task<string?> GetMacOSClipboardAsync()
   {
-    CommandOutput output = await Shell.Builder("pbpaste")
+    CommandOutput commandOutput = await Shell.Builder("pbpaste")
       .WithNoValidation()
       .CaptureAsync()
       .ConfigureAwait(false);
-    return output.Success ? output.Stdout : null;
+    return commandOutput.Success ? commandOutput.Stdout : null;
   }
 
   private static async Task SetMacOSClipboardAsync(string text)
@@ -115,46 +115,46 @@ public sealed partial class ReplConsoleReader
   {
     if (ClipboardToolCache.HasPwsh)
     {
-      CommandOutput output = await Shell.Builder("pwsh")
+      CommandOutput commandOutput = await Shell.Builder("pwsh")
         .WithArguments("-NoProfile", "-Command", "Get-Clipboard")
         .WithNoValidation()
         .CaptureAsync()
         .ConfigureAwait(false);
-      if (output.Success && !string.IsNullOrEmpty(output.Stdout.TrimEnd('\r', '\n')))
-        return output.Stdout.TrimEnd('\r', '\n');
+      if (commandOutput.Success && !string.IsNullOrEmpty(commandOutput.Stdout.TrimEnd('\r', '\n')))
+        return commandOutput.Stdout.TrimEnd('\r', '\n');
     }
 
     if (ClipboardToolCache.HasPowershellExe)
     {
-      CommandOutput output = await Shell.Builder("powershell.exe")
+      CommandOutput commandOutput = await Shell.Builder("powershell.exe")
         .WithArguments("-NoProfile", "-Command", "Get-Clipboard")
         .WithNoValidation()
         .CaptureAsync()
         .ConfigureAwait(false);
-      if (output.Success && !string.IsNullOrEmpty(output.Stdout.TrimEnd('\r', '\n')))
-        return output.Stdout.TrimEnd('\r', '\n');
+      if (commandOutput.Success && !string.IsNullOrEmpty(commandOutput.Stdout.TrimEnd('\r', '\n')))
+        return commandOutput.Stdout.TrimEnd('\r', '\n');
     }
 
     if (ClipboardToolCache.HasXclip)
     {
-      CommandOutput output = await Shell.Builder("xclip")
+      CommandOutput commandOutput = await Shell.Builder("xclip")
         .WithArguments("-selection", "clipboard", "-o")
         .WithNoValidation()
         .CaptureAsync()
         .ConfigureAwait(false);
-      if (output.Success)
-        return output.Stdout;
+      if (commandOutput.Success)
+        return commandOutput.Stdout;
     }
 
     if (ClipboardToolCache.HasXsel)
     {
-      CommandOutput output = await Shell.Builder("xsel")
+      CommandOutput commandOutput = await Shell.Builder("xsel")
         .WithArguments("--clipboard", "--output")
         .WithNoValidation()
         .CaptureAsync()
         .ConfigureAwait(false);
-      if (output.Success)
-        return output.Stdout;
+      if (commandOutput.Success)
+        return commandOutput.Stdout;
     }
 
     return null;
@@ -164,36 +164,36 @@ public sealed partial class ReplConsoleReader
   {
     if (ClipboardToolCache.HasPwsh)
     {
-      CommandOutput output = await Shell.Builder("pwsh")
+      CommandOutput commandOutput = await Shell.Builder("pwsh")
         .WithArguments("-NoProfile", "-Command", "$input | Set-Clipboard")
         .WithStandardInput(text)
         .WithNoValidation()
         .CaptureAsync()
         .ConfigureAwait(false);
-      if (output.Success)
+      if (commandOutput.Success)
         return;
     }
 
     if (ClipboardToolCache.HasClipExe)
     {
-      CommandOutput output = await Shell.Builder("clip.exe")
+      CommandOutput commandOutput = await Shell.Builder("clip.exe")
         .WithStandardInput(text)
         .WithNoValidation()
         .CaptureAsync()
         .ConfigureAwait(false);
-      if (output.Success)
+      if (commandOutput.Success)
         return;
     }
 
     if (ClipboardToolCache.HasXclip)
     {
-      CommandOutput output = await Shell.Builder("xclip")
+      CommandOutput commandOutput = await Shell.Builder("xclip")
         .WithArguments("-selection", "clipboard")
         .WithStandardInput(text)
         .WithNoValidation()
         .CaptureAsync()
         .ConfigureAwait(false);
-      if (output.Success)
+      if (commandOutput.Success)
         return;
     }
 
@@ -242,14 +242,14 @@ public sealed partial class ReplConsoleReader
 
     private static bool IsCommandAvailable(string command)
     {
-      CommandOutput output = Shell.Builder("which")
+      CommandOutput commandOutput = Shell.Builder("which")
         .WithArguments(command)
         .WithNoValidation()
         .CaptureAsync()
         .GetAwaiter()
         .GetResult();
 
-      return output.Success;
+      return commandOutput.Success;
     }
   }
 }

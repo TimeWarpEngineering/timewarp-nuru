@@ -29,7 +29,7 @@ public static class NuruDaemonPaths
 {
   private const int MaxSocketPathLength = 100;
 
-  private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+  private const UnixFileMode OwnerOnlyUnixFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
 
   private const int BuildHashLength = 8;
 
@@ -121,7 +121,7 @@ public static class NuruDaemonPaths
     }
 
     if (!Directory.Exists(directory) && !File.Exists(directory))
-      Directory.CreateDirectory(directory, OwnerOnly);
+      Directory.CreateDirectory(directory, OwnerOnlyUnixFileMode);
 
     if (CheckSocketDirectory(socketPath) is not { } problem)
       return;
@@ -135,11 +135,11 @@ public static class NuruDaemonPaths
 
     try
     {
-      File.SetUnixFileMode(directory, OwnerOnly);
+      File.SetUnixFileMode(directory, OwnerOnlyUnixFileMode);
     }
-    catch (UnauthorizedAccessException exception)
+    catch (UnauthorizedAccessException unauthorizedAccessException)
     {
-      throw new NuruDaemonException(problem, exception);
+      throw new NuruDaemonException(problem, unauthorizedAccessException);
     }
 
     if (CheckSocketDirectory(socketPath) is { } stillOpen)
@@ -153,16 +153,16 @@ public static class NuruDaemonPaths
     if (OperatingSystem.IsWindows() || string.IsNullOrEmpty(directory))
       return null;
 
-    DirectoryInfo info = new(directory);
-    if (info.LinkTarget is not null)
+    DirectoryInfo directoryInfo = new(directory);
+    if (directoryInfo.LinkTarget is not null)
       return $"Error: the socket directory {directory} is a symlink; use a real directory only you can access.";
 
-    if (!info.Exists)
+    if (!directoryInfo.Exists)
       return File.Exists(directory) ? $"Error: the socket directory {directory} is not a directory." : null;
 
-    UnixFileMode open = info.UnixFileMode & (UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
+    UnixFileMode openUnixFileMode = directoryInfo.UnixFileMode & (UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
       | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute);
-    return open == UnixFileMode.None
+    return openUnixFileMode == UnixFileMode.None
       ? null
       : $"Error: the socket directory {directory} can be used by other users; it must be mode 0700 and owned by you.";
   }
@@ -173,18 +173,18 @@ public static class NuruDaemonPaths
       File.SetUnixFileMode(socketPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
   }
 
-  public static string GetBuildId(NuruApp app) => GetBuild(app).Id;
+  public static string GetBuildId(NuruApp nuruApp) => GetBuild(nuruApp).Id;
 
-  internal static NuruDaemonBuild GetBuild(NuruApp app)
+  internal static NuruDaemonBuild GetBuild(NuruApp nuruApp)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    CapabilitiesResponse catalog = app.Capabilities;
+    ArgumentNullException.ThrowIfNull(nuruApp);
+    CapabilitiesResponse catalogCapabilitiesResponse = nuruApp.CapabilitiesResponse;
     string entry = GetEntryPath() ?? "";
     DateTime? written = entry.Length > 0 && File.Exists(entry) ? File.GetLastWriteTimeUtc(entry) : null;
     long ticks = written?.Ticks ?? 0;
-    string id = string.Join('|', catalog.Name, catalog.Version, entry, ticks.ToString(CultureInfo.InvariantCulture));
+    string id = string.Join('|', catalogCapabilitiesResponse.Name, catalogCapabilitiesResponse.Version, entry, ticks.ToString(CultureInfo.InvariantCulture));
     string writeTime = written?.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) ?? "";
-    return new NuruDaemonBuild(id, catalog.Version, entry, writeTime);
+    return new NuruDaemonBuild(id, catalogCapabilitiesResponse.Version, entry, writeTime);
   }
 
   internal static string DescribeBuild(string version, string entryPath, string writeTime, string buildId)
@@ -214,10 +214,10 @@ public static class NuruDaemonPaths
 
   private static string Sanitize(string value)
   {
-    StringBuilder builder = new(value.Length);
+    StringBuilder stringBuilder = new(value.Length);
     foreach (char c in value)
-      builder.Append(char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_' ? c : '_');
-    return builder.ToString();
+      stringBuilder.Append(char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_' ? c : '_');
+    return stringBuilder.ToString();
   }
 }
 

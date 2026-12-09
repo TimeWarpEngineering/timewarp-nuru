@@ -2,7 +2,7 @@
 
 `TimeWarp.Nuru.McpHost` serves a Nuru app's routes as [Model Context Protocol](https://modelcontextprotocol.io) tools. You write no code per route. Each endpoint in the catalog becomes one tool, and every value the tool sends you comes from the same two generated pieces the CLI uses:
 
-- `tools/list` is built from `NuruApp.Capabilities`, the catalog `--capabilities` prints.
+- `tools/list` is built from `NuruApp.CapabilitiesResponse`, the catalog `--capabilities` prints.
 - `tools/call` binds its arguments with `NuruApp.TryBind`, the binder `--json-args` uses. It then runs the route with `InvokeAsync` and returns the text `RenderAsync` writes.
 
 An MCP tool and its CLI route therefore have the same name and take the same arguments. A request that `--json-args` rejects is rejected by `tools/call` with the same message. See [Agent invocation](agent-invocation.md) for the CLI side of the contract.
@@ -36,7 +36,7 @@ return await app.RunAsync(args);
 |----------|---------|
 | `instructions` | Text added to the server instructions after the app description |
 | `groupFilter` | Publish only routes in this group (see [Filtering](#filtering)) |
-| `contentFormat` | `NuruMcpContentFormat.Text` (default) or `NuruMcpContentFormat.Json` |
+| `nuruMcpContentFormat` | `NuruMcpContentFormat.Text` (default) or `NuruMcpContentFormat.Json` |
 
 The `mcp` route is a built-in. It is matched after your own routes, so a route you map as `mcp`, or a catch-all, takes precedence over it. Root help lists it under Options. It is not an endpoint, so it does not appear in `--capabilities` and is not published as a tool.
 
@@ -217,7 +217,7 @@ The result is still `isError: true`, and its text is the renderer's output. For 
 
 `NuruApp.TryRenderProblem(problem, out text)` renders any problem with the app's problem renderer. It returns false when there is none. The CLI uses the renderer for its own binding errors only after `UseProblemRendererForErrors()` (see [Neutral contracts](neutral-contracts.md#dispatch-and-rendering)).
 
-With `contentFormat: NuruMcpContentFormat.Json`, a successful result also carries `structuredContent`. A `json` route that returns an object passes that object through. Any other value is wrapped as `{"result": value}`, with numbers and booleans kept as JSON numbers and booleans. A `unit` route has no structured content. Structured content comes from the route's value only: console output the handler writes stays in the text content. When a response renderer writes text that is not JSON, the result carries only the text.
+With `nuruMcpContentFormat: NuruMcpContentFormat.Json`, a successful result also carries `structuredContent`. A `json` route that returns an object passes that object through. Any other value is wrapped as `{"result": value}`, with numbers and booleans kept as JSON numbers and booleans. A `unit` route has no structured content. Structured content comes from the route's value only: console output the handler writes stays in the text content. When a response renderer writes text that is not JSON, the result carries only the text.
 
 ## Instructions
 

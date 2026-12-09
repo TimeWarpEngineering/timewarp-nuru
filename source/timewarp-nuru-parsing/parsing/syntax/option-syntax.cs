@@ -14,19 +14,19 @@ internal record OptionSyntax
   string? LongForm = null,
   string? ShortForm = null,
   string? Description = null,
-  ParameterSyntax? Parameter = null,
+  ParameterSyntax? ParameterSyntax = null,
   bool IsOptional = false
 ) : SegmentSyntax
 {
   public override string ToString()
   {
-    StringBuilder sb = new();
-    sb.Append("Option:");
-    if (LongForm is not null) sb.Append(" longName='").Append(LongForm).Append('\'');
-    if (ShortForm is not null) sb.Append(" shortName='").Append(ShortForm).Append('\'');
-    if (IsOptional) sb.Append(" optional=true");
-    if (Parameter is not null) sb.Append(" hasParam=true");
-    if (Description is not null) sb.Append(" desc='").Append(Description).Append('\'');
-    return sb.ToString();
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append("Option:");
+    if (LongForm is not null) stringBuilder.Append(" longName='").Append(LongForm).Append('\'');
+    if (ShortForm is not null) stringBuilder.Append(" shortName='").Append(ShortForm).Append('\'');
+    if (IsOptional) stringBuilder.Append(" optional=true");
+    if (ParameterSyntax is not null) stringBuilder.Append(" hasParam=true");
+    if (Description is not null) stringBuilder.Append(" desc='").Append(Description).Append('\'');
+    return stringBuilder.ToString();
   }
 }

@@ -99,14 +99,14 @@ public static class KeyBindingComboParser
     ArgumentException.ThrowIfNullOrWhiteSpace(combination);
 
     string text = combination.Trim();
-    ConsoleModifiers modifiers = ConsoleModifiers.None;
+    ConsoleModifiers consoleModifiers = ConsoleModifiers.None;
 
     while (true)
     {
       if (text == "+")
       {
-        (ConsoleKey plusKey, ConsoleModifiers plusModifiers) = ParseCharacter('+');
-        return (plusKey, modifiers | plusModifiers);
+        (ConsoleKey plusConsoleKey, ConsoleModifiers plusConsoleModifiers) = ParseCharacter('+');
+        return (plusConsoleKey, consoleModifiers | plusConsoleModifiers);
       }
 
       int separator = text.IndexOf('+', StringComparison.Ordinal);
@@ -120,8 +120,8 @@ public static class KeyBindingComboParser
           );
         }
 
-        (ConsoleKey key, ConsoleModifiers extra) = ParseKeyToken(text, combination);
-        return (key, modifiers | extra);
+        (ConsoleKey consoleKey, ConsoleModifiers extraConsoleModifiers) = ParseKeyToken(text, combination);
+        return (consoleKey, consoleModifiers | extraConsoleModifiers);
       }
 
       if (separator == 0)
@@ -142,7 +142,7 @@ public static class KeyBindingComboParser
         );
       }
 
-      if (!TryParseModifier(head, out ConsoleModifiers modifier))
+      if (!TryParseModifier(head, out ConsoleModifiers modifierConsoleModifiers))
       {
         throw new KeyBindingConfigException
         (
@@ -150,7 +150,7 @@ public static class KeyBindingComboParser
         );
       }
 
-      if ((modifiers & modifier) != ConsoleModifiers.None)
+      if ((consoleModifiers & modifierConsoleModifiers) != ConsoleModifiers.None)
       {
         throw new KeyBindingConfigException
         (
@@ -158,7 +158,7 @@ public static class KeyBindingComboParser
         );
       }
 
-      modifiers |= modifier;
+      consoleModifiers |= modifierConsoleModifiers;
       text = tail;
     }
   }
@@ -179,9 +179,9 @@ public static class KeyBindingComboParser
       return named;
     }
 
-    if (Enum.TryParse(token, ignoreCase: true, out ConsoleKey key) && key != ConsoleKey.None)
+    if (Enum.TryParse(token, ignoreCase: true, out ConsoleKey consoleKey) && consoleKey != ConsoleKey.None)
     {
-      return (key, ConsoleModifiers.None);
+      return (consoleKey, ConsoleModifiers.None);
     }
 
     throw new KeyBindingConfigException
@@ -223,28 +223,28 @@ public static class KeyBindingComboParser
     );
   }
 
-  private static bool TryParseModifier(string token, out ConsoleModifiers modifier)
+  private static bool TryParseModifier(string token, out ConsoleModifiers consoleModifiers)
   {
     if (token.Equals("Ctrl", StringComparison.OrdinalIgnoreCase)
       || token.Equals("Control", StringComparison.OrdinalIgnoreCase))
     {
-      modifier = ConsoleModifiers.Control;
+      consoleModifiers = ConsoleModifiers.Control;
       return true;
     }
 
     if (token.Equals("Alt", StringComparison.OrdinalIgnoreCase))
     {
-      modifier = ConsoleModifiers.Alt;
+      consoleModifiers = ConsoleModifiers.Alt;
       return true;
     }
 
     if (token.Equals("Shift", StringComparison.OrdinalIgnoreCase))
     {
-      modifier = ConsoleModifiers.Shift;
+      consoleModifiers = ConsoleModifiers.Shift;
       return true;
     }
 
-    modifier = ConsoleModifiers.None;
+    consoleModifiers = ConsoleModifiers.None;
     return false;
   }
 }

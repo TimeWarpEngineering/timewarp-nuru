@@ -28,11 +28,11 @@ public class WhitespaceHandlingTests
 
     // Assert - whitespace quantity and type don't affect tokenization
     tokens.Count.ShouldBe(3);
-    tokens[0].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[0].Value.ShouldBe("git");
-    tokens[1].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[1].Value.ShouldBe("log");
-    tokens[2].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[2].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -46,11 +46,11 @@ public class WhitespaceHandlingTests
 
     // Assert - whitespace separates special chars from identifiers
     tokens.Count.ShouldBe(4);
-    tokens[0].Type.ShouldBe(RouteTokenType.LeftBrace);
-    tokens[1].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[1].Value.ShouldBe("param");
-    tokens[2].Type.ShouldBe(RouteTokenType.RightBrace);
-    tokens[3].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[2].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
+    tokens[3].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -64,9 +64,9 @@ public class WhitespaceHandlingTests
 
     // Assert - special chars are self-delimiting
     tokens.Count.ShouldBe(3);
-    tokens[0].Type.ShouldBe(RouteTokenType.LeftBrace);
-    tokens[1].Type.ShouldBe(RouteTokenType.RightBrace);
-    tokens[2].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
+    tokens[2].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -81,17 +81,17 @@ public class WhitespaceHandlingTests
     // Assert - lexer tokenizes {a}{b} as two separate parameter groups;
     // the adjacency diagnostic is emitted by the parser, not the lexer.
     tokens.Count.ShouldBe(8);
-    tokens[0].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[0].Value.ShouldBe("run");
-    tokens[1].Type.ShouldBe(RouteTokenType.LeftBrace);
-    tokens[2].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
+    tokens[2].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[2].Value.ShouldBe("a");
-    tokens[3].Type.ShouldBe(RouteTokenType.RightBrace);
-    tokens[4].Type.ShouldBe(RouteTokenType.LeftBrace);
-    tokens[5].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[3].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
+    tokens[4].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
+    tokens[5].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[5].Value.ShouldBe("b");
-    tokens[6].Type.ShouldBe(RouteTokenType.RightBrace);
-    tokens[7].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[6].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
+    tokens[7].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }

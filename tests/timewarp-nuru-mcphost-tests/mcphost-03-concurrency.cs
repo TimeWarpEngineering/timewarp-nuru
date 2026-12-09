@@ -129,7 +129,7 @@ public class McpHostConcurrencyTests
     try
     {
       NuruApp host = CreateApp();
-      host.RouteForwarder = daemon;
+      host.NuruRouteForwarder = daemon;
       CcRendezvous.Current = new CcRendezvous(expected: 2);
       await using MccRawSession session = await MccRawSession.StartAsync(host);
 
@@ -177,7 +177,7 @@ public class McpHostConcurrencyTests
   public static async Task Should_serialize_in_process_calls_with_exclusive_calls()
   {
     NuruApp app = CreateApp();
-    EndpointCapability free = app.Capabilities.Endpoints.Single(e => e.Pattern == "mcc-free {n:int}");
+    EndpointCapability free = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mcc-free {n:int}");
 
     CcTracker.Current = new CcTracker();
     NuruMcpToolInvoker concurrent = new(app);
@@ -210,7 +210,7 @@ public class McpHostConcurrencyTests
     try
     {
       NuruApp host = CreateApp();
-      host.RouteForwarder = daemon;
+      host.NuruRouteForwarder = daemon;
       CcRendezvous.Current = new CcRendezvous(expected: 3);
       await using MccRawSession session = await MccRawSession.StartAsync(host);
 

@@ -31,9 +31,9 @@ public sealed class EnumCompletionSource<[DynamicallyAccessedMembers(Dynamically
     IncludeCaseInsensitive = includeCaseInsensitive;
   }
 
-  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context)
+  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext)
   {
-    _ = context;
+    _ = completionContext;
 
     List<CompletionCandidate> candidates = [];
 
@@ -46,7 +46,7 @@ public sealed class EnumCompletionSource<[DynamicallyAccessedMembers(Dynamically
       candidates.Add(new CompletionCandidate(
         Value: name,
         Description: GetEnumDescription(value),
-        Type: CompletionType.Parameter
+        CompletionType: CompletionType.Parameter
       ));
 
       if (IncludeCaseInsensitive && !name.Equals(name.ToLowerInvariant(), StringComparison.Ordinal))
@@ -54,7 +54,7 @@ public sealed class EnumCompletionSource<[DynamicallyAccessedMembers(Dynamically
         candidates.Add(new CompletionCandidate(
           Value: name.ToLowerInvariant(),
           Description: GetEnumDescription(value),
-          Type: CompletionType.Parameter
+          CompletionType: CompletionType.Parameter
         ));
       }
     }
@@ -73,9 +73,9 @@ public sealed class EnumCompletionSource<[DynamicallyAccessedMembers(Dynamically
       );
 
       if (attributes.Length > 0 &&
-          attributes[0] is System.ComponentModel.DescriptionAttribute descAttr)
+          attributes[0] is System.ComponentModel.DescriptionAttribute descriptionAttribute)
       {
-        return descAttr.Description;
+        return descriptionAttribute.Description;
       }
     }
 

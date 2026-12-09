@@ -118,9 +118,9 @@ internal sealed class UndoStack
       }
 
       UndoHistory.Clear();
-      foreach (UndoUnit item in items)
+      foreach (UndoUnit itemUndoUnit in items)
       {
-        UndoHistory.Push(item);
+        UndoHistory.Push(itemUndoUnit);
       }
     }
   }

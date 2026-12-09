@@ -21,18 +21,18 @@ namespace TimeWarp.Nuru;
 public sealed class GroupEndpointBuilder<TGroupParent> : INestedBuilder<GroupBuilder<TGroupParent>>
   where TGroupParent : class
 {
-  private readonly GroupBuilder<TGroupParent> ParentBuilder;
+  private readonly GroupBuilder<TGroupParent> ParentGroupBuilder;
 
-  internal GroupEndpointBuilder(GroupBuilder<TGroupParent> parent)
+  internal GroupEndpointBuilder(GroupBuilder<TGroupParent> parentGroupBuilder)
   {
-    ParentBuilder = parent;
+    ParentGroupBuilder = parentGroupBuilder;
   }
 
-  public GroupBuilder<TGroupParent> Done() => ParentBuilder;
+  public GroupBuilder<TGroupParent> Done() => ParentGroupBuilder;
 
-  public GroupEndpointBuilder<TGroupParent> WithHandler(Delegate handler)
+  public GroupEndpointBuilder<TGroupParent> WithHandler(Delegate handlerDelegate)
   {
-    _ = handler;
+    _ = handlerDelegate;
     return this;
   }
 

@@ -56,12 +56,12 @@ public static class KeyBindingConfigLoader
     {
       return LoadFromJson(json);
     }
-    catch (KeyBindingConfigException exception)
+    catch (KeyBindingConfigException keyBindingConfigException)
     {
       throw new KeyBindingConfigException
       (
-        $"Key binding config '{path}': {exception.Message}",
-        exception
+        $"Key binding config '{path}': {keyBindingConfigException.Message}",
+        keyBindingConfigException
       );
     }
   }
@@ -69,17 +69,17 @@ public static class KeyBindingConfigLoader
   public static CustomKeyBindingProfile LoadFromJson(string json)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(json);
-    KeyBindingConfig config = Deserialize(json);
-    return Build(config, json);
+    KeyBindingConfig keyBindingConfig = Deserialize(json);
+    return Build(keyBindingConfig, json);
   }
 
   public static CustomKeyBindingProfile LoadDefault() => Load(CreateDefaultSearch());
 
-  public static CustomKeyBindingProfile Load(KeyBindingConfigSearch search)
+  public static CustomKeyBindingProfile Load(KeyBindingConfigSearch keyBindingConfigSearch)
   {
-    if (TryLoad(search, out IKeyBindingProfile? profile) && profile is CustomKeyBindingProfile custom)
+    if (TryLoad(keyBindingConfigSearch, out IKeyBindingProfile? keyBindingProfile) && keyBindingProfile is CustomKeyBindingProfile customKeyBindingProfile)
     {
-      return custom;
+      return customKeyBindingProfile;
     }
 
     throw new KeyBindingConfigException
@@ -88,30 +88,30 @@ public static class KeyBindingConfigLoader
     );
   }
 
-  public static bool TryLoadDefault(out IKeyBindingProfile? profile) =>
-    TryLoad(CreateDefaultSearch(), out profile);
+  public static bool TryLoadDefault(out IKeyBindingProfile? keyBindingProfile) =>
+    TryLoad(CreateDefaultSearch(), out keyBindingProfile);
 
-  public static bool TryLoadDefault(ILogger logger, out IKeyBindingProfile? profile) =>
-    TryLoad(CreateDefaultSearch(), logger, out profile);
+  public static bool TryLoadDefault(ILogger logger, out IKeyBindingProfile? keyBindingProfile) =>
+    TryLoad(CreateDefaultSearch(), logger, out keyBindingProfile);
 
-  public static bool TryLoad(KeyBindingConfigSearch search, out IKeyBindingProfile? profile) =>
-    TryLoad(search, logger: null, out profile);
+  public static bool TryLoad(KeyBindingConfigSearch keyBindingConfigSearch, out IKeyBindingProfile? keyBindingProfile) =>
+    TryLoad(keyBindingConfigSearch, logger: null, out keyBindingProfile);
 
   public static bool TryLoad
   (
-    KeyBindingConfigSearch search,
+    KeyBindingConfigSearch keyBindingConfigSearch,
     ILogger? logger,
-    out IKeyBindingProfile? profile
+    out IKeyBindingProfile? keyBindingProfile
   )
   {
-    foreach (string path in GetCandidatePaths(search))
+    foreach (string path in GetCandidatePaths(keyBindingConfigSearch))
     {
       if (!File.Exists(path))
       {
         continue;
       }
 
-      profile = LoadFromFile(path);
+      keyBindingProfile = LoadFromFile(path);
       if (logger is not null)
       {
         ReplLoggerMessages.KeyBindingConfigLoaded(logger, path, null);
@@ -120,7 +120,7 @@ public static class KeyBindingConfigLoader
       return true;
     }
 
-    profile = null;
+    keyBindingProfile = null;
     return false;
   }
 
@@ -140,13 +140,13 @@ public static class KeyBindingConfigLoader
     );
   }
 
-  public static IReadOnlyList<string> GetCandidatePaths(KeyBindingConfigSearch search)
+  public static IReadOnlyList<string> GetCandidatePaths(KeyBindingConfigSearch keyBindingConfigSearch)
   {
     List<string> paths = [];
 
-    if (!string.IsNullOrWhiteSpace(search.EnvironmentVariablePath))
+    if (!string.IsNullOrWhiteSpace(keyBindingConfigSearch.EnvironmentVariablePath))
     {
-      string environmentPath = search.EnvironmentVariablePath.Trim();
+      string environmentPath = keyBindingConfigSearch.EnvironmentVariablePath.Trim();
       if (Directory.Exists(environmentPath))
       {
         throw new KeyBindingConfigException
@@ -158,14 +158,14 @@ public static class KeyBindingConfigLoader
       paths.Add(environmentPath);
     }
 
-    if (!string.IsNullOrWhiteSpace(search.ProjectDirectory))
+    if (!string.IsNullOrWhiteSpace(keyBindingConfigSearch.ProjectDirectory))
     {
-      paths.Add(Path.Combine(search.ProjectDirectory, ConfigDirectoryName, ConfigFileName));
+      paths.Add(Path.Combine(keyBindingConfigSearch.ProjectDirectory, ConfigDirectoryName, ConfigFileName));
     }
 
-    if (!string.IsNullOrWhiteSpace(search.UserProfileDirectory))
+    if (!string.IsNullOrWhiteSpace(keyBindingConfigSearch.UserProfileDirectory))
     {
-      paths.Add(Path.Combine(search.UserProfileDirectory, ConfigDirectoryName, ConfigFileName));
+      paths.Add(Path.Combine(keyBindingConfigSearch.UserProfileDirectory, ConfigDirectoryName, ConfigFileName));
     }
 
     return paths;
@@ -175,13 +175,13 @@ public static class KeyBindingConfigLoader
   (
     object? configuredProfile,
     string? profileName,
-    KeyBindingConfigSearch search,
+    KeyBindingConfigSearch keyBindingConfigSearch,
     ILogger? logger = null
   )
   {
-    if (configuredProfile is IKeyBindingProfile explicitProfile)
+    if (configuredProfile is IKeyBindingProfile explicitKeyBindingProfile)
     {
-      return explicitProfile;
+      return explicitKeyBindingProfile;
     }
 
     string name = string.IsNullOrWhiteSpace(profileName) ? "Default" : profileName;
@@ -190,9 +190,9 @@ public static class KeyBindingConfigLoader
       return KeyBindingProfileFactory.GetProfile(name);
     }
 
-    if (TryLoad(search, logger, out IKeyBindingProfile? discovered) && discovered is not null)
+    if (TryLoad(keyBindingConfigSearch, logger, out IKeyBindingProfile? discoveredKeyBindingProfile) && discoveredKeyBindingProfile is not null)
     {
-      return discovered;
+      return discoveredKeyBindingProfile;
     }
 
     return KeyBindingProfileFactory.GetProfile(name);
@@ -202,69 +202,69 @@ public static class KeyBindingConfigLoader
   {
     try
     {
-      KeyBindingConfig? config = JsonSerializer.Deserialize
+      KeyBindingConfig? keyBindingConfig = JsonSerializer.Deserialize
       (
         json,
         KeyBindingConfigJsonSerializerContext.Default.KeyBindingConfig
       );
 
-      if (config is null)
+      if (keyBindingConfig is null)
       {
         throw new KeyBindingConfigException("Key binding config JSON must be an object.");
       }
 
-      return config;
+      return keyBindingConfig;
     }
-    catch (JsonException exception)
+    catch (JsonException jsonException)
     {
-      long line = (exception.LineNumber ?? 0) + 1;
-      long column = (exception.BytePositionInLine ?? 0) + 1;
+      long line = (jsonException.LineNumber ?? 0) + 1;
+      long column = (jsonException.BytePositionInLine ?? 0) + 1;
       throw new KeyBindingConfigException
       (
-        $"Line {line}, column {column}: Invalid key binding JSON. {exception.Message}",
-        exception
+        $"Line {line}, column {column}: Invalid key binding JSON. {jsonException.Message}",
+        jsonException
       );
     }
   }
 
-  private static CustomKeyBindingProfile Build(KeyBindingConfig config, string json)
+  private static CustomKeyBindingProfile Build(KeyBindingConfig keyBindingConfig, string json)
   {
-    IKeyBindingProfile? baseProfile = ResolveBaseProfile(config.BaseProfile, json);
-    CustomKeyBindingProfile profile = baseProfile is null
+    IKeyBindingProfile? baseKeyBindingProfile = ResolveBaseProfile(keyBindingConfig.BaseProfile, json);
+    CustomKeyBindingProfile customKeyBindingProfile = baseKeyBindingProfile is null
       ? new CustomKeyBindingProfile()
-      : new CustomKeyBindingProfile(baseProfile);
+      : new CustomKeyBindingProfile(baseKeyBindingProfile);
 
-    string name = config.Name?.Trim() ?? string.Empty;
+    string name = keyBindingConfig.Name?.Trim() ?? string.Empty;
     if (name.Length > 0)
     {
-      profile.WithName(name);
+      customKeyBindingProfile.WithName(name);
     }
-    else if (baseProfile is not null)
+    else if (baseKeyBindingProfile is not null)
     {
-      profile.WithName(baseProfile.Name);
+      customKeyBindingProfile.WithName(baseKeyBindingProfile.Name);
     }
 
-    foreach (string removal in config.Removals ?? [])
+    foreach (string removal in keyBindingConfig.Removals ?? [])
     {
-      (ConsoleKey key, ConsoleModifiers modifiers) = ParseCombo(removal, json);
-      profile.Remove(key, modifiers);
+      (ConsoleKey consoleKey, ConsoleModifiers consoleModifiers) = ParseCombo(removal, json);
+      customKeyBindingProfile.Remove(consoleKey, consoleModifiers);
     }
 
-    ApplyMap(profile, config.Overrides, json);
-    ApplyMap(profile, config.Additions, json);
+    ApplyMap(customKeyBindingProfile, keyBindingConfig.Overrides, json);
+    ApplyMap(customKeyBindingProfile, keyBindingConfig.Additions, json);
 
-    foreach (string exitKey in config.ExitKeys ?? [])
+    foreach (string exitKey in keyBindingConfig.ExitKeys ?? [])
     {
-      (ConsoleKey key, ConsoleModifiers modifiers) = ParseCombo(exitKey, json);
-      profile.MarkExitKey(key, modifiers);
+      (ConsoleKey consoleKey, ConsoleModifiers consoleModifiers) = ParseCombo(exitKey, json);
+      customKeyBindingProfile.MarkExitKey(consoleKey, consoleModifiers);
     }
 
-    return profile;
+    return customKeyBindingProfile;
   }
 
   private static void ApplyMap
   (
-    CustomKeyBindingProfile profile,
+    CustomKeyBindingProfile customKeyBindingProfile,
     Dictionary<string, string>? map,
     string json
   )
@@ -274,30 +274,30 @@ public static class KeyBindingConfigLoader
       return;
     }
 
-    foreach (KeyValuePair<string, string> pair in map)
+    foreach (KeyValuePair<string, string> keyValuePair in map)
     {
-      if (string.IsNullOrWhiteSpace(pair.Key))
+      if (string.IsNullOrWhiteSpace(keyValuePair.Key))
       {
         throw new KeyBindingConfigException("A key combination string is missing.");
       }
 
-      if (string.IsNullOrWhiteSpace(pair.Value))
+      if (string.IsNullOrWhiteSpace(keyValuePair.Value))
       {
-        int line = FindLineNumber(json, pair.Key);
+        int line = FindLineNumber(json, keyValuePair.Key);
         throw new KeyBindingConfigException
         (
-          $"Line {line}: Key '{pair.Key}' is missing an action name."
+          $"Line {line}: Key '{keyValuePair.Key}' is missing an action name."
         );
       }
 
-      (ConsoleKey key, ConsoleModifiers modifiers) = ParseCombo(pair.Key, json);
-      string actionName = pair.Value.Trim();
+      (ConsoleKey consoleKey, ConsoleModifiers consoleModifiers) = ParseCombo(keyValuePair.Key, json);
+      string actionName = keyValuePair.Value.Trim();
       EnsureKnownAction(actionName, json);
       string capturedAction = actionName;
-      profile.Override
+      customKeyBindingProfile.Override
       (
-        key,
-        modifiers,
+        consoleKey,
+        consoleModifiers,
         reader => KeyBindingActionRegistry.GetAction(capturedAction, reader)
       );
     }
@@ -315,10 +315,10 @@ public static class KeyBindingConfigLoader
     {
       return KeyBindingProfileFactory.GetProfile(trimmed);
     }
-    catch (ArgumentException exception)
+    catch (ArgumentException argumentException)
     {
       int line = FindLineNumber(json, trimmed);
-      throw new KeyBindingConfigException($"Line {line}: {exception.Message}", exception);
+      throw new KeyBindingConfigException($"Line {line}: {argumentException.Message}", argumentException);
     }
   }
 
@@ -347,10 +347,10 @@ public static class KeyBindingConfigLoader
     {
       return KeyBindingComboParser.Parse(combination);
     }
-    catch (KeyBindingConfigException exception)
+    catch (KeyBindingConfigException keyBindingConfigException)
     {
       int line = FindLineNumber(json, combination.Trim());
-      throw new KeyBindingConfigException($"Line {line}: {exception.Message}", exception);
+      throw new KeyBindingConfigException($"Line {line}: {keyBindingConfigException.Message}", keyBindingConfigException);
     }
   }
 

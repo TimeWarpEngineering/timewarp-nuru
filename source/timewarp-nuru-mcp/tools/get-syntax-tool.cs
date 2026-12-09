@@ -152,51 +152,51 @@ internal sealed class GetSyntaxTool
 
   private static string GetAllSyntax()
   {
-    StringBuilder sb = new();
-    sb.AppendLine("# Route Pattern Syntax Reference");
-    sb.AppendLine();
-    sb.AppendLine("## Quick Reference");
-    sb.AppendLine();
-    sb.AppendLine("- **Literals**: `status`, `git commit`");
-    sb.AppendLine("- **Parameters**: `{name}`, `{id:int}`");
-    sb.AppendLine("- **Optional**: `{tag?}`, `{count:int?}`");
-    sb.AppendLine("- **Catch-all**: `{*args}` (option-shaped tokens only after `--`)");
-    sb.AppendLine("- **Raw catch-all**: `{**args}` (every token unchanged; no other parameters)");
-    sb.AppendLine("- **Options**: `--verbose`, `-v`, `--config {mode}`");
-    sb.AppendLine("- **Repeated Options**: `--tag {t}*` (can be used multiple times)");
-    sb.AppendLine("- **Descriptions**: `{env|Environment name}`, `--force|Skip confirmations`");
-    sb.AppendLine();
-    sb.AppendLine("## DSL Priority");
-    sb.AppendLine();
-    sb.AppendLine("### 1. Endpoint DSL (RECOMMENDED)");
-    sb.AppendLine("Uses classes with `[NuruRoute]` attributes.");
-    sb.AppendLine("**Benefits:** Single responsibility, easier to test, scales better, saves context for agents.");
-    sb.AppendLine("**Use for:** Production apps, complex scenarios, agent-friendly codebases.");
-    sb.AppendLine();
-    sb.AppendLine("### 2. Fluent DSL (Alternative)");
-    sb.AppendLine("Uses `builder.Map().WithHandler().AsCommand().Done()` pattern.");
-    sb.AppendLine("**Benefits:** Minimal API style, quick prototyping.");
-    sb.AppendLine("**Use for:** Simple scripts, quick prototypes, migration from minimal APIs.");
-    sb.AppendLine();
-    sb.AppendLine("## Endpoint DSL Examples (Recommended)");
-    sb.AppendLine();
+    StringBuilder stringBuilder = new();
+    stringBuilder.AppendLine("# Route Pattern Syntax Reference");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("## Quick Reference");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("- **Literals**: `status`, `git commit`");
+    stringBuilder.AppendLine("- **Parameters**: `{name}`, `{id:int}`");
+    stringBuilder.AppendLine("- **Optional**: `{tag?}`, `{count:int?}`");
+    stringBuilder.AppendLine("- **Catch-all**: `{*args}` (option-shaped tokens only after `--`)");
+    stringBuilder.AppendLine("- **Raw catch-all**: `{**args}` (every token unchanged; no other parameters)");
+    stringBuilder.AppendLine("- **Options**: `--verbose`, `-v`, `--config {mode}`");
+    stringBuilder.AppendLine("- **Repeated Options**: `--tag {t}*` (can be used multiple times)");
+    stringBuilder.AppendLine("- **Descriptions**: `{env|Environment name}`, `--force|Skip confirmations`");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("## DSL Priority");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("### 1. Endpoint DSL (RECOMMENDED)");
+    stringBuilder.AppendLine("Uses classes with `[NuruRoute]` attributes.");
+    stringBuilder.AppendLine("**Benefits:** Single responsibility, easier to test, scales better, saves context for agents.");
+    stringBuilder.AppendLine("**Use for:** Production apps, complex scenarios, agent-friendly codebases.");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("### 2. Fluent DSL (Alternative)");
+    stringBuilder.AppendLine("Uses `builder.Map().WithHandler().AsCommand().Done()` pattern.");
+    stringBuilder.AppendLine("**Benefits:** Minimal API style, quick prototyping.");
+    stringBuilder.AppendLine("**Use for:** Simple scripts, quick prototypes, migration from minimal APIs.");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("## Endpoint DSL Examples (Recommended)");
+    stringBuilder.AppendLine();
 
     foreach (string key in EndpointRegionTitles.Keys)
     {
-      sb.AppendLine(ExtractRegion(key, EndpointRegionTitles[key]));
-      sb.AppendLine();
+      stringBuilder.AppendLine(ExtractRegion(key, EndpointRegionTitles[key]));
+      stringBuilder.AppendLine();
     }
 
-    sb.AppendLine("## Fluent DSL Examples (Alternative)");
-    sb.AppendLine();
+    stringBuilder.AppendLine("## Fluent DSL Examples (Alternative)");
+    stringBuilder.AppendLine();
 
     foreach (string key in FluentRegionTitles.Keys)
     {
-      sb.AppendLine(ExtractRegion(key, FluentRegionTitles[key]));
-      sb.AppendLine();
+      stringBuilder.AppendLine(ExtractRegion(key, FluentRegionTitles[key]));
+      stringBuilder.AppendLine();
     }
 
-    return sb.ToString();
+    return stringBuilder.ToString();
   }
 
   private static string LoadSyntaxExamples()
@@ -214,8 +214,8 @@ internal sealed class GetSyntaxTool
       return $"Error: Embedded resource '{ResourceName}' not found. Available resources: {string.Join(", ", assembly.GetManifestResourceNames())}";
     }
 
-    using StreamReader reader = new(stream);
-    CachedSyntaxExamples = reader.ReadToEnd();
+    using StreamReader streamReader = new(stream);
+    CachedSyntaxExamples = streamReader.ReadToEnd();
     return CachedSyntaxExamples;
   }
 
@@ -260,18 +260,18 @@ internal sealed class GetSyntaxTool
 
     string[] regionLines = lines[startIndex..endIndex];
 
-    StringBuilder sb = new();
-    sb.AppendLine(CultureInfo.InvariantCulture, $"### {displayTitle}");
-    sb.AppendLine();
-    sb.AppendLine("```csharp");
+    StringBuilder stringBuilder = new();
+    stringBuilder.AppendLine(CultureInfo.InvariantCulture, $"### {displayTitle}");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("```csharp");
 
     foreach (string line in regionLines)
     {
-      sb.AppendLine(line);
+      stringBuilder.AppendLine(line);
     }
 
-    sb.AppendLine("```");
+    stringBuilder.AppendLine("```");
 
-    return sb.ToString();
+    return stringBuilder.ToString();
   }
 }

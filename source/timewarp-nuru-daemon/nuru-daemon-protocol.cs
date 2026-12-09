@@ -73,32 +73,32 @@ internal static class NuruDaemonProtocol
     writer.WriteString("op", NuruDaemonOperations.Invoke);
     writer.WriteString("route", route);
     writer.WritePropertyName("arguments");
-    using (JsonDocument arguments = JsonDocument.Parse(argumentsJson))
-      arguments.RootElement.WriteTo(writer);
+    using (JsonDocument argumentsJsonDocument = JsonDocument.Parse(argumentsJson))
+      argumentsJsonDocument.RootElement.WriteTo(writer);
     writer.WriteString("cwd", workingDirectory);
     if (buildId is not null)
       writer.WriteString("build", buildId);
   });
 
-  public static byte[] EncodeResult(NuruForwardResult result) => Encode(writer =>
+  public static byte[] EncodeResult(NuruForwardResult nuruForwardResult) => Encode(writer =>
   {
     writer.WriteBoolean("ok", true);
-    writer.WriteNumber("exitCode", result.ExitCode);
-    writer.WriteString("stdout", result.Output);
-    writer.WriteString("stderr", result.ErrorOutput);
-    writer.WriteString("rendered", result.RenderedOutput);
+    writer.WriteNumber("exitCode", nuruForwardResult.ExitCode);
+    writer.WriteString("stdout", nuruForwardResult.Output);
+    writer.WriteString("stderr", nuruForwardResult.ErrorOutput);
+    writer.WriteString("rendered", nuruForwardResult.RenderedOutput);
   });
 
-  public static byte[] EncodeStatus(NuruDaemonStatus status) => Encode(writer =>
+  public static byte[] EncodeStatus(NuruDaemonStatus nuruDaemonStatus) => Encode(writer =>
   {
     writer.WriteBoolean("ok", true);
-    writer.WriteString("name", status.Name);
-    writer.WriteString("version", status.Version);
-    writer.WriteString("build", status.BuildId);
-    writer.WriteNumber("pid", status.ProcessId);
-    writer.WriteString("socket", status.SocketPath);
-    writer.WriteString("entry", status.EntryPath);
-    writer.WriteString("written", status.WriteTime);
+    writer.WriteString("name", nuruDaemonStatus.Name);
+    writer.WriteString("version", nuruDaemonStatus.Version);
+    writer.WriteString("build", nuruDaemonStatus.BuildId);
+    writer.WriteNumber("pid", nuruDaemonStatus.ProcessId);
+    writer.WriteString("socket", nuruDaemonStatus.SocketPath);
+    writer.WriteString("entry", nuruDaemonStatus.EntryPath);
+    writer.WriteString("written", nuruDaemonStatus.WriteTime);
   });
 
   public static byte[] EncodeOk() => Encode(writer => writer.WriteBoolean("ok", true));
@@ -114,8 +114,8 @@ internal static class NuruDaemonProtocol
     error = null;
     try
     {
-      using JsonDocument document = JsonDocument.Parse(line);
-      JsonElement root = document.RootElement;
+      using JsonDocument jsonDocument = JsonDocument.Parse(line);
+      JsonElement root = jsonDocument.RootElement;
       if (root.ValueKind != JsonValueKind.Object)
       {
         error = "The request is not a JSON object.";
@@ -145,17 +145,17 @@ internal static class NuruDaemonProtocol
 
       return new NuruDaemonRequest(operation, GetString(root, "route"), args, arguments, GetString(root, "cwd"), GetString(root, "build"));
     }
-    catch (JsonException exception)
+    catch (JsonException jsonException)
     {
-      error = "The request is not valid JSON: " + exception.Message;
+      error = "The request is not valid JSON: " + jsonException.Message;
       return null;
     }
   }
 
   public static NuruForwardResult DecodeResult(string line)
   {
-    using JsonDocument document = JsonDocument.Parse(line);
-    JsonElement root = document.RootElement;
+    using JsonDocument jsonDocument = JsonDocument.Parse(line);
+    JsonElement root = jsonDocument.RootElement;
     ThrowIfError(root);
     return new NuruForwardResult(
       root.GetProperty("exitCode").GetInt32(),
@@ -166,8 +166,8 @@ internal static class NuruDaemonProtocol
 
   public static NuruDaemonStatus DecodeStatus(string line)
   {
-    using JsonDocument document = JsonDocument.Parse(line);
-    JsonElement root = document.RootElement;
+    using JsonDocument jsonDocument = JsonDocument.Parse(line);
+    JsonElement root = jsonDocument.RootElement;
     ThrowIfError(root);
     return new NuruDaemonStatus(
       GetString(root, "name") ?? "",
@@ -181,8 +181,8 @@ internal static class NuruDaemonProtocol
 
   public static void DecodeOk(string line)
   {
-    using JsonDocument document = JsonDocument.Parse(line);
-    ThrowIfError(document.RootElement);
+    using JsonDocument jsonDocument = JsonDocument.Parse(line);
+    ThrowIfError(jsonDocument.RootElement);
   }
 
   private static void ThrowIfError(JsonElement root)
@@ -200,16 +200,16 @@ internal static class NuruDaemonProtocol
 
   private static byte[] Encode(Action<Utf8JsonWriter> writeMembers)
   {
-    ArrayBufferWriter<byte> buffer = new();
-    using (Utf8JsonWriter writer = new(buffer))
+    ArrayBufferWriter<byte> arrayBufferWriter = new();
+    using (Utf8JsonWriter utf8JsonWriter = new(arrayBufferWriter))
     {
-      writer.WriteStartObject();
-      writeMembers(writer);
-      writer.WriteEndObject();
+      utf8JsonWriter.WriteStartObject();
+      writeMembers(utf8JsonWriter);
+      utf8JsonWriter.WriteEndObject();
     }
 
-    buffer.Write("\n"u8);
-    return buffer.WrittenSpan.ToArray();
+    arrayBufferWriter.Write("\n"u8);
+    return arrayBufferWriter.WrittenSpan.ToArray();
   }
 }
 

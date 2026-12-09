@@ -29,7 +29,7 @@ internal enum RouteTokenType
   Invalid
 }
 
-internal record Token(RouteTokenType Type, string Value, int Position, int Length)
+internal record Token(RouteTokenType RouteTokenType, string Value, int Position, int Length)
 {
   public int EndPosition => Position + Length;
 
@@ -43,6 +43,6 @@ internal record Token(RouteTokenType Type, string Value, int Position, int Lengt
 
   public override string ToString()
   {
-    return $"[{Type}] '{Value}' at position {Position}";
+    return $"[{RouteTokenType}] '{Value}' at position {Position}";
   }
 }

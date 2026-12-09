@@ -7,7 +7,7 @@
 // Warnings and errors go to stderr (StandardErrorLoggerProvider) so stdout stays results-only.
 #endregion
 
-NuruApp app = NuruApp.CreateBuilder()
+NuruApp nuruApp = NuruApp.CreateBuilder()
   .ConfigureServices(services =>
   {
     services.AddLogging(builder => builder
@@ -19,4 +19,4 @@ NuruApp app = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .Build();
 
-await app.RunAsync(args).ConfigureAwait(false);
+await nuruApp.RunAsync(args).ConfigureAwait(false);

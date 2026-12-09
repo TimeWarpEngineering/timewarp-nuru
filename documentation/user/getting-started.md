@@ -159,11 +159,11 @@ NuruApp app = NuruApp.CreateBuilder()
 
 public sealed class LoggingBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    Console.WriteLine($"[LOG] Handling {context.CommandName}");
+    Console.WriteLine($"[LOG] Handling {behaviorContext.CommandName}");
     await proceed();
-    Console.WriteLine($"[LOG] Completed {context.CommandName}");
+    Console.WriteLine($"[LOG] Completed {behaviorContext.CommandName}");
   }
 }
 ```

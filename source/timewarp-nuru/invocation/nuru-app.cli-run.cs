@@ -33,29 +33,29 @@ public partial class NuruApp
   private const int SigintExitCode = 130;
   private const int SigtermExitCode = 143;
 
-  private static readonly Lock SignalGate = new();
+  private static readonly Lock SignalGateLock = new();
   private static Func<int, bool>[] SignalRuns = [];
   private static bool SignalsRegistered;
-  private static PosixSignalRegistration? InterruptRegistration;
-  private static PosixSignalRegistration? QuitRegistration;
-  private static PosixSignalRegistration? TerminateRegistration;
+  private static PosixSignalRegistration? InterruptPosixSignalRegistration;
+  private static PosixSignalRegistration? QuitPosixSignalRegistration;
+  private static PosixSignalRegistration? TerminatePosixSignalRegistration;
 
   [EditorBrowsable(EditorBrowsableState.Never)]
   public static Task<int> RunCliAsync(
-    NuruApp app,
+    NuruApp nuruApp,
     string[] args,
     Func<NuruApp, string[], CancellationToken, Task<int>> execute)
   {
-    ArgumentNullException.ThrowIfNull(app);
+    ArgumentNullException.ThrowIfNull(nuruApp);
     ArgumentNullException.ThrowIfNull(args);
     ArgumentNullException.ThrowIfNull(execute);
 
-    TimeSpan? timeout = app.ProcessTerminationTimeout;
+    TimeSpan? timeout = nuruApp.ProcessTerminationTimeout;
     if (timeout is null)
     {
       return ObserveResultAsync(
-        app,
-        execute(app, args, CancellationToken.None),
+        nuruApp,
+        execute(nuruApp, args, CancellationToken.None),
         static () => false,
         static () => 0);
     }
@@ -63,30 +63,30 @@ public partial class NuruApp
     if (timeout.Value < TimeSpan.Zero)
     {
       throw new ArgumentOutOfRangeException(
-        nameof(app),
+        nameof(nuruApp),
         timeout.Value,
         "ProcessTerminationTimeout cannot be negative.");
     }
 
-    return RunWithSignalsAsync(app, args, execute, timeout.Value);
+    return RunWithSignalsAsync(nuruApp, args, execute, timeout.Value);
   }
 
   private static async Task<int> RunWithSignalsAsync(
-    NuruApp app,
+    NuruApp nuruApp,
     string[] args,
     Func<NuruApp, string[], CancellationToken, Task<int>> execute,
     TimeSpan timeout)
   {
-    CancellationTokenSource? runCancellation = new();
-    CancellationTokenSource delayCancellation = new();
-    CancellationTokenSource signalSource = runCancellation;
-    TaskCompletionSource<int> forced = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    CancellationTokenSource? runCancellationTokenSource = new();
+    CancellationTokenSource delayCancellationTokenSource = new();
+    CancellationTokenSource signalCancellationTokenSource = runCancellationTokenSource;
+    TaskCompletionSource<int> forcedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     int armed = 0;
     int signalCode = SigintExitCode;
 
     bool TryArm(int code)
     {
-      if (app.ReplOwnsCancellation)
+      if (nuruApp.ReplOwnsCancellation)
         return false;
 
       if (Interlocked.Exchange(ref armed, 1) != 0)
@@ -95,7 +95,7 @@ public partial class NuruApp
       Volatile.Write(ref signalCode, code);
       try
       {
-        signalSource.Cancel();
+        signalCancellationTokenSource.Cancel();
       }
       catch (ObjectDisposedException)
       {
@@ -104,7 +104,7 @@ public partial class NuruApp
       {
       }
 
-      _ = CompleteAfterTimeoutAsync(timeout, code, forced, delayCancellation.Token);
+      _ = CompleteAfterTimeoutAsync(timeout, code, forcedTaskCompletionSource, delayCancellationTokenSource.Token);
       return true;
     }
 
@@ -116,7 +116,7 @@ public partial class NuruApp
 
     Func<int, bool> arm = TryArm;
     Task<int>? run = null;
-    ITerminal terminal = app.Terminal;
+    ITerminal terminal = nuruApp.Terminal;
     bool keyPressSubscribed = false;
     try
     {
@@ -127,19 +127,19 @@ public partial class NuruApp
         keyPressSubscribed = true;
       }
 
-      run = execute(app, args, signalSource.Token);
-      Task<int> winner = await Task.WhenAny(run, forced.Task).ConfigureAwait(false);
+      run = execute(nuruApp, args, signalCancellationTokenSource.Token);
+      Task<int> winner = await Task.WhenAny(run, forcedTaskCompletionSource.Task).ConfigureAwait(false);
       if (!ReferenceEquals(winner, run))
       {
-        ReleaseWhenComplete(run, signalSource);
-        runCancellation = null;
-        return await forced.Task.ConfigureAwait(false);
+        ReleaseWhenComplete(run, signalCancellationTokenSource);
+        runCancellationTokenSource = null;
+        return await forcedTaskCompletionSource.Task.ConfigureAwait(false);
       }
 
       return await ObserveResultAsync(
-        app,
+        nuruApp,
         run,
-        () => signalSource.IsCancellationRequested,
+        () => signalCancellationTokenSource.IsCancellationRequested,
         () => Volatile.Read(ref signalCode)).ConfigureAwait(false);
     }
     finally
@@ -148,22 +148,22 @@ public partial class NuruApp
         terminal.CancelKeyPress -= OnCancelKeyPress;
 
       ExitSignalScope(arm);
-      await delayCancellation.CancelAsync().ConfigureAwait(false);
-      delayCancellation.Dispose();
-      runCancellation?.Dispose();
+      await delayCancellationTokenSource.CancelAsync().ConfigureAwait(false);
+      delayCancellationTokenSource.Dispose();
+      runCancellationTokenSource?.Dispose();
     }
   }
 
   private static async Task CompleteAfterTimeoutAsync(
     TimeSpan timeout,
     int code,
-    TaskCompletionSource<int> forced,
-    CancellationToken delayToken)
+    TaskCompletionSource<int> forcedTaskCompletionSource,
+    CancellationToken delayCancellationToken)
   {
     try
     {
-      await Task.Delay(timeout, delayToken).ConfigureAwait(false);
-      forced.TrySetResult(code);
+      await Task.Delay(timeout, delayCancellationToken).ConfigureAwait(false);
+      forcedTaskCompletionSource.TrySetResult(code);
     }
     catch (OperationCanceledException)
     {
@@ -175,27 +175,27 @@ public partial class NuruApp
 
   private static bool EnterSignalScope(Func<int, bool> arm)
   {
-    lock (SignalGate)
+    lock (SignalGateLock)
     {
       if (!SignalsRegistered)
       {
         SignalsRegistered = true;
-        InterruptRegistration = TryRegister(PosixSignal.SIGINT, SigintExitCode);
-        QuitRegistration = TryRegister(PosixSignal.SIGQUIT, SigintExitCode);
-        TerminateRegistration = TryRegister(PosixSignal.SIGTERM, SigtermExitCode);
+        InterruptPosixSignalRegistration = TryRegister(PosixSignal.SIGINT, SigintExitCode);
+        QuitPosixSignalRegistration = TryRegister(PosixSignal.SIGQUIT, SigintExitCode);
+        TerminatePosixSignalRegistration = TryRegister(PosixSignal.SIGTERM, SigtermExitCode);
       }
 
       Func<int, bool>[] runs = new Func<int, bool>[SignalRuns.Length + 1];
       SignalRuns.CopyTo(runs, 0);
       runs[^1] = arm;
       Volatile.Write(ref SignalRuns, runs);
-      return InterruptRegistration is not null && QuitRegistration is not null;
+      return InterruptPosixSignalRegistration is not null && QuitPosixSignalRegistration is not null;
     }
   }
 
   private static void ExitSignalScope(Func<int, bool> arm)
   {
-    lock (SignalGate)
+    lock (SignalGateLock)
     {
       int index = Array.IndexOf(SignalRuns, arm);
       if (index < 0)
@@ -208,11 +208,11 @@ public partial class NuruApp
     }
   }
 
-  private static PosixSignalRegistration? TryRegister(PosixSignal signal, int exitCode)
+  private static PosixSignalRegistration? TryRegister(PosixSignal posixSignal, int exitCode)
   {
     try
     {
-      return PosixSignalRegistration.Create(signal, context =>
+      return PosixSignalRegistration.Create(posixSignal, context =>
       {
         bool cancel = false;
         foreach (Func<int, bool> arm in Volatile.Read(ref SignalRuns))
@@ -229,7 +229,7 @@ public partial class NuruApp
   }
 
   private static async Task<int> ObserveResultAsync(
-    NuruApp app,
+    NuruApp nuruApp,
     Task<int> run,
     Func<bool> signalled,
     Func<int> signalCode)
@@ -244,54 +244,54 @@ public partial class NuruApp
       if (signalled())
         return signalCode();
 
-      return await ReportCancellationAsync(app, run).ConfigureAwait(false);
+      return await ReportCancellationAsync(nuruApp, run).ConfigureAwait(false);
     }
 
-    Exception failure = UnwrapHandlerFailure(run.Exception);
-    if (failure is OptionsValidationException)
-      ExceptionDispatchInfo.Capture(failure).Throw();
+    Exception failureException = UnwrapHandlerFailure(run.Exception);
+    if (failureException is OptionsValidationException)
+      ExceptionDispatchInfo.Capture(failureException).Throw();
 
-    await ReportHandlerFailureAsync(app, failure).ConfigureAwait(false);
+    await ReportHandlerFailureAsync(nuruApp, failureException).ConfigureAwait(false);
     return 1;
   }
 
-  private static async Task<int> ReportCancellationAsync(NuruApp app, Task<int> run)
+  private static async Task<int> ReportCancellationAsync(NuruApp nuruApp, Task<int> run)
   {
     try
     {
       return run.GetAwaiter().GetResult();
     }
-    catch (OperationCanceledException exception)
+    catch (OperationCanceledException operationCanceledException)
     {
-      await ReportHandlerFailureAsync(app, exception).ConfigureAwait(false);
+      await ReportHandlerFailureAsync(nuruApp, operationCanceledException).ConfigureAwait(false);
       return 1;
     }
   }
 
-  private static Exception UnwrapHandlerFailure(AggregateException? aggregate)
+  private static Exception UnwrapHandlerFailure(AggregateException? aggregateException)
   {
-    if (aggregate is null)
+    if (aggregateException is null)
       return new InvalidOperationException("The handler failed without an exception.");
 
-    foreach (Exception inner in aggregate.Flatten().InnerExceptions)
+    foreach (Exception innerException in aggregateException.Flatten().InnerExceptions)
     {
-      if (inner is OptionsValidationException)
-        return inner;
+      if (innerException is OptionsValidationException)
+        return innerException;
     }
 
-    return aggregate.GetBaseException();
+    return aggregateException.GetBaseException();
   }
 
-  private static Task ReportHandlerFailureAsync(NuruApp app, Exception exception)
+  private static Task ReportHandlerFailureAsync(NuruApp nuruApp, Exception exception)
   {
     string message = exception.Message;
     if (string.IsNullOrEmpty(message))
       message = exception.GetType().Name;
 
-    return app.Terminal.WriteErrorLineAsync(message);
+    return nuruApp.Terminal.WriteErrorLineAsync(message);
   }
 
-  private static void ReleaseWhenComplete(Task run, CancellationTokenSource runCancellation)
+  private static void ReleaseWhenComplete(Task run, CancellationTokenSource runCancellationTokenSource)
   {
     _ = run.ContinueWith(
       static (completed, state) =>
@@ -299,7 +299,7 @@ public partial class NuruApp
         _ = completed.Exception;
         ((CancellationTokenSource)state!).Dispose();
       },
-      runCancellation,
+      runCancellationTokenSource,
       CancellationToken.None,
       TaskContinuationOptions.ExecuteSynchronously,
       TaskScheduler.Default);

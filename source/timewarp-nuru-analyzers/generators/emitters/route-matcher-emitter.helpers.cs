@@ -2,32 +2,28 @@
 // Type-name, collection, array conversion, and JSON member helpers for the route matcher.
 #endregion
 
+#region Design
+// - A constraint with no array conversion (custom converters have none) is reported by NURU_S010; the
+//   repeated-option array falls back to `string[]`.
+// - Repeated-option enum conversion always emits `ElementType[]` so `IEnumerable<MyEnum>` parameters accept
+//   it, with the same error output as a single enum option.
+// - The enum element type is taken from the handler parameter after stripping nullable markers, array
+//   suffixes and IEnumerable/IList/ICollection wrappers, so `EnumTypeConverter<T>` gets a scalar enum.
+// - A JSON member is consumed with its value on argv so the after-match rejection, not the exact-length
+//   check, answers.
+// - The argv path has no `--json-args`, so a required JSON member is always missing there.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class RouteMatcherEmitter
 {
-  /// <summary>
-  /// Gets the simple type name from a fully qualified type name.
-  /// Handles both dot notation (MyApp.Types.EmailAddress) and global:: prefix (global::EmailAddress).
-  /// E.g., "MyApp.Types.EmailAddress" -> "EmailAddress"
-  /// E.g., "global::EmailAddress" -> "EmailAddress"
-  /// E.g., "global::MyApp.Types.EmailAddress" -> "EmailAddress"
-  /// </summary>
   private static string GetSimpleTypeName(string fullyQualifiedName) =>
     CustomConverterMatcher.SimpleTypeName(fullyQualifiedName);
 
-  /// <summary>
-  /// Extracts the target type name from a converter type name by convention.
-  /// E.g., "EmailAddressConverter" -> "EmailAddress"
-  /// E.g., "MyApp.Converters.HexColorConverter" -> "HexColor"
-  /// </summary>
   private static string GetTargetTypeFromConverterName(string converterTypeName) =>
     CustomConverterMatcher.TargetTypeFromConverterName(converterTypeName);
 
-  /// <summary>
-  /// Emits type conversion code for a repeated option.
-  /// Converts List&lt;string&gt; to a typed array (built-in or enum elements).
-  /// </summary>
   private static void EmitRepeatedOptionTypeConversion(
     StringBuilder sb,
     OptionDefinition option,
@@ -37,7 +33,6 @@ internal static partial class RouteMatcherEmitter
     ImmutableArray<CustomConverterDefinition> customConverters,
     RouteDefinition route)
   {
-    // NURU_S010 reports a constraint with no array conversion (custom converters have none yet)
     if (UnknownTypeConstraintValidator.IsUnresolved(route, option, customConverters))
     {
       EmitUnresolvedOption(sb, route, option, varName, "string[]", $"{listVarName}.ToArray()");
@@ -48,7 +43,6 @@ internal static partial class RouteMatcherEmitter
     string baseType = typeConstraint.EndsWith('?', StringComparison.Ordinal) ? typeConstraint[..^1] : typeConstraint;
     string optionDisplay = option.LongForm is not null ? $"--{option.LongForm}" : $"-{option.ShortForm}";
 
-    // Built-in typed conversion when a type constraint is present (int, double, etc.)
     if (!string.IsNullOrEmpty(baseType))
     {
       string errorStatement =
@@ -68,7 +62,6 @@ internal static partial class RouteMatcherEmitter
         return;
     }
 
-    // Enum element type from handler parameter (MyEnum[], IEnumerable<MyEnum>, etc.)
     string optionName = option.LongForm ?? option.ShortForm!;
     ParameterBinding? handlerParam = route.Handler.Parameters
       .FirstOrDefault(p =>
@@ -87,15 +80,9 @@ internal static partial class RouteMatcherEmitter
       return;
     }
 
-    // No type constraint / unknown type / custom converter arrays: string[]
     sb.AppendLine($"      string[] {varName} = {listVarName}.ToArray();");
   }
 
-  /// <summary>
-  /// Emits enum conversion for a repeated option using EnumTypeConverter per element.
-  /// Always emits ElementType[] so IEnumerable&lt;MyEnum&gt; parameters accept the array.
-  /// Matches single-enum option error UX (invalid value + GetValidValuesMessage).
-  /// </summary>
   private static void EmitRepeatedOptionEnumTypeConversion(
     StringBuilder sb,
     OptionDefinition option,
@@ -124,11 +111,6 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine("      }");
   }
 
-  /// <summary>
-  /// Extracts the enum element type name from a handler parameter type name.
-  /// Strips nullable markers, array suffixes, and collection wrappers
-  /// (IEnumerable/IList/ICollection) so EnumTypeConverter&lt;T&gt; receives a scalar enum.
-  /// </summary>
   private static string GetEnumElementTypeName(string parameterTypeName)
   {
     string typeName = parameterTypeName;
@@ -159,15 +141,10 @@ internal static partial class RouteMatcherEmitter
     return typeName;
   }
 
-  /// <summary>
-  /// If <paramref name="typeName"/> is IEnumerable&lt;T&gt;, IList&lt;T&gt;, or ICollection&lt;T&gt;,
-  /// returns the type argument T.
-  /// </summary>
   private static bool TryUnwrapCollectionTypeArgument(string typeName, out string elementType)
   {
     elementType = "";
 
-    // Match fully-qualified and short collection interface names with a single type argument.
     string[] prefixes =
     [
       "global::System.Collections.Generic.IEnumerable<",
@@ -193,10 +170,6 @@ internal static partial class RouteMatcherEmitter
     return false;
   }
 
-  /// <summary>
-  /// Fills an array by converting each string element (BuiltInElementParse).
-  /// Returns false when <paramref name="baseType"/> has no built-in element conversion.
-  /// </summary>
   private static bool EmitBuiltInArrayConversion(
     StringBuilder sb,
     string indent,
@@ -223,9 +196,6 @@ internal static partial class RouteMatcherEmitter
     return true;
   }
 
-  /// <summary>
-  /// Declares a JSON member local and rejects argv. The value arrives through <c>--json-args</c>.
-  /// </summary>
   private static void EmitJsonMemberGuard(StringBuilder sb, OptionDefinition option, string varName, int routeIndex)
   {
     string typeName = option.ResolvedClrTypeName ?? "object";
@@ -239,7 +209,6 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine($"        if (routeArgs[__i] == \"--{longForm}\" || routeArgs[__i].StartsWith(\"--{longForm}=\", global::System.StringComparison.Ordinal))");
     sb.AppendLine("        {");
     sb.AppendLine($"          {rejectedFlag} = true;");
-    // Consume the member and its value so the after-match rejection, not the exact-length check, answers
     sb.AppendLine($"          __consumed_{routeIndex}.Add(__i);");
     sb.AppendLine($"          if (routeArgs[__i] == \"--{longForm}\" && __i + 1 < __endOfOptions_{routeIndex} && !__optionForms_{routeIndex}.Contains(routeArgs[__i + 1]))");
     sb.AppendLine($"            __consumed_{routeIndex}.Add(__i + 1);");
@@ -248,10 +217,6 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine("      }");
   }
 
-  /// <summary>
-  /// After the route literals match, reject a JSON member passed on argv and a required
-  /// JSON member that was omitted. <c>--json-args</c> is a separate dispatcher.
-  /// </summary>
   private static void EmitJsonMemberAfterMatch(StringBuilder sb, RouteDefinition route, int routeIndex)
   {
     foreach (OptionDefinition option in route.Options)
@@ -268,7 +233,6 @@ internal static partial class RouteMatcherEmitter
       sb.AppendLine($"        await app.WriteBindErrorAsync(\"Error: --{longForm} is JSON. Pass it with --json-args.\", global::TimeWarp.Nuru.NuruBindErrorKind.InvalidValue, \"{longForm}\").ConfigureAwait(false);");
       sb.AppendLine("        return 1;");
       sb.AppendLine("      }");
-      // This path has no --json-args, so a required JSON member is always missing.
       if (option.CapabilityRequired == true)
       {
         sb.AppendLine($"      await app.WriteBindErrorAsync(\"Error: pass --{longForm} via --json-args.\", global::TimeWarp.Nuru.NuruBindErrorKind.MissingValue, \"{longForm}\").ConfigureAwait(false);");
@@ -287,9 +251,6 @@ internal static partial class RouteMatcherEmitter
 
   private static string ToCamelCase(string value) => CSharpIdentifierUtils.ToCamelCase(value);
 
-  /// <summary>
-  /// Escapes text for use in XML comments.
-  /// </summary>
   private static string EscapeXmlComment(string value)
   {
     return value

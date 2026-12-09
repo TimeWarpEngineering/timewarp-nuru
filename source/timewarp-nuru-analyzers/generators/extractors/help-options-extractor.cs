@@ -1,14 +1,3 @@
-// Extracts HelpOptions configuration from ConfigureHelp() lambda expressions.
-//
-// Handles:
-// - .ConfigureHelp(options => { options.ShowPerCommandHelpRoutes = true; })
-// - .ConfigureHelp(options => options.ShowCompletionRoutes = true)
-//
-// Extracts:
-// - ShowPerCommandHelpRoutes (bool)
-// - ShowReplCommandsInCli (bool)
-// - ShowCompletionRoutes (bool)
-// - ExcludePatterns (collection of string literals)
 
 namespace TimeWarp.Nuru.Generators;
 
@@ -16,15 +5,15 @@ namespace TimeWarp.Nuru.Generators;
 // Pull HelpOptions assignments out of ConfigureHelp lambdas into HelpModel.
 #endregion
 
-/// <summary>
-/// Extracts HelpOptions configuration from ConfigureHelp() lambda expressions.
-/// </summary>
+#region Design
+// - Handles `.ConfigureHelp(options => { options.X = true; })` block lambdas and `.ConfigureHelp(options =>
+//   options.X = true)` expression lambdas.
+// - Extracts ShowPerCommandHelpRoutes, ShowReplCommandsInCli, ShowCompletionRoutes (bool) and ExcludePatterns
+//   (string literals).
+#endregion
+
 internal static class HelpOptionsExtractor
 {
-  /// <summary>
-  /// Extracts HelpOptions configuration from a ConfigureHelp() invocation.
-  /// </summary>
-  /// <returns>Configured HelpModel, or null if extraction fails.</returns>
   public static HelpModel? Extract
   (
     InvocationExpressionSyntax invocation,

@@ -10,23 +10,19 @@
 // A type in this compilation is skipped: the source pipeline already extracts it.
 // A type must be a class or record class that generated code can name from this compilation.
 // The generator and the JSON context MSBuild task share these rules.
+// - Each endpoint type carries the attribute location so diagnostics can point at the declaring attribute.
+// - A `Map<T>()` of a type whose assembly an `[assembly: NuruEndpointAssembly]` already adds needs no second
+//   extraction.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Locates endpoint types declared in referenced assemblies.
-/// </summary>
 internal static class ReferencedEndpointLocator
 {
   internal const string AssemblyAttributeMetadataName = "TimeWarp.Nuru.NuruEndpointAssemblyAttribute";
   private const string OperationAttributeMetadataName = "TimeWarp.Contracts.OperationAttribute";
   private const string NuruRouteAttributeMetadataName = "TimeWarp.Nuru.NuruRouteAttribute";
 
-  /// <summary>
-  /// The endpoint types of the assemblies that <paramref name="attributes"/> name.
-  /// Each type carries the attribute location for diagnostics.
-  /// </summary>
   internal static ImmutableArray<(INamedTypeSymbol Type, Location Location)> FromAssemblyAttributes
   (
     Compilation compilation,
@@ -62,9 +58,6 @@ internal static class ReferencedEndpointLocator
     return types.ToImmutable();
   }
 
-  /// <summary>
-  /// The endpoint types named by <c>[assembly: NuruEndpointAssembly]</c> in this compilation.
-  /// </summary>
   internal static ImmutableArray<(INamedTypeSymbol Type, Location Location)> FromAssemblyAttributes
   (
     Compilation compilation,
@@ -72,9 +65,6 @@ internal static class ReferencedEndpointLocator
   ) =>
     FromAssemblyAttributes(compilation, compilation.Assembly.GetAttributes(), cancellationToken);
 
-  /// <summary>
-  /// Cheap syntactic test for <c>x.Map&lt;T&gt;()</c>.
-  /// </summary>
   internal static bool IsGenericMapCall(Microsoft.CodeAnalysis.SyntaxNode node) =>
     node is InvocationExpressionSyntax
     {
@@ -85,9 +75,6 @@ internal static class ReferencedEndpointLocator
       ArgumentList.Arguments.Count: 0
     };
 
-  /// <summary>
-  /// The type argument of <c>Map&lt;T&gt;()</c> when it is an endpoint type from a referenced assembly.
-  /// </summary>
   internal static INamedTypeSymbol? MapTypeArgument
   (
     InvocationExpressionSyntax invocation,
@@ -110,10 +97,6 @@ internal static class ReferencedEndpointLocator
     return IsEndpointType(compilation, type) ? type : null;
   }
 
-  /// <summary>
-  /// True when an <c>[assembly: NuruEndpointAssembly]</c> already adds <paramref name="assembly"/>,
-  /// so a <c>Map&lt;T&gt;()</c> of one of its types needs no second extraction.
-  /// </summary>
   private static bool IsNamedByAssemblyAttribute(Compilation compilation, IAssemblySymbol? assembly)
   {
     if (assembly is null)
@@ -133,10 +116,6 @@ internal static class ReferencedEndpointLocator
     return false;
   }
 
-  /// <summary>
-  /// True for a class or record class with <c>[Operation]</c> or <c>[NuruRoute]</c> that generated
-  /// code in <paramref name="compilation"/> can name.
-  /// </summary>
   internal static bool IsEndpointType(Compilation compilation, INamedTypeSymbol type)
   {
     if (type.TypeKind != TypeKind.Class || type.IsStatic || type.IsGenericType)

@@ -8,6 +8,12 @@
 // or throw-null IL → treat as cannot-decompile (NURU052). Cache is process-wide for agent rebuild loops.
 // File I/O is required to open PE images of compilation references; that is the point of this type.
 // lib/ fallback ranks TFMs by closeness to the compile stub (then compilation TFM), not path order.
+// - The 4-digit TFM ranking packs a TFM like net462 as major 4, minor 62; lib/ candidates newer than the
+//   compile stub are a last resort, nearest-higher first.
+// - A method body that is only `ret`, or `ldnull; throw` (the ref-assembly stub shape), is treated as not
+//   decompilable.
+// - The RS1035, RS1036 and CA1031 suppressions are deliberate: PE image reads need file I/O, and a decompile
+//   failure must not throw into the generator host.
 #endregion
 
 #pragma warning disable RS1035 // Analyzer may not use banned APIs — PE open / lib-vs-ref resolution
@@ -16,24 +22,13 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Decompiles a referenced method's implementation body for registration-script lowering.
-/// </summary>
 internal static class ReferencedMethodDecompiler
 {
   private static readonly ConcurrentDictionary<(Guid Mvid, int Token), CachedDecompile> Cache = new();
   private static readonly object DecompileGate = new();
 
-  /// <summary>
-  /// Result of attempting to decompile a method definition.
-  /// </summary>
-  /// <param name="Success">True when a real C# body was produced.</param>
-  /// <param name="Source">Decompiled method source, including signature, when <paramref name="Success"/> is true.</param>
   internal sealed record CachedDecompile(bool Success, string? Source);
 
-  /// <summary>
-  /// Decompiles <paramref name="methodSymbol"/> from the implementation assembly.
-  /// </summary>
   internal static CachedDecompile Decompile(IMethodSymbol methodSymbol, Compilation compilation)
   {
     ArgumentNullException.ThrowIfNull(methodSymbol);
@@ -107,9 +102,6 @@ internal static class ReferencedMethodDecompiler
     }
   }
 
-  /// <summary>
-  /// Prefers the NuGet <c>lib/</c> implementation over a <c>ref/</c> compile stub.
-  /// </summary>
   internal static string? ResolveImplementationAssemblyPath(Compilation compilation, IAssemblySymbol assemblySymbol, int methodToken)
   {
     MetadataReference? metadataReference = compilation.GetMetadataReference(assemblySymbol);
@@ -188,7 +180,6 @@ internal static class ReferencedMethodDecompiler
     if (candidateRank <= targetRank)
       return targetRank - candidateRank;
 
-    // Newer than the compile stub: last resort, still nearest-higher rather than path order.
     return 10_000 + (candidateRank - targetRank);
   }
 
@@ -250,7 +241,6 @@ internal static class ReferencedMethodDecompiler
 
   private static ParsedTfm? ParseNetFrameworkVersion(string compact)
   {
-    // net462 → 4.6.2 (major=4, minor=62 packed as 6*10+2 for ranking)
     if (compact.Length < 2
         || !int.TryParse(compact, NumberStyles.Integer, CultureInfo.InvariantCulture, out int packed))
     {
@@ -410,11 +400,9 @@ internal static class ReferencedMethodDecompiler
       if (length == 0)
         return true;
 
-      // ret
       if (length == 1 && ilReader.ReadByte() == 0x2A)
         return true;
 
-      // ldnull; throw  (typical ref-assembly stub)
       if (length == 2)
       {
         byte first = ilReader.ReadByte();

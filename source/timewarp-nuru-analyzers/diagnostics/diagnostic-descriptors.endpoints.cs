@@ -4,9 +4,6 @@
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Diagnostic descriptors for endpoint validation errors.
-/// </summary>
 internal static partial class DiagnosticDescriptors
 {
   internal const string EndpointsCategory = "Endpoints";

@@ -1,5 +1,6 @@
 #region Purpose
-// Lower pure IServiceCollection AddX scripts (in-project syntax or decompiled referenced bodies) into ServiceDefinitions.
+// Lower pure IServiceCollection AddX scripts (in-project syntax or decompiled referenced bodies) into
+// ServiceDefinitions.
 #endregion
 
 #region Design
@@ -9,19 +10,13 @@
 // aborts the whole user-facing AddX. Never partial-lower. Type arguments from the call site
 // substitute into generic AddX<T> bodies. TryAdd* consults the accumulated model so user
 // lines and inlined library calls share one order.
+// - When TryLower fails, the caller must report NURU052 and discard any partial services.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Lowers opaque <c>AddX</c> extension methods into <see cref="ServiceDefinition"/> entries.
-/// </summary>
 internal static partial class ExtensionMethodLowerer
 {
-  /// <summary>
-  /// Attempts to lower a user-facing <c>AddX</c> invocation.
-  /// On failure the caller must report NURU052 and must not keep any partial services.
-  /// </summary>
   internal static bool TryLower
   (
     InvocationExpressionSyntax invocation,

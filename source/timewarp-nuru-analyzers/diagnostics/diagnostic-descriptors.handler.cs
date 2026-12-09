@@ -1,21 +1,28 @@
 #region Purpose
-// Descriptors for NURU_H handler diagnostics, reported when a handler shape cannot be compiled into generated code.
+// Descriptors for NURU_H handler diagnostics, reported when a handler shape cannot be compiled into
+// generated code.
+#endregion
+
+#region Design
+// - Handler descriptors are reported by NuruHandlerAnalyzer when an unsupported handler shape is detected.
+// - Instance-method handlers (H001) are rejected because they capture `this`, which cannot be resolved at
+//   compile time.
+// - Closures (H002) are rejected because captured variables cannot be resolved in generated code.
+// - Handlers may only be lambdas, static methods or local functions (H003); private methods (H004) are not
+//   callable from generated code.
+// - Handler parameter names must match the route segments (H005) or the generated code does not compile.
+// - Discard parameters (H006) are rejected because the lambda body is inlined and a discard cannot be
+//   referenced.
+// - ILogger injection without logging configuration (H007) is fixed by adding `.ConfigureServices(s =>
+//   s.AddLogging(...))`.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Diagnostic descriptors for handler validation errors.
-/// These are reported by NuruHandlerAnalyzer when unsupported handler types are detected.
-/// </summary>
 internal static partial class DiagnosticDescriptors
 {
   internal const string HandlerCategory = "Handler.Validation";
 
-  /// <summary>
-  /// NURU_H001: Instance method handlers are not supported.
-  /// Instance methods capture 'this' which cannot be resolved at compile-time.
-  /// </summary>
   public static readonly DiagnosticDescriptor InstanceMethodNotSupported = new(
     id: "NURU_H001",
     title: "Instance method handler not supported",
@@ -25,10 +32,6 @@ internal static partial class DiagnosticDescriptors
     isEnabledByDefault: true,
     description: "Instance methods capture 'this' which cannot be resolved at compile-time. Use a lambda expression, static method, or local function instead.");
 
-  /// <summary>
-  /// NURU_H002: Closure detected in lambda handler.
-  /// Captured variables cannot be resolved in generated code.
-  /// </summary>
   public static readonly DiagnosticDescriptor ClosureNotAllowed = new(
     id: "NURU_H002",
     title: "Closure detected in handler",
@@ -38,10 +41,6 @@ internal static partial class DiagnosticDescriptors
     isEnabledByDefault: true,
     description: "Lambda handlers cannot capture variables from the enclosing scope because the lambda body is inlined into generated code where captured variables do not exist. Use handler return values, static methods, or command classes instead.");
 
-  /// <summary>
-  /// NURU_H003: Unsupported handler expression type.
-  /// Only lambdas, static methods, and local functions are supported.
-  /// </summary>
   public static readonly DiagnosticDescriptor UnsupportedHandlerExpression = new(
     id: "NURU_H003",
     title: "Unsupported handler expression",
@@ -51,10 +50,6 @@ internal static partial class DiagnosticDescriptors
     isEnabledByDefault: true,
     description: "Only lambda expressions, static methods, and local functions are supported as handlers.");
 
-  /// <summary>
-  /// NURU_H004: Private method handler not accessible.
-  /// Private methods cannot be called from generated code.
-  /// </summary>
   public static readonly DiagnosticDescriptor PrivateMethodNotAccessible = new(
     id: "NURU_H004",
     title: "Private method handler not accessible",
@@ -64,10 +59,6 @@ internal static partial class DiagnosticDescriptors
     isEnabledByDefault: true,
     description: "Private methods cannot be called from generated handlers. The route will use the delegate invoker instead. To generate a handler, make the method internal or public.");
 
-  /// <summary>
-  /// NURU_H005: Handler parameter name doesn't match route segment.
-  /// Parameter names must match for generated code to compile correctly.
-  /// </summary>
   public static readonly DiagnosticDescriptor ParameterNameMismatch = new(
     id: "NURU_H005",
     title: "Handler parameter name doesn't match route segment",
@@ -77,10 +68,6 @@ internal static partial class DiagnosticDescriptors
     isEnabledByDefault: true,
     description: "Handler parameter names must match route segment names for the generated code to compile correctly. The lambda body is inlined in generated code and uses these variable names directly.");
 
-  /// <summary>
-  /// NURU_H006: Discard parameter '_' not supported in handler lambdas.
-  /// The lambda body is inlined and discards cannot be referenced.
-  /// </summary>
   public static readonly DiagnosticDescriptor DiscardParameterNotSupported = new(
     id: "NURU_H006",
     title: "Discard parameter not supported in handler",
@@ -90,10 +77,6 @@ internal static partial class DiagnosticDescriptors
     isEnabledByDefault: true,
     description: "Lambda handlers cannot use discard parameters ('_') because the lambda body is inlined into generated code where discards cannot be referenced. Use named parameters that match the route segments.");
 
-  /// <summary>
-  /// NURU_H007: ILogger injected without logging configuration.
-  /// Add .ConfigureServices(s => s.AddLogging(...)) to enable logging output.
-  /// </summary>
   public static readonly DiagnosticDescriptor LoggerInjectedWithoutConfiguration = new(
     id: "NURU_H007",
     title: "ILogger<T> injected without logging configuration",
@@ -103,9 +86,6 @@ internal static partial class DiagnosticDescriptors
     isEnabledByDefault: true,
     description: "When ILogger<T> is injected into a behavior or handler but no logging is configured via AddLogging(), a NullLogger is used which discards all log output. Add ConfigureServices with AddLogging to enable actual logging.");
 
-  /// <summary>
-  /// NURU_H008: An [Operation] request has no visible mediator handler.
-  /// </summary>
   public static readonly DiagnosticDescriptor MissingHandler = new(
     id: "NURU_H008",
     title: "No handler visible for operation",
@@ -115,9 +95,6 @@ internal static partial class DiagnosticDescriptors
     isEnabledByDefault: true,
     description: "An [Operation] endpoint needs a TimeWarp.Mediator IRequestHandler that this compilation can see: in this project, or public in a referenced assembly. The generator warns when none is visible, and the project still builds. Invoking that route returns exit code 1. TimeWarp.Mediator 15 dispatches only handlers in its compile-time graph, so a handler registered at run time is not used.");
 
-  /// <summary>
-  /// NURU_H009: The endpoint type has no constructor the generator can call.
-  /// </summary>
   public static readonly DiagnosticDescriptor UnconstructableEndpoint = new(
     id: "NURU_H009",
     title: "Endpoint type has no callable constructor",

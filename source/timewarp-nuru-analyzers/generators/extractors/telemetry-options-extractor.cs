@@ -1,16 +1,3 @@
-// Extracts NuruTelemetryOptions configuration from UseTelemetry() lambda expressions.
-//
-// Handles:
-// - .UseTelemetry(options => { options.ServiceName = "my-cli"; })
-// - .UseTelemetry(options => options.EnableTracing = false)
-// - .UseTelemetry(options => options.ActivitySources.Add("TimeWarp.Taratibu"))
-//
-// Extracts:
-// - ServiceName (constant string)
-// - ServiceVersion (constant string)
-// - EnableTracing / EnableMetrics / EnableLogging (bool)
-// - OtlpEndpoint (constant string)
-// - ActivitySources.Add / Meters.Add (constant string, task 561)
 
 namespace TimeWarp.Nuru.Generators;
 
@@ -23,26 +10,19 @@ namespace TimeWarp.Nuru.Generators;
 // SemanticModel.GetConstantValue. The generated code carries them as literals, so nothing is
 // resolved at run time (AOT and trim safe). Emitting a non-constant expression is not an option:
 // it can name locals and members the generated code cannot reach.
-// A value the extractor cannot read is skipped, but never in silence (task 533): an assignment to
+// A value the extractor cannot read is skipped, but never in silence: an assignment to
 // a known option, or an Add argument, that is not a constant reports NURU_T001 at the value, and a
 // configure argument that is not a lambda reports NURU_T002. Statements of other shapes (an if,
 // a local declaration) are still skipped without a diagnostic. ActivitySources / Meters ignore
 // empty names and repeats.
+// - Handled shapes: block and expression lambdas assigning options, and `options.ActivitySources.Add("name")`
+//   / `options.Meters.Add("name")` with constant strings.
+// - Extracted options: ServiceName, ServiceVersion, OtlpEndpoint (constant strings) and EnableTracing,
+//   EnableMetrics, EnableLogging (bool).
 #endregion
 
-/// <summary>
-/// Extracts NuruTelemetryOptions configuration from UseTelemetry() lambda expressions.
-/// </summary>
 internal static class TelemetryOptionsExtractor
 {
-  /// <summary>
-  /// Extracts telemetry configuration from a UseTelemetry() invocation.
-  /// </summary>
-  /// <param name="invocation">The UseTelemetry(...) invocation.</param>
-  /// <param name="semanticModel">Semantic model of the invocation's tree.</param>
-  /// <param name="diagnostics">Receives NURU_T001 / NURU_T002 for values the extractor cannot read.</param>
-  /// <param name="cancellationToken">Cancellation token.</param>
-  /// <returns>Configured TelemetryModel, or null if extraction fails.</returns>
   public static TelemetryModel? Extract
   (
     InvocationExpressionSyntax invocation,
@@ -161,10 +141,6 @@ internal static class TelemetryOptionsExtractor
     };
   }
 
-  /// <summary>
-  /// What applies when the generator cannot read an option, for the NURU_T001 message; null for a
-  /// property the generator does not read at all.
-  /// </summary>
   private static string? AssignmentFallback(string? propertyName) => propertyName switch
   {
     "OtlpEndpoint" => "The app reads OTEL_EXPORTER_OTLP_ENDPOINT instead",
@@ -183,9 +159,6 @@ internal static class TelemetryOptionsExtractor
   ) =>
     diagnostics.Add(Diagnostic.Create(DiagnosticDescriptors.TelemetryOptionNotConstant, value.GetLocation(), optionName, fallback));
 
-  /// <summary>
-  /// Applies <c>options.ActivitySources.Add("name")</c> or <c>options.Meters.Add("name")</c>.
-  /// </summary>
   private static TelemetryModel ApplyAdd
   (
     InvocationExpressionSyntax invocation,

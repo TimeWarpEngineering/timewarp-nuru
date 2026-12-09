@@ -6,25 +6,16 @@
 #region Design
 // The emitted code compiles in the consumer's assembly, so it may name only public TimeWarp.Nuru
 // surface. JSON deserialization goes through the public CheckUpdatesGitHubRelease.ParseReleases;
-// the source-generated JSON context stays internal to the library (kanban 528 fixed a CS0122 from
-// naming it here). Repo tests get InternalsVisibleTo, so generator-65 guards this with a consumer
+// the source-generated JSON context stays internal to the library (naming it here fails with CS0122 in the
+// consumer). Repo tests get InternalsVisibleTo, so generator-65 guards this with a consumer
 // compilation that has no grant. Regex is constructed at runtime because [GeneratedRegex] cannot
-// run on another generator's output (#358).
+// run on another generator's output.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Emits code to check for updates from GitHub releases.
-/// Creates the CheckForUpdatesAsync method and supporting helpers.
-/// </summary>
 internal static class CheckUpdatesEmitter
 {
-  /// <summary>
-  /// Emits all check-updates related code for an application.
-  /// </summary>
-  /// <param name="sb">The StringBuilder to append to.</param>
-  /// <param name="model">The application model containing metadata.</param>
   public static void Emit(StringBuilder sb, AppModel model)
   {
     EmitGitHubUrlRegex(sb);
@@ -40,9 +31,6 @@ internal static class CheckUpdatesEmitter
     EmitSemVerComparer(sb);
   }
 
-  /// <summary>
-  /// Emits the Regex for parsing GitHub URLs.
-  /// </summary>
   private static void EmitGitHubUrlRegex(StringBuilder sb)
   {
     sb.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
@@ -52,9 +40,6 @@ internal static class CheckUpdatesEmitter
     sb.AppendLine("  private static readonly global::System.Text.RegularExpressions.Regex GitHubUrlPattern = new(@\"^https?://github\\.com/([^/]+)/([^/\\.]+)(?:\\.git)?/?$\", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase | global::System.Text.RegularExpressions.RegexOptions.Compiled);");
   }
 
-  /// <summary>
-  /// Emits the main CheckForUpdatesAsync method.
-  /// </summary>
   private static void EmitCheckForUpdatesMethod(StringBuilder sb)
   {
     sb.AppendLine("  private static async global::System.Threading.Tasks.Task CheckForUpdatesAsync(ITerminal terminal)");
@@ -177,9 +162,6 @@ internal static class CheckUpdatesEmitter
     sb.AppendLine("  }");
   }
 
-  /// <summary>
-  /// Emits the FetchGitHubReleasesAsync helper method.
-  /// </summary>
   private static void EmitFetchGitHubReleasesMethod(StringBuilder sb)
   {
     sb.AppendLine("  private static async global::System.Threading.Tasks.Task<global::TimeWarp.Nuru.CheckUpdatesGitHubRelease[]> FetchGitHubReleasesAsync(string owner, string repo, string userAgent)");
@@ -198,9 +180,6 @@ internal static class CheckUpdatesEmitter
     sb.AppendLine("  }");
   }
 
-  /// <summary>
-  /// Emits the FindLatestRelease helper method.
-  /// </summary>
   private static void EmitFindLatestRelease(StringBuilder sb)
   {
     sb.AppendLine("  private static global::TimeWarp.Nuru.CheckUpdatesGitHubRelease? FindLatestRelease(global::TimeWarp.Nuru.CheckUpdatesGitHubRelease[] releases, string currentVersion)");
@@ -222,9 +201,6 @@ internal static class CheckUpdatesEmitter
     sb.AppendLine("  }");
   }
 
-  /// <summary>
-  /// Emits the NormalizeTagVersion helper method.
-  /// </summary>
   private static void EmitNormalizeTagVersion(StringBuilder sb)
   {
     sb.AppendLine("  private static string NormalizeTagVersion(string tagName)");
@@ -237,9 +213,6 @@ internal static class CheckUpdatesEmitter
     sb.AppendLine("  }");
   }
 
-  /// <summary>
-  /// Emits the SemVerComparer nested static class.
-  /// </summary>
   private static void EmitSemVerComparer(StringBuilder sb)
   {
     sb.AppendLine("  private static class CheckUpdatesSemVerComparer");

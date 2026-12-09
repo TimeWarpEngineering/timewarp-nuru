@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .WithAlias(...) calls that define route aliases.
-/// </summary>
 internal static class WithAliasLocator
 {
   private const string MethodName = "WithAlias";

@@ -2,17 +2,14 @@
 // Generator model for one route group's description from [NuruRouteGroup(Description = ...)].
 #endregion
 
+#region Design
+// - `Prefix` is the full space-separated group path from the root (e.g. `admin config`); it matches
+//   `RouteDefinition.GroupPrefix` for routes declared directly in that group.
+// - `Description` is never blank.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Design-time representation of a route group description.
-/// </summary>
-/// <param name="Prefix">
-/// The group's full prefix from the root group down to this group, space-separated
-/// (for example <c>admin</c> or <c>admin config</c>). Matches <see cref="RouteDefinition.GroupPrefix"/>
-/// for routes declared directly in that group.
-/// </param>
-/// <param name="Description">The non-blank group description.</param>
 public sealed record GroupDescriptionDefinition(
   string Prefix,
   string Description);

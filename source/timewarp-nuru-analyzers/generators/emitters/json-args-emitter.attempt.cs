@@ -2,14 +2,16 @@
 // Emits the per-route JSON attempt body, literal checks, and option scans.
 #endregion
 
+#region Design
+// - An optional parameter that is absent stays absent; it is not an error.
+// - Later literals still run after a failure; they clear `__litOk` on mismatch, so the failure is reported
+//   only when the route's literals match.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class JsonArgsEmitter
 {
-  /// <summary>
-  /// The argv a named route matches with no parameter or option tokens: group words, literal
-  /// segments and <c>--</c> separators, in pattern order.
-  /// </summary>
   private static List<string> LiteralWords(RouteDefinition route)
   {
     List<string> words = [.. GroupWords(route)];
@@ -135,8 +137,6 @@ internal static partial class JsonArgsEmitter
               Fail missing = new("MissingValue", KeyLiteral(slot.Key), $"\"Error: Missing required value '{Escape(slot.Key)}' for '{pattern}'.\"");
               sb.AppendLine($"{ind}    __ok = false;");
               sb.AppendLine($"{ind}    {missing.Assign()}");
-              // Later literals still run. They clear __litOk when they do not match,
-              // so this failure is reported only when the route's literals match.
             }
 
             sb.AppendLine($"{ind}  }}");

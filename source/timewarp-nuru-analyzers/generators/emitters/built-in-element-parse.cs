@@ -7,23 +7,16 @@
 // Built-in types are the TypeConversionMap set. Most have a TryParse condition
 // (GetBuiltInTryConversion). Uri, FileInfo, and DirectoryInfo do not: Uri converts with
 // Uri.TryCreate (RelativeOrAbsolute), and FileInfo and DirectoryInfo with their constructor inside a
-// try/catch of Exception, the same construction the scalar emitters use. Before task 584 review M2
-// the list paths only knew TryParse types, so those three reported NURU_S010 on a list.
+// try/catch of Exception, the same construction the scalar emitters use. List paths must handle these
+// three too, otherwise they report NURU_S010 on a list.
 // The caller supplies the failure statements. They must leave the loop (return or break), so the
 // parsed local is definitely assigned after the parse.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Emits the per-element conversion of a built-in list element type.
-/// </summary>
 internal static class BuiltInElementParse
 {
-  /// <summary>
-  /// Gets the CLR element type for a built-in list element constraint, or null when there is no
-  /// built-in element conversion (string needs none and returns null too).
-  /// </summary>
   public static string? GetClrType(string baseType)
   {
     (string ClrType, string TryParseCondition)? tryParse =
@@ -40,11 +33,6 @@ internal static class BuiltInElementParse
     };
   }
 
-  /// <summary>
-  /// Declares <paramref name="parsedVarName"/> and converts <paramref name="inputExpression"/> into it.
-  /// Runs <paramref name="failStatements"/> when the value does not convert.
-  /// Returns false and emits nothing when <paramref name="baseType"/> has no built-in element conversion.
-  /// </summary>
   public static bool TryEmit(
     StringBuilder sb,
     string indent,
@@ -71,7 +59,6 @@ internal static class BuiltInElementParse
       return true;
     }
 
-    // FileInfo / DirectoryInfo: the constructor throws on an invalid path
     sb.AppendLine($"{indent}try");
     sb.AppendLine($"{indent}{{");
     sb.AppendLine($"{indent}  {parsedVarName} = new {clrType}({inputExpression});");

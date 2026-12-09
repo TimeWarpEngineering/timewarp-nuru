@@ -2,13 +2,17 @@
 // EndpointExtractor partial: parameter defaults and enum/integral/real literal formatting for defaults.
 #endregion
 
+#region Design
+// - Flags decomposition lists members in the same order as Enum.ToString: largest members first, listed
+//   smallest first.
+// - The syntax-only default-value overload emits raw initializer text with no semantic model to fully qualify
+//   it. It has no caller; fix it as well if it is ever used.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
-  /// <summary>
-  /// Default from a primary-constructor parameter: its explicit default, or none.
-  /// </summary>
   private static PropertyDefault ParameterDefault(IParameterSymbol parameter, ITypeSymbol propertyType)
   {
     if (!parameter.HasExplicitDefaultValue)
@@ -35,10 +39,6 @@ internal static partial class EndpointExtractor
     return false;
   }
 
-  /// <summary>
-  /// The member name, the comma-joined member names of an exact <c>[Flags]</c> decomposition,
-  /// or the number.
-  /// </summary>
   private static string EnumDisplay(INamedTypeSymbol enumType, object value)
   {
     if (MatchingEnumMemberName(enumType, value) is { } memberName)
@@ -57,7 +57,6 @@ internal static partial class EndpointExtractor
     if (!isFlags || !TryIntegralBits(UnwrapEnumBox(value), out ulong remaining) || remaining == 0)
       return null;
 
-    // Same order as Enum.ToString: largest members first, listed smallest first.
     List<(ulong Bits, string Name)> members = [];
     foreach (IFieldSymbol field in enumType.GetMembers().OfType<IFieldSymbol>())
     {
@@ -214,19 +213,8 @@ internal static partial class EndpointExtractor
     return text + suffix;
   }
 
-  /// <summary>
-  /// Extracts the default value literal from a property initializer.
-  /// </summary>
-  /// <param name="property">The property declaration syntax.</param>
-  /// <returns>The default value literal (e.g., "1", "\"default\""), or null if no initializer.</returns>
-  /// <remarks>
-  /// TODO(454-012): unlike ExtractPropertyDefaultValueFromSymbol, this syntax-only overload
-  /// still emits raw initializer text and has no SemanticModel available to resolve it
-  /// fully-qualified. It has no caller. Fix here too if it is ever wired up.
-  /// </remarks>
   private static string? ExtractPropertyDefaultValue(PropertyDeclarationSyntax property)
   {
-    // Check for property initializer (e.g., public int X { get; set; } = 1;)
     if (property.Initializer?.Value is { } initializerValue)
     {
       return initializerValue.ToString();

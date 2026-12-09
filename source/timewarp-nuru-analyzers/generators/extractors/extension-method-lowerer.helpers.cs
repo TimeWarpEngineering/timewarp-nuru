@@ -2,6 +2,13 @@
 // Argument checks, chain flattening and method symbol helpers (ExtensionMethodLowerer partial).
 #endregion
 
+#region Design
+// - ILSpy emits extension calls as static method calls with the collection as first argument (e.g.
+//   `AddSingleton<T>(services)`), so call shape checks must accept both forms.
+// - Prefer the call-site constructed method: ReducedFrom is the unbound definition whose TypeArguments are
+//   still type parameters.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class ExtensionMethodLowerer
@@ -24,7 +31,6 @@ internal static partial class ExtensionMethodLowerer
         continue;
       }
 
-      // ILSpy emits extension calls as static methods whose first argument is the collection.
       if (argument.Expression is IdentifierNameSyntax identifier
           && collectionParameterName is not null
           && identifier.Identifier.Text == collectionParameterName)
@@ -107,8 +113,6 @@ internal static partial class ExtensionMethodLowerer
       return true;
     }
 
-    // ILSpy emits `ServiceCollectionServiceExtensions.AddSingleton<T>(services)` rather than
-    // `services.AddSingleton<T>()`.
     if (innermost.ArgumentList.Arguments.Count > 0
         && innermost.ArgumentList.Arguments[0].Expression is IdentifierNameSyntax firstArgument
         && firstArgument.Identifier.Text == collectionParameterName)
@@ -141,8 +145,6 @@ internal static partial class ExtensionMethodLowerer
     ImmutableDictionary<string, ITypeSymbol>.Builder builder =
       ImmutableDictionary.CreateBuilder<string, ITypeSymbol>(StringComparer.Ordinal);
 
-    // Prefer the call-site constructed method: ReducedFrom is the unbound definition
-    // whose TypeArguments are still type parameters.
     ImmutableArray<ITypeSymbol> typeArguments = constructed.TypeArguments;
     if (typeArguments.IsDefaultOrEmpty && constructed.ReducedFrom is not null)
       typeArguments = constructed.ReducedFrom.TypeArguments;

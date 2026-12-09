@@ -2,6 +2,13 @@
 // Builds the slot model for JSON binding.
 #endregion
 
+#region Design
+// - Option names match exactly first (`--Quiet` and `--quiet` differ); the same matcher drives command
+//   construction so both agree on the slot and its `__supplied_` flag.
+// - A required member is always in the object initializer and reads no `__supplied_` flag; constructor
+//   arguments are always passed and need none.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class JsonArgsEmitter
@@ -158,8 +165,6 @@ internal static partial class JsonArgsEmitter
       }
       else if (param.Source is BindingSource.Option or BindingSource.Flag)
       {
-        // Exact name first. --Quiet and --quiet are different options. The same matcher
-        // drives command construction, so both agree on the slot and its __supplied_ flag.
         OptionDefinition? matched = OptionBindingMatcher.Match(route, param);
         slot = matched is not null
           ? slots.FirstOrDefault(s => s.IsOption && ReferenceEquals(s.Option, matched))
@@ -227,13 +232,8 @@ internal static partial class JsonArgsEmitter
       || string.Equals(slot.Option?.ParameterName, param.ParameterName, comparison);
   }
 
-  /// <summary>
-  /// True when command construction reads <c>__supplied_{id}</c> for this option.
-  /// Constructor arguments are always passed, so they do not need the flag.
-  /// </summary>
   private static bool NeedsJsonSuppliedFlag(RouteDefinition route, OptionDefinition option)
   {
-    // A required member is always in the object initializer, so it reads no flag.
     if (option.DefaultValueLiteral != EndpointExtractor.UnemittableDefaultLiteral || option.IsRequiredMember)
       return false;
 

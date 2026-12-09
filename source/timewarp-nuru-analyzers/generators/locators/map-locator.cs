@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .Map("pattern") calls that define routes.
-/// </summary>
 internal static class MapLocator
 {
   private const string MethodName = "Map";

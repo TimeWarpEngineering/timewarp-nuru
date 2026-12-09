@@ -2,21 +2,15 @@
 // Generator model for logging configuration extracted from AddLogging(...) calls.
 #endregion
 
+#region Design
+// - `ConfigurationLambdaBody` is emitted verbatim inside `LoggerFactory.Create()` (e.g.
+//   `builder.AddConsole()`); empty for `AddLogging()` with no configure delegate, which builds a factory with
+//   no providers.
+// - `LambdaParameterName` is the user's lambda parameter name (e.g. `b`); defaults to `builder` when not extractable.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Represents logging configuration extracted from AddLogging(...) calls.
-/// </summary>
-/// <param name="ConfigurationLambdaBody">
-/// The lambda body text to emit verbatim in LoggerFactory.Create().
-/// Example: For AddLogging(builder => builder.AddConsole()), this would be "builder.AddConsole()".
-/// Empty for AddLogging() with no configure delegate, which builds a factory with no providers.
-/// </param>
-/// <param name="LambdaParameterName">
-/// The parameter name from the user's AddLogging lambda.
-/// Example: For AddLogging(b => b.AddConsole()), this would be "b".
-/// Defaults to "builder" when not extractable.
-/// </param>
 public sealed record LoggingConfiguration(
   string ConfigurationLambdaBody,
   string LambdaParameterName = "builder"

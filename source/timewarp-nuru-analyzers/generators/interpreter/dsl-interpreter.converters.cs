@@ -7,10 +7,12 @@
 // (`=> "point"`), an auto-property initializer (`{ get; } = "point"`), or a getter that is a single
 // expression or a single `return`. ConstraintAlias must be a compile-time constant string (a literal or
 // a const); TargetType must be `typeof(X)`. Anything else reads as unknown, so the alias stays null and
-// a route that uses it reports NURU_S010 instead of emitting code that does not compile (task 584).
+// a route that uses it reports NURU_S010 instead of emitting code that does not compile.
 // The property is looked up on the converter type and its base types, including an explicit
 // IRouteTypeConverter implementation. A converter from a referenced assembly has no syntax and reads
 // as unknown.
+// - A property found on a type but not readable stops the lookup: it never falls through to a base type's
+//   value.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -20,9 +22,6 @@ public sealed partial class DslInterpreter
   private const string ConstraintAliasPropertyName = "ConstraintAlias";
   private const string TargetTypePropertyName = "TargetType";
 
-  /// <summary>
-  /// Returns the converter's <c>ConstraintAlias</c> when its property body is a constant string, otherwise null.
-  /// </summary>
   private string? ReadConverterConstraintAlias(INamedTypeSymbol converterType)
   {
     if (FindConverterPropertyExpression(converterType, ConstraintAliasPropertyName) is not { } found)
@@ -32,9 +31,6 @@ public sealed partial class DslInterpreter
     return constant.HasValue && constant.Value is string alias && alias.Length > 0 ? alias : null;
   }
 
-  /// <summary>
-  /// Returns the fully qualified type named by the converter's <c>TargetType => typeof(X)</c>, otherwise null.
-  /// </summary>
   private string? ReadConverterTargetTypeName(INamedTypeSymbol converterType)
   {
     if (FindConverterPropertyExpression(converterType, TargetTypePropertyName) is not { } found)
@@ -50,9 +46,6 @@ public sealed partial class DslInterpreter
     return targetType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
   }
 
-  /// <summary>
-  /// Finds the value expression of a converter property declared in source on the type or a base type.
-  /// </summary>
   private (ExpressionSyntax Expression, SemanticModel Model)? FindConverterPropertyExpression
   (
     INamedTypeSymbol converterType,
@@ -81,7 +74,6 @@ public sealed partial class DslInterpreter
           return (expression, model);
         }
 
-        // Found the property but could not read it: do not fall through to a base type's value.
         return null;
       }
     }
@@ -103,9 +95,6 @@ public sealed partial class DslInterpreter
     return false;
   }
 
-  /// <summary>
-  /// Returns the single expression a property yields: expression body, initializer, or a one-statement getter.
-  /// </summary>
   private static ExpressionSyntax? GetPropertyValueExpression(PropertyDeclarationSyntax declaration)
   {
     if (declaration.ExpressionBody is { } expressionBody)

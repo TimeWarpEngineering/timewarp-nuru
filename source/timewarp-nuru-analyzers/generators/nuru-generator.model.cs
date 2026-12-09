@@ -1,15 +1,32 @@
 #region Purpose
-// Generator model creation, validation, endpoint filtering and intercept site merging (NuruGenerator partial).
+// Generator model creation, validation, endpoint filtering and intercept site merging
+// (NuruGenerator partial).
+#endregion
+
+#region Design
+// - Apps are deduplicated by BuildLocation, the source location of the Build() call, which uniquely
+//   identifies an app.
+// - An app with no entry-point call is still emitted when its Build() can be intercepted, so an in- process
+//   host can read NuruApp.Capabilities without calling RunAsync().
+// - NURU_A003 fires only when apps are built in more than one source file.
+// - Each app validates its own fluent routes combined with its filtered endpoints, which catches duplicates
+//   between fluent and endpoint definitions.
+// - Endpoint filtering priority is FilterGroupTypeNames (DiscoverEndpoints(typeof(...))) first, then explicit
+//   Map<T>() calls, then unfiltered DiscoverEndpoints(); with none of these an app gets no endpoints, for
+//   test isolation.
+// - The FilterGroupTypeNames check must run before the DiscoverEndpoints check because both set
+//   DiscoverEndpoints=true.
+// - A referenced endpoint found only through Map<T>() belongs to the app that maps it.
+// - GroupTypeHierarchy is ordered root to leaf, and GroupPrefix is built in the same order, so a prefix can
+//   be sliced by hierarchy index.
+// - StripGroupPrefixAboveMatchedType keeps prefixes from the matched type onward; for a root group (index 0)
+//   it also strips the root prefix, which allows subset editions of a root group.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
 public sealed partial class NuruGenerator : IIncrementalGenerator
 {
-  /// <summary>
-  /// Creates a GeneratorModel from all AppModels, validates the combined model,
-  /// and returns both the model and any diagnostics.
-  /// </summary>
   private static GeneratorModelWithDiagnostics? CreateGeneratorModelWithValidation
   (
     ImmutableArray<ExtractionResult> extractionResults,
@@ -28,34 +45,24 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
     List<Diagnostic> allDiagnostics = [];
 
-    // Collect extraction diagnostics from all results
     foreach (ExtractionResult result in extractionResults)
     {
       allDiagnostics.AddRange(result.Diagnostics);
     }
 
-    // Collect endpoint extraction diagnostics (e.g., NURU_A001 for invalid patterns)
     allDiagnostics.AddRange(endpointDiagnostics);
 
-    // Deduplicate by BuildLocation - each Build() call is one unique app
-    // BuildLocation is the source location of the Build() call, which uniquely identifies the app
     Dictionary<string, AppModel> uniqueApps = [];
 
     foreach (ExtractionResult result in extractionResults)
     {
-      // An app with no entry-point call is still emitted when its Build() can be intercepted,
-      // so an in-process host can read NuruApp.Capabilities without calling RunAsync().
       if (result.Model is null || (result.Model.InterceptSitesByMethod.Length == 0 && result.Model.BuildSite is null))
         continue;
 
-      // Use BuildLocation as the deduplication key
-      // Same Build() call = same app (should be rare since we extract from Build() directly)
       string key = result.Model.BuildLocation ?? "unknown";
 
       if (!uniqueApps.TryGetValue(key, out AppModel? existingApp))
       {
-        // Help is always available. Configuration sources follow AddConfiguration()
-        // on this app or a handler parameter detected by AddConfigurationLocator.
         AppModel enrichedModel = result.Model with
         {
           HasHelp = true,
@@ -65,41 +72,32 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       }
       else
       {
-        // Merge intercept sites (shouldn't happen often with Build()-based extraction)
         EquatableArray<InterceptSiteGroup> mergedSites =
           MergeInterceptSites(existingApp.InterceptSitesByMethod, result.Model.InterceptSitesByMethod);
         uniqueApps[key] = existingApp with { InterceptSitesByMethod = mergedSites };
       }
     }
 
-    // If no apps found, we can't generate an interceptor
     if (uniqueApps.Count == 0)
       return new GeneratorModelWithDiagnostics(null, [.. allDiagnostics]);
 
-    // Collect user usings from all apps
     ImmutableArray<string> userUsings = [.. uniqueApps.Values
       .SelectMany(a => a.UserUsings)
       .Distinct()];
 
-    // Collect endpoints (non-null only)
     ImmutableArray<RouteDefinition> allEndpoints = [.. endpoints
       .OfType<RouteDefinition>()
       .DistinctBy(route => route.Handler.FullTypeName ?? route.EffectivePattern)];
 
-    // NURU_A003 fires only when apps are built in more than one source file
     int appFileCount = DiscoverEndpointsValidator.CountAppFiles(uniqueApps.Values);
 
-    // Validate each app's combined routes (fluent + filtered endpoints)
-    // This catches duplicate routes between fluent and endpoint definitions
     foreach (AppModel app in uniqueApps.Values)
     {
-      // Filter endpoints based on app's discovery mode
       ImmutableArray<RouteDefinition> endpointsForApp = FilterEndpointsForApp(app, allEndpoints);
 
       allDiagnostics.AddRange(
         DiscoverEndpointsValidator.Validate(app, endpointsForApp.Length, appFileCount, compilation));
 
-      // Combine this app's fluent routes with filtered endpoints
       ImmutableArray<RouteDefinition> combinedRoutes = [.. app.Routes.Concat(endpointsForApp)];
 
       ImmutableArray<Diagnostic> validationDiagnostics = ModelValidator.Validate(
@@ -125,20 +123,12 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     return new GeneratorModelWithDiagnostics(model, [.. allDiagnostics]);
   }
 
-  /// <summary>
-  /// Filters endpoints based on the app's discovery mode.
-  /// </summary>
-  /// <param name="app">The app model with discovery settings.</param>
-  /// <param name="allEndpoints">All discovered endpoint classes.</param>
-  /// <returns>Endpoints that should be included in this app.</returns>
   private static ImmutableArray<RouteDefinition> FilterEndpointsForApp
   (
     AppModel app,
     ImmutableArray<RouteDefinition> allEndpoints
   )
   {
-    // Priority 1: FilterGroupTypeNames (DiscoverEndpoints(typeof(...)))
-    // Must be checked BEFORE DiscoverEndpoints because both set DiscoverEndpoints=true
     if (!app.FilterGroupTypeNames.IsDefaultOrEmpty && app.FilterGroupTypeNames.Length > 0)
     {
       return
@@ -149,7 +139,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       ];
     }
 
-    // Priority 2: Explicit Map<T>() calls
     if (!app.ExplicitEndpointTypes.IsDefaultOrEmpty && app.ExplicitEndpointTypes.Length > 0)
     {
       return
@@ -165,25 +154,18 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       ];
     }
 
-    // Priority 3: DiscoverEndpoints() without filters - include all endpoints
-    // A referenced endpoint found only through Map<T>() belongs to the app that maps it.
     if (app.DiscoverEndpoints)
       return [.. allEndpoints.Where(static e => !e.IsExplicitOnly)];
 
-    // Default: no endpoints (test isolation)
     return [];
   }
 
-  /// <summary>
-  /// Checks if an endpoint's group type hierarchy matches any of the filter types.
-  /// </summary>
   private static bool MatchesFilterGroupType
   (
     RouteDefinition endpoint,
     ImmutableArray<string> filterTypeNames
   )
   {
-    // Ungrouped endpoints don't match group filters
     if (endpoint.GroupTypeHierarchy.IsDefaultOrEmpty)
       return false;
 
@@ -192,10 +174,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         string.Equals(filterType, typeName, StringComparison.OrdinalIgnoreCase)));
   }
 
-  /// <summary>
-  /// Computes the stripped group prefix for an endpoint.
-  /// Strips prefixes from types above the matched filter type.
-  /// </summary>
   private static RouteDefinition StripGroupPrefixAboveMatchedType
   (
     RouteDefinition endpoint,
@@ -204,12 +182,9 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
   {
     if (endpoint.GroupTypeHierarchy.IsDefaultOrEmpty || string.IsNullOrEmpty(endpoint.GroupPrefix))
     {
-      // No group info - no changes needed
       return endpoint;
     }
 
-    // Find the matched index in the type hierarchy
-    // Type hierarchy is in root-to-leaf order (most general to most specific)
     int? matchedIndex = null;
     for (int i = 0; i < endpoint.GroupTypeHierarchy.Length; i++)
     {
@@ -224,27 +199,19 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
     if (matchedIndex is null)
     {
-      // No match - shouldn't happen since we already filtered, but be safe
       return endpoint;
     }
 
-    // Split the current prefix into individual components
-    // Prefix is built from root-to-leaf order, so we can slice by index
     string[] allPrefixes = endpoint.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-    // The number of non-empty prefixes in the hierarchy should match the length
-    // We keep prefixes from matched index onwards
     if (matchedIndex.Value >= allPrefixes.Length)
     {
-      // Matched type has no prefix, use empty prefix
       return endpoint.WithStrippedGroupPrefix(null);
     }
 
-    // For root groups (matchedIndex == 0), also strip the first prefix segment
-    // This enables creating subset editions from root groups with the root prefix stripped
     int startIndex = matchedIndex.Value == 0
-      ? matchedIndex.Value + 1 // Strip root prefix
-      : matchedIndex.Value; // Keep matched type's prefix
+      ? matchedIndex.Value + 1
+      : matchedIndex.Value;
     string[] effectivePrefixes = allPrefixes[startIndex..];
     string? effectivePrefix = effectivePrefixes.Length > 0
       ? string.Join(" ", effectivePrefixes)
@@ -253,9 +220,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     return endpoint.WithStrippedGroupPrefix(effectivePrefix);
   }
 
-  /// <summary>
-  /// Merges two intercept site dictionaries.
-  /// </summary>
   private static EquatableArray<InterceptSiteGroup> MergeInterceptSites(
     EquatableArray<InterceptSiteGroup> a,
     EquatableArray<InterceptSiteGroup> b)
@@ -274,24 +238,13 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     return [.. merged.Select(kvp => new InterceptSiteGroup(kvp.Key, kvp.Value))];
   }
 
-  /// <summary>
-  /// Route pattern with its source location for error reporting.
-  /// Optionally includes the RouteDefinition for endpoints.
-  /// </summary>
   private sealed record RouteWithLocation(string Pattern, Location Location, RouteDefinition? Route);
 
-  /// <summary>
-  /// Endpoint extraction result with location and diagnostics.
-  /// Used to collect both routes and their extraction diagnostics.
-  /// </summary>
   private sealed record EndpointWithLocationAndDiagnostics(
     string? Pattern,
     Location Location,
     RouteDefinition? Route,
     ImmutableArray<Diagnostic> Diagnostics);
 
-  /// <summary>
-  /// Generator model with collected diagnostics from extraction and validation.
-  /// </summary>
   private sealed record GeneratorModelWithDiagnostics(GeneratorModel? Model, ImmutableArray<Diagnostic> Diagnostics);
 }

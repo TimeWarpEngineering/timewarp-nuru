@@ -3,22 +3,19 @@
 // Generates the GeneratedReplRouteProvider class and RunReplAsync method.
 #endregion
 
+#region Design
+// - RunReplAsync calls ExecuteRouteAsync directly, the same route matching core RunAsync uses.
+// - It forwards the session's per-command linked token so Ctrl+C cancels the running command.
+// - Enum completions are position-aware: values are offered only at the parameter's position after its
+//   command prefix.
+// - Route option completions are scoped to the matched command; global options are offered only while typing
+//   `-` or `--`.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Emits code to support REPL (interactive mode) functionality.
-/// Creates the GeneratedReplRouteProvider for completions and RunReplAsync interceptor.
-/// </summary>
 internal static class ReplEmitter
 {
-  /// <summary>
-  /// Emits all REPL-related code for an application.
-  /// </summary>
-  /// <param name="sb">The StringBuilder to append to.</param>
-  /// <param name="app">The application model containing route definitions.</param>
-  /// <param name="methodSuffix">Suffix for per-app methods (e.g., "_0" for multi-app assemblies).</param>
-  /// <param name="endpoints">Routes from [NuruRoute] endpoint classes.</param>
-  /// <param name="enumValues">Precomputed enum member names keyed by normalized metadata type name.</param>
   public static void Emit(StringBuilder sb, AppModel app, string methodSuffix, ImmutableArray<RouteDefinition> endpoints, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
   {
     sb.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
@@ -31,15 +28,10 @@ internal static class ReplEmitter
     EmitRunReplAsyncMethod(sb, app, methodSuffix);
   }
 
-  /// <summary>
-  /// Emits the GeneratedReplRouteProvider class implementing IReplRouteProvider.
-  /// </summary>
   private static void EmitGeneratedReplRouteProvider(StringBuilder sb, AppModel app, string methodSuffix, ImmutableArray<RouteDefinition> endpoints, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
   {
-    // Collect all routes for this app
     IEnumerable<RouteDefinition> allRoutes = app.Routes.Concat(endpoints);
 
-    // Extract completion data using shared extractor
     List<string> commandPrefixes = CompletionDataExtractor.ExtractCommandPrefixes(allRoutes);
     List<CompletionDataExtractor.OptionInfo> options = CompletionDataExtractor.ExtractOptions(allRoutes);
     List<CompletionDataExtractor.RouteOptionInfo> routeOptions = CompletionDataExtractor.ExtractRouteOptions(allRoutes);
@@ -51,7 +43,6 @@ internal static class ReplEmitter
     sb.AppendLine($"  private sealed class {className} : global::TimeWarp.Nuru.IReplRouteProvider");
     sb.AppendLine("  {");
 
-    // Static command prefixes array
     sb.AppendLine("    private static readonly string[] CommandPrefixes =");
     sb.AppendLine("    [");
     foreach (string prefix in commandPrefixes.OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
@@ -62,14 +53,11 @@ internal static class ReplEmitter
     sb.AppendLine("    ];");
     sb.AppendLine();
 
-    // GetCommandPrefixes method
     sb.AppendLine("    public global::System.Collections.Generic.IReadOnlyList<string> GetCommandPrefixes() => CommandPrefixes;");
     sb.AppendLine();
 
-    // GetCompletions method
     EmitGetCompletionsMethod(sb, commandPrefixes, options, routeOptions, parameters, enumParameters);
 
-    // IsKnownCommand method
     sb.AppendLine("    public bool IsKnownCommand(string token)");
     sb.AppendLine("    {");
     sb.AppendLine("      if (string.IsNullOrEmpty(token))");
@@ -89,9 +77,6 @@ internal static class ReplEmitter
     sb.AppendLine("  }");
   }
 
-  /// <summary>
-  /// Emits the GetCompletions method for the route provider.
-  /// </summary>
   private static void EmitGetCompletionsMethod(StringBuilder sb, List<string> commandPrefixes, List<CompletionDataExtractor.OptionInfo> options, List<CompletionDataExtractor.RouteOptionInfo> routeOptions, List<CompletionDataExtractor.ParameterInfo> parameters, List<CompletionDataExtractor.EnumParameterInfo> enumParameters)
   {
     sb.AppendLine("    public global::System.Collections.Generic.IEnumerable<global::TimeWarp.Nuru.CompletionCandidate> GetCompletions(string[] args, bool hasTrailingSpace)");
@@ -104,7 +89,6 @@ internal static class ReplEmitter
     sb.AppendLine("      global::System.Collections.Generic.HashSet<string> yielded = new(global::System.StringComparer.OrdinalIgnoreCase);");
     sb.AppendLine();
 
-    // Command completions (when at start or after partial command)
     sb.AppendLine("      // Command prefix completions");
     sb.AppendLine("      foreach (string cmd in CommandPrefixes)");
     sb.AppendLine("      {");
@@ -139,13 +123,11 @@ internal static class ReplEmitter
     sb.AppendLine("      }");
     sb.AppendLine();
 
-    // --help completion (always available)
     sb.AppendLine("      // --help is always available");
     sb.AppendLine("      if ((string.IsNullOrEmpty(currentInput) || \"--help\".StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase)) && yielded.Add(\"--help\"))");
     sb.AppendLine("        yield return new global::TimeWarp.Nuru.CompletionCandidate(\"--help\", \"Show help for this command\", global::TimeWarp.Nuru.CompletionType.Option);");
     sb.AppendLine();
 
-    // Enum parameter completions (position-aware)
     if (enumParameters.Count > 0)
     {
       sb.AppendLine("      // Enum parameter completions (position-aware)");
@@ -172,7 +154,6 @@ internal static class ReplEmitter
       sb.AppendLine();
     }
 
-    // Context-aware route option completions (show options for matched command)
     if (routeOptions.Count > 0)
     {
       sb.AppendLine("      // Context-aware route option completions");
@@ -205,7 +186,6 @@ internal static class ReplEmitter
       sb.AppendLine();
     }
 
-    // Global option completions (when typing - or --)
     if (options.Count > 0)
     {
       sb.AppendLine("      // Global option completions (when typing - or --)");
@@ -235,9 +215,6 @@ internal static class ReplEmitter
     sb.AppendLine("    }");
   }
 
-  /// <summary>
-  /// Emits the RunReplAsync method that starts the REPL session.
-  /// </summary>
   private static void EmitRunReplAsyncMethod(StringBuilder sb, AppModel app, string methodSuffix)
   {
     string providerClassName = $"GeneratedReplRouteProvider{methodSuffix}";
@@ -253,8 +230,6 @@ internal static class ReplEmitter
     sb.AppendLine("        app,");
     sb.AppendLine("        replOptions,");
     sb.AppendLine("        routeProvider,");
-    // Call ExecuteRouteAsync directly - the core route matching logic used by both RunAsync and REPL.
-    // ct is the session's per-command linked token (Ctrl+C cancellation, 454-017) — forward it.
     sb.AppendLine($"        static (nuruApp, args, ct) => ExecuteRouteAsync{methodSuffix}(nuruApp, args, ct, fromRepl: true),");
     sb.AppendLine("        app.LoggerFactory,");
     sb.AppendLine("        cancellationToken");

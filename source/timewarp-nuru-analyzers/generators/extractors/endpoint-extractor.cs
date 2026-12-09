@@ -27,7 +27,7 @@
 // Any other initializer that reads a parameter has no default.
 // Capabilities omit default!, null!, and a non-const field or property. They show a
 // plain number, the enum member name, or the member names of a [Flags] combination.
-// The object initializer omits default! until the caller supplies a value, so the
+// The object initializer omits default! when the caller supplies no value, so the
 // declared initializer runs. A type with no parameterless constructor is new(args)
 // for the constructor whose parameters match property names.
 // A property with no syntax in this compilation (a referenced assembly) has an unknown
@@ -40,15 +40,17 @@
 // An operation's title is OperationAttribute.Title. Blank or whitespace is no title, and
 // [DisplayName] is not a title source for an operation. A [NuruRoute] class with no [Operation]
 // reads [DisplayName], because it has no operation attribute to carry a title.
+// OPERATIONS: An [Operation] without a mediator kind is not an endpoint ([NuruRoute] still is). That check
+// runs before
+// pattern validation so a non-endpoint operation reports no route-pattern diagnostic. A non-blank
+// [Operation(Group)]
+// is metadata only and replaces any route-group prefix.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Extracts route definitions from classes decorated with [NuruRoute] attribute.
-/// </summary>
 internal static partial class EndpointExtractor
 {
   private const string NuruRouteAttributeName = "NuruRoute";
@@ -64,41 +66,18 @@ internal static partial class EndpointExtractor
   private const string OptionAttributeName = "Option";
   private const string GroupOptionAttributeName = "GroupOption";
 
-  /// <summary>
-  /// Like SymbolDisplayFormat.FullyQualifiedFormat, but also qualifies the containing type
-  /// of member symbols (fields/properties), so an enum member or a static field reference
-  /// (e.g. Environment.Production, string.Empty) formats as "global::MyApp.Environment.Production"
-  /// rather than just "Production" — FullyQualifiedFormat's memberOptions default to None.
-  /// </summary>
   private static readonly SymbolDisplayFormat FullyQualifiedMemberFormat = new(
     globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Included,
     typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
     genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
     memberOptions: SymbolDisplayMemberOptions.IncludeContainingType);
 
-  /// <summary>
-  /// Sentinel stored when the initializer cannot be copied into generated code.
-  /// </summary>
   internal const string UnemittableDefaultLiteral = "default!";
 
-  /// <summary>
-  /// Literal for <c>= null!</c> on a non-nullable reference. It is copied as code, so it
-  /// needs no supplied test, and capabilities omit it.
-  /// </summary>
   internal const string NullForgivingDefaultLiteral = "null!";
 
-  /// <summary>
-  /// C# literal for an initializer, and the separate value <c>--capabilities</c> shows.
-  /// </summary>
   private readonly record struct PropertyDefault(string? Code, string? Display);
 
-  /// <summary>
-  /// Extracts a RouteDefinition from a class with [NuruRoute] attribute.
-  /// </summary>
-  /// <param name="classDeclaration">The class declaration with [NuruRoute].</param>
-  /// <param name="semanticModel">Semantic model for type resolution.</param>
-  /// <param name="cancellationToken">Cancellation token.</param>
-  /// <returns>An extraction result containing the route definition and any diagnostics.</returns>
   public static EndpointExtractionResult Extract
   (
     TypeDeclarationSyntax classDeclaration,
@@ -113,17 +92,6 @@ internal static partial class EndpointExtractor
     return Extract(classSymbol, semanticModel.Compilation, classDeclaration.Identifier.GetLocation(), cancellationToken);
   }
 
-  /// <summary>
-  /// Extracts a RouteDefinition from a [NuruRoute] or [Operation] type symbol.
-  /// The type can be declared in this compilation or in a referenced assembly.
-  /// </summary>
-  /// <param name="classSymbol">The endpoint type.</param>
-  /// <param name="compilation">The compilation the generated code belongs to.</param>
-  /// <param name="fallbackLocation">
-  /// Diagnostic location when an attribute has no syntax, as for a referenced-assembly type.
-  /// </param>
-  /// <param name="cancellationToken">Cancellation token.</param>
-  /// <returns>An extraction result containing the route definition and any diagnostics.</returns>
   public static EndpointExtractionResult Extract
   (
     INamedTypeSymbol classSymbol,
@@ -142,22 +110,16 @@ internal static partial class EndpointExtractor
     if (pattern is null)
       return EndpointExtractionResult.Empty;
 
-    // [Operation] without a mediator kind is not an endpoint. [NuruRoute] still is.
-    // Run this before pattern validation so a non-endpoint operation does not
-    // report a route-pattern diagnostic.
     string messageType = InferMessageType(classSymbol);
     if (!identity.HasNuruRoute && messageType == "Unspecified")
       return EndpointExtractionResult.Empty;
 
-    // VALIDATE: Pattern must be empty string OR a single literal only
     Diagnostic? patternDiagnostic = ValidateRoutePattern(pattern, attributeLocation);
     if (patternDiagnostic is not null)
     {
       return EndpointExtractionResult.Failure(patternDiagnostic);
     }
 
-    // Get the group info from base class hierarchy - always collect full hierarchy.
-    // A non-blank [Operation(Group)] is metadata only and replaces any route-group prefix.
     EquatableArray<string> operationGroupPath = SplitOperationGroup(identity.OperationGroup);
     GroupInfo groupInfo = ExtractGroupInfo(classSymbol);
     groupInfo = operationGroupPath.IsDefaultOrEmpty
@@ -175,7 +137,6 @@ internal static partial class EndpointExtractor
       return EndpointExtractionResult.Failure(constructorDiagnostic!);
     }
 
-    // Extract parameters and options from properties
     ImmutableArray<Diagnostic>.Builder endpointDiagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
     ImmutableArray<SegmentDefinition> segments = ExtractSegmentsFromProperties(
       classSymbol,
@@ -184,16 +145,12 @@ internal static partial class EndpointExtractor
       identity.HasOperation,
       cancellationToken);
 
-    // For validated patterns, we know they are either empty or single literal
-    // So we can safely use the pattern as-is (no need to parse for parameters/options)
     ImmutableArray<SegmentDefinition> patternSegments = string.IsNullOrEmpty(pattern)
       ? []
       : [new LiteralDefinition(0, pattern)];
 
-    // Merge segments (pattern segments first, then property segments that aren't duplicates)
     ImmutableArray<SegmentDefinition> mergedSegments = MergeSegments(patternSegments, segments);
 
-    // Get handler info (requires nested Handler class)
     HandlerDefinition? handler = ExtractHandler(
       classSymbol,
       compilation,
@@ -224,16 +181,12 @@ internal static partial class EndpointExtractor
       }
     }
 
-    // Extract filter interfaces (for behavior filtering)
     ImmutableArray<InterfaceImplementationDefinition> filterInterfaces = ExtractFilterInterfaces(classSymbol);
 
-    // Calculate specificity
     int specificity = mergedSegments.Sum(s => s.SpecificityContribution);
 
-    // Extract and combine aliases
     ImmutableArray<string> aliases = ExtractAndCombineAliases(classSymbol, groupInfo, pattern);
 
-    // Extract usage examples (all [NuruRouteExample] attributes, in source order)
     ImmutableArray<ExampleDefinition> examples = ExtractNuruRouteExampleAttributes(classSymbol);
 
     RouteDefinition route = RouteDefinition.Create(

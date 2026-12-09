@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates classes with the [NuruRouteGroup] attribute (route group bases).
-/// </summary>
 internal static class NuruRouteGroupAttributeLocator
 {
   private const string AttributeName = "NuruRouteGroup";

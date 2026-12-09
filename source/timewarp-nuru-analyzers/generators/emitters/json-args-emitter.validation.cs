@@ -2,6 +2,12 @@
 // Emits JSON unknown-key, kind-gate, required-option, and fill code.
 #endregion
 
+#region Design
+// - A typed ID member is written as a JSON string by its own converter.
+// - Absent keys leave flags false and repeated options empty, matching the argv matcher; other absent keys
+//   keep the property or parameter default.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class JsonArgsEmitter
@@ -186,7 +192,6 @@ internal static partial class JsonArgsEmitter
         break;
 
       case ValueShape.Json:
-        // A typed ID member is written as a JSON string by its own converter.
         string accepted = slot.Option?.IsJsonStringValue == true
           ? "global::System.Text.Json.JsonValueKind.String"
           : "(global::System.Text.Json.JsonValueKind.Object or global::System.Text.Json.JsonValueKind.Array)";
@@ -270,8 +275,6 @@ internal static partial class JsonArgsEmitter
     sb.AppendLine($"{ind}}}");
   }
 
-  // Flags stay false and repeated options stay empty, matching the argv matcher.
-  // Other absent keys keep the property or parameter default.
   private static string DefaultInitializer(Slot slot)
   {
     string? literal = slot.Option?.DefaultValueLiteral ?? slot.Parameter?.DefaultValue;

@@ -2,13 +2,20 @@
 // Map, endpoint, and route-level dispatch handlers for the DSL interpreter.
 #endregion
 
+#region Design
+// - DiscoverEndpoints with no arguments discovers all endpoints. NURU_A003 is reported at the method name,
+//   not at the start of the builder chain, so a #pragma on the DiscoverEndpoints() line suppresses it.
+// - DiscoverEndpoints with arguments takes only the typeof() expressions it can resolve to a named type.
+// - WithName is dispatched only after a semantic check that it is a DSL builder method, so unrelated methods
+//   of the same name (CustomKeyBindingProfile.WithName) are not misrouted.
+// - Map validates the pattern and the handler expression, mapping parse and semantic errors to diagnostics
+//   rather than throwing.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 public sealed partial class DslInterpreter
 {
-  /// <summary>
-  /// Dispatches DiscoverEndpoints() call to enable endpoint discovery.
-  /// </summary>
   private object? DispatchDiscoverEndpoints(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (receiver is not IIrAppBuilder appBuilder)
@@ -20,7 +27,6 @@ public sealed partial class DslInterpreter
     ArgumentListSyntax? args = invocation.ArgumentList;
     if (args?.Arguments.Count > 0)
     {
-      // Extract type arguments from params array (typeof() expressions)
       ImmutableArray<string>.Builder typeNames = ImmutableArray.CreateBuilder<string>();
       foreach (ArgumentSyntax arg in args.Arguments)
       {
@@ -38,8 +44,6 @@ public sealed partial class DslInterpreter
       return appBuilder.DiscoverEndpoints(typeNames.ToImmutable());
     }
 
-    // No arguments - discover all endpoints. NURU_A003 points at the method name, not at the
-    // start of the builder chain, so a #pragma on the DiscoverEndpoints() line suppresses it.
     LocationInfo? callLocation = invocation.Expression is MemberAccessExpressionSyntax memberAccess
       ? LocationInfo.CreateFrom(Location.Create(
           invocation.SyntaxTree,
@@ -49,9 +53,6 @@ public sealed partial class DslInterpreter
     return appBuilder.DiscoverEndpoints(callLocation);
   }
 
-  /// <summary>
-  /// Dispatches Map&lt;TEndpoint&gt;() call to include a specific endpoint.
-  /// </summary>
   private object? DispatchMapEndpoint(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (receiver is not IIrAppBuilder appBuilder)
@@ -70,9 +71,6 @@ public sealed partial class DslInterpreter
     return appBuilder.MapEndpoint(typeName);
   }
 
-  /// <summary>
-  /// Extracts the fully qualified type name from a generic method call like Map&lt;T&gt;().
-  /// </summary>
   private string? ExtractGenericTypeArgument(InvocationExpressionSyntax invocation)
   {
     if (invocation.Expression is not MemberAccessExpressionSyntax memberAccess)
@@ -91,12 +89,6 @@ public sealed partial class DslInterpreter
     return typeSymbol?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
   }
 
-  // DISPATCH METHODS - Using marker interfaces for polymorphic dispatch
-  // ═══════════════════════════════════════════════════════════════════════════════
-
-  /// <summary>
-  /// Dispatches Map() call to any IIrRouteSource (app or group builder).
-  /// </summary>
   private object? DispatchMap(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (receiver is not IIrRouteSource source)
@@ -112,13 +104,11 @@ public sealed partial class DslInterpreter
         $"Map() requires a pattern string. Location: {invocation.GetLocation().GetLineSpan()}");
     }
 
-    // Validate pattern and collect any parse/semantic errors
     Location patternLocation = GetPatternLocation(invocation);
     PatternParseResult parseResult = PatternStringExtractor.ExtractSegmentsWithErrors(pattern);
 
     if (!parseResult.Success)
     {
-      // Map parse errors to diagnostics
       if (parseResult.ParseErrors is not null)
       {
         foreach (ParseError error in parseResult.ParseErrors)
@@ -131,7 +121,6 @@ public sealed partial class DslInterpreter
         }
       }
 
-      // Map semantic errors to diagnostics
       if (parseResult.SemanticErrors is not null)
       {
         foreach (SemanticError error in parseResult.SemanticErrors)
@@ -148,9 +137,6 @@ public sealed partial class DslInterpreter
     return source.Map(pattern);
   }
 
-  /// <summary>
-  /// Gets the location of the pattern string argument from a Map() invocation.
-  /// </summary>
   private static Location GetPatternLocation(InvocationExpressionSyntax invocation)
   {
     ArgumentListSyntax? argumentList = invocation.ArgumentList;
@@ -162,9 +148,6 @@ public sealed partial class DslInterpreter
     return invocation.GetLocation();
   }
 
-  /// <summary>
-  /// Maps a parse error to a diagnostic.
-  /// </summary>
   private static Diagnostic? MapParseErrorToDiagnostic(ParseError error, string pattern, Location location)
   {
     return error switch
@@ -203,9 +186,6 @@ public sealed partial class DslInterpreter
     };
   }
 
-  /// <summary>
-  /// Maps a semantic error to a diagnostic.
-  /// </summary>
   private static Diagnostic? MapSemanticErrorToDiagnostic(SemanticError error, string pattern, Location location)
   {
     return error switch
@@ -241,9 +221,6 @@ public sealed partial class DslInterpreter
     };
   }
 
-  /// <summary>
-  /// Dispatches WithGroupPrefix() call to any IIrRouteSource (app or group builder).
-  /// </summary>
   private object? DispatchWithGroupPrefix(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (!IsDslBuilderMethod(invocation)) return null;
@@ -264,9 +241,6 @@ public sealed partial class DslInterpreter
     return source.WithGroupPrefix(prefix);
   }
 
-  /// <summary>
-  /// Dispatches WithHandler() call to IIrRouteBuilder.
-  /// </summary>
   private object? DispatchWithHandler(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (receiver is not IIrRouteBuilder routeBuilder)
@@ -275,7 +249,6 @@ public sealed partial class DslInterpreter
         $"WithHandler() must be called on a route builder. Location: {invocation.GetLocation().GetLineSpan()}");
     }
 
-    // Validate handler expression and collect diagnostics
     ArgumentListSyntax? args = invocation.ArgumentList;
     if (args?.Arguments.Count > 0)
     {
@@ -298,9 +271,6 @@ public sealed partial class DslInterpreter
     return routeBuilder.WithHandler(handler);
   }
 
-  /// <summary>
-  /// Dispatches WithDescription() call to IIrRouteBuilder or IIrAppBuilder.
-  /// </summary>
   private object? DispatchWithDescription(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (!IsDslBuilderMethod(invocation)) return null;
@@ -316,14 +286,8 @@ public sealed partial class DslInterpreter
     };
   }
 
-  /// <summary>
-  /// Dispatches WithName() call to IIrAppBuilder.
-  /// Uses semantic model check to filter out non-DSL methods (e.g., CustomKeyBindingProfile.WithName).
-  /// </summary>
   private object? DispatchWithName(InvocationExpressionSyntax invocation, object? receiver)
   {
-    // Check if this is actually a DSL builder method call
-    // Prevents methods like CustomKeyBindingProfile.WithName() from being incorrectly dispatched
     if (!IsDslBuilderMethod(invocation))
     {
       return null;
@@ -339,9 +303,6 @@ public sealed partial class DslInterpreter
     return appBuilder.WithName(name ?? "");
   }
 
-  /// <summary>
-  /// Dispatches WithAiPrompt() call to IIrAppBuilder.
-  /// </summary>
   private static object? DispatchWithAiPrompt(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (receiver is not IIrAppBuilder appBuilder)

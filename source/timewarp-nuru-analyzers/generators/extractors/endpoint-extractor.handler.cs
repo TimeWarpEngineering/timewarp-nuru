@@ -7,17 +7,20 @@
 // suffix rule, and the same IValidateOptions<T> lookup, are stored on the binding so the
 // source-gen mediator container and UseDirectInvoke can build it. IOptionsSnapshot<T> and
 // IOptionsMonitor<T> stay ordinary services and fail NURU050 when nothing registers them.
+// - The nested Handler class is required. A referenced assembly's Handler must be accessible from this
+//   compilation or generated code cannot name it.
+// - CanConstructHandlerExplicitly is true only when generated code can build the handler as Microsoft DI
+//   would: declared in this compilation, not abstract or generic, one public constructor of plain required
+//   services. The mediator's reflection-activated registration is then swapped for an explicit `new` factory
+//   so CA1812 in a consumer sees the handler instantiated.
+// - Filter interfaces exclude mediator message and handler interfaces and System.* / Microsoft.* interfaces.
+// - Pattern segments come first when merging; property segments that duplicate a pattern segment are dropped.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
-  /// <summary>
-  /// Extracts handler information for endpoints.
-  /// Finds nested Handler class and extracts its constructor dependencies.
-  /// </summary>
-  /// <returns>The handler definition, or null if no nested Handler class is found.</returns>
   private static HandlerDefinition? ExtractHandler
   (
     INamedTypeSymbol classSymbol,
@@ -27,22 +30,17 @@ internal static partial class EndpointExtractor
     EquatableArray<string> constructorArguments = default
   )
   {
-    // 1. Find nested Handler class (required). A referenced assembly's Handler must be
-    // accessible from this compilation, or generated code cannot name it.
     INamedTypeSymbol? handlerClass = FindNestedHandler(compilation, classSymbol);
     if (handlerClass is null)
     {
-      // No nested Handler class found - skip this route
       return null;
     }
 
     string commandTypeName = classSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     string handlerTypeName = handlerClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-    // 2. Extract constructor dependencies from the Handler class
     ImmutableArray<ParameterBinding> constructorDeps = ExtractConstructorDependencies(handlerClass, compilation);
 
-    // 4. Infer return type from interface
     HandlerReturnType returnType = InferReturnTypeFromInterfaces(classSymbol);
     ResponseShape shape = DescribeResponse(compilation, classSymbol);
     ImmutableArray<ParameterBinding> propertyBindings = BuildPropertyBindings(
@@ -69,14 +67,6 @@ internal static partial class EndpointExtractor
     };
   }
 
-  /// <summary>
-  /// True when generated code can construct <paramref name="handlerClass"/> exactly as the
-  /// Microsoft DI container would: the handler is declared in this compilation, is not abstract
-  /// or generic, and has one public constructor whose parameters are all plain required services
-  /// (no defaults, no <c>params</c>, no <c>ref</c>). The generator then swaps the mediator's
-  /// reflection-activated registration for an explicit <c>new</c> factory, so CA1812 in a
-  /// consumer sees the handler instantiated (kanban 573).
-  /// </summary>
   private static bool IsFactoryConstructible(Compilation compilation, INamedTypeSymbol commandClass, INamedTypeSymbol handlerClass)
   {
     if (!IsDeclaredIn(compilation, handlerClass)
@@ -101,16 +91,12 @@ internal static partial class EndpointExtractor
     );
   }
 
-  /// <summary>
-  /// Extracts constructor dependencies from a nested Handler class.
-  /// </summary>
   private static ImmutableArray<ParameterBinding> ExtractConstructorDependencies(
     INamedTypeSymbol handlerClass,
     Compilation compilation)
   {
     ImmutableArray<ParameterBinding>.Builder deps = ImmutableArray.CreateBuilder<ParameterBinding>();
 
-    // Find the first public constructor (or primary constructor)
     IMethodSymbol? constructor = handlerClass.InstanceConstructors
       .FirstOrDefault(c => c.DeclaredAccessibility == Accessibility.Public);
 
@@ -121,16 +107,12 @@ internal static partial class EndpointExtractor
     {
       string typeName = param.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-      // Services, plus IOptions<T> section key and validator (same record delegate parameters use).
       deps.Add(HandlerExtractor.CreateServiceBinding(param, typeName, compilation));
     }
 
     return deps.ToImmutable();
   }
 
-  /// <summary>
-  /// Infers the return type from implemented interfaces.
-  /// </summary>
   private static HandlerReturnType InferReturnTypeFromInterfaces(INamedTypeSymbol classSymbol)
   {
     foreach (INamedTypeSymbol iface in classSymbol.AllInterfaces)
@@ -153,10 +135,6 @@ internal static partial class EndpointExtractor
     return HandlerReturnType.Task;
   }
 
-  /// <summary>
-  /// Extracts filter interfaces from the command class.
-  /// Excludes message interfaces (ICommand, IQuery, etc.) as those are for message typing, not behavior filtering.
-  /// </summary>
   private static ImmutableArray<InterfaceImplementationDefinition> ExtractFilterInterfaces(INamedTypeSymbol classSymbol)
   {
     ImmutableArray<InterfaceImplementationDefinition>.Builder filterInterfaces =
@@ -164,18 +142,14 @@ internal static partial class EndpointExtractor
 
     foreach (INamedTypeSymbol iface in classSymbol.AllInterfaces)
     {
-      // Skip mediator message/handler interfaces (ICommand, IQuery, IRequest, IIdempotent, etc.)
       if (IsMediatorInterface(iface))
         continue;
 
-      // Skip common .NET interfaces
       if (IsCommonDotNetInterface(iface))
         continue;
 
-      // This is a filter interface - add it
       string fullTypeName = iface.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-      // For endpoints, properties are already on the class - no extraction needed
       filterInterfaces.Add(new InterfaceImplementationDefinition(
         FullInterfaceTypeName: fullTypeName,
         Properties: []));
@@ -184,27 +158,19 @@ internal static partial class EndpointExtractor
     return filterInterfaces.ToImmutable();
   }
 
-  /// <summary>
-  /// Checks if an interface is a common .NET interface that shouldn't be treated as a filter.
-  /// </summary>
   private static bool IsCommonDotNetInterface(INamedTypeSymbol iface)
   {
     string? containingNamespace = iface.ContainingNamespace?.ToDisplayString();
 
-    // Skip System.* interfaces
     if (containingNamespace?.StartsWith("System", StringComparison.Ordinal) == true)
       return true;
 
-    // Skip Microsoft.* interfaces
     if (containingNamespace?.StartsWith("Microsoft", StringComparison.Ordinal) == true)
       return true;
 
     return false;
   }
 
-  /// <summary>
-  /// Merges pattern segments with property segments, avoiding duplicates.
-  /// </summary>
   private static ImmutableArray<SegmentDefinition> MergeSegments
   (
     ImmutableArray<SegmentDefinition> patternSegments,
@@ -230,7 +196,6 @@ internal static partial class EndpointExtractor
         existingNames.Add((option.LongForm ?? option.ShortForm ?? "").ToLowerInvariant());
     }
 
-    // Add property segments that don't duplicate pattern segments
     foreach (SegmentDefinition segment in propertySegments)
     {
       string name = segment switch

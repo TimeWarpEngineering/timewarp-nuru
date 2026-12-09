@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .Build() calls that terminate the builder chain.
-/// </summary>
 internal static class BuildLocator
 {
   private const string MethodName = "Build";
@@ -48,9 +45,6 @@ internal static class BuildLocator
     return invocation;
   }
 
-  /// <summary>
-  /// Confirms that an invocation is a valid Build() call on a NuruAppBuilder.
-  /// </summary>
   public static bool IsConfirmedBuildCall
   (
     InvocationExpressionSyntax invocation,
@@ -69,7 +63,6 @@ internal static class BuildLocator
     if (methodSymbol.Name != MethodName)
       return false;
 
-    // Check that the return type is NuruApp
     if (methodSymbol.ReturnType.Name != "NuruApp")
       return false;
 

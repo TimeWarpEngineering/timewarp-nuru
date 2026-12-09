@@ -7,23 +7,21 @@
 // even when IsRepeated is left false. A non-nullable bool whose initializer is true is a value
 // option, so absence keeps true. The property initializer applies only when the option is absent.
 // FileInfo, DirectoryInfo, and IPAddress use the same constraint names TypeConversionMap converts.
+// - Options are optional by default.
+// - A collection property repeats from its type even when IsRepeated is false.
+// - Repeated-option detection uses ITypeSymbol inspection, not substring matching, which would false-positive
+//   on user types like MyApp.IListManager. string is IEnumerable<char> but is never repeated.
+// - The long-form option name helper must match ExtractOptionFromAttribute.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
-  /// <summary>
-  /// A non-nullable bool whose initializer is the constant true. Absence must keep true,
-  /// so the option takes a value instead of starting from a flag's false.
-  /// </summary>
   private static bool IsTrueBoolDefault(PropertyDefault propertyDefault) =>
     propertyDefault.Code == "true"
     || (propertyDefault.Code == UnemittableDefaultLiteral && propertyDefault.Display == "true");
 
-  /// <summary>
-  /// Extracts an OptionDefinition from an [Option] attribute.
-  /// </summary>
   private static OptionDefinition ExtractOptionFromAttribute
   (
     IPropertySymbol property,
@@ -37,17 +35,15 @@ internal static partial class EndpointExtractor
     string longForm = property.Name.ToLowerInvariant();
     string? shortForm = null;
     string? description = null;
-    bool isOptional = true; // Options are optional by default
+    bool isOptional = true;
     bool? repeatedArgument = null;
 
-    // Check constructor arguments
     if (attribute.ConstructorArguments.Length > 0 && attribute.ConstructorArguments[0].Value is string ctorLongForm)
       longForm = ctorLongForm.TrimStart('-');
 
     if (attribute.ConstructorArguments.Length > 1 && attribute.ConstructorArguments[1].Value is string ctorShortForm)
       shortForm = ctorShortForm.TrimStart('-');
 
-    // Check named arguments
     foreach (KeyValuePair<string, TypedConstant> namedArg in attribute.NamedArguments)
     {
       switch (namedArg.Key)
@@ -72,8 +68,6 @@ internal static partial class EndpointExtractor
 
     string typeName = property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-    // A collection repeats from its type. IsRepeated = false does not turn it into one value.
-    // IsRepeated = true on a scalar is an error; the option stays a single value.
     bool isRepeated = IsRepeatedOptionType(property.Type);
     if (repeatedArgument is true && !isRepeated)
     {
@@ -84,8 +78,6 @@ internal static partial class EndpointExtractor
         property.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
     }
 
-    // Extract default value from property initializer via DeclaringSyntaxReferences
-    // This handles properties defined in partial class files correctly
     PropertyDefault propertyDefault = ExtractPropertyDefaultValueFromSymbol(property, compilation, cancellationToken);
     bool isBool = typeName is "bool" or "global::System.Boolean";
     bool isFlag = isBool && !IsTrueBoolDefault(propertyDefault);
@@ -108,14 +100,8 @@ internal static partial class EndpointExtractor
       IsRequiredMember: property.IsRequired);
   }
 
-  /// <summary>
-  /// Checks whether a property type represents a repeated option (array or a collection
-  /// interface), via ITypeSymbol inspection rather than substring matching on the type
-  /// name (which would false-positive on user types like MyApp.IListManager).
-  /// </summary>
   private static bool IsRepeatedOptionType(ITypeSymbol type)
   {
-    // string implements IEnumerable<char> but must never be treated as a repeated option.
     if (type.SpecialType == SpecialType.System_String)
       return false;
 
@@ -137,11 +123,6 @@ internal static partial class EndpointExtractor
     return false;
   }
 
-  /// <summary>
-  /// Checks whether a type is IEnumerable&lt;T&gt;, IList&lt;T&gt;, or ICollection&lt;T&gt;
-  /// from System.Collections.Generic, matched by OriginalDefinition rather than a
-  /// substring check.
-  /// </summary>
   private static bool IsCollectionInterface(INamedTypeSymbol type)
   {
     if (type.TypeKind != TypeKind.Interface)
@@ -156,16 +137,8 @@ internal static partial class EndpointExtractor
     return type.OriginalDefinition.Name is "IList" or "ICollection";
   }
 
-  /// <summary>
-  /// Gets a type constraint string from a CLR type name.
-  /// Handles both C# keyword aliases (e.g., "double") and fully qualified names (e.g., "global::System.Double").
-  /// Also handles nullable value types (e.g., "int?", "long?").
-  /// <c>FileInfo</c>, <c>DirectoryInfo</c>, and <c>IPAddress</c> use the same constraint names
-  /// <see cref="TypeConversionMap"/> converts for a fluent route.
-  /// </summary>
   private static string? GetTypeConstraintFromClrType(string clrTypeName)
   {
-    // Handle nullable value types (e.g., "int?", "long?")
     if (clrTypeName.EndsWith('?', StringComparison.Ordinal))
     {
       string baseType = clrTypeName[..^1];
@@ -173,7 +146,6 @@ internal static partial class EndpointExtractor
       return baseConstraint is not null ? $"{baseConstraint}?" : null;
     }
 
-    // Handle Nullable<T> generic syntax (e.g., "global::System.Nullable<global::System.Int64>")
     if (clrTypeName.Contains("System.Nullable<", StringComparison.Ordinal))
     {
       int start = clrTypeName.IndexOf('<', StringComparison.Ordinal) + 1;
@@ -188,7 +160,6 @@ internal static partial class EndpointExtractor
 
     return clrTypeName switch
     {
-      // C# keyword aliases (returned by SymbolDisplayFormat.FullyQualifiedFormat for built-in types)
       "int" or "global::System.Int32" => "int",
       "long" or "global::System.Int64" => "long",
       "short" or "global::System.Int16" => "short",
@@ -198,7 +169,7 @@ internal static partial class EndpointExtractor
       "decimal" or "global::System.Decimal" => "decimal",
       "bool" or "global::System.Boolean" => "bool",
       "char" or "global::System.Char" => "char",
-      "string" or "global::System.String" => null, // string is default, no conversion needed
+      "string" or "global::System.String" => null,
       "global::System.Guid" or "System.Guid" or "Guid" => "guid",
       "global::System.DateTime" or "System.DateTime" or "DateTime" => "datetime",
       "global::System.DateTimeOffset" or "System.DateTimeOffset" or "DateTimeOffset" => "datetimeoffset",
@@ -219,19 +190,13 @@ internal static partial class EndpointExtractor
     };
   }
 
-  /// <summary>
-  /// Extracts the long form option name from an [Option] attribute.
-  /// This must match the logic in ExtractOptionFromAttribute for consistency.
-  /// </summary>
   private static string ExtractOptionLongForm(AttributeData attribute, string propertyName)
   {
     string longForm = propertyName.ToLowerInvariant();
 
-    // Check constructor arguments - first positional arg is the long form
     if (attribute.ConstructorArguments.Length > 0 && attribute.ConstructorArguments[0].Value is string ctorLongForm)
       longForm = ctorLongForm.TrimStart('-');
 
-    // Check named arguments
     foreach (KeyValuePair<string, TypedConstant> namedArg in attribute.NamedArguments)
     {
       if (namedArg.Key == "LongName")

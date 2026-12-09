@@ -4,9 +4,6 @@
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Diagnostic descriptors for semantic errors (validation issues in route patterns).
-/// </summary>
 internal static partial class DiagnosticDescriptors
 {
   public static readonly DiagnosticDescriptor DuplicateParameterNames = new(

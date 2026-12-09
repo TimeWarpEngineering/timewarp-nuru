@@ -2,20 +2,21 @@
 // Descriptors for NURU_R route overlap diagnostics produced by cross-route analysis.
 #endregion
 
+#region Design
+// - R001 covers both typed vs untyped (`{id:int}` vs `{id}`) and different types (`{id:int}` vs `{id:guid}`)
+//   at the same structure.
+// - R004 exists because the generated interceptor starts the REPL when `routeArgs.Length == 0` before user
+//   routes are matched, so a top-level `""` route can never run.
+// - R005 flags a user option whose long form is the reserved built-in `json-args`; user routes may still
+//   override `--help`.
+#endregion
+
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Diagnostic descriptors for route overlap errors (cross-route analysis).
-/// </summary>
 internal static partial class DiagnosticDescriptors
 {
   internal const string OverlapCategory = "RoutePattern.Overlap";
 
-  /// <summary>
-  /// NURU_R001: Routes with same structure but different type constraints.
-  /// This includes typed vs untyped (e.g., {id:int} vs {id}) and
-  /// different types (e.g., {id:int} vs {id:guid}).
-  /// </summary>
   public static readonly DiagnosticDescriptor OverlappingTypeConstraints = new(
       id: "NURU_R001",
       title: "Overlapping routes with different type constraints",
@@ -27,9 +28,6 @@ internal static partial class DiagnosticDescriptors
                    "When type conversion fails, the framework emits a clear error message rather than falling back to another route. " +
                    "Use explicit subcommands (e.g., 'get-by-id {id:int}' vs 'get-by-name {name}') or flags (e.g., 'get --id {id:int}' vs 'get --name {name}') instead.");
 
-  /// <summary>
-  /// NURU_R002: Duplicate route pattern defined multiple times.
-  /// </summary>
   public static readonly DiagnosticDescriptor DuplicateRoutePattern = new(
       id: "NURU_R002",
       title: "Duplicate route pattern",
@@ -41,9 +39,6 @@ internal static partial class DiagnosticDescriptors
                    "This can happen when a fluent route (.Map()) has the same pattern as an endpoint ([NuruRoute]), " +
                    "or when the same pattern is registered multiple times via the fluent API.");
 
-  /// <summary>
-  /// NURU_R003: Route is unreachable because another route with equal or higher specificity matches all the same inputs.
-  /// </summary>
   public static readonly DiagnosticDescriptor UnreachableRoute = new(
       id: "NURU_R003",
       title: "Unreachable route",
@@ -57,11 +52,6 @@ internal static partial class DiagnosticDescriptors
                    "be matched first, making the lower specificity route dead code. Consider removing the unreachable route or " +
                    "differentiating the patterns.");
 
-  /// <summary>
-  /// NURU_R004: REPL AutoStartWhenEmpty makes a top-level default route unreachable.
-  /// The generated interceptor starts the REPL when <c>routeArgs.Length == 0</c> before user routes
-  /// are matched, so a top-level <c>""</c> route can never run.
-  /// </summary>
   public static readonly DiagnosticDescriptor ReplAutoStartConflictsWithDefaultRoute = new(
       id: "NURU_R004",
       title: "REPL AutoStartWhenEmpty conflicts with default route",
@@ -75,11 +65,6 @@ internal static partial class DiagnosticDescriptors
                    "A \"\" route with a required positional parameter or required option does not match an empty argument list, so it does not conflict. " +
                    "Remove the default route, or set AutoStartWhenEmpty to false and start the REPL with --interactive or -i.");
 
-  /// <summary>
-  /// NURU_R005: A user option's long form is the reserved built-in <c>json-args</c>.
-  /// User routes may still override <c>--help</c>. This diagnostic is new; there is
-  /// no <c>--help</c> or <c>--capabilities</c> diagnostic to copy.
-  /// </summary>
   public static readonly DiagnosticDescriptor ReservedJsonArgsOption = new(
       id: "NURU_R005",
       title: "Option long form json-args is reserved",

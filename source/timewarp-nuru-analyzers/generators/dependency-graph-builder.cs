@@ -3,34 +3,32 @@
 // Implements topological sorting (Kahn's algorithm) and circular dependency detection (DFS).
 #endregion
 
+#region Design
+// - TopologicalSort uses Kahn's algorithm for deterministic output; when a cycle prevents a full sort it
+//   returns the original order.
+// - Framework service types are always available and are skipped when building dependency edges.
+// - Scoped is compatible with Singleton because a single CLI run treats Scoped as one instance, unless the
+//   Scoped service injects a session-scoped or command-scoped service (IsCaptiveScopedDependency).
+// - DependsOnInvocationScope marks a scoped service that is built once per run in the run's command slot, not
+//   in a process field.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Builds and analyzes dependency graphs for service resolution.
-/// Provides topological sorting and circular dependency detection.
-/// </summary>
 internal static class DependencyGraphBuilder
 {
-  /// <summary>
-  /// Sorts services in dependency order (dependencies first).
-  /// Uses Kahn's algorithm for deterministic output.
-  /// </summary>
-  /// <param name="services">Services to sort.</param>
-  /// <returns>Services sorted in dependency order.</returns>
   public static ImmutableArray<ServiceDefinition> TopologicalSort(
     ImmutableArray<ServiceDefinition> services)
   {
     if (services.IsDefaultOrEmpty || services.Length == 1)
       return services;
 
-    // Build lookup: implementation type name → service definition
     Dictionary<string, ServiceDefinition> serviceByImpl = [with(StringComparer.Ordinal)];
     foreach (ServiceDefinition service in services)
     {
       serviceByImpl[NormalizeTypeName(service.ImplementationTypeName)] = service;
     }
 
-    // Build adjacency list and in-degree count
     Dictionary<string, HashSet<string>> adjacencyList = [with(StringComparer.Ordinal)];
     Dictionary<string, int> inDegree = [with(StringComparer.Ordinal)];
 
@@ -42,24 +40,20 @@ internal static class DependencyGraphBuilder
       if (!inDegree.ContainsKey(implName))
         inDegree[implName] = 0;
 
-      // Process constructor dependencies
       if (!service.ConstructorDependencyTypes.IsDefaultOrEmpty)
       {
         foreach (string depType in service.ConstructorDependencyTypes)
         {
           string normalizedDep = NormalizeTypeName(depType);
 
-          // Skip framework service types (always available)
           if (FrameworkServices.IsFrameworkServiceType(depType))
             continue;
 
-          // Check if dependency is a registered service
           if (serviceByImpl.TryGetValue(normalizedDep, out ServiceDefinition? depService) ||
               TryFindServiceByServiceType(services, normalizedDep, out depService))
           {
             string depImplName = NormalizeTypeName(depService!.ImplementationTypeName);
 
-            // Add edge: dep → service (dep must be instantiated first)
             if (!adjacencyList.ContainsKey(depImplName))
               adjacencyList[depImplName] = [with(StringComparer.Ordinal)];
 
@@ -72,11 +66,9 @@ internal static class DependencyGraphBuilder
       }
     }
 
-    // Kahn's algorithm
     Queue<string> queue = new();
     List<ServiceDefinition> result = [with(services.Length)];
 
-    // Start with nodes that have no dependencies (in-degree = 0)
     foreach (KeyValuePair<string, int> kvp in inDegree)
     {
       if (kvp.Value == 0)
@@ -102,33 +94,24 @@ internal static class DependencyGraphBuilder
       }
     }
 
-    // If not all nodes processed, there's a cycle - return original order
     if (result.Count != services.Length)
       return services;
 
     return [.. result];
   }
 
-  /// <summary>
-  /// Detects circular dependencies in the service graph.
-  /// Returns service type names involved in cycles.
-  /// </summary>
-  /// <param name="services">Services to analyze.</param>
-  /// <returns>Type names involved in circular dependencies.</returns>
   public static ImmutableArray<string> DetectCircularDependencies(
     ImmutableArray<ServiceDefinition> services)
   {
     if (services.IsDefaultOrEmpty)
       return [];
 
-    // Build lookup: implementation type name → service definition
     Dictionary<string, ServiceDefinition> serviceByImpl = [with(StringComparer.Ordinal)];
     foreach (ServiceDefinition service in services)
     {
       serviceByImpl[NormalizeTypeName(service.ImplementationTypeName)] = service;
     }
 
-    // Build adjacency list
     Dictionary<string, List<string>> graph = [with(StringComparer.Ordinal)];
     foreach (ServiceDefinition service in services)
     {
@@ -155,7 +138,6 @@ internal static class DependencyGraphBuilder
       }
     }
 
-    // DFS cycle detection
     HashSet<string> visited = [with(StringComparer.Ordinal)];
     HashSet<string> recursionStack = [with(StringComparer.Ordinal)];
     HashSet<string> cycleNodes = [with(StringComparer.Ordinal)];
@@ -171,9 +153,6 @@ internal static class DependencyGraphBuilder
     return [.. cycleNodes];
   }
 
-  /// <summary>
-  /// DFS helper for cycle detection.
-  /// </summary>
   private static void DetectCyclesDFS(
     string node,
     Dictionary<string, List<string>> graph,
@@ -194,7 +173,6 @@ internal static class DependencyGraphBuilder
         }
         else if (recursionStack.Contains(neighbor))
         {
-          // Found a cycle - mark this node
           cycleNodes.Add(node);
         }
       }
@@ -203,12 +181,6 @@ internal static class DependencyGraphBuilder
     recursionStack.Remove(node);
   }
 
-  /// <summary>
-  /// Checks for lifetime mismatches (Singleton/Scoped depending on Transient).
-  /// Returns pairs of (dependent service, dependency service) that have lifetime issues.
-  /// </summary>
-  /// <param name="services">Services to analyze.</param>
-  /// <returns>Pairs of service type names with lifetime mismatches.</returns>
   public static ImmutableArray<(string DependentService, string DependencyService, string DependentLifetime, string DependencyLifetime)> DetectLifetimeMismatches(
     ImmutableArray<ServiceDefinition> services)
   {
@@ -217,7 +189,6 @@ internal static class DependencyGraphBuilder
 
     List<(string, string, string, string)> mismatches = [];
 
-    // Build lookup
     Dictionary<string, ServiceDefinition> serviceByImpl = [with(StringComparer.Ordinal)];
     foreach (ServiceDefinition service in services)
     {
@@ -258,11 +229,6 @@ internal static class DependencyGraphBuilder
     return [.. mismatches];
   }
 
-  /// <summary>
-  /// True when <paramref name="dependency"/> will not live as long as <paramref name="dependent"/>.
-  /// Scoped stays compatible with Singleton: a single CLI run still treats Scoped as one instance,
-  /// unless the Scoped service injects a session or command service (see <see cref="IsCaptiveScopedDependency"/>).
-  /// </summary>
   private static bool IsCaptiveDependency(ServiceLifetime dependent, ServiceLifetime dependency)
   {
     if (dependent == ServiceLifetime.Transient)
@@ -286,11 +252,6 @@ internal static class DependencyGraphBuilder
     return false;
   }
 
-  /// <summary>
-  /// True when a singleton injects a Scoped service that injects a session-scoped or
-  /// command-scoped service. That Scoped instance lives for one run, like the service it injects,
-  /// so the singleton would outlive it the same way it would outlive a direct session or command service.
-  /// </summary>
   private static bool IsCaptiveScopedDependency(
     ServiceDefinition dependent,
     ServiceDefinition dependency,
@@ -301,11 +262,6 @@ internal static class DependencyGraphBuilder
       DependsOnInvocationScope(dependency, services);
   }
 
-  /// <summary>
-  /// True when a scoped service injects a session-scoped or command-scoped service,
-  /// directly or through another scoped service. Such a service is built once per run in the
-  /// run's command slot, not in a process field.
-  /// </summary>
   internal static bool DependsOnInvocationScope(
     ServiceDefinition service,
     ImmutableArray<ServiceDefinition> services)
@@ -375,9 +331,6 @@ internal static class DependencyGraphBuilder
     return false;
   }
 
-  /// <summary>
-  /// Normalizes a type name by removing global:: prefix.
-  /// </summary>
   private static string NormalizeTypeName(string typeName)
   {
     return typeName.StartsWith("global::", StringComparison.Ordinal)
@@ -385,9 +338,6 @@ internal static class DependencyGraphBuilder
       : typeName;
   }
 
-  /// <summary>
-  /// Tries to find a service by its service type name (interface).
-  /// </summary>
   private static bool TryFindServiceByServiceType(
     ImmutableArray<ServiceDefinition> services,
     string serviceTypeName,

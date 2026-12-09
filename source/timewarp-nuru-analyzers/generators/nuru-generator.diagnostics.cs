@@ -1,5 +1,18 @@
 #region Purpose
-// Compile-time warning reporting for unintercepted RunAsync and logger configuration (NuruGenerator partial).
+// Compile-time warning reporting for unintercepted RunAsync and logger configuration (NuruGenerator
+// partial).
+#endregion
+
+#region Design
+// - NURU_I001 skips a RunAsync call in the same EntryPointScope as a generator error, because that error is
+//   why its app has no interceptor. A call elsewhere is still reported even when another app failed.
+// - Logging counts as configured by AddLogging or by telemetry logging, the same two sources
+//   InterceptorEmitter picks the logger factory from.
+// - Behavior constructors, delegate and method handler parameters, endpoint handler constructors and
+//   registered service constructors all get a NullLogger without logging, so all of them are checked for
+//   NURU_H007.
+// - NURU_H007 warns once per logger category, because a route can appear both in an app's routes and in the
+//   endpoint list; it has no location because the model carries none.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -8,15 +21,6 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 public sealed partial class NuruGenerator : IIncrementalGenerator
 {
-  /// <summary>
-  /// Reports NURU_I001 for each NuruApp.RunAsync() call that no app's interceptor covers, so the
-  /// "RunAsync was not intercepted" failure shows at compile time instead of at runtime (task 547).
-  /// </summary>
-  /// <remarks>
-  /// A call in the same <see cref="RunAsyncLocator.EntryPointScope"/> as a generator error is not
-  /// reported: that error is why its app has no interceptor. A call elsewhere is still reported, even
-  /// when another app in the compilation failed.
-  /// </remarks>
   private static void ReportRunAsyncNotIntercepted
   (
     SourceProductionContext ctx,
@@ -62,22 +66,13 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     }
   }
 
-  /// <summary>
-  /// Reports NURU_H007 warnings when ILogger&lt;T&gt; is injected but neither AddLogging() nor
-  /// telemetry logging is configured. Each logger category warns once.
-  /// </summary>
   private static void ReportLoggerWithoutConfigurationWarnings(SourceProductionContext ctx, GeneratorModel model)
   {
-    // Logging is configured by AddLogging or by telemetry logging, the same two sources
-    // InterceptorEmitter picks the logger factory from.
     bool hasLoggingConfigured = model.Apps.Any(a =>
       a.HasLogging || (a.HasTelemetry && (a.TelemetryOptions?.EnableLogging ?? true)));
     if (hasLoggingConfigured)
-      return; // No warning needed - logging is configured
+      return;
 
-    // Behavior constructors, delegate/method handler parameters (task 541), endpoint handler
-    // constructors and registered service constructors (task 545) all get a NullLogger without
-    // logging, so all of them warn.
     IEnumerable<string> loggerSiteTypes = model.AllBehaviors
       .SelectMany(behavior => behavior.ConstructorDependencies)
       .Concat(model.AllRoutes.SelectMany(route =>
@@ -87,7 +82,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         service.ConstructorParameters.Select(parameter => parameter.TypeName)
           .Concat(service.ConstructorDependencyTypes)));
 
-    // A route can appear both in an app's routes and in the endpoint list
     HashSet<string> reportedCategories = [with(StringComparer.Ordinal)];
     foreach (string typeName in loggerSiteTypes)
     {
@@ -103,7 +97,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
       ctx.ReportDiagnostic(Diagnostic.Create(
         DiagnosticDescriptors.LoggerInjectedWithoutConfiguration,
-        Location.None, // No specific location available from the model
+        Location.None,
         category));
     }
   }

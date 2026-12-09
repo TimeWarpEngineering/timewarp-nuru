@@ -7,24 +7,28 @@
 // - CRTP pattern matches NuruAppBuilder<TSelf>
 // - Method names mirror DSL methods exactly
 // - Build() marks as built but doesn't finalize (for RunAsync intercept sites)
-// - FinalizeModel() creates the actual AppModel
-// - UseTelemetry() registers TelemetryBehavior as the outermost behavior, once (task 552)
+// - FinalizeModel() creates the actual AppModel and throws if Build() was not called; call it only after
+//   every RunAsync() site has been captured.
 // - Implements IIrAppBuilder for polymorphic dispatch in interpreter
+// - UseTelemetry() registers TelemetryBehavior as the outermost behavior, once: command spans and metrics
+//   come from TelemetryBehavior, so the generator has one span mechanism. It goes first so its span wraps
+//   every other behavior; an app that already adds TelemetryBehavior keeps its own position and gets no
+//   second copy.
+// - An invalid route pattern is reported as a diagnostic by the interpreter and is never registered.
+// - AddInterceptSite ignores a site already recorded, because the statement walk and the entry point pass in
+//   DslInterpreter can both find the same call.
+// - Version, CommitHash and CommitDate are left null here and populated later from AssemblyMetadataExtractor;
+//   UserUsings are populated by AppExtractor, not the builder.
+// - The public methods return the concrete TSelf for direct use; explicit interface implementations return
+//   interface types for polymorphic dispatch in DslInterpreter.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// IR builder that mirrors the NuruAppBuilder DSL for semantic interpretation.
-/// Uses CRTP pattern to enable proper fluent chaining.
-/// </summary>
-/// <typeparam name="TSelf">The concrete builder type for fluent returns.</typeparam>
 public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuilder<TSelf>
 {
-  // Behavior UseTelemetry() registers implicitly (task 552)
   private const string TelemetryBehaviorTypeName = "global::TimeWarp.Nuru.TelemetryBehavior";
 
-  // State fields mirroring AppModel properties
   private string? VariableName;
   private string? Name;
   private string? Description;
@@ -60,51 +64,30 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
   private readonly List<string> FilterGroupTypeNames = [];
   private readonly List<HttpClientConfiguration> HttpClientConfigurations = [];
 
-  /// <summary>
-  /// Sets the variable name for debugging/identification.
-  /// Called by interpreter when processing local declarations.
-  /// </summary>
   public TSelf SetVariableName(string variableName)
   {
     VariableName = variableName;
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Sets the application name.
-  /// Mirrors: NuruAppBuilder.WithName()
-  /// </summary>
   public TSelf WithName(string name)
   {
     Name = name;
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Sets the application description.
-  /// Mirrors: NuruAppBuilder.WithDescription()
-  /// </summary>
   public TSelf WithDescription(string description)
   {
     Description = description;
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Sets the AI prompt for --capabilities output.
-  /// Mirrors: NuruAppBuilder.WithAiPrompt()
-  /// </summary>
   public TSelf WithAiPrompt(string aiPrompt)
   {
     AiPrompt = aiPrompt;
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Configures help output filtering.
-  /// Mirrors: NuruAppBuilder.ConfigureHelp(Action&lt;HelpOptions&gt;)
-  /// </summary>
-  /// <param name="helpOptions">The configured help options.</param>
   public TSelf ConfigureHelp(HelpModel helpOptions)
   {
     HasHelp = true;
@@ -112,10 +95,6 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Enables REPL with default options.
-  /// Mirrors: NuruAppBuilder.AddRepl()
-  /// </summary>
   public TSelf AddRepl()
   {
     HasRepl = true;
@@ -123,11 +102,6 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Enables REPL with custom options.
-  /// Mirrors: NuruAppBuilder.AddRepl(Action&lt;ReplOptions&gt;)
-  /// </summary>
-  /// <param name="replOptions">The configured REPL options.</param>
   public TSelf AddRepl(ReplModel replOptions)
   {
     HasRepl = true;
@@ -135,98 +109,53 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Enables configuration.
-  /// Mirrors: NuruAppBuilder.AddConfiguration()
-  /// </summary>
   public TSelf AddConfiguration()
   {
     HasConfiguration = true;
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Sets the logging configuration.
-  /// Called when AddLogging(...) is detected in ConfigureServices.
-  /// </summary>
-  /// <param name="config">The logging configuration.</param>
   public TSelf SetLoggingConfiguration(LoggingConfiguration config)
   {
     LoggingConfiguration = config;
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Adds an HttpClient configuration from AddHttpClient().
-  /// </summary>
-  /// <param name="config">The HttpClient configuration.</param>
   public TSelf AddHttpClientConfiguration(HttpClientConfiguration config)
   {
     HttpClientConfigurations.Add(config);
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Enables the --check-updates route for GitHub version checking.
-  /// Mirrors: NuruAppBuilderExtensions.AddCheckUpdatesRoute()
-  /// </summary>
   public TSelf AddCheckUpdatesRoute()
   {
     HasCheckUpdatesRoute = true;
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Enables the built-in mcp route (stdio MCP server over the app's routes).
-  /// Mirrors: NuruMcpAppBuilderExtensions.AddMcpRoute() in TimeWarp.Nuru.McpHost
-  /// </summary>
-  /// <param name="mcpRoute">Options from the AddMcpRoute() arguments.</param>
   public TSelf AddMcpRoute(McpRouteModel mcpRoute)
   {
     McpRoute = mcpRoute;
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Enables the built-in serve route and route forwarding (local daemon over the app's routes).
-  /// Mirrors: NuruDaemonAppBuilderExtensions.AddServeRoute() in TimeWarp.Nuru.Daemon
-  /// </summary>
-  /// <param name="serveRoute">Options from the AddServeRoute() arguments.</param>
   public TSelf AddServeRoute(ServeRouteModel serveRoute)
   {
     ServeRoute = serveRoute;
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Begins mapping a new route.
-  /// Mirrors: NuruAppBuilder.Map()
-  /// </summary>
-  /// <param name="pattern">The route pattern string.</param>
-  /// <returns>An IrRouteBuilder for configuring the route.</returns>
   public IrRouteBuilder<TSelf> Map(string pattern)
   {
-    // An invalid pattern is reported as a diagnostic by the interpreter and is never registered.
     PatternParseResult parseResult = PatternStringExtractor.ExtractSegmentsWithErrors(pattern);
     return new IrRouteBuilder<TSelf>((TSelf)this, pattern, parseResult.Segments, RegisterRoute, isValid: parseResult.Success);
   }
 
-  /// <summary>
-  /// Creates a route group with a shared prefix.
-  /// Mirrors: NuruAppBuilder.WithGroupPrefix()
-  /// </summary>
-  /// <param name="prefix">The prefix for all routes in this group.</param>
-  /// <returns>A group builder for configuring nested routes.</returns>
   public IrGroupBuilder<TSelf> WithGroupPrefix(string prefix)
   {
     return new IrGroupBuilder<TSelf>((TSelf)this, prefix, RegisterRoute);
   }
 
-  /// <summary>
-  /// Marks that all [NuruRoute] endpoints should be discovered and included.
-  /// Mirrors: NuruAppBuilder.DiscoverEndpoints()
-  /// </summary>
-  /// <param name="callLocation">Source location of the call, kept for NURU_A003.</param>
   public TSelf DiscoverEndpoints(LocationInfo? callLocation = null)
   {
     DiscoverEndpointsEnabled = true;
@@ -234,11 +163,6 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Marks that [NuruRoute] endpoints should be discovered and filtered by group types.
-  /// Mirrors: NuruAppBuilder.DiscoverEndpoints(params Type[])
-  /// </summary>
-  /// <param name="groupTypeNames">Fully qualified type names of the group classes to filter by.</param>
   public TSelf DiscoverEndpoints(ImmutableArray<string> groupTypeNames)
   {
     DiscoverEndpointsEnabled = true;
@@ -246,23 +170,12 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Adds a specific endpoint type to include.
-  /// Mirrors: NuruAppBuilder.Map&lt;TEndpoint&gt;()
-  /// </summary>
-  /// <param name="endpointTypeName">Fully qualified type name of the endpoint.</param>
   public TSelf MapEndpoint(string endpointTypeName)
   {
     ExplicitEndpointTypes.Add(endpointTypeName);
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Adds an intercept site for a specific method.
-  /// Called by interpreter when entry point calls are encountered.
-  /// </summary>
-  /// <param name="methodName">The method name (e.g., "RunAsync", "RunReplAsync").</param>
-  /// <param name="site">The intercept site model.</param>
   public TSelf AddInterceptSite(string methodName, InterceptSiteModel site)
   {
     if (!InterceptSitesByMethod.TryGetValue(methodName, out List<InterceptSiteModel>? sites))
@@ -271,19 +184,12 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
       InterceptSitesByMethod[methodName] = sites;
     }
 
-    // The statement walk and the entry point pass (DslInterpreter) can both find the same call
     if (!sites.Contains(site))
       sites.Add(site);
 
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Marks the builder as "built".
-  /// Mirrors: NuruAppBuilder.Build()
-  /// Does not finalize - call FinalizeModel() after all RunAsync() sites are captured.
-  /// </summary>
-  /// <param name="buildSite">The Build() call to intercept, or null when it cannot be intercepted.</param>
   public TSelf Build(BuildInterceptSite? buildSite = null)
   {
     IsBuilt = true;
@@ -291,12 +197,6 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     return (TSelf)this;
   }
 
-  /// <summary>
-  /// Finalizes and returns the AppModel.
-  /// Called by interpreter after all statements have been processed.
-  /// </summary>
-  /// <returns>The completed AppModel.</returns>
-  /// <exception cref="InvalidOperationException">Thrown if Build() was not called.</exception>
   public AppModel FinalizeModel()
   {
     if (!IsBuilt)
@@ -309,9 +209,9 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
       Name: Name,
       Description: Description,
       AiPrompt: AiPrompt,
-      Version: null,      // Populated later from AssemblyMetadataExtractor
-      CommitHash: null,   // Populated later from AssemblyMetadataExtractor
-      CommitDate: null,   // Populated later from AssemblyMetadataExtractor
+      Version: null,
+      CommitHash: null,
+      CommitDate: null,
       HasHelp: HasHelp,
       HelpOptions: HelpOptions,
       HasRepl: HasRepl,
@@ -322,7 +222,7 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
       Behaviors: [.. EffectiveBehaviors()],
       Services: [.. Services],
       InterceptSitesByMethod: [.. InterceptSitesByMethod.Select(kvp => new InterceptSiteGroup(kvp.Key, [.. kvp.Value]))],
-      UserUsings: [],  // Usings are populated by AppExtractor, not the builder
+      UserUsings: [],
       CustomConverters: [.. CustomConverters],
       LoggingConfiguration: LoggingConfiguration,
       DiscoverEndpoints: DiscoverEndpointsEnabled,
@@ -344,15 +244,6 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
       DiscoverEndpointsLocation: DiscoverEndpointsLocation);
   }
 
-  /// <summary>
-  /// Returns the registered behaviors, with <c>TelemetryBehavior</c> first when telemetry is on.
-  /// </summary>
-  /// <remarks>
-  /// <c>UseTelemetry()</c> gets its command spans and metrics from <c>TelemetryBehavior</c>, so the
-  /// generator has one span mechanism (task 552). It goes first, so its span wraps every other
-  /// behavior. An app that already adds <c>TelemetryBehavior</c> keeps its own position and gets
-  /// no second copy.
-  /// </remarks>
   private IEnumerable<BehaviorDefinition> EffectiveBehaviors()
   {
     TelemetryModel telemetry = TelemetryOptions ?? TelemetryModel.Default;
@@ -365,15 +256,7 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
       : Behaviors;
   }
 
-  /// <summary>
-  /// Callback for IrRouteBuilder to register a completed route.
-  /// </summary>
   private void RegisterRoute(RouteDefinition route) => Routes.Add(route);
-
-  // EXPLICIT INTERFACE IMPLEMENTATIONS
-  // ═══════════════════════════════════════════════════════════════════════════════
-  // These return interface types for polymorphic dispatch in DslInterpreter.
-  // The public methods above return concrete types for direct usage with CRTP.
 
   IIrRouteBuilder IIrRouteSource.Map(string pattern) => Map(pattern);
   IIrGroupBuilder IIrRouteSource.WithGroupPrefix(string prefix) => WithGroupPrefix(prefix);
@@ -410,7 +293,4 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
   IIrAppBuilder IIrAppBuilder.EnableCompletion() => EnableCompletion();
 }
 
-/// <summary>
-/// Non-generic convenience type for direct use.
-/// </summary>
 public sealed class IrAppBuilder : IrAppBuilder<IrAppBuilder> { }

@@ -2,15 +2,26 @@
 // Emits unknown-option tracking and option guard code for routes.
 #endregion
 
+#region Design
+// - A route never runs with an unknown option; the option and the route's option forms are recorded for the
+//   no-match error. An empty literal prefix emits nothing.
+// - A route with no leading literal records the option only when the positional args fit it (minimum or exact
+//   count, every literal in place), trying the args as built and without the token after each unknown option
+//   that typos a value-taking option.
+// - The unknown-option check emits before the option-guard skip so a typo of the missing form is recorded
+//   first.
+// - Typed and catch-all positional captures use a unique temp name before conversion; untyped ones use the
+//   final identifier, escaped if it is a keyword.
+// - The trailing values of the rightmost greedy repeated-option run go back to unbound required positionals;
+//   an optional positional adds nothing, and the run keeps one value when its element is required.
+// - A match guard exists for an unbound discriminator flag, a required value option, an option whose value is
+//   required when given, or a repeated option with a required element.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class RouteMatcherEmitter
 {
-  /// <summary>
-  /// Emits the unknown-option stop for a route with leading literals. The route never runs with an
-  /// unknown option; when the positional args start with <paramref name="literalPrefix"/>, the option
-  /// and the route's option forms are recorded for the no-match error. No-op for an empty prefix.
-  /// </summary>
   private static void EmitUnknownOptionPrefixCheck(StringBuilder sb, int routeIndex, List<string> literalPrefix, string skipLabel)
   {
     if (literalPrefix.Count == 0)
@@ -32,12 +43,6 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine("      }");
   }
 
-  /// <summary>
-  /// Emits the unknown-option stop for a route with no leading literal. The option is recorded when
-  /// the positional args fit the route: at least <paramref name="minPositionalArgs"/>, at most that many
-  /// when <paramref name="exact"/>, and every literal in place. The args are tried as built and without
-  /// the token right after each unknown option that is a typo of a value-taking option, which is likely its value.
-  /// </summary>
   private static void EmitUnknownOptionShapeCheck(
     StringBuilder sb,
     int routeIndex,
@@ -66,11 +71,6 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine("      }");
   }
 
-  /// <summary>
-  /// The positional literals a route checks, at the index the matcher checks them: the
-  /// <paramref name="prefixWords"/>, then segment literals (when <paramref name="includeSegmentLiterals"/>)
-  /// and the "--" separator. Stops at a catch-all, which takes the rest.
-  /// </summary>
   private static List<(int Index, string Value)> GetPositionalLiteralChecks(RouteDefinition route, string[] prefixWords, bool includeSegmentLiterals)
   {
     List<(int Index, string Value)> checks = [];
@@ -106,11 +106,6 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine($"{pad}__unknownOptionForms.UnionWith(__optionForms_{routeIndex});");
   }
 
-  /// <summary>
-  /// Variable name for a positional parameter capture before type conversion.
-  /// Typed and catch-all params use a unique temp name; untyped params use the
-  /// final identifier (escaped if it is a C# keyword/contextual keyword).
-  /// </summary>
   private static string PositionalCaptureVar(ParameterDefinition param, int routeIndex)
   {
     if (param.HasTypeConstraint || param.IsCatchAll)
@@ -119,13 +114,6 @@ internal static partial class RouteMatcherEmitter
     return CSharpIdentifierUtils.EscapeIfKeyword(param.CamelCaseName);
   }
 
-  /// <summary>
-  /// Emits option parsing with index tracking for the two-pass approach.
-  /// Extracts options and their values, marking consumed indices.
-  /// Supports both space-separated (--opt value) and equals syntax (--opt=value).
-  /// A failed match guard sets <c>__optionMissing_N</c>; <see cref="EmitOptionGuardSkip"/> acts on it.
-  /// </summary>
-  /// <returns>The option type conversions, emitted by the caller after the guard skip.</returns>
   private static string EmitOptionParsingWithIndexTracking(
     StringBuilder sb,
     RouteDefinition route,
@@ -168,11 +156,6 @@ internal static partial class RouteMatcherEmitter
     return conversions.ToString();
   }
 
-  /// <summary>
-  /// Moves trailing values from the rightmost greedy repeated-option run back to unbound required
-  /// positionals. An optional positional adds nothing to <paramref name="requiredPositionalCount"/>.
-  /// The run keeps one value when its element is required.
-  /// </summary>
   private static void EmitGreedyPositionalGiveBack(
     StringBuilder sb,
     int routeIndex,
@@ -205,11 +188,6 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine("      }");
   }
 
-  /// <summary>
-  /// True when a route option has a match guard: an unbound discriminator flag, a required value
-  /// option, an option whose value is required when the option is given, or a repeated option
-  /// whose element is required (a bare flag took no value).
-  /// </summary>
   private static bool HasOptionGuard(RouteDefinition route) =>
     route.Options.Any(option =>
     {
@@ -225,10 +203,6 @@ internal static partial class RouteMatcherEmitter
       return !option.IsOptional || !option.ParameterIsOptional;
     });
 
-  /// <summary>
-  /// Skips the route when an option guard failed. Emitted after the unknown-option check so a typo
-  /// of the missing form is recorded first.
-  /// </summary>
   private static void EmitOptionGuardSkip(StringBuilder sb, RouteDefinition route, int routeIndex, string skipLabel)
   {
     if (HasOptionGuard(route))

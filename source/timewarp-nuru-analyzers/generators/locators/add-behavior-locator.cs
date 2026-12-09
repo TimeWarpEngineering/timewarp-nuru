@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .AddBehavior(...) calls that register pipeline behaviors.
-/// </summary>
 internal static class AddBehaviorLocator
 {
   private const string MethodName = "AddBehavior";

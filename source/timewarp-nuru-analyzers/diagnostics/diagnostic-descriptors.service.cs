@@ -1,21 +1,18 @@
 #region Purpose
-// Descriptors for NURU05x service diagnostics, reported when source-generated DI cannot handle a registration.
+// Descriptors for NURU05x service diagnostics, reported when source-generated DI cannot handle a
+// registration.
+#endregion
+
+#region Design
+// - All service validation is skipped when UseMicrosoftDependencyInjection is enabled.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Diagnostic descriptors for service/DI validation errors.
-/// These are reported when source-gen DI cannot handle a registration pattern.
-/// All validation is skipped when UseMicrosoftDependencyInjection is enabled.
-/// </summary>
 internal static partial class DiagnosticDescriptors
 {
   internal const string ServiceCategory = "Service.Validation";
 
-  /// <summary>
-  /// NURU050: Handler requires an unregistered service.
-  /// </summary>
   public static readonly DiagnosticDescriptor UnregisteredService = new(
     id: "NURU050",
     title: "Handler requires unregistered service",
@@ -25,9 +22,6 @@ internal static partial class DiagnosticDescriptors
     isEnabledByDefault: true,
     description: "Source-generated DI requires all services to be explicitly registered. Either add the registration or opt into runtime DI with .UseMicrosoftDependencyInjection().");
 
-  /// <summary>
-  /// NURU051: Service implementation has constructor dependencies.
-  /// </summary>
   public static readonly DiagnosticDescriptor ServiceHasConstructorDependencies = new(
     id: "NURU051",
     title: "Service has constructor dependencies",
@@ -37,9 +31,6 @@ internal static partial class DiagnosticDescriptors
     isEnabledByDefault: true,
     description: "Source-generated DI uses static instantiation (new T()). Services with constructor parameters require either explicit dependency registration or runtime DI with .UseMicrosoftDependencyInjection().");
 
-  /// <summary>
-  /// NURU052: Extension method registration detected (opaque to source-gen).
-  /// </summary>
   public static readonly DiagnosticDescriptor ExtensionMethodRegistration = new(
     id: "NURU052",
     title: "Extension method registration not analyzable",
@@ -49,9 +40,6 @@ internal static partial class DiagnosticDescriptors
     isEnabledByDefault: true,
     description: "Nuru lowers pure IServiceCollection AddX scripts of public closed types. Cannot-decompile, impurity, builders, factories, and unlowerable APIs leave the invocation opaque. Call .UseMicrosoftDependencyInjection() or register the injected types with AddSingleton<,> yourself.");
 
-  /// <summary>
-  /// NURU053: Factory delegate registration not supported.
-  /// </summary>
   public static readonly DiagnosticDescriptor FactoryDelegateNotSupported = new(
     id: "NURU053",
     title: "Factory delegate registration not supported",
@@ -61,9 +49,6 @@ internal static partial class DiagnosticDescriptors
     isEnabledByDefault: true,
     description: "Source-generated DI cannot execute factory delegates at compile time. Use .UseMicrosoftDependencyInjection() for runtime DI with factory-based registrations.");
 
-  /// <summary>
-  /// NURU054: Internal type not accessible from generated code.
-  /// </summary>
   public static readonly DiagnosticDescriptor InternalTypeNotAccessible = new(
     id: "NURU054",
     title: "Internal type not accessible",
@@ -73,9 +58,6 @@ internal static partial class DiagnosticDescriptors
     isEnabledByDefault: true,
     description: "Generated code compiles into the app assembly, so it can reach the app's own internal types but not a private nested type or an internal type from another assembly without [InternalsVisibleTo]. Either expose the type or use .UseMicrosoftDependencyInjection() for runtime DI.");
 
-  /// <summary>
-  /// NURU055: Circular dependency detected.
-  /// </summary>
   public static readonly DiagnosticDescriptor CircularDependency = new(
     id: "NURU055",
     title: "Circular dependency detected",
@@ -85,9 +67,6 @@ internal static partial class DiagnosticDescriptors
     isEnabledByDefault: true,
     description: "Source-generated DI cannot resolve circular dependencies at compile time. Refactor the services to eliminate the cycle, or use .UseMicrosoftDependencyInjection() for runtime DI which handles cycles via lazy resolution.");
 
-  /// <summary>
-  /// NURU056: A service depends on another service that does not live as long.
-  /// </summary>
   public static readonly DiagnosticDescriptor LifetimeMismatch = new(
     id: "NURU056",
     title: "Service lifetime mismatch",

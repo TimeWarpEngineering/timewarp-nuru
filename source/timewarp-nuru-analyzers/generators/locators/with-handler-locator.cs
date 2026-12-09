@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .WithHandler(...) calls that define route handlers.
-/// </summary>
 internal static class WithHandlerLocator
 {
   private const string MethodName = "WithHandler";

@@ -1,5 +1,6 @@
 #region Purpose
-// Constructor selection, property classification and attribute helpers for [Operation] endpoints (EndpointExtractor partial).
+// Constructor selection, property classification and attribute helpers for [Operation] endpoints
+// (EndpointExtractor partial).
 #endregion
 
 #region Design
@@ -7,6 +8,13 @@
 // The annotation is not a different scalar: FileInfo? is FileInfo, and the same holds for
 // every reference type in the list (Uri?, Version?, DirectoryInfo?, IPAddress?).
 // Nullable value types are Nullable<T> and recurse into the type argument before that match.
+// - new() counts as available when every constructor parameter is optional or params; a zero-parameter
+//   constructor is tried first.
+// - A [NuruRoute] type binds only marked properties; an [Operation] type also derives unmarked ones, except
+//   from a [NuruRouteGroup] base.
+// - A repeated scalar element's type constraint is read the same way a fluent `{id:int}*` option does (int
+//   for int[], null for string[]).
+// - A diagnostic uses the attribute location, or the fallback when its syntax is from another compilation.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -98,14 +106,9 @@ internal static partial class EndpointExtractor
     constructor.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal
     && IsAccessibleFrom(compilation, constructor);
 
-  // new() compiles when every parameter is optional or params, so that counts as parameterless.
   private static bool HasCallableParameterlessConstructor(Compilation compilation, INamedTypeSymbol type) =>
     CallableParameterlessConstructor(compilation, type) is not null;
 
-  /// <summary>
-  /// The constructor new() binds to: a zero-parameter constructor first, then one whose
-  /// parameters are all optional or params. Null when new() does not compile.
-  /// </summary>
   private static IMethodSymbol? CallableParameterlessConstructor(Compilation compilation, INamedTypeSymbol type)
   {
     IMethodSymbol? optional = null;
@@ -150,11 +153,6 @@ internal static partial class EndpointExtractor
     return true;
   }
 
-  /// <summary>
-  /// True when the property gets a route binding, so a constructor argument has a value.
-  /// A [NuruRoute] type binds only marked properties. An [Operation] type also derives
-  /// unmarked ones, except from a [NuruRouteGroup] base.
-  /// </summary>
   private static bool IsConstructorBoundProperty(INamedTypeSymbol type, IPropertySymbol property, bool deriveUnmarked)
   {
     if (!IsDerivableProperty(property))
@@ -232,10 +230,6 @@ internal static partial class EndpointExtractor
     return true;
   }
 
-  /// <summary>
-  /// Type constraint of a repeated scalar element (int for int[], null for string[]).
-  /// The repeated emitter reads this the same way a fluent <c>{id:int}*</c> option does.
-  /// </summary>
   private static string? RepeatedElementConstraint(ITypeSymbol type)
   {
     ITypeSymbol? element = ElementType(type);
@@ -272,8 +266,6 @@ internal static partial class EndpointExtractor
       return true;
     }
 
-    // A nullable reference annotation is not a different scalar. Compare the unannotated display
-    // for every reference type, so Uri? and Version? stay scalars the same way FileInfo? does.
     ITypeSymbol scalarType = type;
     if (type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.Annotated)
       scalarType = type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
@@ -321,11 +313,6 @@ internal static partial class EndpointExtractor
     return null;
   }
 
-  /// <summary>
-  /// The attribute's location, or <paramref name="fallback"/> when its syntax is not in
-  /// <paramref name="compilation"/>. A metadata reference has no syntax, and an IDE project
-  /// reference has syntax from another compilation, which a reported diagnostic cannot use.
-  /// </summary>
   private static Location AttributeLocation(AttributeData attribute, Compilation compilation, Location fallback)
   {
     SyntaxReference? reference = attribute.ApplicationSyntaxReference;

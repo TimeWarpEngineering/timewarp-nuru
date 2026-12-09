@@ -18,13 +18,12 @@
 // On --json-args the supplied test is __supplied_{id}. That flag is declared in
 // the route case and assigned inside the bind attempt, where __av_ and __jsonMap
 // are still in scope.
+// - Parameter and catch-all locals follow the route segment name, so a [Parameter(Name = ...)] override
+//   matches the matcher variable; option locals stay the property name.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Emits <c>new</c> for an endpoint command, including primary-constructor arguments.
-/// </summary>
 internal static class CommandConstructionEmitter
 {
   private const string DefaultsVariable = "__commandDefaults";
@@ -161,8 +160,6 @@ internal static class CommandConstructionEmitter
   private static string LocalName(ParameterBinding param, int routeIndex) =>
     param.Source switch
     {
-      // Parameter and catch-all locals follow the route segment name, so a [Parameter(Name = ...)]
-      // override matches the matcher variable. Option locals stay the property name.
       BindingSource.CatchAll => $"__{CSharpIdentifierUtils.ToCamelCase(param.SourceName)}_{routeIndex}",
       BindingSource.Parameter => CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(param.SourceName)),
       BindingSource.Flag => CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(param.SourceName)),

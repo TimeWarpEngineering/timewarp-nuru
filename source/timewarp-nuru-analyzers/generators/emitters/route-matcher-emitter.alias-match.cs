@@ -2,15 +2,23 @@
 // Emits alias matching and positional array construction for routes.
 #endregion
 
+#region Design
+// - The AddServeRoute forward runs after argv parsing and type conversion (their errors stay local) and
+//   before the handler check, so a CLI whose handler lives only in the server still forwards.
+// - An alias route reuses the primary route's handler; the alias string fully replaces the group prefix and
+//   pattern literals, so only non-literal segments need extra matching.
+// - The option-forms set distinguishes option flags from option values (for example negative numbers).
+// - The positional array includes `--` only when the route explicitly expects it; a token after `--` is never
+//   an option value.
+// - A raw catch-all positional array holds every token, including `--` and option-shaped tokens, read from
+//   `__rawRouteArgs`.
+// - Only a typo of a value-taking option owns the next token; a flag typo leaves it positional.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class RouteMatcherEmitter
 {
-  /// <summary>
-  /// Offers the matched call to the route forwarder (AddServeRoute()). Argv parsing and type conversion
-  /// have run, so their errors stay local; behaviors and the handler run on the server when it takes
-  /// the call. The handler check comes after, so a CLI whose handler lives only in the server forwards.
-  /// </summary>
   private static void EmitForward(StringBuilder sb, RouteDefinition route, int routeIndex)
   {
     string pattern = EmitterStringUtils.EscapeForStringLiteral(route.FullPattern);
@@ -18,9 +26,6 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine($"        return __forwardedExit_{routeIndex};");
   }
 
-  /// <summary>
-  /// Emits matching logic for an alias route using the same handler as the primary route.
-  /// </summary>
   private static void EmitAliasMatch(
     StringBuilder sb,
     RouteDefinition route,
@@ -49,8 +54,6 @@ internal static partial class RouteMatcherEmitter
 
     string[] aliasParts = alias.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-    // The alias is a complete replacement for groupPrefix + pattern literals.
-    // Only non-literal segments (parameters, catch-all, end-of-options) need additional matching.
     int minPositionalArgs = aliasParts.Length +
       route.Parameters.Count(p => !p.IsOptional && !p.IsCatchAll) +
       route.Segments.Count(s => s is EndOfOptionsSeparatorDefinition);
@@ -93,7 +96,6 @@ internal static partial class RouteMatcherEmitter
 
     int positionalIndex = 0;
 
-    // Match alias prefix instead of group prefix
     foreach (string word in aliasParts)
     {
       sb.AppendLine(
@@ -101,13 +103,11 @@ internal static partial class RouteMatcherEmitter
       positionalIndex++;
     }
 
-    // Match non-literal segments only (literals are already encoded in the alias string)
     foreach (SegmentDefinition segment in route.Segments)
     {
       switch (segment)
       {
         case LiteralDefinition:
-          // Skip: literals are already part of the alias prefix
           break;
 
         case ParameterDefinition param when param.IsCatchAll:
@@ -172,10 +172,6 @@ internal static partial class RouteMatcherEmitter
     }
   }
 
-  /// <summary>
-  /// Emits a HashSet containing all option forms for this route.
-  /// Used to distinguish option flags from option values (e.g., negative numbers).
-  /// </summary>
   private static void EmitOptionFormsSet(StringBuilder sb, RouteDefinition route, int routeIndex)
   {
     List<string> forms = [];
@@ -197,10 +193,6 @@ internal static partial class RouteMatcherEmitter
     }
   }
 
-  /// <summary>
-  /// Emits a HashSet of the option forms that take a value, so <see cref="EmitUnknownOptionShapeCheck"/>
-  /// drops the token after an unknown option only when that option is a typo of one of them.
-  /// </summary>
   private static void EmitValueOptionFormsSet(StringBuilder sb, RouteDefinition route, int routeIndex)
   {
     List<string> forms = [];
@@ -215,17 +207,8 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine($"      global::System.Collections.Generic.HashSet<string> __valueOptionForms_{routeIndex} = [{string.Join(", ", forms)}];");
   }
 
-  /// <summary>
-  /// Emits code to build the positional args array from routeArgs,
-  /// excluding consumed indices (options and their values).
-  /// The -- separator is included only if the route explicitly expects it.
-  /// With <paramref name="trackUnknownValues"/>, also builds <c>__positionalNoValues_N</c>: the positional
-  /// args without the token right after each unknown option that is a typo of a value-taking option, for
-  /// <see cref="EmitUnknownOptionShapeCheck"/>.
-  /// </summary>
   private static void EmitPositionalArrayConstruction(StringBuilder sb, RouteDefinition route, int routeIndex, bool trackUnknownValues)
   {
-    // Raw catch-all: every token, including "--" and option-shaped tokens. routeArgs is __rawRouteArgs here.
     if (route.HasRawCatchAll)
     {
       sb.AppendLine($"      string[] __positionalArgs_{routeIndex} = routeArgs;");
@@ -244,8 +227,6 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine("      for (int __i = 0; __i < routeArgs.Length; __i++)");
     sb.AppendLine("      {");
 
-    // Only skip -- from positional args if the route does NOT explicitly include it
-    // If the route has EndOfOptionsSeparatorDefinition, we need -- in the positional array to match against
     if (!route.HasEndOfOptions)
     {
       sb.AppendLine($"        if (__i == __endOfOptions_{routeIndex} && routeArgs[__i] == \"--\") continue;");
@@ -253,11 +234,9 @@ internal static partial class RouteMatcherEmitter
 
     sb.AppendLine($"        if (__consumed_{routeIndex}.Contains(__i)) continue;");
 
-    // Option-shaped tokens before -- that no declared option consumed are unknown options, not positionals
     sb.AppendLine($"        if (__i < __endOfOptions_{routeIndex} && !__optionForms_{routeIndex}.Contains(routeArgs[__i]) && global::TimeWarp.Nuru.NuruUnknownOption.IsOptionLike(routeArgs[__i]))");
     sb.AppendLine("        {");
     sb.AppendLine($"          __unknownOption_{routeIndex} ??= routeArgs[__i];");
-    // Only a typo of a value-taking option owns the next token; a flag typo leaves it positional
     if (trackUnknownValues)
       sb.AppendLine($"          __unknownAt_{routeIndex} = global::TimeWarp.Nuru.NuruUnknownOption.TakesValue(routeArgs[__i], __optionForms_{routeIndex}, __valueOptionForms_{routeIndex}) ? __i : -2;");
     sb.AppendLine("          continue;");
@@ -265,7 +244,6 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine($"        __positionalList_{routeIndex}.Add(routeArgs[__i]);");
     if (trackUnknownValues)
     {
-      // A token after "--" is never an option value
       sb.AppendLine($"        if (__i != __unknownAt_{routeIndex} + 1 || __i >= __endOfOptions_{routeIndex}) __positionalNoValues_{routeIndex}.Add(routeArgs[__i]);");
     }
 

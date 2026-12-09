@@ -2,18 +2,18 @@
 // ServiceExtractor partial: AddHttpClient configuration extraction.
 #endregion
 
+#region Design
+// - A configuration is returned only when at least a service type (typed client) is known; named clients are
+//   not supported by this overload.
+// - If semantic resolution of the type arguments fails, they are extracted syntactically from the generic
+//   name.
+// - A method group's syntax tree may differ from the current one, so its own semantic model is fetched.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class ServiceExtractor
 {
-  /// <summary>
-  /// Extracts HttpClient configurations from a ConfigureServices() invocation.
-  /// Looks for AddHttpClient<TService, TImplementation>(...) calls and captures type info and lambda body.
-  /// </summary>
-  /// <param name="configureServicesInvocation">The .ConfigureServices(...) invocation.</param>
-  /// <param name="semanticModel">Semantic model for type resolution.</param>
-  /// <param name="cancellationToken">Cancellation token.</param>
-  /// <returns>Array of HttpClientConfiguration for each AddHttpClient() call found.</returns>
   public static ImmutableArray<HttpClientConfiguration> ExtractHttpClientConfigurations
   (
     InvocationExpressionSyntax configureServicesInvocation,
@@ -27,13 +27,11 @@ internal static partial class ServiceExtractor
 
     ExpressionSyntax configureExpression = args.Arguments[0].Expression;
 
-    // Handle lambda expressions
     if (configureExpression is LambdaExpressionSyntax lambda)
     {
       return ExtractHttpClientsFromLambdaBody(lambda.Body, semanticModel, cancellationToken);
     }
 
-    // Handle method group references
     if (configureExpression is IdentifierNameSyntax or MemberAccessExpressionSyntax)
     {
       return ExtractHttpClientsFromMethodGroup(configureExpression, semanticModel, cancellationToken);
@@ -42,9 +40,6 @@ internal static partial class ServiceExtractor
     return [];
   }
 
-  /// <summary>
-  /// Extracts HttpClient configurations from a lambda body.
-  /// </summary>
   private static ImmutableArray<HttpClientConfiguration> ExtractHttpClientsFromLambdaBody
   (
     CSharpSyntaxNode body,
@@ -54,7 +49,6 @@ internal static partial class ServiceExtractor
   {
     ImmutableArray<HttpClientConfiguration>.Builder configs = ImmutableArray.CreateBuilder<HttpClientConfiguration>();
 
-    // Find AddHttpClient invocations in the body
     IEnumerable<InvocationExpressionSyntax> invocations = body.DescendantNodesAndSelf()
       .OfType<InvocationExpressionSyntax>();
 
@@ -74,9 +68,6 @@ internal static partial class ServiceExtractor
     return configs.ToImmutable();
   }
 
-  /// <summary>
-  /// Extracts HttpClient configurations from a method group reference.
-  /// </summary>
   private static ImmutableArray<HttpClientConfiguration> ExtractHttpClientsFromMethodGroup
   (
     ExpressionSyntax methodGroupExpression,
@@ -84,7 +75,6 @@ internal static partial class ServiceExtractor
     CancellationToken cancellationToken
   )
   {
-    // Resolve the method symbol
     SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(methodGroupExpression, cancellationToken);
 
     IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
@@ -93,14 +83,12 @@ internal static partial class ServiceExtractor
     if (methodSymbol is null)
       return [];
 
-    // Get the method's syntax declaration
     SyntaxReference? syntaxRef = methodSymbol.DeclaringSyntaxReferences.FirstOrDefault();
     if (syntaxRef is null)
       return [];
 
     Microsoft.CodeAnalysis.SyntaxNode? methodSyntax = syntaxRef.GetSyntax(cancellationToken);
 
-    // Extract the body based on method syntax type
     CSharpSyntaxNode? methodBody = methodSyntax switch
     {
       MethodDeclarationSyntax method => (CSharpSyntaxNode?)method.Body ?? method.ExpressionBody?.Expression,
@@ -111,7 +99,6 @@ internal static partial class ServiceExtractor
     if (methodBody is null)
       return [];
 
-    // Get semantic model for the method's syntax tree (may be different from current)
     SemanticModel methodSemanticModel = methodSyntax.SyntaxTree == semanticModel.SyntaxTree
       ? semanticModel
       : semanticModel.Compilation.GetSemanticModel(methodSyntax.SyntaxTree);
@@ -119,10 +106,6 @@ internal static partial class ServiceExtractor
     return ExtractHttpClientsFromLambdaBody(methodBody, methodSemanticModel, cancellationToken);
   }
 
-  /// <summary>
-  /// Extracts HttpClient configuration from an AddHttpClient() invocation.
-  /// Handles: AddHttpClient<TService, TImplementation>(Action<HttpClient> configure)
-  /// </summary>
   private static HttpClientConfiguration? ExtractHttpClientConfiguration
   (
     InvocationExpressionSyntax addHttpClientInvocation,
@@ -130,7 +113,6 @@ internal static partial class ServiceExtractor
     CancellationToken cancellationToken
   )
   {
-    // Get type arguments for typed clients (AddHttpClient<TService, TImplementation>)
     string? serviceTypeName = null;
     string? implementationTypeName = null;
 
@@ -148,13 +130,11 @@ internal static partial class ServiceExtractor
       }
     }
 
-    // Fallback: extract syntactically if semantic resolution fails
     if (serviceTypeName is null)
     {
       (serviceTypeName, implementationTypeName) = ExtractHttpClientTypesSyntactically(addHttpClientInvocation, semanticModel, cancellationToken);
     }
 
-    // Extract configuration lambda if present
     string? lambdaBody = null;
     string lambdaParamName = "client";
 
@@ -163,12 +143,10 @@ internal static partial class ServiceExtractor
     {
       ExpressionSyntax lastArg = args.Arguments[^1].Expression;
 
-      // Handle lambda: AddHttpClient<IService, Impl>(client => { ... })
       if (lastArg is LambdaExpressionSyntax lambda)
       {
         lambdaBody = lambda.Body.ToFullString().Trim();
 
-        // Extract the lambda parameter name
         lambdaParamName = lambda switch
         {
           SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.Text,
@@ -179,12 +157,11 @@ internal static partial class ServiceExtractor
       }
     }
 
-    // Only return configuration if we have at least a service type (typed client)
     if (serviceTypeName is null)
       return null;
 
     return new HttpClientConfiguration(
-      ClientName: null, // Named clients not yet supported in this overload
+      ClientName: null,
       ServiceTypeName: serviceTypeName,
       ImplementationTypeName: implementationTypeName,
       ConfigurationLambdaBody: lambdaBody,
@@ -192,9 +169,6 @@ internal static partial class ServiceExtractor
     );
   }
 
-  /// <summary>
-  /// Extracts service and implementation type names syntactically from AddHttpClient generic arguments.
-  /// </summary>
   private static (string? ServiceType, string? ImplementationType) ExtractHttpClientTypesSyntactically
   (
     InvocationExpressionSyntax invocation,
@@ -202,7 +176,6 @@ internal static partial class ServiceExtractor
     CancellationToken cancellationToken
   )
   {
-    // Get the generic name from the member access: s.AddHttpClient<IFoo, Foo>()
     GenericNameSyntax? genericName = invocation.Expression switch
     {
       MemberAccessExpressionSyntax memberAccess => memberAccess.Name as GenericNameSyntax,
@@ -215,12 +188,10 @@ internal static partial class ServiceExtractor
 
     TypeArgumentListSyntax typeArgs = genericName.TypeArgumentList;
 
-    // Get service type from first type argument
     TypeSyntax serviceTypeSyntax = typeArgs.Arguments[0];
     ITypeSymbol? serviceTypeSymbol = TypeSyntaxResolver.ResolveType(semanticModel, serviceTypeSyntax, cancellationToken);
     string? serviceTypeName = serviceTypeSymbol?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-    // Get implementation type from second type argument (if present)
     string? implTypeName = null;
     if (typeArgs.Arguments.Count > 1)
     {

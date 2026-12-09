@@ -5,27 +5,18 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Shared helper for building route pattern display strings for help text.
-/// </summary>
 internal static class HelpPatternHelper
 {
-  /// <summary>
-  /// Builds the display pattern for help text.
-  /// Creates a human-readable pattern like "deploy {env} [--force]".
-  /// </summary>
   public static string BuildPatternDisplay(RouteDefinition route)
   {
     StringBuilder pattern = new();
 
-    // Add group prefix if present
     if (!string.IsNullOrEmpty(route.GroupPrefix))
     {
       pattern.Append(route.GroupPrefix);
       pattern.Append(' ');
     }
 
-    // Add segments
     foreach (SegmentDefinition segment in route.Segments)
     {
       switch (segment)

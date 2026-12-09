@@ -26,6 +26,9 @@
 // source on an operation. A [NuruRoute] class with no [Operation] still reads [DisplayName].
 // Destructive and OpenWorld are TimeWarp.Contracts attributes on every endpoint class. Route
 // endpoints use them too, so the short names exist once. Fluent Map() routes have no attribute target.
+// - An absent [NuruRoute] description keeps the [Operation] description; an explicit empty one clears it. A
+//   [NuruRoute] pattern and description override the operation's when both are present.
+// - [NuruCliBinding(Group)] applies only when no [NuruRouteGroup] prefix is present.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -61,10 +64,6 @@ internal static partial class EndpointExtractor
   private static bool IsMetadataAttribute(AttributeData attribute, string metadataName) =>
     attribute.AttributeClass?.ToDisplayString() == metadataName;
 
-  /// <summary>
-  /// Reads [NuruRoute] and [Operation] by metadata name.
-  /// A [NuruRoute] pattern and description override the operation when both are present.
-  /// </summary>
   private static RouteIdentity ResolveRouteIdentity(INamedTypeSymbol classSymbol, Compilation compilation, Location fallbackLocation)
   {
     string? routePattern = null;
@@ -100,8 +99,6 @@ internal static partial class EndpointExtractor
 
     if (hasNuruRoute)
     {
-      // An absent [NuruRoute] description keeps the operation description.
-      // An explicit empty description still clears it.
       return new RouteIdentity(routePattern, routeDescription ?? operationDescription, routeLocation, true, hasOperation, operationGroup);
     }
 
@@ -111,9 +108,6 @@ internal static partial class EndpointExtractor
     return new RouteIdentity(null, null, Location.None, false, false);
   }
 
-  /// <summary>
-  /// Splits [Operation(Group)] into groupPath segments on '.' or space. Blank is ungrouped.
-  /// </summary>
   private static EquatableArray<string> SplitOperationGroup(string? group)
   {
     if (string.IsNullOrWhiteSpace(group))
@@ -122,15 +116,9 @@ internal static partial class EndpointExtractor
     return ImmutableArray.Create(group.Split(['.', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries));
   }
 
-  /// <summary>
-  /// Drops the [NuruRouteGroup] route prefix and its aliases so an [Operation(Group)] path is the only group.
-  /// </summary>
   private static GroupInfo WithoutRoutePrefix(GroupInfo groupInfo) =>
     groupInfo with { FullPrefix = null, GroupAliases = [], GroupPrefixes = [], GroupDescriptions = [] };
 
-  /// <summary>
-  /// Applies [NuruCliBinding.Group] when no [NuruRouteGroup] prefix is present.
-  /// </summary>
   private static GroupInfo ApplyCliBindingGroup(GroupInfo groupInfo, INamedTypeSymbol classSymbol)
   {
     if (!string.IsNullOrEmpty(groupInfo.FullPrefix))

@@ -1,5 +1,6 @@
 #region Purpose
-// Finds the types inside a JSON member that its catalog schema publishes as strings (EndpointExtractor partial).
+// Finds the types inside a JSON member that its catalog schema publishes as strings (EndpointExtractor
+// partial).
 #endregion
 
 #region Design
@@ -13,6 +14,8 @@
 // code cannot name (private or protected nesting) is skipped. "format":"uuid" is added when the type has a
 // public instance Guid Value property, the shape the TimeWarp typed-ID generator emits; Nuru does not
 // reference that generator.
+// - A type the exporter publishes as a string is skipped when it uses the string-enum converter, which
+//   already exports its names.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -22,9 +25,6 @@ internal static partial class EndpointExtractor
   private const string JsonConverterAttributeMetadataName = "System.Text.Json.Serialization.JsonConverterAttribute";
   private const string JsonSerializationNamespace = "System.Text.Json.Serialization";
 
-  /// <summary>
-  /// Types reachable from <paramref name="memberType"/> that publish as <c>{"type":"string"}</c>.
-  /// </summary>
   private static EquatableArray<JsonStringType> FindJsonStringTypes(ITypeSymbol memberType)
   {
     List<JsonStringType> found = [];
@@ -90,7 +90,6 @@ internal static partial class EndpointExtractor
       if (!InheritsFrom(attribute.AttributeClass, JsonConverterAttributeMetadataName))
         continue;
 
-      // The string-enum converter already exports its names.
       return !(attribute.ConstructorArguments is [{ Value: INamedTypeSymbol converter }]
         && converter.Name == "JsonStringEnumConverter"
         && converter.ContainingNamespace?.ToDisplayString() == JsonSerializationNamespace);

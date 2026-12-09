@@ -2,23 +2,17 @@
 // String helpers shared by the emitters, chiefly escaping text for embedding in generated string literals.
 #endregion
 
+#region Design
+// - Escape order matters: the backslash replacement runs first so the escapes it introduces for other
+//   characters are not re-escaped.
+// - U+0085, U+2028 and U+2029 are escaped because C# treats them as line terminators that would break a
+//   string literal.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Shared string helpers for code emitters.
-/// </summary>
 internal static class EmitterStringUtils
 {
-  /// <summary>
-  /// Escapes a string for safe embedding inside a double-quoted C# string literal.
-  /// Consolidates the previously-duplicated (and inconsistently-covered) per-emitter
-  /// EscapeString/EscapeCSharpString helpers into one correct implementation.
-  /// Order matters: the backslash replacement must run first so the escapes it introduces
-  /// for the other characters are not themselves re-escaped.
-  /// Also escapes U+0085 (NEL), U+2028 (LINE SEPARATOR), and U+2029 (PARAGRAPH SEPARATOR),
-  /// which are treated as line terminators by the C# language and would break a string literal
-  /// if left unescaped.
-  /// </summary>
   public static string EscapeForStringLiteral(string value) =>
     value
       .Replace("\\", "\\\\", StringComparison.Ordinal)

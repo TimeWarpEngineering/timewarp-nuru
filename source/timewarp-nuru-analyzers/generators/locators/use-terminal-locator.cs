@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .UseTerminal(...) calls that configure the terminal.
-/// </summary>
 internal static class UseTerminalLocator
 {
   private const string MethodName = "UseTerminal";

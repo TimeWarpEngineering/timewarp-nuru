@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .Done() calls that terminate route configuration scope.
-/// </summary>
 internal static class DoneLocator
 {
   private const string MethodName = "Done";

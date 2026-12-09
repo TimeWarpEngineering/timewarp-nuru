@@ -4,30 +4,28 @@
 #region Design
 // Handles .ConfigureServices(services => { ... }) and .ConfigureServices(ConfigureServices) (method group),
 // services registered via AddTransient, AddScoped, AddSingleton, AddSessionScoped, AddCommandScoped, TryAdd*,
-// in-project AddX via syntax and referenced AddX via decompile (task 395). Also detects:
+// in-project AddX via syntax and referenced AddX via decompile. Also detects:
 // - Factory delegate registrations (NURU053)
 // - Constructor dependencies of implementation types (NURU051)
 // - Internal types (NURU054)
 // - Opaque extension method calls (NURU052) after lowering fails
-// - AddLogging calls, matched by method symbol: no delegate, lambda, or anonymous method (task 546)
+// - AddLogging calls, matched by method symbol: no delegate, lambda, or anonymous method
 // - Multiple constructors (chooses one with most parameters)
 // - Optional parameters with default values. String and char defaults are
 //   SymbolDisplay.FormatLiteral so quotes, backslashes, and newlines compile.
 //   Other primitives use SymbolDisplay.FormatPrimitive plus the C# type suffix
 //   FormatPrimitive omits. Enum defaults are fully-qualified members.
+// - FullyQualifiedFormat leaves memberOptions empty, so enum member fields are formatted separately to avoid
+//   rendering a bare member name.
+// - Lifetime Add*/TryAdd* calls are analyzed directly; other calls are lowered or recorded as opaque
+//   extension methods (NURU052).
+// - A method group's syntax tree may differ from the current one, so its own semantic model is fetched.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Extracts service registration information from ConfigureServices() calls.
-/// </summary>
 internal static partial class ServiceExtractor
 {
-  /// <summary>
-  /// Standard service registration methods that we can fully analyze without lowering.
-  /// Other method calls are lowered or tracked as extension methods (NURU052).
-  /// </summary>
   private static readonly HashSet<string> AnalyzableMethods =
   [
     "AddTransient",
@@ -42,10 +40,6 @@ internal static partial class ServiceExtractor
     "TryAddCommandScoped"
   ];
 
-  /// <summary>
-  /// Fully qualifies enum members. FullyQualifiedFormat leaves memberOptions empty,
-  /// so a field would render as the bare member name.
-  /// </summary>
   private static readonly SymbolDisplayFormat FullyQualifiedMemberFormat = new
   (
     globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Included,
@@ -54,13 +48,6 @@ internal static partial class ServiceExtractor
     memberOptions: SymbolDisplayMemberOptions.IncludeContainingType
   );
 
-  /// <summary>
-  /// Extracts service definitions from a ConfigureServices() invocation.
-  /// </summary>
-  /// <param name="configureServicesInvocation">The .ConfigureServices(...) invocation.</param>
-  /// <param name="semanticModel">Semantic model for type resolution.</param>
-  /// <param name="cancellationToken">Cancellation token.</param>
-  /// <returns>Extraction result with services and detected extension methods.</returns>
   public static ServiceExtractionResult Extract
   (
     InvocationExpressionSyntax configureServicesInvocation,
@@ -74,13 +61,11 @@ internal static partial class ServiceExtractor
 
     ExpressionSyntax configureExpression = args.Arguments[0].Expression;
 
-    // Handle lambda expressions
     if (configureExpression is LambdaExpressionSyntax lambda)
     {
       return ExtractFromLambda(lambda, semanticModel, cancellationToken);
     }
 
-    // Handle method group references (e.g., ConfigureServices(MyMethod))
     if (configureExpression is IdentifierNameSyntax or MemberAccessExpressionSyntax)
     {
       return ExtractFromMethodGroup(configureExpression, semanticModel, cancellationToken);
@@ -89,9 +74,6 @@ internal static partial class ServiceExtractor
     return ServiceExtractionResult.Empty;
   }
 
-  /// <summary>
-  /// Extracts services from a lambda expression.
-  /// </summary>
   private static ServiceExtractionResult ExtractFromLambda
   (
     LambdaExpressionSyntax lambda,
@@ -102,10 +84,6 @@ internal static partial class ServiceExtractor
     return ExtractFromBody(lambda.Body, semanticModel, cancellationToken);
   }
 
-  /// <summary>
-  /// Extracts services from a method group reference (e.g., ConfigureServices(MyMethod)).
-  /// Resolves the method symbol and analyzes its body.
-  /// </summary>
   private static ServiceExtractionResult ExtractFromMethodGroup
   (
     ExpressionSyntax methodGroupExpression,
@@ -113,7 +91,6 @@ internal static partial class ServiceExtractor
     CancellationToken cancellationToken
   )
   {
-    // Resolve the method symbol
     SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(methodGroupExpression, cancellationToken);
 
     IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
@@ -122,14 +99,12 @@ internal static partial class ServiceExtractor
     if (methodSymbol is null)
       return ServiceExtractionResult.Empty;
 
-    // Get the method's syntax declaration
     SyntaxReference? syntaxRef = methodSymbol.DeclaringSyntaxReferences.FirstOrDefault();
     if (syntaxRef is null)
       return ServiceExtractionResult.Empty;
 
     Microsoft.CodeAnalysis.SyntaxNode? methodSyntax = syntaxRef.GetSyntax(cancellationToken);
 
-    // Extract the body based on method syntax type
     CSharpSyntaxNode? body = methodSyntax switch
     {
       MethodDeclarationSyntax method => (CSharpSyntaxNode?)method.Body ?? method.ExpressionBody?.Expression,
@@ -140,7 +115,6 @@ internal static partial class ServiceExtractor
     if (body is null)
       return ServiceExtractionResult.Empty;
 
-    // Get semantic model for the method's syntax tree (may be different from current)
     SemanticModel methodSemanticModel = methodSyntax.SyntaxTree == semanticModel.SyntaxTree
       ? semanticModel
       : semanticModel.Compilation.GetSemanticModel(methodSyntax.SyntaxTree);
@@ -148,10 +122,6 @@ internal static partial class ServiceExtractor
     return ExtractFromBody(body, methodSemanticModel, cancellationToken);
   }
 
-  /// <summary>
-  /// Extracts services from a method body (block or expression).
-  /// Shared between lambda and method group extraction.
-  /// </summary>
   private static ServiceExtractionResult ExtractFromBody
   (
     CSharpSyntaxNode body,
@@ -187,9 +157,6 @@ internal static partial class ServiceExtractor
     return new ServiceExtractionResult([.. services], [.. extensionMethods], []);
   }
 
-  /// <summary>
-  /// Extracts registrations from an expression, including chained calls.
-  /// </summary>
   private static void ExtractFromExpression
   (
     ExpressionSyntax expression,
@@ -206,11 +173,6 @@ internal static partial class ServiceExtractor
       ExtractFromInvocation(invocation, semanticModel, services, extensionMethods, cancellationToken);
   }
 
-  /// <summary>
-  /// Extracts a service definition from an invocation expression.
-  /// Lifetime Add*/TryAdd* are analyzed directly. Other calls are lowered or
-  /// recorded as opaque extension methods (NURU052).
-  /// </summary>
   private static void ExtractFromInvocation
   (
     InvocationExpressionSyntax invocation,
@@ -302,17 +264,9 @@ internal static partial class ServiceExtractor
     return false;
   }
 
-  /// <summary>
-  /// Detects if an invocation uses a factory delegate.
-  /// Factory delegates: services.AddSingleton&lt;IFoo&gt;(sp => new Foo(...))
-  /// </summary>
   internal static bool IsFactoryDelegate(InvocationExpressionSyntax invocation)
     => IsFactoryRegistration(invocation);
 
-  /// <summary>
-  /// Detects if an invocation uses a factory delegate.
-  /// Factory delegates: services.AddSingleton&lt;IFoo&gt;(sp => new Foo(...))
-  /// </summary>
   private static bool IsFactoryRegistration(InvocationExpressionSyntax invocation)
   {
     ArgumentListSyntax? args = invocation.ArgumentList;

@@ -8,32 +8,24 @@
 // across machines and more evolvable than the old file/line/column approach.
 //
 // See: https://github.com/dotnet/roslyn/issues/72133
+// - GetInterceptableLocation returns null when a call cannot be intercepted; callers must handle that.
+// - The human-readable file/line/column location is for diagnostics only; the emitted attribute uses the
+//   opaque versioned data.
+// - The diagnostic location is the method name (RunAsync) for `app.RunAsync()`, `RunAsync()` and
+//   `app?.RunAsync()`.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Extracts intercept site information for generating [InterceptsLocation] attributes.
-/// Uses the new .NET 10 / C# 14 InterceptableLocation API.
-/// </summary>
 internal static class InterceptSiteExtractor
 {
-  /// <summary>
-  /// Extracts the intercept site from a method invocation expression using SemanticModel.
-  /// </summary>
-  /// <param name="semanticModel">The semantic model for the syntax tree.</param>
-  /// <param name="invocation">The invocation expression to intercept.</param>
-  /// <returns>The intercept site model, or null if the call is not interceptable.</returns>
   public static InterceptSiteModel? Extract(SemanticModel semanticModel, InvocationExpressionSyntax invocation)
   {
-    // Use the new Roslyn API to get an InterceptableLocation
-    // This returns null if the call cannot be intercepted
     InterceptableLocation? interceptableLocation = semanticModel.GetInterceptableLocation(invocation);
 
     if (interceptableLocation is null)
       return null;
 
-    // Get location for diagnostics (file/line/column)
     Location? location = GetMethodNameLocation(invocation);
     if (location is null)
       return null;
@@ -41,12 +33,6 @@ internal static class InterceptSiteExtractor
     return InterceptSiteModel.FromInterceptableLocation(interceptableLocation, location);
   }
 
-  /// <summary>
-  /// Extracts the intercept site from a GeneratorSyntaxContext.
-  /// </summary>
-  /// <param name="context">The generator syntax context.</param>
-  /// <param name="cancellationToken">Cancellation token.</param>
-  /// <returns>The intercept site model, or null if extraction fails.</returns>
   public static InterceptSiteModel? Extract
   (
     GeneratorSyntaxContext context,
@@ -59,33 +45,20 @@ internal static class InterceptSiteExtractor
     return Extract(context.SemanticModel, invocation);
   }
 
-  /// <summary>
-  /// Gets the location of the method name within an invocation expression.
-  /// Used for diagnostic purposes (human-readable file/line/column).
-  /// </summary>
   private static Location? GetMethodNameLocation(InvocationExpressionSyntax invocation)
   {
     return invocation.Expression switch
     {
-      // app.RunAsync() - get location of "RunAsync"
       MemberAccessExpressionSyntax memberAccess => memberAccess.Name.GetLocation(),
 
-      // RunAsync() - get location of "RunAsync"
       IdentifierNameSyntax identifier => identifier.GetLocation(),
 
-      // app?.RunAsync() - get location of "RunAsync"
       MemberBindingExpressionSyntax memberBinding => memberBinding.Name.GetLocation(),
 
-      // Fallback to the whole expression
       _ => invocation.Expression.GetLocation()
     };
   }
 
-  /// <summary>
-  /// Validates that an intercept site has valid values.
-  /// </summary>
-  /// <param name="site">The intercept site to validate.</param>
-  /// <returns>True if the site is valid, false otherwise.</returns>
   public static bool IsValid(InterceptSiteModel site)
   {
     if (string.IsNullOrEmpty(site.FilePath))
@@ -100,12 +73,6 @@ internal static class InterceptSiteExtractor
     return true;
   }
 
-  /// <summary>
-  /// Formats an intercept site as a diagnostic location string.
-  /// Produces a string like: file.cs(10,5)
-  /// </summary>
-  /// <param name="site">The intercept site.</param>
-  /// <returns>Formatted string for diagnostics.</returns>
   public static string FormatForDiagnostic(InterceptSiteModel site)
   {
     string fileName = Path.GetFileName(site.FilePath);

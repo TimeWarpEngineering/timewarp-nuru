@@ -2,12 +2,20 @@
 // Emits JSON value assignment and conversion code.
 #endregion
 
+#region Design
+// - A value that fails inside a member (unknown enum name, nested type mismatch, unparsable ID) is a bind
+//   error for that member, never a crash or handler fault.
+// - An unconvertible type constraint is reported by NURU_S010; the emitter assigns default so that is the
+//   only error.
+// - Built-in element types, including Uri, FileInfo and DirectoryInfo, are converted by the same element
+//   path.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class JsonArgsEmitter
 {
 
-  /// <param name="patternLiteral">The route pattern, already escaped for a regular string literal.</param>
   private static void EmitAssignFromJson(StringBuilder sb, Slot slot, string element, Fail fail, string patternLiteral, int indent)
   {
     string ind = new(' ', indent);
@@ -96,8 +104,6 @@ internal static partial class JsonArgsEmitter
         break;
 
       case ValueShape.Json:
-        // A value that fails inside the member (an unknown enum name, a nested type mismatch, an ID
-        // that does not parse) is a bind error for that member, never a crash or a handler fault.
         string jsonType = slot.DeclaredType ?? "object";
         sb.AppendLine($"{ind}try");
         sb.AppendLine($"{ind}{{");
@@ -230,7 +236,6 @@ internal static partial class JsonArgsEmitter
       return;
     }
 
-    // Built-in element types, Uri, FileInfo, and DirectoryInfo included (task 584 review M2)
     string? elementClr = slot.BaseConstraint is null ? null : BuiltInElementParse.GetClrType(slot.BaseConstraint);
     if (elementClr is not null)
     {
@@ -273,8 +278,6 @@ internal static partial class JsonArgsEmitter
     sb.AppendLine($"{ind}{slot.VariableName} = [.. {list}];");
   }
 
-  // NURU_S010 reports this constraint and stops the build. Assign default rather than a string so the
-  // field (the handler's type) still compiles and NURU_S010 is the only error (review M1, task 584).
   private static void EmitAssignUnresolved(StringBuilder sb, Slot slot, string ind)
   {
     sb.AppendLine($"{ind}// NURU_S010: no conversion for type constraint '{slot.BaseConstraint}'.");

@@ -10,20 +10,24 @@
 // parameter, with no options and no type constraint (NURU_S011). IsRaw alone does not
 // become a catch-all: a scalar would otherwise be assigned string[].
 // [Option] reading lives in endpoint-extractor.option-attributes.cs.
+// - Message type precedence is Query, then IdempotentCommand, then Command, independent of interface order,
+//   because IIdempotentCommand<T> derives ICommand<T> and a first-match scan could classify it as a plain
+//   Command.
+// - Inherited public settable members are options too: bindings already include them, so the route must
+//   declare the same locals.
+// - A derived member that redeclares a base property under a different option name is skipped by declared
+//   name, not option spelling.
+// - Group options stay on ExtractGroupOptionsFromBaseClasses.
+// - A raw catch-all may share the endpoint with leading literals only; literals come from [NuruRoute] and are
+//   not in the segment list.
+// - The [Parameter] name must follow the route parser's identifier rule so the matcher local and command-
+//   construction local both compile.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
-  /// <summary>
-  /// Infers message type from implemented <c>TimeWarp.Mediator</c> interfaces.
-  /// </summary>
-  /// <remarks>
-  /// Precedence is Query, then IdempotentCommand, then Command, independent of interface order.
-  /// <c>IIdempotentCommand&lt;T&gt;</c> derives <c>ICommand&lt;T&gt;</c>, so a first-match scan of
-  /// <see cref="ITypeSymbol.AllInterfaces"/> could classify it as a plain Command.
-  /// </remarks>
   private static string InferMessageType(INamedTypeSymbol classSymbol)
   {
     bool isCommand = false;
@@ -57,17 +61,9 @@ internal static partial class EndpointExtractor
     return isIdempotent ? "IdempotentCommand" : "Command";
   }
 
-  /// <summary>
-  /// Checks whether an interface is declared in the <c>TimeWarp.Mediator</c> namespace.
-  /// </summary>
   private static bool IsMediatorInterface(INamedTypeSymbol iface) =>
     iface.ContainingNamespace?.ToDisplayString() == MediatorNamespace;
 
-  /// <summary>
-  /// Extracts segments from properties with [Parameter] or [Option] attributes.
-  /// Uses semantic model to find all properties including those in partial class files.
-  /// Also extracts [GroupOption] attributes from base classes.
-  /// </summary>
   private static ImmutableArray<SegmentDefinition> ExtractSegmentsFromProperties
   (
     INamedTypeSymbol classSymbol,
@@ -79,14 +75,11 @@ internal static partial class EndpointExtractor
   {
     ImmutableArray<SegmentDefinition>.Builder segments = ImmutableArray.CreateBuilder<SegmentDefinition>();
     List<PendingParameter> pendingParameters = [];
-    int position = 100; // Start after pattern segments
+    int position = 100;
     int declarationIndex = 0;
 
-    // A derived member can redeclare a base property under a different option name.
-    // Skip the base property by the declared name, not by the option spelling.
     HashSet<string> seenPropertyNames = [with(StringComparer.Ordinal)];
 
-    // Iterate over all properties from the type symbol (handles partial classes correctly)
     foreach (IPropertySymbol propertySymbol in classSymbol.GetMembers().OfType<IPropertySymbol>())
     {
       seenPropertyNames.Add(propertySymbol.Name);
@@ -118,15 +111,12 @@ internal static partial class EndpointExtractor
       segments.Add(segment);
     }
 
-    // Inherited public settable members are options too. Bindings already include them;
-    // the route has to declare the same locals or the initializer names do not exist.
     if (deriveUnmarkedMembers)
     {
       for (INamedTypeSymbol? baseType = classSymbol.BaseType;
            baseType is not null && baseType.SpecialType != SpecialType.System_Object;
            baseType = baseType.BaseType)
       {
-        // Group options stay on ExtractGroupOptionsFromBaseClasses.
         if (HasNuruRouteGroup(baseType))
           continue;
 
@@ -149,7 +139,6 @@ internal static partial class EndpointExtractor
       }
     }
 
-    // Extract GroupOptions from base classes and add them to segments
     ImmutableArray<SegmentDefinition> groupOptions = ExtractGroupOptionsFromBaseClasses(
       classSymbol,
       compilation,
@@ -163,11 +152,6 @@ internal static partial class EndpointExtractor
     return segments.ToImmutable();
   }
 
-  /// <summary>
-  /// A raw catch-all may share the endpoint with leading literals only. Literals come from
-  /// [NuruRoute] and are not in this segment list. Group options are already included.
-  /// IsRaw without IsCatchAll reports the same diagnostic and stays a scalar parameter.
-  /// </summary>
   private static void ReportRawCatchAllNotAlone(
     INamedTypeSymbol classSymbol,
     ImmutableArray<SegmentDefinition>.Builder segments,
@@ -218,9 +202,6 @@ internal static partial class EndpointExtractor
     return classSymbol.Locations.FirstOrDefault() ?? Location.None;
   }
 
-  /// <summary>
-  /// One [Parameter] waiting to be ordered. SegmentIndex is its slot in the segment list.
-  /// </summary>
   private readonly record struct PendingParameter(
     int SegmentIndex,
     int Order,
@@ -229,10 +210,6 @@ internal static partial class EndpointExtractor
     string PropertyName,
     Location Location);
 
-  /// <summary>
-  /// Two or more parameters that leave Order at its default each report NURU_A002.
-  /// A single parameter may omit Order.
-  /// </summary>
   private static void ReportMissingParameterOrder(
     List<PendingParameter> parameters,
     ImmutableArray<Diagnostic>.Builder diagnostics)
@@ -252,10 +229,6 @@ internal static partial class EndpointExtractor
     }
   }
 
-  /// <summary>
-  /// Writes parameters back into their slots in Order, then declaration order.
-  /// A catch-all stays in the last parameter slot.
-  /// </summary>
   private static void ReorderParametersByOrder(
     ImmutableArray<SegmentDefinition>.Builder segments,
     List<PendingParameter> parameters)
@@ -289,10 +262,6 @@ internal static partial class EndpointExtractor
       segments[slots[i]] = ordered[i];
   }
 
-  /// <summary>
-  /// Extracts a segment from a property symbol with [Parameter] or [Option] attribute.
-  /// Works with IPropertySymbol to handle properties from partial classes.
-  /// </summary>
   private static SegmentDefinition? ExtractSegmentFromPropertySymbol
   (
     IPropertySymbol propertySymbol,
@@ -326,9 +295,6 @@ internal static partial class EndpointExtractor
     return null;
   }
 
-  /// <summary>
-  /// Extracts a ParameterDefinition from a [Parameter] attribute.
-  /// </summary>
   private static ParameterDefinition ExtractParameterFromAttribute
   (
     IPropertySymbol property,
@@ -344,7 +310,6 @@ internal static partial class EndpointExtractor
     bool isOptional = property.NullableAnnotation == NullableAnnotation.Annotated;
     order = -1;
 
-    // Check named arguments
     foreach (KeyValuePair<string, TypedConstant> namedArg in attribute.NamedArguments)
     {
       switch (namedArg.Key)
@@ -379,11 +344,6 @@ internal static partial class EndpointExtractor
       IsRaw: isRaw);
   }
 
-  /// <summary>
-  /// Route segment name for a [Parameter]: the Name override when it is set, otherwise the property name.
-  /// The matcher local and the command-construction local both derive from this string.
-  /// A name that is not an identifier reports NURU_A005 and the property name is used, so both locals compile.
-  /// </summary>
   private static string ParameterSegmentName
   (
     AttributeData attribute,
@@ -412,9 +372,6 @@ internal static partial class EndpointExtractor
     return property.Name.ToLowerInvariant();
   }
 
-  /// <summary>
-  /// Same identifier rule the route parser uses: a letter or underscore, then letters, digits, and underscores.
-  /// </summary>
   private static bool IsValidParameterName(string name)
   {
     if (name.Length == 0)

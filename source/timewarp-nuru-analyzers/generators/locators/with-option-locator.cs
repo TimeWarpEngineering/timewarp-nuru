@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .WithOption(...) calls that define command options.
-/// </summary>
 internal static class WithOptionLocator
 {
   private const string MethodName = "WithOption";

@@ -3,33 +3,25 @@
 // Generates the PrintVersion method for --version flag handling.
 #endregion
 
+#region Design
+// - The version is read from the assembly at runtime; the emitted code does not embed it.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Emits code to display version information.
-/// Creates the PrintVersion method that displays the application version.
-/// </summary>
 internal static class VersionEmitter
 {
-  /// <summary>
-  /// Emits the PrintVersion method for an application.
-  /// </summary>
-  /// <param name="sb">The StringBuilder to append to.</param>
-  /// <param name="model">The application model containing metadata.</param>
   public static void Emit(StringBuilder sb, AppModel model)
   {
     sb.AppendLine("  private static void PrintVersion(ITerminal terminal)");
     sb.AppendLine("  {");
 
-    // Emit app name if available
     if (model.Name is not null)
     {
       sb.AppendLine(
         $"    terminal.Write(\"{EmitterStringUtils.EscapeForStringLiteral(model.Name)} \");");
     }
 
-    // Version is read from assembly at runtime
-    // We emit code that reads the assembly version
     sb.AppendLine("    string? version = typeof(GeneratedInterceptor).Assembly");
     sb.AppendLine("      .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()");
     sb.AppendLine("      ?.InformationalVersion");

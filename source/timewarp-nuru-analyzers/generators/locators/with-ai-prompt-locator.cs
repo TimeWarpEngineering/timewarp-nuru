@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .WithAiPrompt(...) calls that set the AI prompt for capabilities.
-/// </summary>
 internal static class WithAiPromptLocator
 {
   private const string MethodName = "WithAiPrompt";

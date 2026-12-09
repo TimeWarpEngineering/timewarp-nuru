@@ -2,6 +2,11 @@
 // Shared naming, type, and escaping helpers for the JSON args emitter.
 #endregion
 
+#region Design
+// - Pattern text is embedded in generated interpolated strings, so braces are doubled to keep `{env}`
+//   literal.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class JsonArgsEmitter
@@ -145,9 +150,6 @@ internal static partial class JsonArgsEmitter
     return name;
   }
 
-  /// <summary>
-  /// Slot id for an option, using the same parameter-then-option allocation as <see cref="BuildSlots"/>.
-  /// </summary>
   internal static string OptionSlotId(RouteDefinition route, OptionDefinition option)
   {
     HashSet<string> ids = [with(StringComparer.Ordinal)];
@@ -229,7 +231,6 @@ internal static partial class JsonArgsEmitter
 
   private static string Escape(string value) => EmitterStringUtils.EscapeForStringLiteral(value);
 
-  // Pattern text is embedded in generated interpolated strings. Doubling braces keeps `{env}` literal.
   private static string ForInterpolation(string alreadyEscaped) =>
     alreadyEscaped.Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal);
 }

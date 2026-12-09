@@ -6,19 +6,19 @@
 // NURU_S010 stops the build at the route, but Stage B still emits from the model. A value with no
 // conversion must still be declared with a type the handler call accepts, or the build also reports
 // CS0103 (an undeclared positional) or CS0029 (a string assigned to the handler's type) inside
-// generated code (review M1, task 584). The declaration takes the bound handler parameter's type and
+// generated code. The declaration takes the bound handler parameter's type and
 // `default!`. A value that no handler parameter binds keeps the raw capture (string? or string[]).
 // UnknownTypeConstraintValidator.IsUnresolved decides which values take this path, so the emitters
 // and the diagnostic agree.
+// - A handler parameter takes the first option whose parameter name, long form, short form or camel-cased
+//   long form equals its name; this must stay in sync with
+//   `HandlerInvokerEmitter.BuildArgumentListFromRoute`, as must positional binding by position.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class RouteMatcherEmitter
 {
-  /// <summary>
-  /// Declares a positional or catch-all parameter whose constraint has no conversion.
-  /// </summary>
   private static void EmitUnresolvedParameter(
     StringBuilder sb,
     RouteDefinition route,
@@ -31,9 +31,6 @@ internal static partial class RouteMatcherEmitter
     EmitUnresolvedDeclaration(sb, indentStr, param.TypeConstraint!, FindPositionalBinding(route, param), varName, rawType, uniqueVarName);
   }
 
-  /// <summary>
-  /// Declares a value or repeated option whose constraint has no conversion.
-  /// </summary>
   private static void EmitUnresolvedOption(
     StringBuilder sb,
     RouteDefinition route,
@@ -62,7 +59,6 @@ internal static partial class RouteMatcherEmitter
       sb.AppendLine($"{indentStr}{rawType} {varName} = {rawExpression};");
   }
 
-  // Handler parameters bind route parameters by position (HandlerInvokerEmitter.BuildArgumentListFromRoute).
   private static ParameterBinding? FindPositionalBinding(RouteDefinition route, ParameterDefinition param)
   {
     int routeIndex = -1;
@@ -96,8 +92,6 @@ internal static partial class RouteMatcherEmitter
     return null;
   }
 
-  // Same rule as HandlerInvokerEmitter.BuildArgumentListFromRoute: a handler parameter takes the first
-  // option whose parameter name, long form, short form, or camel-cased long form equals its name.
   private static ParameterBinding? FindOptionBinding(RouteDefinition route, OptionDefinition option) =>
     route.Handler.Parameters.FirstOrDefault(binding =>
       binding.Source is BindingSource.Option or BindingSource.Flag &&

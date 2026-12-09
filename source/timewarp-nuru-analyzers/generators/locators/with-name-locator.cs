@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .WithName(...) calls that set the application name.
-/// </summary>
 internal static class WithNameLocator
 {
   private const string MethodName = "WithName";

@@ -12,22 +12,27 @@
 //
 // This replaces the syntax-level NuruHandlerAnalyzer with model-level validation
 // that integrates with the unified NuruAnalyzer.
+// - Closure detection walks DescendantNodesAndSelf, not DescendantNodes, so a body that is a single
+//   identifier such as `() => capturedLocal` is checked; DescendantNodes excludes the body node itself and
+//   silently missed that capture.
+// - An identifier is not a capture when it is the right side of a member access, the name of a conditional
+//   access, a named argument or property-pattern name, a NameEquals name (anonymous type member, attribute
+//   argument), or the target of an object-initializer assignment.
+// - Locals and parameters declared inside the handler (its own parameters, nested lambda parameters, pattern,
+//   out and foreach variables) are not captures; containment is decided by symbol, not by name.
+// - Instance field or property access through the implicit `this` counts as a closure; static members, types,
+//   namespaces and methods do not.
+// - When symbol resolution fails for a lambda identifier, it is conservatively treated as a closure. For
+//   method group and member access handlers an unresolvable symbol is left to the source generator.
+// - A bare identifier that names an instance member of the enclosing type is rejected as an instance method,
+//   the same as the member-access path (NURU_H001).
+// - Private static methods are rejected because generated code cannot call them.
 #endregion
 
 namespace TimeWarp.Nuru.Validation;
 
-/// <summary>
-/// Validates handler expressions for unsupported patterns.
-/// </summary>
 internal static class HandlerValidator
 {
-  /// <summary>
-  /// Validates a handler expression and returns any diagnostics.
-  /// </summary>
-  /// <param name="handlerExpression">The handler expression from .WithHandler() call.</param>
-  /// <param name="semanticModel">Semantic model for symbol resolution.</param>
-  /// <param name="location">Location for error reporting.</param>
-  /// <returns>Diagnostics for any validation errors found.</returns>
   public static ImmutableArray<Diagnostic> Validate(
     ExpressionSyntax handlerExpression,
     SemanticModel semanticModel,
@@ -58,7 +63,6 @@ internal static class HandlerValidator
         break;
 
       default:
-        // Unsupported expression type
         diagnostics.Add(Diagnostic.Create(
           DiagnosticDescriptors.UnsupportedHandlerExpression,
           location,
@@ -69,16 +73,12 @@ internal static class HandlerValidator
     return [.. diagnostics];
   }
 
-  /// <summary>
-  /// Validates an anonymous method handler expression (C# 2.0 delegate syntax).
-  /// </summary>
   private static void ValidateAnonymousMethodHandler(
     AnonymousMethodExpressionSyntax anonymousMethod,
     SemanticModel semanticModel,
     Location location,
     List<Diagnostic> diagnostics)
   {
-    // Check for discard parameters ('_')
     if (anonymousMethod.ParameterList is not null)
     {
       foreach (Microsoft.CodeAnalysis.CSharp.Syntax.ParameterSyntax param in anonymousMethod.ParameterList.Parameters)
@@ -88,12 +88,11 @@ internal static class HandlerValidator
           diagnostics.Add(Diagnostic.Create(
             DiagnosticDescriptors.DiscardParameterNotSupported,
             location));
-          return; // Don't report other errors if discards are present
+          return;
         }
       }
     }
 
-    // Check for closures (captured external variables)
     List<string> capturedVariables = DetectAnonymousMethodClosures(anonymousMethod, semanticModel);
 
     if (capturedVariables.Count > 0)
@@ -105,25 +104,20 @@ internal static class HandlerValidator
     }
   }
 
-  /// <summary>
-  /// Validates a lambda handler expression.
-  /// </summary>
   private static void ValidateLambdaHandler(
     LambdaExpressionSyntax lambda,
     SemanticModel semanticModel,
     Location location,
     List<Diagnostic> diagnostics)
   {
-    // Check for discard parameters ('_') which can't be referenced in generated code
     if (HasDiscardParameters(lambda))
     {
       diagnostics.Add(Diagnostic.Create(
         DiagnosticDescriptors.DiscardParameterNotSupported,
         location));
-      return; // Don't report other errors if discards are present
+      return;
     }
 
-    // Check for closures (captured external variables)
     List<string> capturedVariables = DetectClosures(lambda, semanticModel);
 
     if (capturedVariables.Count > 0)
@@ -135,9 +129,6 @@ internal static class HandlerValidator
     }
   }
 
-  /// <summary>
-  /// Checks if a lambda has any discard parameters ('_').
-  /// </summary>
   private static bool HasDiscardParameters(LambdaExpressionSyntax lambda)
   {
     switch (lambda)
@@ -159,9 +150,6 @@ internal static class HandlerValidator
     }
   }
 
-  /// <summary>
-  /// Validates a method group handler (identifier reference).
-  /// </summary>
   private static void ValidateMethodGroupHandler(
     IdentifierNameSyntax identifier,
     SemanticModel semanticModel,
@@ -175,14 +163,11 @@ internal static class HandlerValidator
 
     if (methodSymbol is null)
     {
-      // Can't resolve - let the source generator handle it
       return;
     }
 
     if (!methodSymbol.IsStatic)
     {
-      // Instance method (e.g. a bare identifier referencing a member of the enclosing
-      // type) - not supported. Mirrors the member-access path's NURU_H001 check.
       diagnostics.Add(Diagnostic.Create(
         DiagnosticDescriptors.InstanceMethodNotSupported,
         location,
@@ -190,7 +175,6 @@ internal static class HandlerValidator
     }
     else if (methodSymbol.DeclaredAccessibility is Accessibility.Private or Accessibility.Protected)
     {
-      // Private static methods can't be called from generated code
       diagnostics.Add(Diagnostic.Create(
         DiagnosticDescriptors.PrivateMethodNotAccessible,
         location,
@@ -198,9 +182,6 @@ internal static class HandlerValidator
     }
   }
 
-  /// <summary>
-  /// Validates a member access handler (e.g., obj.Method or Type.StaticMethod).
-  /// </summary>
   private static void ValidateMemberAccessHandler(
     MemberAccessExpressionSyntax memberAccess,
     SemanticModel semanticModel,
@@ -214,13 +195,11 @@ internal static class HandlerValidator
 
     if (methodSymbol is null)
     {
-      // Can't resolve - let the source generator handle it
       return;
     }
 
     if (!methodSymbol.IsStatic)
     {
-      // Instance method - not supported
       string methodName = $"{memberAccess.Expression}.{memberAccess.Name}";
       diagnostics.Add(Diagnostic.Create(
         DiagnosticDescriptors.InstanceMethodNotSupported,
@@ -229,7 +208,6 @@ internal static class HandlerValidator
     }
     else if (methodSymbol.DeclaredAccessibility is Accessibility.Private or Accessibility.Protected)
     {
-      // Private static methods can't be called from generated code
       string methodName = $"{memberAccess.Expression}.{memberAccess.Name}";
       diagnostics.Add(Diagnostic.Create(
         DiagnosticDescriptors.PrivateMethodNotAccessible,
@@ -238,18 +216,12 @@ internal static class HandlerValidator
     }
   }
 
-  /// <summary>
-  /// Detects if a lambda captures variables from enclosing scope (closures).
-  /// </summary>
   private static List<string> DetectClosures(
     LambdaExpressionSyntax lambda,
     SemanticModel semanticModel)
   {
     List<string> capturedVariables = [];
 
-    // Walk lambda body looking for identifiers. DescendantNodesAndSelf (not DescendantNodes)
-    // so a body that IS a single identifier — e.g. `() => capturedLocal` — is checked too;
-    // DescendantNodes excludes the body node itself, which silently missed that capture.
     if (lambda.Body is null)
       return capturedVariables;
 
@@ -258,49 +230,33 @@ internal static class HandlerValidator
     {
       string name = identifier.Identifier.Text;
 
-      // Skip if it's on the right side of a member access (obj.name - we care about 'obj', not 'name')
       if (identifier.Parent is MemberAccessExpressionSyntax ma && ma.Name == identifier)
         continue;
 
-      // Skip if it's the name part of a conditional member access (obj?.name)
       if (identifier.Parent is MemberBindingExpressionSyntax mb && mb.Name == identifier)
         continue;
 
-      // Skip if it's the name of a named argument or property pattern:
-      // WriteLine(format: value) - 'format' binds to the callee's parameter;
-      // obj is { Length: > 0 } - 'Length' binds to the matched type's member.
-      // Neither is a capture from the enclosing scope.
       if (identifier.Parent is NameColonSyntax nc && nc.Name == identifier)
         continue;
 
-      // Skip if it's the name in a NameEquals: anonymous type members (new { X = v })
-      // and attribute named arguments ([Attr(Prop = v)]) - not captures either.
       if (identifier.Parent is NameEqualsSyntax ne && ne.Name == identifier)
         continue;
 
-      // Skip if it's the target of a property assignment in an object initializer
-      // e.g., new Foo { X = value } - X is not a closure, it's setting a property on the new object
       if (IsObjectInitializerTarget(identifier))
         continue;
 
-      // Get symbol info
       SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(identifier);
       ISymbol? symbol = symbolInfo.Symbol;
 
       if (symbol is null)
       {
-        // Symbol resolution failed - be conservative and treat as closure
         capturedVariables.Add(name);
         continue;
       }
 
-      // Check what kind of symbol it is
       switch (symbol)
       {
         case ILocalSymbol or IParameterSymbol:
-          // Locals and parameters declared inside the handler (its own parameters, nested
-          // lambda parameters, pattern/out/foreach variables) are not captures. Only ones
-          // declared in an enclosing scope are - closure!
           if (!IsDeclaredWithin(symbol, lambda))
           {
             capturedVariables.Add(name);
@@ -309,16 +265,13 @@ internal static class HandlerValidator
           break;
 
         case IFieldSymbol field when !field.IsStatic:
-          // Instance field access (via implicit 'this') - closure!
           capturedVariables.Add($"this.{name}");
           break;
 
         case IPropertySymbol prop when !prop.IsStatic:
-          // Instance property access (via implicit 'this') - closure!
           capturedVariables.Add($"this.{name}");
           break;
 
-        // Static members, types, namespaces, methods are OK
         case IMethodSymbol:
         case IFieldSymbol { IsStatic: true }:
         case IPropertySymbol { IsStatic: true }:
@@ -331,16 +284,12 @@ internal static class HandlerValidator
     return capturedVariables;
   }
 
-  /// <summary>
-  /// Detects if an anonymous method captures variables from enclosing scope (closures).
-  /// </summary>
   private static List<string> DetectAnonymousMethodClosures(
     AnonymousMethodExpressionSyntax anonymousMethod,
     SemanticModel semanticModel)
   {
     List<string> capturedVariables = [];
 
-    // Walk method body looking for identifiers
     if (anonymousMethod.Block is null)
       return capturedVariables;
 
@@ -349,27 +298,21 @@ internal static class HandlerValidator
     {
       string name = identifier.Identifier.Text;
 
-      // Skip if it's on the right side of a member access
       if (identifier.Parent is MemberAccessExpressionSyntax ma && ma.Name == identifier)
         continue;
 
-      // Skip if it's the name part of a conditional member access
       if (identifier.Parent is MemberBindingExpressionSyntax mb && mb.Name == identifier)
         continue;
 
-      // Skip if it's the name of a named argument or property pattern (see DetectClosures)
       if (identifier.Parent is NameColonSyntax nc && nc.Name == identifier)
         continue;
 
-      // Skip if it's the name in a NameEquals (anonymous type member / attribute argument)
       if (identifier.Parent is NameEqualsSyntax ne && ne.Name == identifier)
         continue;
 
-      // Skip if it's the target of a property assignment in an object initializer
       if (IsObjectInitializerTarget(identifier))
         continue;
 
-      // Get symbol info
       SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(identifier);
       ISymbol? symbol = symbolInfo.Symbol;
 
@@ -409,26 +352,14 @@ internal static class HandlerValidator
     return capturedVariables;
   }
 
-  /// <summary>
-  /// Checks if an identifier is the target (left side) of a property assignment
-  /// inside an object initializer. These are NOT closures - they're setting properties
-  /// on the newly created object, not accessing properties from the enclosing scope.
-  /// </summary>
-  /// <example>
-  /// new ComparisonResult { X = x, Y = y } - X and Y are object initializer targets
-  /// </example>
   private static bool IsObjectInitializerTarget(IdentifierNameSyntax identifier)
   {
-    // Check if parent is an assignment expression
     if (identifier.Parent is not AssignmentExpressionSyntax assignment)
       return false;
 
-    // Check if the identifier is on the left side of the assignment
     if (assignment.Left != identifier)
       return false;
 
-    // Check if the assignment is inside an object initializer
-    // Walk up the parent chain looking for InitializerExpressionSyntax
     Microsoft.CodeAnalysis.SyntaxNode? current = assignment.Parent;
     while (current is not null)
     {
@@ -438,7 +369,6 @@ internal static class HandlerValidator
         return true;
       }
 
-      // Stop if we hit a statement or member declaration - we've left the expression
       if (current is StatementSyntax or MemberDeclarationSyntax)
         break;
 
@@ -448,11 +378,6 @@ internal static class HandlerValidator
     return false;
   }
 
-  /// <summary>
-  /// Checks whether a local or parameter is declared inside the handler node, by symbol
-  /// containment rather than name matching. A nested lambda's own parameter (e.g. <c>i</c> in
-  /// <c>ids.Sum(i =&gt; (long)i)</c>) is declared inside the handler, so it is not a capture.
-  /// </summary>
   private static bool IsDeclaredWithin(ISymbol symbol, Microsoft.CodeAnalysis.SyntaxNode handler)
   {
     foreach (SyntaxReference reference in symbol.DeclaringSyntaxReferences)

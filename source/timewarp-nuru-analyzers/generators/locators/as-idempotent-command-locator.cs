@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .AsIdempotentCommand() calls that mark routes as idempotent commands.
-/// </summary>
 internal static class AsIdempotentCommandLocator
 {
   private const string MethodName = "AsIdempotentCommand";

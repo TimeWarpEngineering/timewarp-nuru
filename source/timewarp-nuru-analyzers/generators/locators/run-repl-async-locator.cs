@@ -3,21 +3,18 @@
 // This is used by the V2 generator to intercept RunReplAsync method calls.
 #endregion
 
+#region Design
+// - Extract relies on the InterceptableLocation Roslyn API to build the intercept site.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates RunReplAsync() call sites on NuruApp instances.
-/// These are the interception targets for the generated code.
-/// </summary>
 internal static class RunReplAsyncLocator
 {
   private const string MethodName = "RunReplAsync";
 
-  /// <summary>
-  /// Fast syntactic check to filter candidates.
-  /// </summary>
   public static bool IsPotentialMatch(RoslynSyntaxNode node)
   {
     if (node is not InvocationExpressionSyntax invocation)
@@ -29,10 +26,6 @@ internal static class RunReplAsyncLocator
     return memberAccess.Name.Identifier.ValueText == MethodName;
   }
 
-  /// <summary>
-  /// Extracts the intercept site from a confirmed RunReplAsync call.
-  /// Uses the new .NET 10 / C# 14 InterceptableLocation API.
-  /// </summary>
   public static InterceptSiteModel? Extract
   (
     GeneratorSyntaxContext context,
@@ -54,7 +47,6 @@ internal static class RunReplAsyncLocator
     if (containingType?.Name != "NuruApp")
       return null;
 
-    // Use the new Roslyn API to get an InterceptableLocation
     return InterceptSiteExtractor.Extract(context.SemanticModel, invocation);
   }
 }

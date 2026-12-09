@@ -11,18 +11,18 @@
 //   the `--` separator.
 // - `HasEndOfOptions` means the `--` must be present in the input and is matched as part of the route.
 // - `HasRawCatchAll` (`{**name}`) hands the handler every remaining token, including option-shaped ones.
-// - `Implements` declares filter interfaces for delegate routes (`.Implements<T>()`); for endpoints the
+// - `ImplementsEquatableArray` declares filter interfaces for delegate routes (`.Implements<T>()`); for endpoints the
 //   command class's own interfaces are used.
 // - `Destructive` and `OpenWorld` are the endpoint class's `TimeWarp.Contracts` attribute values; null means
 //   the attribute is absent (`Destructive` can also be an explicit false).
 // - `IsLocalOnly` means a served app never forwards the route; `IsExclusive` means its calls take the app's
 //   exclusive gate.
-// - `GroupPath` holds metadata-only group segments from `[Operation(Group = ...)]` and is not part of the
+// - `GroupPathEquatableArray` holds metadata-only group segments from `[Operation(Group = ...)]` and is not part of the
 //   pattern; `CatalogGroupPath` uses it when set, otherwise the `GroupPrefix` words.
 // - `Title` is the operation's title or the route class's `[DisplayName]`; null when unset or blank.
-// - `GroupDescriptions` are keyed by each group's full prefix, root to leaf; `FindGroupDescription` compares
+// - `GroupDescriptionsEquatableArray` are keyed by each group's full prefix, root to leaf; `FindGroupDescription` compares
 //   ignoring case.
-// - `WithStrippedGroupPrefix` drops leading prefix words for subset CLI editions; `GroupDescriptions` keys
+// - `WithStrippedGroupPrefix` drops leading prefix words for subset CLI editions; `GroupDescriptionsEquatableArray` keys
 //   drop the same words and a group whose prefix is dropped entirely loses its description.
 // - `IsExplicitOnly` marks a referenced-assembly endpoint found only through `Map<T>()`;
 //   `DiscoverEndpoints()` skips it.

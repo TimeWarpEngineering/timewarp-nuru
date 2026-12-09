@@ -61,6 +61,13 @@ Acceptance:
 
 - Created: 1882073 (2026-12-08)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ff13ecf0-ce99-46f4-8610-693211e083c5, max-turns 500, Done — 2026-12-09T11:58:38Z
+- Reviewer: grok session 01a25aab-88c2-7230-bebe-d20b4ea1ef82 (2026-12-09). Round 1, effort 3, roster general. Open finding M1. Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25aab-88c2-7230-bebe-d20b4ea1ef82, max-turns 200, artifacts general.md, merged.md — 2026-12-09T12:07:23Z
+
+## Review
+
+- Round 1: Blocked — open M1
+- Fix pass 2: M1 fixed (Design-region backticks renamed to the current members).
 
 ## Notes
 
@@ -111,3 +118,11 @@ Gates run:
   (`tests/timewarp-nuru-tests/generator/generator-28` through `generator-81`, each run alone): 43 passed, 0 failed.
 - No test file was edited; the CI multi-mode run (full `./bin/dev test`) is left to CI.
 - No package reference changed, so `./bin/dev deps check` was not run.
+
+Fix pass 2 (review round 1, M1): the Design regions of `handler-definition.cs`, `app-model.cs`,
+`route-definition.cs`, `service-definition.cs`, `service-resolver-emitter.cs`, `generator-model.cs`,
+`delegate-signature.cs`, `enum-info.cs`, `help-model.cs`, `repl-model.cs` and
+`service-extraction-result.cs` now backtick the renamed members. Comments only.
+
+- `./bin/dev build`: passed (0 warnings, 0 errors).
+- No test file covers comment text; no test was rerun for this pass.

@@ -8,7 +8,7 @@ namespace TimeWarp.Nuru.Generators;
 // Properties mirror TimeWarp.Nuru.HelpOptions (filtering), not the unused ShowHeader /
 // ShowUsage layout flags that never reached HelpEmitter. Defaults match HelpOptions:
 // per-command help routes, REPL commands, and completion routes are hidden unless opted in.
-// - `ExcludePatterns` are wildcard patterns that hide matching command rows.
+// - `ExcludePatternsEquatableArray` are wildcard patterns that hide matching command rows.
 #endregion
 
 public sealed record HelpModel(

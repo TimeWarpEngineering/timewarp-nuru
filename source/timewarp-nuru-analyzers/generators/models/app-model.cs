@@ -7,18 +7,18 @@
 // - `Version` is the assembly informational version, falling back to the assembly version.
 // - `BuildLocation` is the source location of the `Build()` call and is the unique identity of the app.
 // - `DiscoverEndpoints` means every `[NuruRoute]` class in the compilation is included;
-//   `ExplicitEndpointTypes` holds fully qualified names from `Map<T>()` calls.
-// - `DiscoverEndpointsLocation` is the location of an unfiltered `DiscoverEndpoints()` call, reported by NURU_A003.
+//   `ExplicitEndpointTypesEquatableArray` holds fully qualified names from `Map<T>()` calls.
+// - `DiscoverEndpointsLocationInfo` is the location of an unfiltered `DiscoverEndpoints()` call, reported by NURU_A003.
 // - `UseMicrosoftDependencyInjection` selects runtime DI; `ConfigureServicesLambdaBody` is the raw lambda
 //   body kept so it can be invoked at runtime only in that case.
-// - `ExtensionMethods` records extension calls found in `ConfigureServices` so NURU052 warnings can be raised.
+// - `ExtensionMethodsEquatableArray` records extension calls found in `ConfigureServices` so NURU052 warnings can be raised.
 // - `UseDirectInvoke` means nested handlers are invoked directly instead of through TimeWarp.Mediator.
 // - `VerbatimRendererOutput` means renderer text is written with Write and no added newline.
 // - `ProblemRendererForErrors` routes CLI binding errors through the app's problem renderer.
-// - `BuildSite` is the intercepted `Build()` call used to attach the capabilities catalog.
-// - `McpRoute` (TimeWarp.Nuru.McpHost) and `ServeRoute` (TimeWarp.Nuru.Daemon) are null unless the matching
+// - `BuildInterceptSite` is the intercepted `Build()` call used to attach the capabilities catalog.
+// - `McpRouteModel` (TimeWarp.Nuru.McpHost) and `ServeRouteModel` (TimeWarp.Nuru.Daemon) are null unless the matching
 //   `AddMcpRoute()` / `AddServeRoute()` call was made.
-// - `InterceptSitesByMethod` groups intercept sites by method name, e.g. `RunAsync` and `RunReplAsync`.
+// - `InterceptSitesByMethodEquatableArray` groups intercept sites by method name, e.g. `RunAsync` and `RunReplAsync`.
 // - `Commands` matches message types `Command` and `IdempotentCommand`; `Queries` matches `Query`.
 #endregion
 

@@ -20,8 +20,8 @@
 // - ISender, IPublisher and IMediator resolve to the generated mediator under source-gen DI.
 // - An unregistered service emits `default! /* ERROR ... */`; source-gen DI reports it (NURU050 for handler
 //   services, NURU051 for constructor dependencies).
-// - A constructor argument prefers `ConstructorParameters` (optional defaults) and falls back to
-//   `ConstructorDependencyTypes`; an optional parameter with a default uses it when nothing resolves.
+// - A constructor argument prefers `ConstructorParametersEquatableArray` (optional defaults) and falls back to
+//   `ConstructorDependencyTypesEquatableArray`; an optional parameter with a default uses it when nothing resolves.
 // - The default options section key is the class name minus a trailing `Options`.
 // - An options value local is `__name` for a constructor dependency and `__nameValue` for a delegate
 //   parameter; a keyword parameter arrives as `@type`, so the suffix goes on the identifier, not the token.

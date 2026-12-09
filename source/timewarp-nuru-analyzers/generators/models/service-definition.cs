@@ -3,12 +3,12 @@
 #endregion
 
 #region Design
-// - `ConstructorDependencyTypes` is the older type-name-only list kept for compatibility;
-//   `ConstructorParameters` holds the detailed parameters (name, type, default). `HasConstructorDependencies`
+// - `ConstructorDependencyTypesEquatableArray` is the older type-name-only list kept for compatibility;
+//   `ConstructorParametersEquatableArray` holds the detailed parameters (name, type, default). `HasConstructorDependencies`
 //   is true if either is non-empty.
 // - `IsFactoryRegistration` means a factory delegate registered it; `IsInternalType` means the implementation
 //   is internal.
-// - `RegistrationLocation` is a value-equatable `LocationInfo` used for error reporting.
+// - `RegistrationLocationInfo` is a value-equatable `LocationInfo` used for error reporting.
 // - `ServiceLifetime` is the model's own enum, not public API. `Scoped` is one instance per CLI invocation
 //   (per command in the REPL). `SessionScoped` is per invocation, or per REPL session disposed at exit.
 //   `CommandScoped` is per invocation or per REPL command, disposed after that command.

@@ -7,7 +7,7 @@
 //   compares equal while the enum shape is unchanged and the emit stage stays cached across edits.
 // - `MetadataTypeName` is the lookup key emitters use: the fully qualified display name without the
 //   `global::` prefix or a trailing `?`, so a nested enum is keyed `NS.Outer.Inner`, not `NS.Outer+Inner`.
-// - `MemberNames` are in declaration order.
+// - `MemberNamesEquatableArray` are in declaration order.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;

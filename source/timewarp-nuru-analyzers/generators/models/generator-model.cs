@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// - `Endpoints` are routes from `[NuruRoute]` classes and are shared across all apps.
+// - `EndpointsEquatableArray` are routes from `[NuruRoute]` classes and are shared across all apps.
 // - `GeneratedMediatorNamespace` is where TimeWarp.Mediator emits `AddGeneratedMediator()`; null means no
 //   generated mediator.
 // - `ProblemRendererTypeName` is the one visible `IResponseRenderer<SharedProblemDetails>`, or null; it
@@ -13,7 +13,7 @@
 //   mediator when the app uses direct invoke or the compilation has no generated mediator; every other
 //   command endpoint still needs `__GetMediator()`.
 // - `AllBehaviors`, `AllServices` and `AllConverters` are deduplicated by type name across apps.
-// - `Name`, `Description`, `AiPrompt`, `HelpOptions` and `ReplOptions` come from the first app that defines them.
+// - `Name`, `Description`, `AiPrompt`, `OptionsHelpModel` and `OptionsReplModel` come from the first app that defines them.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;

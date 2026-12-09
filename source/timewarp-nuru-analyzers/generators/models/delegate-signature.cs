@@ -6,7 +6,7 @@
 // - `DelegateTypeInfo` is named to avoid a clash with `Microsoft.CodeAnalysis.TypeInfo`.
 // - `FullName` is the fully qualified display name (e.g. `global::System.String`); `ShortName` is an
 //   identifier-safe name (e.g. `String`, `IntArray`, `NullableInt`, `TaskString`).
-// - `TaskResultType` is the T of `Task<T>` / `ValueTask<T>`, and null otherwise; `IsTask` is true for both
+// - `TaskResultDelegateTypeInfo` is the T of `Task<T>` / `ValueTask<T>`, and null otherwise; `IsTask` is true for both
 //   Task and ValueTask.
 // - `UniqueIdentifier` joins the parameter short names with `_`, appends `Array` for array parameters and
 //   `_Returns_<Name>` for non-void returns, and is `NoParams` when empty.

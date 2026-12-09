@@ -15,9 +15,9 @@
 //   visible at build time.
 // - `ProblemRendererTypeName` is the one visible `IResponseRenderer<SharedProblemDetails>` for a problem
 //   pair, used when no renderer is registered.
-// - `SuccessValueKind` records whether a problem pair's success type can be null or is an enum;
-//   `RenderedValueKind` picks that for a problem pair and the (awaited) return type's kind otherwise.
-// - `HandlerReturnType.ValueKind` comes from the semantic model (can be null, or is an enum);
+// - `SuccessResultValueKind` records whether a problem pair's success type can be null or is an enum;
+//   `RenderedResultValueKind` picks that for a problem pair and the (awaited) return type's kind otherwise.
+// - `HandlerReturnType.ResultValueKind` comes from the semantic model (can be null, or is an enum);
 //   `UnwrappedTypeName` is the T of `Task<T>`, null for void and plain Task, so `HasValue` is false for
 //   those.
 // - `RouteParameters` excludes service-sourced parameters; `ServiceParameters` are resolved from the service

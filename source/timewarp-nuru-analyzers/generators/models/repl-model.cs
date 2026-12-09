@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// - `Default` is prompt `> `, continuation `... `, exit commands exit/quit/q, history 100, highlighting and
+// - `DefaultReplModel` is prompt `> `, continuation `... `, exit commands exit/quit/q, history 100, highlighting and
 //   auto-complete on, and no auto-start when no args are given.
 #endregion
 

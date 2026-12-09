@@ -37,6 +37,7 @@ not the stable-package exception. Update samples and docs that use a renamed mem
 - [ ] Zero TWA0023 diagnostics in the folders above with the rule at `warning`.
 - [ ] Every renamed public member is listed (old, new) in the changelog, and samples and docs use the new names.
 - [ ] `./bin/dev build` passes; tests that cover the touched code pass.
+- [ ] `cd tests/devcli-consumer-check && dotnet build` is clean before pushing. It builds the DevCli content without the repo `.editorconfig` against the renamed source, so a rename the content uses, or a rule the repo silences (TWA0023 broke 611's first CI run), fails there. Do not suppress rules in the content.
 
 ## Depends on
 

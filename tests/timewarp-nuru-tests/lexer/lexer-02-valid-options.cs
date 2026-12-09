@@ -27,11 +27,11 @@ public class ValidOptionsTests
 
     // Assert
     tokens.Count.ShouldBe(3); // DoubleDash + Identifier + EndOfInput
-    tokens[0].Type.ShouldBe(RouteTokenType.DoubleDash);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
     tokens[0].Value.ShouldBe("--");
-    tokens[1].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[1].Value.ShouldBe(expectedOption);
-    tokens[2].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[2].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -48,11 +48,11 @@ public class ValidOptionsTests
 
     // Assert
     tokens.Count.ShouldBe(3); // SingleDash + Identifier + EndOfInput
-    tokens[0].Type.ShouldBe(RouteTokenType.SingleDash);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.SingleDash);
     tokens[0].Value.ShouldBe("-");
-    tokens[1].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[1].Value.ShouldBe(expectedOption);
-    tokens[2].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[2].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }

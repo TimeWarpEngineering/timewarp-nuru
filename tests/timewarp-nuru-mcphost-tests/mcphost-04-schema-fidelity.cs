@@ -114,7 +114,7 @@ public class McpHostSchemaFidelityTests
     plain.OpenWorld.ShouldBeNull();
     plain.Title.ShouldBeNull();
 
-    IReadOnlyList<NuruMcpToolDefinition> tools = NuruMcpToolCatalog.CreateTools(app.Capabilities);
+    IReadOnlyList<NuruMcpToolDefinition> tools = NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse);
     Tool purgeTool = tools.Single(t => t.Tool.Name == "mf-purge").Tool;
     purgeTool.Title.ShouldBe("Purge the store");
     purgeTool.Annotations!.Title.ShouldBe("Purge the store");
@@ -135,7 +135,7 @@ public class McpHostSchemaFidelityTests
     NuruMcpHostOptions options = new();
     options.ToolAnnotations["mf-purge"] = new ToolAnnotations { Title = "Wipe", OpenWorldHint = false };
     options.ToolAnnotations["mf-plain"] = new ToolAnnotations { DestructiveHint = true, IdempotentHint = true };
-    IReadOnlyList<NuruMcpToolDefinition> overridden = NuruMcpToolCatalog.CreateTools(app.Capabilities, options);
+    IReadOnlyList<NuruMcpToolDefinition> overridden = NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse, options);
 
     Tool wipe = overridden.Single(t => t.Tool.Name == "mf-purge").Tool;
     wipe.Title.ShouldBe("Wipe");
@@ -241,7 +241,7 @@ public class McpHostSchemaFidelityTests
     Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "samples", "endpoints", "02-calculator-contracts", "calculator-contracts.cs"));
 
   private static EndpointCapability Endpoint(NuruApp app, string pattern) =>
-    app.Capabilities.Endpoints.Single(e => e.Pattern == pattern || e.Pattern.StartsWith(pattern + " ", StringComparison.Ordinal));
+    app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == pattern || e.Pattern.StartsWith(pattern + " ", StringComparison.Ordinal));
 
   private static JsonElement Schema(NuruApp app, string pattern) =>
     NuruMcpToolCatalog.CreateInputSchema(Endpoint(app, pattern));

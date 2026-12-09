@@ -13,165 +13,165 @@ internal sealed class GenerateHandlerTool
   {
     try
     {
-      CompiledRoute route = PatternParser.Parse(pattern);
-      return GenerateWithHandlerPattern(pattern, route);
+      CompiledRoute compiledRoute = PatternParser.Parse(pattern);
+      return GenerateWithHandlerPattern(pattern, compiledRoute);
     }
-    catch (PatternException ex)
+    catch (PatternException patternException)
     {
-      return $"// Error parsing pattern: {ex.Message}\n" +
+      return $"// Error parsing pattern: {patternException.Message}\n" +
              $"// Pattern: {pattern}\n" +
              "// Please check your route pattern syntax";
     }
   }
 
-  private static string GenerateWithHandlerPattern(string pattern, CompiledRoute route)
+  private static string GenerateWithHandlerPattern(string pattern, CompiledRoute compiledRoute)
   {
-    StringBuilder sb = new();
-    List<ParameterInfo> parameters = ExtractParameters(route);
+    StringBuilder stringBuilder = new();
+    List<ParameterInfo> parameters = ExtractParameters(compiledRoute);
 
-    sb.AppendLine(CultureInfo.InvariantCulture, $"// Route: {pattern}");
-    sb.AppendLine(CultureInfo.InvariantCulture, $"// Specificity Score: {route.Specificity}");
-    sb.AppendLine();
+    stringBuilder.AppendLine(CultureInfo.InvariantCulture, $"// Route: {pattern}");
+    stringBuilder.AppendLine(CultureInfo.InvariantCulture, $"// Specificity Score: {compiledRoute.Specificity}");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("// ═══════════════════════════════════════════════════════════════");
-    sb.AppendLine("// V2 Fluent DSL Pattern with .WithHandler()");
-    sb.AppendLine("// ═══════════════════════════════════════════════════════════════");
-    sb.AppendLine("// Features:");
-    sb.AppendLine("//   - Source-generated at compile time (AOT compatible)");
-    sb.AppendLine("//   - Type-safe parameter binding");
-    sb.AppendLine("//   - Pipeline behaviors via .AddBehavior()");
-    sb.AppendLine("//   - Endpoint classification via .AsCommand(), .AsQuery(), etc.");
-    sb.AppendLine();
-    sb.AppendLine("using TimeWarp.Nuru;");
-    sb.AppendLine("using static System.Console;");
-    sb.AppendLine();
-    sb.AppendLine("NuruApp app = NuruApp.CreateBuilder()");
+    stringBuilder.AppendLine("// ═══════════════════════════════════════════════════════════════");
+    stringBuilder.AppendLine("// V2 Fluent DSL Pattern with .WithHandler()");
+    stringBuilder.AppendLine("// ═══════════════════════════════════════════════════════════════");
+    stringBuilder.AppendLine("// Features:");
+    stringBuilder.AppendLine("//   - Source-generated at compile time (AOT compatible)");
+    stringBuilder.AppendLine("//   - Type-safe parameter binding");
+    stringBuilder.AppendLine("//   - Pipeline behaviors via .AddBehavior()");
+    stringBuilder.AppendLine("//   - Endpoint classification via .AsCommand(), .AsQuery(), etc.");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("using TimeWarp.Nuru;");
+    stringBuilder.AppendLine("using static System.Console;");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("NuruApp app = NuruApp.CreateBuilder()");
 
-    sb.Append(CultureInfo.InvariantCulture, $"  .Map(\"{pattern}\")");
-    sb.AppendLine();
-    sb.AppendLine("    .WithDescription(\"TODO: Add description\")");
+    stringBuilder.Append(CultureInfo.InvariantCulture, $"  .Map(\"{pattern}\")");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    .WithDescription(\"TODO: Add description\")");
 
-    sb.Append("    .WithHandler(");
+    stringBuilder.Append("    .WithHandler(");
 
     if (parameters.Count == 0)
     {
-      sb.Append("() =>");
+      stringBuilder.Append("() =>");
     }
     else
     {
-      sb.Append('(');
-      sb.AppendJoin(", ", parameters.Select(p => $"{p.Type} {p.Name}"));
-      sb.Append(") =>");
+      stringBuilder.Append('(');
+      stringBuilder.AppendJoin(", ", parameters.Select(p => $"{p.Type} {p.Name}"));
+      stringBuilder.Append(") =>");
     }
 
-    sb.AppendLine();
-    sb.AppendLine("    {");
-    sb.AppendLine("      // TODO: Implement handler logic");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      // TODO: Implement handler logic");
 
     if (parameters.Count > 0)
     {
-      foreach (ParameterInfo param in parameters)
+      foreach (ParameterInfo parameterInfo in parameters)
       {
-        sb.AppendLine(CultureInfo.InvariantCulture, $"      WriteLine($\"{param.DisplayName}: {{{param.Name}}}\");");
+        stringBuilder.AppendLine(CultureInfo.InvariantCulture, $"      WriteLine($\"{parameterInfo.DisplayName}: {{{parameterInfo.Name}}}\");");
       }
     }
     else
     {
-      sb.AppendLine("      WriteLine(\"Command executed\");");
+      stringBuilder.AppendLine("      WriteLine(\"Command executed\");");
     }
 
-    sb.AppendLine("    })");
-    sb.AppendLine("    .AsCommand()  // or .AsQuery(), .AsIdempotentCommand()");
-    sb.AppendLine("    .Done()");
-    sb.AppendLine("  .Build();");
-    sb.AppendLine();
-    sb.AppendLine("return await app.RunAsync(args);");
-    sb.AppendLine();
+    stringBuilder.AppendLine("    })");
+    stringBuilder.AppendLine("    .AsCommand()  // or .AsQuery(), .AsIdempotentCommand()");
+    stringBuilder.AppendLine("    .Done()");
+    stringBuilder.AppendLine("  .Build();");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("return await app.RunAsync(args);");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("// ═══════════════════════════════════════════════════════════════");
-    sb.AppendLine("// Alternative: [NuruRoute] Endpoint Pattern");
-    sb.AppendLine("// ═══════════════════════════════════════════════════════════════");
-    sb.AppendLine("// For larger apps, use endpoints for auto-discovery:");
-    sb.AppendLine("//");
+    stringBuilder.AppendLine("// ═══════════════════════════════════════════════════════════════");
+    stringBuilder.AppendLine("// Alternative: [NuruRoute] Endpoint Pattern");
+    stringBuilder.AppendLine("// ═══════════════════════════════════════════════════════════════");
+    stringBuilder.AppendLine("// For larger apps, use endpoints for auto-discovery:");
+    stringBuilder.AppendLine("//");
 
     string commandName = GenerateCommandName(pattern);
-    sb.AppendLine(CultureInfo.InvariantCulture, $"// [NuruRoute(\"{pattern}\", Description = \"TODO: Add description\")]");
-    sb.AppendLine(CultureInfo.InvariantCulture, $"// public sealed class {commandName}Endpoint");
-    sb.AppendLine("// {");
+    stringBuilder.AppendLine(CultureInfo.InvariantCulture, $"// [NuruRoute(\"{pattern}\", Description = \"TODO: Add description\")]");
+    stringBuilder.AppendLine(CultureInfo.InvariantCulture, $"// public sealed class {commandName}Endpoint");
+    stringBuilder.AppendLine("// {");
 
-    foreach (ParameterInfo param in parameters)
+    foreach (ParameterInfo parameterInfo in parameters)
     {
-      string nullableMarker = param.IsOptional ? "?" : "";
-      string requiredMarker = param.IsOptional ? "" : "required ";
-      sb.AppendLine(CultureInfo.InvariantCulture, $"//   public {requiredMarker}{param.Type}{nullableMarker} {param.PropertyName} {{ get; init; }}");
+      string nullableMarker = parameterInfo.IsOptional ? "?" : "";
+      string requiredMarker = parameterInfo.IsOptional ? "" : "required ";
+      stringBuilder.AppendLine(CultureInfo.InvariantCulture, $"//   public {requiredMarker}{parameterInfo.Type}{nullableMarker} {parameterInfo.PropertyName} {{ get; init; }}");
     }
 
-    sb.AppendLine("//");
-    sb.AppendLine("//   internal sealed class Handler(ITerminal terminal)");
-    sb.AppendLine("//   {");
-    sb.AppendLine(CultureInfo.InvariantCulture, $"//     public ValueTask<Unit> Handle({commandName}Endpoint request, CancellationToken ct)");
-    sb.AppendLine("//     {");
-    sb.AppendLine("//       // Handler logic here");
-    sb.AppendLine("//       return Unit.ValueTask;");
-    sb.AppendLine("//     }");
-    sb.AppendLine("//   }");
-    sb.AppendLine("// }");
-    sb.AppendLine();
+    stringBuilder.AppendLine("//");
+    stringBuilder.AppendLine("//   internal sealed class Handler(ITerminal terminal)");
+    stringBuilder.AppendLine("//   {");
+    stringBuilder.AppendLine(CultureInfo.InvariantCulture, $"//     public ValueTask<Unit> Handle({commandName}Endpoint request, CancellationToken ct)");
+    stringBuilder.AppendLine("//     {");
+    stringBuilder.AppendLine("//       // Handler logic here");
+    stringBuilder.AppendLine("//       return Unit.ValueTask;");
+    stringBuilder.AppendLine("//     }");
+    stringBuilder.AppendLine("//   }");
+    stringBuilder.AppendLine("// }");
+    stringBuilder.AppendLine();
 
-    sb.AppendLine("// ═══════════════════════════════════════════════════════════════");
-    sb.AppendLine("// Adding Pipeline Behaviors");
-    sb.AppendLine("// ═══════════════════════════════════════════════════════════════");
-    sb.AppendLine("// Add cross-cutting concerns with .AddBehavior():");
-    sb.AppendLine("//");
-    sb.AppendLine("// NuruApp app = NuruApp.CreateBuilder()");
-    sb.AppendLine("//   .AddBehavior(typeof(LoggingBehavior))      // Global: applies to all routes");
-    sb.AppendLine("//   .AddBehavior(typeof(PerformanceBehavior))  // Global: applies to all routes");
-    sb.AppendLine("//   .AddBehavior(typeof(AuthBehavior))         // Filtered: INuruBehavior<IRequireAuth>");
-    sb.AppendLine(CultureInfo.InvariantCulture, $"//   .Map(\"{pattern}\")");
-    sb.AppendLine("//     .WithHandler(...)");
-    sb.AppendLine("//     .Implements<IRequireAuth>()  // Opt-in to filtered behaviors");
-    sb.AppendLine("//     .AsCommand()");
-    sb.AppendLine("//     .Done()");
-    sb.AppendLine("//   .Build();");
+    stringBuilder.AppendLine("// ═══════════════════════════════════════════════════════════════");
+    stringBuilder.AppendLine("// Adding Pipeline Behaviors");
+    stringBuilder.AppendLine("// ═══════════════════════════════════════════════════════════════");
+    stringBuilder.AppendLine("// Add cross-cutting concerns with .AddBehavior():");
+    stringBuilder.AppendLine("//");
+    stringBuilder.AppendLine("// NuruApp app = NuruApp.CreateBuilder()");
+    stringBuilder.AppendLine("//   .AddBehavior(typeof(LoggingBehavior))      // Global: applies to all routes");
+    stringBuilder.AppendLine("//   .AddBehavior(typeof(PerformanceBehavior))  // Global: applies to all routes");
+    stringBuilder.AppendLine("//   .AddBehavior(typeof(AuthBehavior))         // Filtered: INuruBehavior<IRequireAuth>");
+    stringBuilder.AppendLine(CultureInfo.InvariantCulture, $"//   .Map(\"{pattern}\")");
+    stringBuilder.AppendLine("//     .WithHandler(...)");
+    stringBuilder.AppendLine("//     .Implements<IRequireAuth>()  // Opt-in to filtered behaviors");
+    stringBuilder.AppendLine("//     .AsCommand()");
+    stringBuilder.AppendLine("//     .Done()");
+    stringBuilder.AppendLine("//   .Build();");
 
-    return sb.ToString();
+    return stringBuilder.ToString();
   }
 
-  private static List<ParameterInfo> ExtractParameters(CompiledRoute route)
+  private static List<ParameterInfo> ExtractParameters(CompiledRoute compiledRoute)
   {
     List<ParameterInfo> parameters = [];
 
-    foreach (RouteMatcher matcher in route.PositionalMatchers)
+    foreach (RouteMatcher routeMatcher in compiledRoute.PositionalMatchers)
     {
-      if (matcher is ParameterMatcher param)
+      if (routeMatcher is ParameterMatcher parameterMatcher)
       {
         parameters.Add(new ParameterInfo
         {
-          Name = ToCamelCase(param.Name),
-          PropertyName = ToPascalCase(param.Name),
-          DisplayName = param.Name,
-          Type = GetParameterType(param),
-          Description = param.Description,
-          IsOptional = param.IsOptional,
-          IsCatchAll = param.IsCatchAll
+          Name = ToCamelCase(parameterMatcher.Name),
+          PropertyName = ToPascalCase(parameterMatcher.Name),
+          DisplayName = parameterMatcher.Name,
+          Type = GetParameterType(parameterMatcher),
+          Description = parameterMatcher.Description,
+          IsOptional = parameterMatcher.IsOptional,
+          IsCatchAll = parameterMatcher.IsCatchAll
         });
       }
     }
 
-    foreach (OptionMatcher option in route.OptionMatchers)
+    foreach (OptionMatcher optionMatcher in compiledRoute.OptionMatchers)
     {
-      string optionName = option.MatchPattern.TrimStart('-');
-      string paramName = ToCamelCase(option.ParameterName ?? optionName);
+      string optionName = optionMatcher.MatchPattern.TrimStart('-');
+      string paramName = ToCamelCase(optionMatcher.ParameterName ?? optionName);
 
-      if (option.ExpectsValue)
+      if (optionMatcher.ExpectsValue)
       {
         parameters.Add(new ParameterInfo
         {
           Name = paramName,
-          PropertyName = ToPascalCase(option.ParameterName ?? optionName),
-          DisplayName = option.MatchPattern,
+          PropertyName = ToPascalCase(optionMatcher.ParameterName ?? optionName),
+          DisplayName = optionMatcher.MatchPattern,
           Type = "string",
-          Description = option.Description,
+          Description = optionMatcher.Description,
           IsOptional = true,
           IsOption = true
         });
@@ -182,9 +182,9 @@ internal sealed class GenerateHandlerTool
         {
           Name = paramName,
           PropertyName = ToPascalCase(optionName),
-          DisplayName = option.MatchPattern,
+          DisplayName = optionMatcher.MatchPattern,
           Type = "bool",
-          Description = option.Description,
+          Description = optionMatcher.Description,
           IsOption = true,
           IsFlag = true
         });
@@ -194,14 +194,14 @@ internal sealed class GenerateHandlerTool
     return parameters;
   }
 
-  private static string GetParameterType(ParameterMatcher matcher)
+  private static string GetParameterType(ParameterMatcher parameterMatcher)
   {
-    if (matcher.IsCatchAll)
+    if (parameterMatcher.IsCatchAll)
     {
       return "string[]";
     }
 
-    string baseType = matcher.Constraint?.ToLowerInvariant() switch
+    string baseType = parameterMatcher.Constraint?.ToLowerInvariant() switch
     {
       "int" => "int",
       "double" => "double",
@@ -214,12 +214,12 @@ internal sealed class GenerateHandlerTool
       _ => "string"
     };
 
-    if (matcher.IsOptional && baseType != "string")
+    if (parameterMatcher.IsOptional && baseType != "string")
     {
       return $"{baseType}?";
     }
 
-    if (matcher.IsOptional && baseType == "string")
+    if (parameterMatcher.IsOptional && baseType == "string")
     {
       return "string?";
     }
@@ -230,7 +230,7 @@ internal sealed class GenerateHandlerTool
   private static string GenerateCommandName(string pattern)
   {
     string[] parts = pattern.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-    StringBuilder name = new();
+    StringBuilder nameStringBuilder = new();
 
     for (int i = 0; i < Math.Min(2, parts.Length); i++)
     {
@@ -238,15 +238,15 @@ internal sealed class GenerateHandlerTool
       if (part.StartsWith('{', StringComparison.Ordinal) || part.StartsWith('-', StringComparison.Ordinal))
         break;
 
-      name.Append(ToPascalCase(part));
+      nameStringBuilder.Append(ToPascalCase(part));
     }
 
-    if (name.Length == 0)
+    if (nameStringBuilder.Length == 0)
     {
-      name.Append("Custom");
+      nameStringBuilder.Append("Custom");
     }
 
-    return name.ToString();
+    return nameStringBuilder.ToString();
   }
 
   private static string ToCamelCase(string input)

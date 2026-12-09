@@ -12,9 +12,9 @@ internal sealed partial class Parser
 {
   private bool Match(params RouteTokenType[] types)
   {
-    foreach (RouteTokenType type in types)
+    foreach (RouteTokenType routeTokenType in types)
     {
-      if (Check(type))
+      if (Check(routeTokenType))
       {
         Advance();
         return true;
@@ -24,9 +24,9 @@ internal sealed partial class Parser
     return false;
   }
 
-  private bool Check(RouteTokenType type)
+  private bool Check(RouteTokenType routeTokenType)
   {
-    return !IsAtEnd() && Peek().Type == type;
+    return !IsAtEnd() && Peek().RouteTokenType == routeTokenType;
   }
 
   private Token Advance()
@@ -37,7 +37,7 @@ internal sealed partial class Parser
 
   private bool IsAtEnd()
   {
-    return CurrentIndex >= Tokens.Count || Peek().Type == RouteTokenType.EndOfInput;
+    return CurrentIndex >= Tokens.Count || Peek().RouteTokenType == RouteTokenType.EndOfInput;
   }
 
   private Token Peek()
@@ -55,9 +55,9 @@ internal sealed partial class Parser
     return Tokens[CurrentIndex];
   }
 
-  private Token Consume(RouteTokenType type, string message)
+  private Token Consume(RouteTokenType routeTokenType, string message)
   {
-    if (Check(type)) return Advance();
+    if (Check(routeTokenType)) return Advance();
     Token token = Peek();
     AddParseError(new UnexpectedTokenError(token.Position, token.Length, token.Value, message));
     throw new ParseException(message);
@@ -68,7 +68,7 @@ internal sealed partial class Parser
     while (!IsAtEnd())
     {
       Token token = Peek();
-      if (token.Type is RouteTokenType.LeftBrace or RouteTokenType.DoubleDash or
+      if (token.RouteTokenType is RouteTokenType.LeftBrace or RouteTokenType.DoubleDash or
           RouteTokenType.SingleDash or RouteTokenType.Identifier)
       {
         break;

@@ -10,10 +10,10 @@ using static System.Console;
 
 public sealed class LoggingBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    WriteLine($"[LOG] [{context.CorrelationId[..8]}] {context.CommandName} started");
+    WriteLine($"[LOG] [{behaviorContext.CorrelationId[..8]}] {behaviorContext.CommandName} started");
     await proceed();
-    WriteLine($"[LOG] [{context.CorrelationId[..8]}] {context.CommandName} completed");
+    WriteLine($"[LOG] [{behaviorContext.CorrelationId[..8]}] {behaviorContext.CommandName} completed");
   }
 }

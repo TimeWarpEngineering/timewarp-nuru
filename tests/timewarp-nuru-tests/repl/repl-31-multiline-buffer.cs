@@ -32,8 +32,8 @@ public class MultilineBufferTests
     // Assert
     buffer.LineCount.ShouldBe(1, "Should start with one empty line");
     buffer.Lines[0].ShouldBe("", "First line should be empty");
-    buffer.Cursor.Line.ShouldBe(0, "Cursor should be on line 0");
-    buffer.Cursor.Column.ShouldBe(0, "Cursor should be at column 0");
+    buffer.MultilineCursor.Line.ShouldBe(0, "Cursor should be on line 0");
+    buffer.MultilineCursor.Column.ShouldBe(0, "Cursor should be at column 0");
     buffer.IsMultiline.ShouldBeFalse("Should not be multiline initially");
 
     await Task.CompletedTask;
@@ -66,8 +66,8 @@ public class MultilineBufferTests
     // Assert
     buffer.LineCount.ShouldBe(1, "Should have one line");
     buffer.Lines[0].ShouldBe("hello world", "Line content should match");
-    buffer.Cursor.Line.ShouldBe(0, "Cursor should be on line 0");
-    buffer.Cursor.Column.ShouldBe(11, "Cursor should be at end of line");
+    buffer.MultilineCursor.Line.ShouldBe(0, "Cursor should be on line 0");
+    buffer.MultilineCursor.Column.ShouldBe(11, "Cursor should be at end of line");
 
     await Task.CompletedTask;
   }
@@ -86,8 +86,8 @@ public class MultilineBufferTests
     buffer.Lines[1].ShouldBe("line two", "Second line should match");
     buffer.Lines[2].ShouldBe("line three", "Third line should match");
     buffer.IsMultiline.ShouldBeTrue("Should be multiline");
-    buffer.Cursor.Line.ShouldBe(2, "Cursor should be on last line");
-    buffer.Cursor.Column.ShouldBe(10, "Cursor should be at end of last line");
+    buffer.MultilineCursor.Line.ShouldBe(2, "Cursor should be on last line");
+    buffer.MultilineCursor.Column.ShouldBe(10, "Cursor should be at end of last line");
 
     await Task.CompletedTask;
   }
@@ -123,7 +123,7 @@ public class MultilineBufferTests
 
     // Assert
     buffer.Lines[0].ShouldBe("hi", "Characters should be inserted");
-    buffer.Cursor.Column.ShouldBe(2, "Cursor should advance");
+    buffer.MultilineCursor.Column.ShouldBe(2, "Cursor should advance");
 
     await Task.CompletedTask;
   }
@@ -140,7 +140,7 @@ public class MultilineBufferTests
 
     // Assert
     buffer.Lines[0].ShouldBe("hello", "Character inserted in middle");
-    buffer.Cursor.Column.ShouldBe(2, "Cursor should be after inserted char");
+    buffer.MultilineCursor.Column.ShouldBe(2, "Cursor should be after inserted char");
 
     await Task.CompletedTask;
   }
@@ -162,8 +162,8 @@ public class MultilineBufferTests
     buffer.LineCount.ShouldBe(2, "Should have two lines");
     buffer.Lines[0].ShouldBe("first line", "First line unchanged");
     buffer.Lines[1].ShouldBe("", "Second line is empty");
-    buffer.Cursor.Line.ShouldBe(1, "Cursor on new line");
-    buffer.Cursor.Column.ShouldBe(0, "Cursor at start of new line");
+    buffer.MultilineCursor.Line.ShouldBe(1, "Cursor on new line");
+    buffer.MultilineCursor.Column.ShouldBe(0, "Cursor at start of new line");
 
     await Task.CompletedTask;
   }
@@ -182,8 +182,8 @@ public class MultilineBufferTests
     buffer.LineCount.ShouldBe(2, "Should have two lines");
     buffer.Lines[0].ShouldBe("hello", "First line is before cursor");
     buffer.Lines[1].ShouldBe(" world", "Second line is after cursor");
-    buffer.Cursor.Line.ShouldBe(1, "Cursor on new line");
-    buffer.Cursor.Column.ShouldBe(0, "Cursor at start of new line");
+    buffer.MultilineCursor.Line.ShouldBe(1, "Cursor on new line");
+    buffer.MultilineCursor.Column.ShouldBe(0, "Cursor at start of new line");
 
     await Task.CompletedTask;
   }
@@ -220,8 +220,8 @@ public class MultilineBufferTests
 
     buffer.LineCount.ShouldBe(1);
     buffer.Lines[0].ShouldBe("hello world");
-    buffer.Cursor.Line.ShouldBe(0);
-    buffer.Cursor.Column.ShouldBe(11);
+    buffer.MultilineCursor.Line.ShouldBe(0);
+    buffer.MultilineCursor.Column.ShouldBe(11);
 
     await Task.CompletedTask;
   }
@@ -235,8 +235,8 @@ public class MultilineBufferTests
     buffer.LineCount.ShouldBe(2, "LF is one break");
     buffer.Lines[0].ShouldBe("line one");
     buffer.Lines[1].ShouldBe("line two");
-    buffer.Cursor.Line.ShouldBe(1);
-    buffer.Cursor.Column.ShouldBe(8);
+    buffer.MultilineCursor.Line.ShouldBe(1);
+    buffer.MultilineCursor.Column.ShouldBe(8);
 
     await Task.CompletedTask;
   }
@@ -253,9 +253,9 @@ public class MultilineBufferTests
     buffer.Lines[1].ShouldBe("line two");
     buffer.IsMultiline.ShouldBeTrue();
     buffer.GetFullText().ShouldBe("line one\nline two");
-    buffer.Cursor.Line.ShouldBe(1);
-    buffer.Cursor.Column.ShouldBe(8);
-    buffer.CursorToPosition(buffer.Cursor).ShouldBe(buffer.TotalLength);
+    buffer.MultilineCursor.Line.ShouldBe(1);
+    buffer.MultilineCursor.Column.ShouldBe(8);
+    buffer.CursorToPosition(buffer.MultilineCursor).ShouldBe(buffer.TotalLength);
     buffer.TotalLength.ShouldBe(buffer.GetFullText().Length);
 
     await Task.CompletedTask;
@@ -286,8 +286,8 @@ public class MultilineBufferTests
     buffer.LineCount.ShouldBe(2);
     buffer.Lines[0].ShouldBe("helloA");
     buffer.Lines[1].ShouldBe("B world");
-    buffer.Cursor.Line.ShouldBe(1);
-    buffer.Cursor.Column.ShouldBe(1);
+    buffer.MultilineCursor.Line.ShouldBe(1);
+    buffer.MultilineCursor.Column.ShouldBe(1);
     buffer.GetFullText().ShouldBe("helloA\nB world");
 
     await Task.CompletedTask;
@@ -302,8 +302,8 @@ public class MultilineBufferTests
     buffer.LineCount.ShouldBe(2, "Trailing CRLF adds one empty line, not two");
     buffer.Lines[0].ShouldBe("line");
     buffer.Lines[1].ShouldBe("");
-    buffer.Cursor.Line.ShouldBe(1);
-    buffer.Cursor.Column.ShouldBe(0);
+    buffer.MultilineCursor.Line.ShouldBe(1);
+    buffer.MultilineCursor.Column.ShouldBe(0);
 
     await Task.CompletedTask;
   }
@@ -319,7 +319,7 @@ public class MultilineBufferTests
     string fullText = buffer.GetFullText();
     fullText.ShouldBe("prefixa\nb\nc");
     buffer.TotalLength.ShouldBe(fullText.Length);
-    buffer.CursorToPosition(buffer.Cursor).ShouldBe(fullText.Length, "Cursor must sit at end of inserted text in the \\n domain");
+    buffer.CursorToPosition(buffer.MultilineCursor).ShouldBe(fullText.Length, "Cursor must sit at end of inserted text in the \\n domain");
     fullText.Contains('\r').ShouldBeFalse("GetFullText must not retain CR after CRLF insert");
 
     await Task.CompletedTask;

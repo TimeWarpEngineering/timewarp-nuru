@@ -57,7 +57,7 @@ internal static partial class InterceptorEmitter
 {
   private static void EmitMethodBody(StringBuilder stringBuilder, StringBuilder deferredStringBuilder, AppModel appModel, int appIndex, GeneratorModel generatorModel, string? loggerFactoryFieldName)
   {
-    stringBuilder.AppendLine("    bool __isolatedCall = !fromRepl && global::TimeWarp.Nuru.NuruCallContext.Current is not null;");
+    stringBuilder.AppendLine("    bool __isolatedCall = !fromRepl && global::TimeWarp.Nuru.NuruCallContext.CurrentNuruCallContext is not null;");
     stringBuilder.AppendLine("    if (__isolatedCall)");
     stringBuilder.AppendLine("      __nuruCall.Value = new __NuruCall();");
     stringBuilder.AppendLine("    __replCommandActive = fromRepl || __isolatedCall;");

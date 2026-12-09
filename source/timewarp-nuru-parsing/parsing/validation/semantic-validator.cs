@@ -18,186 +18,186 @@ namespace TimeWarp.Nuru;
 
 internal sealed class SemanticValidator
 {
-  public static IReadOnlyList<SemanticError>? Validate(Syntax ast)
+  public static IReadOnlyList<SemanticError>? Validate(Syntax syntax)
   {
-    ArgumentNullException.ThrowIfNull(ast);
+    ArgumentNullException.ThrowIfNull(syntax);
 
     List<SemanticError> semanticErrors = [];
-    ValidationContext context = new();
+    ValidationContext validationContext = new();
 
-    CollectSegmentMetadata(ast, context);
+    CollectSegmentMetadata(syntax, validationContext);
 
-    ValidateDuplicateParameters(context, semanticErrors);
-    ValidateOptionalBeforeRequired(context, semanticErrors);
-    ValidateConsecutiveOptionalParameters(context, semanticErrors);
-    ValidateCatchAllPosition(context, semanticErrors);
-    ValidateEndOfOptionsSeparator(context, semanticErrors);
-    ValidateDuplicateOptionAliases(context, semanticErrors);
-    ValidateMixedCatchAllWithOptional(context, semanticErrors);
-    ValidateRawCatchAllAlone(context, semanticErrors);
+    ValidateDuplicateParameters(validationContext, semanticErrors);
+    ValidateOptionalBeforeRequired(validationContext, semanticErrors);
+    ValidateConsecutiveOptionalParameters(validationContext, semanticErrors);
+    ValidateCatchAllPosition(validationContext, semanticErrors);
+    ValidateEndOfOptionsSeparator(validationContext, semanticErrors);
+    ValidateDuplicateOptionAliases(validationContext, semanticErrors);
+    ValidateMixedCatchAllWithOptional(validationContext, semanticErrors);
+    ValidateRawCatchAllAlone(validationContext, semanticErrors);
 
     return semanticErrors.Count > 0 ? [.. semanticErrors] : null;
   }
 
-  private static void CollectSegmentMetadata(Syntax ast, ValidationContext context)
+  private static void CollectSegmentMetadata(Syntax syntax, ValidationContext validationContext)
   {
-    for (int i = 0; i < ast.Segments.Count; i++)
+    for (int i = 0; i < syntax.Segments.Count; i++)
     {
-      SegmentSyntax segment = ast.Segments[i];
-      context.AllSegments.Add(segment);
+      SegmentSyntax segmentSyntax = syntax.Segments[i];
+      validationContext.AllSegments.Add(segmentSyntax);
 
-      switch (segment)
+      switch (segmentSyntax)
       {
-        case ParameterSyntax param:
-          context.Parameters.Add(param);
+        case ParameterSyntax parameterSyntax:
+          validationContext.Parameters.Add(parameterSyntax);
 
-          if (!context.ParametersByName.TryGetValue(param.Name, out List<SegmentSyntax>? list))
+          if (!validationContext.ParametersByName.TryGetValue(parameterSyntax.Name, out List<SegmentSyntax>? list))
           {
             list = [];
-            context.ParametersByName[param.Name] = list;
+            validationContext.ParametersByName[parameterSyntax.Name] = list;
           }
 
-          list.Add(param);
+          list.Add(parameterSyntax);
 
-          if (param.IsOptional && !param.IsCatchAll)
-            context.HasOptionalParameters = true;
-          if (param.IsCatchAll)
-            context.HasCatchAllParameter = true;
+          if (parameterSyntax.IsOptional && !parameterSyntax.IsCatchAll)
+            validationContext.HasOptionalParameters = true;
+          if (parameterSyntax.IsCatchAll)
+            validationContext.HasCatchAllParameter = true;
           break;
 
-        case OptionSyntax option:
-          context.Options.Add(option);
+        case OptionSyntax optionSyntax:
+          validationContext.Options.Add(optionSyntax);
 
-          if (option.Parameter is not null)
+          if (optionSyntax.ParameterSyntax is not null)
           {
-            if (!context.ParametersByName.TryGetValue(option.Parameter.Name, out List<SegmentSyntax>? paramList))
+            if (!validationContext.ParametersByName.TryGetValue(optionSyntax.ParameterSyntax.Name, out List<SegmentSyntax>? paramList))
             {
               paramList = [];
-              context.ParametersByName[option.Parameter.Name] = paramList;
+              validationContext.ParametersByName[optionSyntax.ParameterSyntax.Name] = paramList;
             }
 
-            paramList.Add(option);
+            paramList.Add(optionSyntax);
           }
 
           break;
 
-        case LiteralSyntax literal:
-          context.Literals.Add(literal);
+        case LiteralSyntax literalSyntax:
+          validationContext.Literals.Add(literalSyntax);
           break;
 
         case EndOfOptionsSyntax:
-          context.EndOfOptionsIndex = i;
+          validationContext.EndOfOptionsIndex = i;
           break;
       }
     }
   }
 
-  private static void ValidateDuplicateParameters(ValidationContext context, List<SemanticError> semanticErrors)
+  private static void ValidateDuplicateParameters(ValidationContext validationContext, List<SemanticError> semanticErrors)
   {
-    foreach (KeyValuePair<string, List<SegmentSyntax>> kvp in context.ParametersByName)
+    foreach (KeyValuePair<string, List<SegmentSyntax>> keyValuePair in validationContext.ParametersByName)
     {
-      if (kvp.Value.Count > 1)
+      if (keyValuePair.Value.Count > 1)
       {
-        SegmentSyntax second = kvp.Value[1];
+        SegmentSyntax secondSegmentSyntax = keyValuePair.Value[1];
 
         semanticErrors.Add(new DuplicateParameterNamesError(
-          second.Position,
-          second.Length,
-          kvp.Key));
+          secondSegmentSyntax.Position,
+          secondSegmentSyntax.Length,
+          keyValuePair.Key));
       }
     }
   }
 
-  private static void ValidateOptionalBeforeRequired(ValidationContext context, List<SemanticError> semanticErrors)
+  private static void ValidateOptionalBeforeRequired(ValidationContext validationContext, List<SemanticError> semanticErrors)
   {
     bool foundOptional = false;
-    ParameterSyntax? lastOptionalParam = null;
+    ParameterSyntax? lastOptionalParameterSyntax = null;
 
-    foreach (SegmentSyntax segment in context.AllSegments)
+    foreach (SegmentSyntax segmentSyntax in validationContext.AllSegments)
     {
-      if (segment is ParameterSyntax param && !param.IsCatchAll)
+      if (segmentSyntax is ParameterSyntax parameterSyntax && !parameterSyntax.IsCatchAll)
       {
-        if (param.IsOptional)
+        if (parameterSyntax.IsOptional)
         {
           foundOptional = true;
-          lastOptionalParam = param;
+          lastOptionalParameterSyntax = parameterSyntax;
         }
         else if (foundOptional)
         {
           semanticErrors.Add(new OptionalBeforeRequiredError(
-            lastOptionalParam!.Position,
-            lastOptionalParam.Length,
-            lastOptionalParam.Name,
-            param.Name));
+            lastOptionalParameterSyntax!.Position,
+            lastOptionalParameterSyntax.Length,
+            lastOptionalParameterSyntax.Name,
+            parameterSyntax.Name));
           break;
         }
       }
-      else if (segment is OptionSyntax || segment is LiteralSyntax || segment is EndOfOptionsSyntax)
+      else if (segmentSyntax is OptionSyntax || segmentSyntax is LiteralSyntax || segmentSyntax is EndOfOptionsSyntax)
       {
         foundOptional = false;
-        lastOptionalParam = null;
+        lastOptionalParameterSyntax = null;
       }
     }
   }
 
-  private static void ValidateConsecutiveOptionalParameters(ValidationContext context, List<SemanticError> semanticErrors)
+  private static void ValidateConsecutiveOptionalParameters(ValidationContext validationContext, List<SemanticError> semanticErrors)
   {
-    ParameterSyntax? lastOptionalParam = null;
+    ParameterSyntax? lastOptionalParameterSyntax = null;
 
-    foreach (SegmentSyntax segment in context.AllSegments)
+    foreach (SegmentSyntax segmentSyntax in validationContext.AllSegments)
     {
-      if (segment is ParameterSyntax param)
+      if (segmentSyntax is ParameterSyntax parameterSyntax)
       {
-        if (param.IsOptional && !param.IsCatchAll)
+        if (parameterSyntax.IsOptional && !parameterSyntax.IsCatchAll)
         {
-          if (lastOptionalParam is not null)
+          if (lastOptionalParameterSyntax is not null)
           {
             semanticErrors.Add(new ConflictingOptionalParametersError(
-              param.Position,
-              param.Length,
-              [lastOptionalParam.Name, param.Name]));
+              parameterSyntax.Position,
+              parameterSyntax.Length,
+              [lastOptionalParameterSyntax.Name, parameterSyntax.Name]));
           }
 
-          lastOptionalParam = param;
+          lastOptionalParameterSyntax = parameterSyntax;
         }
         else
         {
-          lastOptionalParam = null;
+          lastOptionalParameterSyntax = null;
         }
       }
-      else if (segment is OptionSyntax || segment is LiteralSyntax || segment is EndOfOptionsSyntax)
+      else if (segmentSyntax is OptionSyntax || segmentSyntax is LiteralSyntax || segmentSyntax is EndOfOptionsSyntax)
       {
-        lastOptionalParam = null;
+        lastOptionalParameterSyntax = null;
       }
     }
   }
 
-  private static void ValidateCatchAllPosition(ValidationContext context, List<SemanticError> semanticErrors)
+  private static void ValidateCatchAllPosition(ValidationContext validationContext, List<SemanticError> semanticErrors)
   {
-    for (int i = 0; i < context.AllSegments.Count; i++)
+    for (int i = 0; i < validationContext.AllSegments.Count; i++)
     {
-      if (context.AllSegments[i] is ParameterSyntax param && param.IsCatchAll)
+      if (validationContext.AllSegments[i] is ParameterSyntax parameterSyntax && parameterSyntax.IsCatchAll)
       {
-        for (int j = i + 1; j < context.AllSegments.Count; j++)
+        for (int j = i + 1; j < validationContext.AllSegments.Count; j++)
         {
-          SegmentSyntax nextSegment = context.AllSegments[j];
+          SegmentSyntax nextSegmentSyntax = validationContext.AllSegments[j];
 
-          bool isPositional = nextSegment is ParameterSyntax ||
-            (nextSegment is LiteralSyntax);
+          bool isPositional = nextSegmentSyntax is ParameterSyntax ||
+            (nextSegmentSyntax is LiteralSyntax);
 
           if (isPositional)
           {
-            string followingSegmentDescription = nextSegment switch
+            string followingSegmentDescription = nextSegmentSyntax switch
             {
-              ParameterSyntax p => p.Name,
-              LiteralSyntax l => $"'{l.Value}'",
-              _ => nextSegment.GetType().Name
+              ParameterSyntax followingParameterSyntax => followingParameterSyntax.Name,
+              LiteralSyntax followingLiteralSyntax => $"'{followingLiteralSyntax.Value}'",
+              _ => nextSegmentSyntax.GetType().Name
             };
 
             semanticErrors.Add(new CatchAllNotAtEndError(
-              param.Position,
-              param.Length,
-              param.Name,
+              parameterSyntax.Position,
+              parameterSyntax.Length,
+              parameterSyntax.Name,
               followingSegmentDescription));
             break;
           }
@@ -206,129 +206,129 @@ internal sealed class SemanticValidator
     }
   }
 
-  private static void ValidateEndOfOptionsSeparator(ValidationContext context, List<SemanticError> semanticErrors)
+  private static void ValidateEndOfOptionsSeparator(ValidationContext validationContext, List<SemanticError> semanticErrors)
   {
-    if (context.EndOfOptionsIndex is null)
+    if (validationContext.EndOfOptionsIndex is null)
       return;
 
-    int index = context.EndOfOptionsIndex.Value;
-    SegmentSyntax separator = context.AllSegments[index];
+    int index = validationContext.EndOfOptionsIndex.Value;
+    SegmentSyntax separatorSegmentSyntax = validationContext.AllSegments[index];
 
-    for (int i = index + 1; i < context.AllSegments.Count; i++)
+    for (int i = index + 1; i < validationContext.AllSegments.Count; i++)
     {
-      if (context.AllSegments[i] is OptionSyntax option)
+      if (validationContext.AllSegments[i] is OptionSyntax optionSyntax)
       {
         semanticErrors.Add(new OptionsAfterEndOfOptionsSeparatorError(
-          option.Position,
-          option.Length,
-          option.LongForm ?? $"-{option.ShortForm}"));
+          optionSyntax.Position,
+          optionSyntax.Length,
+          optionSyntax.LongForm ?? $"-{optionSyntax.ShortForm}"));
       }
     }
 
-    if (index == context.AllSegments.Count - 1)
+    if (index == validationContext.AllSegments.Count - 1)
     {
       semanticErrors.Add(new InvalidEndOfOptionsSeparatorError(
-        separator.Position,
-        separator.Length,
+        separatorSegmentSyntax.Position,
+        separatorSegmentSyntax.Length,
         "must be followed by a catch-all parameter"));
     }
-    else if (index + 1 < context.AllSegments.Count)
+    else if (index + 1 < validationContext.AllSegments.Count)
     {
-      SegmentSyntax nextSegment = context.AllSegments[index + 1];
-      if (!(nextSegment is ParameterSyntax nextParam) || !nextParam.IsCatchAll)
+      SegmentSyntax nextSegmentSyntax = validationContext.AllSegments[index + 1];
+      if (!(nextSegmentSyntax is ParameterSyntax nextParameterSyntax) || !nextParameterSyntax.IsCatchAll)
       {
         semanticErrors.Add(new InvalidEndOfOptionsSeparatorError(
-          separator.Position,
-          separator.Length,
+          separatorSegmentSyntax.Position,
+          separatorSegmentSyntax.Length,
           "must be followed by a catch-all parameter"));
       }
     }
   }
 
-  private static void ValidateDuplicateOptionAliases(ValidationContext context, List<SemanticError> semanticErrors)
+  private static void ValidateDuplicateOptionAliases(ValidationContext validationContext, List<SemanticError> semanticErrors)
   {
     Dictionary<string, OptionSyntax> shortSeen = [];
     Dictionary<string, OptionSyntax> longSeen = [];
 
-    foreach (OptionSyntax option in context.Options)
+    foreach (OptionSyntax optionSyntax in validationContext.Options)
     {
-      if (option.ShortForm is not null)
+      if (optionSyntax.ShortForm is not null)
       {
-        if (shortSeen.TryGetValue(option.ShortForm, out OptionSyntax? existing))
+        if (shortSeen.TryGetValue(optionSyntax.ShortForm, out OptionSyntax? existingOptionSyntax))
         {
           semanticErrors.Add(new DuplicateOptionAliasError(
-            option.Position,
-            option.Length,
-            option.ShortForm,
-            [existing.LongForm ?? existing.ShortForm!],
+            optionSyntax.Position,
+            optionSyntax.Length,
+            optionSyntax.ShortForm,
+            [existingOptionSyntax.LongForm ?? existingOptionSyntax.ShortForm!],
             IsLongForm: false));
         }
         else
         {
-          shortSeen[option.ShortForm] = option;
+          shortSeen[optionSyntax.ShortForm] = optionSyntax;
         }
       }
 
-      if (option.LongForm is not null)
+      if (optionSyntax.LongForm is not null)
       {
-        if (longSeen.TryGetValue(option.LongForm, out OptionSyntax? existing))
+        if (longSeen.TryGetValue(optionSyntax.LongForm, out OptionSyntax? existingOptionSyntax))
         {
           semanticErrors.Add(new DuplicateOptionAliasError(
-            option.Position,
-            option.Length,
-            option.LongForm,
-            [existing.LongForm ?? existing.ShortForm ?? option.LongForm],
+            optionSyntax.Position,
+            optionSyntax.Length,
+            optionSyntax.LongForm,
+            [existingOptionSyntax.LongForm ?? existingOptionSyntax.ShortForm ?? optionSyntax.LongForm],
             IsLongForm: true));
         }
         else
         {
-          longSeen[option.LongForm] = option;
+          longSeen[optionSyntax.LongForm] = optionSyntax;
         }
       }
     }
   }
 
-  private static void ValidateMixedCatchAllWithOptional(ValidationContext context, List<SemanticError> semanticErrors)
+  private static void ValidateMixedCatchAllWithOptional(ValidationContext validationContext, List<SemanticError> semanticErrors)
   {
-    if (context.HasOptionalParameters && context.HasCatchAllParameter)
+    if (validationContext.HasOptionalParameters && validationContext.HasCatchAllParameter)
     {
-      ParameterSyntax? catchAllParam = context.Parameters.FirstOrDefault(p => p.IsCatchAll) ??
+      ParameterSyntax? catchAllParameterSyntax = validationContext.Parameters.FirstOrDefault(p => p.IsCatchAll) ??
       throw new InvalidOperationException
       ("Internal error: HasCatchAllParameter is true but no catch-all parameter found in context");
 
-      List<string> optionalParams = [.. context.Parameters.Where(p => p.IsOptional && !p.IsCatchAll).Select(p => p.Name)];
+      List<string> optionalParams = [.. validationContext.Parameters.Where(p => p.IsOptional && !p.IsCatchAll).Select(p => p.Name)];
 
       semanticErrors.Add(new MixedCatchAllWithOptionalError(
-        catchAllParam.Position,
-        catchAllParam.Length,
-        catchAllParam.Name,
+        catchAllParameterSyntax.Position,
+        catchAllParameterSyntax.Length,
+        catchAllParameterSyntax.Name,
         optionalParams));
     }
   }
 
-  private static void ValidateRawCatchAllAlone(ValidationContext context, List<SemanticError> semanticErrors)
+  private static void ValidateRawCatchAllAlone(ValidationContext validationContext, List<SemanticError> semanticErrors)
   {
-    foreach (ParameterSyntax parameter in context.Parameters)
+    foreach (ParameterSyntax parameterSyntax in validationContext.Parameters)
     {
-      if (!parameter.IsRaw)
+      if (!parameterSyntax.IsRaw)
         continue;
 
       bool hasOtherParameter = false;
-      foreach (ParameterSyntax other in context.Parameters)
+      foreach (ParameterSyntax otherParameterSyntax in validationContext.Parameters)
       {
-        if (!ReferenceEquals(other, parameter))
+        if (!ReferenceEquals(otherParameterSyntax, parameterSyntax))
         {
           hasOtherParameter = true;
           break;
         }
       }
 
-      if (hasOtherParameter || context.Options.Count > 0 || context.EndOfOptionsIndex is not null || parameter.Type is not null)
+      if (hasOtherParameter || validationContext.Options.Count > 0 || validationContext.EndOfOptionsIndex is not null || parameterSyntax.Type is not null)
       {
         semanticErrors.Add(new RawCatchAllNotAloneError(
-          parameter.Position,
-          parameter.Length,
-          parameter.Name));
+          parameterSyntax.Position,
+          parameterSyntax.Length,
+          parameterSyntax.Name));
       }
     }
   }

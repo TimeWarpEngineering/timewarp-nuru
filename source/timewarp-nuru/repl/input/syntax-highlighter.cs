@@ -11,12 +11,12 @@ namespace TimeWarp.Nuru;
 
 internal sealed class SyntaxHighlighter
 {
-  private readonly IReplRouteProvider RouteProvider;
+  private readonly IReplRouteProvider ReplRouteProvider;
   private readonly ILogger<SyntaxHighlighter> Logger;
 
-  public SyntaxHighlighter(IReplRouteProvider routeProvider, ILoggerFactory? loggerFactory)
+  public SyntaxHighlighter(IReplRouteProvider replRouteProvider, ILoggerFactory? loggerFactory)
   {
-    RouteProvider = routeProvider ?? EmptyReplRouteProvider.Instance;
+    ReplRouteProvider = replRouteProvider ?? EmptyReplRouteProvider.SharedEmptyReplRouteProvider;
     Logger = loggerFactory?.CreateLogger<SyntaxHighlighter>() ?? NullLogger<SyntaxHighlighter>.Instance;
   }
 
@@ -29,51 +29,51 @@ internal sealed class SyntaxHighlighter
     List<CommandLineToken> tokens = CommandLineParser.ParseWithPositions(input);
     ReplLoggerMessages.TokensGenerated(Logger, tokens.Count, null);
 
-    StringBuilder highlighted = new();
+    StringBuilder highlightedStringBuilder = new();
 
-    foreach (CommandLineToken token in tokens)
+    foreach (CommandLineToken commandLineToken in tokens)
     {
-      ReplLoggerMessages.TokenProcessed(Logger, token.Type.ToString(), token.Text, null);
-      highlighted.Append(GetHighlightedToken(token));
+      ReplLoggerMessages.TokenProcessed(Logger, commandLineToken.ReplTokenType.ToString(), commandLineToken.Text, null);
+      highlightedStringBuilder.Append(GetHighlightedToken(commandLineToken));
     }
 
-    string result = highlighted.ToString();
+    string result = highlightedStringBuilder.ToString();
     ReplLoggerMessages.HighlightedTextGenerated(Logger, result, null);
     return result;
   }
 
-  private string GetHighlightedToken(CommandLineToken token)
+  private string GetHighlightedToken(CommandLineToken commandLineToken)
   {
-    return token.Type switch
+    return commandLineToken.ReplTokenType switch
     {
-      ReplTokenType.Command => token.Text.WithStyle(SyntaxColors.CommandColor),
-      ReplTokenType.StringLiteral => token.Text.WithStyle(SyntaxColors.StringColor),
-      ReplTokenType.Number => token.Text.WithStyle(SyntaxColors.NumberColor),
-      ReplTokenType.LongOption => token.Text.WithStyle(SyntaxColors.KeywordColor),
-      ReplTokenType.ShortOption => token.Text.WithStyle(SyntaxColors.OperatorColor),
-      ReplTokenType.Argument => DetermineArgumentHighlighting(token),
-      ReplTokenType.Whitespace => token.Text,
-      _ => token.Text
+      ReplTokenType.Command => commandLineToken.Text.WithStyle(SyntaxColors.CommandColor),
+      ReplTokenType.StringLiteral => commandLineToken.Text.WithStyle(SyntaxColors.StringColor),
+      ReplTokenType.Number => commandLineToken.Text.WithStyle(SyntaxColors.NumberColor),
+      ReplTokenType.LongOption => commandLineToken.Text.WithStyle(SyntaxColors.KeywordColor),
+      ReplTokenType.ShortOption => commandLineToken.Text.WithStyle(SyntaxColors.OperatorColor),
+      ReplTokenType.Argument => DetermineArgumentHighlighting(commandLineToken),
+      ReplTokenType.Whitespace => commandLineToken.Text,
+      _ => commandLineToken.Text
     };
   }
 
-  private string DetermineArgumentHighlighting(CommandLineToken token)
+  private string DetermineArgumentHighlighting(CommandLineToken commandLineToken)
   {
-    if (RouteProvider.IsKnownCommand(token.Text))
+    if (ReplRouteProvider.IsKnownCommand(commandLineToken.Text))
     {
-      return token.Text.WithStyle(SyntaxColors.CommandColor);
+      return commandLineToken.Text.WithStyle(SyntaxColors.CommandColor);
     }
 
     if
     (
-      token.Text.Contains('{', StringComparison.Ordinal) ||
-      token.Text.Contains('}', StringComparison.Ordinal) ||
-      token.Text.Contains(':', StringComparison.Ordinal)
+      commandLineToken.Text.Contains('{', StringComparison.Ordinal) ||
+      commandLineToken.Text.Contains('}', StringComparison.Ordinal) ||
+      commandLineToken.Text.Contains(':', StringComparison.Ordinal)
     )
     {
-      return token.Text.WithStyle(SyntaxColors.ParameterColor);
+      return commandLineToken.Text.WithStyle(SyntaxColors.ParameterColor);
     }
 
-    return token.Text.WithStyle(SyntaxColors.DefaultTokenColor);
+    return commandLineToken.Text.WithStyle(SyntaxColors.DefaultTokenColor);
   }
 }

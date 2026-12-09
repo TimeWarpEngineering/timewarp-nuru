@@ -13,7 +13,7 @@ internal sealed class ValidateRouteTool
   {
     try
     {
-      CompiledRoute route = PatternParser.Parse(pattern);
+      CompiledRoute compiledRoute = PatternParser.Parse(pattern);
 
       List<string> details = [];
 
@@ -22,56 +22,56 @@ internal sealed class ValidateRouteTool
       details.Add("*This validates syntax for `Map(\"pattern\")` calls in the fluent API.*");
       details.Add("");
 
-      if (route.PositionalMatchers.Count > 0)
+      if (compiledRoute.PositionalMatchers.Count > 0)
       {
         details.Add("**Positional Matchers:**");
         int position = 0;
-        foreach (RouteMatcher matcher in route.PositionalMatchers)
+        foreach (RouteMatcher routeMatcher in compiledRoute.PositionalMatchers)
         {
-          details.Add($"  [{position}] {matcher.ToDisplayString()}");
+          details.Add($"  [{position}] {routeMatcher.ToDisplayString()}");
           position++;
         }
 
         details.Add("");
       }
 
-      if (route.HasCatchAll)
+      if (compiledRoute.HasCatchAll)
       {
-        details.Add($"**Catch-all Parameter:** {route.CatchAllParameterName}");
+        details.Add($"**Catch-all Parameter:** {compiledRoute.CatchAllParameterName}");
         details.Add("");
       }
 
-      if (route.OptionMatchers.Count > 0)
+      if (compiledRoute.OptionMatchers.Count > 0)
       {
         details.Add("**Options:**");
-        foreach (OptionMatcher option in route.OptionMatchers)
+        foreach (OptionMatcher optionMatcher in compiledRoute.OptionMatchers)
         {
-          string optionInfo = $"  {option.ParameterName ?? "boolean"}";
+          string optionInfo = $"  {optionMatcher.ParameterName ?? "boolean"}";
           details.Add(optionInfo);
         }
 
         details.Add("");
       }
 
-      List<OptionMatcher> requiredOptions = [.. route.OptionMatchers.Where(o => !o.IsOptional)];
+      List<OptionMatcher> requiredOptions = [.. compiledRoute.OptionMatchers.Where(o => !o.IsOptional)];
       if (requiredOptions.Count > 0)
       {
         details.Add("**Required Options:**");
-        foreach (OptionMatcher reqOption in requiredOptions)
+        foreach (OptionMatcher reqOptionMatcher in requiredOptions)
         {
-          details.Add($"  {reqOption.ToDisplayString()}");
+          details.Add($"  {reqOptionMatcher.ToDisplayString()}");
         }
 
         details.Add("");
       }
 
       details.Add("**Summary:**");
-      details.Add($"  Specificity Score: {route.Specificity}");
-      int minRequiredArgs = route.PositionalMatchers.Count(m => m is not ParameterMatcher { IsOptional: true });
+      details.Add($"  Specificity Score: {compiledRoute.Specificity}");
+      int minRequiredArgs = compiledRoute.PositionalMatchers.Count(m => m is not ParameterMatcher { IsOptional: true });
       details.Add($"  Minimum Required Args: {minRequiredArgs}");
 
-      bool hasParameters = route.PositionalMatchers.Any(m => m is ParameterMatcher);
-      bool hasOptions = route.OptionMatchers.Count > 0;
+      bool hasParameters = compiledRoute.PositionalMatchers.Any(m => m is ParameterMatcher);
+      bool hasOptions = compiledRoute.OptionMatchers.Count > 0;
 
       if (hasParameters || hasOptions)
       {
@@ -85,9 +85,9 @@ internal sealed class ValidateRouteTool
 
       return string.Join("\n", details);
     }
-    catch (PatternException ex)
+    catch (PatternException patternException)
     {
-      return $"❌ Invalid route pattern: '{pattern}'\n\nError: {ex.Message}\n\n" +
+      return $"❌ Invalid route pattern: '{pattern}'\n\nError: {patternException.Message}\n\n" +
              "**Common issues:**\n" +
              "- Missing closing brace '}}' for parameters\n" +
              "- Invalid type constraint (use :int, :string, :double, etc.)\n" +

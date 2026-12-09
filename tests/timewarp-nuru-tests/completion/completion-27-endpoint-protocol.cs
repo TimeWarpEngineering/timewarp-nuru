@@ -305,13 +305,13 @@ public class CompletionEndpointProtocolTests
 /// </summary>
 sealed class TestEnvironmentSource : ICompletionSource
 {
-  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context)
+  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext)
   {
     string[] environments = ["production", "staging", "development"];
     return environments.Select(e => new CompletionCandidate(
       Value: e,
       Description: $"{e} environment",
-      Type: CompletionType.Parameter
+      CompletionType: CompletionType.Parameter
     ));
   }
 }

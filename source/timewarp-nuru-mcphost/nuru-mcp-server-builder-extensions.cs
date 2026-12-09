@@ -17,24 +17,24 @@ namespace TimeWarp.Nuru.McpHost;
 
 public static class NuruMcpServerBuilderExtensions
 {
-  public static IMcpServerBuilder WithNuruTools(this IMcpServerBuilder builder, NuruApp app, Action<NuruMcpHostOptions>? configure = null)
+  public static IMcpServerBuilder WithNuruTools(this IMcpServerBuilder mcpServerBuilder, NuruApp nuruApp, Action<NuruMcpHostOptions>? configure = null)
   {
-    ArgumentNullException.ThrowIfNull(builder);
-    ArgumentNullException.ThrowIfNull(app);
+    ArgumentNullException.ThrowIfNull(mcpServerBuilder);
+    ArgumentNullException.ThrowIfNull(nuruApp);
 
-    NuruMcpHostOptions options = new();
-    configure?.Invoke(options);
+    NuruMcpHostOptions nuruMcpHostOptions = new();
+    configure?.Invoke(nuruMcpHostOptions);
 
-    CapabilitiesResponse catalog = app.Capabilities;
-    string? instructions = NuruMcpToolCatalog.CreateInstructions(catalog, options);
+    CapabilitiesResponse catalogCapabilitiesResponse = nuruApp.CapabilitiesResponse;
+    string? instructions = NuruMcpToolCatalog.CreateInstructions(catalogCapabilitiesResponse, nuruMcpHostOptions);
 
-    builder.WithTools(NuruMcpServer.CreateTools(app, options));
-    builder.Services.Configure<McpServerOptions>(serverOptions =>
+    mcpServerBuilder.WithTools(NuruMcpServer.CreateTools(nuruApp, nuruMcpHostOptions));
+    mcpServerBuilder.Services.Configure<McpServerOptions>(serverOptions =>
     {
       serverOptions.ServerInstructions ??= instructions;
-      serverOptions.ServerInfo ??= new Implementation { Name = catalog.Name, Version = catalog.Version };
+      serverOptions.ServerInfo ??= new Implementation { Name = catalogCapabilitiesResponse.Name, Version = catalogCapabilitiesResponse.Version };
     });
 
-    return builder;
+    return mcpServerBuilder;
   }
 }

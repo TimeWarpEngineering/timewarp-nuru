@@ -94,7 +94,7 @@ public sealed partial class DslInterpreter
 
     string? instructions = ExtractConstantArgument<string>(invocationExpressionSyntax, 0, "instructions", "AddMcpRoute");
     string? groupFilter = ExtractConstantArgument<string>(invocationExpressionSyntax, 1, "groupFilter", "AddMcpRoute");
-    int contentFormat = ExtractConstantArgument<int?>(invocationExpressionSyntax, 2, "contentFormat", "AddMcpRoute") ?? 0;
+    int contentFormat = ExtractConstantArgument<int?>(invocationExpressionSyntax, 2, "nuruMcpContentFormat", "AddMcpRoute") ?? 0;
 
     return irAppBuilder.AddMcpRoute(new McpRouteModel(instructions, groupFilter, contentFormat));
   }

@@ -26,11 +26,11 @@ public class ErrorReportingTests
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
     // Find the Invalid token
-    Token? invalidToken = tokens.FirstOrDefault(t => t.Type == RouteTokenType.Invalid);
+    Token? invalidToken = tokens.FirstOrDefault(t => t.RouteTokenType == RouteTokenType.Invalid);
     invalidToken.ShouldNotBeNull("Expected to find an Invalid token");
 
     // Verify position information
-    invalidToken.Type.ShouldBe(RouteTokenType.Invalid);
+    invalidToken.RouteTokenType.ShouldBe(RouteTokenType.Invalid);
     invalidToken.Value.ShouldBe("@");
     invalidToken.Position.ShouldBe(4, "@ character is at position 4");
     invalidToken.Length.ShouldBe(1, "@ is a single character");
@@ -50,7 +50,7 @@ public class ErrorReportingTests
     Lexer lexer = CreateLexer(pattern);
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
-    Token? invalidToken = tokens.FirstOrDefault(t => t.Type == RouteTokenType.Invalid);
+    Token? invalidToken = tokens.FirstOrDefault(t => t.RouteTokenType == RouteTokenType.Invalid);
     invalidToken.ShouldNotBeNull();
 
     string diagnosticString = invalidToken.ToString();
@@ -76,7 +76,7 @@ public class ErrorReportingTests
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
     // Should have two Invalid tokens
-    Token[] invalidTokens = [.. tokens.Where(t => t.Type == RouteTokenType.Invalid)];
+    Token[] invalidTokens = [.. tokens.Where(t => t.RouteTokenType == RouteTokenType.Invalid)];
     invalidTokens.Length.ShouldBe(2, "Should find two invalid tokens");
 
     // First invalid token: @
@@ -103,13 +103,13 @@ public class ErrorReportingTests
 
     // First token should be the Invalid token
     tokens.Count.ShouldBeGreaterThan(0);
-    tokens[0].Type.ShouldBe(RouteTokenType.Invalid);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Invalid);
     tokens[0].Value.ShouldBe("@");
     tokens[0].Position.ShouldBe(0, "Invalid token at start has position 0");
 
     // Should still tokenize remaining valid parts
-    tokens.Any(t => t.Type == RouteTokenType.Identifier && t.Value == "cmd").ShouldBeTrue();
-    tokens.Any(t => t.Type == RouteTokenType.LeftBrace).ShouldBeTrue();
+    tokens.Any(t => t.RouteTokenType == RouteTokenType.Identifier && t.Value == "cmd").ShouldBeTrue();
+    tokens.Any(t => t.RouteTokenType == RouteTokenType.LeftBrace).ShouldBeTrue();
 
     await Task.CompletedTask;
   }
@@ -127,14 +127,14 @@ public class ErrorReportingTests
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
     // Find Invalid token
-    Token? invalidToken = tokens.FirstOrDefault(t => t.Type == RouteTokenType.Invalid);
+    Token? invalidToken = tokens.FirstOrDefault(t => t.RouteTokenType == RouteTokenType.Invalid);
     invalidToken.ShouldNotBeNull();
     invalidToken.Value.ShouldBe("@");
     invalidToken.Position.ShouldBe(12, "@ is at position 12");
 
     // Invalid token should come before EndOfInput
     // Last token should be EndOfInput
-    tokens[tokens.Count - 1].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[tokens.Count - 1].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
     // Second to last should be the invalid token
     tokens[tokens.Count - 2].ShouldBe(invalidToken);
 
@@ -154,19 +154,19 @@ public class ErrorReportingTests
     IReadOnlyList<Token> tokens = lexer.Tokenize();
 
     // Should have valid tokens before invalid
-    tokens[0].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[0].Value.ShouldBe("deploy");
-    tokens[1].Type.ShouldBe(RouteTokenType.LeftBrace);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
 
     // Invalid token in middle
-    Token? invalidToken = tokens.FirstOrDefault(t => t.Type == RouteTokenType.Invalid);
+    Token? invalidToken = tokens.FirstOrDefault(t => t.RouteTokenType == RouteTokenType.Invalid);
     invalidToken.ShouldNotBeNull();
     invalidToken.Value.ShouldBe("@");
     invalidToken.Position.ShouldBe(13);
 
     // Should have valid tokens after invalid
-    tokens.Any(t => t.Type == RouteTokenType.DoubleDash).ShouldBeTrue("Should find -- after error");
-    tokens.Any(t => t.Type == RouteTokenType.Identifier && t.Value == "force").ShouldBeTrue("Should find 'force' after error");
+    tokens.Any(t => t.RouteTokenType == RouteTokenType.DoubleDash).ShouldBeTrue("Should find -- after error");
+    tokens.Any(t => t.RouteTokenType == RouteTokenType.Identifier && t.Value == "force").ShouldBeTrue("Should find 'force' after error");
 
     await Task.CompletedTask;
   }

@@ -27,19 +27,19 @@ public class RepeatedParametersTests
 
         // Assert
         tokens.Count.ShouldBe(7);
-        tokens[0].Type.ShouldBe(RouteTokenType.DoubleDash);
+        tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
-        tokens[1].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[1].Value.ShouldBe("env");
-        tokens[2].Type.ShouldBe(RouteTokenType.LeftBrace);
+        tokens[2].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
         tokens[2].Value.ShouldBe("{");
-        tokens[3].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[3].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[3].Value.ShouldBe("var");
-        tokens[4].Type.ShouldBe(RouteTokenType.RightBrace);
+        tokens[4].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
         tokens[4].Value.ShouldBe("}");
-        tokens[5].Type.ShouldBe(RouteTokenType.Asterisk);
+        tokens[5].RouteTokenType.ShouldBe(RouteTokenType.Asterisk);
         tokens[5].Value.ShouldBe("*");
-        tokens[6].Type.ShouldBe(RouteTokenType.EndOfInput);
+        tokens[6].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
         await Task.CompletedTask;
     }
@@ -56,23 +56,23 @@ public class RepeatedParametersTests
 
         // Assert
         tokens.Count.ShouldBe(9);
-        tokens[0].Type.ShouldBe(RouteTokenType.DoubleDash);
+        tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
-        tokens[1].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[1].Value.ShouldBe("port");
-        tokens[2].Type.ShouldBe(RouteTokenType.LeftBrace);
+        tokens[2].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
         tokens[2].Value.ShouldBe("{");
-        tokens[3].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[3].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[3].Value.ShouldBe("p");
-        tokens[4].Type.ShouldBe(RouteTokenType.Colon);
+        tokens[4].RouteTokenType.ShouldBe(RouteTokenType.Colon);
         tokens[4].Value.ShouldBe(":");
-        tokens[5].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[5].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[5].Value.ShouldBe("int");
-        tokens[6].Type.ShouldBe(RouteTokenType.RightBrace);
+        tokens[6].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
         tokens[6].Value.ShouldBe("}");
-        tokens[7].Type.ShouldBe(RouteTokenType.Asterisk);
+        tokens[7].RouteTokenType.ShouldBe(RouteTokenType.Asterisk);
         tokens[7].Value.ShouldBe("*");
-        tokens[8].Type.ShouldBe(RouteTokenType.EndOfInput);
+        tokens[8].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
         await Task.CompletedTask;
     }
@@ -89,31 +89,31 @@ public class RepeatedParametersTests
 
         // Assert
         tokens.Count.ShouldBe(13);
-        tokens[0].Type.ShouldBe(RouteTokenType.DoubleDash);
+        tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
-        tokens[1].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[1].Value.ShouldBe("label");
-        tokens[2].Type.ShouldBe(RouteTokenType.LeftBrace);
+        tokens[2].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
         tokens[2].Value.ShouldBe("{");
-        tokens[3].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[3].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[3].Value.ShouldBe("l");
-        tokens[4].Type.ShouldBe(RouteTokenType.RightBrace);
+        tokens[4].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
         tokens[4].Value.ShouldBe("}");
-        tokens[5].Type.ShouldBe(RouteTokenType.Asterisk);
+        tokens[5].RouteTokenType.ShouldBe(RouteTokenType.Asterisk);
         tokens[5].Value.ShouldBe("*");
-        tokens[6].Type.ShouldBe(RouteTokenType.DoubleDash);
+        tokens[6].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[6].Value.ShouldBe("--");
-        tokens[7].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[7].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[7].Value.ShouldBe("tag");
-        tokens[8].Type.ShouldBe(RouteTokenType.LeftBrace);
+        tokens[8].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
         tokens[8].Value.ShouldBe("{");
-        tokens[9].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[9].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[9].Value.ShouldBe("t");
-        tokens[10].Type.ShouldBe(RouteTokenType.RightBrace);
+        tokens[10].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
         tokens[10].Value.ShouldBe("}");
-        tokens[11].Type.ShouldBe(RouteTokenType.Asterisk);
+        tokens[11].RouteTokenType.ShouldBe(RouteTokenType.Asterisk);
         tokens[11].Value.ShouldBe("*");
-        tokens[12].Type.ShouldBe(RouteTokenType.EndOfInput);
+        tokens[12].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
         await Task.CompletedTask;
     }
@@ -130,21 +130,21 @@ public class RepeatedParametersTests
 
         // Assert
         tokens.Count.ShouldBe(8);
-        tokens[0].Type.ShouldBe(RouteTokenType.DoubleDash);
+        tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
-        tokens[1].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[1].Value.ShouldBe("env");
-        tokens[2].Type.ShouldBe(RouteTokenType.Question);
+        tokens[2].RouteTokenType.ShouldBe(RouteTokenType.Question);
         tokens[2].Value.ShouldBe("?");
-        tokens[3].Type.ShouldBe(RouteTokenType.LeftBrace);
+        tokens[3].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
         tokens[3].Value.ShouldBe("{");
-        tokens[4].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[4].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[4].Value.ShouldBe("var");
-        tokens[5].Type.ShouldBe(RouteTokenType.RightBrace);
+        tokens[5].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
         tokens[5].Value.ShouldBe("}");
-        tokens[6].Type.ShouldBe(RouteTokenType.Asterisk);
+        tokens[6].RouteTokenType.ShouldBe(RouteTokenType.Asterisk);
         tokens[6].Value.ShouldBe("*");
-        tokens[7].Type.ShouldBe(RouteTokenType.EndOfInput);
+        tokens[7].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
         await Task.CompletedTask;
     }
@@ -161,23 +161,23 @@ public class RepeatedParametersTests
 
         // Assert
         tokens.Count.ShouldBe(9);
-        tokens[0].Type.ShouldBe(RouteTokenType.DoubleDash);
+        tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
-        tokens[1].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[1].Value.ShouldBe("opt");
-        tokens[2].Type.ShouldBe(RouteTokenType.Question);
+        tokens[2].RouteTokenType.ShouldBe(RouteTokenType.Question);
         tokens[2].Value.ShouldBe("?");
-        tokens[3].Type.ShouldBe(RouteTokenType.LeftBrace);
+        tokens[3].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
         tokens[3].Value.ShouldBe("{");
-        tokens[4].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[4].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[4].Value.ShouldBe("val");
-        tokens[5].Type.ShouldBe(RouteTokenType.Question);
+        tokens[5].RouteTokenType.ShouldBe(RouteTokenType.Question);
         tokens[5].Value.ShouldBe("?");
-        tokens[6].Type.ShouldBe(RouteTokenType.RightBrace);
+        tokens[6].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
         tokens[6].Value.ShouldBe("}");
-        tokens[7].Type.ShouldBe(RouteTokenType.Asterisk);
+        tokens[7].RouteTokenType.ShouldBe(RouteTokenType.Asterisk);
         tokens[7].Value.ShouldBe("*");
-        tokens[8].Type.ShouldBe(RouteTokenType.EndOfInput);
+        tokens[8].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
         await Task.CompletedTask;
     }
@@ -194,15 +194,15 @@ public class RepeatedParametersTests
 
         // Assert
         tokens.Count.ShouldBe(5);
-        tokens[0].Type.ShouldBe(RouteTokenType.DoubleDash);
+        tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[0].Value.ShouldBe("--");
-        tokens[1].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[1].Value.ShouldBe("flag");
-        tokens[2].Type.ShouldBe(RouteTokenType.Question);
+        tokens[2].RouteTokenType.ShouldBe(RouteTokenType.Question);
         tokens[2].Value.ShouldBe("?");
-        tokens[3].Type.ShouldBe(RouteTokenType.Asterisk);
+        tokens[3].RouteTokenType.ShouldBe(RouteTokenType.Asterisk);
         tokens[3].Value.ShouldBe("*");
-        tokens[4].Type.ShouldBe(RouteTokenType.EndOfInput);
+        tokens[4].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
         await Task.CompletedTask;
     }
@@ -219,27 +219,27 @@ public class RepeatedParametersTests
 
         // Assert
         tokens.Count.ShouldBe(11);
-        tokens[0].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[0].Value.ShouldBe("deploy");
-        tokens[1].Type.ShouldBe(RouteTokenType.LeftBrace);
+        tokens[1].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
         tokens[1].Value.ShouldBe("{");
-        tokens[2].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[2].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[2].Value.ShouldBe("env");
-        tokens[3].Type.ShouldBe(RouteTokenType.RightBrace);
+        tokens[3].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
         tokens[3].Value.ShouldBe("}");
-        tokens[4].Type.ShouldBe(RouteTokenType.DoubleDash);
+        tokens[4].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[4].Value.ShouldBe("--");
-        tokens[5].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[5].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[5].Value.ShouldBe("force");
-        tokens[6].Type.ShouldBe(RouteTokenType.Question);
+        tokens[6].RouteTokenType.ShouldBe(RouteTokenType.Question);
         tokens[6].Value.ShouldBe("?");
-        tokens[7].Type.ShouldBe(RouteTokenType.DoubleDash);
+        tokens[7].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[7].Value.ShouldBe("--");
-        tokens[8].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[8].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[8].Value.ShouldBe("dry-run");
-        tokens[9].Type.ShouldBe(RouteTokenType.Question);
+        tokens[9].RouteTokenType.ShouldBe(RouteTokenType.Question);
         tokens[9].Value.ShouldBe("?");
-        tokens[10].Type.ShouldBe(RouteTokenType.EndOfInput);
+        tokens[10].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
         await Task.CompletedTask;
     }
@@ -256,31 +256,31 @@ public class RepeatedParametersTests
 
         // Assert
         tokens.Count.ShouldBe(13);
-        tokens[0].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[0].Value.ShouldBe("docker");
-        tokens[1].Type.ShouldBe(RouteTokenType.DoubleDash);
+        tokens[1].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
         tokens[1].Value.ShouldBe("--");
-        tokens[2].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[2].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[2].Value.ShouldBe("env");
-        tokens[3].Type.ShouldBe(RouteTokenType.Question);
+        tokens[3].RouteTokenType.ShouldBe(RouteTokenType.Question);
         tokens[3].Value.ShouldBe("?");
-        tokens[4].Type.ShouldBe(RouteTokenType.LeftBrace);
+        tokens[4].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
         tokens[4].Value.ShouldBe("{");
-        tokens[5].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[5].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[5].Value.ShouldBe("e");
-        tokens[6].Type.ShouldBe(RouteTokenType.RightBrace);
+        tokens[6].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
         tokens[6].Value.ShouldBe("}");
-        tokens[7].Type.ShouldBe(RouteTokenType.Asterisk);
+        tokens[7].RouteTokenType.ShouldBe(RouteTokenType.Asterisk);
         tokens[7].Value.ShouldBe("*");
-        tokens[8].Type.ShouldBe(RouteTokenType.LeftBrace);
+        tokens[8].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
         tokens[8].Value.ShouldBe("{");
-        tokens[9].Type.ShouldBe(RouteTokenType.Asterisk);
+        tokens[9].RouteTokenType.ShouldBe(RouteTokenType.Asterisk);
         tokens[9].Value.ShouldBe("*");
-        tokens[10].Type.ShouldBe(RouteTokenType.Identifier);
+        tokens[10].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
         tokens[10].Value.ShouldBe("cmd");
-        tokens[11].Type.ShouldBe(RouteTokenType.RightBrace);
+        tokens[11].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
         tokens[11].Value.ShouldBe("}");
-        tokens[12].Type.ShouldBe(RouteTokenType.EndOfInput);
+        tokens[12].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
         await Task.CompletedTask;
     }

@@ -7,7 +7,7 @@ namespace TimeWarp.Nuru.McpHost;
 public static partial class NuruMcpToolCatalog
 {
   private static void WriteMemberSchema(
-    Utf8JsonWriter writer,
+    Utf8JsonWriter utf8JsonWriter,
     string catalogType,
     bool isArray,
     string? description,
@@ -17,7 +17,7 @@ public static partial class NuruMcpToolCatalog
   {
     if (schema is not null || catalogType.StartsWith(JsonTypePrefix, StringComparison.Ordinal))
     {
-      WriteJsonMemberSchema(writer, schema, description, defaultValue);
+      WriteJsonMemberSchema(utf8JsonWriter, schema, description, defaultValue);
       return;
     }
 
@@ -28,70 +28,70 @@ public static partial class NuruMcpToolCatalog
     string schemaType = GetJsonSchemaType(itemType);
     string? defaultJson = isArray ? null : DefaultJson(schemaType, defaultValue, allowedValues);
 
-    writer.WriteStartObject();
+    utf8JsonWriter.WriteStartObject();
 
     if (isArray)
     {
-      writer.WriteString("type", "array");
-      writer.WritePropertyName("items");
-      writer.WriteStartObject();
-      WriteScalarSchema(writer, itemType, schemaType, nullable: false, allowedValues);
-      writer.WriteEndObject();
+      utf8JsonWriter.WriteString("type", "array");
+      utf8JsonWriter.WritePropertyName("items");
+      utf8JsonWriter.WriteStartObject();
+      WriteScalarSchema(utf8JsonWriter, itemType, schemaType, nullable: false, allowedValues);
+      utf8JsonWriter.WriteEndObject();
     }
     else
     {
-      WriteScalarSchema(writer, itemType, schemaType, nullable, allowedValues);
+      WriteScalarSchema(utf8JsonWriter, itemType, schemaType, nullable, allowedValues);
       if (defaultJson is not null)
       {
-        writer.WritePropertyName("default");
-        writer.WriteRawValue(defaultJson);
+        utf8JsonWriter.WritePropertyName("default");
+        utf8JsonWriter.WriteRawValue(defaultJson);
       }
     }
 
-    WriteDescription(writer, description, defaultJson);
-    writer.WriteEndObject();
+    WriteDescription(utf8JsonWriter, description, defaultJson);
+    utf8JsonWriter.WriteEndObject();
   }
 
-  private static void WriteJsonMemberSchema(Utf8JsonWriter writer, JsonElement? schema, string? description, string? defaultValue)
+  private static void WriteJsonMemberSchema(Utf8JsonWriter utf8JsonWriter, JsonElement? schema, string? description, string? defaultValue)
   {
-    writer.WriteStartObject();
+    utf8JsonWriter.WriteStartObject();
 
     if (schema is { ValueKind: JsonValueKind.Object } exported)
     {
-      foreach (JsonProperty property in exported.EnumerateObject())
+      foreach (JsonProperty jsonProperty in exported.EnumerateObject())
       {
-        if (property.NameEquals("description") && !string.IsNullOrEmpty(description))
+        if (jsonProperty.NameEquals("description") && !string.IsNullOrEmpty(description))
           continue;
-        if (property.NameEquals("default"))
+        if (jsonProperty.NameEquals("default"))
           continue;
-        property.WriteTo(writer);
+        jsonProperty.WriteTo(utf8JsonWriter);
       }
     }
     else
     {
-      writer.WritePropertyName("type");
-      writer.WriteStartArray();
-      writer.WriteStringValue("object");
-      writer.WriteStringValue("array");
-      writer.WriteEndArray();
+      utf8JsonWriter.WritePropertyName("type");
+      utf8JsonWriter.WriteStartArray();
+      utf8JsonWriter.WriteStringValue("object");
+      utf8JsonWriter.WriteStringValue("array");
+      utf8JsonWriter.WriteEndArray();
     }
 
     string? defaultJson = JsonDefault(defaultValue);
     if (defaultJson is not null)
     {
-      writer.WritePropertyName("default");
-      writer.WriteRawValue(defaultJson);
+      utf8JsonWriter.WritePropertyName("default");
+      utf8JsonWriter.WriteRawValue(defaultJson);
     }
 
-    WriteDescription(writer, description, defaultJson);
-    writer.WriteEndObject();
+    WriteDescription(utf8JsonWriter, description, defaultJson);
+    utf8JsonWriter.WriteEndObject();
   }
 
-  private static void WriteDescription(Utf8JsonWriter writer, string? description, string? defaultJson)
+  private static void WriteDescription(Utf8JsonWriter utf8JsonWriter, string? description, string? defaultJson)
   {
     string? text = DescribeDefault(description, defaultJson);
     if (!string.IsNullOrEmpty(text))
-      writer.WriteString("description", text);
+      utf8JsonWriter.WriteString("description", text);
   }
 
   public static string? DescribeDefault(string? description, string? defaultJson)
@@ -107,19 +107,19 @@ public static partial class NuruMcpToolCatalog
     return text[^1] is '.' or '!' or '?' ? $"{text} {sentence}" : $"{text}. {sentence}";
   }
 
-  private static void WriteScalarSchema(Utf8JsonWriter writer, string catalogType, string schemaType, bool nullable, IReadOnlyList<string>? allowedValues)
+  private static void WriteScalarSchema(Utf8JsonWriter utf8JsonWriter, string catalogType, string schemaType, bool nullable, IReadOnlyList<string>? allowedValues)
   {
     if (nullable)
     {
-      writer.WritePropertyName("type");
-      writer.WriteStartArray();
-      writer.WriteStringValue(schemaType);
-      writer.WriteStringValue("null");
-      writer.WriteEndArray();
+      utf8JsonWriter.WritePropertyName("type");
+      utf8JsonWriter.WriteStartArray();
+      utf8JsonWriter.WriteStringValue(schemaType);
+      utf8JsonWriter.WriteStringValue("null");
+      utf8JsonWriter.WriteEndArray();
     }
     else
     {
-      writer.WriteString("type", schemaType);
+      utf8JsonWriter.WriteString("type", schemaType);
     }
 
     string? format = NormalizeTypeName(catalogType) switch
@@ -133,17 +133,17 @@ public static partial class NuruMcpToolCatalog
     };
 
     if (format is not null && schemaType == "string")
-      writer.WriteString("format", format);
+      utf8JsonWriter.WriteString("format", format);
 
     if (allowedValues is { Count: > 0 })
     {
-      writer.WritePropertyName("enum");
-      writer.WriteStartArray();
+      utf8JsonWriter.WritePropertyName("enum");
+      utf8JsonWriter.WriteStartArray();
       foreach (string value in allowedValues)
-        writer.WriteStringValue(value);
+        utf8JsonWriter.WriteStringValue(value);
       if (nullable)
-        writer.WriteNullValue();
-      writer.WriteEndArray();
+        utf8JsonWriter.WriteNullValue();
+      utf8JsonWriter.WriteEndArray();
     }
   }
 
@@ -153,29 +153,29 @@ public static partial class NuruMcpToolCatalog
       return null;
 
     string literal = defaultValue.Trim();
-    ArrayBufferWriter<byte> buffer = new();
-    using (Utf8JsonWriter writer = new(buffer))
+    ArrayBufferWriter<byte> arrayBufferWriter = new();
+    using (Utf8JsonWriter utf8JsonWriter = new(arrayBufferWriter))
     {
       switch (schemaType)
       {
         case "integer" when long.TryParse(literal.TrimEnd('L', 'l', 'U', 'u'), NumberStyles.Integer, CultureInfo.InvariantCulture, out long integer):
-          writer.WriteNumberValue(integer);
+          utf8JsonWriter.WriteNumberValue(integer);
           break;
         case "number" when double.TryParse(literal.TrimEnd('M', 'm', 'F', 'f', 'D', 'd'), NumberStyles.Float, CultureInfo.InvariantCulture, out double number):
-          writer.WriteNumberValue(number);
+          utf8JsonWriter.WriteNumberValue(number);
           break;
         case "boolean" when bool.TryParse(literal, out bool boolean):
-          writer.WriteBooleanValue(boolean);
+          utf8JsonWriter.WriteBooleanValue(boolean);
           break;
         case "string":
-          writer.WriteStringValue(StringDefault(literal, allowedValues));
+          utf8JsonWriter.WriteStringValue(StringDefault(literal, allowedValues));
           break;
         default:
           return null;
       }
     }
 
-    return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    return Encoding.UTF8.GetString(arrayBufferWriter.WrittenSpan);
   }
 
   private static string? JsonDefault(string? defaultValue)
@@ -185,9 +185,9 @@ public static partial class NuruMcpToolCatalog
 
     try
     {
-      using JsonDocument document = JsonDocument.Parse(defaultValue);
-      return document.RootElement.ValueKind is JsonValueKind.Object or JsonValueKind.Array
-        ? document.RootElement.GetRawText()
+      using JsonDocument jsonDocument = JsonDocument.Parse(defaultValue);
+      return jsonDocument.RootElement.ValueKind is JsonValueKind.Object or JsonValueKind.Array
+        ? jsonDocument.RootElement.GetRawText()
         : null;
     }
     catch (JsonException)
@@ -225,12 +225,12 @@ public static partial class NuruMcpToolCatalog
 
   private static string Sanitize(string name)
   {
-    StringBuilder builder = new(name.Length);
+    StringBuilder stringBuilder = new(name.Length);
     foreach (char c in name)
     {
-      builder.Append(char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.' ? c : '_');
+      stringBuilder.Append(char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.' ? c : '_');
     }
 
-    return builder.ToString();
+    return stringBuilder.ToString();
   }
 }

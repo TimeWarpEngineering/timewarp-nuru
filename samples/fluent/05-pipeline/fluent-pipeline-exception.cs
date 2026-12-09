@@ -65,19 +65,19 @@ return await app.RunAsync(args);
 /// </summary>
 public sealed class LoggingBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    WriteLine($"[PIPELINE] [{context.CorrelationId[..8]}] Handling {context.CommandName}");
+    WriteLine($"[PIPELINE] [{behaviorContext.CorrelationId[..8]}] Handling {behaviorContext.CommandName}");
 
     try
     {
       await proceed();
-      WriteLine($"[PIPELINE] [{context.CorrelationId[..8]}] Completed {context.CommandName}");
+      WriteLine($"[PIPELINE] [{behaviorContext.CorrelationId[..8]}] Completed {behaviorContext.CommandName}");
     }
     catch (Exception ex)
     {
       // Log the error details (runs after ExceptionHandlingBehavior displays user message)
-      Error.WriteLine($"[PIPELINE] [{context.CorrelationId[..8]}] Error in {context.CommandName}: {ex.GetType().Name}");
+      Error.WriteLine($"[PIPELINE] [{behaviorContext.CorrelationId[..8]}] Error in {behaviorContext.CommandName}: {ex.GetType().Name}");
       throw;
     }
   }
@@ -89,7 +89,7 @@ public sealed class LoggingBehavior : INuruBehavior
 /// </summary>
 public sealed class ExceptionHandlingBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     try
     {

@@ -167,9 +167,9 @@ public static class T508Trace
 
 public sealed class T508TraceBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    if (context.CommandName == "t508trace")
+    if (behaviorContext.CommandName == "t508trace")
       T508Trace.Hits++;
 
     await proceed();

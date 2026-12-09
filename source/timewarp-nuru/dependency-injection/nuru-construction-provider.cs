@@ -24,16 +24,16 @@ internal sealed class NuruSessionServiceType
 
 internal sealed class NuruConstructionProvider : IServiceProvider
 {
-  private readonly IServiceProvider Root;
-  private readonly IServiceProvider Inner;
+  private readonly IServiceProvider RootServiceProvider;
+  private readonly IServiceProvider InnerServiceProvider;
   private HashSet<Type>? SessionTypes;
 
-  public NuruConstructionProvider(IServiceProvider root, IServiceProvider inner)
+  public NuruConstructionProvider(IServiceProvider rootServiceProvider, IServiceProvider innerServiceProvider)
   {
-    ArgumentNullException.ThrowIfNull(root);
-    ArgumentNullException.ThrowIfNull(inner);
-    Root = root;
-    Inner = inner;
+    ArgumentNullException.ThrowIfNull(rootServiceProvider);
+    ArgumentNullException.ThrowIfNull(innerServiceProvider);
+    RootServiceProvider = rootServiceProvider;
+    InnerServiceProvider = innerServiceProvider;
   }
 
   public object? GetService(Type serviceType)
@@ -42,12 +42,12 @@ internal sealed class NuruConstructionProvider : IServiceProvider
 
     SessionTypes ??=
     [
-      .. Root.GetServices<NuruSessionServiceType>().Select(static marker => marker.ServiceType)
+      .. RootServiceProvider.GetServices<NuruSessionServiceType>().Select(static marker => marker.ServiceType)
     ];
 
     if (SessionTypes.Contains(serviceType))
-      return Root.GetService(serviceType);
+      return RootServiceProvider.GetService(serviceType);
 
-    return Inner.GetService(serviceType);
+    return InnerServiceProvider.GetService(serviceType);
   }
 }

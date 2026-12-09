@@ -32,6 +32,7 @@ public partial class NuruAppBuilder
   internal Action<CompletionSourceRegistry>? CompletionRegistryConfiguration { get; set; }
 
   [Obsolete("Use ConfigureServices(Action<IServiceCollection>) to register services. For a runtime Microsoft.Extensions.DependencyInjection container, call UseMicrosoftDependencyInjection() before ConfigureServices.")]
+  [TypeStemIdentifier("Obsolete guard that keeps the Microsoft.Extensions.Hosting builder name so callers are sent to ConfigureServices")]
 #pragma warning disable CA1822 // Instance API; the getter never reads builder state because the collection is not populated.
   public IServiceCollection Services =>
     throw new InvalidOperationException(

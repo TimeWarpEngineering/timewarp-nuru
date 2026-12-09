@@ -36,9 +36,9 @@ public sealed class NuruDaemonOptions
 
   public IReadOnlyList<string> ServeArguments { get; set; } = ["serve"];
 
-  public string ResolveSocketPath(NuruApp app)
+  public string ResolveSocketPath(NuruApp nuruApp)
   {
-    ArgumentNullException.ThrowIfNull(app);
+    ArgumentNullException.ThrowIfNull(nuruApp);
     if (!string.IsNullOrEmpty(SocketPath))
       return Resolve(SocketPath);
 
@@ -46,7 +46,7 @@ public sealed class NuruDaemonOptions
     if (!string.IsNullOrEmpty(fromEnvironment))
       return Resolve(fromEnvironment);
 
-    return NuruDaemonPaths.GetDefaultSocketPath(app.Capabilities.Name, NuruDaemonPaths.GetBuildId(app));
+    return NuruDaemonPaths.GetDefaultSocketPath(nuruApp.CapabilitiesResponse.Name, NuruDaemonPaths.GetBuildId(nuruApp));
   }
 
   internal bool UsesDefaultSocket =>

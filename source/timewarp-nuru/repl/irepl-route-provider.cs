@@ -21,7 +21,7 @@ public interface IReplRouteProvider
 
 internal sealed class EmptyReplRouteProvider : IReplRouteProvider
 {
-  public static readonly EmptyReplRouteProvider Instance = new();
+  public static readonly EmptyReplRouteProvider SharedEmptyReplRouteProvider = new();
 
   private EmptyReplRouteProvider() { }
 

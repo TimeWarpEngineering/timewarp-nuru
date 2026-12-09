@@ -58,9 +58,9 @@ internal sealed class CacheManagementTool
       return $"Cache cleared successfully. Removed {totalFiles} files:\n" +
              string.Join("\n", clearedDirs);
     }
-    catch (IOException ex)
+    catch (IOException ioException)
     {
-      return $"Error clearing cache: {ex.Message}";
+      return $"Error clearing cache: {ioException.Message}";
     }
   }
 
@@ -137,9 +137,9 @@ internal sealed class CacheManagementTool
 
       return string.Join("\n", results);
     }
-    catch (IOException ex)
+    catch (IOException ioException)
     {
-      return $"Error getting cache status: {ex.Message}";
+      return $"Error getting cache status: {ioException.Message}";
     }
   }
 }

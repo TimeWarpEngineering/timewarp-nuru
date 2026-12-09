@@ -131,9 +131,9 @@ NuruApp.CreateBuilder()
 
 sealed class EnvironmentCompletionSource : ICompletionSource
 {
-  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context)
+  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext)
   {
-    _ = context;
+    _ = completionContext;
     yield return new CompletionCandidate("dev", "Development", CompletionType.Parameter);
     yield return new CompletionCandidate("staging", "Staging", CompletionType.Parameter);
     yield return new CompletionCandidate("prod", "Production", CompletionType.Parameter);
@@ -259,9 +259,9 @@ return await app.RunAsync(args);
 
 sealed class OperationCompletionSource : ICompletionSource
 {
-  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context)
+  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext)
   {
-    _ = context;
+    _ = completionContext;
     yield return new CompletionCandidate("add", null, CompletionType.Parameter);
     yield return new CompletionCandidate("subtract", null, CompletionType.Parameter);
     yield return new CompletionCandidate("multiply", null, CompletionType.Parameter);

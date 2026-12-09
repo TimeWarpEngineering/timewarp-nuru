@@ -217,16 +217,16 @@ public static class InstallCompletionHandler
       terminal.WriteLine("✅ Added Nuru completion loader to " + profileDisplayName);
       terminal.WriteLine("   Restart your shell or source your profile to activate.");
     }
-    catch (IOException ex)
+    catch (IOException ioException)
     {
-      terminal.WriteErrorLine("⚠️  Could not auto-configure " + profileDisplayName + ": " + ex.Message);
+      terminal.WriteErrorLine("⚠️  Could not auto-configure " + profileDisplayName + ": " + ioException.Message);
       terminal.WriteErrorLine("   Please add the following to your " + profileDisplayName + " manually:");
       terminal.WriteErrorLine(string.Empty);
       terminal.WriteErrorLine(setupContent);
     }
-    catch (UnauthorizedAccessException ex)
+    catch (UnauthorizedAccessException unauthorizedAccessException)
     {
-      terminal.WriteErrorLine("⚠️  Could not auto-configure " + profileDisplayName + ": " + ex.Message);
+      terminal.WriteErrorLine("⚠️  Could not auto-configure " + profileDisplayName + ": " + unauthorizedAccessException.Message);
       terminal.WriteErrorLine("   Please add the following to your " + profileDisplayName + " manually:");
       terminal.WriteErrorLine(string.Empty);
       terminal.WriteErrorLine(setupContent);
@@ -257,14 +257,14 @@ public static class InstallCompletionHandler
 
       return 0;
     }
-    catch (IOException ex)
+    catch (IOException ioException)
     {
-      terminal.WriteErrorLine("❌ Failed to install " + shellName + " completion: " + ex.Message);
+      terminal.WriteErrorLine("❌ Failed to install " + shellName + " completion: " + ioException.Message);
       return 1;
     }
-    catch (UnauthorizedAccessException ex)
+    catch (UnauthorizedAccessException unauthorizedAccessException)
     {
-      terminal.WriteErrorLine("❌ Failed to install " + shellName + " completion: " + ex.Message);
+      terminal.WriteErrorLine("❌ Failed to install " + shellName + " completion: " + unauthorizedAccessException.Message);
       return 1;
     }
   }

@@ -31,7 +31,7 @@ namespace TimeWarp.Nuru.Build;
 public partial class GenerateNuruJsonContextTask
 {
   private void ExtractFromDelegateRoutes(
-    CompilationUnitSyntax root,
+    CompilationUnitSyntax rootCompilationUnitSyntax,
     SemanticModel semanticModel,
     HashSet<string> jsonTypes,
     HashSet<string> jsonMemberTypes,
@@ -39,37 +39,37 @@ public partial class GenerateNuruJsonContextTask
   {
     try
     {
-      DslInterpreter interpreter = new(semanticModel, cancellationToken);
-      IReadOnlyList<AppModel> models = interpreter.InterpretTopLevelStatements(root);
+      DslInterpreter dslInterpreter = new(semanticModel, cancellationToken);
+      IReadOnlyList<AppModel> models = dslInterpreter.InterpretTopLevelStatements(rootCompilationUnitSyntax);
 
-      foreach (AppModel model in models)
+      foreach (AppModel appModel in models)
       {
-        foreach (RouteDefinition route in model.RoutesEquatableArray)
+        foreach (RouteDefinition routeDefinition in appModel.RoutesEquatableArray)
         {
-          string? returnTypeName = GetReturnTypeName(route.HandlerDefinition.HandlerReturnType);
+          string? returnTypeName = GetReturnTypeName(routeDefinition.HandlerDefinition.HandlerReturnType);
           if (!string.IsNullOrEmpty(returnTypeName) && ShouldSerializeAsJson(returnTypeName))
           {
             jsonTypes.Add(returnTypeName);
             Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: Found JSON type from delegate route: {returnTypeName}");
           }
 
-          AddJsonMemberTypes(route, jsonMemberTypes);
+          AddJsonMemberTypes(routeDefinition, jsonMemberTypes);
         }
       }
 
-      foreach (MethodDeclarationSyntax method in root.DescendantNodes().OfType<MethodDeclarationSyntax>())
+      foreach (MethodDeclarationSyntax methodDeclarationSyntax in rootCompilationUnitSyntax.DescendantNodes().OfType<MethodDeclarationSyntax>())
       {
-        if (method.Body is not null)
+        if (methodDeclarationSyntax.Body is not null)
         {
           try
           {
-            IReadOnlyList<AppModel> methodModels = interpreter.Interpret(method.Body);
-            foreach (AppModel model in methodModels)
+            IReadOnlyList<AppModel> methodModels = dslInterpreter.Interpret(methodDeclarationSyntax.Body);
+            foreach (AppModel methodAppModel in methodModels)
             {
-              foreach (RouteDefinition route in model.RoutesEquatableArray)
+              foreach (RouteDefinition routeDefinition in methodAppModel.RoutesEquatableArray)
               {
-                AddJsonMemberTypes(route, jsonMemberTypes);
-                string? returnTypeName = GetReturnTypeName(route.HandlerDefinition.HandlerReturnType);
+                AddJsonMemberTypes(routeDefinition, jsonMemberTypes);
+                string? returnTypeName = GetReturnTypeName(routeDefinition.HandlerDefinition.HandlerReturnType);
                 if (!string.IsNullOrEmpty(returnTypeName) && ShouldSerializeAsJson(returnTypeName))
                 {
                   jsonTypes.Add(returnTypeName);
@@ -84,96 +84,96 @@ public partial class GenerateNuruJsonContextTask
         }
       }
     }
-    catch (Exception ex)
+    catch (Exception exception)
     {
-      Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: DSL interpretation skipped: {ex.Message}");
+      Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: DSL interpretation skipped: {exception.Message}");
     }
   }
 
   private void ExtractFromEndpoints(
-    CompilationUnitSyntax root,
+    CompilationUnitSyntax rootCompilationUnitSyntax,
     SemanticModel semanticModel,
     HashSet<string> jsonTypes,
     HashSet<string> jsonMemberTypes,
     CancellationToken cancellationToken)
   {
-    IEnumerable<TypeDeclarationSyntax> typeDeclarations = root
+    IEnumerable<TypeDeclarationSyntax> typeDeclarations = rootCompilationUnitSyntax
       .DescendantNodes()
       .OfType<TypeDeclarationSyntax>()
       .Where(static declaration => declaration is ClassDeclarationSyntax
-        || (declaration is RecordDeclarationSyntax record
-            && !record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword)))
+        || (declaration is RecordDeclarationSyntax recordDeclarationSyntax
+            && !recordDeclarationSyntax.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword)))
       .Where(HasContractAttribute);
 
-    foreach (TypeDeclarationSyntax classDecl in typeDeclarations)
+    foreach (TypeDeclarationSyntax classTypeDeclarationSyntax in typeDeclarations)
     {
       try
       {
-        EndpointExtractionResult result = EndpointExtractor.Extract(classDecl, semanticModel, cancellationToken);
-        if (result.RouteDefinition is not null)
-          AddEndpointJsonTypes(result.RouteDefinition, jsonTypes, jsonMemberTypes);
+        EndpointExtractionResult endpointExtractionResult = EndpointExtractor.Extract(classTypeDeclarationSyntax, semanticModel, cancellationToken);
+        if (endpointExtractionResult.RouteDefinition is not null)
+          AddEndpointJsonTypes(endpointExtractionResult.RouteDefinition, jsonTypes, jsonMemberTypes);
       }
-      catch (Exception ex)
+      catch (Exception exception)
       {
-        Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: Failed to extract endpoint from {classDecl.Identifier}: {ex.Message}");
+        Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: Failed to extract endpoint from {classTypeDeclarationSyntax.Identifier}: {exception.Message}");
       }
     }
   }
 
   private void ExtractFromReferencedEndpoints(
-    CSharpCompilation compilation,
+    CSharpCompilation cSharpCompilation,
     List<SyntaxTree> syntaxTrees,
     HashSet<string> jsonTypes,
     HashSet<string> jsonMemberTypes,
     CancellationToken cancellationToken)
   {
     HashSet<INamedTypeSymbol> types = [with(SymbolEqualityComparer.Default)];
-    foreach ((INamedTypeSymbol type, Location _) in ReferencedEndpointLocator.FromAssemblyAttributes(compilation, cancellationToken))
-      types.Add(type);
+    foreach ((INamedTypeSymbol namedTypeSymbol, Location _) in ReferencedEndpointLocator.FromAssemblyAttributes(cSharpCompilation, cancellationToken))
+      types.Add(namedTypeSymbol);
 
-    foreach (SyntaxTree tree in syntaxTrees)
+    foreach (SyntaxTree syntaxTree in syntaxTrees)
     {
-      SemanticModel semanticModel = compilation.GetSemanticModel(tree);
-      foreach (InvocationExpressionSyntax invocation in tree.GetRoot(cancellationToken).DescendantNodes().OfType<InvocationExpressionSyntax>())
+      SemanticModel semanticModel = cSharpCompilation.GetSemanticModel(syntaxTree);
+      foreach (InvocationExpressionSyntax invocationExpressionSyntax in syntaxTree.GetRoot(cancellationToken).DescendantNodes().OfType<InvocationExpressionSyntax>())
       {
-        if (ReferencedEndpointLocator.MapTypeArgument(invocation, semanticModel, cancellationToken) is INamedTypeSymbol type)
-          types.Add(type);
+        if (ReferencedEndpointLocator.MapTypeArgument(invocationExpressionSyntax, semanticModel, cancellationToken) is INamedTypeSymbol mappedNamedTypeSymbol)
+          types.Add(mappedNamedTypeSymbol);
       }
     }
 
-    foreach (INamedTypeSymbol type in types)
+    foreach (INamedTypeSymbol namedTypeSymbol in types)
     {
       try
       {
-        EndpointExtractionResult result = EndpointExtractor.Extract(type, compilation, Location.None, cancellationToken);
-        if (result.RouteDefinition is not null)
-          AddEndpointJsonTypes(result.RouteDefinition, jsonTypes, jsonMemberTypes);
+        EndpointExtractionResult endpointExtractionResult = EndpointExtractor.Extract(namedTypeSymbol, cSharpCompilation, Location.None, cancellationToken);
+        if (endpointExtractionResult.RouteDefinition is not null)
+          AddEndpointJsonTypes(endpointExtractionResult.RouteDefinition, jsonTypes, jsonMemberTypes);
       }
-      catch (Exception ex)
+      catch (Exception exception)
       {
-        Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: Failed to extract referenced endpoint {type.Name}: {ex.Message}");
+        Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: Failed to extract referenced endpoint {namedTypeSymbol.Name}: {exception.Message}");
       }
     }
   }
 
-  private void AddEndpointJsonTypes(RouteDefinition route, HashSet<string> jsonTypes, HashSet<string> jsonMemberTypes)
+  private void AddEndpointJsonTypes(RouteDefinition routeDefinition, HashSet<string> jsonTypes, HashSet<string> jsonMemberTypes)
   {
-    string? returnTypeName = GetEndpointJsonTypeName(route.HandlerDefinition);
+    string? returnTypeName = GetEndpointJsonTypeName(routeDefinition.HandlerDefinition);
     if (!string.IsNullOrEmpty(returnTypeName) && ShouldSerializeAsJson(returnTypeName))
     {
       jsonTypes.Add(returnTypeName);
       Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: Found JSON type from endpoint: {returnTypeName}");
     }
 
-    AddJsonMemberTypes(route, jsonMemberTypes);
+    AddJsonMemberTypes(routeDefinition, jsonMemberTypes);
   }
 
-  private void AddJsonMemberTypes(RouteDefinition route, HashSet<string> jsonMemberTypes)
+  private void AddJsonMemberTypes(RouteDefinition routeDefinition, HashSet<string> jsonMemberTypes)
   {
-    foreach (OptionDefinition option in route.Options)
+    foreach (OptionDefinition optionDefinition in routeDefinition.Options)
     {
-      string? resolvedType = option.ResolvedClrTypeName;
-      if (!option.IsJsonValue || string.IsNullOrEmpty(resolvedType))
+      string? resolvedType = optionDefinition.ResolvedClrTypeName;
+      if (!optionDefinition.IsJsonValue || string.IsNullOrEmpty(resolvedType))
         continue;
 
       string typeName = resolvedType.TrimEnd('?');
@@ -184,37 +184,37 @@ public partial class GenerateNuruJsonContextTask
     }
   }
 
-  private static string? GetReturnTypeName(HandlerReturnType returnType)
+  private static string? GetReturnTypeName(HandlerReturnType handlerReturnType)
   {
-    if (returnType.IsVoid)
+    if (handlerReturnType.IsVoid)
       return null;
 
-    if (returnType.ResultValueKind == ResultValueKind.Anonymous)
+    if (handlerReturnType.ResultValueKind == ResultValueKind.Anonymous)
       return null;
 
-    if (returnType.IsTask && returnType.UnwrappedTypeName is not null)
-      return returnType.UnwrappedTypeName;
+    if (handlerReturnType.IsTask && handlerReturnType.UnwrappedTypeName is not null)
+      return handlerReturnType.UnwrappedTypeName;
 
-    if (!returnType.IsTask && returnType.FullTypeName != "void")
-      return returnType.FullTypeName;
+    if (!handlerReturnType.IsTask && handlerReturnType.FullTypeName != "void")
+      return handlerReturnType.FullTypeName;
 
     return null;
   }
 
-  private static string? GetEndpointJsonTypeName(HandlerDefinition handler)
+  private static string? GetEndpointJsonTypeName(HandlerDefinition handlerDefinition)
   {
-    if (handler.RendererTypeName is not null)
+    if (handlerDefinition.RendererTypeName is not null)
       return null;
 
-    if (handler.ReturnsProblemPair)
-      return handler.SuccessTypeName;
+    if (handlerDefinition.ReturnsProblemPair)
+      return handlerDefinition.SuccessTypeName;
 
-    return GetReturnTypeName(handler.HandlerReturnType);
+    return GetReturnTypeName(handlerDefinition.HandlerReturnType);
   }
 
-  private static bool HasContractAttribute(TypeDeclarationSyntax classDecl)
+  private static bool HasContractAttribute(TypeDeclarationSyntax classTypeDeclarationSyntax)
   {
-    return classDecl.AttributeLists
+    return classTypeDeclarationSyntax.AttributeLists
       .SelectMany(al => al.Attributes)
       .Any(attr =>
       {

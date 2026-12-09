@@ -82,7 +82,7 @@ public class McpHostToolsTests
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
 
-    string[] names = [.. NuruMcpToolCatalog.CreateTools(app.Capabilities).Select(t => t.Tool.Name)];
+    string[] names = [.. NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse).Select(t => t.Tool.Name)];
 
     names.ShouldContain("mh-greet");
     names.ShouldContain("mh-config_set");
@@ -91,8 +91,8 @@ public class McpHostToolsTests
     names.ShouldContain("mh-wipe");
     names.Distinct(StringComparer.Ordinal).Count().ShouldBe(names.Length);
 
-    NuruMcpToolDefinition config = NuruMcpToolCatalog.CreateTools(app.Capabilities, new NuruMcpHostOptions { ToolNameSeparator = "." })
-      .Single(t => t.Endpoint.Pattern.StartsWith("mh-config", StringComparison.Ordinal));
+    NuruMcpToolDefinition config = NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse, new NuruMcpHostOptions { ToolNameSeparator = "." })
+      .Single(t => t.EndpointCapability.Pattern.StartsWith("mh-config", StringComparison.Ordinal));
     config.Tool.Name.ShouldBe("mh-config.set");
     await Task.CompletedTask;
   }
@@ -101,7 +101,7 @@ public class McpHostToolsTests
   {
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
-    IReadOnlyList<NuruMcpToolDefinition> tools = NuruMcpToolCatalog.CreateTools(app.Capabilities);
+    IReadOnlyList<NuruMcpToolDefinition> tools = NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse);
 
     JsonElement greet = Schema(tools, "mh-greet");
     greet.GetProperty("type").GetString().ShouldBe("object");
@@ -151,7 +151,7 @@ public class McpHostToolsTests
   {
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
-    IReadOnlyList<NuruMcpToolDefinition> tools = NuruMcpToolCatalog.CreateTools(app.Capabilities);
+    IReadOnlyList<NuruMcpToolDefinition> tools = NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse);
 
     ToolAnnotations query = Annotations(tools, "mh-greet");
     query.ReadOnlyHint.ShouldBe(true);
@@ -173,10 +173,10 @@ public class McpHostToolsTests
     wipe.ReadOnlyHint.ShouldBe(false);
     wipe.Title.ShouldBe("Wipe the cache");
 
-    EndpointCapability wipeEndpoint = app.Capabilities.Endpoints.Single(e => e.Pattern == "mh-wipe");
+    EndpointCapability wipeEndpoint = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mh-wipe");
     wipeEndpoint.Destructive.ShouldBe(true);
     wipeEndpoint.Title.ShouldBe("Wipe the cache");
-    app.Capabilities.Endpoints.Single(e => e.Pattern == "mh-greet {name}").Destructive.ShouldBeNull();
+    app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mh-greet {name}").Destructive.ShouldBeNull();
 
     ToolAnnotations unspecified = NuruMcpToolCatalog.CreateAnnotations(Endpoint("x", EndpointKind.Unspecified));
     unspecified.ReadOnlyHint.ShouldBeNull();
@@ -188,8 +188,8 @@ public class McpHostToolsTests
   {
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
-    NuruMcpToolInvoker invoker = new(app, new NuruMcpHostOptions { ContentFormat = NuruMcpContentFormat.Json });
-    IReadOnlyList<EndpointCapability> endpoints = app.Capabilities.Endpoints;
+    NuruMcpToolInvoker invoker = new(app, new NuruMcpHostOptions { NuruMcpContentFormat = NuruMcpContentFormat.Json });
+    IReadOnlyList<EndpointCapability> endpoints = app.CapabilitiesResponse.Endpoints;
 
     CallToolResult report = await invoker.CallAsync(endpoints.Single(e => e.Pattern == "mh-report"), Args("""{"name":"q3"}"""));
     report.StructuredContent.ShouldNotBeNull();
@@ -214,8 +214,8 @@ public class McpHostToolsTests
   {
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
-    NuruMcpToolInvoker invoker = new(app, new NuruMcpHostOptions { ContentFormat = NuruMcpContentFormat.Json });
-    IReadOnlyList<EndpointCapability> endpoints = app.Capabilities.Endpoints;
+    NuruMcpToolInvoker invoker = new(app, new NuruMcpHostOptions { NuruMcpContentFormat = NuruMcpContentFormat.Json });
+    IReadOnlyList<EndpointCapability> endpoints = app.CapabilitiesResponse.Endpoints;
 
     CallToolResult report = await invoker.CallAsync(endpoints.Single(e => e.Pattern == "mh-log-report"), Args("""{"name":"q4"}"""));
     report.IsError.ShouldBe(false);
@@ -233,7 +233,7 @@ public class McpHostToolsTests
   {
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
-    EndpointCapability echo = app.Capabilities.Endpoints.Single(e => e.Pattern == "mh-echo");
+    EndpointCapability echo = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mh-echo");
 
     CallToolResult result = await new NuruMcpToolInvoker(app).CallAsync(echo, null);
 

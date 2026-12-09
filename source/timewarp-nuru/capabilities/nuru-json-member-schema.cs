@@ -23,7 +23,7 @@ namespace TimeWarp.Nuru;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class NuruJsonMemberSchema
 {
-  private static readonly JsonSchemaExporterOptions ExporterOptions = new()
+  private static readonly JsonSchemaExporterOptions JsonSchemaExporterOptions = new()
   {
     TreatNullObliviousAsNonNullable = true,
     TransformSchemaNode = AddDescription
@@ -32,104 +32,104 @@ public static class NuruJsonMemberSchema
   private const string UuidFormat = "uuid";
 
   public static JsonElement? Create(
-    JsonSerializerContext context,
+    JsonSerializerContext jsonSerializerContext,
     Type type,
     bool nullable = false,
     IReadOnlyCollection<Type>? stringTypes = null,
     IReadOnlyCollection<Type>? uuidTypes = null)
   {
-    ArgumentNullException.ThrowIfNull(context);
+    ArgumentNullException.ThrowIfNull(jsonSerializerContext);
     ArgumentNullException.ThrowIfNull(type);
 
-    if (context.GetTypeInfo(type) is not JsonTypeInfo typeInfo)
+    if (jsonSerializerContext.GetTypeInfo(type) is not JsonTypeInfo jsonTypeInfo)
       return null;
 
-    JsonSchemaExporterOptions options = ExporterOptions;
+    JsonSchemaExporterOptions jsonSchemaExporterOptions = JsonSchemaExporterOptions;
     if (stringTypes is { Count: > 0 })
     {
-      StringTypes strings = new(stringTypes, uuidTypes ?? []);
-      options = new JsonSchemaExporterOptions
+      StringTypes exporterStringTypes = new(stringTypes, uuidTypes ?? []);
+      jsonSchemaExporterOptions = new JsonSchemaExporterOptions
       {
         TreatNullObliviousAsNonNullable = true,
-        TransformSchemaNode = (exporterContext, node) => AddDescription(exporterContext, strings.Publish(exporterContext, node))
+        TransformSchemaNode = (exporterContext, node) => AddDescription(exporterContext, exporterStringTypes.Publish(exporterContext, node))
       };
     }
 
-    JsonNode schema = typeInfo.GetJsonSchemaAsNode(options);
-    if (nullable && schema is JsonObject root)
-      AddNull(root);
+    JsonNode schemaJsonNode = jsonTypeInfo.GetJsonSchemaAsNode(jsonSchemaExporterOptions);
+    if (nullable && schemaJsonNode is JsonObject rootJsonObject)
+      AddNull(rootJsonObject);
 
-    ArrayBufferWriter<byte> buffer = new();
-    using (Utf8JsonWriter writer = new(buffer))
+    ArrayBufferWriter<byte> arrayBufferWriter = new();
+    using (Utf8JsonWriter utf8JsonWriter = new(arrayBufferWriter))
     {
-      schema.WriteTo(writer);
+      schemaJsonNode.WriteTo(utf8JsonWriter);
     }
 
-    using JsonDocument document = JsonDocument.Parse(buffer.WrittenMemory);
-    return document.RootElement.Clone();
+    using JsonDocument jsonDocument = JsonDocument.Parse(arrayBufferWriter.WrittenMemory);
+    return jsonDocument.RootElement.Clone();
   }
 
-  private static JsonNode AddDescription(JsonSchemaExporterContext context, JsonNode schema)
+  private static JsonNode AddDescription(JsonSchemaExporterContext jsonSchemaExporterContext, JsonNode schemaJsonNode)
   {
-    ICustomAttributeProvider? provider = context.PropertyInfo?.AttributeProvider;
-    if (schema is JsonObject node
-        && !node.ContainsKey("description")
-        && provider?.GetCustomAttributes(typeof(DescriptionAttribute), inherit: true).FirstOrDefault() is DescriptionAttribute { Description.Length: > 0 } description)
+    ICustomAttributeProvider? customAttributeProvider = jsonSchemaExporterContext.PropertyInfo?.AttributeProvider;
+    if (schemaJsonNode is JsonObject nodeJsonObject
+        && !nodeJsonObject.ContainsKey("description")
+        && customAttributeProvider?.GetCustomAttributes(typeof(DescriptionAttribute), inherit: true).FirstOrDefault() is DescriptionAttribute { Description.Length: > 0 } descriptionAttribute)
     {
-      node.Insert(0, "description", description.Description);
+      nodeJsonObject.Insert(0, "description", descriptionAttribute.Description);
     }
 
-    return schema;
+    return schemaJsonNode;
   }
 
   private static JsonObject StringSchema(bool uuid, bool nullable)
   {
-    JsonObject schema = new() { ["type"] = nullable ? new JsonArray("string", "null") : "string" };
+    JsonObject schemaJsonObject = new() { ["type"] = nullable ? new JsonArray("string", "null") : "string" };
     if (uuid)
-      schema["format"] = UuidFormat;
+      schemaJsonObject["format"] = UuidFormat;
 
-    return schema;
+    return schemaJsonObject;
   }
 
   private sealed class StringTypes(IReadOnlyCollection<Type> strings, IReadOnlyCollection<Type> uuids)
   {
-    public JsonNode Publish(JsonSchemaExporterContext context, JsonNode schema)
+    public JsonNode Publish(JsonSchemaExporterContext jsonSchemaExporterContext, JsonNode schemaJsonNode)
     {
-      Type type = context.TypeInfo.Type;
-      Type? underlying = Nullable.GetUnderlyingType(type);
-      Type target = underlying ?? type;
-      if (strings.Contains(target) && IsUntyped(schema))
+      Type type = jsonSchemaExporterContext.TypeInfo.Type;
+      Type? underlyingType = Nullable.GetUnderlyingType(type);
+      Type targetType = underlyingType ?? type;
+      if (strings.Contains(targetType) && IsUntyped(schemaJsonNode))
       {
-        bool nullable = underlying is not null || (!type.IsValueType && context.PropertyInfo is { IsGetNullable: true });
-        return StringSchema(uuids.Contains(target), nullable);
+        bool nullable = underlyingType is not null || (!type.IsValueType && jsonSchemaExporterContext.PropertyInfo is { IsGetNullable: true });
+        return StringSchema(uuids.Contains(targetType), nullable);
       }
 
-      if (schema is JsonObject node && context.TypeInfo.ElementType is Type element)
+      if (schemaJsonNode is JsonObject nodeJsonObject && jsonSchemaExporterContext.TypeInfo.ElementType is Type elementType)
       {
-        Type? elementUnderlying = Nullable.GetUnderlyingType(element);
-        Type elementTarget = elementUnderlying ?? element;
-        string key = context.TypeInfo.Kind == JsonTypeInfoKind.Dictionary ? "additionalProperties" : "items";
-        if (strings.Contains(elementTarget) && (!node.TryGetPropertyValue(key, out JsonNode? existing) || existing is null || IsUntyped(existing)))
-          node[key] = StringSchema(uuids.Contains(elementTarget), elementUnderlying is not null);
+        Type? elementUnderlyingType = Nullable.GetUnderlyingType(elementType);
+        Type elementTargetType = elementUnderlyingType ?? elementType;
+        string key = jsonSchemaExporterContext.TypeInfo.Kind == JsonTypeInfoKind.Dictionary ? "additionalProperties" : "items";
+        if (strings.Contains(elementTargetType) && (!nodeJsonObject.TryGetPropertyValue(key, out JsonNode? existingJsonNode) || existingJsonNode is null || IsUntyped(existingJsonNode)))
+          nodeJsonObject[key] = StringSchema(uuids.Contains(elementTargetType), elementUnderlyingType is not null);
       }
 
-      return schema;
+      return schemaJsonNode;
     }
 
-    private static bool IsUntyped(JsonNode schema) =>
-      schema.GetValueKind() == JsonValueKind.True
-      || (schema is JsonObject node && !node.ContainsKey("type") && !node.ContainsKey("$ref") && !node.ContainsKey("enum") && !node.ContainsKey("anyOf") && !node.ContainsKey("oneOf"));
+    private static bool IsUntyped(JsonNode schemaJsonNode) =>
+      schemaJsonNode.GetValueKind() == JsonValueKind.True
+      || (schemaJsonNode is JsonObject nodeJsonObject && !nodeJsonObject.ContainsKey("type") && !nodeJsonObject.ContainsKey("$ref") && !nodeJsonObject.ContainsKey("enum") && !nodeJsonObject.ContainsKey("anyOf") && !nodeJsonObject.ContainsKey("oneOf"));
   }
 
-  private static void AddNull(JsonObject schema)
+  private static void AddNull(JsonObject schemaJsonObject)
   {
-    switch (schema["type"])
+    switch (schemaJsonObject["type"])
     {
-      case JsonValue value when value.TryGetValue(out string? single) && single != "null":
-        schema["type"] = new JsonArray(single, "null");
+      case JsonValue jsonValue when jsonValue.TryGetValue(out string? single) && single != "null":
+        schemaJsonObject["type"] = new JsonArray(single, "null");
         break;
-      case JsonArray types when !types.Any(t => t?.GetValue<string>() == "null"):
-        types.Add("null");
+      case JsonArray typesJsonArray when !typesJsonArray.Any(t => t?.GetValue<string>() == "null"):
+        typesJsonArray.Add("null");
         break;
     }
   }

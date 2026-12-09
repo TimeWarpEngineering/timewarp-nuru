@@ -56,9 +56,9 @@ internal static class GitHubCacheService
     string cacheDir = Path.Combine(BaseCacheDirectory, cacheCategory);
     string safeName = GetSafeCacheFileName(relativePath);
 
-    if (!forceRefresh && MemoryCache.TryGetValue(cacheKey, out CachedContent? cached) && cached.IsValid(ttl))
+    if (!forceRefresh && MemoryCache.TryGetValue(cacheKey, out CachedContent? cachedContent) && cachedContent.IsValid(ttl))
     {
-      return cached.Content;
+      return cachedContent.Content;
     }
 
     if (!forceRefresh)
@@ -136,14 +136,14 @@ internal static class GitHubCacheService
       }
     }
 
-    if (!Uri.TryCreate($"{GitHubRawBaseUrl}{normalized}", UriKind.Absolute, out Uri? resolved))
+    if (!Uri.TryCreate($"{GitHubRawBaseUrl}{normalized}", UriKind.Absolute, out Uri? resolvedUri))
     {
       return false;
     }
 
-    if (!string.Equals(resolved.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
-        !string.Equals(resolved.Host, AllowedRawHost, StringComparison.OrdinalIgnoreCase) ||
-        !resolved.AbsolutePath.StartsWith(AllowedRepoPathPrefix, StringComparison.Ordinal))
+    if (!string.Equals(resolvedUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+        !string.Equals(resolvedUri.Host, AllowedRawHost, StringComparison.OrdinalIgnoreCase) ||
+        !resolvedUri.AbsolutePath.StartsWith(AllowedRepoPathPrefix, StringComparison.Ordinal))
     {
       return false;
     }
@@ -151,13 +151,13 @@ internal static class GitHubCacheService
     if (matchedPrefix is not null)
     {
       string resolvedAllowlistPrefix = $"{AllowedRepoPathPrefix}master/{matchedPrefix}";
-      if (!resolved.AbsolutePath.StartsWith(resolvedAllowlistPrefix, StringComparison.Ordinal))
+      if (!resolvedUri.AbsolutePath.StartsWith(resolvedAllowlistPrefix, StringComparison.Ordinal))
       {
         return false;
       }
     }
 
-    uri = resolved;
+    uri = resolvedUri;
     return true;
   }
 
@@ -183,14 +183,14 @@ internal static class GitHubCacheService
 
   private static async Task<string> FetchFromGitHubAsync(string relativePath)
   {
-    if (!TryResolveRawContentUri(relativePath, out Uri? url, DefaultAllowedPathPrefixes))
+    if (!TryResolveRawContentUri(relativePath, out Uri? urlUri, DefaultAllowedPathPrefixes))
     {
       throw new InvalidOperationException($"Refusing to fetch disallowed GitHub path: {relativePath}");
     }
 
-    HttpResponseMessage response = await HttpClient.GetAsync(url);
-    response.EnsureSuccessStatusCode();
-    return await response.Content.ReadAsStringAsync();
+    HttpResponseMessage httpResponseMessage = await HttpClient.GetAsync(urlUri);
+    httpResponseMessage.EnsureSuccessStatusCode();
+    return await httpResponseMessage.Content.ReadAsStringAsync();
   }
 
   private static async Task<string?> ReadFromDiskCacheAsync(string cacheDir, string name, TimeSpan ttl)

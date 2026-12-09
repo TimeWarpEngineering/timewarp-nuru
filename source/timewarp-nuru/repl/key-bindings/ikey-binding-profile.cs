@@ -18,7 +18,7 @@ public interface IKeyBindingProfile
 {
   string Name { get; }
 
-  Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> GetBindings(ReplConsoleReader reader);
+  Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> GetBindings(ReplConsoleReader replConsoleReader);
 
   HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> GetExitKeys();
 }

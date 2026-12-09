@@ -71,21 +71,21 @@ public static partial class KeyBindingCatalog
     !string.IsNullOrWhiteSpace(profileName)
     && ProfileNames.Contains(profileName, StringComparer.Ordinal);
 
-  public static string FormatChord(ConsoleKey key, ConsoleModifiers modifiers)
+  public static string FormatChord(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers)
   {
-    string keyText = FormatKey(key, ref modifiers);
+    string keyText = FormatKey(consoleKey, ref consoleModifiers);
     List<string> parts = [];
-    if ((modifiers & ConsoleModifiers.Control) != 0)
+    if ((consoleModifiers & ConsoleModifiers.Control) != 0)
     {
       parts.Add("Ctrl");
     }
 
-    if ((modifiers & ConsoleModifiers.Alt) != 0)
+    if ((consoleModifiers & ConsoleModifiers.Alt) != 0)
     {
       parts.Add("Alt");
     }
 
-    if ((modifiers & ConsoleModifiers.Shift) != 0)
+    if ((consoleModifiers & ConsoleModifiers.Shift) != 0)
     {
       parts.Add("Shift");
     }
@@ -137,11 +137,11 @@ public static partial class KeyBindingCatalog
         continue;
       }
 
-      string display = FormatChord(assignment.Key, assignment.Modifiers);
+      string display = FormatChord(assignment.ConsoleKey, assignment.ConsoleModifiers);
       if (keyFilter is not null)
       {
         bool matchesKey = keyIsExact
-          ? assignment.Key == chord.Key && assignment.Modifiers == chord.Modifiers
+          ? assignment.ConsoleKey == chord.Key && assignment.ConsoleModifiers == chord.Modifiers
           : display.Contains(keyFilter, StringComparison.OrdinalIgnoreCase);
         if (!matchesKey)
         {
@@ -155,8 +155,8 @@ public static partial class KeyBindingCatalog
         continue;
       }
 
-      FunctionInfo info = Functions[assignment.Function];
-      rows.Add(new KeyBindingRow(display, assignment.Function, info.Description, info.Category));
+      FunctionInfo functionInfo = Functions[assignment.Function];
+      rows.Add(new KeyBindingRow(display, assignment.Function, functionInfo.Description, functionInfo.Category));
     }
 
     return rows;
@@ -179,26 +179,26 @@ public static partial class KeyBindingCatalog
     ArgumentException.ThrowIfNullOrWhiteSpace(profileName);
     ArgumentNullException.ThrowIfNull(rows);
 
-    StringBuilder builder = new();
-    builder.Append("Profile: ");
-    builder.AppendLine(profileName);
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append("Profile: ");
+    stringBuilder.AppendLine(profileName);
 
     if (rows.Count == 0)
     {
-      builder.AppendLine();
-      builder.AppendLine("No key bindings match.");
-      return builder.ToString().TrimEnd();
+      stringBuilder.AppendLine();
+      stringBuilder.AppendLine("No key bindings match.");
+      return stringBuilder.ToString().TrimEnd();
     }
 
     bool firstCategory = true;
     foreach (string category in CategoryOrder)
     {
       List<KeyBindingRow> group = [];
-      foreach (KeyBindingRow row in rows)
+      foreach (KeyBindingRow keyBindingRow in rows)
       {
-        if (row.Category == category)
+        if (keyBindingRow.Category == category)
         {
-          group.Add(row);
+          group.Add(keyBindingRow);
         }
       }
 
@@ -207,117 +207,117 @@ public static partial class KeyBindingCatalog
         continue;
       }
 
-      builder.AppendLine();
+      stringBuilder.AppendLine();
       if (!firstCategory)
       {
-        builder.AppendLine();
+        stringBuilder.AppendLine();
       }
 
       firstCategory = false;
-      builder.AppendLine(category);
-      builder.AppendLine(new string('=', category.Length));
+      stringBuilder.AppendLine(category);
+      stringBuilder.AppendLine(new string('=', category.Length));
 
       if (detailed)
       {
-        AppendDetailed(builder, group);
+        AppendDetailed(stringBuilder, group);
       }
       else
       {
-        AppendTable(builder, group);
+        AppendTable(stringBuilder, group);
       }
     }
 
-    return builder.ToString().TrimEnd();
+    return stringBuilder.ToString().TrimEnd();
   }
 
-  private static void AppendTable(StringBuilder builder, List<KeyBindingRow> group)
+  private static void AppendTable(StringBuilder stringBuilder, List<KeyBindingRow> group)
   {
     int keyWidth = "Key".Length;
     int functionWidth = "Function".Length;
-    foreach (KeyBindingRow row in group)
+    foreach (KeyBindingRow keyBindingRow in group)
     {
-      if (row.Key.Length > keyWidth)
+      if (keyBindingRow.Key.Length > keyWidth)
       {
-        keyWidth = row.Key.Length;
+        keyWidth = keyBindingRow.Key.Length;
       }
 
-      if (row.Function.Length > functionWidth)
+      if (keyBindingRow.Function.Length > functionWidth)
       {
-        functionWidth = row.Function.Length;
+        functionWidth = keyBindingRow.Function.Length;
       }
     }
 
-    builder.Append("Key".PadRight(keyWidth));
-    builder.Append("  ");
-    builder.Append("Function".PadRight(functionWidth));
-    builder.Append("  ");
-    builder.AppendLine("Description");
+    stringBuilder.Append("Key".PadRight(keyWidth));
+    stringBuilder.Append("  ");
+    stringBuilder.Append("Function".PadRight(functionWidth));
+    stringBuilder.Append("  ");
+    stringBuilder.AppendLine("Description");
 
-    builder.Append('-', keyWidth);
-    builder.Append("  ");
-    builder.Append('-', functionWidth);
-    builder.Append("  ");
-    builder.AppendLine(new string('-', "Description".Length));
+    stringBuilder.Append('-', keyWidth);
+    stringBuilder.Append("  ");
+    stringBuilder.Append('-', functionWidth);
+    stringBuilder.Append("  ");
+    stringBuilder.AppendLine(new string('-', "Description".Length));
 
-    foreach (KeyBindingRow row in group)
+    foreach (KeyBindingRow groupedKeyBindingRow in group)
     {
-      builder.Append(row.Key.PadRight(keyWidth));
-      builder.Append("  ");
-      builder.Append(row.Function.PadRight(functionWidth));
-      builder.Append("  ");
-      builder.AppendLine(row.Description);
+      stringBuilder.Append(groupedKeyBindingRow.Key.PadRight(keyWidth));
+      stringBuilder.Append("  ");
+      stringBuilder.Append(groupedKeyBindingRow.Function.PadRight(functionWidth));
+      stringBuilder.Append("  ");
+      stringBuilder.AppendLine(groupedKeyBindingRow.Description);
     }
   }
 
-  private static void AppendDetailed(StringBuilder builder, List<KeyBindingRow> group)
+  private static void AppendDetailed(StringBuilder stringBuilder, List<KeyBindingRow> group)
   {
     for (int index = 0; index < group.Count; index++)
     {
-      KeyBindingRow row = group[index];
+      KeyBindingRow keyBindingRow = group[index];
       if (index > 0)
       {
-        builder.AppendLine();
+        stringBuilder.AppendLine();
       }
 
-      builder.AppendLine(row.Key);
-      builder.Append("  Function: ");
-      builder.AppendLine(row.Function);
-      builder.Append("  Category: ");
-      builder.AppendLine(row.Category);
-      builder.Append("  Description: ");
-      builder.AppendLine(row.Description);
+      stringBuilder.AppendLine(keyBindingRow.Key);
+      stringBuilder.Append("  Function: ");
+      stringBuilder.AppendLine(keyBindingRow.Function);
+      stringBuilder.Append("  Category: ");
+      stringBuilder.AppendLine(keyBindingRow.Category);
+      stringBuilder.Append("  Description: ");
+      stringBuilder.AppendLine(keyBindingRow.Description);
     }
   }
 
-  private static string FormatKey(ConsoleKey key, ref ConsoleModifiers modifiers)
+  private static string FormatKey(ConsoleKey consoleKey, ref ConsoleModifiers consoleModifiers)
   {
-    if (key is >= ConsoleKey.A and <= ConsoleKey.Z)
+    if (consoleKey is >= ConsoleKey.A and <= ConsoleKey.Z)
     {
-      return ((char)('a' + (key - ConsoleKey.A))).ToString();
+      return ((char)('a' + (consoleKey - ConsoleKey.A))).ToString();
     }
 
-    if (key is >= ConsoleKey.D0 and <= ConsoleKey.D9)
+    if (consoleKey is >= ConsoleKey.D0 and <= ConsoleKey.D9)
     {
-      if ((modifiers & ConsoleModifiers.Shift) != 0 && ShiftedDigits.TryGetValue(key, out string? shifted))
+      if ((consoleModifiers & ConsoleModifiers.Shift) != 0 && ShiftedDigits.TryGetValue(consoleKey, out string? shifted))
       {
-        modifiers &= ~ConsoleModifiers.Shift;
+        consoleModifiers &= ~ConsoleModifiers.Shift;
         return shifted;
       }
 
-      return ((char)('0' + (key - ConsoleKey.D0))).ToString();
+      return ((char)('0' + (consoleKey - ConsoleKey.D0))).ToString();
     }
 
-    if (OemGlyphs.TryGetValue(key, out (string Plain, string Shifted) glyph))
+    if (OemGlyphs.TryGetValue(consoleKey, out (string Plain, string Shifted) glyph))
     {
-      if ((modifiers & ConsoleModifiers.Shift) != 0)
+      if ((consoleModifiers & ConsoleModifiers.Shift) != 0)
       {
-        modifiers &= ~ConsoleModifiers.Shift;
+        consoleModifiers &= ~ConsoleModifiers.Shift;
         return glyph.Shifted;
       }
 
       return glyph.Plain;
     }
 
-    return key.ToString();
+    return consoleKey.ToString();
   }
 }

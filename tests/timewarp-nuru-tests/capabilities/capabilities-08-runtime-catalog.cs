@@ -2,7 +2,7 @@
 #:project $(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj
 
 #region Purpose
-// Pins the in-process capabilities catalog (NuruApp.Capabilities) and the returnType descriptor.
+// Pins the in-process capabilities catalog (NuruApp.CapabilitiesResponse) and the returnType descriptor.
 #endregion
 
 #if !JARIBU_MULTI
@@ -28,13 +28,13 @@ public class CapabilitiesRuntimeCatalogTests
       .Build();
 
     // Act
-    CapabilitiesResponse catalog = app.Capabilities;
+    CapabilitiesResponse catalog = app.CapabilitiesResponse;
 
     // Assert
     catalog.Name.ShouldBe("rtc-tool");
     catalog.Description.ShouldBe("Runtime catalog tool");
     catalog.Filter.ShouldBeNull();
-    catalog.Invocation.ShouldBe(InvocationCapability.Standard);
+    catalog.Invocation.ShouldBe(InvocationCapability.StandardInvocationCapability);
     catalog.Endpoints.Count.ShouldBe(1);
     catalog.Endpoints[0].Pattern.ShouldBe("rtc-only {name}");
     catalog.Endpoints[0].Description.ShouldBe("Only route");
@@ -53,7 +53,7 @@ public class CapabilitiesRuntimeCatalogTests
       .Build();
 
     // Act
-    CapabilitiesResponse catalog = app.Capabilities;
+    CapabilitiesResponse catalog = app.CapabilitiesResponse;
 
     // Assert
     catalog.Endpoints.Select(e => e.Pattern).ShouldBe(["rtc-endpoint-build"]);
@@ -69,8 +69,8 @@ public class CapabilitiesRuntimeCatalogTests
       .Build();
 
     // Act
-    CapabilitiesResponse first = app.Capabilities;
-    CapabilitiesResponse second = app.Capabilities;
+    CapabilitiesResponse first = app.CapabilitiesResponse;
+    CapabilitiesResponse second = app.CapabilitiesResponse;
 
     // Assert
     ReferenceEquals(first, second).ShouldBeTrue("The unfiltered catalog is built once and cached");
@@ -92,7 +92,7 @@ public class CapabilitiesRuntimeCatalogTests
       .Map("rtc-flag --verbose").WithHandler((bool verbose) => verbose ? "loud" : "quiet").AsCommand().Done()
       .Build();
 
-    string expected = System.Text.Json.JsonSerializer.Serialize(app.Capabilities, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string expected = System.Text.Json.JsonSerializer.Serialize(app.CapabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     // Act
     int exitCode = await app.RunAsync(["--capabilities"]);
@@ -119,7 +119,7 @@ public class CapabilitiesRuntimeCatalogTests
       .Map("rtc-top").WithHandler(() => "top").AsQuery().Done()
       .Build();
 
-    CapabilitiesResponse filtered = app.Capabilities.FilterByGroup("ADMIN.config");
+    CapabilitiesResponse filtered = app.CapabilitiesResponse.FilterByGroup("ADMIN.config");
     string expected = System.Text.Json.JsonSerializer.Serialize(filtered, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     // Act
@@ -132,8 +132,8 @@ public class CapabilitiesRuntimeCatalogTests
     filtered.Filter.Group.ShouldBe("ADMIN.config");
     filtered.Endpoints.Count.ShouldBe(1);
     filtered.Endpoints[0].Pattern.ShouldBe("admin config get");
-    app.Capabilities.Endpoints.Count.ShouldBe(3);
-    app.Capabilities.Filter.ShouldBeNull();
+    app.CapabilitiesResponse.Endpoints.Count.ShouldBe(3);
+    app.CapabilitiesResponse.Filter.ShouldBeNull();
   }
 
   public static async Task Should_filter_by_group_like_the_cli()
@@ -150,9 +150,9 @@ public class CapabilitiesRuntimeCatalogTests
       .Build();
 
     // Act
-    CapabilitiesResponse kanban = app.Capabilities.FilterByGroup("kanban");
-    CapabilitiesResponse none = app.Capabilities.FilterByGroup("missing");
-    CapabilitiesResponse tooDeep = app.Capabilities.FilterByGroup("kanban.list");
+    CapabilitiesResponse kanban = app.CapabilitiesResponse.FilterByGroup("kanban");
+    CapabilitiesResponse none = app.CapabilitiesResponse.FilterByGroup("missing");
+    CapabilitiesResponse tooDeep = app.CapabilitiesResponse.FilterByGroup("kanban.list");
 
     // Assert
     kanban.Endpoints.Select(e => e.Pattern).ShouldBe(["kanban list", "kanban add {title}"]);
@@ -177,7 +177,7 @@ public class CapabilitiesRuntimeCatalogTests
       .Build();
 
     // Act
-    Dictionary<string, ReturnTypeCapability> returnTypes = app.Capabilities.Endpoints
+    Dictionary<string, ReturnTypeCapability> returnTypes = app.CapabilitiesResponse.Endpoints
       .ToDictionary(e => e.Pattern, e => e.ReturnType!);
 
     // Assert
@@ -202,7 +202,7 @@ public class CapabilitiesRuntimeCatalogTests
       .Build();
 
     // Act
-    Dictionary<string, ReturnTypeCapability> returnTypes = app.Capabilities.Endpoints
+    Dictionary<string, ReturnTypeCapability> returnTypes = app.CapabilitiesResponse.Endpoints
       .ToDictionary(e => e.Pattern, e => e.ReturnType!);
 
     // Assert
@@ -222,7 +222,7 @@ public class CapabilitiesRuntimeCatalogTests
       .Build();
 
     // Act
-    Dictionary<string, ReturnTypeCapability> returnTypes = app.Capabilities.Endpoints
+    Dictionary<string, ReturnTypeCapability> returnTypes = app.CapabilitiesResponse.Endpoints
       .ToDictionary(e => e.Pattern, e => e.ReturnType!);
 
     // Assert
@@ -306,7 +306,7 @@ public class CapabilitiesRuntimeCatalogTests
     NuruApp app = new();
 
     // Act
-    InvalidOperationException ex = Should.Throw<InvalidOperationException>(() => app.Capabilities);
+    InvalidOperationException ex = Should.Throw<InvalidOperationException>(() => app.CapabilitiesResponse);
 
     // Assert
     ex.Message.ShouldContain("No generated capabilities catalog");

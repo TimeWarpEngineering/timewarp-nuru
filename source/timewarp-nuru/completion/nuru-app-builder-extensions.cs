@@ -26,22 +26,22 @@ namespace TimeWarp.Nuru;
 public static class NuruAppBuilderCompletionExtensions
 {
   public static TBuilder EnableCompletion<TBuilder>(
-    this EndpointBuilder<TBuilder> configurator,
+    this EndpointBuilder<TBuilder> endpointBuilder,
     string? appName = null,
     Action<CompletionSourceRegistry>? configure = null)
     where TBuilder : NuruAppBuilder
   {
-    ArgumentNullException.ThrowIfNull(configurator);
-    return configurator.Builder.EnableCompletion(appName, configure);
+    ArgumentNullException.ThrowIfNull(endpointBuilder);
+    return endpointBuilder.Builder.EnableCompletion(appName, configure);
   }
 
   public static NuruAppBuilder EnableCompletion(
-    this EndpointBuilder configurator,
+    this EndpointBuilder endpointBuilder,
     string? appName = null,
     Action<CompletionSourceRegistry>? configure = null)
   {
-    ArgumentNullException.ThrowIfNull(configurator);
-    return configurator.Builder.EnableCompletion(appName, configure);
+    ArgumentNullException.ThrowIfNull(endpointBuilder);
+    return endpointBuilder.Builder.EnableCompletion(appName, configure);
   }
 
   public static TBuilder EnableCompletion<TBuilder>(

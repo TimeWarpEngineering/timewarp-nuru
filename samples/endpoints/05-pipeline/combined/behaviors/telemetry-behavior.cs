@@ -12,11 +12,11 @@ public sealed class DistributedTelemetryBehavior : INuruBehavior
 {
   private static readonly ActivitySource Source = new("Nuru.CompletePipeline");
 
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    using Activity? activity = Source.StartActivity($"nuru.{context.CommandName}");
-    activity?.SetTag("command", context.CommandName);
-    activity?.SetTag("correlation", context.CorrelationId);
+    using Activity? activity = Source.StartActivity($"nuru.{behaviorContext.CommandName}");
+    activity?.SetTag("command", behaviorContext.CommandName);
+    activity?.SetTag("correlation", behaviorContext.CorrelationId);
 
     try
     {

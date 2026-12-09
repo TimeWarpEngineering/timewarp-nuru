@@ -30,7 +30,7 @@ internal static class CapabilitiesEmitter
   {
     stringBuilder.AppendLine($"  private static global::TimeWarp.Nuru.CapabilitiesResponse? __capabilities{methodSuffix};");
     stringBuilder.AppendLine();
-    stringBuilder.AppendLine("  // Built on first use and cached. NuruApp.Capabilities and --capabilities share this instance.");
+    stringBuilder.AppendLine("  // Built on first use and cached. NuruApp.CapabilitiesResponse and --capabilities share this instance.");
     stringBuilder.AppendLine($"  private static global::TimeWarp.Nuru.CapabilitiesResponse GetCapabilities{methodSuffix}() =>");
     stringBuilder.AppendLine($"    global::System.Threading.LazyInitializer.EnsureInitialized(ref __capabilities{methodSuffix}, BuildCapabilities{methodSuffix});");
     stringBuilder.AppendLine();
@@ -133,7 +133,7 @@ internal static class CapabilitiesEmitter
 
     stringBuilder.AppendLine("      Endpoints = __endpoints.AsReadOnly(),");
     CapabilitiesGroupsEmitter.Emit(stringBuilder, routes);
-    stringBuilder.AppendLine("      Invocation = global::TimeWarp.Nuru.InvocationCapability.Standard");
+    stringBuilder.AppendLine("      Invocation = global::TimeWarp.Nuru.InvocationCapability.StandardInvocationCapability");
     stringBuilder.AppendLine("    };");
   }
 

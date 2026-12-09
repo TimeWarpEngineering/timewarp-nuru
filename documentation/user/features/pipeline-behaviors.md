@@ -32,7 +32,7 @@ All behaviors implement this interface:
 ```csharp
 public interface INuruBehavior
 {
-  ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed);
+  ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed);
 }
 ```
 
@@ -58,17 +58,17 @@ Logs command entry and exit:
 ```csharp
 public sealed class LoggingBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    Console.WriteLine($"[START] {context.CommandName}");
+    Console.WriteLine($"[START] {behaviorContext.CommandName}");
     try
     {
       await proceed();
-      Console.WriteLine($"[END] {context.CommandName}");
+      Console.WriteLine($"[END] {behaviorContext.CommandName}");
     }
     catch (Exception ex)
     {
-      Console.WriteLine($"[ERROR] {context.CommandName}: {ex.Message}");
+      Console.WriteLine($"[ERROR] {behaviorContext.CommandName}: {ex.Message}");
       throw;
     }
   }
@@ -82,7 +82,7 @@ Measures execution time and warns on slow commands:
 ```csharp
 public sealed class PerformanceBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     var sw = Stopwatch.StartNew();
     try
@@ -93,7 +93,7 @@ public sealed class PerformanceBehavior : INuruBehavior
     {
       sw.Stop();
       if (sw.ElapsedMilliseconds > 500)
-        Console.WriteLine($"[SLOW] {context.CommandName}: {sw.ElapsedMilliseconds}ms");
+        Console.WriteLine($"[SLOW] {behaviorContext.CommandName}: {sw.ElapsedMilliseconds}ms");
     }
   }
 }
@@ -110,10 +110,10 @@ public sealed class TelemetryBehavior : INuruBehavior
 {
   private static readonly ActivitySource Source = new("MyApp.Commands");
 
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    using var activity = Source.StartActivity(context.CommandName);
-    activity?.SetTag("correlation.id", context.CorrelationId);
+    using var activity = Source.StartActivity(behaviorContext.CommandName);
+    activity?.SetTag("correlation.id", behaviorContext.CorrelationId);
 
     try
     {
@@ -138,7 +138,7 @@ Catches exceptions and provides user-friendly error messages:
 ```csharp
 public sealed class ExceptionHandlingBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     try
     {
@@ -195,9 +195,9 @@ Behaviors are singletons. Inject services via constructor:
 ```csharp
 public sealed class AuthorizationBehavior(IAuthService auth) : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    if (!await auth.IsAuthorizedAsync(context.CommandName))
+    if (!await auth.IsAuthorizedAsync(behaviorContext.CommandName))
       throw new UnauthorizedAccessException();
     await proceed();
   }
@@ -216,10 +216,10 @@ public interface IRequireAuthorization
 
 public sealed class AuthorizationBehavior : INuruBehavior<IRequireAuthorization>
 {
-  public async ValueTask HandleAsync(BehaviorContext<IRequireAuthorization> context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext<IRequireAuthorization> behaviorContext, Func<ValueTask> proceed)
   {
-    // context.Command is already IRequireAuthorization - no casting needed
-    string permission = context.Command.RequiredPermission;
+    // behaviorContext.Command is already IRequireAuthorization - no casting needed
+    string permission = behaviorContext.Command.RequiredPermission;
 
     if (!HasPermission(permission))
       throw new UnauthorizedAccessException($"Required: {permission}");

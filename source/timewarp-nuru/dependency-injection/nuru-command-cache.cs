@@ -22,13 +22,13 @@ namespace TimeWarp.Nuru;
 
 public sealed class NuruCommandCache : IDisposable, IAsyncDisposable
 {
-  private readonly CommandState SharedState = new();
+  private readonly CommandState SharedCommandState = new();
 
-  private CommandState State => NuruCallContext.Current?.GetState(this, static () => new CommandState()) ?? SharedState;
+  private CommandState CurrentCommandState => NuruCallContext.CurrentNuruCallContext?.GetState(this, static () => new CommandState()) ?? SharedCommandState;
 
-  private Dictionary<Type, object>? Instances { get => State.Instances; set => State.Instances = value; }
+  private Dictionary<Type, object>? Instances { get => CurrentCommandState.Instances; set => CurrentCommandState.Instances = value; }
 
-  private List<object>? CreationOrder { get => State.CreationOrder; set => State.CreationOrder = value; }
+  private List<object>? CreationOrder { get => CurrentCommandState.CreationOrder; set => CurrentCommandState.CreationOrder = value; }
 
   public void Begin()
   {
@@ -42,13 +42,13 @@ public sealed class NuruCommandCache : IDisposable, IAsyncDisposable
   public TService GetOrCreate<TService>
   (
     Type serviceType,
-    IServiceProvider provider,
+    IServiceProvider serviceProvider,
     Func<IServiceProvider, TService> factory
   )
     where TService : class
   {
     ArgumentNullException.ThrowIfNull(serviceType);
-    ArgumentNullException.ThrowIfNull(provider);
+    ArgumentNullException.ThrowIfNull(serviceProvider);
     ArgumentNullException.ThrowIfNull(factory);
 
     if (Instances is null || CreationOrder is null)
@@ -57,11 +57,11 @@ public sealed class NuruCommandCache : IDisposable, IAsyncDisposable
     if (Instances.TryGetValue(serviceType, out object? existing))
       return (TService)existing;
 
-    NuruSessionCache? session = provider.GetService<NuruSessionCache>();
-    IServiceProvider constructionProvider = session is null
-      ? provider
-      : new NuruConstructionProvider(session.Root, provider);
-    TService created = factory(constructionProvider);
+    NuruSessionCache? nuruSessionCache = serviceProvider.GetService<NuruSessionCache>();
+    IServiceProvider constructionServiceProvider = nuruSessionCache is null
+      ? serviceProvider
+      : new NuruConstructionProvider(nuruSessionCache.RootServiceProvider, serviceProvider);
+    TService created = factory(constructionServiceProvider);
     Instances.Add(serviceType, created);
     CreationOrder.Add(created);
     return created;

@@ -31,27 +31,27 @@ public static class NuruProblems
 
   private const string ErrorPrefix = "Error: ";
 
-  public static SharedProblemDetails FromBindError(NuruBindError error)
+  public static SharedProblemDetails FromBindError(NuruBindError nuruBindError)
   {
-    ArgumentNullException.ThrowIfNull(error);
-    return Invalid(error.Message, error.Kind, error.Key);
+    ArgumentNullException.ThrowIfNull(nuruBindError);
+    return Invalid(nuruBindError.Message, nuruBindError.NuruBindErrorKind, nuruBindError.Key);
   }
 
-  public static SharedProblemDetails Invalid(string message, NuruBindErrorKind? kind = null, string? key = null)
+  public static SharedProblemDetails Invalid(string message, NuruBindErrorKind? nuruBindErrorKind = null, string? key = null)
   {
     ArgumentNullException.ThrowIfNull(message);
-    SharedProblemDetails problem = new()
+    SharedProblemDetails sharedProblemDetails = new()
     {
       Type = InvalidType,
       Title = "Invalid arguments",
       Status = InvalidStatus,
       Detail = WithoutErrorPrefix(message)
     };
-    if (kind is NuruBindErrorKind value)
-      problem.Extensions[KindExtension] = value.ToString();
+    if (nuruBindErrorKind is NuruBindErrorKind knownNuruBindErrorKind)
+      sharedProblemDetails.Extensions[KindExtension] = knownNuruBindErrorKind.ToString();
     if (key is not null)
-      problem.Extensions[KeyExtension] = key;
-    return problem;
+      sharedProblemDetails.Extensions[KeyExtension] = key;
+    return sharedProblemDetails;
   }
 
   public static SharedProblemDetails FromException(Exception exception)

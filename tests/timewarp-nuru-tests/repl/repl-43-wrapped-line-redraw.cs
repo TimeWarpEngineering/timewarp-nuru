@@ -112,7 +112,7 @@ public class WrappedLineRedrawTests
 
     return new(
       history: [],
-      routeProvider: routeProvider ?? new EmptyRouteProvider(),
+      replRouteProvider: routeProvider ?? new EmptyRouteProvider(),
       replOptions: options,
       loggerFactory: null,
       terminal: terminal);

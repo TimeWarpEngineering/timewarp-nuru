@@ -31,26 +31,26 @@ internal static class JsonContextTypeNames
     if (roots.Count == 0)
       return [];
 
-    SemanticModel? model = compilation.SyntaxTrees.FirstOrDefault() is SyntaxTree tree
-      ? compilation.GetSemanticModel(tree)
+    SemanticModel? semanticModel = compilation.SyntaxTrees.FirstOrDefault() is SyntaxTree syntaxTree
+      ? compilation.GetSemanticModel(syntaxTree)
       : null;
 
     Dictionary<string, ITypeSymbol> rootSymbols = [with(StringComparer.Ordinal)];
     HashSet<ITypeSymbol> reached = [with(SymbolEqualityComparer.Default)];
     foreach (string root in roots)
     {
-      if (model is null || Resolve(model, root) is not ITypeSymbol symbol)
+      if (semanticModel is null || Resolve(semanticModel, root) is not ITypeSymbol typeSymbol)
         continue;
 
-      rootSymbols[root] = symbol;
-      Visit(symbol, reached);
+      rootSymbols[root] = typeSymbol;
+      Visit(typeSymbol, reached);
     }
 
     HashSet<ITypeSymbol> renamed = [with(SymbolEqualityComparer.Default)];
-    foreach (IGrouping<string, ITypeSymbol> group in reached.GroupBy(DefaultName, StringComparer.Ordinal))
+    foreach (IGrouping<string, ITypeSymbol> grouping in reached.GroupBy(DefaultName, StringComparer.Ordinal))
     {
-      if (group.Skip(1).Any())
-        renamed.UnionWith(group);
+      if (grouping.Skip(1).Any())
+        renamed.UnionWith(grouping);
     }
 
     HashSet<string> usedNames = [with(StringComparer.Ordinal)];
@@ -59,122 +59,122 @@ internal static class JsonContextTypeNames
     foreach (string root in roots)
     {
       string? propertyName = null;
-      if (rootSymbols.TryGetValue(root, out ITypeSymbol? symbol) && registered.Add(symbol) && renamed.Contains(symbol))
-        propertyName = UniqueName(symbol, usedNames);
+      if (rootSymbols.TryGetValue(root, out ITypeSymbol? typeSymbol) && registered.Add(typeSymbol) && renamed.Contains(typeSymbol))
+        propertyName = UniqueName(typeSymbol, usedNames);
 
       registrations.Add(new JsonContextRegistration(root, propertyName));
     }
 
-    foreach (ITypeSymbol symbol in renamed
+    foreach (ITypeSymbol symbolTypeSymbol in renamed
       .Where(symbol => !registered.Contains(symbol) && IsAccessible(symbol, compilation.Assembly))
       .OrderBy(Display, StringComparer.Ordinal))
     {
-      registrations.Add(new JsonContextRegistration(Display(symbol), UniqueName(symbol, usedNames)));
+      registrations.Add(new JsonContextRegistration(Display(symbolTypeSymbol), UniqueName(symbolTypeSymbol, usedNames)));
     }
 
     return registrations;
   }
 
-  private static ITypeSymbol? Resolve(SemanticModel model, string typeName)
+  private static ITypeSymbol? Resolve(SemanticModel semanticModel, string typeName)
   {
-    TypeSyntax syntax = SyntaxFactory.ParseTypeName(typeName);
-    ITypeSymbol? type = model.GetSpeculativeTypeInfo(0, syntax, SpeculativeBindingOption.BindAsTypeOrNamespace).Type;
-    return type is null or IErrorTypeSymbol ? null : type;
+    TypeSyntax typeSyntax = SyntaxFactory.ParseTypeName(typeName);
+    ITypeSymbol? typeSymbol = semanticModel.GetSpeculativeTypeInfo(0, typeSyntax, SpeculativeBindingOption.BindAsTypeOrNamespace).Type;
+    return typeSymbol is null or IErrorTypeSymbol ? null : typeSymbol;
   }
 
-  private static void Visit(ITypeSymbol type, HashSet<ITypeSymbol> reached)
+  private static void Visit(ITypeSymbol typeSymbol, HashSet<ITypeSymbol> reached)
   {
-    if (type is ITypeParameterSymbol or IErrorTypeSymbol or IPointerTypeSymbol or IDynamicTypeSymbol)
+    if (typeSymbol is ITypeParameterSymbol or IErrorTypeSymbol or IPointerTypeSymbol or IDynamicTypeSymbol)
       return;
 
-    if (!reached.Add(type))
+    if (!reached.Add(typeSymbol))
       return;
 
-    if (type is IArrayTypeSymbol array)
+    if (typeSymbol is IArrayTypeSymbol arrayTypeSymbol)
     {
-      Visit(array.ElementType, reached);
+      Visit(arrayTypeSymbol.ElementType, reached);
       return;
     }
 
-    if (type is not INamedTypeSymbol named)
+    if (typeSymbol is not INamedTypeSymbol namedTypeSymbol)
       return;
 
-    foreach (ITypeSymbol argument in named.TypeArguments)
-      Visit(argument, reached);
+    foreach (ITypeSymbol argumentTypeSymbol in namedTypeSymbol.TypeArguments)
+      Visit(argumentTypeSymbol, reached);
 
-    if (named.TypeKind == TypeKind.Enum || IsFrameworkType(named))
+    if (namedTypeSymbol.TypeKind == TypeKind.Enum || IsFrameworkType(namedTypeSymbol))
       return;
 
-    for (INamedTypeSymbol? current = named;
-         current is not null && current.SpecialType != SpecialType.System_Object;
-         current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol;
+         currentNamedTypeSymbol is not null && currentNamedTypeSymbol.SpecialType != SpecialType.System_Object;
+         currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      foreach (ISymbol member in current.GetMembers())
+      foreach (ISymbol memberSymbol in currentNamedTypeSymbol.GetMembers())
       {
-        if (member.IsStatic || HasAttribute(member, "JsonIgnoreAttribute"))
+        if (memberSymbol.IsStatic || HasAttribute(memberSymbol, "JsonIgnoreAttribute"))
           continue;
 
-        if (member is IPropertySymbol { IsIndexer: false, DeclaredAccessibility: Accessibility.Public } property
-            && property.GetMethod?.DeclaredAccessibility == Accessibility.Public)
+        if (memberSymbol is IPropertySymbol { IsIndexer: false, DeclaredAccessibility: Accessibility.Public } propertySymbol
+            && propertySymbol.GetMethod?.DeclaredAccessibility == Accessibility.Public)
         {
-          Visit(property.Type, reached);
+          Visit(propertySymbol.Type, reached);
         }
-        else if (member is IFieldSymbol { DeclaredAccessibility: Accessibility.Public } field
-                 && HasAttribute(field, "JsonIncludeAttribute"))
+        else if (memberSymbol is IFieldSymbol { DeclaredAccessibility: Accessibility.Public } fieldSymbol
+                 && HasAttribute(fieldSymbol, "JsonIncludeAttribute"))
         {
-          Visit(field.Type, reached);
+          Visit(fieldSymbol.Type, reached);
         }
       }
     }
   }
 
-  private static bool IsFrameworkType(INamedTypeSymbol type)
+  private static bool IsFrameworkType(INamedTypeSymbol namedTypeSymbol)
   {
-    string? ns = type.ContainingNamespace?.ToDisplayString();
+    string? ns = namedTypeSymbol.ContainingNamespace?.ToDisplayString();
     return ns is not null && (ns == "System" || ns.StartsWith("System.", StringComparison.Ordinal));
   }
 
   private static bool HasAttribute(ISymbol symbol, string attributeName) =>
     symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == attributeName);
 
-  private static string DefaultName(ITypeSymbol type)
+  private static string DefaultName(ITypeSymbol typeSymbol)
   {
-    if (type is IArrayTypeSymbol array)
+    if (typeSymbol is IArrayTypeSymbol arrayTypeSymbol)
     {
-      string suffix = array.Rank == 1 ? "Array" : $"Array{array.Rank}D";
-      return DefaultName(array.ElementType) + suffix;
+      string suffix = arrayTypeSymbol.Rank == 1 ? "Array" : $"Array{arrayTypeSymbol.Rank}D";
+      return DefaultName(arrayTypeSymbol.ElementType) + suffix;
     }
 
-    if (type is not INamedTypeSymbol named || !named.IsGenericType)
-      return type.Name;
+    if (typeSymbol is not INamedTypeSymbol namedTypeSymbol || !namedTypeSymbol.IsGenericType)
+      return typeSymbol.Name;
 
-    StringBuilder name = new(named.Name);
-    foreach (ITypeSymbol argument in TypeArgumentsInScope(named))
-      name.Append(DefaultName(argument));
+    StringBuilder nameStringBuilder = new(namedTypeSymbol.Name);
+    foreach (ITypeSymbol argumentTypeSymbol in TypeArgumentsInScope(namedTypeSymbol))
+      nameStringBuilder.Append(DefaultName(argumentTypeSymbol));
 
-    return name.ToString();
+    return nameStringBuilder.ToString();
   }
 
-  private static IEnumerable<ITypeSymbol> TypeArgumentsInScope(INamedTypeSymbol type)
+  private static IEnumerable<ITypeSymbol> TypeArgumentsInScope(INamedTypeSymbol namedTypeSymbol)
   {
-    IEnumerable<ITypeSymbol> outer = type.ContainingType is INamedTypeSymbol container
-      ? TypeArgumentsInScope(container)
+    IEnumerable<ITypeSymbol> outer = namedTypeSymbol.ContainingType is INamedTypeSymbol containerNamedTypeSymbol
+      ? TypeArgumentsInScope(containerNamedTypeSymbol)
       : [];
-    return outer.Concat(type.TypeArguments);
+    return outer.Concat(namedTypeSymbol.TypeArguments);
   }
 
-  private static string UniqueName(ITypeSymbol type, HashSet<string> usedNames)
+  private static string UniqueName(ITypeSymbol typeSymbol, HashSet<string> usedNames)
   {
-    StringBuilder name = new();
-    foreach (char character in Display(type).Replace("global::", ""))
+    StringBuilder nameStringBuilder = new();
+    foreach (char character in Display(typeSymbol).Replace("global::", ""))
     {
       if (char.IsLetterOrDigit(character))
-        name.Append(character);
-      else if (name.Length > 0 && name[^1] != '_')
-        name.Append('_');
+        nameStringBuilder.Append(character);
+      else if (nameStringBuilder.Length > 0 && nameStringBuilder[^1] != '_')
+        nameStringBuilder.Append('_');
     }
 
-    string candidate = name.ToString().TrimEnd('_');
+    string candidate = nameStringBuilder.ToString().TrimEnd('_');
     string unique = candidate;
     for (int suffix = 2; !usedNames.Add(unique); suffix++)
       unique = candidate + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -182,26 +182,26 @@ internal static class JsonContextTypeNames
     return unique;
   }
 
-  private static string Display(ITypeSymbol type) =>
-    type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+  private static string Display(ITypeSymbol typeSymbol) =>
+    typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-  private static bool IsAccessible(ITypeSymbol type, IAssemblySymbol assembly)
+  private static bool IsAccessible(ITypeSymbol typeSymbol, IAssemblySymbol assemblySymbol)
   {
-    switch (type)
+    switch (typeSymbol)
     {
-      case IArrayTypeSymbol array:
-        return IsAccessible(array.ElementType, assembly);
-      case INamedTypeSymbol named:
-        for (INamedTypeSymbol? current = named; current is not null; current = current.ContainingType)
+      case IArrayTypeSymbol arrayTypeSymbol:
+        return IsAccessible(arrayTypeSymbol.ElementType, assemblySymbol);
+      case INamedTypeSymbol namedTypeSymbol:
+        for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
         {
-          bool visible = current.DeclaredAccessibility == Accessibility.Public
-            || (current.DeclaredAccessibility == Accessibility.Internal
-                && SymbolEqualityComparer.Default.Equals(current.ContainingAssembly, assembly));
+          bool visible = currentNamedTypeSymbol.DeclaredAccessibility == Accessibility.Public
+            || (currentNamedTypeSymbol.DeclaredAccessibility == Accessibility.Internal
+                && SymbolEqualityComparer.Default.Equals(currentNamedTypeSymbol.ContainingAssembly, assemblySymbol));
           if (!visible)
             return false;
         }
 
-        return named.TypeArguments.All(argument => IsAccessible(argument, assembly));
+        return namedTypeSymbol.TypeArguments.All(argument => IsAccessible(argument, assemblySymbol));
       default:
         return false;
     }

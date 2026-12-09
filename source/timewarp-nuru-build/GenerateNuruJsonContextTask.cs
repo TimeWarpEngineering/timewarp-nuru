@@ -45,10 +45,10 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
     {
       return ExecuteCore();
     }
-    catch (Exception ex)
+    catch (Exception exception)
     {
-      Log.LogError($"TimeWarp.Nuru.Build: Failed to generate JSON context: {ex.GetType().Name}: {ex.Message}");
-      Log.LogMessage(MessageImportance.High, $"TimeWarp.Nuru.Build: Stack trace: {ex.StackTrace}");
+      Log.LogError($"TimeWarp.Nuru.Build: Failed to generate JSON context: {exception.GetType().Name}: {exception.Message}");
+      Log.LogMessage(MessageImportance.High, $"TimeWarp.Nuru.Build: Stack trace: {exception.StackTrace}");
       GeneratedFiles = [];
       return false;
     }
@@ -64,21 +64,21 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
     }
 
     List<SyntaxTree> syntaxTrees = [];
-    foreach (ITaskItem sourceFile in SourceFiles)
+    foreach (ITaskItem sourceFileTaskItem in SourceFiles)
     {
-      string filePath = sourceFile.ItemSpec;
+      string filePath = sourceFileTaskItem.ItemSpec;
       if (!File.Exists(filePath))
         continue;
 
       try
       {
         string sourceText = File.ReadAllText(filePath);
-        SyntaxTree tree = CSharpSyntaxTree.ParseText(sourceText, path: filePath);
-        syntaxTrees.Add(tree);
+        SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(sourceText, path: filePath);
+        syntaxTrees.Add(syntaxTree);
       }
-      catch (Exception ex)
+      catch (Exception exception)
       {
-        Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: Failed to parse {filePath}: {ex.Message}");
+        Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: Failed to parse {filePath}: {exception.Message}");
       }
     }
 
@@ -90,23 +90,23 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
     }
 
     List<MetadataReference> references = [];
-    foreach (ITaskItem reference in References)
+    foreach (ITaskItem referenceTaskItem in References)
     {
-      string refPath = reference.ItemSpec;
+      string refPath = referenceTaskItem.ItemSpec;
       if (File.Exists(refPath))
       {
         try
         {
           references.Add(MetadataReference.CreateFromFile(refPath));
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-          Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: Failed to load reference {refPath}: {ex.Message}");
+          Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: Failed to load reference {refPath}: {exception.Message}");
         }
       }
     }
 
-    CSharpCompilation compilation = CSharpCompilation.Create(
+    CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
       "NuruJsonContextAnalysis",
       syntaxTrees,
       references,
@@ -116,17 +116,17 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
     HashSet<string> jsonMemberTypes = [];
     CancellationToken cancellationToken = CancellationToken.None;
 
-    foreach (SyntaxTree tree in syntaxTrees)
+    foreach (SyntaxTree parsedSyntaxTree in syntaxTrees)
     {
-      SemanticModel semanticModel = compilation.GetSemanticModel(tree);
-      CompilationUnitSyntax root = tree.GetCompilationUnitRoot(cancellationToken);
+      SemanticModel semanticModel = cSharpCompilation.GetSemanticModel(parsedSyntaxTree);
+      CompilationUnitSyntax rootCompilationUnitSyntax = parsedSyntaxTree.GetCompilationUnitRoot(cancellationToken);
 
-      ExtractFromDelegateRoutes(root, semanticModel, jsonTypes, jsonMemberTypes, cancellationToken);
+      ExtractFromDelegateRoutes(rootCompilationUnitSyntax, semanticModel, jsonTypes, jsonMemberTypes, cancellationToken);
 
-      ExtractFromEndpoints(root, semanticModel, jsonTypes, jsonMemberTypes, cancellationToken);
+      ExtractFromEndpoints(rootCompilationUnitSyntax, semanticModel, jsonTypes, jsonMemberTypes, cancellationToken);
     }
 
-    ExtractFromReferencedEndpoints(compilation, syntaxTrees, jsonTypes, jsonMemberTypes, cancellationToken);
+    ExtractFromReferencedEndpoints(cSharpCompilation, syntaxTrees, jsonTypes, jsonMemberTypes, cancellationToken);
 
     if (jsonTypes.Count == 0 && jsonMemberTypes.Count == 0)
     {
@@ -137,8 +137,8 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
 
     string outputFile = Path.Combine(IntermediateOutputPath, "NuruUserTypesJsonContext.g.cs");
     string content = GenerateContextFile(
-      JsonContextTypeNames.Assign(compilation, jsonTypes),
-      JsonContextTypeNames.Assign(compilation, jsonMemberTypes));
+      JsonContextTypeNames.Assign(cSharpCompilation, jsonTypes),
+      JsonContextTypeNames.Assign(cSharpCompilation, jsonMemberTypes));
 
     string? directory = Path.GetDirectoryName(outputFile);
     if (!string.IsNullOrEmpty(directory))
@@ -159,49 +159,49 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
     IReadOnlyList<JsonContextRegistration> types,
     IReadOnlyList<JsonContextRegistration> jsonMemberTypes)
   {
-    StringBuilder sb = new();
+    StringBuilder stringBuilder = new();
 
-    sb.AppendLine("// <auto-generated/>");
-    sb.AppendLine("// Generated by TimeWarp.Nuru.Build for AOT-compatible JSON serialization");
-    sb.AppendLine("#pragma warning disable");
-    sb.AppendLine("#nullable enable");
-    sb.AppendLine();
-    sb.AppendLine("namespace TimeWarp.Nuru.Generated;");
-    sb.AppendLine();
+    stringBuilder.AppendLine("// <auto-generated/>");
+    stringBuilder.AppendLine("// Generated by TimeWarp.Nuru.Build for AOT-compatible JSON serialization");
+    stringBuilder.AppendLine("#pragma warning disable");
+    stringBuilder.AppendLine("#nullable enable");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("namespace TimeWarp.Nuru.Generated;");
+    stringBuilder.AppendLine();
 
     if (types.Count > 0)
     {
-      AppendRegistrations(sb, types);
+      AppendRegistrations(stringBuilder, types);
 
-      sb.AppendLine("[global::System.Text.Json.Serialization.JsonSourceGenerationOptions(");
-      sb.AppendLine("  PropertyNamingPolicy = global::System.Text.Json.Serialization.JsonKnownNamingPolicy.CamelCase)]");
-      sb.AppendLine("internal partial class NuruUserTypesJsonContext");
-      sb.AppendLine("  : global::System.Text.Json.Serialization.JsonSerializerContext;");
-      sb.AppendLine();
+      stringBuilder.AppendLine("[global::System.Text.Json.Serialization.JsonSourceGenerationOptions(");
+      stringBuilder.AppendLine("  PropertyNamingPolicy = global::System.Text.Json.Serialization.JsonKnownNamingPolicy.CamelCase)]");
+      stringBuilder.AppendLine("internal partial class NuruUserTypesJsonContext");
+      stringBuilder.AppendLine("  : global::System.Text.Json.Serialization.JsonSerializerContext;");
+      stringBuilder.AppendLine();
     }
 
     if (jsonMemberTypes.Count > 0)
     {
-      AppendRegistrations(sb, jsonMemberTypes);
+      AppendRegistrations(stringBuilder, jsonMemberTypes);
 
-      sb.AppendLine("[global::System.Text.Json.Serialization.JsonSourceGenerationOptions(");
-      sb.AppendLine("  PropertyNameCaseInsensitive = true)]");
-      sb.AppendLine("internal partial class NuruJsonMemberContext");
-      sb.AppendLine("  : global::System.Text.Json.Serialization.JsonSerializerContext;");
+      stringBuilder.AppendLine("[global::System.Text.Json.Serialization.JsonSourceGenerationOptions(");
+      stringBuilder.AppendLine("  PropertyNameCaseInsensitive = true)]");
+      stringBuilder.AppendLine("internal partial class NuruJsonMemberContext");
+      stringBuilder.AppendLine("  : global::System.Text.Json.Serialization.JsonSerializerContext;");
     }
 
-    return sb.ToString();
+    return stringBuilder.ToString();
   }
 
-  private static void AppendRegistrations(StringBuilder sb, IReadOnlyList<JsonContextRegistration> registrations)
+  private static void AppendRegistrations(StringBuilder stringBuilder, IReadOnlyList<JsonContextRegistration> registrations)
   {
-    foreach (JsonContextRegistration registration in registrations)
+    foreach (JsonContextRegistration jsonContextRegistration in registrations)
     {
-      string fullTypeName = EnsureGlobalPrefix(registration.TypeName);
-      string propertyName = registration.TypeInfoPropertyName is string name
+      string fullTypeName = EnsureGlobalPrefix(jsonContextRegistration.TypeName);
+      string propertyName = jsonContextRegistration.TypeInfoPropertyName is string name
         ? $", TypeInfoPropertyName = \"{name}\""
         : "";
-      sb.AppendLine($"[global::System.Text.Json.Serialization.JsonSerializable(typeof({fullTypeName}){propertyName})]");
+      stringBuilder.AppendLine($"[global::System.Text.Json.Serialization.JsonSerializable(typeof({fullTypeName}){propertyName})]");
     }
   }
 

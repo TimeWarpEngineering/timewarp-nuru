@@ -57,7 +57,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
       Dictionary<string, int> optionCounts = [];
       foreach (CompletionCandidate c in completions)
       {
-        if (c.Type == CompletionType.Option)
+        if (c.CompletionType == CompletionType.Option)
         {
           if (!optionCounts.TryAdd(c.Value, 1))
           {
@@ -72,7 +72,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
 
       foreach (CompletionCandidate c in completions)
       {
-        if (c.Type == CompletionType.Option && yielded.Add(c.Value))
+        if (c.CompletionType == CompletionType.Option && yielded.Add(c.Value))
         {
           deduplicated.Add(c);
         }

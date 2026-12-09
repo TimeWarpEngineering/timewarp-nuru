@@ -225,7 +225,7 @@ public class CapabilitiesRoundtripTests
       Name = "mytool",
       Version = "1.0.0",
       Endpoints = [],
-      Invocation = InvocationCapability.Standard
+      Invocation = InvocationCapability.StandardInvocationCapability
     };
 
     string json = System.Text.Json.JsonSerializer.Serialize(original, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);

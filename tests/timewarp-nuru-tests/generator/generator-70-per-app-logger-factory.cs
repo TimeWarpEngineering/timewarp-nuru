@@ -62,9 +62,9 @@ public static class Gen70DelegateLogs
 #pragma warning disable CA1848 // Use LoggerMessage delegates
 public sealed class Gen70LoggingBehavior(ILogger<Gen70LoggingBehavior> logger) : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    ArgumentNullException.ThrowIfNull(context);
+    ArgumentNullException.ThrowIfNull(behaviorContext);
     ArgumentNullException.ThrowIfNull(proceed);
 
     logger.LogInformation("gen70-behavior-info");

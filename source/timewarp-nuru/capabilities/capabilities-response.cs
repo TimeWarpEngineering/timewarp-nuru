@@ -30,9 +30,11 @@ public sealed class CapabilitiesResponse
   public required string Name { get; init; }
   public required string Version { get; init; }
   public string? Description { get; init; }
+  [TypeStemIdentifier("Serialized JSON member name in --capabilities output and the search index")]
   public CapabilitiesFilter? Filter { get; init; }
   public required IReadOnlyList<EndpointCapability> Endpoints { get; init; }
 
+  [TypeStemIdentifier("Serialized JSON member name in --capabilities output and the search index")]
   public InvocationCapability? Invocation { get; init; }
 
   public IReadOnlyList<GroupCapability>? Groups { get; init; }
@@ -90,7 +92,7 @@ public sealed class InvocationCapability
   public required string Merge { get; init; }
   public required string UnknownKeys { get; init; }
 
-  public static InvocationCapability Standard { get; } = new()
+  public static InvocationCapability StandardInvocationCapability { get; } = new()
   {
     JsonArgs = JsonArgsFlag,
     Stdin = StdinValue,
@@ -111,12 +113,14 @@ public sealed class EndpointCapability
   public required IReadOnlyList<string> GroupPath { get; init; }
   public IReadOnlyList<string> Aliases { get; init; } = [];
   public string? Description { get; init; }
+  [TypeStemIdentifier("Serialized JSON member name in --capabilities output and the search index")]
   public required EndpointKind Kind { get; init; }
   public required IReadOnlyList<ParameterCapability> Parameters { get; init; }
   public required IReadOnlyList<OptionCapability> Options { get; init; }
 
   public IReadOnlyList<ExampleCapability>? Examples { get; init; }
 
+  [TypeStemIdentifier("Serialized JSON member name in --capabilities output and the search index")]
   public ReturnTypeCapability? ReturnType { get; init; }
 
   public bool? Destructive { get; init; }
@@ -132,6 +136,7 @@ public sealed class ReturnTypeCapability
 {
   public required string Name { get; init; }
 
+  [TypeStemIdentifier("Serialized JSON member name in --capabilities output and the search index")]
   public required ReturnTypeKind Kind { get; init; }
 }
 

@@ -22,14 +22,14 @@ namespace TimeWarp.Nuru;
 
 internal sealed class ReplHistory
 {
-  private const UnixFileMode OwnerOnlyDirectoryMode =
+  private const UnixFileMode OwnerOnlyDirectoryUnixFileMode =
     UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
 
-  private const UnixFileMode OwnerOnlyFileMode =
+  private const UnixFileMode OwnerOnlyUnixFileMode =
     UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
   private readonly List<string> Items = [];
-  private readonly ReplOptions Options;
+  private readonly ReplOptions ReplOptions;
   private readonly ITerminal Terminal;
   private readonly List<Regex> CompiledIgnorePatterns = [];
 
@@ -39,14 +39,14 @@ internal sealed class ReplHistory
 
   public string this[int index] => Items[index];
 
-  internal ReplHistory(ReplOptions options, ITerminal terminal)
+  internal ReplHistory(ReplOptions replOptions, ITerminal terminal)
   {
-    Options = options ?? throw new ArgumentNullException(nameof(options));
+    ReplOptions = replOptions ?? throw new ArgumentNullException(nameof(replOptions));
     Terminal = terminal ?? throw new ArgumentNullException(nameof(terminal));
 
-    if (options.HistoryIgnorePatterns is not null)
+    if (replOptions.HistoryIgnorePatterns is not null)
     {
-      foreach (string pattern in options.HistoryIgnorePatterns)
+      foreach (string pattern in replOptions.HistoryIgnorePatterns)
       {
         if (!string.IsNullOrEmpty(pattern))
         {
@@ -71,7 +71,7 @@ internal sealed class ReplHistory
 
     Items.Add(command);
 
-    while (Items.Count > Options.MaxHistorySize)
+    while (Items.Count > ReplOptions.MaxHistorySize)
     {
       Items.RemoveAt(0);
     }
@@ -106,7 +106,7 @@ internal sealed class ReplHistory
     try
     {
       string[] lines = File.ReadAllLines(historyPath);
-      foreach (string line in lines.TakeLast(Options.MaxHistorySize))
+      foreach (string line in lines.TakeLast(ReplOptions.MaxHistorySize))
       {
         if (!string.IsNullOrWhiteSpace(line))
         {
@@ -114,10 +114,10 @@ internal sealed class ReplHistory
         }
       }
     }
-    catch (IOException ex)
+    catch (IOException ioException)
     {
       Terminal.WriteLine($"Warning: Could not load history from {historyPath}");
-      Terminal.WriteLine($"  Reason: {ex.Message}");
+      Terminal.WriteLine($"  Reason: {ioException.Message}");
     }
     catch (UnauthorizedAccessException)
     {
@@ -159,17 +159,17 @@ internal sealed class ReplHistory
         }
       }
 
-      if (merged.Count > Options.MaxHistorySize)
+      if (merged.Count > ReplOptions.MaxHistorySize)
       {
-        merged.RemoveRange(0, merged.Count - Options.MaxHistorySize);
+        merged.RemoveRange(0, merged.Count - ReplOptions.MaxHistorySize);
       }
 
       WriteOwnerOnlyLines(historyPath, merged);
     }
-    catch (IOException ex)
+    catch (IOException ioException)
     {
       Terminal.WriteLine($"Warning: Could not save history to {historyPath}");
-      Terminal.WriteLine($"  Reason: {ex.Message}");
+      Terminal.WriteLine($"  Reason: {ioException.Message}");
     }
     catch (UnauthorizedAccessException)
     {
@@ -180,9 +180,9 @@ internal sealed class ReplHistory
 
   private string GetHistoryFilePath()
   {
-    if (!string.IsNullOrEmpty(Options.HistoryFilePath))
+    if (!string.IsNullOrEmpty(ReplOptions.HistoryFilePath))
     {
-      return Options.HistoryFilePath;
+      return ReplOptions.HistoryFilePath;
     }
 
     string nuruDir = Path.Combine(
@@ -216,12 +216,12 @@ internal sealed class ReplHistory
       EnsureOwnerOnlyDirectory(parent);
     }
 
-    Directory.CreateDirectory(directory, OwnerOnlyDirectoryMode);
+    Directory.CreateDirectory(directory, OwnerOnlyDirectoryUnixFileMode);
   }
 
   private static void WriteOwnerOnlyLines(string historyPath, IEnumerable<string> lines)
   {
-    FileStreamOptions options = new()
+    FileStreamOptions fileStreamOptions = new()
     {
       Mode = FileMode.Create,
       Access = FileAccess.Write,
@@ -230,21 +230,21 @@ internal sealed class ReplHistory
 
     if (!OperatingSystem.IsWindows())
     {
-      options.UnixCreateMode = OwnerOnlyFileMode;
+      fileStreamOptions.UnixCreateMode = OwnerOnlyUnixFileMode;
     }
 
-    using (FileStream stream = new(historyPath, options))
-    using (StreamWriter writer = new(stream))
+    using (FileStream fileStream = new(historyPath, fileStreamOptions))
+    using (StreamWriter streamWriter = new(fileStream))
     {
       foreach (string line in lines)
       {
-        writer.WriteLine(line);
+        streamWriter.WriteLine(line);
       }
     }
 
     if (!OperatingSystem.IsWindows())
     {
-      File.SetUnixFileMode(historyPath, OwnerOnlyFileMode);
+      File.SetUnixFileMode(historyPath, OwnerOnlyUnixFileMode);
     }
   }
 }

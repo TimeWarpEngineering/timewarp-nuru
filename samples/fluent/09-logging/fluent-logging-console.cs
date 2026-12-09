@@ -61,21 +61,21 @@ public sealed class LoggingBehavior : INuruBehavior
     Logger = logger;
   }
 
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    Logger.LogInformation("Starting: {CommandName}", context.CommandName);
+    Logger.LogInformation("Starting: {CommandName}", behaviorContext.CommandName);
     System.Diagnostics.Stopwatch stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
     try
     {
       await proceed();
       stopwatch.Stop();
-      Logger.LogInformation("Completed: {CommandName} ({ElapsedMs}ms)", context.CommandName, stopwatch.ElapsedMilliseconds);
+      Logger.LogInformation("Completed: {CommandName} ({ElapsedMs}ms)", behaviorContext.CommandName, stopwatch.ElapsedMilliseconds);
     }
     catch (Exception ex)
     {
       stopwatch.Stop();
-      Logger.LogError(ex, "Failed: {CommandName} ({ElapsedMs}ms)", context.CommandName, stopwatch.ElapsedMilliseconds);
+      Logger.LogError(ex, "Failed: {CommandName} ({ElapsedMs}ms)", behaviorContext.CommandName, stopwatch.ElapsedMilliseconds);
       throw;
     }
   }

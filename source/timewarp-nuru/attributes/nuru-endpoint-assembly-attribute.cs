@@ -22,10 +22,10 @@ namespace TimeWarp.Nuru;
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true, Inherited = false)]
 public sealed class NuruEndpointAssemblyAttribute : Attribute
 {
-  public NuruEndpointAssemblyAttribute(Type assemblyMarker)
+  public NuruEndpointAssemblyAttribute(Type assemblyMarkerType)
   {
-    AssemblyMarker = assemblyMarker;
+    AssemblyMarkerType = assemblyMarkerType;
   }
 
-  public Type AssemblyMarker { get; }
+  public Type AssemblyMarkerType { get; }
 }

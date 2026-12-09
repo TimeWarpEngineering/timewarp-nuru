@@ -13,15 +13,15 @@ public sealed class PerformanceBehavior : INuruBehavior
 {
   private const int Threshold = 500;
 
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     Stopwatch sw = Stopwatch.StartNew();
     await proceed();
     sw.Stop();
 
     if (sw.ElapsedMilliseconds > Threshold)
-      WriteLine($"[PERF] SLOW: {context.CommandName} took {sw.ElapsedMilliseconds}ms");
+      WriteLine($"[PERF] SLOW: {behaviorContext.CommandName} took {sw.ElapsedMilliseconds}ms");
     else
-      WriteLine($"[PERF] {context.CommandName} completed in {sw.ElapsedMilliseconds}ms");
+      WriteLine($"[PERF] {behaviorContext.CommandName} completed in {sw.ElapsedMilliseconds}ms");
   }
 }

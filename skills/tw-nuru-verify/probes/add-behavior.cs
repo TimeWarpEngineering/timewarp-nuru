@@ -13,10 +13,10 @@ return await app.RunAsync(args);
 
 public sealed class MarkerBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    Console.WriteLine($"behavior-before {context.CommandName}");
+    Console.WriteLine($"behavior-before {behaviorContext.CommandName}");
     await proceed();
-    Console.WriteLine($"behavior-after {context.CommandName}");
+    Console.WriteLine($"behavior-after {behaviorContext.CommandName}");
   }
 }

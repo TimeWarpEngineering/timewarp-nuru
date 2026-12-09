@@ -11,7 +11,7 @@ namespace TimeWarp.Nuru.Daemon;
 
 public static partial class NuruDaemonServer
 {
-  private sealed class Session(NuruApp app, NuruDaemonOptions options, string socketPath, NuruDaemonBuild build, Socket listener, CancellationTokenSource stopping)
+  private sealed class Session(NuruApp nuruApp, NuruDaemonOptions nuruDaemonOptions, string socketPath, NuruDaemonBuild nuruDaemonBuild, Socket listenerSocket, CancellationTokenSource stoppingCancellationTokenSource)
   {
     private readonly System.Collections.Concurrent.ConcurrentDictionary<Task, byte> Handlers = new();
     private long LastActivity = Environment.TickCount64;
@@ -22,47 +22,47 @@ public static partial class NuruDaemonServer
       Task idle = WatchIdleAsync();
       try
       {
-        while (!stopping.IsCancellationRequested)
+        while (!stoppingCancellationTokenSource.IsCancellationRequested)
         {
-          Socket client;
+          Socket clientSocket;
           try
           {
-            client = await listener.AcceptAsync(stopping.Token).ConfigureAwait(false);
+            clientSocket = await listenerSocket.AcceptAsync(stoppingCancellationTokenSource.Token).ConfigureAwait(false);
           }
           catch (OperationCanceledException)
           {
             break;
           }
 
-          Task handler = HandleAsync(client);
+          Task handler = HandleAsync(clientSocket);
           Handlers.TryAdd(handler, 0);
           _ = handler.ContinueWith(t => Handlers.TryRemove(t, out _), TaskScheduler.Default);
         }
       }
       finally
       {
-        await stopping.CancelAsync().ConfigureAwait(false);
-        listener.Close();
+        await stoppingCancellationTokenSource.CancelAsync().ConfigureAwait(false);
+        listenerSocket.Close();
         await Task.WhenAll([idle, .. Handlers.Keys]).ConfigureAwait(false);
       }
     }
 
     private async Task WatchIdleAsync()
     {
-      TimeSpan timeout = options.IdleTimeout;
+      TimeSpan timeout = nuruDaemonOptions.IdleTimeout;
       if (timeout <= TimeSpan.Zero)
         return;
 
       TimeSpan interval = timeout < TimeSpan.FromSeconds(4) ? timeout / 4 : TimeSpan.FromSeconds(1);
-      using PeriodicTimer timer = new(interval);
+      using PeriodicTimer periodicTimer = new(interval);
       try
       {
-        while (await timer.WaitForNextTickAsync(stopping.Token).ConfigureAwait(false))
+        while (await periodicTimer.WaitForNextTickAsync(stoppingCancellationTokenSource.Token).ConfigureAwait(false))
         {
           long idleMilliseconds = Environment.TickCount64 - Interlocked.Read(ref LastActivity);
           if (Volatile.Read(ref ActiveCalls) == 0 && idleMilliseconds >= timeout.TotalMilliseconds)
           {
-            await stopping.CancelAsync().ConfigureAwait(false);
+            await stoppingCancellationTokenSource.CancelAsync().ConfigureAwait(false);
             return;
           }
         }
@@ -72,34 +72,34 @@ public static partial class NuruDaemonServer
       }
     }
 
-    private async Task HandleAsync(Socket client)
+    private async Task HandleAsync(Socket clientSocket)
     {
-      NetworkStream stream = new(client, ownsSocket: true);
-      await using (stream.ConfigureAwait(false))
+      NetworkStream networkStream = new(clientSocket, ownsSocket: true);
+      await using (networkStream.ConfigureAwait(false))
       {
-        await HandleAsync(stream).ConfigureAwait(false);
+        await HandleAsync(networkStream).ConfigureAwait(false);
       }
     }
 
-    private async Task HandleAsync(NetworkStream stream)
+    private async Task HandleAsync(NetworkStream networkStream)
     {
       try
       {
-        using StreamReader reader = new(stream, Utf8NoBom, detectEncodingFromByteOrderMarks: false, bufferSize: 4096, leaveOpen: true);
+        using StreamReader streamReader = new(networkStream, NoBomUTF8Encoding, detectEncodingFromByteOrderMarks: false, bufferSize: 4096, leaveOpen: true);
 
         string? line;
-        using (CancellationTokenSource readTimeout = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token))
+        using (CancellationTokenSource readTimeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(stoppingCancellationTokenSource.Token))
         {
-          readTimeout.CancelAfter(TimeSpan.FromSeconds(30));
-          line = await reader.ReadLineAsync(readTimeout.Token).ConfigureAwait(false);
+          readTimeoutCancellationTokenSource.CancelAfter(TimeSpan.FromSeconds(30));
+          line = await streamReader.ReadLineAsync(readTimeoutCancellationTokenSource.Token).ConfigureAwait(false);
         }
 
         if (line is null)
           return;
 
-        byte[] response = await RespondAsync(line, reader).ConfigureAwait(false);
-        await stream.WriteAsync(response, CancellationToken.None).ConfigureAwait(false);
-        await stream.FlushAsync(CancellationToken.None).ConfigureAwait(false);
+        byte[] response = await RespondAsync(line, streamReader).ConfigureAwait(false);
+        await networkStream.WriteAsync(response, CancellationToken.None).ConfigureAwait(false);
+        await networkStream.FlushAsync(CancellationToken.None).ConfigureAwait(false);
       }
       catch (OperationCanceledException)
       {
@@ -112,51 +112,51 @@ public static partial class NuruDaemonServer
       }
     }
 
-    private async Task<byte[]> RespondAsync(string line, StreamReader reader)
+    private async Task<byte[]> RespondAsync(string line, StreamReader streamReader)
     {
-      NuruDaemonRequest? request = NuruDaemonProtocol.DecodeRequest(line, out string? error);
-      if (request is null)
+      NuruDaemonRequest? nuruDaemonRequest = NuruDaemonProtocol.DecodeRequest(line, out string? error);
+      if (nuruDaemonRequest is null)
         return NuruDaemonProtocol.EncodeError(error ?? "Invalid request.");
 
-      switch (request.Operation)
+      switch (nuruDaemonRequest.Operation)
       {
         case NuruDaemonOperations.Ping:
-          CapabilitiesResponse catalog = app.Capabilities;
+          CapabilitiesResponse catalogCapabilitiesResponse = nuruApp.CapabilitiesResponse;
           return NuruDaemonProtocol.EncodeStatus(new NuruDaemonStatus(
-            catalog.Name, catalog.Version, build.Id, Environment.ProcessId, socketPath, build.EntryPath, build.WriteTime));
+            catalogCapabilitiesResponse.Name, catalogCapabilitiesResponse.Version, nuruDaemonBuild.Id, Environment.ProcessId, socketPath, nuruDaemonBuild.EntryPath, nuruDaemonBuild.WriteTime));
 
         case NuruDaemonOperations.Stop:
-          await stopping.CancelAsync().ConfigureAwait(false);
+          await stoppingCancellationTokenSource.CancelAsync().ConfigureAwait(false);
           return NuruDaemonProtocol.EncodeOk();
 
-        case NuruDaemonOperations.Run or NuruDaemonOperations.Invoke when request.BuildId is not null && request.BuildId != build.Id:
+        case NuruDaemonOperations.Run or NuruDaemonOperations.Invoke when nuruDaemonRequest.BuildId is not null && nuruDaemonRequest.BuildId != nuruDaemonBuild.Id:
           return NuruDaemonProtocol.EncodeError(
-            $"This {app.Capabilities.Name} server (pid {Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}) is a different build of the app ({build.Describe()}); stop it with 'serve --stop'.");
+            $"This {nuruApp.CapabilitiesResponse.Name} server (pid {Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}) is a different build of the app ({nuruDaemonBuild.Describe()}); stop it with 'serve --stop'.");
 
-        case NuruDaemonOperations.Run when request.Args is not null:
-        case NuruDaemonOperations.Invoke when request.Route is not null:
+        case NuruDaemonOperations.Run when nuruDaemonRequest.Args is not null:
+        case NuruDaemonOperations.Invoke when nuruDaemonRequest.Route is not null:
           Interlocked.Increment(ref ActiveCalls);
           try
           {
-            using CancellationTokenSource call = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token);
-            using CancellationTokenSource watch = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token);
+            using CancellationTokenSource callCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(stoppingCancellationTokenSource.Token);
+            using CancellationTokenSource watchCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(stoppingCancellationTokenSource.Token);
 #pragma warning disable CA2025 // The finally block below awaits the watcher before 'call' and 'watch' are disposed.
-            Task disconnect = CancelOnDisconnectAsync(reader, call, watch.Token);
+            Task disconnect = CancelOnDisconnectAsync(streamReader, callCancellationTokenSource, watchCancellationTokenSource.Token);
 #pragma warning restore CA2025
-            NuruForwardResult result;
+            NuruForwardResult nuruForwardResult;
             try
             {
-              result = request.Operation == NuruDaemonOperations.Run
-                ? await RunArgsAsync(request.Args!, request.WorkingDirectory, call.Token).ConfigureAwait(false)
-                : await InvokeAsync(request.Route!, request.Arguments, request.WorkingDirectory, call.Token).ConfigureAwait(false);
+              nuruForwardResult = nuruDaemonRequest.Operation == NuruDaemonOperations.Run
+                ? await RunArgsAsync(nuruDaemonRequest.Args!, nuruDaemonRequest.WorkingDirectory, callCancellationTokenSource.Token).ConfigureAwait(false)
+                : await InvokeAsync(nuruDaemonRequest.Route!, nuruDaemonRequest.Arguments, nuruDaemonRequest.WorkingDirectory, callCancellationTokenSource.Token).ConfigureAwait(false);
             }
             finally
             {
-              await watch.CancelAsync().ConfigureAwait(false);
+              await watchCancellationTokenSource.CancelAsync().ConfigureAwait(false);
               await disconnect.ConfigureAwait(false);
             }
 
-            return NuruDaemonProtocol.EncodeResult(result);
+            return NuruDaemonProtocol.EncodeResult(nuruForwardResult);
           }
           finally
           {
@@ -165,18 +165,18 @@ public static partial class NuruDaemonServer
           }
 
         default:
-          return NuruDaemonProtocol.EncodeError($"Unknown or incomplete request '{request.Operation}'.");
+          return NuruDaemonProtocol.EncodeError($"Unknown or incomplete request '{nuruDaemonRequest.Operation}'.");
       }
     }
 
-    private static async Task CancelOnDisconnectAsync(StreamReader reader, CancellationTokenSource call, CancellationToken watchToken)
+    private static async Task CancelOnDisconnectAsync(StreamReader streamReader, CancellationTokenSource callCancellationTokenSource, CancellationToken watchCancellationToken)
     {
       char[] buffer = new char[1];
       try
       {
-        int read = await reader.ReadAsync(buffer, watchToken).ConfigureAwait(false);
+        int read = await streamReader.ReadAsync(buffer, watchCancellationToken).ConfigureAwait(false);
         if (read == 0)
-          await call.CancelAsync().ConfigureAwait(false);
+          await callCancellationTokenSource.CancelAsync().ConfigureAwait(false);
       }
       catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException or IOException or SocketException)
       {
@@ -187,25 +187,25 @@ public static partial class NuruDaemonServer
     private Task<NuruForwardResult> RunArgsAsync(string[] args, string? workingDirectory, CancellationToken cancellationToken) =>
       RunCallAsync(workingDirectory, async (context, terminal) =>
       {
-        int exitCode = await app.ExecuteAsync(args, context, cancellationToken).ConfigureAwait(false);
+        int exitCode = await nuruApp.ExecuteAsync(args, context, cancellationToken).ConfigureAwait(false);
         return new NuruForwardResult(exitCode, terminal.Output, terminal.ErrorOutput);
       }, cancellationToken);
 
     private async Task<NuruForwardResult> InvokeAsync(string route, string? argumentsJson, string? workingDirectory, CancellationToken cancellationToken)
     {
-      using JsonDocument arguments = JsonDocument.Parse(argumentsJson ?? "{}");
+      using JsonDocument argumentsJsonDocument = JsonDocument.Parse(argumentsJson ?? "{}");
       return await RunCallAsync(workingDirectory, async (context, terminal) =>
       {
-        if (!app.TryBind(route, arguments.RootElement, out NuruBoundRequest? request, out NuruBindError? bindError))
+        if (!nuruApp.TryBind(route, argumentsJsonDocument.RootElement, out NuruBoundRequest? nuruBoundRequest, out NuruBindError? nuruBindError))
         {
-          string bindText = RenderProblemOr(NuruProblems.FromBindError(bindError), bindError.Message);
+          string bindText = RenderProblemOr(NuruProblems.FromBindError(nuruBindError), nuruBindError.Message);
           return new NuruForwardResult(1, terminal.Output, terminal.ErrorOutput + bindText + "\n");
         }
 
-        object? result = await app.InvokeAsync(request, context, cancellationToken).ConfigureAwait(false);
-        using TestTerminal rendered = CreateCallTerminal();
-        int exitCode = await app.RenderAsync(request, result, rendered, context).ConfigureAwait(false);
-        return new NuruForwardResult(exitCode, terminal.Output, terminal.ErrorOutput + rendered.ErrorOutput, rendered.Output);
+        object? result = await nuruApp.InvokeAsync(nuruBoundRequest, context, cancellationToken).ConfigureAwait(false);
+        using TestTerminal renderedTestTerminal = CreateCallTerminal();
+        int exitCode = await nuruApp.RenderAsync(nuruBoundRequest, result, renderedTestTerminal, context).ConfigureAwait(false);
+        return new NuruForwardResult(exitCode, terminal.Output, terminal.ErrorOutput + renderedTestTerminal.ErrorOutput, renderedTestTerminal.Output);
       }, cancellationToken, problemErrors: true).ConfigureAwait(false);
     }
 
@@ -215,41 +215,41 @@ public static partial class NuruDaemonServer
       CancellationToken cancellationToken,
       bool problemErrors = false)
     {
-      using TestTerminal terminal = CreateCallTerminal();
+      using TestTerminal testTerminal = CreateCallTerminal();
       string? directory = !string.IsNullOrEmpty(workingDirectory) && Directory.Exists(workingDirectory) ? workingDirectory : null;
-      NuruCallContext context = new(terminal, directory) { CaptureConsole = true };
+      NuruCallContext nuruCallContext = new(testTerminal, directory) { CaptureConsole = true };
       try
       {
-        NuruExclusiveLease exclusive = options.ExclusiveCalls
-          ? await NuruExclusiveLease.EnterAsync(app, context, cancellationToken).ConfigureAwait(false)
-          : NuruExclusiveLease.None;
-        await using (exclusive.ConfigureAwait(false))
+        NuruExclusiveLease nuruExclusiveLease = nuruDaemonOptions.ExclusiveCalls
+          ? await NuruExclusiveLease.EnterAsync(nuruApp, nuruCallContext, cancellationToken).ConfigureAwait(false)
+          : NuruExclusiveLease.EmptyNuruExclusiveLease;
+        await using (nuruExclusiveLease.ConfigureAwait(false))
         {
-          return await run(context, terminal).ConfigureAwait(false);
+          return await run(nuruCallContext, testTerminal).ConfigureAwait(false);
         }
       }
       catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
       {
-        return new NuruForwardResult(130, terminal.Output, terminal.ErrorOutput + "Error: the call was cancelled.\n");
+        return new NuruForwardResult(130, testTerminal.Output, testTerminal.ErrorOutput + "Error: the call was cancelled.\n");
       }
 #pragma warning disable CA1031 // A handler failure is returned to the client as stderr and exit code 1.
       catch (Exception exception)
 #pragma warning restore CA1031
       {
         string message = $"Error: {exception.Message}";
-        if (problemErrors || app.ProblemRendererForErrors)
+        if (problemErrors || nuruApp.ProblemRendererForErrors)
           message = RenderProblemOr(NuruProblems.FromException(exception), message);
-        return new NuruForwardResult(1, terminal.Output, terminal.ErrorOutput + message + "\n");
+        return new NuruForwardResult(1, testTerminal.Output, testTerminal.ErrorOutput + message + "\n");
       }
     }
 
     private static TestTerminal CreateCallTerminal() => new() { SupportsColor = false, IsInteractive = false };
 
-    private string RenderProblemOr(SharedProblemDetails problem, string fallback)
+    private string RenderProblemOr(SharedProblemDetails sharedProblemDetails, string fallback)
     {
       try
       {
-        return app.TryRenderProblem(problem, out string? text) ? text.TrimEnd('\r', '\n') : fallback;
+        return nuruApp.TryRenderProblem(sharedProblemDetails, out string? text) ? text.TrimEnd('\r', '\n') : fallback;
       }
 #pragma warning disable CA1031 // A failing renderer must not hide the original error.
       catch (Exception)

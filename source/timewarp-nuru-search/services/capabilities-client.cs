@@ -27,19 +27,19 @@ public sealed partial class CapabilitiesClient
   {
     ArgumentNullException.ThrowIfNull(cliPath);
 
-    CommandOutput output = await Shell.Builder(cliPath)
+    CommandOutput commandOutput = await Shell.Builder(cliPath)
       .WithArguments("--capabilities")
       .WithNoValidation()
       .CaptureAsync(cancellationToken)
       .ConfigureAwait(false);
 
-    if (!output.Success)
+    if (!commandOutput.Success)
     {
-      LogCliFailed(Logger, cliPath, output.ExitCode);
+      LogCliFailed(Logger, cliPath, commandOutput.ExitCode);
       return null;
     }
 
-    string stdout = output.Stdout.Trim();
+    string stdout = commandOutput.Stdout.Trim();
 
     if (string.IsNullOrEmpty(stdout))
     {
@@ -49,9 +49,9 @@ public sealed partial class CapabilitiesClient
 
     try
     {
-      CapabilitiesResponse? response = JsonSerializer.Deserialize(stdout, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+      CapabilitiesResponse? capabilitiesResponse = JsonSerializer.Deserialize(stdout, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-      if (response is null)
+      if (capabilitiesResponse is null)
       {
         LogDeserializeFailed(Logger, cliPath);
         return null;
@@ -59,16 +59,16 @@ public sealed partial class CapabilitiesClient
 
       return new CliCapabilities
       {
-        Name = response.Name,
-        Version = response.Version,
-        Description = response.Description,
-        Endpoints = response.Endpoints,
+        Name = capabilitiesResponse.Name,
+        Version = capabilitiesResponse.Version,
+        Description = capabilitiesResponse.Description,
+        Endpoints = capabilitiesResponse.Endpoints,
         RawJson = stdout
       };
     }
-    catch (JsonException ex)
+    catch (JsonException jsonException)
     {
-      LogJsonParseError(Logger, ex, cliPath);
+      LogJsonParseError(Logger, jsonException, cliPath);
       return null;
     }
   }

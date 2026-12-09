@@ -21,7 +21,7 @@ internal static class CommandLineParser
     }
 
     List<string> arguments = [];
-    StringBuilder currentArgument = new();
+    StringBuilder currentArgumentStringBuilder = new();
     bool inQuotes = false;
     char quoteChar = '\0';
     bool escape = false;
@@ -33,7 +33,7 @@ internal static class CommandLineParser
 
       if (escape)
       {
-        currentArgument.Append(c);
+        currentArgumentStringBuilder.Append(c);
         escape = false;
         hasArgument = true;
         continue;
@@ -59,16 +59,16 @@ internal static class CommandLineParser
         }
         else if (char.IsWhiteSpace(c))
         {
-          if (hasArgument || currentArgument.Length > 0)
+          if (hasArgument || currentArgumentStringBuilder.Length > 0)
           {
-            arguments.Add(currentArgument.ToString());
-            currentArgument.Clear();
+            arguments.Add(currentArgumentStringBuilder.ToString());
+            currentArgumentStringBuilder.Clear();
             hasArgument = false;
           }
         }
         else
         {
-          currentArgument.Append(c);
+          currentArgumentStringBuilder.Append(c);
           hasArgument = true;
         }
       }
@@ -81,14 +81,14 @@ internal static class CommandLineParser
         }
         else
         {
-          currentArgument.Append(c);
+          currentArgumentStringBuilder.Append(c);
         }
       }
     }
 
-    if (hasArgument || currentArgument.Length > 0)
+    if (hasArgument || currentArgumentStringBuilder.Length > 0)
     {
-      arguments.Add(currentArgument.ToString());
+      arguments.Add(currentArgumentStringBuilder.ToString());
     }
 
     return [.. arguments];
@@ -148,9 +148,9 @@ internal static class CommandLineParser
           position++;
 
         string tokenText = input[tokenStart..position];
-        ReplTokenType type = tokenText.StartsWith("--", StringComparison.Ordinal) ? ReplTokenType.LongOption : ReplTokenType.ShortOption;
+        ReplTokenType replTokenType = tokenText.StartsWith("--", StringComparison.Ordinal) ? ReplTokenType.LongOption : ReplTokenType.ShortOption;
 
-        tokens.Add(new CommandLineToken(tokenText, type, tokenStart, position));
+        tokens.Add(new CommandLineToken(tokenText, replTokenType, tokenStart, position));
       }
       else
       {
@@ -158,9 +158,9 @@ internal static class CommandLineParser
           position++;
 
         string tokenText = input[tokenStart..position];
-        ReplTokenType type = DetermineArgumentType(tokenText);
+        ReplTokenType replTokenType = DetermineArgumentType(tokenText);
 
-        tokens.Add(new CommandLineToken(tokenText, type, tokenStart, position));
+        tokens.Add(new CommandLineToken(tokenText, replTokenType, tokenStart, position));
       }
     }
 

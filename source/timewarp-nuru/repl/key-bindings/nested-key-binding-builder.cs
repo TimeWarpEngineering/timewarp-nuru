@@ -16,7 +16,7 @@ namespace TimeWarp.Nuru;
 public sealed class NestedKeyBindingBuilder<TParent> : IKeyBindingBuilder<NestedKeyBindingBuilder<TParent>>, INestedBuilder<TParent>
   where TParent : class
 {
-  private readonly KeyBindingBuilder Inner = new();
+  private readonly KeyBindingBuilder InnerKeyBindingBuilder = new();
   private readonly TParent Parent;
   private readonly Action<KeyBindingResult> OnBuild;
 
@@ -28,94 +28,94 @@ public sealed class NestedKeyBindingBuilder<TParent> : IKeyBindingBuilder<Nested
     OnBuild = onBuild;
   }
 
-  public NestedKeyBindingBuilder<TParent> Bind(ConsoleKey key, Func<Task> action)
+  public NestedKeyBindingBuilder<TParent> Bind(ConsoleKey consoleKey, Func<Task> action)
   {
-    Inner.Bind(key, action);
+    InnerKeyBindingBuilder.Bind(consoleKey, action);
     return this;
   }
 
-  public NestedKeyBindingBuilder<TParent> Bind(ConsoleKey key, ConsoleModifiers modifiers, Func<Task> action)
+  public NestedKeyBindingBuilder<TParent> Bind(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers, Func<Task> action)
   {
-    Inner.Bind(key, modifiers, action);
+    InnerKeyBindingBuilder.Bind(consoleKey, consoleModifiers, action);
     return this;
   }
 
-  public NestedKeyBindingBuilder<TParent> BindExit(ConsoleKey key, Func<Task> action)
+  public NestedKeyBindingBuilder<TParent> BindExit(ConsoleKey consoleKey, Func<Task> action)
   {
-    Inner.BindExit(key, action);
+    InnerKeyBindingBuilder.BindExit(consoleKey, action);
     return this;
   }
 
-  public NestedKeyBindingBuilder<TParent> BindExit(ConsoleKey key, ConsoleModifiers modifiers, Func<Task> action)
+  public NestedKeyBindingBuilder<TParent> BindExit(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers, Func<Task> action)
   {
-    Inner.BindExit(key, modifiers, action);
+    InnerKeyBindingBuilder.BindExit(consoleKey, consoleModifiers, action);
     return this;
   }
 
-  public NestedKeyBindingBuilder<TParent> Remove(ConsoleKey key)
+  public NestedKeyBindingBuilder<TParent> Remove(ConsoleKey consoleKey)
   {
-    Inner.Remove(key);
+    InnerKeyBindingBuilder.Remove(consoleKey);
     return this;
   }
 
-  public NestedKeyBindingBuilder<TParent> Remove(ConsoleKey key, ConsoleModifiers modifiers)
+  public NestedKeyBindingBuilder<TParent> Remove(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers)
   {
-    Inner.Remove(key, modifiers);
+    InnerKeyBindingBuilder.Remove(consoleKey, consoleModifiers);
     return this;
   }
 
   public NestedKeyBindingBuilder<TParent> Clear()
   {
-    Inner.Clear();
+    InnerKeyBindingBuilder.Clear();
     return this;
   }
 
-  public NestedKeyBindingBuilder<TParent> LoadFrom(IKeyBindingProfile profile, ReplConsoleReader reader)
+  public NestedKeyBindingBuilder<TParent> LoadFrom(IKeyBindingProfile keyBindingProfile, ReplConsoleReader replConsoleReader)
   {
-    Inner.LoadFrom(profile, reader);
+    InnerKeyBindingBuilder.LoadFrom(keyBindingProfile, replConsoleReader);
     return this;
   }
 
-  public NestedKeyBindingBuilder<TParent> MarkAsExit(ConsoleKey key)
+  public NestedKeyBindingBuilder<TParent> MarkAsExit(ConsoleKey consoleKey)
   {
-    Inner.MarkAsExit(key);
+    InnerKeyBindingBuilder.MarkAsExit(consoleKey);
     return this;
   }
 
-  public NestedKeyBindingBuilder<TParent> MarkAsExit(ConsoleKey key, ConsoleModifiers modifiers)
+  public NestedKeyBindingBuilder<TParent> MarkAsExit(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers)
   {
-    Inner.MarkAsExit(key, modifiers);
+    InnerKeyBindingBuilder.MarkAsExit(consoleKey, consoleModifiers);
     return this;
   }
 
-  public NestedKeyBindingBuilder<TParent> UnmarkAsExit(ConsoleKey key)
+  public NestedKeyBindingBuilder<TParent> UnmarkAsExit(ConsoleKey consoleKey)
   {
-    Inner.UnmarkAsExit(key);
+    InnerKeyBindingBuilder.UnmarkAsExit(consoleKey);
     return this;
   }
 
-  public NestedKeyBindingBuilder<TParent> UnmarkAsExit(ConsoleKey key, ConsoleModifiers modifiers)
+  public NestedKeyBindingBuilder<TParent> UnmarkAsExit(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers)
   {
-    Inner.UnmarkAsExit(key, modifiers);
+    InnerKeyBindingBuilder.UnmarkAsExit(consoleKey, consoleModifiers);
     return this;
   }
 
-  public int BindingCount => Inner.BindingCount;
+  public int BindingCount => InnerKeyBindingBuilder.BindingCount;
 
-  public int ExitKeyCount => Inner.ExitKeyCount;
+  public int ExitKeyCount => InnerKeyBindingBuilder.ExitKeyCount;
 
-  public bool IsBound(ConsoleKey key) => Inner.IsBound(key);
+  public bool IsBound(ConsoleKey consoleKey) => InnerKeyBindingBuilder.IsBound(consoleKey);
 
-  public bool IsBound(ConsoleKey key, ConsoleModifiers modifiers) => Inner.IsBound(key, modifiers);
+  public bool IsBound(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers) => InnerKeyBindingBuilder.IsBound(consoleKey, consoleModifiers);
 
-  public bool IsExitKey(ConsoleKey key) => Inner.IsExitKey(key);
+  public bool IsExitKey(ConsoleKey consoleKey) => InnerKeyBindingBuilder.IsExitKey(consoleKey);
 
-  public bool IsExitKey(ConsoleKey key, ConsoleModifiers modifiers) => Inner.IsExitKey(key, modifiers);
+  public bool IsExitKey(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers) => InnerKeyBindingBuilder.IsExitKey(consoleKey, consoleModifiers);
 
   public TParent Done()
   {
-    KeyBindingResult result = Inner.Build();
-    OnBuild(result);
+    KeyBindingResult keyBindingResult = InnerKeyBindingBuilder.Build();
+    OnBuild(keyBindingResult);
     return Parent;
   }
 }

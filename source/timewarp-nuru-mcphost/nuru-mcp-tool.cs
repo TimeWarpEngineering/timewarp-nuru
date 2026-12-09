@@ -12,19 +12,19 @@ namespace TimeWarp.Nuru.McpHost;
 
 public sealed class NuruMcpTool : McpServerTool
 {
-  private readonly NuruMcpToolInvoker Invoker;
+  private readonly NuruMcpToolInvoker NuruMcpToolInvoker;
 
-  public NuruMcpTool(NuruMcpToolDefinition definition, NuruMcpToolInvoker invoker)
+  public NuruMcpTool(NuruMcpToolDefinition nuruMcpToolDefinition, NuruMcpToolInvoker nuruMcpToolInvoker)
   {
-    ArgumentNullException.ThrowIfNull(definition);
-    ArgumentNullException.ThrowIfNull(invoker);
-    Definition = definition;
-    Invoker = invoker;
+    ArgumentNullException.ThrowIfNull(nuruMcpToolDefinition);
+    ArgumentNullException.ThrowIfNull(nuruMcpToolInvoker);
+    NuruMcpToolDefinition = nuruMcpToolDefinition;
+    NuruMcpToolInvoker = nuruMcpToolInvoker;
   }
 
-  public NuruMcpToolDefinition Definition { get; }
+  public NuruMcpToolDefinition NuruMcpToolDefinition { get; }
 
-  public override Tool ProtocolTool => Definition.Tool;
+  public override Tool ProtocolTool => NuruMcpToolDefinition.Tool;
 
   public override IReadOnlyList<object> Metadata => [];
 
@@ -33,6 +33,6 @@ public sealed class NuruMcpTool : McpServerTool
     CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(request);
-    return await Invoker.CallAsync(Definition.Endpoint, request.Params?.Arguments, cancellationToken).ConfigureAwait(false);
+    return await NuruMcpToolInvoker.CallAsync(NuruMcpToolDefinition.EndpointCapability, request.Params?.Arguments, cancellationToken).ConfigureAwait(false);
   }
 }

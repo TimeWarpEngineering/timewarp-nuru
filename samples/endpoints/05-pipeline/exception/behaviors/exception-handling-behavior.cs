@@ -10,7 +10,7 @@ using static System.Console;
 
 public sealed class ExceptionHandlingBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     try
     {

@@ -37,14 +37,14 @@ public enum NuruBindErrorKind
 
 public sealed class NuruBindError
 {
-  public NuruBindError(NuruBindErrorKind kind, string? key, string message)
+  public NuruBindError(NuruBindErrorKind nuruBindErrorKind, string? key, string message)
   {
-    Kind = kind;
+    NuruBindErrorKind = nuruBindErrorKind;
     Key = key;
     Message = message;
   }
 
-  public NuruBindErrorKind Kind { get; }
+  public NuruBindErrorKind NuruBindErrorKind { get; }
 
   public string? Key { get; }
 

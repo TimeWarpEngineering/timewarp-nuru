@@ -111,10 +111,10 @@ public static class KeyBindingActionRegistry
     return (actions, [.. names]);
   }
 
-  public static Func<Task> GetAction(string name, ReplConsoleReader reader)
+  public static Func<Task> GetAction(string name, ReplConsoleReader replConsoleReader)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
-    ArgumentNullException.ThrowIfNull(reader);
+    ArgumentNullException.ThrowIfNull(replConsoleReader);
 
     if (!Registry.Actions.TryGetValue(name.Trim(), out Func<ReplConsoleReader, Func<Task>>? factory))
     {
@@ -124,7 +124,7 @@ public static class KeyBindingActionRegistry
       );
     }
 
-    return factory(reader);
+    return factory(replConsoleReader);
   }
 
   [SuppressMessage(

@@ -6,9 +6,9 @@ namespace TimeWarp.Nuru;
 
 internal interface ISyntaxVisitor<T>
 {
-  T VisitPattern(Syntax pattern);
-  T VisitLiteral(LiteralSyntax literal);
-  T VisitParameter(ParameterSyntax parameter);
-  T VisitOption(OptionSyntax optionNode);
-  T VisitEndOfOptions(EndOfOptionsSyntax endOfOptions);
+  T VisitPattern(Syntax patternSyntax);
+  T VisitLiteral(LiteralSyntax literalSyntax);
+  T VisitParameter(ParameterSyntax parameterSyntax);
+  T VisitOption(OptionSyntax nodeOptionSyntax);
+  T VisitEndOfOptions(EndOfOptionsSyntax endOfOptionsSyntax);
 }

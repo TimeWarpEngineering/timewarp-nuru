@@ -152,9 +152,9 @@ internal static class DefaultTypeConverters
     }
     else if (targetType == typeof(Uri))
     {
-      if (Uri.TryCreate(value, UriKind.RelativeOrAbsolute, out Uri? uriValue))
+      if (Uri.TryCreate(value, UriKind.RelativeOrAbsolute, out Uri? valueUri))
       {
-        result = uriValue;
+        result = valueUri;
         return true;
       }
     }
@@ -184,9 +184,9 @@ internal static class DefaultTypeConverters
     }
     else if (targetType == typeof(IPAddress))
     {
-      if (IPAddress.TryParse(value, out IPAddress? ipValue))
+      if (IPAddress.TryParse(value, out IPAddress? valueIPAddress))
       {
-        result = ipValue;
+        result = valueIPAddress;
         return true;
       }
     }
@@ -208,9 +208,9 @@ internal static class DefaultTypeConverters
     }
     else if (targetType == typeof(global::System.Numerics.BigInteger))
     {
-      if (global::System.Numerics.BigInteger.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out global::System.Numerics.BigInteger bigIntegerValue))
+      if (global::System.Numerics.BigInteger.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out global::System.Numerics.BigInteger valueBigInteger))
       {
-        result = bigIntegerValue;
+        result = valueBigInteger;
         return true;
       }
     }

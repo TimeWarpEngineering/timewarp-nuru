@@ -47,10 +47,10 @@ public sealed partial class SearchIndex
       return results;
     }
 
-    await using SqliteCommand cmd = Connection.CreateCommand();
+    await using SqliteCommand sqliteCommand = SqliteConnection.CreateCommand();
 
-    StringBuilder sqlBuilder = new();
-    sqlBuilder.AppendLine("""
+    StringBuilder sqlStringBuilder = new();
+    sqlStringBuilder.AppendLine("""
       SELECT e.cli_name, e.pattern, e.description, e.group_path, e.endpoint_json, c.version, endpoints_fts.rank
       FROM endpoints_fts
       JOIN endpoints e ON endpoints_fts.rowid = e.id
@@ -72,54 +72,54 @@ public sealed partial class SearchIndex
       {
         string parameterName = $"$cliName{i}";
         parameterNames.Add(parameterName);
-        cmd.Parameters.AddWithValue(parameterName, cliNames[i]);
+        sqliteCommand.Parameters.AddWithValue(parameterName, cliNames[i]);
       }
 
-      sqlBuilder.Append("  AND e.cli_name IN (").AppendJoin(", ", parameterNames).AppendLine(")");
+      sqlStringBuilder.Append("  AND e.cli_name IN (").AppendJoin(", ", parameterNames).AppendLine(")");
     }
 
     string normalizedGroupPath = NormalizeGroupFilter(groupPath);
     if (normalizedGroupPath.Length > 0)
     {
-      sqlBuilder.AppendLine("  AND (e.group_path LIKE $groupPath ESCAPE '\\' OR e.group_path LIKE $groupPath || ' %' ESCAPE '\\')");
-      cmd.Parameters.AddWithValue("$groupPath", EscapeLikePattern(normalizedGroupPath));
+      sqlStringBuilder.AppendLine("  AND (e.group_path LIKE $groupPath ESCAPE '\\' OR e.group_path LIKE $groupPath || ' %' ESCAPE '\\')");
+      sqliteCommand.Parameters.AddWithValue("$groupPath", EscapeLikePattern(normalizedGroupPath));
     }
 
-    sqlBuilder.AppendLine("  ORDER BY endpoints_fts.rank");
-    sqlBuilder.AppendLine("  LIMIT $limit");
+    sqlStringBuilder.AppendLine("  ORDER BY endpoints_fts.rank");
+    sqlStringBuilder.AppendLine("  LIMIT $limit");
 
 #pragma warning disable CA2100 // SQL is built from our own code, user input goes through parameters
-    cmd.CommandText = sqlBuilder.ToString();
+    sqliteCommand.CommandText = sqlStringBuilder.ToString();
 #pragma warning restore CA2100
 
-    cmd.Parameters.AddWithValue("$query", sanitizedQuery);
-    cmd.Parameters.AddWithValue("$limit", limit);
+    sqliteCommand.Parameters.AddWithValue("$query", sanitizedQuery);
+    sqliteCommand.Parameters.AddWithValue("$limit", limit);
 
     try
     {
-      await using SqliteDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-      while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+      await using SqliteDataReader sqliteDataReader = await sqliteCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+      while (await sqliteDataReader.ReadAsync(cancellationToken).ConfigureAwait(false))
       {
-        string endpointJson = reader.GetString(4);
-        EndpointCapability? endpoint = JsonSerializer.Deserialize(endpointJson, SearchIndexJsonContext.Default.EndpointCapability);
+        string endpointJson = sqliteDataReader.GetString(4);
+        EndpointCapability? endpointCapability = JsonSerializer.Deserialize(endpointJson, SearchIndexJsonContext.Default.EndpointCapability);
 
-        if (endpoint is not null)
+        if (endpointCapability is not null)
         {
           results.Add(new SearchResult
           {
-            CliName = reader.GetString(0),
-            Pattern = reader.GetString(1),
-            Description = await reader.IsDBNullAsync(2, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(2),
-            GroupPath = reader.GetString(3),
-            CliVersion = await reader.IsDBNullAsync(5, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(5),
-            Endpoint = endpoint
+            CliName = sqliteDataReader.GetString(0),
+            Pattern = sqliteDataReader.GetString(1),
+            Description = await sqliteDataReader.IsDBNullAsync(2, cancellationToken).ConfigureAwait(false) ? null : sqliteDataReader.GetString(2),
+            GroupPath = sqliteDataReader.GetString(3),
+            CliVersion = await sqliteDataReader.IsDBNullAsync(5, cancellationToken).ConfigureAwait(false) ? null : sqliteDataReader.GetString(5),
+            EndpointCapability = endpointCapability
           });
         }
       }
     }
-    catch (SqliteException ex)
+    catch (SqliteException sqliteException)
     {
-      LogSearchFailed(Logger, ex, query);
+      LogSearchFailed(Logger, sqliteException, query);
       results.Clear();
     }
 
@@ -152,10 +152,10 @@ public sealed partial class SearchIndex
       return false;
     }
 
-    StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+    StringComparison stringComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
-    return string.Equals(Path.GetFileName(cliPath), cli, comparison)
-      || string.Equals(Path.GetFileNameWithoutExtension(cliPath), cli, comparison);
+    return string.Equals(Path.GetFileName(cliPath), cli, stringComparison)
+      || string.Equals(Path.GetFileNameWithoutExtension(cliPath), cli, stringComparison);
   }
 
   [LoggerMessage(LogLevel.Warning, "Search query could not be executed: {Query}")]

@@ -171,10 +171,10 @@ public sealed class CorrelationTelemetryBehavior : INuruBehavior
 {
   private static readonly ActivitySource Source = new("MyApp.Commands");
 
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
-    using var activity = Source.StartActivity(context.CommandName);
-    activity?.SetTag("correlation.id", context.CorrelationId);
+    using var activity = Source.StartActivity(behaviorContext.CommandName);
+    activity?.SetTag("correlation.id", behaviorContext.CorrelationId);
 
     try
     {

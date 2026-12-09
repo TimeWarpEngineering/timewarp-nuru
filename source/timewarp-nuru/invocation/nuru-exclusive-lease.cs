@@ -15,41 +15,41 @@ namespace TimeWarp.Nuru;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class NuruExclusiveLease : IAsyncDisposable
 {
-  public static NuruExclusiveLease None { get; } = new(null, null);
+  public static NuruExclusiveLease EmptyNuruExclusiveLease { get; } = new(null, null);
 
-  private readonly SemaphoreSlim? Gate;
-  private NuruCallContext? Holder;
+  private readonly SemaphoreSlim? GateSemaphoreSlim;
+  private NuruCallContext? HolderNuruCallContext;
 
-  private NuruExclusiveLease(SemaphoreSlim? gate, NuruCallContext? holder)
+  private NuruExclusiveLease(SemaphoreSlim? gateSemaphoreSlim, NuruCallContext? holderNuruCallContext)
   {
-    Gate = gate;
-    Holder = holder;
+    GateSemaphoreSlim = gateSemaphoreSlim;
+    HolderNuruCallContext = holderNuruCallContext;
   }
 
-  public static Task<NuruExclusiveLease> EnterAsync(NuruApp app, CancellationToken cancellationToken)
+  public static Task<NuruExclusiveLease> EnterAsync(NuruApp nuruApp, CancellationToken cancellationToken)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    return NuruCallContext.Current is { } context ? EnterAsync(app, context, cancellationToken) : Task.FromResult(None);
+    ArgumentNullException.ThrowIfNull(nuruApp);
+    return NuruCallContext.CurrentNuruCallContext is { } nuruCallContext ? EnterAsync(nuruApp, nuruCallContext, cancellationToken) : Task.FromResult(EmptyNuruExclusiveLease);
   }
 
-  public static async Task<NuruExclusiveLease> EnterAsync(NuruApp app, NuruCallContext context, CancellationToken cancellationToken)
+  public static async Task<NuruExclusiveLease> EnterAsync(NuruApp nuruApp, NuruCallContext nuruCallContext, CancellationToken cancellationToken)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    ArgumentNullException.ThrowIfNull(context);
-    if (context.HoldsExclusive)
-      return None;
+    ArgumentNullException.ThrowIfNull(nuruApp);
+    ArgumentNullException.ThrowIfNull(nuruCallContext);
+    if (nuruCallContext.HoldsExclusive)
+      return EmptyNuruExclusiveLease;
 
-    await app.ExclusiveGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-    context.HoldsExclusive = true;
-    return new NuruExclusiveLease(app.ExclusiveGate, context);
+    await nuruApp.ExclusiveGateSemaphoreSlim.WaitAsync(cancellationToken).ConfigureAwait(false);
+    nuruCallContext.HoldsExclusive = true;
+    return new NuruExclusiveLease(nuruApp.ExclusiveGateSemaphoreSlim, nuruCallContext);
   }
 
   public ValueTask DisposeAsync()
   {
-    if (Interlocked.Exchange(ref Holder, null) is { } holder)
+    if (Interlocked.Exchange(ref HolderNuruCallContext, null) is { } holderNuruCallContext)
     {
-      holder.HoldsExclusive = false;
-      Gate!.Release();
+      holderNuruCallContext.HoldsExclusive = false;
+      GateSemaphoreSlim!.Release();
     }
 
     return ValueTask.CompletedTask;

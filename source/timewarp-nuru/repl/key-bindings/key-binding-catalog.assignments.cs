@@ -16,8 +16,8 @@ public static partial class KeyBindingCatalog
   private readonly record struct Assignment
   (
     string Profile,
-    ConsoleKey Key,
-    ConsoleModifiers Modifiers,
+    ConsoleKey ConsoleKey,
+    ConsoleModifiers ConsoleModifiers,
     string Function
   );
 
@@ -44,11 +44,11 @@ public static partial class KeyBindingCatalog
         throw new InvalidOperationException($"Catalog profile '{assignment.Profile}' is not built in.");
       }
 
-      if (!seen.Add((assignment.Profile, assignment.Key, assignment.Modifiers)))
+      if (!seen.Add((assignment.Profile, assignment.ConsoleKey, assignment.ConsoleModifiers)))
       {
         throw new InvalidOperationException
         (
-          $"Duplicate {assignment.Profile} binding for {assignment.Key} {assignment.Modifiers}."
+          $"Duplicate {assignment.Profile} binding for {assignment.ConsoleKey} {assignment.ConsoleModifiers}."
         );
       }
 
@@ -165,8 +165,8 @@ public static partial class KeyBindingCatalog
   {
     for (int digit = 0; digit <= 9; digit++)
     {
-      ConsoleKey key = (ConsoleKey)((int)ConsoleKey.D0 + digit);
-      assignments.Add(new Assignment(profile, key, ConsoleModifiers.Alt, $"DigitArgument:{digit}"));
+      ConsoleKey consoleKey = (ConsoleKey)((int)ConsoleKey.D0 + digit);
+      assignments.Add(new Assignment(profile, consoleKey, ConsoleModifiers.Alt, $"DigitArgument:{digit}"));
     }
   }
 

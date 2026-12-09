@@ -17,7 +17,7 @@ public sealed partial class ReplConsoleReader
 {
   internal Task HandleBackwardDeleteCharAsync()
   {
-    if (SelectionState.IsActive)
+    if (CurrentSelection.IsActive)
     {
       HandleDeleteSelectionAsync();
       return Task.CompletedTask;
@@ -30,7 +30,7 @@ public sealed partial class ReplConsoleReader
       SaveUndoState(isCharacterInput: false);
       UserInput = UserInput[..(CursorPosition - 1)] + UserInput[CursorPosition..];
       CursorPosition--;
-      CompletionHandler.Reset();
+      TabCompletionHandler.Reset();
       ResetKillTracking();
 
       ReplLoggerMessages.UserInputChanged(Logger, UserInput, CursorPosition, null);
@@ -42,7 +42,7 @@ public sealed partial class ReplConsoleReader
 
   internal Task HandleDeleteCharAsync()
   {
-    if (SelectionState.IsActive)
+    if (CurrentSelection.IsActive)
     {
       HandleDeleteSelectionAsync();
       return Task.CompletedTask;
@@ -54,7 +54,7 @@ public sealed partial class ReplConsoleReader
 
       SaveUndoState(isCharacterInput: false);
       UserInput = UserInput[..CursorPosition] + UserInput[(CursorPosition + 1)..];
-      CompletionHandler.Reset();
+      TabCompletionHandler.Reset();
       ResetKillTracking();
 
       ReplLoggerMessages.UserInputChanged(Logger, UserInput, CursorPosition, null);
@@ -66,9 +66,9 @@ public sealed partial class ReplConsoleReader
 
   internal Task HandleEscapeAsync()
   {
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
 
-    SelectionState.Clear();
+    CurrentSelection.Clear();
 
     SaveUndoState(isCharacterInput: false);
 

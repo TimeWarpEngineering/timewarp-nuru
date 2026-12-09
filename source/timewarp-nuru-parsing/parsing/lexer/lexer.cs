@@ -73,8 +73,8 @@ internal class Lexer
   {
     ArgumentNullException.ThrowIfNull(tokens);
 
-    StringBuilder sb = new();
-    sb.Append("Tokens (").Append(tokens.Count).Append("): ");
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append("Tokens (").Append(tokens.Count).Append("): ");
 
     List<string> tokenStrings = [];
     foreach (Token token in tokens)
@@ -82,9 +82,9 @@ internal class Lexer
       tokenStrings.Add(token.ToString());
     }
 
-    sb.AppendJoin(" | ", tokenStrings);
+    stringBuilder.AppendJoin(" | ", tokenStrings);
 
-    return sb.ToString();
+    return stringBuilder.ToString();
   }
 
   private void ScanToken()
@@ -167,22 +167,22 @@ internal class Lexer
   private void ScanIdentifier()
   {
     int start = Position - 1;
-    StringBuilder identifier = new();
-    identifier.Append(Input[start]);
+    StringBuilder identifierStringBuilder = new();
+    identifierStringBuilder.Append(Input[start]);
 
     while (!IsAtEnd())
     {
       char c = Peek();
       if (IsAlphaNumeric(c))
       {
-        identifier.Append(Advance());
+        identifierStringBuilder.Append(Advance());
       }
       else if (c == '-')
       {
         if (Position + 1 >= Input.Length)
         {
-          identifier.Append(Advance());
-          AddToken(RouteTokenType.Invalid, identifier.ToString(), start);
+          identifierStringBuilder.Append(Advance());
+          AddToken(RouteTokenType.Invalid, identifierStringBuilder.ToString(), start);
           return;
         }
 
@@ -191,20 +191,20 @@ internal class Lexer
         {
           while (!IsAtEnd() && (IsAlphaNumeric(Peek()) || Peek() == '-'))
           {
-            identifier.Append(Advance());
+            identifierStringBuilder.Append(Advance());
           }
 
-          AddToken(RouteTokenType.Invalid, identifier.ToString(), start);
+          AddToken(RouteTokenType.Invalid, identifierStringBuilder.ToString(), start);
           return;
         }
         else if (IsAlphaNumeric(next))
         {
-          identifier.Append(Advance());
+          identifierStringBuilder.Append(Advance());
         }
         else
         {
-          identifier.Append(Advance());
-          AddToken(RouteTokenType.Invalid, identifier.ToString(), start);
+          identifierStringBuilder.Append(Advance());
+          AddToken(RouteTokenType.Invalid, identifierStringBuilder.ToString(), start);
           return;
         }
       }
@@ -214,26 +214,26 @@ internal class Lexer
       }
     }
 
-    AddToken(RouteTokenType.Identifier, identifier.ToString(), start);
+    AddToken(RouteTokenType.Identifier, identifierStringBuilder.ToString(), start);
   }
 
   private void ScanInvalidParameterSyntax()
   {
     int start = Position - 1;
-    StringBuilder invalidSyntax = new();
-    invalidSyntax.Append('<');
+    StringBuilder invalidSyntaxStringBuilder = new();
+    invalidSyntaxStringBuilder.Append('<');
 
     while (!IsAtEnd() && Peek() != '>')
     {
-      invalidSyntax.Append(Advance());
+      invalidSyntaxStringBuilder.Append(Advance());
     }
 
     if (!IsAtEnd() && Peek() == '>')
     {
-      invalidSyntax.Append(Advance());
+      invalidSyntaxStringBuilder.Append(Advance());
     }
 
-    AddToken(RouteTokenType.Invalid, invalidSyntax.ToString(), start);
+    AddToken(RouteTokenType.Invalid, invalidSyntaxStringBuilder.ToString(), start);
   }
 
   private bool Match(char expected)
@@ -267,14 +267,14 @@ internal class Lexer
     return char.IsLetterOrDigit(c) || c == '_';
   }
 
-  private void AddToken(RouteTokenType type, string value)
+  private void AddToken(RouteTokenType routeTokenType, string value)
   {
     int tokenStart = Position - value.Length;
-    Tokens.Add(new Token(type, value, tokenStart, value.Length));
+    Tokens.Add(new Token(routeTokenType, value, tokenStart, value.Length));
   }
 
-  private void AddToken(RouteTokenType type, string value, int start)
+  private void AddToken(RouteTokenType routeTokenType, string value, int start)
   {
-    Tokens.Add(new Token(type, value, start, Position - start));
+    Tokens.Add(new Token(routeTokenType, value, start, Position - start));
   }
 }

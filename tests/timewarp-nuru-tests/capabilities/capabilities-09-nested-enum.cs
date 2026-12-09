@@ -3,7 +3,7 @@
 
 #region Purpose
 // Pins that enums declared inside a class produce the same allowedValues as namespace-level enums in
-// app.Capabilities, --capabilities, and generated completion (task 508-009).
+// app.CapabilitiesResponse, --capabilities, and generated completion (task 508-009).
 // The app is built in a helper, so runs go through ExecuteAsync because RunAsync is intercepted per call
 // site.
 #endregion
@@ -45,7 +45,7 @@ public class CapabilitiesNestedEnumTests
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
 
-    EndpointCapability deploy = app.Capabilities.Endpoints.Single(e => e.Pattern.StartsWith("ne-deploy", StringComparison.Ordinal));
+    EndpointCapability deploy = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("ne-deploy", StringComparison.Ordinal));
 
     deploy.Parameters.Single(p => p.Name == "target").AllowedValues.ShouldBe(["Alpha", "Beta"]);
     deploy.Options.Single(o => o.Name == "tier").AllowedValues.ShouldBe(["Free", "Pro", "Enterprise"]);
@@ -58,7 +58,7 @@ public class CapabilitiesNestedEnumTests
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
 
-    EndpointCapability maybe = app.Capabilities.Endpoints.Single(e => e.Pattern.StartsWith("ne-maybe", StringComparison.Ordinal));
+    EndpointCapability maybe = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("ne-maybe", StringComparison.Ordinal));
 
     ParameterCapability target = maybe.Parameters.Single(p => p.Name == "target");
     target.AllowedValues.ShouldBe(["Alpha", "Beta"]);
@@ -73,7 +73,7 @@ public class CapabilitiesNestedEnumTests
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
 
-    EndpointCapability mode = app.Capabilities.Endpoints.Single(e => e.Pattern.StartsWith("ne-mode", StringComparison.Ordinal));
+    EndpointCapability mode = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("ne-mode", StringComparison.Ordinal));
 
     mode.Parameters.Single().AllowedValues.ShouldBe(["Fast", "Safe"]);
 
@@ -85,7 +85,7 @@ public class CapabilitiesNestedEnumTests
     using TestTerminal terminal = new();
     NuruApp app = CreateApp(terminal);
 
-    EndpointCapability endpoint = app.Capabilities.Endpoints.Single(e => e.Pattern.StartsWith("ne-endpoint", StringComparison.Ordinal));
+    EndpointCapability endpoint = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("ne-endpoint", StringComparison.Ordinal));
 
     endpoint.Options.Single(o => o.Name == "target").AllowedValues.ShouldBe(["Alpha", "Beta"]);
     endpoint.Options.Single(o => o.Name == "tier").AllowedValues.ShouldBe(["Free", "Pro", "Enterprise"]);

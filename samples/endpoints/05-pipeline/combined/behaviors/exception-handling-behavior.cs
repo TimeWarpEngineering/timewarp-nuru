@@ -10,12 +10,12 @@ using static System.Console;
 
 public sealed class ExceptionHandlingBehavior : INuruBehavior
 {
-  public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     try { await proceed(); }
     catch (Exception ex)
     {
-      WriteLine($"[ERROR] {context.CommandName} failed: {ex.Message}");
+      WriteLine($"[ERROR] {behaviorContext.CommandName} failed: {ex.Message}");
       throw;
     }
   }

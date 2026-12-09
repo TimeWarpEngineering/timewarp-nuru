@@ -19,21 +19,21 @@ namespace TimeWarp.Nuru;
 
 public sealed class NuruSessionCache : IDisposable, IAsyncDisposable
 {
-  private readonly SessionState SharedState = new();
+  private readonly SessionState SharedSessionState = new();
 
-  private SessionState State => NuruCallContext.Current?.GetState(this, static () => new SessionState()) ?? SharedState;
+  private SessionState CurrentSessionState => NuruCallContext.CurrentNuruCallContext?.GetState(this, static () => new SessionState()) ?? SharedSessionState;
 
-  private Dictionary<Type, object> Instances => State.Instances;
+  private Dictionary<Type, object> Instances => CurrentSessionState.Instances;
 
-  private List<object> CreationOrder => State.CreationOrder;
+  private List<object> CreationOrder => CurrentSessionState.CreationOrder;
 
-  public NuruSessionCache(IServiceProvider root)
+  public NuruSessionCache(IServiceProvider rootServiceProvider)
   {
-    ArgumentNullException.ThrowIfNull(root);
-    Root = root;
+    ArgumentNullException.ThrowIfNull(rootServiceProvider);
+    RootServiceProvider = rootServiceProvider;
   }
 
-  public IServiceProvider Root { get; }
+  public IServiceProvider RootServiceProvider { get; }
 
   public TService GetOrCreate<TService>(Type serviceType, Func<TService> factory)
     where TService : class

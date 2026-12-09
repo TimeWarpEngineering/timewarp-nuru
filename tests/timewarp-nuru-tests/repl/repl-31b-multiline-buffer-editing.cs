@@ -36,7 +36,7 @@ public class MultilineBufferEditingTests
     // Assert
     deleted.ShouldBeTrue("Should return true when char deleted");
     buffer.Lines[0].ShouldBe("hell", "Last character deleted");
-    buffer.Cursor.Column.ShouldBe(4, "Cursor moved back");
+    buffer.MultilineCursor.Column.ShouldBe(4, "Cursor moved back");
 
     await Task.CompletedTask;
   }
@@ -55,8 +55,8 @@ public class MultilineBufferEditingTests
     deleted.ShouldBeTrue("Should return true");
     buffer.LineCount.ShouldBe(1, "Lines should be merged");
     buffer.Lines[0].ShouldBe("firstsecond", "Lines merged without separator");
-    buffer.Cursor.Line.ShouldBe(0, "Cursor on merged line");
-    buffer.Cursor.Column.ShouldBe(5, "Cursor at merge point");
+    buffer.MultilineCursor.Line.ShouldBe(0, "Cursor on merged line");
+    buffer.MultilineCursor.Column.ShouldBe(5, "Cursor at merge point");
 
     await Task.CompletedTask;
   }
@@ -95,7 +95,7 @@ public class MultilineBufferEditingTests
     // Assert
     deleted.ShouldBeTrue("Should return true when char deleted");
     buffer.Lines[0].ShouldBe("ello", "First character deleted");
-    buffer.Cursor.Column.ShouldBe(0, "Cursor stays in place");
+    buffer.MultilineCursor.Column.ShouldBe(0, "Cursor stays in place");
 
     await Task.CompletedTask;
   }
@@ -150,7 +150,7 @@ public class MultilineBufferEditingTests
 
     // Assert
     moved.ShouldBeTrue("Should return true");
-    buffer.Cursor.Column.ShouldBe(4, "Cursor moved left");
+    buffer.MultilineCursor.Column.ShouldBe(4, "Cursor moved left");
 
     await Task.CompletedTask;
   }
@@ -167,8 +167,8 @@ public class MultilineBufferEditingTests
 
     // Assert
     moved.ShouldBeTrue("Should return true");
-    buffer.Cursor.Line.ShouldBe(0, "Cursor moved to previous line");
-    buffer.Cursor.Column.ShouldBe(5, "Cursor at end of previous line");
+    buffer.MultilineCursor.Line.ShouldBe(0, "Cursor moved to previous line");
+    buffer.MultilineCursor.Column.ShouldBe(5, "Cursor at end of previous line");
 
     await Task.CompletedTask;
   }
@@ -185,7 +185,7 @@ public class MultilineBufferEditingTests
 
     // Assert
     moved.ShouldBeTrue("Should return true");
-    buffer.Cursor.Column.ShouldBe(1, "Cursor moved right");
+    buffer.MultilineCursor.Column.ShouldBe(1, "Cursor moved right");
 
     await Task.CompletedTask;
   }
@@ -202,8 +202,8 @@ public class MultilineBufferEditingTests
 
     // Assert
     moved.ShouldBeTrue("Should return true");
-    buffer.Cursor.Line.ShouldBe(1, "Cursor moved to next line");
-    buffer.Cursor.Column.ShouldBe(0, "Cursor at start of next line");
+    buffer.MultilineCursor.Line.ShouldBe(1, "Cursor moved to next line");
+    buffer.MultilineCursor.Column.ShouldBe(0, "Cursor at start of next line");
 
     await Task.CompletedTask;
   }
@@ -328,8 +328,8 @@ public class MultilineBufferEditingTests
     // Assert
     buffer.LineCount.ShouldBe(1, "Should have one empty line");
     buffer.Lines[0].ShouldBe("", "Line should be empty");
-    buffer.Cursor.Line.ShouldBe(0, "Cursor at line 0");
-    buffer.Cursor.Column.ShouldBe(0, "Cursor at column 0");
+    buffer.MultilineCursor.Line.ShouldBe(0, "Cursor at line 0");
+    buffer.MultilineCursor.Column.ShouldBe(0, "Cursor at column 0");
     buffer.IsMultiline.ShouldBeFalse("Should not be multiline");
 
     await Task.CompletedTask;

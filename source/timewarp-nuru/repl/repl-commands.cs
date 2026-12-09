@@ -12,32 +12,32 @@ namespace TimeWarp.Nuru;
 
 internal sealed class ReplCommands
 {
-  private readonly ReplSession Session;
+  private readonly ReplSession ReplSession;
   private readonly ITerminal Terminal;
-  private readonly ReplHistory History;
+  private readonly ReplHistory ReplHistory;
 
   internal ReplCommands
   (
-    ReplSession session,
+    ReplSession replSession,
     ITerminal terminal,
-    ReplHistory history
+    ReplHistory replHistory
   )
   {
-    Session = session ?? throw new ArgumentNullException(nameof(session));
+    ReplSession = replSession ?? throw new ArgumentNullException(nameof(replSession));
     Terminal = terminal ?? throw new ArgumentNullException(nameof(terminal));
-    History = history ?? throw new ArgumentNullException(nameof(history));
+    ReplHistory = replHistory ?? throw new ArgumentNullException(nameof(replHistory));
   }
 
   public void ShowHistory()
   {
-    if (History.Count == 0)
+    if (ReplHistory.Count == 0)
     {
       Terminal.WriteLine("No commands in history.");
       return;
     }
 
     Terminal.WriteLine("Command History:");
-    IReadOnlyList<string> items = History.AsReadOnly;
+    IReadOnlyList<string> items = ReplHistory.AsReadOnly;
     for (int i = 0; i < items.Count; i++)
     {
       Terminal.WriteLine($"  {i + 1}: {items[i]}");
@@ -46,14 +46,14 @@ internal sealed class ReplCommands
 
   public async Task ShowHistoryAsync()
   {
-    if (History.Count == 0)
+    if (ReplHistory.Count == 0)
     {
       await Terminal.WriteLineAsync("No commands in history.").ConfigureAwait(false);
       return;
     }
 
     await Terminal.WriteLineAsync("Command History:").ConfigureAwait(false);
-    IReadOnlyList<string> items = History.AsReadOnly;
+    IReadOnlyList<string> items = ReplHistory.AsReadOnly;
     for (int i = 0; i < items.Count; i++)
     {
       await Terminal.WriteLineAsync($"  {i + 1}: {items[i]}").ConfigureAwait(false);
@@ -62,12 +62,12 @@ internal sealed class ReplCommands
 
   public void ClearHistory()
   {
-    History.Clear();
+    ReplHistory.Clear();
   }
 
   public Task ClearHistoryAsync()
   {
-    History.Clear();
+    ReplHistory.Clear();
     return Task.CompletedTask;
   }
 
@@ -143,9 +143,9 @@ internal sealed class ReplCommands
     {
       Terminal.WriteLine(KeyBindingCatalog.Render(profileName, key, function, detailed));
     }
-    catch (ArgumentException exception)
+    catch (ArgumentException argumentException)
     {
-      Terminal.WriteErrorLine(exception.Message);
+      Terminal.WriteErrorLine(argumentException.Message);
     }
   }
 

@@ -22,7 +22,7 @@ namespace TimeWarp.Nuru;
 public sealed class NestedCompiledRouteBuilder<TParent> : INestedBuilder<TParent>
   where TParent : class
 {
-  private readonly CompiledRouteBuilder Inner = new();
+  private readonly CompiledRouteBuilder InnerCompiledRouteBuilder = new();
   private readonly TParent Parent;
   private readonly Action<CompiledRoute> OnBuild;
 
@@ -34,7 +34,7 @@ public sealed class NestedCompiledRouteBuilder<TParent> : INestedBuilder<TParent
 
   public NestedCompiledRouteBuilder<TParent> WithLiteral(string value)
   {
-    Inner.WithLiteral(value);
+    InnerCompiledRouteBuilder.WithLiteral(value);
     return this;
   }
 
@@ -44,7 +44,7 @@ public sealed class NestedCompiledRouteBuilder<TParent> : INestedBuilder<TParent
     string? description = null,
     bool isOptional = false)
   {
-    Inner.WithParameter(name, type, description, isOptional);
+    InnerCompiledRouteBuilder.WithParameter(name, type, description, isOptional);
     return this;
   }
 
@@ -59,7 +59,7 @@ public sealed class NestedCompiledRouteBuilder<TParent> : INestedBuilder<TParent
     bool isOptionalFlag = false,
     bool isRepeated = false)
   {
-    Inner.WithOption(longForm, shortForm, parameterName, expectsValue, parameterType, parameterIsOptional, description, isOptionalFlag, isRepeated);
+    InnerCompiledRouteBuilder.WithOption(longForm, shortForm, parameterName, expectsValue, parameterType, parameterIsOptional, description, isOptionalFlag, isRepeated);
     return this;
   }
 
@@ -68,20 +68,20 @@ public sealed class NestedCompiledRouteBuilder<TParent> : INestedBuilder<TParent
     string? type = null,
     string? description = null)
   {
-    Inner.WithCatchAll(name, type, description);
+    InnerCompiledRouteBuilder.WithCatchAll(name, type, description);
     return this;
   }
 
   public NestedCompiledRouteBuilder<TParent> WithMessageType(MessageType messageType)
   {
-    Inner.WithMessageType(messageType);
+    InnerCompiledRouteBuilder.WithMessageType(messageType);
     return this;
   }
 
   public TParent Done()
   {
-    CompiledRoute route = Inner.Build();
-    OnBuild(route);
+    CompiledRoute compiledRoute = InnerCompiledRouteBuilder.Build();
+    OnBuild(compiledRoute);
     return Parent;
   }
 }

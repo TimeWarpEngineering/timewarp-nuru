@@ -58,7 +58,7 @@ public class McpHostProblemErrorsTests
 
   private static Task<CallToolResult> CallAsync(NuruApp app, string pattern, string json)
   {
-    EndpointCapability endpoint = app.Capabilities.Endpoints.Single(e => e.Pattern == pattern);
+    EndpointCapability endpoint = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == pattern);
     return new NuruMcpToolInvoker(app).CallAsync(endpoint, Args(json));
   }
 
@@ -127,7 +127,7 @@ public class McpHostProblemErrorsTests
     {
       NuruApp local = CreateRenderingApp();
       NuruApp host = CreateRenderingApp();
-      host.RouteForwarder = daemon;
+      host.NuruRouteForwarder = daemon;
 
       CallToolResult forwardedBind = await CallAsync(host, Greet, """{"name":"Ada","nope":1}""");
       CallToolResult localBind = await CallAsync(local, Greet, """{"name":"Ada","nope":1}""");

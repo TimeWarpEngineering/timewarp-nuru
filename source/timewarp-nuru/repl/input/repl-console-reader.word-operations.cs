@@ -40,7 +40,7 @@ public sealed partial class ReplConsoleReader
     }
 
     ResetKillTracking();
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -66,7 +66,7 @@ public sealed partial class ReplConsoleReader
     }
 
     ResetKillTracking();
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -100,7 +100,7 @@ public sealed partial class ReplConsoleReader
     }
 
     ResetKillTracking();
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -136,7 +136,7 @@ public sealed partial class ReplConsoleReader
     CursorPosition = Math.Min(swapPos + 2, UserInput.Length);
 
     ResetKillTracking();
-    CompletionHandler.Reset();
+    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }

@@ -23,39 +23,39 @@ namespace TimeWarp.Nuru;
 
 public static class NuruTestContext
 {
-  private static readonly AsyncLocal<Func<NuruApp, Task<int>>?> TestRunnerContext = new();
-  private static readonly AsyncLocal<bool> IsExecutingTests = new();
+  private static readonly AsyncLocal<Func<NuruApp, Task<int>>?> TestRunnerContextAsyncLocal = new();
+  private static readonly AsyncLocal<bool> IsExecutingTestsAsyncLocal = new();
 
   public static Func<NuruApp, Task<int>>? TestRunner
   {
-    get => TestRunnerContext.Value;
-    set => TestRunnerContext.Value = value;
+    get => TestRunnerContextAsyncLocal.Value;
+    set => TestRunnerContextAsyncLocal.Value = value;
   }
 
-  public static bool HasTestRunner => TestRunnerContext.Value is not null;
+  public static bool HasTestRunner => TestRunnerContextAsyncLocal.Value is not null;
 
-  internal static bool TryExecuteTestRunner(NuruApp app, out Task<int> exitCode)
+  internal static bool TryExecuteTestRunner(NuruApp nuruApp, out Task<int> exitCode)
   {
-    if (TestRunnerContext.Value is null)
+    if (TestRunnerContextAsyncLocal.Value is null)
     {
       exitCode = Task.FromResult(0);
       return false;
     }
 
-    if (IsExecutingTests.Value)
+    if (IsExecutingTestsAsyncLocal.Value)
     {
       exitCode = Task.FromResult(0);
       return false;
     }
 
-    IsExecutingTests.Value = true;
-    exitCode = TestRunnerContext.Value(app);
+    IsExecutingTestsAsyncLocal.Value = true;
+    exitCode = TestRunnerContextAsyncLocal.Value(nuruApp);
     return true;
   }
 
   internal static void Reset()
   {
-    TestRunnerContext.Value = null;
-    IsExecutingTests.Value = false;
+    TestRunnerContextAsyncLocal.Value = null;
+    IsExecutingTestsAsyncLocal.Value = false;
   }
 }

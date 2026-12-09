@@ -14,83 +14,83 @@ namespace TimeWarp.Nuru;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class NuruCallTerminal : ITerminal
 {
-  private readonly NuruApp App;
+  private readonly NuruApp NuruApp;
 
-  public NuruCallTerminal(NuruApp app)
+  public NuruCallTerminal(NuruApp nuruApp)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    App = app;
+    ArgumentNullException.ThrowIfNull(nuruApp);
+    NuruApp = nuruApp;
   }
 
-  private ITerminal Target => App.Terminal;
+  private ITerminal TargetTerminal => NuruApp.Terminal;
 
-  public Encoding InputEncoding { get => Target.InputEncoding; set => Target.InputEncoding = value; }
+  public Encoding InputEncoding { get => TargetTerminal.InputEncoding; set => TargetTerminal.InputEncoding = value; }
 
-  public Encoding OutputEncoding { get => Target.OutputEncoding; set => Target.OutputEncoding = value; }
+  public Encoding OutputEncoding { get => TargetTerminal.OutputEncoding; set => TargetTerminal.OutputEncoding = value; }
 
-  public bool IsInputRedirected => Target.IsInputRedirected;
+  public bool IsInputRedirected => TargetTerminal.IsInputRedirected;
 
-  public bool IsOutputRedirected => Target.IsOutputRedirected;
+  public bool IsOutputRedirected => TargetTerminal.IsOutputRedirected;
 
-  public bool IsErrorRedirected => Target.IsErrorRedirected;
+  public bool IsErrorRedirected => TargetTerminal.IsErrorRedirected;
 
-  public TextReader In => Target.In;
+  public TextReader In => TargetTerminal.In;
 
-  public TextWriter Out => Target.Out;
+  public TextWriter Out => TargetTerminal.Out;
 
-  public TextWriter Error => Target.Error;
+  public TextWriter Error => TargetTerminal.Error;
 
-  public int CursorLeft { get => Target.CursorLeft; set => Target.CursorLeft = value; }
+  public int CursorLeft { get => TargetTerminal.CursorLeft; set => TargetTerminal.CursorLeft = value; }
 
-  public int CursorTop { get => Target.CursorTop; set => Target.CursorTop = value; }
+  public int CursorTop { get => TargetTerminal.CursorTop; set => TargetTerminal.CursorTop = value; }
 
-  public bool CursorVisible { get => Target.CursorVisible; set => Target.CursorVisible = value; }
+  public bool CursorVisible { get => TargetTerminal.CursorVisible; set => TargetTerminal.CursorVisible = value; }
 
-  public int WindowWidth => Target.WindowWidth;
+  public int WindowWidth => TargetTerminal.WindowWidth;
 
-  public int WindowHeight => Target.WindowHeight;
+  public int WindowHeight => TargetTerminal.WindowHeight;
 
-  public int BufferWidth => Target.BufferWidth;
+  public int BufferWidth => TargetTerminal.BufferWidth;
 
-  public int BufferHeight => Target.BufferHeight;
+  public int BufferHeight => TargetTerminal.BufferHeight;
 
-  public bool IsInteractive => Target.IsInteractive;
+  public bool IsInteractive => TargetTerminal.IsInteractive;
 
-  public bool SupportsColor => Target.SupportsColor;
+  public bool SupportsColor => TargetTerminal.SupportsColor;
 
-  public bool SupportsHyperlinks => Target.SupportsHyperlinks;
+  public bool SupportsHyperlinks => TargetTerminal.SupportsHyperlinks;
 
-  public ConsoleColor ForegroundColor { get => Target.ForegroundColor; set => Target.ForegroundColor = value; }
+  public ConsoleColor ForegroundColor { get => TargetTerminal.ForegroundColor; set => TargetTerminal.ForegroundColor = value; }
 
-  public ConsoleColor BackgroundColor { get => Target.BackgroundColor; set => Target.BackgroundColor = value; }
+  public ConsoleColor BackgroundColor { get => TargetTerminal.BackgroundColor; set => TargetTerminal.BackgroundColor = value; }
 
-  public bool TreatControlCAsInput { get => Target.TreatControlCAsInput; set => Target.TreatControlCAsInput = value; }
+  public bool TreatControlCAsInput { get => TargetTerminal.TreatControlCAsInput; set => TargetTerminal.TreatControlCAsInput = value; }
 
-  public string Title { get => Target.Title; set => Target.Title = value; }
+  public string Title { get => TargetTerminal.Title; set => TargetTerminal.Title = value; }
 
-  public bool KeyAvailable => Target.KeyAvailable;
+  public bool KeyAvailable => TargetTerminal.KeyAvailable;
 
   public event ConsoleCancelEventHandler? CancelKeyPress
   {
-    add => Target.CancelKeyPress += value;
-    remove => Target.CancelKeyPress -= value;
+    add => TargetTerminal.CancelKeyPress += value;
+    remove => TargetTerminal.CancelKeyPress -= value;
   }
 
   public ITerminal Write(string message)
   {
-    Target.Write(message);
+    TargetTerminal.Write(message);
     return this;
   }
 
   public ITerminal WriteLine(string? message = null)
   {
-    Target.WriteLine(message);
+    TargetTerminal.WriteLine(message);
     return this;
   }
 
   public ITerminal WriteErrorLine(string? message = null)
   {
-    Target.WriteErrorLine(message);
+    TargetTerminal.WriteErrorLine(message);
     return this;
   }
 
@@ -100,39 +100,39 @@ public sealed class NuruCallTerminal : ITerminal
 
   IConsole IConsole.WriteErrorLine(string? message) => WriteErrorLine(message);
 
-  public Task WriteLineAsync(string? message = null) => Target.WriteLineAsync(message);
+  public Task WriteLineAsync(string? message = null) => TargetTerminal.WriteLineAsync(message);
 
-  public Task WriteErrorLineAsync(string? message = null) => Target.WriteErrorLineAsync(message);
+  public Task WriteErrorLineAsync(string? message = null) => TargetTerminal.WriteErrorLineAsync(message);
 
-  public string? ReadLine() => Target.ReadLine();
+  public string? ReadLine() => TargetTerminal.ReadLine();
 
-  public int Read() => Target.Read();
+  public int Read() => TargetTerminal.Read();
 
-  public ConsoleKeyInfo ReadKey() => Target.ReadKey();
+  public ConsoleKeyInfo ReadKey() => TargetTerminal.ReadKey();
 
-  public ConsoleKeyInfo ReadKey(bool intercept) => Target.ReadKey(intercept);
+  public ConsoleKeyInfo ReadKey(bool intercept) => TargetTerminal.ReadKey(intercept);
 
-  public Stream OpenStandardInput() => Target.OpenStandardInput();
+  public Stream OpenStandardInput() => TargetTerminal.OpenStandardInput();
 
-  public Stream OpenStandardOutput() => Target.OpenStandardOutput();
+  public Stream OpenStandardOutput() => TargetTerminal.OpenStandardOutput();
 
-  public Stream OpenStandardError() => Target.OpenStandardError();
+  public Stream OpenStandardError() => TargetTerminal.OpenStandardError();
 
-  public void SetIn(TextReader reader) => Target.SetIn(reader);
+  public void SetIn(TextReader reader) => TargetTerminal.SetIn(reader);
 
-  public void SetOut(TextWriter writer) => Target.SetOut(writer);
+  public void SetOut(TextWriter writer) => TargetTerminal.SetOut(writer);
 
-  public void SetError(TextWriter writer) => Target.SetError(writer);
+  public void SetError(TextWriter writer) => TargetTerminal.SetError(writer);
 
-  public void SetCursorPosition(int left, int top) => Target.SetCursorPosition(left, top);
+  public void SetCursorPosition(int left, int top) => TargetTerminal.SetCursorPosition(left, top);
 
-  public (int Left, int Top) GetCursorPosition() => Target.GetCursorPosition();
+  public (int Left, int Top) GetCursorPosition() => TargetTerminal.GetCursorPosition();
 
-  public void ResetColor() => Target.ResetColor();
+  public void ResetColor() => TargetTerminal.ResetColor();
 
-  public void Clear() => Target.Clear();
+  public void Clear() => TargetTerminal.Clear();
 
-  public void Beep() => Target.Beep();
+  public void Beep() => TargetTerminal.Beep();
 
-  public void Beep(int frequency, int duration) => Target.Beep(frequency, duration);
+  public void Beep(int frequency, int duration) => TargetTerminal.Beep(frequency, duration);
 }

@@ -64,9 +64,9 @@ public sealed class IndexRebuildCommand : IndexGroup, ICommand<Unit>
       int successCount = 0;
       int failCount = 0;
 
-      foreach (CliInfo cli in existingClis)
+      foreach (CliInfo cliInfo in existingClis)
       {
-        bool success = await TryIndexCliAsync(cli.CliPath ?? cli.Name, cancellationToken).ConfigureAwait(false);
+        bool success = await TryIndexCliAsync(cliInfo.CliPath ?? cliInfo.Name, cancellationToken).ConfigureAwait(false);
 
         if (success)
         {
@@ -81,13 +81,13 @@ public sealed class IndexRebuildCommand : IndexGroup, ICommand<Unit>
       await terminal.WriteLineAsync($"Rebuild complete: {successCount} succeeded, {failCount} failed.").ConfigureAwait(false);
     }
 
-    private async Task RebuildSingleAsync(IndexRebuildCommand command, CancellationToken cancellationToken)
+    private async Task RebuildSingleAsync(IndexRebuildCommand indexRebuildCommand, CancellationToken cancellationToken)
     {
-      string? cliPath = ResolveCliPath(command.Cli!);
+      string? cliPath = ResolveCliPath(indexRebuildCommand.Cli!);
 
       if (cliPath is null)
       {
-        await terminal.WriteLineAsync($"Error: CLI not found: {command.Cli}").ConfigureAwait(false);
+        await terminal.WriteLineAsync($"Error: CLI not found: {indexRebuildCommand.Cli}").ConfigureAwait(false);
         return;
       }
 
@@ -117,18 +117,18 @@ public sealed class IndexRebuildCommand : IndexGroup, ICommand<Unit>
 
     private async Task<bool> TryIndexCliAsync(string cliPath, CancellationToken cancellationToken)
     {
-      CliCapabilities? capabilities = await capabilitiesClient.GetCapabilitiesAsync(cliPath, cancellationToken).ConfigureAwait(false);
+      CliCapabilities? cliCapabilities = await capabilitiesClient.GetCapabilitiesAsync(cliPath, cancellationToken).ConfigureAwait(false);
 
-      if (capabilities is null)
+      if (cliCapabilities is null)
       {
         return false;
       }
 
       await searchIndex.IndexCliAsync(
-        capabilities.Name,
-        capabilities.Version,
-        capabilities.RawJson,
-        capabilities.Endpoints,
+        cliCapabilities.Name,
+        cliCapabilities.Version,
+        cliCapabilities.RawJson,
+        cliCapabilities.Endpoints,
         cliPath,
         cancellationToken).ConfigureAwait(false);
 

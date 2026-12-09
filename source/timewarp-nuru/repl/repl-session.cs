@@ -37,18 +37,18 @@
 
 namespace TimeWarp.Nuru;
 
-public delegate Task<int> ReplCommandExecutor(NuruApp app, string[] args, CancellationToken cancellationToken);
+public delegate Task<int> ReplCommandExecutor(NuruApp nuruApp, string[] args, CancellationToken cancellationToken);
 
 public sealed class ReplSession : IDisposable
 {
   private readonly ILoggerFactory? LoggerFactory;
-  private readonly NuruApp App;
+  private readonly NuruApp NuruApp;
   private readonly ReplOptions ReplOptions;
-  private readonly ReplHistory History;
-  private readonly IReplRouteProvider RouteProvider;
-  private readonly ReplCommandExecutor CommandExecutor;
+  private readonly ReplHistory ReplHistory;
+  private readonly IReplRouteProvider ReplRouteProvider;
+  private readonly ReplCommandExecutor ReplCommandExecutor;
   private readonly ITerminal Terminal;
-  private readonly ReplCommands Commands;
+  private readonly ReplCommands ReplCommands;
   private bool Running;
   private bool InputUnavailable;
   private bool Disposed;
@@ -56,29 +56,29 @@ public sealed class ReplSession : IDisposable
   private string? ActiveKeyBindingProfileName;
 
 #pragma warning disable CA2213
-  private volatile CancellationTokenSource? CurrentCommandCts;
+  private volatile CancellationTokenSource? CurrentCommandCancellationTokenSource;
 #pragma warning restore CA2213
 
-  public static ReplSession? CurrentSession { get; private set; }
+  public static ReplSession? CurrentReplSession { get; private set; }
 
-  internal ReplCommands GetCommands() => Commands;
+  internal ReplCommands GetCommands() => ReplCommands;
 
   internal ReplSession(
     NuruApp nuruApp,
     ReplOptions replOptions,
-    IReplRouteProvider routeProvider,
-    ReplCommandExecutor commandExecutor,
+    IReplRouteProvider replRouteProvider,
+    ReplCommandExecutor replCommandExecutor,
     ILoggerFactory? loggerFactory)
   {
-    App = nuruApp ?? throw new ArgumentNullException(nameof(nuruApp));
+    NuruApp = nuruApp ?? throw new ArgumentNullException(nameof(nuruApp));
     ReplOptions = replOptions ?? new ReplOptions();
-    RouteProvider = routeProvider ?? EmptyReplRouteProvider.Instance;
-    CommandExecutor = commandExecutor ?? throw new ArgumentNullException(nameof(commandExecutor));
+    ReplRouteProvider = replRouteProvider ?? EmptyReplRouteProvider.SharedEmptyReplRouteProvider;
+    ReplCommandExecutor = replCommandExecutor ?? throw new ArgumentNullException(nameof(replCommandExecutor));
     LoggerFactory = loggerFactory;
     Terminal = nuruApp.Terminal;
 
-    History = new ReplHistory(ReplOptions, Terminal);
-    Commands = new ReplCommands(this, Terminal, History);
+    ReplHistory = new ReplHistory(ReplOptions, Terminal);
+    ReplCommands = new ReplCommands(this, Terminal, ReplHistory);
   }
 
   public void Dispose()
@@ -88,7 +88,7 @@ public sealed class ReplSession : IDisposable
     Terminal.CancelKeyPress -= OnCancelKeyPress;
 
     if (ReplOptions.PersistHistory)
-      History.Save();
+      ReplHistory.Save();
 
     Disposed = true;
   }
@@ -96,28 +96,28 @@ public sealed class ReplSession : IDisposable
   public static async Task<int> RunAsync(
     NuruApp nuruApp,
     ReplOptions replOptions,
-    IReplRouteProvider routeProvider,
-    ReplCommandExecutor commandExecutor,
+    IReplRouteProvider replRouteProvider,
+    ReplCommandExecutor replCommandExecutor,
     ILoggerFactory? loggerFactory,
     CancellationToken cancellationToken = default)
   {
-    ReplSession session = new(nuruApp, replOptions, routeProvider, commandExecutor, loggerFactory);
-    CurrentSession = session;
+    ReplSession replSession = new(nuruApp, replOptions, replRouteProvider, replCommandExecutor, loggerFactory);
+    CurrentReplSession = replSession;
     nuruApp.EnterReplCancellation();
 
     try
     {
-      return await session.RunInstanceAsync(cancellationToken).ConfigureAwait(false);
+      return await replSession.RunInstanceAsync(cancellationToken).ConfigureAwait(false);
     }
     finally
     {
       nuruApp.ExitReplCancellation();
 
-      session.Dispose();
+      replSession.Dispose();
 
-      if (ReferenceEquals(CurrentSession, session))
+      if (ReferenceEquals(CurrentReplSession, replSession))
       {
-        CurrentSession = null;
+        CurrentReplSession = null;
       }
     }
   }
@@ -140,7 +140,7 @@ public sealed class ReplSession : IDisposable
     if (!string.IsNullOrEmpty(ReplOptions.WelcomeMessage))
       Terminal.WriteLine(ReplOptions.WelcomeMessage);
 
-    if (ReplOptions.PersistHistory) History.Load();
+    if (ReplOptions.PersistHistory) ReplHistory.Load();
 
     Terminal.CancelKeyPress += OnCancelKeyPress;
   }
@@ -179,7 +179,7 @@ public sealed class ReplSession : IDisposable
 
     if (HandleReplBuiltIn(args)) return null;
 
-    History.Add(trimmedInput);
+    ReplHistory.Add(trimmedInput);
 
     return await ExecuteCommandAsync(args, cancellationToken).ConfigureAwait(false);
   }
@@ -200,13 +200,13 @@ public sealed class ReplSession : IDisposable
 
     if (args is ["history"])
     {
-      Commands.ShowHistory();
+      ReplCommands.ShowHistory();
       return true;
     }
 
     if (args is ["clear-history"])
     {
-      Commands.ClearHistory();
+      ReplCommands.ClearHistory();
       return true;
     }
 
@@ -215,7 +215,7 @@ public sealed class ReplSession : IDisposable
       string profileName = ActiveKeyBindingProfileName
         ?? (ReplOptions.KeyBindingProfile as IKeyBindingProfile)?.Name
         ?? ReplOptions.KeyBindingProfileName;
-      Commands.ShowKeyBindings(args, profileName);
+      ReplCommands.ShowKeyBindings(args, profileName);
       return true;
     }
 
@@ -226,17 +226,17 @@ public sealed class ReplSession : IDisposable
   {
     if (ReplOptions.EnableArrowHistory && !Terminal.IsInputRedirected)
     {
-      ReplConsoleReader consoleReader = new(
-        History.AsReadOnly,
-        RouteProvider,
+      ReplConsoleReader replConsoleReader = new(
+        ReplHistory.AsReadOnly,
+        ReplRouteProvider,
         ReplOptions,
         LoggerFactory,
         Terminal);
-      ActiveKeyBindingProfileName = consoleReader.ProfileName;
+      ActiveKeyBindingProfileName = replConsoleReader.ProfileName;
 
       try
       {
-        return await consoleReader.ReadLineAsync(ReplOptions.Prompt).ConfigureAwait(false);
+        return await replConsoleReader.ReadLineAsync(ReplOptions.Prompt).ConfigureAwait(false);
       }
       catch (InvalidOperationException)
       {
@@ -255,12 +255,12 @@ public sealed class ReplSession : IDisposable
   {
     Stopwatch stopwatch = Stopwatch.StartNew();
 
-    using CancellationTokenSource commandCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-    CurrentCommandCts = commandCts;
+    using CancellationTokenSource commandCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+    CurrentCommandCancellationTokenSource = commandCancellationTokenSource;
 
     try
     {
-      int exitCode = await CommandExecutor(App, args, commandCts.Token).ConfigureAwait(false);
+      int exitCode = await ReplCommandExecutor(NuruApp, args, commandCancellationTokenSource.Token).ConfigureAwait(false);
       stopwatch.Stop();
 
       DisplayCommandResult(exitCode, stopwatch.ElapsedMilliseconds, success: true);
@@ -272,16 +272,16 @@ public sealed class ReplSession : IDisposable
 
       return exitCode;
     }
-    catch (OperationCanceledException ex)
+    catch (OperationCanceledException operationCanceledException)
     {
       if (cancellationToken.IsCancellationRequested)
       {
         throw;
       }
 
-      if (!commandCts.IsCancellationRequested)
+      if (!commandCancellationTokenSource.IsCancellationRequested)
       {
-        return HandleCommandException(stopwatch, ex);
+        return HandleCommandException(stopwatch, operationCanceledException);
       }
 
       stopwatch.Stop();
@@ -303,21 +303,21 @@ public sealed class ReplSession : IDisposable
       return 130;
     }
 #pragma warning disable CA1031 // Do not catch general exception types — the REPL is a command
-    catch (Exception ex)
+    catch (Exception exception)
     {
-      return HandleCommandException(stopwatch, ex);
+      return HandleCommandException(stopwatch, exception);
     }
 #pragma warning restore CA1031
     finally
     {
-      CurrentCommandCts = null;
+      CurrentCommandCancellationTokenSource = null;
     }
   }
 
-  private int HandleCommandException(Stopwatch stopwatch, Exception ex)
+  private int HandleCommandException(Stopwatch stopwatch, Exception exception)
   {
     stopwatch.Stop();
-    DisplayCommandResult(1, stopwatch.ElapsedMilliseconds, success: false, ex.Message);
+    DisplayCommandResult(1, stopwatch.ElapsedMilliseconds, success: false, exception.Message);
 
     if (!ReplOptions.ContinueOnError) Running = false;
 
@@ -358,16 +358,16 @@ public sealed class ReplSession : IDisposable
       Terminal.WriteLine(ReplOptions.GoodbyeMessage);
   }
 
-  private void OnCancelKeyPress(object? sender, ConsoleCancelEventArgs e)
+  private void OnCancelKeyPress(object? sender, ConsoleCancelEventArgs consoleCancelEventArgs)
   {
-    e.Cancel = true;
+    consoleCancelEventArgs.Cancel = true;
 
-    CancellationTokenSource? commandCts = CurrentCommandCts;
-    if (commandCts is not null)
+    CancellationTokenSource? commandCancellationTokenSource = CurrentCommandCancellationTokenSource;
+    if (commandCancellationTokenSource is not null)
     {
       try
       {
-        commandCts.Cancel();
+        commandCancellationTokenSource.Cancel();
       }
       catch (ObjectDisposedException)
       {

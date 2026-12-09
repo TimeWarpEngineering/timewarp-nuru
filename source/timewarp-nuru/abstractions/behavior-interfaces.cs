@@ -19,10 +19,10 @@ namespace TimeWarp.Nuru;
 
 public interface INuruBehavior
 {
-  ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed);
+  ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed);
 }
 
 public interface INuruBehavior<TFilter> where TFilter : class
 {
-  ValueTask HandleAsync(BehaviorContext<TFilter> context, Func<ValueTask> proceed);
+  ValueTask HandleAsync(BehaviorContext<TFilter> behaviorContext, Func<ValueTask> proceed);
 }

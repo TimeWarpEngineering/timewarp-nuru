@@ -118,7 +118,7 @@ internal static partial class JsonArgsEmitter
     bool hasGeneratedMediator)
   {
     stringBuilder.AppendLine("    {");
-    stringBuilder.AppendLine("      switch (__invocation.Request)");
+    stringBuilder.AppendLine("      switch (__invocation.NuruBoundRequest)");
     stringBuilder.AppendLine("      {");
     for (int routeIndex = 0; routeIndex < routes.Count; routeIndex++)
     {

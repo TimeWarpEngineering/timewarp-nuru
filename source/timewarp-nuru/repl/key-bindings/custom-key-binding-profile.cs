@@ -20,7 +20,7 @@ namespace TimeWarp.Nuru;
 
 public sealed class CustomKeyBindingProfile : IKeyBindingProfile
 {
-  private readonly IKeyBindingProfile? BaseProfile;
+  private readonly IKeyBindingProfile? BaseKeyBindingProfile;
   private readonly List<BindingModification> Modifications = [];
   private readonly HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> RemovedBindings = [];
   private readonly HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> AddedExitKeys = [];
@@ -29,13 +29,13 @@ public sealed class CustomKeyBindingProfile : IKeyBindingProfile
 
   public CustomKeyBindingProfile()
   {
-    BaseProfile = null;
+    BaseKeyBindingProfile = null;
   }
 
-  public CustomKeyBindingProfile(IKeyBindingProfile baseProfile)
+  public CustomKeyBindingProfile(IKeyBindingProfile baseKeyBindingProfile)
   {
-    ArgumentNullException.ThrowIfNull(baseProfile);
-    BaseProfile = baseProfile;
+    ArgumentNullException.ThrowIfNull(baseKeyBindingProfile);
+    BaseKeyBindingProfile = baseKeyBindingProfile;
   }
 
   public string Name => ProfileName;
@@ -49,115 +49,115 @@ public sealed class CustomKeyBindingProfile : IKeyBindingProfile
 
   public CustomKeyBindingProfile Override
   (
-    ConsoleKey key,
+    ConsoleKey consoleKey,
     Func<ReplConsoleReader, Func<Task>> actionFactory
   )
   {
     ArgumentNullException.ThrowIfNull(actionFactory);
-    RemovedBindings.Remove((key, ConsoleModifiers.None));
-    Modifications.Add(new BindingModification(key, ConsoleModifiers.None, actionFactory));
+    RemovedBindings.Remove((consoleKey, ConsoleModifiers.None));
+    Modifications.Add(new BindingModification(consoleKey, ConsoleModifiers.None, actionFactory));
     return this;
   }
 
   public CustomKeyBindingProfile Override
   (
-    ConsoleKey key,
-    ConsoleModifiers modifiers,
+    ConsoleKey consoleKey,
+    ConsoleModifiers consoleModifiers,
     Func<ReplConsoleReader, Func<Task>> actionFactory
   )
   {
     ArgumentNullException.ThrowIfNull(actionFactory);
-    RemovedBindings.Remove((key, modifiers));
-    Modifications.Add(new BindingModification(key, modifiers, actionFactory));
+    RemovedBindings.Remove((consoleKey, consoleModifiers));
+    Modifications.Add(new BindingModification(consoleKey, consoleModifiers, actionFactory));
     return this;
   }
 
   public CustomKeyBindingProfile Add
   (
-    ConsoleKey key,
+    ConsoleKey consoleKey,
     Func<ReplConsoleReader, Func<Task>> actionFactory
-  ) => Override(key, actionFactory);
+  ) => Override(consoleKey, actionFactory);
 
   public CustomKeyBindingProfile Add
   (
-    ConsoleKey key,
-    ConsoleModifiers modifiers,
+    ConsoleKey consoleKey,
+    ConsoleModifiers consoleModifiers,
     Func<ReplConsoleReader, Func<Task>> actionFactory
-  ) => Override(key, modifiers, actionFactory);
+  ) => Override(consoleKey, consoleModifiers, actionFactory);
 
-  public CustomKeyBindingProfile Remove(ConsoleKey key)
+  public CustomKeyBindingProfile Remove(ConsoleKey consoleKey)
   {
-    RemovedBindings.Add((key, ConsoleModifiers.None));
-    RemovedExitKeys.Add((key, ConsoleModifiers.None));
+    RemovedBindings.Add((consoleKey, ConsoleModifiers.None));
+    RemovedExitKeys.Add((consoleKey, ConsoleModifiers.None));
     return this;
   }
 
-  public CustomKeyBindingProfile Remove(ConsoleKey key, ConsoleModifiers modifiers)
+  public CustomKeyBindingProfile Remove(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers)
   {
-    RemovedBindings.Add((key, modifiers));
-    RemovedExitKeys.Add((key, modifiers));
+    RemovedBindings.Add((consoleKey, consoleModifiers));
+    RemovedExitKeys.Add((consoleKey, consoleModifiers));
     return this;
   }
 
   public CustomKeyBindingProfile AddExitKey
   (
-    ConsoleKey key,
+    ConsoleKey consoleKey,
     Func<ReplConsoleReader, Func<Task>> actionFactory
   )
   {
     ArgumentNullException.ThrowIfNull(actionFactory);
-    (ConsoleKey, ConsoleModifiers) keyBinding = (key, ConsoleModifiers.None);
+    (ConsoleKey, ConsoleModifiers) keyBinding = (consoleKey, ConsoleModifiers.None);
     RemovedBindings.Remove(keyBinding);
     RemovedExitKeys.Remove(keyBinding);
-    Modifications.Add(new BindingModification(key, ConsoleModifiers.None, actionFactory));
+    Modifications.Add(new BindingModification(consoleKey, ConsoleModifiers.None, actionFactory));
     AddedExitKeys.Add(keyBinding);
     return this;
   }
 
   public CustomKeyBindingProfile AddExitKey
   (
-    ConsoleKey key,
-    ConsoleModifiers modifiers,
+    ConsoleKey consoleKey,
+    ConsoleModifiers consoleModifiers,
     Func<ReplConsoleReader, Func<Task>> actionFactory
   )
   {
     ArgumentNullException.ThrowIfNull(actionFactory);
-    (ConsoleKey, ConsoleModifiers) keyBinding = (key, modifiers);
+    (ConsoleKey, ConsoleModifiers) keyBinding = (consoleKey, consoleModifiers);
     RemovedBindings.Remove(keyBinding);
     RemovedExitKeys.Remove(keyBinding);
-    Modifications.Add(new BindingModification(key, modifiers, actionFactory));
+    Modifications.Add(new BindingModification(consoleKey, consoleModifiers, actionFactory));
     AddedExitKeys.Add(keyBinding);
     return this;
   }
 
-  public CustomKeyBindingProfile MarkExitKey(ConsoleKey key, ConsoleModifiers modifiers)
+  public CustomKeyBindingProfile MarkExitKey(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers)
   {
-    (ConsoleKey, ConsoleModifiers) keyBinding = (key, modifiers);
+    (ConsoleKey, ConsoleModifiers) keyBinding = (consoleKey, consoleModifiers);
     RemovedExitKeys.Remove(keyBinding);
     AddedExitKeys.Add(keyBinding);
     return this;
   }
 
-  public CustomKeyBindingProfile RemoveExitKey(ConsoleKey key)
+  public CustomKeyBindingProfile RemoveExitKey(ConsoleKey consoleKey)
   {
-    RemovedExitKeys.Add((key, ConsoleModifiers.None));
-    AddedExitKeys.Remove((key, ConsoleModifiers.None));
+    RemovedExitKeys.Add((consoleKey, ConsoleModifiers.None));
+    AddedExitKeys.Remove((consoleKey, ConsoleModifiers.None));
     return this;
   }
 
-  public CustomKeyBindingProfile RemoveExitKey(ConsoleKey key, ConsoleModifiers modifiers)
+  public CustomKeyBindingProfile RemoveExitKey(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers)
   {
-    RemovedExitKeys.Add((key, modifiers));
-    AddedExitKeys.Remove((key, modifiers));
+    RemovedExitKeys.Add((consoleKey, consoleModifiers));
+    AddedExitKeys.Remove((consoleKey, consoleModifiers));
     return this;
   }
 
-  public Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> GetBindings(ReplConsoleReader reader)
+  public Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> GetBindings(ReplConsoleReader replConsoleReader)
   {
-    ArgumentNullException.ThrowIfNull(reader);
+    ArgumentNullException.ThrowIfNull(replConsoleReader);
 
-    Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> bindings = BaseProfile is not null
-      ? [with(BaseProfile.GetBindings(reader))]
+    Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> bindings = BaseKeyBindingProfile is not null
+      ? [with(BaseKeyBindingProfile.GetBindings(replConsoleReader))]
       : [];
 
     foreach ((ConsoleKey Key, ConsoleModifiers Modifiers) key in RemovedBindings)
@@ -165,12 +165,12 @@ public sealed class CustomKeyBindingProfile : IKeyBindingProfile
       bindings.Remove(key);
     }
 
-    foreach (BindingModification modification in Modifications)
+    foreach (BindingModification bindingModification in Modifications)
     {
-      (ConsoleKey, ConsoleModifiers) key = (modification.Key, modification.Modifiers);
+      (ConsoleKey, ConsoleModifiers) key = (bindingModification.ConsoleKey, bindingModification.ConsoleModifiers);
       if (!RemovedBindings.Contains(key))
       {
-        bindings[key] = modification.ActionFactory(reader);
+        bindings[key] = bindingModification.ActionFactory(replConsoleReader);
       }
     }
 
@@ -179,8 +179,8 @@ public sealed class CustomKeyBindingProfile : IKeyBindingProfile
 
   public HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> GetExitKeys()
   {
-    HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> exitKeys = BaseProfile is not null
-      ? [.. BaseProfile.GetExitKeys()]
+    HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> exitKeys = BaseKeyBindingProfile is not null
+      ? [.. BaseKeyBindingProfile.GetExitKeys()]
       : [];
 
     foreach ((ConsoleKey Key, ConsoleModifiers Modifiers) key in RemovedExitKeys)
@@ -198,8 +198,8 @@ public sealed class CustomKeyBindingProfile : IKeyBindingProfile
 
   private sealed record BindingModification
   (
-    ConsoleKey Key,
-    ConsoleModifiers Modifiers,
+    ConsoleKey ConsoleKey,
+    ConsoleModifiers ConsoleModifiers,
     Func<ReplConsoleReader, Func<Task>> ActionFactory
   );
 }

@@ -14,17 +14,17 @@
 namespace TimeWarp.Nuru;
 
 [EditorBrowsable(EditorBrowsableState.Never)]
-public delegate bool NuruJsonBinder(string route, JsonElement arguments, out NuruBoundRequest? request, out NuruBindError? error);
+public delegate bool NuruJsonBinder(string route, JsonElement arguments, out NuruBoundRequest? nuruBoundRequest, out NuruBindError? nuruBindError);
 
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class NuruInvocation
 {
-  public NuruInvocation(NuruBoundRequest request)
+  public NuruInvocation(NuruBoundRequest nuruBoundRequest)
   {
-    Request = request;
+    NuruBoundRequest = nuruBoundRequest;
   }
 
-  public NuruBoundRequest Request { get; }
+  public NuruBoundRequest NuruBoundRequest { get; }
 
   public ITerminal? RenderTerminal { get; init; }
 

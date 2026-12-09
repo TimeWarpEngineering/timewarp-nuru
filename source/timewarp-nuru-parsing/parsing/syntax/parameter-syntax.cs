@@ -22,14 +22,14 @@ internal record ParameterSyntax
 {
   public override string ToString()
   {
-    StringBuilder sb = new();
-    sb.Append("Parameter: name='").Append(Name).Append('\'');
-    if (IsCatchAll) sb.Append(", catchAll=true");
-    if (IsRaw) sb.Append(", raw=true");
-    if (IsOptional) sb.Append(", optional=true");
-    if (IsRepeated) sb.Append(", repeated=true");
-    if (Type is not null) sb.Append(", type='").Append(Type).Append('\'');
-    if (Description is not null) sb.Append(", desc='").Append(Description).Append('\'');
-    return sb.ToString();
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append("Parameter: name='").Append(Name).Append('\'');
+    if (IsCatchAll) stringBuilder.Append(", catchAll=true");
+    if (IsRaw) stringBuilder.Append(", raw=true");
+    if (IsOptional) stringBuilder.Append(", optional=true");
+    if (IsRepeated) stringBuilder.Append(", repeated=true");
+    if (Type is not null) stringBuilder.Append(", type='").Append(Type).Append('\'');
+    if (Description is not null) stringBuilder.Append(", desc='").Append(Description).Append('\'');
+    return stringBuilder.ToString();
   }
 }

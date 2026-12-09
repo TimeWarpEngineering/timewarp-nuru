@@ -175,12 +175,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen74InlinedLambdaQualifiedNames
 
   public sealed class Gen74Behavior : INuruBehavior
   {
-    public async ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+    public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
     {
-      ArgumentNullException.ThrowIfNull(context);
+      ArgumentNullException.ThrowIfNull(behaviorContext);
       ArgumentNullException.ThrowIfNull(proceed);
 
-      Gen74Trace.Calls.Add($"behavior:{context.CommandName}");
+      Gen74Trace.Calls.Add($"behavior:{behaviorContext.CommandName}");
       await proceed();
     }
   }

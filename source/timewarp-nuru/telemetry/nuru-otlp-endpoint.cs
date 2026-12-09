@@ -32,56 +32,56 @@ public static class NuruOtlpEndpoint
 
   public const string Logs = "logs";
 
-  public static void Configure(OtlpExporterOptions options, string? codeEndpoint, string signal)
+  public static void Configure(OtlpExporterOptions otlpExporterOptions, string? codeEndpoint, string signal)
   {
-    ArgumentNullException.ThrowIfNull(options);
+    ArgumentNullException.ThrowIfNull(otlpExporterOptions);
     ArgumentException.ThrowIfNullOrEmpty(signal);
 
     string signalUpper = signal.ToUpperInvariant();
 
     string? signalProtocol = Environment.GetEnvironmentVariable($"OTEL_EXPORTER_OTLP_{signalUpper}_PROTOCOL");
-    if (TryParseProtocol(signalProtocol, out OtlpExportProtocol protocol))
-      options.Protocol = protocol;
+    if (TryParseProtocol(signalProtocol, out OtlpExportProtocol otlpExportProtocol))
+      otlpExporterOptions.Protocol = otlpExportProtocol;
 
     if (!string.IsNullOrEmpty(codeEndpoint))
     {
-      options.Endpoint = ForSignal(new Uri(codeEndpoint), options.Protocol, signal);
+      otlpExporterOptions.Endpoint = ForSignal(new Uri(codeEndpoint), otlpExporterOptions.Protocol, signal);
       return;
     }
 
     string? signalEndpoint = Environment.GetEnvironmentVariable($"OTEL_EXPORTER_OTLP_{signalUpper}_ENDPOINT");
     if (!string.IsNullOrEmpty(signalEndpoint) && Uri.TryCreate(signalEndpoint, UriKind.Absolute, out Uri? signalUri))
-      options.Endpoint = signalUri;
+      otlpExporterOptions.Endpoint = signalUri;
   }
 
-  public static Uri ForSignal(Uri baseEndpoint, OtlpExportProtocol protocol, string signal)
+  public static Uri ForSignal(Uri baseEndpointUri, OtlpExportProtocol otlpExportProtocol, string signal)
   {
-    ArgumentNullException.ThrowIfNull(baseEndpoint);
+    ArgumentNullException.ThrowIfNull(baseEndpointUri);
     ArgumentException.ThrowIfNullOrEmpty(signal);
 
-    if (protocol != OtlpExportProtocol.HttpProtobuf)
-      return baseEndpoint;
+    if (otlpExportProtocol != OtlpExportProtocol.HttpProtobuf)
+      return baseEndpointUri;
 
     string signalPath = $"/v1/{signal}";
-    string trimmed = baseEndpoint.AbsoluteUri.TrimEnd('/');
+    string trimmed = baseEndpointUri.AbsoluteUri.TrimEnd('/');
     if (trimmed.EndsWith(signalPath, StringComparison.OrdinalIgnoreCase))
-      return baseEndpoint;
+      return baseEndpointUri;
 
     return new Uri(trimmed + signalPath);
   }
 
-  private static bool TryParseProtocol(string? value, out OtlpExportProtocol protocol)
+  private static bool TryParseProtocol(string? value, out OtlpExportProtocol otlpExportProtocol)
   {
     switch (value?.Trim().ToUpperInvariant())
     {
       case "GRPC":
-        protocol = OtlpExportProtocol.Grpc;
+        otlpExportProtocol = OtlpExportProtocol.Grpc;
         return true;
       case "HTTP/PROTOBUF":
-        protocol = OtlpExportProtocol.HttpProtobuf;
+        otlpExportProtocol = OtlpExportProtocol.HttpProtobuf;
         return true;
       default:
-        protocol = default;
+        otlpExportProtocol = default;
         return false;
     }
   }

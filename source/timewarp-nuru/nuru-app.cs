@@ -54,9 +54,9 @@ public partial class NuruApp
 {
   private readonly ITerminal OwnTerminal;
 
-  public ITerminal Terminal => NuruCallContext.Current?.Terminal ?? OwnTerminal;
+  public ITerminal Terminal => NuruCallContext.CurrentNuruCallContext?.Terminal ?? OwnTerminal;
 
-  internal SemaphoreSlim ExclusiveGate { get; } = new(1, 1);
+  internal SemaphoreSlim ExclusiveGateSemaphoreSlim { get; } = new(1, 1);
 
   private int ReplCancellationDepth;
 
@@ -90,14 +90,14 @@ public partial class NuruApp
   [EditorBrowsable(EditorBrowsableState.Never)]
   public Func<CapabilitiesResponse>? CapabilitiesProvider { get; set; }
 
-  public CapabilitiesResponse Capabilities =>
+  public CapabilitiesResponse CapabilitiesResponse =>
     CapabilitiesProvider?.Invoke()
     ?? throw new InvalidOperationException(
       "No generated capabilities catalog is attached to this NuruApp. " +
       "The source generator attaches it to apps whose Build() or RunAsync() call it intercepts.");
 
   [EditorBrowsable(EditorBrowsableState.Never)]
-  public NuruJsonBinder? JsonBinder { get; set; }
+  public NuruJsonBinder? NuruJsonBinder { get; set; }
 
   [EditorBrowsable(EditorBrowsableState.Never)]
   public Func<NuruApp, NuruInvocation, CancellationToken, Task<int>>? InvocationExecutor { get; set; }
@@ -114,7 +114,7 @@ public partial class NuruApp
   [EditorBrowsable(EditorBrowsableState.Never)]
   public Func<NuruApp, string[], CancellationToken, Task<int>>? RouteExecutor { get; set; }
 
-  public INuruRouteForwarder? RouteForwarder { get; set; }
+  public INuruRouteForwarder? NuruRouteForwarder { get; set; }
 
   public Task<int> ExecuteAsync(string[] args, CancellationToken cancellationToken = default)
   {
@@ -123,13 +123,13 @@ public partial class NuruApp
     return executor(this, args, cancellationToken);
   }
 
-  public async Task<int> ExecuteAsync(string[] args, NuruCallContext context, CancellationToken cancellationToken = default)
+  public async Task<int> ExecuteAsync(string[] args, NuruCallContext nuruCallContext, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(args);
-    ArgumentNullException.ThrowIfNull(context);
+    ArgumentNullException.ThrowIfNull(nuruCallContext);
     Func<NuruApp, string[], CancellationToken, Task<int>> executor = RouteExecutor ?? throw MissingGeneratedCode();
-    int exitCode = await context.RunAsync(() => executor(this, args, cancellationToken)).ConfigureAwait(false);
-    context.ExitCode = exitCode;
+    int exitCode = await nuruCallContext.RunAsync(() => executor(this, args, cancellationToken)).ConfigureAwait(false);
+    nuruCallContext.ExitCode = exitCode;
     return exitCode;
   }
 

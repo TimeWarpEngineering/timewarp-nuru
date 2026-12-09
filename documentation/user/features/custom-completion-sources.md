@@ -24,9 +24,9 @@ NuruApp app = NuruApp.CreateBuilder()
 
 sealed class EnvironmentCompletionSource : ICompletionSource
 {
-  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context)
+  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext)
   {
-    _ = context;
+    _ = completionContext;
     yield return new CompletionCandidate("dev", "Development", CompletionType.Parameter);
     yield return new CompletionCandidate("staging", "Staging", CompletionType.Parameter);
     yield return new CompletionCandidate("prod", "Production", CompletionType.Parameter);
@@ -36,9 +36,9 @@ sealed class EnvironmentCompletionSource : ICompletionSource
 // Another ICompletionSource you write. This one is a stand-in for a Git or registry query.
 sealed class TagCompletionSource : ICompletionSource
 {
-  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext context)
+  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext)
   {
-    _ = context;
+    _ = completionContext;
     yield return new CompletionCandidate("v1.2.3", "Current release", CompletionType.Parameter);
   }
 }
@@ -46,7 +46,7 @@ sealed class TagCompletionSource : ICompletionSource
 
 ## Completion Directives
 
-A custom `ICompletionSource` can steer the shell through `CompletionCandidate.Directive`.
+A custom `ICompletionSource` can steer the shell through `CompletionCandidate.CompletionDirective`.
 `CompletionDirective` is a flags enum. The flags from all candidates are combined and written as
 the final `:<n>` line of the `__complete` output.
 

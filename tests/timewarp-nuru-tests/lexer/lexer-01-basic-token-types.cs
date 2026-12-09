@@ -41,9 +41,9 @@ public class BasicTokenTypesTests
 
     // Assert
     tokens.Count.ShouldBe(2);
-    tokens[0].Type.ShouldBe(RouteTokenType.LeftBrace);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
     tokens[0].Value.ShouldBe("{");
-    tokens[1].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -57,9 +57,9 @@ public class BasicTokenTypesTests
 
     // Assert
     tokens.Count.ShouldBe(2);
-    tokens[0].Type.ShouldBe(RouteTokenType.RightBrace);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
     tokens[0].Value.ShouldBe("}");
-    tokens[1].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -73,9 +73,9 @@ public class BasicTokenTypesTests
 
     // Assert
     tokens.Count.ShouldBe(2);
-    tokens[0].Type.ShouldBe(RouteTokenType.Colon);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Colon);
     tokens[0].Value.ShouldBe(":");
-    tokens[1].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -89,9 +89,9 @@ public class BasicTokenTypesTests
 
     // Assert
     tokens.Count.ShouldBe(2);
-    tokens[0].Type.ShouldBe(RouteTokenType.Question);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Question);
     tokens[0].Value.ShouldBe("?");
-    tokens[1].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -105,9 +105,9 @@ public class BasicTokenTypesTests
 
     // Assert
     tokens.Count.ShouldBe(2);
-    tokens[0].Type.ShouldBe(RouteTokenType.Asterisk);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Asterisk);
     tokens[0].Value.ShouldBe("*");
-    tokens[1].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -121,9 +121,9 @@ public class BasicTokenTypesTests
 
     // Assert
     tokens.Count.ShouldBe(2);
-    tokens[0].Type.ShouldBe(RouteTokenType.Pipe);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Pipe);
     tokens[0].Value.ShouldBe("|");
-    tokens[1].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -137,9 +137,9 @@ public class BasicTokenTypesTests
 
     // Assert
     tokens.Count.ShouldBe(2);
-    tokens[0].Type.ShouldBe(RouteTokenType.Comma);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Comma);
     tokens[0].Value.ShouldBe(",");
-    tokens[1].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -153,11 +153,11 @@ public class BasicTokenTypesTests
 
     // Assert
     tokens.Count.ShouldBe(3);
-    tokens[0].Type.ShouldBe(RouteTokenType.DoubleDash);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.DoubleDash);
     tokens[0].Value.ShouldBe("--");
-    tokens[1].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[1].Value.ShouldBe("option");
-    tokens[2].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[2].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -171,11 +171,11 @@ public class BasicTokenTypesTests
 
     // Assert
     tokens.Count.ShouldBe(3);
-    tokens[0].Type.ShouldBe(RouteTokenType.SingleDash);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.SingleDash);
     tokens[0].Value.ShouldBe("-");
-    tokens[1].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[1].Value.ShouldBe("h");
-    tokens[2].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[2].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -189,9 +189,9 @@ public class BasicTokenTypesTests
 
     // Assert
     tokens.Count.ShouldBe(2);
-    tokens[0].Type.ShouldBe(RouteTokenType.EndOfOptions);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.EndOfOptions);
     tokens[0].Value.ShouldBe("--");
-    tokens[1].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -206,18 +206,18 @@ public class BasicTokenTypesTests
     // Assert
     // Lexer continues normal tokenization after pipe - parser handles description
     tokens.Count.ShouldBe(8);
-    tokens[0].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[0].Value.ShouldBe("greet");
-    tokens[1].Type.ShouldBe(RouteTokenType.LeftBrace);
-    tokens[2].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.LeftBrace);
+    tokens[2].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[2].Value.ShouldBe("name");
-    tokens[3].Type.ShouldBe(RouteTokenType.RightBrace);
-    tokens[4].Type.ShouldBe(RouteTokenType.Pipe);
-    tokens[5].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[3].RouteTokenType.ShouldBe(RouteTokenType.RightBrace);
+    tokens[4].RouteTokenType.ShouldBe(RouteTokenType.Pipe);
+    tokens[5].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[5].Value.ShouldBe("Say");
-    tokens[6].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[6].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[6].Value.ShouldBe("hello");
-    tokens[7].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[7].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }
@@ -231,7 +231,7 @@ public class BasicTokenTypesTests
 
     // Assert
     tokens.Count.ShouldBe(1);
-    tokens[0].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
     tokens[0].Value.ShouldBe("");
 
     await Task.CompletedTask;
@@ -245,9 +245,9 @@ public class BasicTokenTypesTests
 
     // Assert
     tokens.Count.ShouldBe(2); // identifier + EndOfInput
-    tokens[0].Type.ShouldBe(RouteTokenType.Identifier);
+    tokens[0].RouteTokenType.ShouldBe(RouteTokenType.Identifier);
     tokens[0].Value.ShouldBe(pattern);
-    tokens[1].Type.ShouldBe(RouteTokenType.EndOfInput);
+    tokens[1].RouteTokenType.ShouldBe(RouteTokenType.EndOfInput);
 
     await Task.CompletedTask;
   }

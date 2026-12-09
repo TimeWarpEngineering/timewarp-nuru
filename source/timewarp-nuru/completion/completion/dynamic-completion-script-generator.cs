@@ -67,7 +67,7 @@ public static class DynamicCompletionScriptGenerator
       );
     }
 
-    using StreamReader reader = new(stream);
-    return reader.ReadToEnd();
+    using StreamReader streamReader = new(stream);
+    return streamReader.ReadToEnd();
   }
 }

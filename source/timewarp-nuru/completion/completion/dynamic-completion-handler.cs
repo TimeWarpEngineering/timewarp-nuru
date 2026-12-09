@@ -21,41 +21,41 @@ public static class DynamicCompletionHandler
 {
   public static int HandleCompletion
   (
-    CompletionContext context,
-    CompletionSourceRegistry registry,
-    IShellCompletionProvider provider,
+    CompletionContext completionContext,
+    CompletionSourceRegistry completionSourceRegistry,
+    IShellCompletionProvider shellCompletionProvider,
     ITerminal terminal
   )
   {
-    ArgumentNullException.ThrowIfNull(context);
-    ArgumentNullException.ThrowIfNull(registry);
-    ArgumentNullException.ThrowIfNull(provider);
+    ArgumentNullException.ThrowIfNull(completionContext);
+    ArgumentNullException.ThrowIfNull(completionSourceRegistry);
+    ArgumentNullException.ThrowIfNull(shellCompletionProvider);
     ArgumentNullException.ThrowIfNull(terminal);
 
-    List<CompletionCandidate> items = [.. GetCompletions(context, registry, provider)];
+    List<CompletionCandidate> items = [.. GetCompletions(completionContext, completionSourceRegistry, shellCompletionProvider)];
 
-    CompletionDirective directive = ResolveDirective(items);
+    CompletionDirective completionDirective = ResolveDirective(items);
 
-    foreach (CompletionCandidate item in items)
+    foreach (CompletionCandidate itemCompletionCandidate in items)
     {
-      if (string.IsNullOrEmpty(item.Value))
+      if (string.IsNullOrEmpty(itemCompletionCandidate.Value))
       {
         continue;
       }
 
-      if (!string.IsNullOrEmpty(item.Description))
+      if (!string.IsNullOrEmpty(itemCompletionCandidate.Description))
       {
-        terminal.WriteLine($"{item.Value}\t{item.Description}");
+        terminal.WriteLine($"{itemCompletionCandidate.Value}\t{itemCompletionCandidate.Description}");
       }
       else
       {
-        terminal.WriteLine(item.Value);
+        terminal.WriteLine(itemCompletionCandidate.Value);
       }
     }
 
-    terminal.WriteLine($":{(int)directive}");
+    terminal.WriteLine($":{(int)completionDirective}");
 
-    terminal.WriteErrorLine($"Completion ended with directive: {directive}");
+    terminal.WriteErrorLine($"Completion ended with directive: {completionDirective}");
 
     return 0;
   }
@@ -64,57 +64,57 @@ public static class DynamicCompletionHandler
   {
     ArgumentNullException.ThrowIfNull(candidates);
 
-    CompletionDirective directive = CompletionDirective.None;
+    CompletionDirective completionDirective = CompletionDirective.None;
     bool wantsFiles = false;
     bool wantsDirectories = false;
 
-    foreach (CompletionCandidate candidate in candidates)
+    foreach (CompletionCandidate completionCandidate in candidates)
     {
-      directive |= candidate.Directive;
-      wantsFiles |= candidate.Type == CompletionType.File;
-      wantsDirectories |= candidate.Type == CompletionType.Directory;
+      completionDirective |= completionCandidate.CompletionDirective;
+      wantsFiles |= completionCandidate.CompletionType == CompletionType.File;
+      wantsDirectories |= completionCandidate.CompletionType == CompletionType.Directory;
     }
 
     if (!wantsFiles && !wantsDirectories)
     {
-      directive |= CompletionDirective.NoFileComp;
+      completionDirective |= CompletionDirective.NoFileComp;
     }
     else if (wantsDirectories && !wantsFiles)
     {
-      directive |= CompletionDirective.FilterDirs;
+      completionDirective |= CompletionDirective.FilterDirs;
     }
 
-    return directive;
+    return completionDirective;
   }
 
   private static IEnumerable<CompletionCandidate> GetCompletions
   (
-    CompletionContext context,
-    CompletionSourceRegistry registry,
-    IShellCompletionProvider provider
+    CompletionContext completionContext,
+    CompletionSourceRegistry completionSourceRegistry,
+    IShellCompletionProvider shellCompletionProvider
   )
   {
-    if (provider.TryGetParameterInfo(context.CursorPosition, context.Args, out string? paramName, out Type? paramType))
+    if (shellCompletionProvider.TryGetParameterInfo(completionContext.CursorPosition, completionContext.Args, out string? paramName, out Type? paramType))
     {
       if (paramName is not null)
       {
-        ICompletionSource? customSource = registry.GetSourceForParameter(paramName);
-        if (customSource is not null)
+        ICompletionSource? customCompletionSource = completionSourceRegistry.GetSourceForParameter(paramName);
+        if (customCompletionSource is not null)
         {
-          return customSource.GetCompletions(context);
+          return customCompletionSource.GetCompletions(completionContext);
         }
       }
 
       if (paramType is not null)
       {
-        ICompletionSource? typeSource = registry.GetSourceForType(paramType);
-        if (typeSource is not null)
+        ICompletionSource? typeCompletionSource = completionSourceRegistry.GetSourceForType(paramType);
+        if (typeCompletionSource is not null)
         {
-          return typeSource.GetCompletions(context);
+          return typeCompletionSource.GetCompletions(completionContext);
         }
       }
     }
 
-    return provider.GetCompletions(context.CursorPosition, context.Args);
+    return shellCompletionProvider.GetCompletions(completionContext.CursorPosition, completionContext.Args);
   }
 }

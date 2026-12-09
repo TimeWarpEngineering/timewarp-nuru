@@ -1,7 +1,7 @@
 #region Purpose
 // Produces the source text of a delegate handler's body with every name that resolved through the
 // caller's scope written fully qualified, so the body still compiles once the generator inlines it
-// into TimeWarp.Nuru.Generated (task 553).
+// into TimeWarp.Nuru.Generated.
 #endregion
 
 #region Design
@@ -19,31 +19,30 @@
 //
 // Members the generated class cannot access (a private member of the enclosing class) still fail;
 // qualifying cannot change accessibility.
+// - Binding uses the body's own syntax tree when it can: the interpreter may follow a builder into another
+//   file, and a lowered or decompiled body may come from a tree outside the compilation.
+// - An interpolation hole that gains a qualified name is parenthesized, because a top-level colon inside a
+//   hole starts the format string and `{global::N.T.M()}` would not parse.
+// - `var` is kept as written: it binds to the inferred type, which may be unnameable (anonymous type).
+// - Replacement names use ParseTypeName, not ParseName, because an alias can name a tuple, array or keyword
+//   type.
+// - A reduced extension call with explicit type arguments is left as written: the static form would need all
+//   of them.
+// - A right-hand side of a member access, an alias-qualified name, and argument or initializer labels resolve
+//   through their left side, so they are not qualified.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Rewrites an inlined handler body so every name bound in the caller's scope is fully qualified.
-/// </summary>
 internal static class LambdaBodyQualifier
 {
-  /// <summary>
-  /// Returns the body's source text with caller-scoped names fully qualified.
-  /// </summary>
-  /// <param name="body">The lambda's expression or block body, from the original syntax tree.</param>
-  /// <param name="semanticModel">The semantic model for the body's syntax tree.</param>
-  /// <param name="cancellationToken">Cancellation token.</param>
-  /// <returns>The rewritten body text, including the original trivia.</returns>
   public static string Qualify(RoslynSyntaxNode body, SemanticModel semanticModel, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(body);
     ArgumentNullException.ThrowIfNull(semanticModel);
 
-    // The interpreter can follow a builder into another file, and a lowered or decompiled body
-    // may come from a tree outside the compilation; bind against the body's own tree when it can.
     if (body.SyntaxTree != semanticModel.SyntaxTree)
     {
       if (!semanticModel.Compilation.ContainsSyntaxTree(body.SyntaxTree))
@@ -86,11 +85,6 @@ internal static class LambdaBodyQualifier
     return result.ToFullString();
   }
 
-  /// <summary>
-  /// Parenthesizes each interpolation hole that gains a qualified name. Inside a hole a top-level
-  /// colon starts the format string, so <c>{global::N.T.M()}</c> would not parse; the
-  /// parenthesized <c>{(global::N.T.M())}</c> does.
-  /// </summary>
   private static void WrapQualifiedInterpolations(RoslynSyntaxNode body, Dictionary<RoslynSyntaxNode, Func<RoslynSyntaxNode, RoslynSyntaxNode?>> replacements)
   {
     InterpolationSyntax[] holes =
@@ -113,16 +107,6 @@ internal static class LambdaBodyQualifier
     }
   }
 
-  /// <summary>
-  /// Gets the text that qualifies a simple name, or null when the name stays as written.
-  /// </summary>
-  /// <param name="name">The simple name.</param>
-  /// <param name="semanticModel">The semantic model.</param>
-  /// <param name="cancellationToken">Cancellation token.</param>
-  /// <param name="replaceWhole">
-  /// True when the returned text is the whole qualified name (a non-generic type or a namespace);
-  /// false when it is a prefix to put before the name as written.
-  /// </param>
   private static string? GetQualifyingPrefix(SimpleNameSyntax name, SemanticModel semanticModel, CancellationToken cancellationToken, out bool replaceWhole)
   {
     replaceWhole = false;
@@ -130,7 +114,6 @@ internal static class LambdaBodyQualifier
     if (!IsUnqualifiedPosition(name))
       return null;
 
-    // `var` binds to the inferred type, which may have no name (an anonymous type); keep it.
     if (name is IdentifierNameSyntax { IsVar: true })
       return null;
 
@@ -158,11 +141,6 @@ internal static class LambdaBodyQualifier
     }
   }
 
-  /// <summary>
-  /// Gets whether a simple name stands on its own, so it resolves through the enclosing scope.
-  /// The right side of a member access or qualified name, an alias-qualified name, and argument or
-  /// initializer labels resolve through their left side or target instead.
-  /// </summary>
   private static bool IsUnqualifiedPosition(SimpleNameSyntax name) =>
     name.Parent switch
     {
@@ -176,10 +154,6 @@ internal static class LambdaBodyQualifier
       _ => true
     };
 
-  /// <summary>
-  /// Gets the bound symbol, or the single overload group's first candidate when binding was
-  /// ambiguous only between overloads of one member.
-  /// </summary>
   private static ISymbol? GetSymbol(RoslynSyntaxNode node, SemanticModel semanticModel, CancellationToken cancellationToken)
   {
     SymbolInfo info = semanticModel.GetSymbolInfo(node, cancellationToken);
@@ -198,16 +172,9 @@ internal static class LambdaBodyQualifier
       : null;
   }
 
-  /// <summary>
-  /// Gets whether the symbol is a member of a type (not a local function or lambda).
-  /// </summary>
   private static bool IsMember(ISymbol symbol) =>
     symbol is not IMethodSymbol method || method.MethodKind == MethodKind.Ordinary;
 
-  /// <summary>
-  /// Gets the fully qualified text of what contains a type: its containing type, else its namespace
-  /// (the bare <c>global::</c> alias, which needs no dot after it, for the global namespace).
-  /// </summary>
   private static string GetContainerText(INamedTypeSymbol type)
   {
     if (type.ContainingType is not null)
@@ -218,9 +185,6 @@ internal static class LambdaBodyQualifier
       : type.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
   }
 
-  /// <summary>
-  /// Builds the qualified replacement for a simple name, keeping its trivia.
-  /// </summary>
   private static TypeSyntax QualifyName(SimpleNameSyntax rewritten, string prefix, bool replaceWhole)
   {
     string separator = prefix.EndsWith("::", StringComparison.Ordinal) ? "" : ".";
@@ -228,15 +192,9 @@ internal static class LambdaBodyQualifier
       ? prefix
       : prefix + separator + rewritten.WithoutTrivia().ToFullString();
 
-    // ParseTypeName, not ParseName: an alias can name a tuple, array, or keyword type.
     return SyntaxFactory.ParseTypeName(text).WithTriviaFrom(rewritten);
   }
 
-  /// <summary>
-  /// Gets the fully qualified type that declares the reduced extension method an invocation calls,
-  /// or null when the invocation is not a plain <c>receiver.Method(...)</c> extension call that the
-  /// static form can express.
-  /// </summary>
   private static string? GetExtensionContainingType(InvocationExpressionSyntax invocation, SemanticModel semanticModel, CancellationToken cancellationToken)
   {
     if (invocation.Expression is not MemberAccessExpressionSyntax { RawKind: (int)SyntaxKind.SimpleMemberAccessExpression } memberAccess)
@@ -249,17 +207,12 @@ internal static class LambdaBodyQualifier
     if (reducedFrom?.Parameters.IsEmpty != false || reducedFrom.Parameters[0].RefKind != RefKind.None)
       return null;
 
-    // Explicit type arguments on the reduced call omit the receiver's type parameter; the static
-    // form would need all of them, so leave that rare shape as written.
     if (memberAccess.Name is GenericNameSyntax && reducedFrom.TypeParameters.Length != method.TypeParameters.Length)
       return null;
 
     return method.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
   }
 
-  /// <summary>
-  /// Turns <c>receiver.Method(args)</c> into <c>global::N.T.Method(receiver, args)</c>, keeping trivia.
-  /// </summary>
   private static ExpressionSyntax? ToStaticExtensionCall(InvocationExpressionSyntax rewritten, string containingType)
   {
     if (rewritten.Expression is not MemberAccessExpressionSyntax memberAccess)

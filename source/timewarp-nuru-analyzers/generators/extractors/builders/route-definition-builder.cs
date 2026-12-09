@@ -9,14 +9,13 @@
 // - Delegate analysis -> handler definition
 // - Middleware analysis -> pipeline definition
 // - Route registration context -> group prefix, order
+// - Build() rebinds handler parameters to the route segments: the handler extractor marks every parameter as
+//   BindingSource.Parameter, so flags, options and catch-all need rebinding from the actual segments.
+// - Service and cancellation-token bindings are kept as they are during rebinding.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Fluent builder for assembling RouteDefinition from pieces.
-/// Each piece may come from a different analysis phase.
-/// </summary>
 internal sealed class RouteDefinitionBuilder
 {
   private string? Pattern;
@@ -34,155 +33,102 @@ internal sealed class RouteDefinitionBuilder
   private bool LocalOnly;
   private bool Exclusive;
 
-  /// <summary>
-  /// Sets the original pattern string.
-  /// </summary>
   public RouteDefinitionBuilder WithPattern(string pattern)
   {
     Pattern = pattern;
     return this;
   }
 
-  /// <summary>
-  /// Sets the segments converted from Syntax or CompiledRoute.
-  /// Use <see cref="SegmentDefinitionConverter"/> to convert segments.
-  /// </summary>
   public RouteDefinitionBuilder WithSegments(ImmutableArray<SegmentDefinition> segments)
   {
     Segments = segments;
     return this;
   }
 
-  /// <summary>
-  /// Sets the message type (Query, Command, IdempotentCommand, Unspecified).
-  /// </summary>
   public RouteDefinitionBuilder WithMessageType(string messageType)
   {
     MessageType = messageType;
     return this;
   }
 
-  /// <summary>
-  /// Sets the route description (from .WithDescription() fluent call).
-  /// </summary>
   public RouteDefinitionBuilder WithDescription(string? description)
   {
     Description = description;
     return this;
   }
 
-  /// <summary>
-  /// Sets the handler definition (from delegate/method analysis).
-  /// </summary>
   public RouteDefinitionBuilder WithHandler(HandlerDefinition handler)
   {
     Handler = handler;
     return this;
   }
 
-  /// <summary>
-  /// Sets the pipeline definition (from middleware analysis).
-  /// </summary>
   public RouteDefinitionBuilder WithPipeline(PipelineDefinition? pipeline)
   {
     Pipeline = pipeline;
     return this;
   }
 
-  /// <summary>
-  /// Sets the route aliases (from .WithAlias() fluent calls).
-  /// </summary>
   public RouteDefinitionBuilder WithAliases(ImmutableArray<string> aliases)
   {
     Aliases = aliases;
     return this;
   }
 
-  /// <summary>
-  /// Adds a single alias.
-  /// </summary>
   public RouteDefinitionBuilder WithAlias(string alias)
   {
     Aliases = Aliases.Add(alias);
     return this;
   }
 
-  /// <summary>
-  /// Sets the group prefix (from route grouping context).
-  /// </summary>
   public RouteDefinitionBuilder WithGroupPrefix(string? prefix)
   {
     GroupPrefix = prefix;
     return this;
   }
 
-  /// <summary>
-  /// Sets the computed specificity score.
-  /// </summary>
   public RouteDefinitionBuilder WithSpecificity(int specificity)
   {
     Specificity = specificity;
     return this;
   }
 
-  /// <summary>
-  /// Sets the registration order.
-  /// </summary>
   public RouteDefinitionBuilder WithOrder(int order)
   {
     Order = order;
     return this;
   }
 
-  /// <summary>
-  /// Adds an interface implementation (from .Implements&lt;T&gt;() fluent call).
-  /// </summary>
   public RouteDefinitionBuilder WithImplements(InterfaceImplementationDefinition implementation)
   {
     Implements = Implements.Add(implementation);
     return this;
   }
 
-  /// <summary>
-  /// Sets all interface implementations.
-  /// </summary>
   public RouteDefinitionBuilder WithImplements(ImmutableArray<InterfaceImplementationDefinition> implementations)
   {
     Implements = implementations;
     return this;
   }
 
-  /// <summary>
-  /// Adds a single usage example (from .WithExample() fluent call).
-  /// </summary>
   public RouteDefinitionBuilder WithExample(ExampleDefinition example)
   {
     Examples = Examples.Add(example);
     return this;
   }
 
-  /// <summary>
-  /// Keeps the route in the CLI process (from .LocalOnly() fluent call).
-  /// </summary>
   public RouteDefinitionBuilder AsLocalOnly()
   {
     LocalOnly = true;
     return this;
   }
 
-  /// <summary>
-  /// Runs the route's calls under the app's exclusive gate (from .Exclusive() fluent call).
-  /// </summary>
   public RouteDefinitionBuilder AsExclusive()
   {
     Exclusive = true;
     return this;
   }
 
-  /// <summary>
-  /// Builds the immutable RouteDefinition.
-  /// </summary>
-  /// <exception cref="InvalidOperationException">Thrown when required fields are missing.</exception>
   public RouteDefinition Build()
   {
     if (Pattern is null)
@@ -195,9 +141,6 @@ internal sealed class RouteDefinitionBuilder
       throw new InvalidOperationException("Handler is required. Call WithHandler() before Build().");
     }
 
-    // Rebind handler parameters to route segments
-    // The handler extractor creates all params as BindingSource.Parameter,
-    // but they need to be rebound based on the actual route segments (flags, options, catch-all, etc.)
     HandlerDefinition reboundHandler = RebindHandlerParameters(Handler, Segments);
 
     return new RouteDefinition
@@ -219,13 +162,8 @@ internal sealed class RouteDefinitionBuilder
     );
   }
 
-  /// <summary>
-  /// Rebinds handler parameters to route segments.
-  /// This converts generic Parameter bindings to specific Flag, Option, or CatchAll bindings.
-  /// </summary>
   private static HandlerDefinition RebindHandlerParameters(HandlerDefinition handler, ImmutableArray<SegmentDefinition> segments)
   {
-    // Build the handler parameter info for rebinding
     ImmutableArray<(string Name, string TypeName, bool IsOptional, bool IsEnumType)> handlerParams =
     [
       .. handler.Parameters
@@ -233,10 +171,8 @@ internal sealed class RouteDefinitionBuilder
         .Select(p => (p.ParameterName, p.ParameterTypeName, p.IsOptional, p.IsEnumType))
     ];
 
-    // Rebind using the route segments
     ImmutableArray<ParameterBinding> reboundParams = PatternStringExtractor.BuildBindings(segments, handlerParams);
 
-    // Merge rebound params with service/cancellation token params (which don't need rebinding)
     List<ParameterBinding> finalParams = [];
     int reboundIndex = 0;
 
@@ -244,12 +180,10 @@ internal sealed class RouteDefinitionBuilder
     {
       if (original.Source is BindingSource.Service or BindingSource.CancellationToken)
       {
-        // Keep service/cancellation token bindings as-is
         finalParams.Add(original);
       }
       else if (reboundIndex < reboundParams.Length)
       {
-        // Use the rebound parameter
         finalParams.Add(reboundParams[reboundIndex]);
         reboundIndex++;
       }

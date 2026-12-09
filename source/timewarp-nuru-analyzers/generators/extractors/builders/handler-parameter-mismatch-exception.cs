@@ -1,14 +1,10 @@
 #region Purpose
-// Recoverable exception for a handler-parameter / route-segment mismatch, caught by the DSL interpreter to report
-// NURU_H005 without dropping sibling routes.
+// Recoverable exception for a handler-parameter / route-segment mismatch, caught by the DSL interpreter to
+// report NURU_H005 without dropping sibling routes.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Signals a recoverable handler-parameter / route-segment mismatch at <c>.Done()</c>.
-/// Caught by the DSL interpreter to emit NURU_H005 without dropping sibling routes.
-/// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1064:Exceptions should be public", Justification = "Only consumed within the analyzers assembly")]
 internal sealed class HandlerParameterMismatchException : Exception
 {

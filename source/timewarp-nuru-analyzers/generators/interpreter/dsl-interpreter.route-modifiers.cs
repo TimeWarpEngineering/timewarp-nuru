@@ -2,13 +2,29 @@
 // Route modifier, Done, Build, and RunAsync dispatch handlers for the DSL interpreter.
 #endregion
 
+#region Design
+// - WithExample resolves the command argument itself so three cases stay distinct: missing (throws), present
+//   but not a string literal (throws, as WithAlias does), and a literal but empty one (silently skipped,
+//   mirroring the attribute extraction path in EndpointExtractor.ExtractNuruRouteExampleAttributes).
+// - WithExample's description is lenient: absent or non-literal gives null, as WithDescription does. An empty
+//   description is normalized to null so help and capabilities emitters see the same absent signal;
+//   capabilities' `is not null` guard would otherwise emit an empty "description": "".
+// - Build() on a chain that ends on an open route (`.Map("ping").WithHandler(...).Build()`, via
+//   EndpointBuilder.Build) must complete that route exactly as Done() would before building the app, or the
+//   route is silently dropped.
+// - Build() and RunAsync()/RunReplAsync() on non-Nuru types (DotNet.Build().Build(),
+//   CommandResult.RunAsync()) are ignored.
+// - Build records the Build() call, so the emitter can attach the capabilities catalog, and returns a marker
+//   so a chained RunAsync can be detected.
+// - RunAsync and RunReplAsync receivers are either the Build marker (chained call) or an app builder reached
+//   through a variable; each adds the call's intercept site, and the call returns null.
+// - Done() catches a parameter mismatch on a route builder and emits a diagnostic.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 public sealed partial class DslInterpreter
 {
-  /// <summary>
-  /// Dispatches WithAlias() call to IIrRouteBuilder.
-  /// </summary>
   private object? DispatchWithAlias(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (!IsDslBuilderMethod(invocation)) return null;
@@ -29,9 +45,6 @@ public sealed partial class DslInterpreter
     return routeBuilder.WithAlias(alias);
   }
 
-  /// <summary>
-  /// Dispatches WithExample() call to IIrRouteBuilder.
-  /// </summary>
   private object? DispatchWithExample(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (!IsDslBuilderMethod(invocation)) return null;
@@ -42,11 +55,6 @@ public sealed partial class DslInterpreter
         $"WithExample() must be called on a route builder. Location: {invocation.GetLocation().GetLineSpan()}");
     }
 
-    // Resolve the command ARGUMENT first (not just its string value) so "missing" (throw),
-    // "present but not a string literal" (throw, consistent with WithAlias below), and
-    // "literal but empty" (silent skip, mirroring the attribute extraction path's
-    // skip-on-empty in EndpointExtractor.ExtractNuruRouteExampleAttributes) are distinguished
-    // rather than all collapsing to null.
     ArgumentSyntax? commandArgument = ResolveArgumentAt(invocation, 0, "command");
     if (commandArgument is null)
     {
@@ -66,22 +74,14 @@ public sealed partial class DslInterpreter
       return routeBuilder;
     }
 
-    // Description keeps the existing lenient behavior (non-literal/absent -> null),
-    // consistent with WithDescription's precedent.
     string? description = ExtractStringArgumentAt(invocation, 1, "description");
 
-    // Normalize "" to null so both emitters (help / capabilities) see the same absent-vs-present
-    // signal - capabilities' `is not null` guard would otherwise emit an empty "description": "".
     if (string.IsNullOrEmpty(description))
       description = null;
 
     return routeBuilder.WithExample(command, description);
   }
 
-  /// <summary>
-  /// Dispatches Implements&lt;T&gt;() call to IIrRouteBuilder.
-  /// Extracts the interface type and property assignments from the expression.
-  /// </summary>
   private object? DispatchImplements(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (receiver is not IIrRouteBuilder routeBuilder)
@@ -100,9 +100,6 @@ public sealed partial class DslInterpreter
     return routeBuilder.AddImplementation(implementation);
   }
 
-  /// <summary>
-  /// Dispatches AsQuery() call to IIrRouteBuilder.
-  /// </summary>
   private static object? DispatchAsQuery(object? receiver)
   {
     if (receiver is not IIrRouteBuilder routeBuilder)
@@ -113,9 +110,6 @@ public sealed partial class DslInterpreter
     return routeBuilder.AsQuery();
   }
 
-  /// <summary>
-  /// Dispatches AsCommand() call to IIrRouteBuilder.
-  /// </summary>
   private static object? DispatchAsCommand(object? receiver)
   {
     if (receiver is not IIrRouteBuilder routeBuilder)
@@ -126,9 +120,6 @@ public sealed partial class DslInterpreter
     return routeBuilder.AsCommand();
   }
 
-  /// <summary>
-  /// Dispatches AsIdempotentCommand() call to IIrRouteBuilder.
-  /// </summary>
   private static object? DispatchAsIdempotentCommand(object? receiver)
   {
     if (receiver is not IIrRouteBuilder routeBuilder)
@@ -139,9 +130,6 @@ public sealed partial class DslInterpreter
     return routeBuilder.AsIdempotentCommand();
   }
 
-  /// <summary>
-  /// Dispatches LocalOnly() call to IIrRouteBuilder.
-  /// </summary>
   private static object? DispatchLocalOnly(object? receiver)
   {
     if (receiver is not IIrRouteBuilder routeBuilder)
@@ -152,9 +140,6 @@ public sealed partial class DslInterpreter
     return routeBuilder.LocalOnly();
   }
 
-  /// <summary>
-  /// Dispatches Exclusive() call to IIrRouteBuilder.
-  /// </summary>
   private static object? DispatchExclusive(object? receiver)
   {
     if (receiver is not IIrRouteBuilder routeBuilder)
@@ -165,9 +150,6 @@ public sealed partial class DslInterpreter
     return routeBuilder.Exclusive();
   }
 
-  /// <summary>
-  /// Dispatches Done() call to IIrRouteBuilder or IIrGroupBuilder.
-  /// </summary>
   private object? DispatchDone(InvocationExpressionSyntax invocation, object? receiver)
   {
     return receiver switch
@@ -178,9 +160,6 @@ public sealed partial class DslInterpreter
     };
   }
 
-  /// <summary>
-  /// Tries Done() on a route builder, catching parameter mismatch and emitting diagnostic.
-  /// </summary>
   private object? TryDoneRoute(InvocationExpressionSyntax invocation, IIrRouteBuilder routeBuilder)
   {
     try
@@ -197,14 +176,6 @@ public sealed partial class DslInterpreter
     }
   }
 
-  /// <summary>
-  /// Dispatches Build() call to IIrAppBuilder.
-  /// </summary>
-  /// <remarks>
-  /// <c>EndpointBuilder.Build()</c> lets a chain end on an open route
-  /// (<c>.Map("ping").WithHandler(...).Build()</c>). That route must be completed exactly as
-  /// <c>Done()</c> would, then the app built; otherwise the route is silently dropped.
-  /// </remarks>
   private object? DispatchBuild(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (receiver is IIrRouteBuilder routeBuilder)
@@ -212,27 +183,19 @@ public sealed partial class DslInterpreter
       receiver = TryDoneRoute(invocation, routeBuilder);
     }
 
-    // Ignore Build() calls on non-Nuru types (e.g., DotNet.Build().Build())
     if (receiver is not IrAppBuilder appBuilder)
     {
       return null;
     }
 
-    // Mark as built, recording the Build() call so the emitter can attach the capabilities catalog
     appBuilder.Build(ExtractBuildInterceptSite(invocation));
 
-    // Track this built app for finalization, and which Build() call built it
     BuiltApps.Add(appBuilder);
     BuildCalls[invocation] = appBuilder;
 
-    // Return a marker for RunAsync detection
     return new BuiltAppMarker(appBuilder);
   }
 
-  /// <summary>
-  /// Extracts the intercept site of a Build() call and the type that declares that Build().
-  /// Returns null when the call cannot be intercepted.
-  /// </summary>
   private BuildInterceptSite? ExtractBuildInterceptSite(InvocationExpressionSyntax invocation)
   {
     if (SemanticModel.GetSymbolInfo(invocation, CancellationToken).Symbol is not IMethodSymbol { ContainingType: INamedTypeSymbol containingType })
@@ -244,14 +207,8 @@ public sealed partial class DslInterpreter
       : new BuildInterceptSite(site, containingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
   }
 
-  /// <summary>
-  /// Dispatches RunAsync() call to a built app.
-  /// </summary>
   private object? DispatchRunAsyncCall(InvocationExpressionSyntax invocation, object? receiver)
   {
-    // Receiver could be:
-    // 1. BuiltAppMarker - from chained ".Build().RunAsync()"
-    // 2. IrAppBuilder - from variable reference "app.RunAsync()"
     IrAppBuilder? appBuilder = receiver switch
     {
       BuiltAppMarker marker => (IrAppBuilder)marker.Builder,
@@ -259,13 +216,11 @@ public sealed partial class DslInterpreter
       _ => null
     };
 
-    // Ignore RunAsync() calls on non-Nuru types (e.g., CommandResult.RunAsync())
     if (appBuilder is null)
     {
       return null;
     }
 
-    // Extract and add the intercept site
     InterceptSiteModel? site = InterceptSiteExtractor.Extract(SemanticModel, invocation);
     if (site is not null)
     {
@@ -273,17 +228,11 @@ public sealed partial class DslInterpreter
       BoundEntryPointCalls.Add(invocation);
     }
 
-    return null; // RunAsync returns void/Task
+    return null;
   }
 
-  /// <summary>
-  /// Dispatches RunReplAsync() call to a built app.
-  /// </summary>
   private object? DispatchRunReplAsyncCall(InvocationExpressionSyntax invocation, object? receiver)
   {
-    // Receiver could be:
-    // 1. BuiltAppMarker - from chained ".Build().RunReplAsync()"
-    // 2. IrAppBuilder - from variable reference "app.RunReplAsync()"
     IrAppBuilder? appBuilder = receiver switch
     {
       BuiltAppMarker marker => (IrAppBuilder)marker.Builder,
@@ -291,13 +240,11 @@ public sealed partial class DslInterpreter
       _ => null
     };
 
-    // Ignore RunReplAsync() calls on non-Nuru types
     if (appBuilder is null)
     {
       return null;
     }
 
-    // Extract and add the intercept site
     InterceptSiteModel? site = InterceptSiteExtractor.Extract(SemanticModel, invocation);
     if (site is not null)
     {
@@ -305,9 +252,6 @@ public sealed partial class DslInterpreter
       BoundEntryPointCalls.Add(invocation);
     }
 
-    return null; // RunReplAsync returns void/Task
+    return null;
   }
-
-  // HELPER METHODS
-  // ═══════════════════════════════════════════════════════════════════════════════
 }

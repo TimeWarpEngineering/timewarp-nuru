@@ -2,6 +2,10 @@
 // Global usings shared by every file in the analyzers project.
 #endregion
 
+#region Design
+// - InternalsVisibleTo grants the TimeWarp.Nuru.Build MSBuild task project access to the internal extractors.
+#endregion
+
 global using ICSharpCode.Decompiler;
 global using ICSharpCode.Decompiler.CSharp;
 global using ICSharpCode.Decompiler.Metadata;
@@ -29,5 +33,4 @@ global using TimeWarp.Nuru;
 global using TimeWarp.Nuru.Generators;
 global using TimeWarp.Nuru.Validation;
 
-// Allow MSBuild task project to access internal extractors
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("TimeWarp.Nuru.Build")]

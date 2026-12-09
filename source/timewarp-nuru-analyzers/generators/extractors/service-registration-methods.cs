@@ -5,19 +5,14 @@
 #region Design
 // Whitelist primitives (Add{Lifetime} / TryAdd{Lifetime}), never user method names.
 // AddLogging / AddHttpClient stay special-cased elsewhere and are not lowered here.
+// - SessionScoped and CommandScoped contain "Scoped", so they must be matched before AddScoped.
+// - TryAdd variants are replayed in order against the accumulated model.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Classifies IServiceCollection registration APIs that source-gen DI can lower to
-/// <see cref="ServiceDefinition"/> entries.
-/// </summary>
 internal static class ServiceRegistrationMethods
 {
-  /// <summary>
-  /// Standard lifetime registration methods with bodies we already analyze.
-  /// </summary>
   internal static readonly HashSet<string> LifetimeAdds =
     [
       with(StringComparer.Ordinal),
@@ -28,9 +23,6 @@ internal static class ServiceRegistrationMethods
       "AddCommandScoped"
     ];
 
-  /// <summary>
-  /// TryAdd variants replayed in order against the accumulated model.
-  /// </summary>
   internal static readonly HashSet<string> TryAdds =
     [
       with(StringComparer.Ordinal),
@@ -41,9 +33,6 @@ internal static class ServiceRegistrationMethods
       "TryAddCommandScoped"
     ];
 
-  /// <summary>
-  /// Existing special-cases that scrape lambdas; not lowered as collection scripts.
-  /// </summary>
   internal static readonly HashSet<string> SpecialCased =
     [with(StringComparer.Ordinal), "AddLogging", "AddHttpClient"];
 
@@ -62,7 +51,6 @@ internal static class ServiceRegistrationMethods
       return false;
     }
 
-    // SessionScoped and CommandScoped contain "Scoped"; match them before AddScoped.
     if (methodName.Contains("SessionScoped", StringComparison.Ordinal))
       lifetime = ServiceLifetime.SessionScoped;
     else if (methodName.Contains("CommandScoped", StringComparison.Ordinal))

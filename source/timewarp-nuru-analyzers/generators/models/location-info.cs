@@ -1,30 +1,22 @@
 #region Purpose
-// Value-equatable source location for generator models, since Roslyn's Location is tied to a live SyntaxTree.
+// Value-equatable source location for generator models, because Roslyn's Location is tied to a live SyntaxTree.
+#endregion
+
+#region Design
+// - Roslyn's `Location` is tied to a live `SyntaxTree`, so carrying it in a model defeats value equality
+//   (every edit makes a fresh tree) and re-runs the emit stage; this record keeps only the path and spans.
+// - `ToLocation` binds to the matching syntax tree when a compilation is given so `#pragma warning` can
+//   suppress the diagnostic; a path-only location has no `SourceTree` and pragmas do not apply.
+// - `CreateFrom` returns null when the location has no source tree.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Value-equatable representation of a source location for use inside incremental-generator
-/// models. Roslyn's <see cref="Location"/> is tied to a live <c>SyntaxTree</c>, so carrying it
-/// in a model record defeats value equality (every edit produces a fresh tree) and forces the
-/// emit stage to re-run. This record stores only the path and spans (all value types), then
-/// rebuilds a <see cref="Location"/> on demand when a diagnostic is actually created.
-/// </summary>
-/// <param name="FilePath">Source file path.</param>
-/// <param name="TextSpan">Character span within the file.</param>
-/// <param name="LineSpan">Line/column span within the file.</param>
 public sealed record LocationInfo(
   string FilePath,
   TextSpan TextSpan,
   LinePositionSpan LineSpan)
 {
-  /// <summary>
-  /// Rebuilds a <see cref="Location"/> for diagnostic reporting.
-  /// When <paramref name="compilation"/> contains the source file, the location is bound to
-  /// that syntax tree so <c>#pragma warning</c> can suppress it. A path-only location has no
-  /// <see cref="Location.SourceTree"/>, and pragmas do not apply.
-  /// </summary>
   public Location ToLocation(Compilation? compilation = null)
   {
     if (compilation is not null)
@@ -39,10 +31,6 @@ public sealed record LocationInfo(
     return Location.Create(FilePath, TextSpan, LineSpan);
   }
 
-  /// <summary>
-  /// Captures a <see cref="Location"/> into an equatable <see cref="LocationInfo"/>,
-  /// or returns null when the location has no source information.
-  /// </summary>
   public static LocationInfo? CreateFrom(Location? location)
   {
     if (location is null || location.SourceTree is null)

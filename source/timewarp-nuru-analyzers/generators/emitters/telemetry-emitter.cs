@@ -8,24 +8,25 @@
 // - TracerProvider and MeterProvider setup code
 //
 // Command spans and command metrics are not emitted here. UseTelemetry() registers
-// TelemetryBehavior as the app's outermost behavior (IrAppBuilder.EffectiveBehaviors, task 552),
+// TelemetryBehavior as the app's outermost behavior (IrAppBuilder.EffectiveBehaviors),
 // and the setup below listens to its "TimeWarp.Nuru.Behavior" source and meter.
 //
 // Extra sources and meters an app names through NuruTelemetryOptions.ActivitySources / Meters
-// (task 561, e.g. "TimeWarp.Taratibu" walk spans) are added after Nuru's own, one literal
+// (for example "TimeWarp.Taratibu" walk spans) are added after Nuru's own, one literal
 // AddSource / AddMeter call per name. With none configured the output is unchanged.
+// - Extension methods are emitted in static form with `global::` declaring types because the generated file
+//   cannot rely on the app's usings.
+// - Exporters never get `o.Endpoint = <base>` directly, which would turn off the SDK's `/v1/{signal}` append
+//   for http/protobuf; `NuruOtlpEndpoint.Configure` sets the per-signal URL instead.
+// - Logging minimum level is set by configuring `LoggerFilterOptions.MinLevel` directly, because
+//   `SetMinimumLevel` in static form is ambiguous (CS0433).
+// - Telemetry is flushed before RunAsync returns; CLI apps exit right after the run.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Emits OpenTelemetry infrastructure code when telemetry is enabled.
-/// </summary>
 internal static class TelemetryEmitter
 {
-  /// <summary>
-  /// Emits the telemetry infrastructure fields (ActivitySource, Meter, counters, histograms).
-  /// </summary>
   public static void EmitTelemetryFields(StringBuilder sb, bool enableTracing, bool enableMetrics)
   {
     if (!enableTracing && !enableMetrics)
@@ -48,10 +49,6 @@ internal static class TelemetryEmitter
     sb.AppendLine();
   }
 
-  /// <summary>
-  /// Emits the telemetry provider setup code.
-  /// This should be called at the start of RunAsync_Intercepted to set up OTLP exporters.
-  /// </summary>
   public static void EmitTelemetrySetup(StringBuilder sb, TelemetryModel options)
   {
     if (!options.EnableTracing && !options.EnableMetrics && !options.EnableLogging)
@@ -96,15 +93,9 @@ internal static class TelemetryEmitter
     }
 
     sb.AppendLine();
-    // Extension methods are called in static form with global:: declaring types: the generated
-    // file cannot rely on the app's usings to bring them into scope (task 521).
     sb.AppendLine("      global::OpenTelemetry.Resources.ResourceBuilder __resource = global::OpenTelemetry.Resources.ResourceBuilderExtensions.AddService(");
     sb.AppendLine("        global::OpenTelemetry.Resources.ResourceBuilder.CreateDefault(), serviceName: __serviceName, serviceVersion: __serviceVersion);");
     sb.AppendLine();
-    // OTLP endpoint (task 551). Exporters never get o.Endpoint = <base> directly: that turns off
-    // the SDK's /v1/{signal} append for http/protobuf. NuruOtlpEndpoint.Configure sets the
-    // per-signal URL from a code-set OtlpEndpoint (a base URL) or from
-    // OTEL_EXPORTER_OTLP_{SIGNAL}_ENDPOINT, and otherwise leaves the SDK's env handling on.
     if (!string.IsNullOrEmpty(options.OtlpEndpoint))
     {
       sb.AppendLine("      string? __otlpCodeEndpoint = __otlpEndpoint;");
@@ -153,9 +144,6 @@ internal static class TelemetryEmitter
       sb.AppendLine("      // Logging: Export structured logs to OTLP");
       sb.AppendLine("      app.LoggerFactory = global::Microsoft.Extensions.Logging.LoggerFactory.Create(builder =>");
       sb.AppendLine("      {");
-      // SetMinimumLevel cannot be called in static form: Microsoft.Extensions.Logging.LoggingBuilderExtensions
-      // is declared in both Microsoft.Extensions.Logging and Microsoft.Extensions.Logging.Configuration
-      // (CS0433). Configure LoggerFilterOptions.MinLevel directly, which is what SetMinimumLevel does.
       sb.AppendLine("        global::Microsoft.Extensions.DependencyInjection.OptionsServiceCollectionExtensions.Configure<global::Microsoft.Extensions.Logging.LoggerFilterOptions>(");
       sb.AppendLine("          builder.Services, o => o.MinLevel = global::Microsoft.Extensions.Logging.LogLevel.Information);");
       sb.AppendLine("        global::Microsoft.Extensions.Logging.OpenTelemetryLoggingExtensions.AddOpenTelemetry(builder, options =>");
@@ -170,17 +158,10 @@ internal static class TelemetryEmitter
     sb.AppendLine();
   }
 
-  /// <summary>
-  /// Returns the AddOtlpExporter configure delegate for one signal.
-  /// </summary>
-  /// <param name="signalConstant">The NuruOtlpEndpoint constant name: Traces, Metrics, or Logs.</param>
   private static string ConfigureExporter(string signalConstant) =>
     "o => global::TimeWarp.Nuru.NuruOtlpEndpoint.Configure(o, __otlpCodeEndpoint, "
     + $"global::TimeWarp.Nuru.NuruOtlpEndpoint.{signalConstant})";
 
-  /// <summary>
-  /// Emits code to flush telemetry before returning from RunAsync.
-  /// </summary>
   public static void EmitTelemetryFlush(StringBuilder sb)
   {
     sb.AppendLine("    // Flush telemetry before exit (critical for CLI apps)");

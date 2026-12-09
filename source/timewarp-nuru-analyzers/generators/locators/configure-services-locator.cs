@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .ConfigureServices(...) calls for DI registration.
-/// </summary>
 internal static class ConfigureServicesLocator
 {
   private const string MethodName = "ConfigureServices";

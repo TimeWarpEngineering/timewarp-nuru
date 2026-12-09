@@ -3,23 +3,32 @@
 #endregion
 
 #region Design
-// Structure signature: Normalized form ignoring parameter names and types
-// Required signature: Only literals and required parameters (no options, no optional params)
+// - Structure signature is a normalized form that ignores parameter names and types, so `get {id:int}`, `get
+//   {name:string}` and `get {x}` share one signature; `{id:int?}` keeps its optional marker and `{*args}` its
+//   catch-all marker. Routes sharing a signature are checked for duplicates (R002) and type-constraint
+//   conflicts (R001).
+// - Required signature holds only literals, required parameters, required options with values,
+//   effectively-required flags and the end-of-options separator. Routes sharing a required signature match
+//   the same core inputs and are checked for unreachability (R003).
+// - The required signature excludes optional options, bound boolean flags (optional at match time), optional
+//   parameters and catch-all parameters.
+// - An unbound boolean flag is a route discriminator: `list --all` with no bool parameter must be present to
+//   match, so it is part of the required signature and differs from `list {filter?}`.
+// - Both signatures include the group prefix, and the structure signature uses the option's long form with
+//   its value normalized.
+// - Exact duplicate patterns are reported (by EffectivePattern) before type-constraint conflicts, so
+//   ConstraintsDiffer assumes the caller checked duplicates first.
+// - A conflict exists when one parameter is typed and the other is not, or both are typed differently; option
+//   value constraints are compared by option name when both options take a value.
+// - Within a required-signature group routes are sorted by descending specificity; the earlier route shadows
+//   the later ones, and with equal specificity the first wins and the second is unreachable. Identical
+//   patterns are left to duplicate detection and each unreachable route is reported once.
 #endregion
 
 namespace TimeWarp.Nuru.Validation;
 
-/// <summary>
-/// Validates routes for overlapping structures, duplicates, and unreachable routes.
-/// </summary>
 internal static class OverlapValidator
 {
-  /// <summary>
-  /// Validates routes for various overlap and conflict issues.
-  /// </summary>
-  /// <param name="routes">The routes to validate.</param>
-  /// <param name="routeLocations">Map from route pattern to source location for error reporting.</param>
-  /// <returns>Diagnostics for any issues found.</returns>
   public static ImmutableArray<Diagnostic> Validate(
     ImmutableArray<RouteDefinition> routes,
     IReadOnlyDictionary<string, Location> routeLocations)
@@ -29,7 +38,6 @@ internal static class OverlapValidator
 
     List<Diagnostic> diagnostics = [];
 
-    // Check 1: Group by structure signature for type conflicts and duplicates
     Dictionary<string, List<RouteDefinition>> routesBySignature = [];
 
     foreach (RouteDefinition route in routes)
@@ -55,32 +63,16 @@ internal static class OverlapValidator
       diagnostics.AddRange(groupDiagnostics);
     }
 
-    // Check 2: Group by required signature for unreachable routes
     ImmutableArray<Diagnostic> unreachableDiagnostics = CheckForUnreachableRoutes(routes, routeLocations);
     diagnostics.AddRange(unreachableDiagnostics);
 
     return [.. diagnostics];
   }
 
-  /// <summary>
-  /// Computes a structure signature for a route that ignores parameter names and types.
-  /// </summary>
-  /// <remarks>
-  /// Examples:
-  /// - "get {id:int}"      -> "get {P}"
-  /// - "get {name:string}" -> "get {P}"
-  /// - "get {x}"           -> "get {P}"
-  /// - "get {id:int?}"     -> "get {P?}"
-  /// - "get {*args}"       -> "get {*}"
-  /// - "--verbose"         -> "--verbose"
-  /// - "--output {path}"   -> "--output {P}"
-  /// </remarks>
   private static string ComputeStructureSignature(RouteDefinition route)
   {
-    // Use the parsed pattern segments to build signature
     StringBuilder signature = new();
 
-    // Include group prefix if present
     if (!string.IsNullOrEmpty(route.GroupPrefix))
     {
       signature.Append(route.GroupPrefix);
@@ -114,7 +106,6 @@ internal static class OverlapValidator
           break;
 
         case OptionDefinition option:
-          // Include option name (long form preferred) but normalize parameter
           string optionName = option.LongFormWithPrefix ?? option.ShortFormWithPrefix ?? "--option";
           signature.Append(optionName);
 
@@ -133,7 +124,6 @@ internal static class OverlapValidator
           break;
 
         case EndOfOptionsSeparatorDefinition:
-          // End-of-options separator is a distinguishing element
           signature.Append("--");
           break;
       }
@@ -142,16 +132,12 @@ internal static class OverlapValidator
     return signature.ToString();
   }
 
-  /// <summary>
-  /// Checks a group of routes with the same signature for type constraint conflicts and duplicates.
-  /// </summary>
   private static ImmutableArray<Diagnostic> CheckGroupForTypeConflicts(
     List<RouteDefinition> group,
     IReadOnlyDictionary<string, Location> routeLocations)
   {
     List<Diagnostic> diagnostics = [];
 
-    // Compare each pair
     for (int i = 0; i < group.Count; i++)
     {
       for (int j = i + 1; j < group.Count; j++)
@@ -159,10 +145,8 @@ internal static class OverlapValidator
         RouteDefinition route1 = group[i];
         RouteDefinition route2 = group[j];
 
-        // Check for exact duplicate patterns first (use EffectivePattern for accurate comparison)
         if (route1.EffectivePattern == route2.EffectivePattern)
         {
-          // Get location for the first route (or use a default)
           Location location = RouteLocationLookup.FindOrNone(route1, routeLocations);
 
           Diagnostic diagnostic = Diagnostic.Create(
@@ -171,13 +155,11 @@ internal static class OverlapValidator
             route1.EffectivePattern);
 
           diagnostics.Add(diagnostic);
-          continue; // Don't also report type constraint conflict for same pattern
+          continue;
         }
 
-        // Check if they have different type constraints
         if (HaveDifferentTypeConstraints(route1, route2))
         {
-          // Get location for the first route (or use a default)
           Location location = RouteLocationLookup.FindOrNone(route1, routeLocations);
 
           Diagnostic diagnostic = Diagnostic.Create(
@@ -194,49 +176,36 @@ internal static class OverlapValidator
     return [.. diagnostics];
   }
 
-  /// <summary>
-  /// Determines if two routes have different type constraints at corresponding positions.
-  /// Note: Caller should check for duplicate patterns first before calling this method.
-  /// </summary>
   private static bool HaveDifferentTypeConstraints(RouteDefinition route1, RouteDefinition route2)
   {
-    // Get parameter segments from each route
     List<ParameterDefinition> params1 = [.. route1.Parameters];
     List<ParameterDefinition> params2 = [.. route2.Parameters];
 
-    // Must have same number of parameters (since signatures match)
     if (params1.Count != params2.Count)
       return false;
 
-    // Check each parameter pair
     for (int i = 0; i < params1.Count; i++)
     {
       ParameterDefinition p1 = params1[i];
       ParameterDefinition p2 = params2[i];
 
-      // Compare type constraints
-      // Different if: one has type and other doesn't, or both have different types
       bool p1HasType = !string.IsNullOrEmpty(p1.TypeConstraint);
       bool p2HasType = !string.IsNullOrEmpty(p2.TypeConstraint);
 
       if (p1HasType != p2HasType)
       {
-        // One typed, one untyped - conflict
         return true;
       }
 
       if (p1HasType && p2HasType && p1.TypeConstraint != p2.TypeConstraint)
       {
-        // Both typed but different types - conflict
         return true;
       }
     }
 
-    // Also check option value type constraints
     List<OptionDefinition> opts1 = [.. route1.Options];
     List<OptionDefinition> opts2 = [.. route2.Options];
 
-    // Match options by name
     foreach (OptionDefinition opt1 in opts1)
     {
       OptionDefinition? opt2 = opts2.FirstOrDefault(o =>
@@ -245,7 +214,6 @@ internal static class OverlapValidator
       if (opt2 is null)
         continue;
 
-      // Compare value type constraints if both have values
       if (opt1.ExpectsValue && opt2.ExpectsValue)
       {
         bool opt1HasType = !string.IsNullOrEmpty(opt1.TypeConstraint);
@@ -262,26 +230,10 @@ internal static class OverlapValidator
     return false;
   }
 
-  /// <summary>
-  /// Computes a required signature for a route - literals, required parameters, and required options.
-  /// This excludes optional elements (optional options, optional parameters, catch-all).
-  /// Routes with the same required signature match the same "core" inputs.
-  /// </summary>
-  /// <remarks>
-  /// Examples:
-  /// - "deploy {env} --force?"    -> "deploy {P}"           (optional flag)
-  /// - "deploy {env}"             -> "deploy {P}"
-  /// - "deploy production"        -> "deploy production"
-  /// - "git commit --amend"       -> "git commit --amend"   (required flag)
-  /// - "get {id} {name?}"         -> "get {P}"
-  /// - "test --verbose --watch?"  -> "test --verbose"       (one required, one optional)
-  /// - "round {v} --mode {m}"     -> "round {P} --mode {P}" (required option with value)
-  /// </remarks>
   private static string ComputeRequiredSignature(RouteDefinition route)
   {
     StringBuilder signature = new();
 
-    // Include group prefix if present
     if (!string.IsNullOrEmpty(route.GroupPrefix))
     {
       signature.Append(route.GroupPrefix);
@@ -298,26 +250,18 @@ internal static class OverlapValidator
           break;
 
         case ParameterDefinition param when !param.IsOptional && !param.IsCatchAll:
-          // Only include required parameters (not optional, not catch-all)
           if (signature.Length > 0)
             signature.Append(' ');
           signature.Append("{P}");
           break;
 
         case OptionDefinition option when option.IsFlag && !option.IsOptional && !option.IsFlagBound(route):
-          // Effectively-required flag: an unbound boolean flag is a route discriminator
-          // (e.g. "list --all" with no bool parameter). It must be present to match, so
-          // it is part of the required signature and differentiates from "list {filter?}".
-          // Bound flags (optional at match time) and --flag? stay excluded.
           if (signature.Length > 0)
             signature.Append(' ');
           signature.Append(option.LongFormWithPrefix ?? option.ShortFormWithPrefix ?? "--opt");
           break;
 
         case OptionDefinition option when !option.IsOptional && option.ExpectsValue:
-          // Include required options with values (those without ? that expect a value)
-          // Boolean flags are excluded because they're always optional at runtime
-          // (per design: "Boolean flags are scored but always optional")
           if (signature.Length > 0)
             signature.Append(' ');
           signature.Append(option.LongFormWithPrefix ?? option.ShortFormWithPrefix ?? "--opt");
@@ -325,33 +269,22 @@ internal static class OverlapValidator
           break;
 
         case EndOfOptionsSeparatorDefinition:
-          // End-of-options separator is always required when present
           if (signature.Length > 0)
             signature.Append(' ');
           signature.Append("--");
           break;
-
-          // Skip: optional options (--flag?),
-          //       bound boolean flags - optional at match time (presence=true, absence=false),
-          //       optional parameters ({param?}),
-          //       catch-all ({*args})
       }
     }
 
     return signature.ToString();
   }
 
-  /// <summary>
-  /// Checks for unreachable routes - routes that can never be matched because
-  /// another route with equal or higher specificity matches all the same inputs.
-  /// </summary>
   private static ImmutableArray<Diagnostic> CheckForUnreachableRoutes(
     ImmutableArray<RouteDefinition> routes,
     IReadOnlyDictionary<string, Location> routeLocations)
   {
     List<Diagnostic> diagnostics = [];
 
-    // Group routes by their required signature
     Dictionary<string, List<RouteDefinition>> routesByRequiredSignature = [];
 
     foreach (RouteDefinition route in routes)
@@ -367,20 +300,16 @@ internal static class OverlapValidator
       group.Add(route);
     }
 
-    // Check each group for shadowing
     foreach (KeyValuePair<string, List<RouteDefinition>> entry in routesByRequiredSignature)
     {
       List<RouteDefinition> group = entry.Value;
       if (group.Count < 2)
         continue;
 
-      // Sort by specificity descending (highest first)
       List<RouteDefinition> sortedGroup = [.. group.OrderByDescending(r => r.ComputedSpecificity)];
 
-      // Track which routes have been reported as unreachable to avoid duplicates
       HashSet<string> reportedUnreachable = [];
 
-      // Compare each pair - higher specificity route shadows lower ones
       for (int i = 0; i < sortedGroup.Count; i++)
       {
         RouteDefinition higherRoute = sortedGroup[i];
@@ -389,29 +318,21 @@ internal static class OverlapValidator
         {
           RouteDefinition lowerRoute = sortedGroup[j];
 
-          // Skip if same pattern (handled by duplicate detection)
           if (higherRoute.EffectivePattern == lowerRoute.EffectivePattern)
             continue;
 
-          // Skip if already reported this route as unreachable
           if (reportedUnreachable.Contains(lowerRoute.EffectivePattern))
             continue;
 
-          // sortedGroup is ordered by descending ComputedSpecificity and j > i, so higherRoute
-          // always shadows lowerRoute here (equal specificity: first wins, second is unreachable).
-          // The previous `higherRoute.ComputedSpecificity >= lowerRoute.ComputedSpecificity` guard
-          // was therefore always true; kept as a scoping block for the diagnostic's locals.
           {
             Location location = RouteLocationLookup.FindOrNone(lowerRoute, routeLocations);
 
-            // Get the location of the shadowing route for additional context
             Location? higherLocation = RouteLocationLookup.Find(higherRoute, routeLocations);
 
             IEnumerable<Location> additionalLocations = higherLocation is not null
               ? [higherLocation]
               : [];
 
-            // Format the shadowing route's location for the message
             string higherLocationString = FormatLocation(higherLocation);
 
             Diagnostic diagnostic = Diagnostic.Create(
@@ -434,9 +355,6 @@ internal static class OverlapValidator
     return [.. diagnostics];
   }
 
-  /// <summary>
-  /// Formats a location for display in diagnostic messages.
-  /// </summary>
   private static string FormatLocation(Location? location)
   {
     if (location is null || location == Location.None)
@@ -447,9 +365,8 @@ internal static class OverlapValidator
       return "unknown location";
 
     string filePath = lineSpan.Path;
-    int line = lineSpan.StartLinePosition.Line + 1; // Convert to 1-based
+    int line = lineSpan.StartLinePosition.Line + 1;
 
-    // Extract just the filename for brevity
     string fileName = Path.GetFileName(filePath);
 
     return $"{fileName}:{line}";

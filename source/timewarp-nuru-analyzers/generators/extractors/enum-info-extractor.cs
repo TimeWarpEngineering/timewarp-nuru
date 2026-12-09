@@ -1,28 +1,21 @@
 #region Purpose
-// Resolves enum member names up front into an equatable set so the emit stage does not need the live Compilation.
+// Resolves enum member names up front into an equatable set so the emit stage does not need the live
+// Compilation.
+#endregion
+
+#region Design
+// - The provider is combined with CompilationProvider and re-executes on every edit, but its output is value-
+//   equatable, so the emit stage is cached while enum shapes are unchanged.
+// - It must gather the union of every type-name string an emitter may later resolve
+//   (CompletionDataExtractor.ExtractEnumParameters and CapabilitiesEmitter.ExtractEnumValues), because a
+//   missing enum silently drops AllowedValues and completion values. A superset is harmless.
+// - Type-name normalization must match the normalization the emitters apply to their lookup keys.
+// - A nested type's display name is not its metadata name, so GetTypeByMetadataName misses it; the fallback
+//   walks namespaces and types segment by segment, matching name and generic arity.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Resolves the enum member names the emit stage needs, up front, into a value-equatable
-/// <see cref="EnumInfo"/> set — so the emitters no longer need the live <see cref="Compilation"/>.
-/// </summary>
-/// <remarks>
-/// This runs in a provider that is combined with the <c>CompilationProvider</c>, so it re-executes
-/// on every edit; but its OUTPUT is equatable, so when the enum shapes are unchanged the emit stage
-/// (which consumes this set, not the compilation) compares equal and is cached.
-///
-/// Correctness requirement: it must gather the UNION of every candidate type-name string that any
-/// emitter might later resolve, because a MISSING enum silently drops <c>AllowedValues</c>/completion
-/// values. The two downstream resolution sites are:
-/// <list type="number">
-///   <item><c>CompletionDataExtractor.ExtractEnumParameters</c> — <c>Handler.Parameters[*].ParameterTypeName</c>.</item>
-///   <item><c>CapabilitiesEmitter.ExtractEnumValues</c> — <c>ParameterDefinition/OptionDefinition.ResolvedClrTypeName</c>,
-///     then the matching handler parameter type when that does not resolve (already covered by set 1).</item>
-/// </list>
-/// A superset is safe (extra entries are harmless).
-/// </remarks>
 internal static class EnumInfoExtractor
 {
   public static EquatableArray<EnumInfo> Resolve(GeneratorModel? model, Compilation compilation, CancellationToken cancellationToken)
@@ -76,9 +69,6 @@ internal static class EnumInfoExtractor
     return [.. result];
   }
 
-  /// <summary>
-  /// Builds a lookup dictionary (normalized metadata name → member names) for the emitters.
-  /// </summary>
   public static IReadOnlyDictionary<string, ImmutableArray<string>> BuildLookup(EquatableArray<EnumInfo> enumInfo)
   {
     Dictionary<string, ImmutableArray<string>> lookup = [with(StringComparer.Ordinal)];
@@ -88,13 +78,6 @@ internal static class EnumInfoExtractor
     return lookup;
   }
 
-  /// <summary>
-  /// Normalizes a type name for metadata lookup: strips the <c>global::</c> prefix, trailing
-  /// nullable <c>?</c>, array suffixes (<c>[]</c>), and collection wrappers
-  /// (<c>IEnumerable&lt;T&gt;</c>/<c>IList&lt;T&gt;</c>/<c>ICollection&lt;T&gt;</c>) so
-  /// <c>MyEnum[]</c> and <c>IEnumerable&lt;MyEnum&gt;</c> resolve to the element enum.
-  /// Must match the normalization the emitters apply to their lookup keys.
-  /// </summary>
   public static string Normalize(string typeName)
   {
     if (typeName.StartsWith("global::", StringComparison.Ordinal))
@@ -128,10 +111,6 @@ internal static class EnumInfoExtractor
     return typeName;
   }
 
-  /// <summary>
-  /// If <paramref name="typeName"/> is IEnumerable&lt;T&gt;, IList&lt;T&gt;, or ICollection&lt;T&gt;,
-  /// returns the type argument T.
-  /// </summary>
   private static bool TryUnwrapCollectionTypeArgument(string typeName, out string elementType)
   {
     elementType = "";
@@ -158,14 +137,6 @@ internal static class EnumInfoExtractor
     return false;
   }
 
-  /// <summary>
-  /// Resolves a normalized C# type name (as produced by <c>FullyQualifiedFormat</c>, minus
-  /// <c>global::</c>) to its enum symbol. A nested type's display name (<c>NS.Outer.Inner</c>,
-  /// <c>NS.Outer&lt;int&gt;.Inner</c>) is not its metadata name (<c>NS.Outer+Inner</c>,
-  /// <c>NS.Outer`1+Inner</c>), so <see cref="Compilation.GetTypeByMetadataName"/> misses it; the
-  /// fallback walks the namespace and type members of <see cref="Compilation.GlobalNamespace"/>
-  /// segment by segment, matching each type segment by name and generic arity.
-  /// </summary>
   private static INamedTypeSymbol? ResolveEnumSymbol(Compilation compilation, string typeName)
   {
     INamedTypeSymbol? byMetadata = compilation.GetTypeByMetadataName(typeName);
@@ -208,10 +179,6 @@ internal static class EnumInfoExtractor
     return null;
   }
 
-  /// <summary>
-  /// Splits <c>NS.Outer&lt;A.B, C&gt;.Inner</c> on top-level dots into (name, generic arity)
-  /// segments: <c>(NS, 0), (Outer, 2), (Inner, 0)</c>. Returns null for a malformed name.
-  /// </summary>
   private static List<(string Name, int Arity)>? SplitTypeName(string typeName)
   {
     List<(string Name, int Arity)> segments = [];

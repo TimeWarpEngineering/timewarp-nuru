@@ -2,57 +2,34 @@
 // Compile-time model of a complete route definition, consumed only by the source generator.
 #endregion
 
+#region Design
+// - `MessageType` is one of `Query`, `Command`, `IdempotentCommand` or `Unspecified`.
+// - `FullPattern` is `GroupPrefix` plus `OriginalPattern`; `EffectivePattern` is rebuilt from segments, so
+//   for an endpoint it includes the parameters and options taken from its properties.
+// - `Literals` and `PositionalMatchSegments` prepend the group prefix words as literals and renumber
+//   positions; the matcher emitter relies on that positional order. `PositionalMatchSegments` also includes
+//   the `--` separator.
+// - `HasEndOfOptions` means the `--` must be present in the input and is matched as part of the route.
+// - `HasRawCatchAll` (`{**name}`) hands the handler every remaining token, including option-shaped ones.
+// - `Implements` declares filter interfaces for delegate routes (`.Implements<T>()`); for endpoints the
+//   command class's own interfaces are used.
+// - `Destructive` and `OpenWorld` are the endpoint class's `TimeWarp.Contracts` attribute values; null means
+//   the attribute is absent (`Destructive` can also be an explicit false).
+// - `IsLocalOnly` means a served app never forwards the route; `IsExclusive` means its calls take the app's
+//   exclusive gate.
+// - `GroupPath` holds metadata-only group segments from `[Operation(Group = ...)]` and is not part of the
+//   pattern; `CatalogGroupPath` uses it when set, otherwise the `GroupPrefix` words.
+// - `Title` is the operation's title or the route class's `[DisplayName]`; null when unset or blank.
+// - `GroupDescriptions` are keyed by each group's full prefix, root to leaf; `FindGroupDescription` compares
+//   ignoring case.
+// - `WithStrippedGroupPrefix` drops leading prefix words for subset CLI editions; `GroupDescriptions` keys
+//   drop the same words and a group whose prefix is dropped entirely loses its description.
+// - `IsExplicitOnly` marks a referenced-assembly endpoint found only through `Map<T>()`;
+//   `DiscoverEndpoints()` skips it.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Design-time representation of a complete route definition.
-/// This type exists only during compilation for use by the source generator.
-/// </summary>
-/// <param name="OriginalPattern">The original route pattern string as written in code</param>
-/// <param name="Segments">The parsed segments of the route</param>
-/// <param name="MessageType">The inferred message type (Query, Command, IdempotentCommand, Unspecified)</param>
-/// <param name="Description">Optional description for help text</param>
-/// <param name="Handler">Information about the handler method</param>
-/// <param name="Pipeline">Optional middleware pipeline configuration</param>
-/// <param name="Aliases">Alternative patterns that map to the same handler</param>
-/// <param name="GroupPrefix">Prefix inherited from route group, if any</param>
-/// <param name="ComputedSpecificity">Calculated specificity for route matching priority</param>
-/// <param name="Order">Explicit order override, if specified</param>
-/// <param name="Implements">
-/// Interface implementations declared via <c>.Implements&lt;T&gt;()</c>.
-/// Used for delegate routes to declare filter interfaces for behaviors.
-/// </param>
-/// <param name="GroupTypeHierarchy">Type hierarchy for group filtering in subset CLI editions</param>
-/// <param name="Examples">
-/// Usage examples declared via <c>[NuruRouteExample]</c> or <c>.WithExample()</c>, in declaration order.
-/// </param>
-  /// <param name="Destructive">
-  /// The endpoint class's <c>TimeWarp.Contracts.DestructiveAttribute</c> value: true, false for
-  /// <c>[Destructive(false)]</c>, null without it.
-  /// </param>
-/// <param name="IsLocalOnly">
-/// True when the route carries <c>[LocalOnly]</c> or <c>.LocalOnly()</c>: a served app never forwards it.
-/// </param>
-/// <param name="IsExclusive">
-/// True when the route carries <c>[Exclusive]</c> or <c>.Exclusive()</c>: its calls take the app's exclusive gate.
-/// </param>
-/// <param name="GroupPath">
-/// Metadata-only group segments from <c>[Operation(Group = ...)]</c>. Not part of the route pattern.
-/// Empty when the group comes from <see cref="GroupPrefix"/> or the route is ungrouped.
-/// </param>
-  /// <param name="OpenWorld">The endpoint class's <c>TimeWarp.Contracts.OpenWorldAttribute</c> value, or null without it.</param>
-  /// <param name="Title">
-  /// An operation's <c>OperationAttribute.Title</c>, or a route class's <c>[DisplayName]</c> when it has no
-  /// operation. Null when unset or blank.
-  /// </param>
-/// <param name="GroupDescriptions">
-/// Descriptions from <c>[NuruRouteGroup(Description = ...)]</c> on the route's group classes, each keyed by
-/// that group's full prefix, root to leaf. Empty when no group sets one.
-/// </param>
-/// <param name="IsExplicitOnly">
-/// True for a referenced-assembly endpoint found only through <c>Map&lt;T&gt;()</c>. Only an app
-/// that maps it gets it; <c>DiscoverEndpoints()</c> does not.
-/// </param>
 public sealed record RouteDefinition(
   string OriginalPattern,
   EquatableArray<SegmentDefinition> Segments,
@@ -76,9 +53,6 @@ public sealed record RouteDefinition(
   bool IsExplicitOnly = false,
   EquatableArray<GroupDescriptionDefinition> GroupDescriptions = default)
 {
-  /// <summary>
-  /// Creates a RouteDefinition with default values for optional parameters.
-  /// </summary>
   public static RouteDefinition Create(
     string originalPattern,
     EquatableArray<SegmentDefinition> segments,
@@ -124,10 +98,6 @@ public sealed record RouteDefinition(
       GroupDescriptions: groupDescriptions ?? []);
   }
 
-  /// <summary>
-  /// Gets the catalog <c>groupPath</c>: <see cref="GroupPath"/> when set, otherwise the
-  /// <see cref="GroupPrefix"/> words.
-  /// </summary>
   public IReadOnlyList<string> CatalogGroupPath
   {
     get
@@ -141,9 +111,6 @@ public sealed record RouteDefinition(
     }
   }
 
-  /// <summary>
-  /// Gets the description of the group whose full prefix is <paramref name="prefix"/>, or null when unset.
-  /// </summary>
   public string? FindGroupDescription(string prefix)
   {
     if (GroupDescriptions.IsDefaultOrEmpty)
@@ -158,12 +125,6 @@ public sealed record RouteDefinition(
     return null;
   }
 
-  /// <summary>
-  /// Returns this route with <see cref="GroupPrefix"/> replaced by <paramref name="effectivePrefix"/>,
-  /// which drops leading words of the current prefix (group filtering for a subset edition). The
-  /// <see cref="GroupDescriptions"/> keys drop the same leading words, and a group whose prefix is
-  /// dropped entirely loses its description.
-  /// </summary>
   public RouteDefinition WithStrippedGroupPrefix(string? effectivePrefix)
   {
     int removed = CountWords(GroupPrefix) - CountWords(effectivePrefix);
@@ -184,19 +145,10 @@ public sealed record RouteDefinition(
   private static int CountWords(string? prefix) =>
     string.IsNullOrEmpty(prefix) ? 0 : prefix.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
 
-  /// <summary>
-  /// Gets the full pattern including group prefix.
-  /// </summary>
   public string FullPattern => string.IsNullOrEmpty(GroupPrefix)
     ? OriginalPattern
     : $"{GroupPrefix} {OriginalPattern}";
 
-  /// <summary>
-  /// Gets the effective pattern reconstructed from segments.
-  /// This includes all parameters and options extracted from endpoints.
-  /// For fluent routes, this matches FullPattern. For endpoints,
-  /// this shows the actual route structure with properties.
-  /// </summary>
   public string EffectivePattern
   {
     get
@@ -234,16 +186,12 @@ public sealed record RouteDefinition(
     }
   }
 
-  /// <summary>
-  /// Gets all literal segments in order, including group prefix literals.
-  /// </summary>
   public IEnumerable<LiteralDefinition> Literals
   {
     get
     {
       int position = 0;
 
-      // Prepend group prefix as literal(s) if present
       if (!string.IsNullOrEmpty(GroupPrefix))
       {
         foreach (string word in GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries))
@@ -252,7 +200,6 @@ public sealed record RouteDefinition(
         }
       }
 
-      // Then yield original literals from segments (with adjusted positions)
       foreach (LiteralDefinition literal in Segments.OfType<LiteralDefinition>())
       {
         yield return new LiteralDefinition(position++, literal.Value);
@@ -260,18 +207,12 @@ public sealed record RouteDefinition(
     }
   }
 
-  /// <summary>
-  /// Gets all segments that require positional matching, in order.
-  /// This includes group prefix literals, pattern literals, and end-of-options separators.
-  /// Used by the route matcher emitter to generate positional matching code.
-  /// </summary>
   public IEnumerable<SegmentDefinition> PositionalMatchSegments
   {
     get
     {
       int position = 0;
 
-      // Prepend group prefix as literal(s) if present
       if (!string.IsNullOrEmpty(GroupPrefix))
       {
         foreach (string word in GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries))
@@ -280,7 +221,6 @@ public sealed record RouteDefinition(
         }
       }
 
-      // Then yield literals and end-of-options from segments (with adjusted positions)
       foreach (SegmentDefinition segment in Segments)
       {
         switch (segment)
@@ -296,72 +236,35 @@ public sealed record RouteDefinition(
     }
   }
 
-  /// <summary>
-  /// Gets all parameter segments in order.
-  /// </summary>
   public IEnumerable<ParameterDefinition> Parameters =>
     Segments.OfType<ParameterDefinition>();
 
-  /// <summary>
-  /// Gets all option segments in order.
-  /// </summary>
   public IEnumerable<OptionDefinition> Options =>
     Segments.OfType<OptionDefinition>();
 
-  /// <summary>
-  /// Gets whether this route has any required parameters.
-  /// </summary>
   public bool HasRequiredParameters =>
     Parameters.Any(p => !p.IsOptional);
 
-  /// <summary>
-  /// Gets whether this route has any options.
-  /// </summary>
   public bool HasOptions => Options.Any();
 
-  /// <summary>
-  /// Gets whether this route has a catch-all parameter.
-  /// </summary>
   public bool HasCatchAll =>
     Parameters.Any(p => p.IsCatchAll);
 
-  /// <summary>
-  /// Gets whether this route has a raw catch-all ({**name}).
-  /// The handler receives every remaining token, including option-shaped tokens.
-  /// </summary>
   public bool HasRawCatchAll =>
     Parameters.Any(p => p.IsRaw);
 
-  /// <summary>
-  /// Gets whether this route has any optional positional parameters.
-  /// </summary>
   public bool HasOptionalPositionalParams =>
     Parameters.Any(p => p.IsOptional && !p.IsCatchAll);
 
-  /// <summary>
-  /// Gets whether this route explicitly includes the end-of-options separator (--).
-  /// When true, the -- must be present in the input and matched as part of the route.
-  /// </summary>
   public bool HasEndOfOptions =>
     Segments.OfType<EndOfOptionsSeparatorDefinition>().Any();
 
-  /// <summary>
-  /// Gets the interface type names this route's command implements.
-  /// Combines interfaces from <c>.Implements&lt;T&gt;()</c> calls (delegate routes)
-  /// and from the command class itself (endpoints).
-  /// </summary>
   public IEnumerable<string> ImplementedInterfaces =>
     Implements.IsDefaultOrEmpty
       ? []
       : Implements.Select(i => i.FullInterfaceTypeName);
 
-  /// <summary>
-  /// Gets whether this route has any interface implementations.
-  /// </summary>
   public bool HasImplements => !Implements.IsDefaultOrEmpty && Implements.Length > 0;
 
-  /// <summary>
-  /// Gets whether this route has any usage examples.
-  /// </summary>
   public bool HasExamples => !Examples.IsDefaultOrEmpty && Examples.Length > 0;
 }

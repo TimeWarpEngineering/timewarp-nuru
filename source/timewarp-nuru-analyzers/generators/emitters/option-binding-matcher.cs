@@ -11,9 +11,6 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Matches a property binding to its <see cref="OptionDefinition"/>.
-/// </summary>
 internal static class OptionBindingMatcher
 {
   internal static OptionDefinition? Match(RouteDefinition route, ParameterBinding param)

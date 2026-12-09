@@ -20,15 +20,19 @@
 // catch-all still receives the rest. Repeat the flag for more values. A "--" before
 // the catch-all keeps the greedy run. An element with a built-in conversion still
 // takes every token that converts.
+// - Every occurrence of a flag is consumed, so a repeated flag is not left as a positional.
+// - An unbound, non-optional boolean flag acts as a route discriminator and must be present to match; bound
+//   flags and explicitly optional flags (`--flag?`) stay optional.
+// - A string constraint needs no conversion and takes the untyped path, which keeps a property default as the
+//   raw initializer.
+// - A space-separated option value is taken only when the next token exists, is before end-of-options, and is
+//   not a defined option.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class RouteMatcherEmitter
 {
-  /// <summary>
-  /// Emits code to parse a boolean flag option with index tracking.
-  /// </summary>
   private static void EmitFlagParsingWithIndexTracking(
     StringBuilder sb,
     OptionDefinition option,
@@ -48,8 +52,6 @@ internal static partial class RouteMatcherEmitter
       _ => throw new InvalidOperationException("Option must have at least one form")
     };
 
-    // Every occurrence is consumed, so a repeated flag (--verbose --verbose) is not left as a positional.
-    // The next token is not the flag's value. A boolean spelling stays a positional.
     string flagInitializer = option.DefaultValueLiteral is "true" or "false" ? option.DefaultValueLiteral : "false";
     sb.AppendLine($"      bool {escapedVarName} = {flagInitializer};");
     sb.AppendLine($"      for (int __i = 0; __i < __endOfOptions_{routeIndex}; __i++)");
@@ -61,20 +63,12 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine("        }");
     sb.AppendLine("      }");
 
-    // Effectively-required flag: an unbound, non-optional boolean flag is a route
-    // discriminator (e.g. "commit --amend" with no bool parameter). It must be
-    // present to match, mirroring the required-value-option guard. Bound flags
-    // and explicitly-optional flags (--flag?) stay optional at match time.
     if (!option.IsOptional && !option.IsFlagBound(route))
     {
       sb.AppendLine($"      if (!{escapedVarName}) __optionMissing_{routeIndex} = true;");
     }
   }
 
-  /// <summary>
-  /// Emits code to parse an option with a value, tracking consumed indices.
-  /// Supports both --opt value and --opt=value syntax.
-  /// </summary>
   private static void EmitValueOptionParsingWithIndexTracking(
     StringBuilder sb,
     StringBuilder conversions,
@@ -93,22 +87,15 @@ internal static partial class RouteMatcherEmitter
 
     string flagFoundVar = $"__{varName}_flagFound_{routeIndex}";
 
-    // For typed options, extract to a temp string first, then convert
-    // Also check if the handler parameter is an enum type (implicit type inference)
     string optionName = option.LongForm ?? option.ShortForm!;
     bool isEnumType = route.Handler.Parameters
       .Any(p => string.Equals(p.SourceName, optionName, StringComparison.OrdinalIgnoreCase) && p.IsEnumType);
-    // A string constraint ({value:string}) needs no conversion: it takes the untyped path,
-    // which keeps a property default as the raw initializer.
     bool needsConversion = (option.TypeConstraint is not null && !TypeConversionMap.IsStringConstraint(option.TypeConstraint)) || isEnumType;
     string rawVarName = needsConversion ? $"__{varName}_raw" : escapedVarName;
 
     sb.AppendLine($"      bool {flagFoundVar} = false;");
     string valueTakenVar = $"__{varName}_valueTaken_{routeIndex}";
     sb.AppendLine($"      bool {valueTakenVar} = false;");
-    // Use property default value when available (e.g., string Output = "text").
-    // The default applies only when the option is absent. A present flag with no value token
-    // is a missing value when the value is required, even if this initializer makes raw non-null.
     string rawInitializer = !needsConversion && option.DefaultValueLiteral is not null
       ? option.DefaultValueLiteral
       : "null";
@@ -116,7 +103,6 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine($"      for (int __i = 0; __i < __endOfOptions_{routeIndex}; __i++)");
     sb.AppendLine("      {");
 
-    // Check for --option=value or -o=value syntax
     if (option.LongForm is not null)
     {
       sb.AppendLine($"        if (routeArgs[__i].StartsWith(\"--{option.LongForm}=\", global::System.StringComparison.Ordinal))");
@@ -141,7 +127,6 @@ internal static partial class RouteMatcherEmitter
       sb.AppendLine("        }");
     }
 
-    // Check for --option value or -o value syntax
     string? longCheckValue = option.LongForm is not null ? $"routeArgs[__i] == \"--{option.LongForm}\"" : null;
     string? shortCheckValue = option.ShortForm is not null ? $"routeArgs[__i] == \"-{option.ShortForm}\"" : null;
     string conditionValue = (longCheckValue, shortCheckValue) switch
@@ -167,25 +152,18 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine("        }");
     sb.AppendLine("      }");
 
-    // A required option that is absent skips. A present option whose value is required skips
-    // when no value token was taken. An optional value keeps the default, including null.
     if (!option.IsOptional)
       sb.AppendLine($"      if (!{flagFoundVar}) __optionMissing_{routeIndex} = true;");
 
     if (!option.ParameterIsOptional)
       sb.AppendLine($"      if ({flagFoundVar} && !{valueTakenVar}) __optionMissing_{routeIndex} = true;");
 
-    // Emit type conversion if needed
     if (needsConversion)
     {
       EmitOptionTypeConversion(conversions, option, escapedVarName, rawVarName, routeIndex, customConverters, route);
     }
   }
 
-  /// <summary>
-  /// Emits code to parse a repeated option with index tracking.
-  /// Supports both --opt value and --opt=value syntax for each occurrence.
-  /// </summary>
   private static void EmitRepeatedValueOptionParsingWithIndexTracking(
     StringBuilder sb,
     StringBuilder conversions,
@@ -202,7 +180,6 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine($"      for (int __i = 0; __i < __endOfOptions_{routeIndex}; __i++)");
     sb.AppendLine("      {");
 
-    // Check for --option=value or -o=value syntax
     if (option.LongForm is not null)
     {
       sb.AppendLine($"        if (routeArgs[__i].StartsWith(\"--{option.LongForm}=\", global::System.StringComparison.Ordinal))");
@@ -223,7 +200,6 @@ internal static partial class RouteMatcherEmitter
       sb.AppendLine("        }");
     }
 
-    // Check for --option value or -o value syntax
     string? longCheckRepeated = option.LongForm is not null ? $"routeArgs[__i] == \"--{option.LongForm}\"" : null;
     string? shortCheckRepeated = option.ShortForm is not null ? $"routeArgs[__i] == \"-{option.ShortForm}\"" : null;
     string conditionRepeated = (longCheckRepeated, shortCheckRepeated) switch
@@ -275,16 +251,9 @@ internal static partial class RouteMatcherEmitter
     sb.AppendLine("        }");
     sb.AppendLine("      }");
 
-    // Emit type conversion and array creation
     EmitRepeatedOptionTypeConversion(conversions, option, escapedVarName, listVarName, routeIndex, customConverters, route);
   }
 
-  /// <summary>
-  /// A string element, or one with no built-in conversion, takes one value per flag when a
-  /// catch-all follows and no end-of-options separator stands before that catch-all. An element
-  /// with a built-in conversion is told apart by that conversion, so <paramref name="accepts"/>
-  /// being non-null keeps the greedy run.
-  /// </summary>
   private static bool TakesOneValueBeforeCatchAll(RouteDefinition route, string? accepts)
   {
     if (accepts is not null)
@@ -306,10 +275,6 @@ internal static partial class RouteMatcherEmitter
     return false;
   }
 
-  /// <summary>
-  /// Expression that is true when the next token converts to the repeated element, or null when
-  /// every non-option token is accepted (string, or a type with no built-in conversion).
-  /// </summary>
   private static string? RepeatedElementAccepts(OptionDefinition option)
   {
     string typeConstraint = option.TypeConstraint ?? "";
@@ -322,7 +287,6 @@ internal static partial class RouteMatcherEmitter
     if (baseType.Length == 0 || baseType.Equals("string", StringComparison.OrdinalIgnoreCase))
       return null;
 
-    // The shared char conversion assigns the output. A length check needs no local.
     if (baseType.Equals("char", StringComparison.OrdinalIgnoreCase))
       return "routeArgs[__i + 1].Length == 1";
 

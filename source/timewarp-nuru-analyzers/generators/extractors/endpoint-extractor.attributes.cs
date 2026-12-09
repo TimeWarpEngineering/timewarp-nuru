@@ -1,14 +1,23 @@
 #region Purpose
-// EndpointExtractor partial: [NuruRoute], alias and example attribute extraction and attribute-syntax helpers.
+// EndpointExtractor partial: [NuruRoute], alias and example attribute extraction and attribute-syntax
+// helpers.
+#endregion
+
+#region Design
+// - Group aliases replace one group's entire prefix (selected by GroupPrefixIndex), so a multi-word group
+//   like "git remote" aliased to "gr" yields "gr {pattern}".
+// - An [NuruRoute] pattern must be empty or a single literal; anything else is a diagnostic.
+// - Aliases use the first attribute; examples allow multiple, so every [NuruRouteExample] is accumulated in
+//   source order and entries with a null or empty command are skipped.
+// - An example's empty description is normalized to null so help and capabilities see the same absent-vs-
+//   present signal.
+// - A hint attribute without an argument means true; only an explicit false is false.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
-  /// <summary>
-  /// Extracts and combines aliases from the command class and group hierarchy.
-  /// </summary>
   private static ImmutableArray<string> ExtractAndCombineAliases(
     INamedTypeSymbol classSymbol,
     GroupInfo groupInfo,
@@ -16,13 +25,9 @@ internal static partial class EndpointExtractor
   {
     List<string> allAliases = [];
 
-    // Extract direct aliases from command class
     ImmutableArray<string> directAliases = ExtractNuruRouteAliasAttribute(classSymbol);
     allAliases.AddRange(directAliases);
 
-    // Generate full alias patterns from group aliases. GroupPrefixIndex selects a GROUP
-    // (not a word), so the alias replaces that group's ENTIRE prefix — correct even when the
-    // prefix is multi-word (e.g. a group "git remote" aliased to "gr" yields "gr {pattern}").
     if (!groupInfo.GroupAliases.IsDefaultOrEmpty && !groupInfo.GroupPrefixes.IsDefaultOrEmpty)
     {
       ImmutableArray<string> groupPrefixes = groupInfo.GroupPrefixes;
@@ -47,33 +52,22 @@ internal static partial class EndpointExtractor
     return [.. allAliases];
   }
 
-  /// <summary>
-  /// Validates that a route pattern is a single literal identifier or empty string.
-  /// Returns a diagnostic if the pattern is invalid, null if valid.
-  /// </summary>
   private static Diagnostic? ValidateRoutePattern(string pattern, Location attributeLocation)
   {
-    // Empty string is valid (root/default route)
     if (string.IsNullOrEmpty(pattern))
       return null;
 
-    // Parse the pattern to see what it contains
     ImmutableArray<SegmentDefinition> segments = PatternStringExtractor.ExtractSegments(pattern);
 
-    // Valid: exactly one segment that is a literal
     if (segments.Length == 1 && segments[0] is LiteralDefinition)
       return null;
 
-    // Invalid: zero segments (shouldn't happen), multiple segments, or non-literal segment
     return Diagnostic.Create(
       DiagnosticDescriptors.InvalidNuruRoutePattern,
       attributeLocation,
       pattern);
   }
 
-  /// <summary>
-  /// Extracts pattern, description, and location from [NuruRoute] attribute.
-  /// </summary>
   private static (string? Pattern, string? Description, Location Location) ExtractNuruRouteAttribute(TypeDeclarationSyntax classDeclaration)
   {
     foreach (AttributeListSyntax attributeList in classDeclaration.AttributeLists)
@@ -95,9 +89,6 @@ internal static partial class EndpointExtractor
     return (null, null, Location.None);
   }
 
-  /// <summary>
-  /// Extracts aliases from [NuruRouteAlias] attribute on the command class.
-  /// </summary>
   private static ImmutableArray<string> ExtractNuruRouteAliasAttribute(INamedTypeSymbol classSymbol)
   {
     foreach (AttributeData attribute in classSymbol.GetAttributes())
@@ -132,10 +123,6 @@ internal static partial class EndpointExtractor
     return [];
   }
 
-  /// <summary>
-  /// True when the command class carries the attribute <paramref name="attributeFullName"/>
-  /// (<c>[Destructive]</c>, <c>[LocalOnly]</c>).
-  /// </summary>
   private static bool HasAttribute(INamedTypeSymbol classSymbol, string attributeFullName)
   {
     foreach (AttributeData attribute in classSymbol.GetAttributes())
@@ -147,11 +134,6 @@ internal static partial class EndpointExtractor
     return false;
   }
 
-  /// <summary>
-  /// The bool constructor argument of a Contracts hint attribute (<c>[Destructive]</c>,
-  /// <c>[OpenWorld]</c>): true when it is omitted or anything other than <see langword="false"/>,
-  /// null when the attribute is absent.
-  /// </summary>
   private static bool? BoolAttributeValue(INamedTypeSymbol classSymbol, string attributeFullName)
   {
     foreach (AttributeData attribute in classSymbol.GetAttributes())
@@ -159,18 +141,12 @@ internal static partial class EndpointExtractor
       if (attribute.AttributeClass?.ToDisplayString() != attributeFullName)
         continue;
 
-      // [Destructive] with no argument is true. Only an explicit false is false.
       return attribute.ConstructorArguments.Length == 0 || attribute.ConstructorArguments[0].Value is not false;
     }
 
     return null;
   }
 
-  /// <summary>
-  /// Catalog title. An operation reads <c>OperationAttribute.Title</c> and ignores
-  /// <c>[DisplayName]</c>. A route class with no operation reads <c>[DisplayName]</c>.
-  /// Blank or whitespace is no title.
-  /// </summary>
   private static string? TitleValue(INamedTypeSymbol classSymbol, bool hasOperation)
   {
     if (!hasOperation)
@@ -188,10 +164,6 @@ internal static partial class EndpointExtractor
     return null;
   }
 
-  /// <summary>
-  /// The string constructor argument of an attribute on the command class (<c>[DisplayName]</c>),
-  /// or null when the attribute is absent or its text is blank.
-  /// </summary>
   private static string? StringAttributeValue(INamedTypeSymbol classSymbol, string attributeFullName)
   {
     foreach (AttributeData attribute in classSymbol.GetAttributes())
@@ -208,12 +180,6 @@ internal static partial class EndpointExtractor
     return null;
   }
 
-  /// <summary>
-  /// Extracts usage examples from all <c>[NuruRouteExample]</c> attributes on the command class.
-  /// Unlike aliases, examples use <c>AllowMultiple = true</c>, so every matching attribute is
-  /// accumulated (not just the first), preserving source declaration order. Attributes with a
-  /// null or empty command are silently skipped.
-  /// </summary>
   private static ImmutableArray<ExampleDefinition> ExtractNuruRouteExampleAttributes(INamedTypeSymbol classSymbol)
   {
     List<ExampleDefinition> examples = [];
@@ -240,8 +206,6 @@ internal static partial class EndpointExtractor
         }
       }
 
-      // Normalize "" to null so both emitters (help / capabilities) see the same absent-vs-present
-      // signal - capabilities' `is not null` guard would otherwise emit an empty "description": "".
       if (string.IsNullOrEmpty(description))
         description = null;
 
@@ -251,9 +215,6 @@ internal static partial class EndpointExtractor
     return [.. examples];
   }
 
-  /// <summary>
-  /// Gets the attribute name from an AttributeSyntax.
-  /// </summary>
   private static string? GetAttributeName(AttributeSyntax attribute)
   {
     return attribute.Name switch
@@ -264,9 +225,6 @@ internal static partial class EndpointExtractor
     };
   }
 
-  /// <summary>
-  /// Extracts a positional string argument from an attribute.
-  /// </summary>
   private static string? ExtractPositionalStringArgument(AttributeSyntax attribute, int index)
   {
     AttributeArgumentListSyntax? args = attribute.ArgumentList;
@@ -275,7 +233,6 @@ internal static partial class EndpointExtractor
 
     AttributeArgumentSyntax arg = args.Arguments[index];
 
-    // Skip named arguments
     if (arg.NameEquals is not null || arg.NameColon is not null)
       return null;
 
@@ -287,9 +244,6 @@ internal static partial class EndpointExtractor
     };
   }
 
-  /// <summary>
-  /// Extracts a named string argument from an attribute.
-  /// </summary>
   private static string? ExtractNamedStringArgument(AttributeSyntax attribute, string name)
   {
     AttributeArgumentListSyntax? args = attribute.ArgumentList;

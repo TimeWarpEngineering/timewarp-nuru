@@ -3,22 +3,17 @@
 // Generates the GeneratedShellCompletionProvider class for __complete callback.
 #endregion
 
+#region Design
+// - Completion and help routes are excluded from the completion data collected for an app.
+// - TryGetParameterInfo checks longer command prefixes first so `git push {remote}` wins over `git {repo}`.
+// - Handler parameter types are emitted as typeof with nullable annotations dropped, so `int?` and `string?`
+//   resolve to the registered type; unknown types emit null.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Emits code to support shell completion functionality.
-/// Creates the GeneratedShellCompletionProvider for the __complete callback protocol.
-/// </summary>
 internal static class CompletionEmitter
 {
-  /// <summary>
-  /// Emits all shell completion-related code for an application.
-  /// </summary>
-  /// <param name="sb">The StringBuilder to append to.</param>
-  /// <param name="app">The application model containing route definitions.</param>
-  /// <param name="methodSuffix">Suffix for per-app methods (e.g., "_0" for multi-app assemblies).</param>
-  /// <param name="endpoints">Routes from [NuruRoute] endpoint classes.</param>
-  /// <param name="enumValues">Precomputed enum member names keyed by normalized metadata type name.</param>
   public static void Emit(StringBuilder sb, AppModel app, string methodSuffix, ImmutableArray<RouteDefinition> endpoints, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
   {
     sb.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
@@ -29,19 +24,14 @@ internal static class CompletionEmitter
     EmitGeneratedShellCompletionProvider(sb, app, methodSuffix, endpoints, enumValues);
   }
 
-  /// <summary>
-  /// Emits the GeneratedShellCompletionProvider class implementing IShellCompletionProvider.
-  /// </summary>
   private static void EmitGeneratedShellCompletionProvider(StringBuilder sb, AppModel app, string methodSuffix, ImmutableArray<RouteDefinition> endpoints, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
   {
-    // Collect all routes for this app (excluding completion-related routes)
     IEnumerable<RouteDefinition> allRoutes = app.Routes
       .Concat(endpoints)
       .Where(r => !r.OriginalPattern.StartsWith("__complete", StringComparison.Ordinal) &&
                   !r.OriginalPattern.StartsWith("--generate-completion", StringComparison.Ordinal) &&
                   !r.OriginalPattern.StartsWith("--install-completion", StringComparison.Ordinal));
 
-    // Extract completion data using shared helpers
     List<string> commandPrefixes = CompletionDataExtractor.ExtractCommandPrefixes(allRoutes);
     List<CompletionDataExtractor.OptionInfo> options = CompletionDataExtractor.ExtractOptions(allRoutes);
     List<CompletionDataExtractor.RouteOptionInfo> routeOptions = CompletionDataExtractor.ExtractRouteOptions(allRoutes);
@@ -53,7 +43,6 @@ internal static class CompletionEmitter
     sb.AppendLine($"  private sealed class {className} : global::TimeWarp.Nuru.IShellCompletionProvider");
     sb.AppendLine("  {");
 
-    // Static command prefixes array
     sb.AppendLine("    private static readonly string[] CommandPrefixes =");
     sb.AppendLine("    [");
     foreach (string prefix in commandPrefixes.OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
@@ -64,23 +53,17 @@ internal static class CompletionEmitter
     sb.AppendLine("    ];");
     sb.AppendLine();
 
-    // GetCompletions method
     EmitGetCompletionsMethod(sb, commandPrefixes, options, routeOptions, parameters, enumParameters);
     sb.AppendLine();
 
-    // TryGetParameterInfo method
     EmitTryGetParameterInfoMethod(sb, parameters, enumParameters);
 
     sb.AppendLine("  }");
     sb.AppendLine();
 
-    // Emit static instance field for easy access
     sb.AppendLine($"  private static readonly global::TimeWarp.Nuru.IShellCompletionProvider __shellCompletionProvider{methodSuffix} = new {className}();");
   }
 
-  /// <summary>
-  /// Emits the GetCompletions method for the shell completion provider.
-  /// </summary>
   private static void EmitGetCompletionsMethod(
     StringBuilder sb,
     List<string> commandPrefixes,
@@ -105,7 +88,6 @@ internal static class CompletionEmitter
     sb.AppendLine("      global::System.Collections.Generic.HashSet<string> yielded = new(global::System.StringComparer.OrdinalIgnoreCase);");
     sb.AppendLine();
 
-    // Command completions
     sb.AppendLine("      // Command prefix completions");
     sb.AppendLine("      foreach (string cmd in CommandPrefixes)");
     sb.AppendLine("      {");
@@ -138,13 +120,11 @@ internal static class CompletionEmitter
     sb.AppendLine("      }");
     sb.AppendLine();
 
-    // --help completion
     sb.AppendLine("      // --help is always available");
     sb.AppendLine("      if ((string.IsNullOrEmpty(currentInput) || \"--help\".StartsWith(currentInput, global::System.StringComparison.OrdinalIgnoreCase)) && yielded.Add(\"--help\"))");
     sb.AppendLine("        yield return new global::TimeWarp.Nuru.CompletionCandidate(\"--help\", \"Show help for this command\", global::TimeWarp.Nuru.CompletionType.Option);");
     sb.AppendLine();
 
-    // Enum parameter completions
     if (enumParameters.Count > 0)
     {
       sb.AppendLine("      // Enum parameter completions (position-aware)");
@@ -171,7 +151,6 @@ internal static class CompletionEmitter
       sb.AppendLine();
     }
 
-    // Context-aware route option completions
     if (routeOptions.Count > 0)
     {
       sb.AppendLine("      // Context-aware route option completions");
@@ -204,7 +183,6 @@ internal static class CompletionEmitter
       sb.AppendLine();
     }
 
-    // Global option completions
     if (options.Count > 0)
     {
       sb.AppendLine("      // Global option completions (when typing - or --)");
@@ -234,9 +212,6 @@ internal static class CompletionEmitter
     sb.AppendLine("    }");
   }
 
-  /// <summary>
-  /// Emits the TryGetParameterInfo method for looking up custom completion sources.
-  /// </summary>
   private static void EmitTryGetParameterInfoMethod(
     StringBuilder sb,
     List<CompletionDataExtractor.ParameterInfo> parameters,
@@ -254,7 +229,6 @@ internal static class CompletionEmitter
     sb.AppendLine("      string prefix = string.Join(\" \", words, 1, precedingCount);");
     sb.AppendLine();
 
-    // Longer command prefixes first so "git push {remote}" wins over "git {repo}"
     IEnumerable<CompletionDataExtractor.ParameterInfo> orderedParameters = parameters
       .Where(p => !string.IsNullOrEmpty(p.CommandPrefix))
       .OrderByDescending(p => p.CommandPrefix.Split(' ').Length);
@@ -284,10 +258,6 @@ internal static class CompletionEmitter
     sb.AppendLine("    }");
   }
 
-  /// <summary>
-  /// Emits a <c>typeof</c> expression for a handler parameter type, or <c>null</c> when unknown.
-  /// Nullable annotations are dropped so <c>int?</c> and <c>string?</c> resolve to the registered type.
-  /// </summary>
   private static string EmitTypeOf(string? clrTypeName)
   {
     if (string.IsNullOrEmpty(clrTypeName))

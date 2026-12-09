@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .AsCommand() calls that mark routes as commands.
-/// </summary>
 internal static class AsCommandLocator
 {
   private const string MethodName = "AsCommand";

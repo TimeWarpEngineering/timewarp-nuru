@@ -4,9 +4,6 @@
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Diagnostic descriptors for entry point calls the generator cannot intercept.
-/// </summary>
 internal static partial class DiagnosticDescriptors
 {
   internal const string InterceptionCategory = "Interception";

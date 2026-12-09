@@ -2,25 +2,24 @@
 // Generator model for the delegate signature extracted from a Map() call, used to emit typed invokers.
 #endregion
 
+#region Design
+// - `DelegateTypeInfo` is named to avoid a clash with `Microsoft.CodeAnalysis.TypeInfo`.
+// - `FullName` is the fully qualified display name (e.g. `global::System.String`); `ShortName` is an
+//   identifier-safe name (e.g. `String`, `IntArray`, `NullableInt`, `TaskString`).
+// - `TaskResultType` is the T of `Task<T>` / `ValueTask<T>`, and null otherwise; `IsTask` is true for both
+//   Task and ValueTask.
+// - `UniqueIdentifier` joins the parameter short names with `_`, appends `Array` for array parameters and
+//   `_Returns_<Name>` for non-void returns, and is `NoParams` when empty.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Represents the signature of a delegate extracted from a Map() call.
-/// Used by the source generator to create typed invokers.
-/// </summary>
-/// <param name="Parameters">The parameters of the delegate</param>
-/// <param name="ReturnType">The return type information</param>
-/// <param name="IsAsync">Whether the delegate returns a Task or Task&lt;T&gt;</param>
-/// <param name="UniqueIdentifier">A unique identifier for code generation</param>
 public sealed record DelegateSignature(
   EquatableArray<DelegateParameterInfo> Parameters,
   DelegateTypeInfo ReturnType,
   bool IsAsync,
   string UniqueIdentifier)
 {
-  /// <summary>
-  /// Creates a unique identifier based on parameter types and return type.
-  /// </summary>
   public static string CreateIdentifier(EquatableArray<DelegateParameterInfo> parameters, DelegateTypeInfo returnType)
   {
     ArgumentNullException.ThrowIfNull(returnType);
@@ -46,28 +45,12 @@ public sealed record DelegateSignature(
   }
 }
 
-/// <summary>
-/// Represents a parameter in a delegate signature.
-/// </summary>
-/// <param name="Name">The parameter name</param>
-/// <param name="Type">The type information</param>
-/// <param name="IsArray">Whether the parameter is an array type</param>
-/// <param name="IsNullable">Whether the parameter is nullable</param>
 public sealed record DelegateParameterInfo(
   string Name,
   DelegateTypeInfo Type,
   bool IsArray,
   bool IsNullable);
 
-/// <summary>
-/// Represents type information for code generation.
-/// Named DelegateTypeInfo to avoid conflict with Microsoft.CodeAnalysis.TypeInfo.
-/// </summary>
-/// <param name="FullName">The fully qualified type name (e.g., "global::System.String")</param>
-/// <param name="ShortName">The short type name for identifiers (e.g., "String")</param>
-/// <param name="IsVoid">Whether this is the void type</param>
-/// <param name="IsTask">Whether this is Task or Task&lt;T&gt;</param>
-/// <param name="TaskResultType">For Task&lt;T&gt;, the T type; null otherwise</param>
 public sealed record DelegateTypeInfo(
   string FullName,
   string ShortName,
@@ -75,9 +58,6 @@ public sealed record DelegateTypeInfo(
   bool IsTask,
   DelegateTypeInfo? TaskResultType)
 {
-  /// <summary>
-  /// Creates DelegateTypeInfo from a Roslyn type symbol.
-  /// </summary>
   public static DelegateTypeInfo FromSymbol(ITypeSymbol symbol)
   {
     ArgumentNullException.ThrowIfNull(symbol);
@@ -94,11 +74,9 @@ public sealed record DelegateTypeInfo(
 
   private static string GetShortName(ITypeSymbol symbol)
   {
-    // Handle array types
     if (symbol is IArrayTypeSymbol arrayType)
       return GetShortName(arrayType.ElementType) + "Array";
 
-    // Handle nullable value types
     if (symbol.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T &&
         symbol is INamedTypeSymbol nullableType &&
         nullableType.TypeArguments.Length > 0)
@@ -106,7 +84,6 @@ public sealed record DelegateTypeInfo(
       return "Nullable" + GetShortName(nullableType.TypeArguments[0]);
     }
 
-    // Handle Task<T>
     if (symbol is INamedTypeSymbol namedType &&
         namedType.Name == "Task" &&
         namedType.TypeArguments.Length == 1)
@@ -114,7 +91,6 @@ public sealed record DelegateTypeInfo(
       return "Task" + GetShortName(namedType.TypeArguments[0]);
     }
 
-    // Map special types to simple names
     return symbol.SpecialType switch
     {
       SpecialType.System_Boolean => "Bool",
@@ -143,7 +119,6 @@ public sealed record DelegateTypeInfo(
     if (symbol is not INamedTypeSymbol namedType)
       return false;
 
-    // Check for Task or Task<T> in System.Threading.Tasks namespace
     if (namedType.ContainingNamespace?.ToDisplayString() != "System.Threading.Tasks")
       return false;
 
@@ -171,12 +146,6 @@ public sealed record DelegateTypeInfo(
   }
 }
 
-/// <summary>
-/// Extended route information that includes delegate signature.
-/// </summary>
-/// <param name="Pattern">The route pattern string</param>
-/// <param name="Location">The source location for diagnostics</param>
-/// <param name="Signature">The extracted delegate signature, if available</param>
 public sealed record RouteWithSignature(
   string Pattern,
   Location Location,

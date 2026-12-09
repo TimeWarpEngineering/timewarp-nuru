@@ -2,6 +2,12 @@
 // Emits JSON invoke, parse preamble, and built-in predicate code.
 #endregion
 
+#region Design
+// - The `--json-args` reader is a separate generated method, not inline in ExecuteRouteAsync, so a run
+//   without `--json-args` does not JIT-compile it.
+// - ExecuteRouteAsync still names `JsonDocument`, so System.Text.Json can still load on that run.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class JsonArgsEmitter
@@ -72,18 +78,8 @@ internal static partial class JsonArgsEmitter
     _ = ind;
   }
 
-  /// <summary>Name of the shared <c>--json-args</c> reader <see cref="EmitReadMethod"/> emits.</summary>
   public const string ReadMethodName = "__ReadJsonArgsAsync";
 
-  /// <summary>
-  /// Emits, once per generated class, the <c>--json-args</c> reader: stdin, <c>@path</c> or an inline
-  /// object, parsed to a JSON object document. It writes the error and returns null on failure.
-  /// </summary>
-  /// <remarks>
-  /// A separate method, not inline in ExecuteRouteAsync, so a run without <c>--json-args</c> does not
-  /// JIT-compile it. ExecuteRouteAsync still names <c>JsonDocument</c>, so System.Text.Json can still
-  /// load on that run (task 501).
-  /// </remarks>
   public static void EmitReadMethod(StringBuilder sb)
   {
     sb.AppendLine($"  private static async global::System.Threading.Tasks.Task<global::System.Text.Json.JsonDocument?> {ReadMethodName}(NuruApp app, string __jsonArgsValue, bool fromRepl, global::System.Threading.CancellationToken cancellationToken)");

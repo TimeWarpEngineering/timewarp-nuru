@@ -6,7 +6,7 @@
 // The TimeWarp.Mediator generator registers each handler as AddScoped<Handler>(services), so the
 // container builds it by reflection and the compiler never sees `new Handler(...)`. An internal
 // handler then trips CA1812 in any consumer that compiles it with the rule on: TimeWarp.Nuru.DevCli
-// ships its endpoints as source, and every repo taking the generated dev CLI hit it (kanban 573).
+// ships its endpoints as source, and every repo taking the generated dev CLI hits it.
 //
 // After AddGeneratedMediator(services) the generator swaps each such descriptor for one with the
 // same service type and lifetime whose factory calls the handler's constructor, resolving every
@@ -20,6 +20,8 @@
 // ConfigureServices) still win. Handlers the container could build differently (several public
 // constructors, optional or params arguments) keep the reflection registration; see
 // EndpointExtractor.IsFactoryConstructible.
+// - EmitHandlerFactoryRegistrations must run right after the line that registers the generated mediator into
+//   `services`, so later registrations (a runtime-DI app's own ConfigureServices) still win.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -28,9 +30,6 @@ internal static partial class InterceptorEmitter
 {
   private const string HandlerFactoryHelper = "__UseHandlerFactory";
 
-  /// <summary>
-  /// Nested endpoint handlers the generator can construct with an explicit factory, one per type.
-  /// </summary>
   private static ImmutableArray<HandlerDefinition> CollectHandlerFactories(GeneratorModel model) =>
   [
     .. model.AllRoutes
@@ -42,10 +41,6 @@ internal static partial class InterceptorEmitter
       .OrderBy(static handler => handler.NestedHandlerTypeName, StringComparer.Ordinal)
   ];
 
-  /// <summary>
-  /// Emits <c>__UseHandlerFactory&lt;THandler&gt;</c>, which swaps a reflection-activated handler
-  /// registration for a factory registration with the same lifetime.
-  /// </summary>
   private static void EmitHandlerFactoryHelper(StringBuilder sb)
   {
     const string Di = "global::Microsoft.Extensions.DependencyInjection";
@@ -68,10 +63,6 @@ internal static partial class InterceptorEmitter
     sb.AppendLine();
   }
 
-  /// <summary>
-  /// Emits one <c>__UseHandlerFactory</c> call per handler. Call it right after the line that
-  /// registers the generated mediator into <c>services</c>.
-  /// </summary>
   private static void EmitHandlerFactoryRegistrations(StringBuilder sb, ImmutableArray<HandlerDefinition> handlers, string indent)
   {
     const string Resolve = "global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService";

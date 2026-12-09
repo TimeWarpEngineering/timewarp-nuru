@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .WithGroupPrefix(...) calls that define route group prefixes.
-/// </summary>
 internal static class WithGroupPrefixLocator
 {
   private const string MethodName = "WithGroupPrefix";

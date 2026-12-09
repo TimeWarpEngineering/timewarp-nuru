@@ -2,24 +2,28 @@
 // Endpoint class discovery and extraction, including referenced-assembly endpoints (NuruGenerator partial).
 #endregion
 
+#region Design
+// - Classes and record classes are endpoints; record structs are not.
+// - An [Operation] type that also has [NuruRoute] is skipped here because the route pipeline already extracts
+//   it; this keeps its diagnostics from being reported twice.
+// - An extraction with diagnostics but no route still returns the diagnostics; one with neither (for example
+//   a missing Handler) is skipped.
+// - Endpoint routes are keyed by EffectivePattern, not the attribute string, to avoid collisions between
+//   endpoints.
+// - Diagnostics for a referenced-assembly endpoint point at the opt-in site.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 public sealed partial class NuruGenerator : IIncrementalGenerator
 {
-  /// <summary>
-  /// Classes and record classes are endpoints. Record structs are not.
-  /// </summary>
   private static bool IsRouteTypeDeclaration(RoslynSyntaxNode node) =>
     node is ClassDeclarationSyntax
     || (node is RecordDeclarationSyntax record
         && !record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword));
 
-  /// <summary>
-  /// The route pipeline already extracts a type that also has [NuruRoute].
-  /// Skipping it here keeps diagnostics from being reported twice.
-  /// </summary>
   private static bool HasNuruRouteAttribute(GeneratorAttributeSyntaxContext context)
   {
     if (context.TargetSymbol is not INamedTypeSymbol type)
@@ -34,10 +38,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     return false;
   }
 
-  /// <summary>
-  /// Extracts a RouteDefinition and location from a class or record with [NuruRoute] or [Operation].
-  /// Also captures any diagnostics from the extraction process.
-  /// </summary>
   private static EndpointWithLocationAndDiagnostics? ExtractEndpointWithLocation
   (
     GeneratorAttributeSyntaxContext context,
@@ -52,7 +52,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       context.SemanticModel,
       cancellationToken);
 
-    // Get location from the [NuruRoute] attribute
     Location location = Location.None;
     foreach (AttributeListSyntax attributeList in typeDeclaration.AttributeLists)
     {
@@ -79,7 +78,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         break;
     }
 
-    // If extraction failed with diagnostics but no route, still return the diagnostics
     if (result.Route is null && result.HasDiagnostics)
     {
       return new EndpointWithLocationAndDiagnostics(
@@ -89,12 +87,9 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         Diagnostics: result.Diagnostics);
     }
 
-    // If extraction failed with no route and no diagnostics (e.g., missing Handler), skip
     if (result.Route is null)
       return null;
 
-    // Use EffectivePattern for endpoints to avoid collisions
-    // (OriginalPattern is just the attribute string, EffectivePattern includes all segments)
     return new EndpointWithLocationAndDiagnostics(
       result.Route.EffectivePattern,
       location,
@@ -102,9 +97,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       result.Diagnostics);
   }
 
-  /// <summary>
-  /// Extracts every endpoint type in the assemblies an <c>[assembly: NuruEndpointAssembly]</c> names.
-  /// </summary>
   private static ImmutableArray<EndpointWithLocationAndDiagnostics?> ExtractAssemblyEndpoints
   (
     GeneratorAttributeSyntaxContext context,
@@ -124,9 +116,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     return endpoints.ToImmutable();
   }
 
-  /// <summary>
-  /// Extracts the referenced-assembly endpoint type of a <c>Map&lt;T&gt;()</c> call.
-  /// </summary>
   private static EndpointWithLocationAndDiagnostics? ExtractMappedReferencedEndpoint
   (
     GeneratorSyntaxContext context,
@@ -148,9 +137,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       cancellationToken);
   }
 
-  /// <summary>
-  /// Extracts a referenced-assembly endpoint type. Diagnostics point at the opt-in site.
-  /// </summary>
   private static EndpointWithLocationAndDiagnostics? ExtractReferencedEndpoint
   (
     INamedTypeSymbol type,

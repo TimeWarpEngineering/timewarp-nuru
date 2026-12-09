@@ -7,22 +7,16 @@
 // are matched. A top-level "" route that matches that empty list is unreachable.
 // A "" route inside a group still requires its prefix, so it does not conflict.
 // A required parameter or required option does not match length 0, so it does not conflict.
+// - IsTopLevelDefaultRoute mirrors the matcher's skip: required non-catch-all parameters raise
+//   minPositionalArgs and a missing required option jumps to route_skip, so length 0 never selects those
+//   routes.
+// - Catch-all parameters can bind an empty remainder, so such a route still conflicts.
 #endregion
 
 namespace TimeWarp.Nuru.Validation;
 
-/// <summary>
-/// Reports NURU_R004 when an app enables REPL <c>AutoStartWhenEmpty</c> and also
-/// registers a top-level default route.
-/// </summary>
 internal static class ReplDefaultRouteValidator
 {
-  /// <summary>
-  /// Validates that AutoStartWhenEmpty is not combined with a top-level default route.
-  /// </summary>
-  /// <param name="model">The app model, including combined fluent and endpoint routes.</param>
-  /// <param name="routeLocations">Map from effective route pattern to source location.</param>
-  /// <returns>Diagnostics for each conflicting top-level default route.</returns>
   public static ImmutableArray<Diagnostic> Validate(
     AppModel model,
     IReadOnlyDictionary<string, Location> routeLocations)
@@ -50,20 +44,11 @@ internal static class ReplDefaultRouteValidator
     return [.. diagnostics];
   }
 
-  /// <summary>
-  /// A top-level default route is pattern <c>""</c> with no group prefix that matches
-  /// an empty argument list. <c>""</c> inside a group keeps <see cref="RouteDefinition.GroupPrefix"/>
-  /// and does not conflict. A required positional parameter or required option does not match
-  /// <c>routeArgs.Length == 0</c>, so <c>AutoStartWhenEmpty</c> does not hide that route.
-  /// Catch-all parameters can bind an empty remainder and still conflict.
-  /// </summary>
   private static bool IsTopLevelDefaultRoute(RouteDefinition route)
   {
     if (!string.IsNullOrEmpty(route.GroupPrefix) || !string.IsNullOrEmpty(route.OriginalPattern))
       return false;
 
-    // Same skip the matcher uses: required non-catch-all parameters raise minPositionalArgs,
-    // and a missing required option jumps to route_skip. Length 0 never selects those routes.
     if (route.Parameters.Any(parameter => !parameter.IsOptional && !parameter.IsCatchAll))
       return false;
 

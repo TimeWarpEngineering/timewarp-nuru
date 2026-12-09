@@ -2,21 +2,18 @@
 // Resolves the source location of a route's pattern string so diagnostics point at the right place.
 #endregion
 
+#region Design
+// - Fluent `Map("...")` locations are keyed by the string literal, which is OriginalPattern; EffectivePattern
+//   can differ (group prefix, descriptions, `{tag?:int}` vs `{tag:int?}`), so fluent lookup tries the source
+//   forms first.
+// - `[NuruRoute]` locations are keyed by EffectivePattern because the attribute is one literal and property
+//   segments are appended.
+// - Command-kind routes must not try OriginalPattern first, or a fluent `Map("")` beside `[NuruRoute("")]`
+//   with `{name?}` would claim the endpoint's location.
+#endregion
+
 namespace TimeWarp.Nuru.Validation;
 
-/// <summary>
-/// Resolves the source location of a route's pattern string for diagnostics.
-/// </summary>
-/// <remarks>
-/// Fluent <c>Map("...")</c> locations are keyed by that string literal, which is
-/// <see cref="RouteDefinition.OriginalPattern"/>. <see cref="RouteDefinition.EffectivePattern"/>
-/// can differ (group prefix, descriptions, <c>{tag?:int}</c> vs <c>{tag:int?}</c>), so fluent
-/// lookup tries the source forms first.
-/// <c>[NuruRoute]</c> locations are keyed by <see cref="RouteDefinition.EffectivePattern"/>
-/// because the attribute is a single literal and property segments are appended. Trying
-/// <see cref="RouteDefinition.OriginalPattern"/> first selects a fluent <c>Map</c> of that
-/// same literal (for example <c>Map("")</c> beside <c>[NuruRoute("")]</c> with <c>{name?}</c>).
-/// </remarks>
 internal static class RouteLocationLookup
 {
   public static Location? Find(RouteDefinition route, IReadOnlyDictionary<string, Location> routeLocations)

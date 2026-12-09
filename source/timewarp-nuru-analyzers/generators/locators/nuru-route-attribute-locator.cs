@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates classes with the [NuruRoute] attribute.
-/// </summary>
 internal static class NuruRouteAttributeLocator
 {
   private const string AttributeName = "NuruRoute";
@@ -19,11 +16,9 @@ internal static class NuruRouteAttributeLocator
     if (node is not ClassDeclarationSyntax classDecl)
       return false;
 
-    // Check if class has any attributes
     if (classDecl.AttributeLists.Count == 0)
       return false;
 
-    // Quick syntactic check for attribute name
     foreach (AttributeListSyntax attrList in classDecl.AttributeLists)
     {
       foreach (AttributeSyntax attr in attrList.Attributes)
@@ -52,7 +47,6 @@ internal static class NuruRouteAttributeLocator
     if (context.Node is not ClassDeclarationSyntax classDecl)
       return null;
 
-    // Verify semantically that the attribute is NuruRouteAttribute
     foreach (AttributeListSyntax attrList in classDecl.AttributeLists)
     {
       foreach (AttributeSyntax attr in attrList.Attributes)

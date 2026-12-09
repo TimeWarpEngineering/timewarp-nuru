@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates properties with the [Parameter] attribute.
-/// </summary>
 internal static class ParameterAttributeLocator
 {
   private const string AttributeName = "Parameter";

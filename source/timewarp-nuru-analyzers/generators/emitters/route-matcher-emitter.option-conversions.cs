@@ -2,14 +2,22 @@
 // Emits option value type conversions for routes.
 #endregion
 
+#region Design
+// - A constraint with no conversion is reported by NURU_S010; the value is still declared so the generated
+//   output compiles.
+// - A variable named `@type` must not take a suffix such as `@type_0`, which does not compile.
+// - Uri, FileInfo and DirectoryInfo have no TryParse: Uri uses `TryCreate`; the others use their constructor
+//   in try/catch.
+// - An optional option value or one with a default keeps the default and errors only when a provided value is
+//   invalid.
+// - Enum conversion strips the nullable suffix because `EnumTypeConverter<T>` needs the non-nullable type;
+//   omission keeps the initializer (null when there is none).
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class RouteMatcherEmitter
 {
-  /// <summary>
-  /// Emits type conversion code for a typed option.
-  /// Uses TryParse with clear error messages on conversion failure.
-  /// </summary>
   private static void EmitOptionTypeConversion(
     StringBuilder sb,
     OptionDefinition option,
@@ -19,7 +27,6 @@ internal static partial class RouteMatcherEmitter
     ImmutableArray<CustomConverterDefinition> customConverters,
     RouteDefinition route)
   {
-    // NURU_S010 reports a constraint with no conversion; declare the value so the output still compiles
     if (UnknownTypeConstraintValidator.IsUnresolved(route, option, customConverters))
     {
       EmitUnresolvedOption(sb, route, option, varName, "string?", rawVarName);
@@ -29,16 +36,13 @@ internal static partial class RouteMatcherEmitter
     string typeConstraint = option.TypeConstraint ?? "";
     string baseType = typeConstraint.EndsWith('?', StringComparison.Ordinal) ? typeConstraint[..^1] : typeConstraint;
     string optionDisplay = option.LongForm is not null ? $"--{option.LongForm}" : $"-{option.ShortForm}";
-    // varName may be @type. A suffix on that token is @type_0, which does not compile (task 591-006).
     string compoundName = CSharpIdentifierUtils.Bare(varName);
 
-    // Use shared type conversion mapping with TryParse for graceful error handling
     bool isNullableValueType = typeConstraint.EndsWith('?', StringComparison.Ordinal);
     (string ClrType, string TryParseCondition)? conversion = TypeConversionMap.GetBuiltInTryConversion(baseType, rawVarName, varName);
 
     if (conversion is var (clrType, tryParseCondition))
     {
-      // Handle nullable value types (long?, int?, etc.) - declare as nullable and only parse if value provided
       if (isNullableValueType)
       {
         string tempVarName = $"__{compoundName}_parsed_{routeIndex}";
@@ -58,13 +62,10 @@ internal static partial class RouteMatcherEmitter
       }
       else
       {
-        // Non-nullable value types - existing logic
-        // Determine the default value to use
         string defaultValue = option.DefaultValueLiteral ?? "default";
 
         if (option.ParameterIsOptional || option.DefaultValueLiteral is not null)
         {
-          // Optional option value OR has default: declare with default, error only if value provided but invalid
           sb.AppendLine($"      {clrType} {varName} = {defaultValue};");
           sb.AppendLine($"      if ({rawVarName} is not null && !{tryParseCondition})");
           sb.AppendLine("      {");
@@ -74,7 +75,6 @@ internal static partial class RouteMatcherEmitter
         }
         else
         {
-          // Required option value (no default): TryParse with error message on failure
           sb.AppendLine($"      {clrType} {varName} = default;");
           sb.AppendLine($"      if ({rawVarName} is not null && !{tryParseCondition})");
           sb.AppendLine("      {");
@@ -86,10 +86,6 @@ internal static partial class RouteMatcherEmitter
     }
     else
     {
-      // Special handling for types without TryParse (Uri, FileInfo, DirectoryInfo)
-      // These need different patterns: Uri.TryCreate or constructor with try/catch
-
-      // Check for Uri type - uses TryCreate instead of TryParse
       if (baseType.Equals("uri", StringComparison.OrdinalIgnoreCase))
       {
         if (option.ParameterIsOptional)
@@ -119,7 +115,6 @@ internal static partial class RouteMatcherEmitter
         return;
       }
 
-      // Check for FileInfo type - uses constructor with try/catch
       if (baseType.Equals("fileinfo", StringComparison.OrdinalIgnoreCase))
       {
         if (option.ParameterIsOptional)
@@ -160,7 +155,6 @@ internal static partial class RouteMatcherEmitter
         return;
       }
 
-      // Check for DirectoryInfo type - uses constructor with try/catch
       if (baseType.Equals("directoryinfo", StringComparison.OrdinalIgnoreCase))
       {
         if (option.ParameterIsOptional)
@@ -201,18 +195,14 @@ internal static partial class RouteMatcherEmitter
         return;
       }
 
-      // Try to find a custom type converter for this constraint
       CustomConverterDefinition? converter = CustomConverterMatcher.Find(baseType, customConverters);
 
       if (converter is not null)
       {
-        // Generate custom converter code for option
         EmitOptionCustomTypeConversion(sb, option, converter, varName, rawVarName, routeIndex);
       }
       else
       {
-        // Check if the handler parameter is an enum type
-        // Match by option name (LongForm or ShortForm)
         string optionName = option.LongForm ?? option.ShortForm!;
         ParameterBinding? handlerParam = route.Handler.Parameters
           .FirstOrDefault(p =>
@@ -221,12 +211,10 @@ internal static partial class RouteMatcherEmitter
 
         if (handlerParam is not null)
         {
-          // Generate EnumTypeConverter<T> code for enum types
           EmitOptionEnumTypeConversion(sb, option, handlerParam.ParameterTypeName, varName, rawVarName, routeIndex);
         }
         else
         {
-          // Unknown type - keep as string (fallback)
           sb.AppendLine(
             $"      string? {varName} = {rawVarName};");
         }
@@ -234,9 +222,6 @@ internal static partial class RouteMatcherEmitter
     }
   }
 
-  /// <summary>
-  /// Emits custom type conversion code for a typed option.
-  /// </summary>
   private static void EmitOptionCustomTypeConversion(
     StringBuilder sb,
     OptionDefinition option,
@@ -249,15 +234,12 @@ internal static partial class RouteMatcherEmitter
     string converterVarName = $"__converter_{compoundName}_{routeIndex}";
     string tempVarName = $"__temp_{compoundName}_{routeIndex}";
 
-    // Use the converter's target type (resolved via semantic model)
-    // For non-generic converters, derive target type from converter name by convention
     string targetType = !string.IsNullOrEmpty(converter.TargetTypeName)
       ? converter.TargetTypeName
       : $"global::{GetTargetTypeFromConverterName(converter.ConverterTypeName)}";
 
     if (option.ParameterIsOptional)
     {
-      // Optional option: check for null before conversion
       sb.AppendLine($"      {targetType}? {varName} = null;");
       sb.AppendLine($"      if ({rawVarName} is not null)");
       sb.AppendLine("      {");
@@ -272,7 +254,6 @@ internal static partial class RouteMatcherEmitter
     }
     else
     {
-      // Required option: direct conversion with error handling
       sb.AppendLine($"      var {converterVarName} = new {converter.ConverterTypeName}();");
       sb.AppendLine($"      object? {tempVarName} = null;");
       sb.AppendLine($"      if ({rawVarName} is not null && !{converterVarName}.TryConvert({rawVarName}, out {tempVarName}))");
@@ -284,10 +265,6 @@ internal static partial class RouteMatcherEmitter
     }
   }
 
-  /// <summary>
-  /// Emits enum type conversion code for a typed option.
-  /// Uses EnumTypeConverter with helpful error messages showing valid values.
-  /// </summary>
   private static void EmitOptionEnumTypeConversion(
     StringBuilder sb,
     OptionDefinition option,
@@ -301,13 +278,10 @@ internal static partial class RouteMatcherEmitter
     string tempVarName = $"__temp_{compoundName}_{routeIndex}";
     string optionDisplay = option.LongForm is not null ? $"--{option.LongForm}" : $"-{option.ShortForm}";
 
-    // Strip nullable suffix from the type name for the converter and casts
-    // EnumTypeConverter<T> requires the non-nullable enum type
     string baseEnumType = enumTypeName.EndsWith('?', StringComparison.Ordinal) ? enumTypeName[..^1] : enumTypeName;
 
     if (option.ParameterIsOptional)
     {
-      // Nullable enum: omission keeps the initializer (null when there is none).
       sb.AppendLine($"      {baseEnumType}? {varName} = {option.DefaultValueLiteral ?? "null"};");
       sb.AppendLine($"      if ({rawVarName} is not null)");
       sb.AppendLine("      {");
@@ -322,7 +296,6 @@ internal static partial class RouteMatcherEmitter
     }
     else if (option.DefaultValueLiteral is not null)
     {
-      // Non-nullable enum with an initializer. Omission keeps that initializer.
       sb.AppendLine($"      {baseEnumType} {varName} = {option.DefaultValueLiteral};");
       sb.AppendLine($"      if ({rawVarName} is not null)");
       sb.AppendLine("      {");
@@ -337,7 +310,6 @@ internal static partial class RouteMatcherEmitter
     }
     else
     {
-      // Required option: direct conversion with error handling
       sb.AppendLine($"      var {converterVarName} = new global::TimeWarp.Nuru.EnumTypeConverter<{baseEnumType}>();");
       sb.AppendLine($"      object? {tempVarName} = null;");
       sb.AppendLine($"      if ({rawVarName} is not null && !{converterVarName}.TryConvert({rawVarName}, out {tempVarName}))");

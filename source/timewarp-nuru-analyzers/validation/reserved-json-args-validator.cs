@@ -4,9 +4,6 @@
 
 namespace TimeWarp.Nuru.Validation;
 
-/// <summary>
-/// Reports NURU_R005 when a user option's long form is <c>json-args</c>.
-/// </summary>
 internal static class ReservedJsonArgsValidator
 {
   public static ImmutableArray<Diagnostic> Validate(

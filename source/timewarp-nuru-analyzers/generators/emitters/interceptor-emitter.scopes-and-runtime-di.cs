@@ -2,13 +2,25 @@
 // InterceptorEmitter partial: scope helpers, runtime DI infrastructure, logging and HttpClient fields.
 #endregion
 
+#region Design
+// - A Scoped service that injects a session or command service is built per run in its command slot on the
+//   call, tracked with the command, and cleared when the run ends.
+// - Process instances (singletons, non-REPL Scoped) take the init lock so concurrent served calls build one.
+//   Session and command fields belong to the call (`__NuruCall`) and need no lock; the command scope likewise
+//   belongs to the call, so concurrent served calls each have one.
+// - Runtime DI emits per app a static __ConfigureServices (from the lambda body when available, else from
+//   registrations extracted at compile time) and GetServiceProvider. A service whose type equals its
+//   implementation type uses the single type parameter form.
+// - A static LoggerFactory field is emitted only for explicit AddLogging(); telemetry uses the runtime
+//   `app.LoggerFactory`. AddLogging() with no configure delegate yields a factory with no providers.
+// - Configure lambda bodies are normalized to end with a semicolon; HttpClient configuration handles both
+//   block and expression bodies.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class InterceptorEmitter
 {
-  /// <summary>
-  /// Emits session and command scope helpers for source-generated DI.
-  /// </summary>
   private static void EmitSourceGenScopeMethods
   (
     StringBuilder sb,
@@ -61,8 +73,6 @@ internal static partial class InterceptorEmitter
     sb.AppendLine("  }");
     sb.AppendLine();
 
-    // A Scoped service that injects a session or command service is built per run in its command
-    // slot on the call, tracked with the command, and cleared when the run ends.
     ImmutableArray<ServiceDefinition> lateScoped =
     [
       .. replCommandServices.Where(service =>
@@ -70,7 +80,6 @@ internal static partial class InterceptorEmitter
         ServiceScopeExpressions.IsPerRun(service, allServices))
     ];
 
-    // Process instances (singletons, non-REPL Scoped) take the init lock so concurrent served calls build one.
     foreach (ServiceDefinition service in cachedProcessServices)
     {
       string fieldName = GetServiceFieldName(service.ImplementationTypeName);
@@ -87,7 +96,6 @@ internal static partial class InterceptorEmitter
       sb.AppendLine();
     }
 
-    // Session and command fields belong to the call (__NuruCall), so they need no lock.
     EmitScopeResolvers(sb, sessionServices, allServices, ServiceResolveMode.Session, ServiceScopeExpressions.SessionField);
     EmitScopeResolvers(sb, replCommandServices, allServices, ServiceResolveMode.Command, ServiceScopeExpressions.CommandField);
 
@@ -150,14 +158,6 @@ internal static partial class InterceptorEmitter
       sb.AppendLine($"{indent}{fieldName(service.ImplementationTypeName)} = null;");
   }
 
-  /// <summary>
-  /// Emits runtime DI infrastructure when UseMicrosoftDependencyInjection() is called.
-  /// Each app gets its own __ConfigureServices and GetServiceProvider methods.
-  /// This provides full MS DI container support at the cost of runtime overhead.
-  /// </summary>
-  /// <param name="sb">The StringBuilder to append to.</param>
-  /// <param name="apps">All app models (will filter to those using runtime DI).</param>
-  /// <param name="generatedMediatorNamespace">The TimeWarp.Mediator generated namespace to register, or null when there is none.</param>
   private static void EmitRuntimeDIInfrastructure(StringBuilder sb, ImmutableArray<AppModel> apps, string? generatedMediatorNamespace, ImmutableArray<HandlerDefinition> handlerFactories)
   {
     sb.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
@@ -170,7 +170,6 @@ internal static partial class InterceptorEmitter
     sb.AppendLine("  // Trade-off: Slightly slower startup (~2-10ms for ServiceProvider.Build())");
     sb.AppendLine();
 
-    // Emit per-app infrastructure for each app that uses runtime DI
     for (int appIndex = 0; appIndex < apps.Length; appIndex++)
     {
       AppModel app = apps[appIndex];
@@ -180,7 +179,6 @@ internal static partial class InterceptorEmitter
       string suffix = apps.Length > 1 ? $"_{appIndex}" : "";
       string? lambdaBody = app.ConfigureServicesLambdaBody;
 
-      // Emit static __ConfigureServices method if lambda body is available
       if (!string.IsNullOrEmpty(lambdaBody))
       {
         sb.AppendLine("  /// <summary>");
@@ -193,7 +191,6 @@ internal static partial class InterceptorEmitter
       }
 
       sb.AppendLine($"  private static global::System.IServiceProvider? __serviceProvider{suffix};");
-      // The command scope belongs to the call (see __NuruCall): concurrent served calls each have one.
       sb.AppendLine("  private sealed partial class __NuruCall");
       sb.AppendLine("  {");
       sb.AppendLine($"    public global::Microsoft.Extensions.DependencyInjection.IServiceScope? CommandScope{suffix};");
@@ -233,7 +230,6 @@ internal static partial class InterceptorEmitter
       }
       else if (app.Services.Length > 0)
       {
-        // Fallback: emit service registrations extracted at compile time
         sb.AppendLine("    // Services extracted from ConfigureServices at compile time");
         sb.AppendLine("    // MS DI handles constructor dependency resolution automatically");
         foreach (ServiceDefinition service in app.Services)
@@ -251,7 +247,6 @@ internal static partial class InterceptorEmitter
             _ => "AddSingleton"
           };
 
-          // If service type equals implementation type, use single type parameter form
           if (service.ServiceTypeName == service.ImplementationTypeName)
           {
             sb.AppendLine($"    {owner}.{methodName}<{service.ImplementationTypeName}>(services);");
@@ -277,13 +272,8 @@ internal static partial class InterceptorEmitter
     }
   }
 
-  /// <summary>
-  /// Emits static LoggerFactory fields for apps with explicit AddLogging() configuration.
-  /// This is the AOT-optimized path - factory created at static init, zero runtime cost.
-  /// </summary>
   private static void EmitLoggingFactoryFields(StringBuilder sb, GeneratorModel model)
   {
-    // Only emit for explicit AddLogging() - telemetry uses runtime app.LoggerFactory instead
     bool hasAnyLogging = model.Apps.Any(a => a.HasLogging);
     if (!hasAnyLogging)
       return;
@@ -300,7 +290,6 @@ internal static partial class InterceptorEmitter
       string lambdaBody = app.LoggingConfiguration.ConfigurationLambdaBody.TrimEnd();
       string paramName = app.LoggingConfiguration.LambdaParameterName;
 
-      // Ensure lambda body ends with semicolon
       if (lambdaBody.Length > 0 && !lambdaBody.EndsWith(';', StringComparison.Ordinal))
         lambdaBody += ";";
 
@@ -308,7 +297,6 @@ internal static partial class InterceptorEmitter
       sb.AppendLine($"    global::Microsoft.Extensions.Logging.LoggerFactory.Create({paramName} =>");
       sb.AppendLine("    {");
 
-      // AddLogging() with no configure delegate: a factory with no providers (task 546)
       if (lambdaBody.Length > 0)
         sb.AppendLine($"      {lambdaBody}");
 
@@ -318,10 +306,6 @@ internal static partial class InterceptorEmitter
     sb.AppendLine();
   }
 
-  /// <summary>
-  /// Emits static HttpClient fields for apps with AddHttpClient() configurations.
-  /// Each typed client gets a static field with its configuration lambda applied.
-  /// </summary>
   private static void EmitHttpClientFields(StringBuilder sb, GeneratorModel model)
   {
     bool hasAny = model.Apps.Any(a => a.HasHttpClients);
@@ -351,7 +335,6 @@ internal static partial class InterceptorEmitter
         {
           string lambdaBody = config.ConfigurationLambdaBody.TrimEnd();
 
-          // Handle block body: { stmt1; stmt2; }
           if (lambdaBody.StartsWith('{', StringComparison.Ordinal) && lambdaBody.EndsWith('}', StringComparison.Ordinal))
           {
             string inner = lambdaBody[1..^1].Trim();
@@ -360,7 +343,6 @@ internal static partial class InterceptorEmitter
           }
           else
           {
-            // Expression body: client.Timeout = TimeSpan.FromSeconds(30)
             string body = lambdaBody.Replace(config.LambdaParameterName + ".", "client.", StringComparison.Ordinal);
             if (!body.EndsWith(';', StringComparison.Ordinal))
               body += ";";

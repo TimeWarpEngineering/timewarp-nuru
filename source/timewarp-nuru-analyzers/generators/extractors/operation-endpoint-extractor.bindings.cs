@@ -2,6 +2,13 @@
 // Property binding derivation for [Operation] endpoints (EndpointExtractor partial).
 #endregion
 
+#region Design
+// - Binding name derivation must pick the same name as the segment path, which reports NURU_A005.
+// - A referenced-assembly bool documented [DefaultValue(true)] cannot be a flag either; its compiled
+//   initializer still runs when the caller omits it.
+// - Group options stay on ExtractGroupOptionBindingsFromBaseClasses.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
@@ -27,7 +34,6 @@ internal static partial class EndpointExtractor
           bool isCatchAll = attribute.NamedArguments.Any(named =>
             named.Key == "IsCatchAll" && named.Value.Value is true);
 
-          // The segment path reports NURU_A005. This path only has to pick the same name.
           string segmentName = ParameterSegmentName(attribute, property, diagnostics: null);
           if (isCatchAll)
           {
@@ -131,7 +137,6 @@ internal static partial class EndpointExtractor
          type is not null && type.SpecialType != SpecialType.System_Object;
          type = type.BaseType)
     {
-      // Group options stay on ExtractGroupOptionBindingsFromBaseClasses.
       if (!SymbolEqualityComparer.Default.Equals(type, classSymbol) && HasNuruRouteGroup(type))
         continue;
 
@@ -210,8 +215,6 @@ internal static partial class EndpointExtractor
       return BoolValueOption(property, position, description, new PropertyDefault("true", "true"), isOptional: true, parameterIsOptional: false);
     }
 
-    // A referenced-assembly bool documented [DefaultValue(true)] cannot be a flag either.
-    // Its compiled initializer still runs when the caller omits it.
     if (isBool && defaultLiteral == UnemittableDefaultLiteral && propertyDefault.Display == "true")
     {
       return BoolValueOption(property, position, description, propertyDefault, isOptional: true, parameterIsOptional: false);

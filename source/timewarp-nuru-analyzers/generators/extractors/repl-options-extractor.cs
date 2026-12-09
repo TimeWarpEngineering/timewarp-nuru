@@ -9,22 +9,14 @@
 //
 // Extracts:
 // - AutoStartWhenEmpty (bool)
+// - Starts from defaults and applies only assignments to a property of the lambda parameter (any parameter
+//   name works, e.g. "options" or "o"); only constant true/false values are supported.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Extracts ReplOptions configuration from AddRepl() lambda expressions.
-/// </summary>
 internal static class ReplOptionsExtractor
 {
-  /// <summary>
-  /// Extracts ReplOptions configuration from an AddRepl() invocation.
-  /// </summary>
-  /// <param name="invocation">The AddRepl() invocation.</param>
-  /// <param name="semanticModel">Semantic model for type resolution.</param>
-  /// <param name="cancellationToken">Cancellation token.</param>
-  /// <returns>Configured ReplModel, or null if extraction fails.</returns>
   public static ReplModel? Extract
   (
     InvocationExpressionSyntax invocation,
@@ -38,10 +30,8 @@ internal static class ReplOptionsExtractor
 
     ExpressionSyntax configureExpression = args.Arguments[0].Expression;
 
-    // Start with defaults
     ReplModel options = ReplModel.Default;
 
-    // Handle lambda expressions
     if (configureExpression is LambdaExpressionSyntax lambda)
     {
       return ExtractFromLambda(lambda, options, semanticModel, cancellationToken);
@@ -50,9 +40,6 @@ internal static class ReplOptionsExtractor
     return null;
   }
 
-  /// <summary>
-  /// Extracts options from a lambda expression.
-  /// </summary>
   private static ReplModel ExtractFromLambda
   (
     LambdaExpressionSyntax lambda,
@@ -61,7 +48,6 @@ internal static class ReplOptionsExtractor
     CancellationToken cancellationToken
   )
   {
-    // Get parameter name (usually "options" or "o")
     string? parameterName = lambda switch
     {
       SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.Text,
@@ -73,7 +59,6 @@ internal static class ReplOptionsExtractor
     if (parameterName is null)
       return baseOptions;
 
-    // Extract assignments from the lambda body
     return lambda.Body switch
     {
       BlockSyntax block => ExtractFromBlock(block, baseOptions, parameterName),
@@ -82,9 +67,6 @@ internal static class ReplOptionsExtractor
     };
   }
 
-  /// <summary>
-  /// Extracts options from a block body.
-  /// </summary>
   private static ReplModel ExtractFromBlock
   (
     BlockSyntax block,
@@ -102,16 +84,13 @@ internal static class ReplOptionsExtractor
       if (exprStmt.Expression is not AssignmentExpressionSyntax assignment)
         continue;
 
-      // Check if this is an assignment to the parameter (e.g., options.AutoStartWhenEmpty = true)
       if (!IsParameterPropertyAssignment(assignment.Left, parameterName, out string? propertyName))
         continue;
 
-      // Extract the value
       object? value = ExtractConstantValue(assignment.Right);
       if (value is null)
         continue;
 
-      // Update the appropriate property
       switch (propertyName)
       {
         case "AutoStartWhenEmpty" when value is bool boolValue:
@@ -126,9 +105,6 @@ internal static class ReplOptionsExtractor
     };
   }
 
-  /// <summary>
-  /// Extracts options from an expression body.
-  /// </summary>
   private static ReplModel ExtractFromExpression
   (
     ExpressionSyntax expression,
@@ -138,7 +114,6 @@ internal static class ReplOptionsExtractor
   {
     bool autoStartWhenEmpty = baseOptions.AutoStartWhenEmpty;
 
-    // Handle single assignment: options => options.AutoStartWhenEmpty = true
     if (expression is AssignmentExpressionSyntax assignment)
     {
       if (IsParameterPropertyAssignment(assignment.Left, parameterName, out string? propertyName))
@@ -162,10 +137,6 @@ internal static class ReplOptionsExtractor
     };
   }
 
-  /// <summary>
-  /// Checks if an expression is a property access on the lambda parameter.
-  /// e.g., options.AutoStartWhenEmpty where "options" is the parameter name.
-  /// </summary>
   private static bool IsParameterPropertyAssignment
   (
     ExpressionSyntax expression,
@@ -178,7 +149,6 @@ internal static class ReplOptionsExtractor
     if (expression is not MemberAccessExpressionSyntax memberAccess)
       return false;
 
-    // Check if the expression is accessing a property on the parameter
     if (memberAccess.Expression is not IdentifierNameSyntax identifier)
       return false;
 
@@ -189,10 +159,6 @@ internal static class ReplOptionsExtractor
     return true;
   }
 
-  /// <summary>
-  /// Extracts a constant value from an expression.
-  /// Supports: true, false.
-  /// </summary>
   private static object? ExtractConstantValue(ExpressionSyntax expression)
   {
     return expression switch

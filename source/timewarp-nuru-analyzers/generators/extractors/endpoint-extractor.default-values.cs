@@ -1,27 +1,29 @@
 #region Purpose
-// EndpointExtractor partial: property default value extraction (symbol, metadata, constants, attribute display).
+// EndpointExtractor partial: property default value extraction (symbol, metadata, constants, attribute
+// display).
+#endregion
+
+#region Design
+// - Defaults prefer semantic resolution (constant value or symbol reference, emitted fully qualified) over
+//   raw syntax text, so a default naming a type outside the generated file's usings still resolves.
+// - Properties are read through DeclaringSyntaxReferences so partial classes work. A referenced-assembly
+//   property has none, or has syntax from another compilation that cannot be bound.
+// - A positional record property takes its primary-constructor parameter default, counted only on the
+//   constructor the generated code calls; a parameter with no default there is a required argument.
+// - An enum member keeps its member form so the generated assignment stays typed; capabilities show the
+//   member name.
+// - A static readonly field or a property is copied as code and omitted from capabilities: its value is
+//   unknown at build time.
+// - Collection expressions stay as syntax so `[]` still compiles; new(), new Foo() and method calls are not a
+//   capabilities default.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
-  /// <summary>
-  /// Extracts the default value literal from a property symbol using DeclaringSyntaxReferences.
-  /// This method correctly handles properties defined in partial class files.
-  /// Prefers semantic resolution (constant value / symbol reference, emitted fully-qualified)
-  /// over raw syntax text, so defaults referencing types outside the generated file's using
-  /// scope (e.g. an enum member or a static field) still resolve correctly.
-  /// </summary>
-  /// <param name="property">The property symbol.</param>
-  /// <param name="compilation">Compilation used to obtain a SemanticModel for the initializer, if available.</param>
-  /// <param name="cancellationToken">Cancellation token.</param>
-  /// <returns>The C# literal and the capabilities display, or nulls when the property has no initializer.</returns>
   private static PropertyDefault ExtractPropertyDefaultValueFromSymbol(IPropertySymbol property, Compilation? compilation, CancellationToken cancellationToken)
   {
-    // Get syntax references for this property (handles partial classes correctly).
-    // A referenced-assembly property has none, or (for an IDE project reference) syntax
-    // from another compilation that this one cannot bind.
     ImmutableArray<SyntaxReference> syntaxReferences = property.DeclaringSyntaxReferences;
     if (syntaxReferences.Length == 0
         || compilation?.ContainsSyntaxTree(syntaxReferences[0].SyntaxTree) == false)
@@ -29,8 +31,6 @@ internal static partial class EndpointExtractor
       return MetadataPropertyDefault(property, compilation);
     }
 
-    // A positional record property is declared by its primary-constructor parameter.
-    // The parameter default, when there is one, is the default.
     Microsoft.CodeAnalysis.SyntaxNode? syntaxNode = syntaxReferences[0].GetSyntax(cancellationToken);
     if (syntaxNode is Microsoft.CodeAnalysis.CSharp.Syntax.ParameterSyntax parameterSyntax)
     {
@@ -46,7 +46,6 @@ internal static partial class EndpointExtractor
     if (syntaxNode is not PropertyDeclarationSyntax propertySyntax)
       return default;
 
-    // Check for property initializer (e.g., public int X { get; set; } = 1;)
     if (propertySyntax.Initializer?.Value is not { } initializerValue)
       return default;
 
@@ -57,16 +56,12 @@ internal static partial class EndpointExtractor
       ISymbol? symbol = symbolInfo.Symbol;
       ITypeSymbol valueType = UnwrapNullableType(property.Type);
 
-      // `= Name` copies a primary-constructor parameter. Its default is the parameter default.
-      // Any other initializer that reads a parameter cannot be copied and has no default.
       if (symbol is IParameterSymbol initializerParameter)
         return ParameterDefault(initializerParameter, property.Type);
 
       if (ReferencesParameter(initializerValue, semanticModel, cancellationToken))
         return default;
 
-      // Enum members have a numeric constant value. Keep the member so the generated
-      // assignment stays typed. Capabilities show the member name only.
       if (symbol is IFieldSymbol enumField && enumField.ContainingType.TypeKind == TypeKind.Enum)
       {
         return new PropertyDefault(enumField.ToDisplayString(FullyQualifiedMemberFormat), enumField.Name);
@@ -88,13 +83,9 @@ internal static partial class EndpointExtractor
       if (constantValue.HasValue)
         return FormatConstantLiteral(constantValue.Value, property.Type);
 
-      // A static readonly field or a property is copied as code. Its value is not known
-      // at build time, so capabilities omit it.
       if (symbol is IFieldSymbol or IPropertySymbol)
         return new PropertyDefault(symbol.ToDisplayString(FullyQualifiedMemberFormat), null);
 
-      // new(), new Foo(), and method calls are not a capabilities default.
-      // Collection expressions stay as syntax so `[]` still compiles.
       if (initializerValue is CollectionExpressionSyntax
           or ArrayCreationExpressionSyntax
           or ImplicitArrayCreationExpressionSyntax)
@@ -116,14 +107,6 @@ internal static partial class EndpointExtractor
     return new PropertyDefault(text, text);
   }
 
-  /// <summary>
-  /// Default for a property with no initializer syntax, as in a referenced assembly.
-  /// A record constructor parameter counts only on the constructor the generated code calls.
-  /// An explicit parameter default is real code, so it is copied. A parameter with no default
-  /// on that constructor is a required argument. Otherwise the initializer cannot be seen: the
-  /// object initializer leaves the member out (default!) so the compiled initializer runs, and
-  /// a [DefaultValue] only feeds capabilities.
-  /// </summary>
   private static PropertyDefault MetadataPropertyDefault(IPropertySymbol property, Compilation? compilation)
   {
     if (property.ContainingType is { IsRecord: true } record)
@@ -155,9 +138,6 @@ internal static partial class EndpointExtractor
     return new PropertyDefault(UnemittableDefaultLiteral, DefaultValueAttributeDisplay(property));
   }
 
-  /// <summary>
-  /// Capabilities text of a <c>[DefaultValue(constant)]</c>, or null.
-  /// </summary>
   private static string? DefaultValueAttributeDisplay(IPropertySymbol property)
   {
     foreach (AttributeData attribute in property.GetAttributes())
@@ -191,9 +171,6 @@ internal static partial class EndpointExtractor
     return null;
   }
 
-  /// <summary>
-  /// Emits a C# literal for a compile-time constant, and a suffix-free display value.
-  /// </summary>
   private static PropertyDefault FormatConstantLiteral(object? value, ITypeSymbol propertyType)
   {
     switch (value)
@@ -218,7 +195,6 @@ internal static partial class EndpointExtractor
         if (propertyType.IsReferenceType && propertyType.NullableAnnotation != NullableAnnotation.Annotated)
           return new PropertyDefault(NullForgivingDefaultLiteral, null);
 
-        // `= default` on a non-nullable struct, typically a parameter default.
         if (propertyType.IsValueType && propertyType.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T)
           return new PropertyDefault("default", null);
 

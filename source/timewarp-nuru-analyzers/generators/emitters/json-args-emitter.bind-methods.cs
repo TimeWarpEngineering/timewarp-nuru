@@ -2,6 +2,14 @@
 // Emits the JSON bound classes, bind methods, and TryBind dispatcher.
 #endregion
 
+#region Design
+// - `--json-args` and `NuruApp.TryBind` call the same per-route bind method, so they share one binder.
+// - `TryBind` names the route by pattern and passes argv holding only its literal words; every parameter and
+//   option comes from the JSON object.
+// - The invoke body for a bound request is its own generated method, set up after configuration, services and
+//   command scope; every path returns or throws.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class JsonArgsEmitter
@@ -65,10 +73,6 @@ internal static partial class JsonArgsEmitter
     sb.AppendLine("          }");
   }
 
-  /// <summary>
-  /// Copies the bound values into the locals the invoker reads, then runs the missing-handler
-  /// check, the Nuru behaviors and the handler.
-  /// </summary>
   private static void EmitUnpackAndInvoke(
     StringBuilder sb,
     RouteDefinition route,
@@ -105,11 +109,6 @@ internal static partial class JsonArgsEmitter
     EmitInvoke(sb, route, routeIndex, app, methodSuffix, loggerFactoryFieldName, hasGeneratedMediator, indent, captureResultInto);
   }
 
-  /// <summary>
-  /// Emits the body that runs a request bound by <c>NuruApp.TryBind</c> (or renders its captured result).
-  /// ExecuteRouteAsync calls it as its own generated method after configuration, services and the command
-  /// scope are set up (task 501). Every path returns or throws.
-  /// </summary>
   public static void EmitInvocationDispatch(
     StringBuilder sb,
     IReadOnlyList<RouteDefinition> routes,
@@ -158,11 +157,6 @@ internal static partial class JsonArgsEmitter
     sb.AppendLine();
   }
 
-  /// <summary>
-  /// Emits, at class level, one bound-request class and one bind method per route, and the
-  /// <c>TryBind</c> entry point. <c>--json-args</c> and <c>NuruApp.TryBind</c> both call the bind
-  /// method, so they share one binder.
-  /// </summary>
   public static void EmitBindMethods(StringBuilder sb, IReadOnlyList<RouteDefinition> routes, AppModel app, string methodSuffix)
   {
     for (int routeIndex = 0; routeIndex < routes.Count; routeIndex++)
@@ -178,7 +172,6 @@ internal static partial class JsonArgsEmitter
 
   private static string BindMethodName(string methodSuffix, int routeIndex) => $"__JsonBind{methodSuffix}_{routeIndex}";
 
-  /// <summary>Name of the generated <c>TryBind</c> entry point that <c>NuruApp.JsonBinder</c> points to.</summary>
   internal static string TryBindMethodName(string methodSuffix) => $"__TryBindJson{methodSuffix}";
 
   private static void EmitBoundClass(StringBuilder sb, RouteDefinition route, int routeIndex, AppModel app, string methodSuffix)
@@ -298,11 +291,6 @@ internal static partial class JsonArgsEmitter
     sb.AppendLine();
   }
 
-  /// <summary>
-  /// Emits the static <c>TryBind</c> entry point. The route is named by its pattern, so it binds
-  /// through the same per-route method as <c>--json-args</c> with argv holding only the route's
-  /// literal words: every parameter and option then comes from the JSON object.
-  /// </summary>
   private static void EmitTryBind(StringBuilder sb, IReadOnlyList<RouteDefinition> routes, string methodSuffix)
   {
     for (int routeIndex = 0; routeIndex < routes.Count; routeIndex++)

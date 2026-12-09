@@ -11,19 +11,21 @@
 // a handler. Constructors count on any type because registered services, behaviors, and
 // mediator-resolved types all receive the generated configuration root through them.
 // Handler forms are a WithHandler delegate (lambda, anonymous method, or method group)
-// and a nested Handler Handle method on a class that implements TimeWarp.Mediator IRequestHandler<,>. IOptionsSnapshot<T> and IOptionsMonitor<T> are not configuration
+// and a nested Handler Handle method on a class that implements TimeWarp.Mediator
+// IRequestHandler<,>. IOptionsSnapshot<T> and IOptionsMonitor<T> are not configuration
 // setup signals. An unresolved AddConfiguration() call still matches: dropping sources
 // while the call is unbound would hide appsettings and command-line overrides.
+// - IsHandlerInterfaceName is a syntax-only pre-filter; TimeWarp.Mediator has one handler interface,
+//   IRequestHandler<,>.
+// - IsRequestHandlerInterface matches an unresolved interface (error type) by name so a broken reference does
+//   not hide configuration use.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 using ParameterSyntax = Microsoft.CodeAnalysis.CSharp.Syntax.ParameterSyntax;
+using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates configuration use that requires the full configuration builder.
-/// </summary>
 internal static class AddConfigurationLocator
 {
   private const string MethodName = "AddConfiguration";
@@ -50,9 +52,6 @@ internal static class AddConfigurationLocator
     return false;
   }
 
-  /// <summary>
-  /// Returns true when <paramref name="context"/> is a confirmed configuration use.
-  /// </summary>
   public static bool UsesConfiguration
   (
     GeneratorSyntaxContext context,
@@ -310,12 +309,9 @@ internal static class AddConfigurationLocator
     return false;
   }
 
-  // Syntax-only pre-filter: TimeWarp.Mediator 15 has one handler interface, IRequestHandler<,>.
   private static bool IsHandlerInterfaceName(string? name) =>
     name is "IRequestHandler";
 
-  // Semantic check. An unresolved interface (error type) still matches by name so a broken
-  // reference does not hide configuration use.
   private static bool IsRequestHandlerInterface(INamedTypeSymbol iface) =>
     iface.Name == "IRequestHandler"
     && (iface.TypeKind == TypeKind.Error || IsNamespace(iface, MediatorNamespace));

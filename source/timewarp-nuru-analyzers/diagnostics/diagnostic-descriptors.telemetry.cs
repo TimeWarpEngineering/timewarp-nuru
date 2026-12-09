@@ -1,19 +1,18 @@
 #region Purpose
-// Descriptors for NURU_T telemetry diagnostics, reported when the generator cannot read a UseTelemetry option.
+// Descriptors for NURU_T telemetry diagnostics, reported when the generator cannot read a
+// UseTelemetry option.
 #endregion
 
 #region Design
-// The generator reads UseTelemetry options at compile time and emits them as literals (task 533).
-// A value it cannot read used to be skipped in silence, so an OtlpEndpoint from a variable exported
-// nothing and said nothing. These are warnings, not errors: the app still builds and runs with the
+// The generator reads UseTelemetry options at compile time and emits them as literals.
+// A value it cannot read would otherwise be skipped in silence, so an OtlpEndpoint from a variable
+// would export nothing and say nothing. These are warnings, not errors: the app still builds and
+// runs with the
 // fallback the message names.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-/// <summary>
-/// Diagnostic descriptors for UseTelemetry options the source generator cannot read.
-/// </summary>
 internal static partial class DiagnosticDescriptors
 {
   internal const string TelemetryCategory = "Telemetry";

@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .AddRepl(...) calls that enable REPL mode.
-/// </summary>
 internal static class AddReplLocator
 {
   private const string MethodName = "AddRepl";

@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates properties with the [Option] attribute.
-/// </summary>
 internal static class OptionAttributeLocator
 {
   private const string AttributeName = "Option";

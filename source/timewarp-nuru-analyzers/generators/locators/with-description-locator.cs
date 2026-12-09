@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .WithDescription(...) calls that add help text.
-/// </summary>
 internal static class WithDescriptionLocator
 {
   private const string MethodName = "WithDescription";

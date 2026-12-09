@@ -2,24 +2,24 @@
 // ServiceExtractor partial: service and implementation type resolution from registration invocations.
 #endregion
 
+#region Design
+// - The accessibility rule for implementation types must match ExtensionMethodLowerer: generated code
+//   compiles into the same assembly, so an internal type declared in this compilation (or exposed by
+//   [InternalsVisibleTo]) is accessible; a private nested type or an internal type from another assembly is
+//   not.
+// - When semantic resolution fails (for example a missing using for an extension method), type names are
+//   extracted syntactically from the generic arguments; a single type argument means service and
+//   implementation are the same.
+// - The implementation symbol is needed to extract constructor dependencies and check accessibility.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class ServiceExtractor
 {
-  /// <summary>
-  /// Checks if an implementation type is not accessible from generated code. The generated
-  /// code compiles into the same assembly, so an internal type declared in this compilation
-  /// (or exposed by [InternalsVisibleTo]) is accessible; a private nested type or an internal
-  /// type from another assembly is not. Same rule as ExtensionMethodLowerer (kanban task 560).
-  /// </summary>
   private static bool IsInternalType(INamedTypeSymbol type, Compilation compilation) =>
     !compilation.IsSymbolAccessibleWithin(type, compilation.Assembly);
 
-  /// <summary>
-  /// Extracts service and implementation type names and symbol from an invocation.
-  /// The symbol is needed to extract constructor dependencies and check accessibility.
-  /// Falls back to syntactic extraction if semantic resolution fails.
-  /// </summary>
   internal static (string? ServiceType, string? ImplementationType, INamedTypeSymbol? ImplementationSymbol) GetServiceTypesWithSymbol
   (
     InvocationExpressionSyntax invocation,
@@ -27,11 +27,6 @@ internal static partial class ServiceExtractor
     CancellationToken cancellationToken
   ) => ExtractServiceTypesWithSymbol(invocation, semanticModel, cancellationToken);
 
-  /// <summary>
-  /// Extracts service and implementation type names and symbol from an invocation.
-  /// The symbol is needed to extract constructor dependencies and check accessibility.
-  /// Falls back to syntactic extraction if semantic resolution fails.
-  /// </summary>
   private static (string? ServiceType, string? ImplementationType, INamedTypeSymbol? ImplementationSymbol) ExtractServiceTypesWithSymbol
   (
     InvocationExpressionSyntax invocation,
@@ -43,7 +38,6 @@ internal static partial class ServiceExtractor
 
     if (symbolInfo.Symbol is IMethodSymbol methodSymbol)
     {
-      // Handle generic method: AddTransient<TService, TImplementation>()
       if (methodSymbol.IsGenericMethod && methodSymbol.TypeArguments.Length >= 1)
       {
         ITypeSymbol serviceTypeSymbol = methodSymbol.TypeArguments[0];
@@ -60,14 +54,12 @@ internal static partial class ServiceExtractor
         }
         else
         {
-          // Single type argument: AddTransient<Foo>() - service and impl are same
           implSymbol = serviceTypeSymbol as INamedTypeSymbol;
         }
 
         return (serviceType, implType, implSymbol);
       }
 
-      // Handle non-generic: AddTransient(typeof(IFoo), typeof(Foo))
       ArgumentListSyntax? args = invocation.ArgumentList;
       if (args?.Arguments.Count >= 1)
       {
@@ -80,15 +72,9 @@ internal static partial class ServiceExtractor
       }
     }
 
-    // Fallback: syntactic extraction when semantic resolution fails
-    // This handles cases where extension methods can't be resolved (e.g., missing using directives)
     return ExtractServiceTypesSyntactically(invocation, semanticModel, cancellationToken);
   }
 
-  /// <summary>
-  /// Extracts service types syntactically from generic type arguments.
-  /// Used as fallback when semantic model can't resolve extension methods.
-  /// </summary>
   private static (string? ServiceType, string? ImplementationType, INamedTypeSymbol? ImplementationSymbol) ExtractServiceTypesSyntactically
   (
     InvocationExpressionSyntax invocation,
@@ -96,7 +82,6 @@ internal static partial class ServiceExtractor
     CancellationToken cancellationToken
   )
   {
-    // Get the generic name from the member access: s.AddSingleton<IFoo, Foo>()
     GenericNameSyntax? genericName = invocation.Expression switch
     {
       MemberAccessExpressionSyntax memberAccess => memberAccess.Name as GenericNameSyntax,
@@ -109,7 +94,6 @@ internal static partial class ServiceExtractor
 
     TypeArgumentListSyntax typeArgs = genericName.TypeArgumentList;
 
-    // Get service type from first type argument
     TypeSyntax serviceTypeSyntax = typeArgs.Arguments[0];
     ITypeSymbol? serviceTypeSymbol = TypeSyntaxResolver.ResolveType(semanticModel, serviceTypeSyntax, cancellationToken);
 
@@ -117,7 +101,6 @@ internal static partial class ServiceExtractor
     if (serviceType is null)
       return (null, null, null);
 
-    // Get implementation type from second type argument (if present)
     string? implType = null;
     INamedTypeSymbol? implSymbol = null;
 
@@ -130,16 +113,12 @@ internal static partial class ServiceExtractor
     }
     else
     {
-      // Single type argument: service and impl are the same
       implSymbol = serviceTypeSymbol as INamedTypeSymbol;
     }
 
     return (serviceType, implType, implSymbol);
   }
 
-  /// <summary>
-  /// Extracts service and implementation type names from an invocation.
-  /// </summary>
   private static (string? ServiceType, string? ImplementationType) ExtractServiceTypes
   (
     InvocationExpressionSyntax invocation,
@@ -151,9 +130,6 @@ internal static partial class ServiceExtractor
     return (serviceType, implType);
   }
 
-  /// <summary>
-  /// Extracts a type name and symbol from a typeof() expression.
-  /// </summary>
   private static (string? TypeName, INamedTypeSymbol? TypeSymbol) ExtractTypeOfArgumentWithSymbol
   (
     ExpressionSyntax expression,
@@ -175,9 +151,6 @@ internal static partial class ServiceExtractor
     return (null, null);
   }
 
-  /// <summary>
-  /// Extracts a type name from a typeof() expression.
-  /// </summary>
   private static string? ExtractTypeOfArgument
   (
     ExpressionSyntax expression,
@@ -189,15 +162,9 @@ internal static partial class ServiceExtractor
     return typeName;
   }
 
-  /// <summary>
-  /// Gets the method name from an invocation expression.
-  /// </summary>
   internal static string? GetInvocationMethodName(InvocationExpressionSyntax invocation)
     => GetMethodName(invocation);
 
-  /// <summary>
-  /// Gets the method name from an invocation expression.
-  /// </summary>
   private static string? GetMethodName(InvocationExpressionSyntax invocation)
   {
     return invocation.Expression switch

@@ -2,16 +2,26 @@
 // App configuration dispatch handlers (help, REPL, MCP, serve, services) for the DSL interpreter.
 #endregion
 
+#region Design
+// - ExtractConstantArgument reads an argument by name first, then by position; an absent argument or a `null`
+//   constant yields default, any other non-constant expression throws.
+// - A positional slot that holds a named argument for a different parameter counts as absent.
+// - AddMcpRoute and AddServeRoute arguments must be compile-time constants because the generated route and
+//   forwarding client embed them.
+// - AddRepl falls back to default options when there is no lambda or its options cannot be extracted.
+// - ConfigureServices records extension method calls for validation (NURU052), logging from AddLogging, and
+//   HttpClient configurations, and keeps the raw lambda body so UseMicrosoftDependencyInjection can invoke
+//   the user's delegate at runtime.
+// - A ConfigureServices method group argument is inlined by finding its declaration (local function or static
+//   method); only a static method can fall back to being called by name.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 public sealed partial class DslInterpreter
 {
-  /// <summary>
-  /// Dispatches ConfigureHelp() call to IIrAppBuilder.
-  /// Extracts options from the lambda when present.
-  /// </summary>
   private object? DispatchConfigureHelp(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (receiver is not IIrAppBuilder appBuilder)
@@ -33,10 +43,6 @@ public sealed partial class DslInterpreter
     return appBuilder.ConfigureHelp(HelpModel.Default);
   }
 
-  /// <summary>
-  /// Dispatches AddRepl() call to IIrAppBuilder.
-  /// Extracts options from lambda expression if present, otherwise uses defaults.
-  /// </summary>
   private object? DispatchAddRepl(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (receiver is not IIrAppBuilder appBuilder)
@@ -45,11 +51,9 @@ public sealed partial class DslInterpreter
         $"AddRepl() must be called on an app builder. Location: {invocation.GetLocation().GetLineSpan()}");
     }
 
-    // Check if there's a lambda argument for options configuration
     ArgumentListSyntax? args = invocation.ArgumentList;
     if (args?.Arguments.Count > 0)
     {
-      // Extract options from lambda
       ReplModel? customOptions = ReplOptionsExtractor.Extract(invocation, SemanticModel, CancellationToken);
       if (customOptions is not null)
       {
@@ -57,13 +61,9 @@ public sealed partial class DslInterpreter
       }
     }
 
-    // Use defaults if no lambda or extraction failed
     return appBuilder.AddRepl();
   }
 
-  /// <summary>
-  /// Dispatches AddConfiguration() call to IIrAppBuilder.
-  /// </summary>
   private static object? DispatchAddConfiguration(object? receiver)
   {
     if (receiver is not IIrAppBuilder appBuilder)
@@ -74,9 +74,6 @@ public sealed partial class DslInterpreter
     return appBuilder.AddConfiguration();
   }
 
-  /// <summary>
-  /// Dispatches AddCheckUpdatesRoute() call to IIrAppBuilder.
-  /// </summary>
   private static object? DispatchAddCheckUpdatesRoute(object? receiver)
   {
     if (receiver is not IIrAppBuilder appBuilder)
@@ -87,10 +84,6 @@ public sealed partial class DslInterpreter
     return appBuilder.AddCheckUpdatesRoute();
   }
 
-  /// <summary>
-  /// Dispatches AddMcpRoute() (TimeWarp.Nuru.McpHost) to IIrAppBuilder.
-  /// Arguments are read as compile-time constants; the generated mcp route passes them to the host.
-  /// </summary>
   private object? DispatchAddMcpRoute(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (receiver is not IIrAppBuilder appBuilder)
@@ -106,10 +99,6 @@ public sealed partial class DslInterpreter
     return appBuilder.AddMcpRoute(new McpRouteModel(instructions, groupFilter, contentFormat));
   }
 
-  /// <summary>
-  /// Dispatches AddServeRoute() (TimeWarp.Nuru.Daemon) to IIrAppBuilder.
-  /// Arguments are read as compile-time constants; the generated serve route and forwarding client use them.
-  /// </summary>
   private object? DispatchAddServeRoute(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (receiver is not IIrAppBuilder appBuilder)
@@ -126,17 +115,12 @@ public sealed partial class DslInterpreter
     return appBuilder.AddServeRoute(new ServeRouteModel(socketPath, idleTimeoutSeconds, autoStart, exclusiveCalls));
   }
 
-  /// <summary>
-  /// Reads a compile-time constant argument by name or position. Absent arguments and
-  /// <c>null</c> return default; any other non-constant expression is an error.
-  /// </summary>
   private T? ExtractConstantArgument<T>(InvocationExpressionSyntax invocation, int index, string parameterName, string methodName)
   {
     ArgumentSyntax? argument = ResolveArgumentAt(invocation, index, parameterName);
     if (argument is null)
       return default;
 
-    // A later positional slot may hold a named argument for another parameter.
     if (argument.NameColon is not null && argument.NameColon.Name.Identifier.Text != parameterName)
       return default;
 
@@ -157,11 +141,6 @@ public sealed partial class DslInterpreter
     };
   }
 
-  /// <summary>
-  /// Dispatches ConfigureServices() call to IIrAppBuilder.
-  /// Extracts service registrations from the lambda and adds them to the IR model.
-  /// Also captures the raw lambda body for runtime invocation when UseMicrosoftDependencyInjection is enabled.
-  /// </summary>
   private object? DispatchConfigureServices(InvocationExpressionSyntax invocation, object? receiver)
   {
     if (receiver is not IIrAppBuilder appBuilder)
@@ -170,25 +149,21 @@ public sealed partial class DslInterpreter
         $"ConfigureServices() must be called on an app builder. Location: {invocation.GetLocation().GetLineSpan()}");
     }
 
-    // Extract service registrations from the ConfigureServices lambda
     ServiceExtractionResult extraction = ServiceExtractor.Extract(
       invocation,
       SemanticModel,
       CancellationToken);
 
-    // Add each service to the IR model
     foreach (ServiceDefinition service in extraction.Services)
     {
       appBuilder.AddService(service);
     }
 
-    // Add extension method calls for validation (NURU052)
     foreach (ExtensionMethodCall extensionMethod in extraction.ExtensionMethods)
     {
       appBuilder.AddExtensionMethodCall(extensionMethod);
     }
 
-    // Extract logging configuration from AddLogging() if present
     LoggingConfiguration? loggingConfig = ServiceExtractor.ExtractLoggingConfiguration(
       invocation,
       SemanticModel,
@@ -199,7 +174,6 @@ public sealed partial class DslInterpreter
       appBuilder.SetLoggingConfiguration(loggingConfig);
     }
 
-    // Extract HttpClient configurations from AddHttpClient() if present
     ImmutableArray<HttpClientConfiguration> httpClientConfigs = ServiceExtractor.ExtractHttpClientConfigurations(
       invocation,
       SemanticModel,
@@ -210,7 +184,6 @@ public sealed partial class DslInterpreter
       appBuilder.AddHttpClientConfiguration(httpClientConfig);
     }
 
-    // Extract and store the lambda body for runtime invocation (used when UseMicrosoftDependencyInjection is enabled)
     string? lambdaBody = ExtractConfigureServicesLambdaBody(invocation);
     if (lambdaBody is not null)
     {
@@ -220,10 +193,6 @@ public sealed partial class DslInterpreter
     return appBuilder;
   }
 
-  /// <summary>
-  /// Extracts the raw lambda body or method call from a ConfigureServices() invocation.
-  /// Used to emit code that invokes the user's delegate at runtime.
-  /// </summary>
   private string? ExtractConfigureServicesLambdaBody(InvocationExpressionSyntax invocation)
   {
     ArgumentListSyntax? args = invocation.ArgumentList;
@@ -232,10 +201,8 @@ public sealed partial class DslInterpreter
 
     ExpressionSyntax configureExpression = args.Arguments[0].Expression;
 
-    // Handle lambda expressions: services => { ... } or services => services.Add...
     if (configureExpression is LambdaExpressionSyntax lambda)
     {
-      // Get the parameter name (usually "services" or "s")
       string? parameterName = lambda switch
       {
         SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.Text,
@@ -247,25 +214,19 @@ public sealed partial class DslInterpreter
       if (parameterName is null)
         return null;
 
-      // Get the lambda body
       CSharpSyntaxNode body = lambda.Body;
 
-      // For block body: { services.AddLogging(); services.AddSingleton<...>(); }
       if (body is BlockSyntax block)
       {
         return block.ToFullString();
       }
 
-      // For expression body: services.AddLogging().AddSingleton<...>()
-      // Wrap in block for consistent emission
       if (body is ExpressionSyntax expr)
       {
         return $"{{ {expr.ToFullString()}; }}";
       }
     }
 
-    // Handle anonymous method expressions: delegate(IServiceCollection s) { ... }
-    // (Old C# 2.0 syntax, but still valid)
     if (configureExpression is AnonymousMethodExpressionSyntax anonymousMethod)
     {
       if (anonymousMethod.Block is not null)
@@ -274,8 +235,6 @@ public sealed partial class DslInterpreter
       }
     }
 
-    // Handle method group references by finding the method definition and inlining the body.
-    // This works for both local functions and static methods.
     if (configureExpression is IdentifierNameSyntax or MemberAccessExpressionSyntax)
     {
       SymbolInfo symbolInfo = SemanticModel.GetSymbolInfo(configureExpression);
@@ -284,12 +243,10 @@ public sealed partial class DslInterpreter
 
       if (methodSymbol is not null)
       {
-        // Find the method's syntax declaration and extract its body
         foreach (SyntaxReference syntaxRef in methodSymbol.DeclaringSyntaxReferences)
         {
           RoslynSyntaxNode syntax = syntaxRef.GetSyntax();
 
-          // Handle local functions
           if (syntax is LocalFunctionStatementSyntax localFunction)
           {
             if (localFunction.Body is not null)
@@ -303,7 +260,6 @@ public sealed partial class DslInterpreter
             }
           }
 
-          // Handle regular methods
           if (syntax is MethodDeclarationSyntax methodDecl)
           {
             if (methodDecl.Body is not null)
@@ -318,8 +274,6 @@ public sealed partial class DslInterpreter
           }
         }
 
-        // Fallback: if we couldn't get the body, try to call the method
-        // (only works for static methods on classes, not local functions)
         if (configureExpression is MemberAccessExpressionSyntax memberAccess)
         {
           string qualifiedName = memberAccess.ToFullString().Trim();

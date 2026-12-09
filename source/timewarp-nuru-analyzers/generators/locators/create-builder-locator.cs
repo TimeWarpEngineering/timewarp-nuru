@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates NuruApp.CreateBuilder() call sites.
-/// </summary>
 internal static class CreateBuilderLocator
 {
   private const string MethodName = "CreateBuilder";

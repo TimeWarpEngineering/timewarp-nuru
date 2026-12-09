@@ -3,22 +3,23 @@
 // HandlerDefinition with parameters, return type, and async info.
 #endregion
 
+#region Design
+// - Handler extraction prefers the method symbol for accurate parameter and return types while also capturing
+//   the lambda body source.
+// - A syntax-only fallback runs only for partial or uncompilable code, where classification falls back to the
+//   string heuristic IsServiceType(string); valid code always resolves a symbol.
+// - Parameter names use ValueText so an escaped identifier's leading @ is never stored.
+// - Anonymous methods may omit the parameter list entirely (`delegate { ... }`) and always have block bodies.
+// - A method group with no resolved Symbol uses CandidateSymbols; if still unresolved, a minimal handler is
+//   created as a delegate, not a method.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 using RoslynParameterSyntax = Microsoft.CodeAnalysis.CSharp.Syntax.ParameterSyntax;
 
-/// <summary>
-/// Extracts handler information from lambda expressions and method references.
-/// </summary>
 internal static partial class HandlerExtractor
 {
-  /// <summary>
-  /// Extracts a HandlerDefinition from a WithHandler() invocation.
-  /// </summary>
-  /// <param name="withHandlerInvocation">The .WithHandler(...) invocation expression.</param>
-  /// <param name="semanticModel">Semantic model for type resolution.</param>
-  /// <param name="cancellationToken">Cancellation token.</param>
-  /// <returns>The extracted handler definition, or null if extraction fails.</returns>
   public static HandlerDefinition? Extract
   (
     InvocationExpressionSyntax withHandlerInvocation,
@@ -43,9 +44,6 @@ internal static partial class HandlerExtractor
     };
   }
 
-  /// <summary>
-  /// Extracts handler information from a parenthesized lambda expression.
-  /// </summary>
   private static HandlerDefinition? ExtractFromLambda
   (
     ParenthesizedLambdaExpressionSyntax lambda,
@@ -57,7 +55,6 @@ internal static partial class HandlerExtractor
     bool hasCancellationToken = false;
     bool requiresServiceProvider = false;
 
-    // Capture lambda body source
     string? lambdaBodySource = null;
     bool isExpressionBody = false;
 
@@ -72,13 +69,10 @@ internal static partial class HandlerExtractor
       isExpressionBody = false;
     }
 
-    // Try to get symbol info for accurate type resolution
     SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(lambda, cancellationToken);
 
     if (symbolInfo.Symbol is IMethodSymbol methodSymbol)
     {
-      // Use method symbol for accurate parameter/return type info
-      // but also capture the lambda body source
       HandlerDefinition baseDefinition = ExtractFromMethodSymbol(methodSymbol, semanticModel.Compilation);
       return baseDefinition with
       {
@@ -87,10 +81,8 @@ internal static partial class HandlerExtractor
       };
     }
 
-    // Fallback to syntax-only analysis
     foreach (RoslynParameterSyntax param in lambda.ParameterList.Parameters)
     {
-      // ValueText strips a leading @ so ParameterName never stores the escape prefix
       string paramName = param.Identifier.ValueText;
       string typeName = NormalizeTypeName(param.Type?.ToString() ?? "object");
 
@@ -99,9 +91,6 @@ internal static partial class HandlerExtractor
         hasCancellationToken = true;
         parameters.Add(ParameterBinding.ForCancellationToken(paramName));
       }
-      // No symbol was available for this lambda (partial/uncompilable code only —
-      // valid code always resolves via ExtractFromMethodSymbol above), so classification
-      // falls back to the string heuristic. See IsServiceType(string) for rationale.
       else if (IsServiceType(typeName))
       {
         requiresServiceProvider = true;
@@ -109,7 +98,6 @@ internal static partial class HandlerExtractor
       }
       else
       {
-        // Assume it's a route parameter - will be matched later
         parameters.Add(ParameterBinding.FromParameter(
           parameterName: paramName,
           typeName: typeName,
@@ -120,11 +108,9 @@ internal static partial class HandlerExtractor
       }
     }
 
-    // Determine return type and async status
     bool isAsync = lambda.AsyncKeyword.IsKind(SyntaxKind.AsyncKeyword);
     HandlerReturnType returnType = isAsync ? HandlerReturnType.Task : HandlerReturnType.Void;
 
-    // Try to infer return type from body
     if (lambda.Body is not null)
     {
       returnType = InferReturnType(lambda.Body, isAsync, semanticModel, cancellationToken);
@@ -144,9 +130,6 @@ internal static partial class HandlerExtractor
       HasAsyncModifier: isAsync);
   }
 
-  /// <summary>
-  /// Extracts handler information from a simple lambda expression (single parameter).
-  /// </summary>
   private static HandlerDefinition? ExtractFromSimpleLambda
   (
     SimpleLambdaExpressionSyntax lambda,
@@ -154,7 +137,6 @@ internal static partial class HandlerExtractor
     CancellationToken cancellationToken
   )
   {
-    // Capture lambda body source
     string? lambdaBodySource = null;
     bool isExpressionBody = false;
 
@@ -173,8 +155,6 @@ internal static partial class HandlerExtractor
 
     if (symbolInfo.Symbol is IMethodSymbol methodSymbol)
     {
-      // Use method symbol for accurate parameter/return type info
-      // but also capture the lambda body source
       HandlerDefinition baseDefinition = ExtractFromMethodSymbol(methodSymbol, semanticModel.Compilation);
       return baseDefinition with
       {
@@ -183,7 +163,6 @@ internal static partial class HandlerExtractor
       };
     }
 
-    // Fallback to syntax-only — ValueText strips leading @ from escaped identifiers
     string paramName = lambda.Parameter.Identifier.ValueText;
 
     ImmutableArray<ParameterBinding> parameters =
@@ -197,7 +176,6 @@ internal static partial class HandlerExtractor
     bool isAsync = lambda.AsyncKeyword.IsKind(SyntaxKind.AsyncKeyword);
     HandlerReturnType returnType = isAsync ? HandlerReturnType.Task : HandlerReturnType.Void;
 
-    // Try to infer return type from body
     if (lambda.Body is not null)
     {
       returnType = InferReturnType(lambda.Body, isAsync, semanticModel, cancellationToken);
@@ -217,10 +195,6 @@ internal static partial class HandlerExtractor
       HasAsyncModifier: isAsync);
   }
 
-  /// <summary>
-  /// Extracts handler information from an anonymous method expression (C# 2.0 delegate syntax).
-  /// Example: delegate(string name) { return name.ToUpper(); }
-  /// </summary>
   private static HandlerDefinition? ExtractFromAnonymousMethod
   (
     AnonymousMethodExpressionSyntax anonymousMethod,
@@ -232,18 +206,15 @@ internal static partial class HandlerExtractor
     bool hasCancellationToken = false;
     bool requiresServiceProvider = false;
 
-    // Anonymous methods always have block bodies (no expression bodies)
     string? lambdaBodySource = anonymousMethod.Block is null
       ? null
       : LambdaBodyQualifier.Qualify(anonymousMethod.Block, semanticModel, cancellationToken);
     const bool IsExpressionBody = false;
 
-    // Try to get symbol info for accurate type resolution
     SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(anonymousMethod, cancellationToken);
 
     if (symbolInfo.Symbol is IMethodSymbol methodSymbol)
     {
-      // Use method symbol for accurate parameter/return type info
       HandlerDefinition baseDefinition = ExtractFromMethodSymbol(methodSymbol, semanticModel.Compilation);
       return baseDefinition with
       {
@@ -252,13 +223,10 @@ internal static partial class HandlerExtractor
       };
     }
 
-    // Fallback to syntax-only analysis
-    // Anonymous methods can omit the parameter list entirely: delegate { ... }
     if (anonymousMethod.ParameterList is not null)
     {
       foreach (RoslynParameterSyntax param in anonymousMethod.ParameterList.Parameters)
       {
-        // ValueText strips a leading @ so ParameterName never stores the escape prefix
         string paramName = param.Identifier.ValueText;
         string typeName = NormalizeTypeName(param.Type?.ToString() ?? "object");
 
@@ -267,9 +235,6 @@ internal static partial class HandlerExtractor
           hasCancellationToken = true;
           parameters.Add(ParameterBinding.ForCancellationToken(paramName));
         }
-        // No symbol was available for this anonymous method (partial/uncompilable code
-        // only — valid code always resolves via ExtractFromMethodSymbol above), so
-        // classification falls back to the string heuristic.
         else if (IsServiceType(typeName))
         {
           requiresServiceProvider = true;
@@ -277,7 +242,6 @@ internal static partial class HandlerExtractor
         }
         else
         {
-          // Assume it's a route parameter
           parameters.Add(ParameterBinding.FromParameter(
             parameterName: paramName,
             typeName: typeName,
@@ -289,11 +253,9 @@ internal static partial class HandlerExtractor
       }
     }
 
-    // Determine return type and async status
     bool isAsync = anonymousMethod.AsyncKeyword.IsKind(SyntaxKind.AsyncKeyword);
     HandlerReturnType returnType = isAsync ? HandlerReturnType.Task : HandlerReturnType.Void;
 
-    // Try to infer return type from body
     if (anonymousMethod.Block is not null)
     {
       returnType = InferReturnType(anonymousMethod.Block, isAsync, semanticModel, cancellationToken);
@@ -313,9 +275,6 @@ internal static partial class HandlerExtractor
       HasAsyncModifier: isAsync);
   }
 
-  /// <summary>
-  /// Extracts handler information from a method group expression.
-  /// </summary>
   private static HandlerDefinition? ExtractFromMethodGroup
   (
     IdentifierNameSyntax methodGroup,
@@ -325,29 +284,23 @@ internal static partial class HandlerExtractor
   {
     SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(methodGroup, cancellationToken);
 
-    // For method groups, Symbol may be null but CandidateSymbols contains the method(s)
     if (symbolInfo.Symbol is IMethodSymbol methodSymbol)
     {
       return ExtractFromMethodSymbolAsMethod(methodSymbol, semanticModel.Compilation);
     }
 
-    // Check CandidateSymbols - method groups often have the method here
     if (symbolInfo.CandidateSymbols.Length > 0 &&
         symbolInfo.CandidateSymbols[0] is IMethodSymbol candidateMethod)
     {
       return ExtractFromMethodSymbolAsMethod(candidateMethod, semanticModel.Compilation);
     }
 
-    // If we can't resolve, create a minimal handler as delegate (not method)
     return HandlerDefinition.ForDelegate(
       parameters: [],
       returnType: HandlerReturnType.Void,
       isAsync: false);
   }
 
-  /// <summary>
-  /// Extracts handler information from a member access expression (e.g., obj.Method).
-  /// </summary>
   private static HandlerDefinition? ExtractFromMemberAccess
   (
     MemberAccessExpressionSyntax memberAccess,
@@ -362,14 +315,12 @@ internal static partial class HandlerExtractor
       return ExtractFromMethodSymbolAsMethod(methodSymbol, semanticModel.Compilation);
     }
 
-    // Check CandidateSymbols - method groups often have the method here
     if (symbolInfo.CandidateSymbols.Length > 0 &&
         symbolInfo.CandidateSymbols[0] is IMethodSymbol candidateMethod)
     {
       return ExtractFromMethodSymbolAsMethod(candidateMethod, semanticModel.Compilation);
     }
 
-    // Fallback to delegate since we don't have type info
     return HandlerDefinition.ForDelegate(
       parameters: [],
       returnType: HandlerReturnType.Void,

@@ -6,9 +6,6 @@ namespace TimeWarp.Nuru.Generators;
 
 using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
-/// <summary>
-/// Locates .AsQuery() calls that mark routes as queries.
-/// </summary>
 internal static class AsQueryLocator
 {
   private const string MethodName = "AsQuery";

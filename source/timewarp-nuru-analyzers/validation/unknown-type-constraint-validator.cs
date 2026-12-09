@@ -7,8 +7,8 @@
 // A typed {name:T} or --opt {name:T} converts through one of: a built-in parser (TypeConversionMap),
 // EnumTypeConverter<T> for an enum handler parameter bound to that segment, or a custom converter
 // registered on the app (CustomConverterMatcher: target type, simple name, ConstraintAlias, or the
-// "XConverter" convention). A constraint that names none of them used to fall through the emitters
-// and produce CS0103 / CS0029 in generated code (task 584). This check reports the route instead.
+// "XConverter" convention). A constraint that names none of them would fall through the emitters
+// and produce CS0103 / CS0029 in generated code, so this check reports the route instead.
 // List values convert less: a typed catch-all {*name:T} converts built-in element types only (the
 // TypeConversionMap set, Uri, FileInfo, and DirectoryInfo included, through BuiltInElementParse), and a
 // repeated option adds EnumTypeConverter<T> but has no custom converter path.
@@ -17,14 +17,11 @@
 // through their own path.
 // IsUnresolved is the same rule for one value. The route matcher and the --json-args binder call it
 // and declare the value as default (the handler's type) instead of a string, so the generated code
-// still compiles and the only error the build reports is NURU_S010 (review M1, task 584).
+// still compiles and the only error the build reports is NURU_S010.
 #endregion
 
 namespace TimeWarp.Nuru.Validation;
 
-/// <summary>
-/// Reports NURU_S010 for a fluent route constraint with no built-in, enum, or custom converter.
-/// </summary>
 internal static class UnknownTypeConstraintValidator
 {
   private const string ScalarReason =
@@ -70,9 +67,6 @@ internal static class UnknownTypeConstraintValidator
     return [.. diagnostics];
   }
 
-  /// <summary>
-  /// True when NURU_S010 reports this route parameter: the route is fluent and its constraint has no conversion.
-  /// </summary>
   internal static bool IsUnresolved(
     RouteDefinition route,
     ParameterDefinition parameter,
@@ -87,9 +81,6 @@ internal static class UnknownTypeConstraintValidator
     return !IsKnown(parameter.TypeConstraint, [parameter.Name], route, converters);
   }
 
-  /// <summary>
-  /// True when NURU_S010 reports this value option: the route is fluent and its constraint has no conversion.
-  /// </summary>
   internal static bool IsUnresolved(
     RouteDefinition route,
     OptionDefinition option,
@@ -123,8 +114,6 @@ internal static class UnknownTypeConstraintValidator
     return IsEnumBound(boundNames, route);
   }
 
-  // Catch-all and repeated-option arrays: any built-in type (string needs no conversion, the rest
-  // convert per element through BuiltInElementParse), or (repeated options) an enum.
   private static bool IsKnownListElement(string? typeConstraint, bool allowEnum, string?[] boundNames, RouteDefinition route)
   {
     if (string.IsNullOrEmpty(typeConstraint))
@@ -137,7 +126,6 @@ internal static class UnknownTypeConstraintValidator
     return allowEnum && IsEnumBound(boundNames, route);
   }
 
-  // EnumTypeConverter<T>: the emitters bind an enum handler parameter by its segment or option name.
   private static bool IsEnumBound(string?[] boundNames, RouteDefinition route) =>
     route.Handler.Parameters.Any(p =>
       p.IsEnumType &&

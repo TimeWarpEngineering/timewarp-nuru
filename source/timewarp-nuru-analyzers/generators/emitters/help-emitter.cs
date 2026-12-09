@@ -10,28 +10,23 @@
 // blank command row. A description-only default route stays under Commands, which is the
 // only place its description is shown. A named command stays a command row; its parameters
 // stay on that command's help page.
+// - A default route with parameters, options, or examples is promoted to the root page, and the usage line
+//   adds its pattern, concatenated rather than interpolated because parameter braces are not format holes.
+// - A command row shows the command name only (group prefix pattern, else the first literal), falling back to
+//   FullPattern when no literal exists. Routes are grouped by GroupPrefix, and a [NuruRouteGroup(Description
+//   = ...)] prints under its group heading.
+// - The Options table is separated from the first command heading.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Emits code to generate help text from routes.
-/// Creates the PrintHelp method that displays usage information.
-/// </summary>
 internal static class HelpEmitter
 {
-  /// <summary>
-  /// Emits the PrintHelp method for an application.
-  /// </summary>
-  /// <param name="sb">The StringBuilder to append to.</param>
-  /// <param name="model">The application model containing routes and metadata.</param>
-  /// <param name="methodSuffix">Suffix for method name (e.g., "_0" for multi-app assemblies).</param>
   public static void Emit(StringBuilder sb, AppModel model, string methodSuffix = "")
   {
     sb.AppendLine($"  private static void PrintHelp{methodSuffix}(ITerminal terminal)");
     sb.AppendLine("  {");
 
-    // Emit runtime code to get app name with fallback to assembly name
     sb.AppendLine("    // Get app name: explicit > assembly name > \"app\"");
     if (model.Name is not null)
     {
@@ -51,25 +46,20 @@ internal static class HelpEmitter
     EmitUsage(sb, promotedRoutes, hasOtherCommands);
     EmitPromotedDescriptions(sb, promotedRoutes);
     EmitPromotedParameters(sb, promotedRoutes);
-    EmitOptions(sb, model, promotedRoutes);   // ← OPTIONS first (Aspire style)
+    EmitOptions(sb, model, promotedRoutes);
     EmitPromotedExamples(sb, promotedRoutes);
-    EmitCommands(sb, model, visibleRoutes);  // ← Then COMMANDS
+    EmitCommands(sb, model, visibleRoutes);
 
     sb.AppendLine("  }");
   }
 
-  /// <summary>
-  /// Emits the help header with app name and description.
-  /// </summary>
   private static void EmitHeader(StringBuilder sb, AppModel model)
   {
-    // Version with colon format
     string version = model.Version ?? "1.0.0";
     sb.AppendLine("    terminal.WriteLine(\"Version:\".BrightCyan().Bold());");
     sb.AppendLine($"    terminal.WriteLine(\"  v{EmitterStringUtils.EscapeForStringLiteral(version)}\".BrightCyan().Bold());");
     sb.AppendLine("    terminal.WriteLine();");
 
-    // App description with "Description:" header and indented value (default colors for light/dark mode compatibility)
     if (model.Description is not null)
     {
       sb.AppendLine("    terminal.WriteLine(\"Description:\");");
@@ -79,10 +69,6 @@ internal static class HelpEmitter
     sb.AppendLine("    terminal.WriteLine();");
   }
 
-  /// <summary>
-  /// Emits the usage line. A promoted default route adds its own pattern. The pattern is
-  /// concatenated, not interpolated, because parameter braces are not format holes.
-  /// </summary>
   private static void EmitUsage(StringBuilder sb, List<RouteDefinition> promotedRoutes, bool hasOtherCommands)
   {
     sb.AppendLine("    terminal.WriteLine(\"Usage:\".Yellow());");
@@ -110,9 +96,6 @@ internal static class HelpEmitter
     sb.AppendLine("    terminal.WriteLine();");
   }
 
-  /// <summary>
-  /// Emits the commands section as a table.
-  /// </summary>
   private static void EmitCommands(StringBuilder sb, AppModel model, List<RouteDefinition> visibleRoutes)
   {
     HelpModel helpOptions = model.HelpOptions ?? HelpModel.Default;
@@ -125,22 +108,19 @@ internal static class HelpEmitter
       return;
     }
 
-    // Separate the Options table from the first command heading.
     sb.AppendLine("    terminal.WriteLine();");
 
-    // Group routes by GroupPrefix
     IEnumerable<IGrouping<string, RouteDefinition>> groups = commandRoutes
-      .GroupBy(r => r.GroupPrefix ?? "") // Empty string for no group
-      .OrderBy(g => g.Key); // Ungrouped first, then alphabetically
+      .GroupBy(r => r.GroupPrefix ?? "")
+      .OrderBy(g => g.Key);
 
     bool firstGroup = true;
     foreach (IGrouping<string, RouteDefinition> group in groups)
     {
       string categoryName = string.IsNullOrEmpty(group.Key)
         ? "Commands"
-        : group.Key;  // Keep original case, not ToUpperInvariant()
+        : group.Key;
 
-      // Category header in cyan bold
       if (!firstGroup)
       {
         sb.AppendLine("    terminal.WriteLine();");
@@ -148,7 +128,6 @@ internal static class HelpEmitter
 
       sb.AppendLine($"    terminal.WriteLine(\"{EmitterStringUtils.EscapeForStringLiteral(categoryName)}:\".Cyan().Bold());");
 
-      // [NuruRouteGroup(Description = ...)] prints under the group heading.
       string? groupDescription = string.IsNullOrEmpty(group.Key)
         ? null
         : group.Select(route => route.FindGroupDescription(group.Key)).FirstOrDefault(description => description is not null);
@@ -157,7 +136,6 @@ internal static class HelpEmitter
         sb.AppendLine($"    terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(groupDescription)}\");");
       }
 
-      // Table with command names only (not full patterns)
       sb.AppendLine("    terminal.WriteTable(table => table");
       sb.AppendLine("      .AddKeyColumn(\"Command\")");
       sb.AppendLine("      .AddTextColumn(\"Description\")");
@@ -204,16 +182,13 @@ internal static class HelpEmitter
     }
   }
 
-  // Helper to get just the command name
   private static string GetCommandName(RouteDefinition route)
   {
-    // If has group prefix, use FullPattern
     if (!string.IsNullOrEmpty(route.GroupPrefix))
     {
       return route.FullPattern;
     }
 
-    // Otherwise, get just the first literal segment
     foreach (SegmentDefinition segment in route.Segments)
     {
       if (segment is LiteralDefinition literal)
@@ -222,14 +197,9 @@ internal static class HelpEmitter
       }
     }
 
-    // Fallback to FullPattern if no literal found
     return route.FullPattern;
   }
 
-  /// <summary>
-  /// A root default route has no group prefix and no command literal, so its command
-  /// cell would be blank and per-route help cannot address it.
-  /// </summary>
   private static bool IsRootDefaultRoute(RouteDefinition route)
   {
     if (!string.IsNullOrEmpty(route.GroupPrefix))
@@ -240,10 +210,6 @@ internal static class HelpEmitter
     return string.IsNullOrWhiteSpace(GetCommandName(route));
   }
 
-  /// <summary>
-  /// A default route with parameters, options, or examples is printed on the root page.
-  /// A description-only default route stays in the command list.
-  /// </summary>
   private static bool IsPromotedRootDefault(RouteDefinition route)
   {
     if (!IsRootDefaultRoute(route))
@@ -377,9 +343,6 @@ internal static class HelpEmitter
       : $"{optionDisplay} <{valueName}>";
   }
 
-  /// <summary>
-  /// Emits the global options section as a table.
-  /// </summary>
   private static void EmitOptions(StringBuilder sb, AppModel model, List<RouteDefinition> promotedRoutes)
   {
     HelpModel helpOptions = model.HelpOptions ?? HelpModel.Default;
@@ -427,9 +390,6 @@ internal static class HelpEmitter
     sb.AppendLine("    );");
   }
 
-  /// <summary>
-  /// Returns true when a user route should appear in CLI help listings.
-  /// </summary>
   private static bool ShouldListRoute(RouteDefinition route, HelpModel helpOptions)
   {
     if (!helpOptions.ShowPerCommandHelpRoutes && IsPerCommandHelpRoute(route))

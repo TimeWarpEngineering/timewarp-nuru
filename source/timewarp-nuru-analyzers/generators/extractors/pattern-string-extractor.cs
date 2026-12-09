@@ -7,37 +7,26 @@
 // - Parses mini-language pattern strings like "deploy {env|Target} --force,-f|Skip"
 // - Converts Syntax nodes (LiteralSyntax, ParameterSyntax, OptionSyntax) to SegmentDefinitions
 // - Handles both simple patterns ("status") and complex patterns with parameters/options
+// - An invalid pattern yields no fallback segments: it must not become a route. Parse errors are returned
+//   instead.
+// - The Syntax tree is used directly (not only TryParse output) because it carries the full type constraints.
+// - Type constraints resolve through the shared TypeConversionMap; unknown constraints (custom converters)
+//   fall back to the constraint text, and nullable constraints like "int?" are handled.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>
-/// Result of extracting segments from a pattern string.
-/// Contains both the parsed segments and any parse/semantic errors encountered.
-/// </summary>
-/// <param name="Segments">The extracted segment definitions.</param>
-/// <param name="ParseErrors">Any parse errors encountered.</param>
-/// <param name="SemanticErrors">Any semantic errors encountered.</param>
 internal sealed record PatternParseResult(
   ImmutableArray<SegmentDefinition> Segments,
   IReadOnlyList<ParseError>? ParseErrors,
   IReadOnlyList<SemanticError>? SemanticErrors)
 {
-  /// <summary>
-  /// Whether parsing was successful (no errors).
-  /// </summary>
   public bool Success => (ParseErrors is null || ParseErrors.Count == 0) &&
                          (SemanticErrors is null || SemanticErrors.Count == 0);
 
-  /// <summary>
-  /// Creates a successful result with no errors.
-  /// </summary>
   public static PatternParseResult Ok(ImmutableArray<SegmentDefinition> segments) =>
     new(segments, null, null);
 
-  /// <summary>
-  /// Creates a failed result with errors.
-  /// </summary>
   public static PatternParseResult Failed(
     ImmutableArray<SegmentDefinition> segments,
     IReadOnlyList<ParseError>? parseErrors,
@@ -45,33 +34,19 @@ internal sealed record PatternParseResult(
     new(segments, parseErrors, semanticErrors);
 }
 
-/// <summary>
-/// Extracts route segments from pattern strings using the PatternParser.
-/// </summary>
 internal static class PatternStringExtractor
 {
-  /// <summary>
-  /// Extracts segments from a pattern string.
-  /// </summary>
-  /// <param name="pattern">The route pattern string.</param>
-  /// <returns>An array of segment definitions.</returns>
   public static ImmutableArray<SegmentDefinition> ExtractSegments(string pattern)
   {
     PatternParseResult result = ExtractSegmentsWithErrors(pattern);
     return result.Segments;
   }
 
-  /// <summary>
-  /// Extracts segments from a pattern string, returning any parse errors.
-  /// </summary>
-  /// <param name="pattern">The route pattern string.</param>
-  /// <returns>A result containing segments and any errors encountered.</returns>
   public static PatternParseResult ExtractSegmentsWithErrors(string pattern)
   {
     if (string.IsNullOrWhiteSpace(pattern))
       return PatternParseResult.Ok([]);
 
-    // Use PatternParser.TryParse to get error information
     bool success = PatternParser.TryParse(
       pattern,
       out _,
@@ -80,34 +55,27 @@ internal static class PatternStringExtractor
 
     if (!success)
     {
-      // No fallback segments: an invalid pattern must not become a route
       return PatternParseResult.Failed(
         [],
         parseErrors,
         semanticErrors);
     }
 
-    // Use the Parser directly to get the Syntax tree which has full type info
     Parser parser = new();
     ParseResult<Syntax> result = parser.Parse(pattern);
 
     if (!result.Success || result.Value is null)
     {
-      // Shouldn't happen if TryParse succeeded, but handle it anyway
       return PatternParseResult.Failed(
         [],
         parseErrors,
         semanticErrors);
     }
 
-    // Convert Syntax segments to SegmentDefinitions (preserves type constraints)
     ImmutableArray<SegmentDefinition> segments = ConvertSyntaxSegments(result.Value.Segments);
     return PatternParseResult.Ok(segments);
   }
 
-  /// <summary>
-  /// Converts parsed Syntax segments to SegmentDefinitions.
-  /// </summary>
   private static ImmutableArray<SegmentDefinition> ConvertSyntaxSegments(IReadOnlyList<SegmentSyntax> segments)
   {
     ImmutableArray<SegmentDefinition>.Builder builder = ImmutableArray.CreateBuilder<SegmentDefinition>(segments.Count);
@@ -122,9 +90,6 @@ internal static class PatternStringExtractor
     return builder.ToImmutable();
   }
 
-  /// <summary>
-  /// Converts a single Syntax segment to a SegmentDefinition.
-  /// </summary>
   private static SegmentDefinition? ConvertSyntaxSegment(SegmentSyntax segment, int position)
   {
     return segment switch
@@ -156,34 +121,21 @@ internal static class PatternStringExtractor
     };
   }
 
-  /// <summary>
-  /// Resolves a type constraint string to a fully qualified CLR type name.
-  /// Uses the shared TypeConversionMap for built-in types.
-  /// </summary>
   private static string? ResolveClrTypeName(string? typeConstraint)
   {
     if (string.IsNullOrEmpty(typeConstraint))
       return null;
 
-    // Handle nullable types (e.g., "int?", "double?")
     bool isNullable = typeConstraint.EndsWith('?', StringComparison.Ordinal);
     string baseType = isNullable ? typeConstraint[..^1] : typeConstraint;
 
-    // Use shared type conversion map for built-in types
     string? resolvedBase = TypeConversionMap.GetClrTypeName(baseType);
 
-    // Fallback for unknown types (custom converters, etc.)
     resolvedBase ??= $"global::{baseType}";
 
     return isNullable ? $"{resolvedBase}?" : resolvedBase;
   }
 
-  /// <summary>
-  /// Extracts parameter bindings from parsed segments, matching against handler parameters.
-  /// </summary>
-  /// <param name="segments">The parsed route segments.</param>
-  /// <param name="handlerParameters">Parameters from the handler lambda/method.</param>
-  /// <returns>Parameter bindings for the handler.</returns>
   public static ImmutableArray<ParameterBinding> BuildBindings
   (
     ImmutableArray<SegmentDefinition> segments,
@@ -196,7 +148,6 @@ internal static class PatternStringExtractor
     {
       string paramNameLower = paramName.ToLowerInvariant();
 
-      // Try to find a matching segment
       ParameterBinding? binding = TryBindParameter(segments, paramName, paramNameLower, typeName, isOptional, isEnumType);
       if (binding is not null)
         bindings.Add(binding);
@@ -205,9 +156,6 @@ internal static class PatternStringExtractor
     return bindings.ToImmutable();
   }
 
-  /// <summary>
-  /// Tries to bind a handler parameter to a route segment.
-  /// </summary>
   private static ParameterBinding? TryBindParameter
   (
     ImmutableArray<SegmentDefinition> segments,

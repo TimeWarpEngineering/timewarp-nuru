@@ -1,5 +1,16 @@
 #region Purpose
-// Mediator handler/renderer scanning and response shape discovery for [Operation] endpoints (EndpointExtractor partial).
+// Mediator handler/renderer scanning and response shape discovery for [Operation] endpoints
+// (EndpointExtractor partial).
+#endregion
+
+#region Design
+// - TimeWarp.Mediator has one handler interface for every message kind, so the kind comes from the message
+//   marker (IQuery<T>, ICommand<T>, IIdempotentCommand<T>), not from the handler.
+// - A same-assembly symbol keeps the internal-accessibility rule; a referenced-assembly symbol must be
+//   accessible, which honors [InternalsVisibleTo]. A non-public nested Handler in a referenced-assembly type
+//   is not visible.
+// - Bind failures and escaped exceptions render through the visible IResponseRenderer<SharedProblemDetails>,
+//   chosen by the same rule a problem pair uses.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -29,8 +40,6 @@ internal static partial class EndpointExtractor
       successValueKind = ResultValueKinds.Of(oneOf.TypeArguments[0]);
     }
 
-    // TimeWarp.Mediator 15 has one handler interface for every message kind. The kind comes from the
-    // message marker (IQuery<T>, ICommand<T>, IIdempotentCommand<T>), not from the handler.
     string handlerInterface = $"global::TimeWarp.Mediator.IRequestHandler<{commandTypeName}, {responseTypeName}>";
 
     string? renderer = FindRenderer(compilation, successTypeName, requestType);
@@ -151,10 +160,6 @@ internal static partial class EndpointExtractor
     return false;
   }
 
-  /// <summary>
-  /// The nested <c>Handler</c> type, when generated code in <paramref name="compilation"/> can name it.
-  /// A non-public Handler nested in a referenced-assembly type is not visible.
-  /// </summary>
   private static INamedTypeSymbol? FindNestedHandler(Compilation compilation, INamedTypeSymbol requestType)
   {
     INamedTypeSymbol? nestedHandler = requestType.GetTypeMembers("Handler").FirstOrDefault();
@@ -164,11 +169,6 @@ internal static partial class EndpointExtractor
     return IsAccessibleFrom(compilation, nestedHandler) ? nestedHandler : null;
   }
 
-  /// <summary>
-  /// True when generated code in <paramref name="compilation"/> can use <paramref name="symbol"/>.
-  /// A same-assembly symbol keeps the existing internal rule. A referenced-assembly symbol must be
-  /// accessible, which honors [InternalsVisibleTo].
-  /// </summary>
   internal static bool IsAccessibleFrom(Compilation? compilation, ISymbol symbol)
   {
     if (compilation is null || IsDeclaredIn(compilation, symbol))
@@ -177,10 +177,6 @@ internal static partial class EndpointExtractor
     return compilation.IsSymbolAccessibleWithin(symbol, compilation.Assembly);
   }
 
-  /// <summary>
-  /// True when <paramref name="symbol"/> is declared in <paramref name="compilation"/> itself,
-  /// not in a referenced assembly.
-  /// </summary>
   internal static bool IsDeclaredIn(Compilation compilation, ISymbol symbol) =>
     SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, compilation.Assembly);
 
@@ -195,10 +191,6 @@ internal static partial class EndpointExtractor
     return type.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal;
   }
 
-  /// <summary>
-  /// True for <c>TimeWarp.Mediator.IRequestHandler&lt;TRequest, TResponse&gt;</c> and
-  /// <c>IRequestHandler&lt;TRequest&gt;</c>. The caller has already checked the namespace.
-  /// </summary>
   private static bool IsRequestHandlerInterface(INamedTypeSymbol iface) =>
     iface.Name == "IRequestHandler" && iface.TypeArguments.Length is 1 or 2;
 
@@ -222,10 +214,6 @@ internal static partial class EndpointExtractor
     return false;
   }
 
-  /// <summary>
-  /// The one visible <c>IResponseRenderer&lt;SharedProblemDetails&gt;</c> in <paramref name="compilation"/>, by the
-  /// same rule a problem pair uses, or null. Bind failures and escaped exceptions render through it (508-018).
-  /// </summary>
   internal static string? FindProblemRenderer(Compilation compilation) =>
     FindRenderer(compilation, ProblemDetailsMetadataTypeName, requestType: null);
 

@@ -2,24 +2,24 @@
 // ServiceExtractor partial: constructor selection, dependencies and parameter default value formatting.
 #endregion
 
+#region Design
+// - Constructor selection mirrors MS DI: among public non-static constructors, the one with the most
+//   parameters wins.
+// - Enum defaults emit `global::Namespace.Enum.Member`, or a cast of the underlying literal when the constant
+//   is not one named member. Roslyn boxes an enum default as its underlying integral value, so compare bits.
+// - FormatPrimitive omits the F/M/U/L/UL suffixes and non-finite names that the expression needs to compile
+//   as the parameter type, so they are added; string and char use FormatLiteral.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class ServiceExtractor
 {
-  /// <summary>
-  /// Extracts constructor dependencies from an implementation type.
-  /// Supports multiple constructors - chooses the one with most parameters.
-  /// </summary>
   internal static ImmutableArray<string> GetConstructorDependencyTypes(INamedTypeSymbol implementationType)
     => ExtractConstructorDependencies(implementationType);
 
-  /// <summary>
-  /// Extracts constructor dependencies from an implementation type.
-  /// Supports multiple constructors - chooses the one with most parameters.
-  /// </summary>
   private static ImmutableArray<string> ExtractConstructorDependencies(INamedTypeSymbol implementationType)
   {
-    // Find the best constructor (most parameters)
     IMethodSymbol? constructor = FindBestConstructor(implementationType);
 
     if (constructor is null || constructor.Parameters.Length == 0)
@@ -29,20 +29,11 @@ internal static partial class ServiceExtractor
       .Select(p => p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))];
   }
 
-  /// <summary>
-  /// Extracts detailed constructor parameters from an implementation type.
-  /// Supports multiple constructors, optional parameters, and built-in type detection.
-  /// </summary>
   internal static ImmutableArray<ConstructorParameter> GetConstructorParameters(INamedTypeSymbol implementationType)
     => ExtractConstructorParameters(implementationType);
 
-  /// <summary>
-  /// Extracts detailed constructor parameters from an implementation type.
-  /// Supports multiple constructors, optional parameters, and built-in type detection.
-  /// </summary>
   private static ImmutableArray<ConstructorParameter> ExtractConstructorParameters(INamedTypeSymbol implementationType)
   {
-    // Find the best constructor (most parameters)
     IMethodSymbol? constructor = FindBestConstructor(implementationType);
 
     if (constructor is null || constructor.Parameters.Length == 0)
@@ -71,24 +62,14 @@ internal static partial class ServiceExtractor
     return parameters.ToImmutable();
   }
 
-  /// <summary>
-  /// Finds the best constructor for DI resolution.
-  /// MS DI behavior: choose the constructor with the most parameters.
-  /// </summary>
   private static IMethodSymbol? FindBestConstructor(INamedTypeSymbol implementationType)
   {
-    // Get all public non-static constructors
-    // Choose the constructor with the most parameters
-    // This matches MS DI behavior for constructor selection
     return implementationType.InstanceConstructors
       .Where(c => c.DeclaredAccessibility == Accessibility.Public && !c.IsImplicitlyDeclared)
       .OrderByDescending(c => c.Parameters.Length)
       .FirstOrDefault();
   }
 
-  /// <summary>
-  /// Gets the default value expression for a parameter.
-  /// </summary>
   private static string? GetDefaultValueExpression(IParameterSymbol param)
   {
     if (!param.HasExplicitDefaultValue)
@@ -117,10 +98,6 @@ internal static partial class ServiceExtractor
     return type;
   }
 
-  /// <summary>
-  /// Emits <c>global::Namespace.Enum.Member</c>, or a cast of the underlying
-  /// literal when the constant is not a single named member.
-  /// </summary>
   private static string FormatEnumDefault(INamedTypeSymbol enumType, object defaultValue)
   {
     foreach (IFieldSymbol field in enumType.GetMembers().OfType<IFieldSymbol>())
@@ -138,10 +115,6 @@ internal static partial class ServiceExtractor
     return $"({typeName}){literal}";
   }
 
-  /// <summary>
-  /// Roslyn boxes an enum default as its underlying integral value. Field
-  /// constants use that same box. Compare bits so a boxed enum still matches.
-  /// </summary>
   private static bool EnumConstantEquals(object fieldValue, object defaultValue)
   {
     if (fieldValue.Equals(defaultValue))
@@ -194,11 +167,6 @@ internal static partial class ServiceExtractor
     }
   }
 
-  /// <summary>
-  /// String and char use FormatLiteral. Other primitives use FormatPrimitive.
-  /// FormatPrimitive does not emit F/M/U/L/UL suffixes or non-finite names,
-  /// which are required for the expression to compile as that parameter type.
-  /// </summary>
   private static string FormatPrimitiveDefault(object defaultValue)
   {
     switch (defaultValue)

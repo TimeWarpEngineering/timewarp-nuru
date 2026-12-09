@@ -2,22 +2,17 @@
 // Orchestrates validation of an AppModel: runs all validators and collects their diagnostics.
 #endregion
 
+#region Design
+// - Validators run in a fixed order: overlap, REPL default route (R004), reserved json-args (R005), unknown
+//   type constraint (S010), service validation, then extension-method validation (NURU052).
+// - Extension-method validation runs only when extension method calls were detected during service
+//   extraction.
+#endregion
+
 namespace TimeWarp.Nuru.Validation;
 
-/// <summary>
-/// Orchestrates validation of an AppModel.
-/// Runs all validators and collects diagnostics.
-/// </summary>
 internal static class ModelValidator
 {
-  /// <summary>
-  /// Validates an AppModel and returns all diagnostics found.
-  /// </summary>
-  /// <param name="model">The model to validate.</param>
-  /// <param name="routeLocations">Map from route pattern to source location for error reporting.</param>
-  /// <param name="extensionMethods">Extension method calls detected during service extraction.</param>
-  /// <param name="hasGeneratedMediator">True when the TimeWarp.Mediator generated mediator is available.</param>
-  /// <returns>All diagnostics found during validation.</returns>
   public static ImmutableArray<Diagnostic> Validate(
     AppModel model,
     IReadOnlyDictionary<string, Location> routeLocations,
@@ -30,26 +25,21 @@ internal static class ModelValidator
 
     List<Diagnostic> diagnostics = [];
 
-    // Run overlap validator
     ImmutableArray<Diagnostic> overlapDiagnostics = OverlapValidator.Validate(model.Routes, routeLocations);
     diagnostics.AddRange(overlapDiagnostics);
 
-    // NURU_R004: AutoStartWhenEmpty hides a top-level default route
     ImmutableArray<Diagnostic> replDefaultRouteDiagnostics =
       ReplDefaultRouteValidator.Validate(model, routeLocations);
     diagnostics.AddRange(replDefaultRouteDiagnostics);
 
-    // NURU_R005: user option long form json-args is reserved
     ImmutableArray<Diagnostic> reservedJsonArgsDiagnostics =
       ReservedJsonArgsValidator.Validate(model, routeLocations);
     diagnostics.AddRange(reservedJsonArgsDiagnostics);
 
-    // NURU_S010: a fluent route type constraint with no built-in, enum, or custom converter
     ImmutableArray<Diagnostic> unknownConstraintDiagnostics =
       UnknownTypeConstraintValidator.Validate(model, routeLocations);
     diagnostics.AddRange(unknownConstraintDiagnostics);
 
-    // Run service validator (NURU050, NURU051, NURU053, NURU054)
     ImmutableArray<Diagnostic> serviceDiagnostics = ServiceValidator.Validate(
       model,
       routeLocations,
@@ -57,7 +47,6 @@ internal static class ModelValidator
       compilation);
     diagnostics.AddRange(serviceDiagnostics);
 
-    // Run extension method validation (NURU052)
     if (!extensionMethods.IsDefaultOrEmpty)
     {
       ImmutableArray<Diagnostic> extensionDiagnostics = ServiceValidator.ValidateExtensionMethods(
@@ -66,11 +55,6 @@ internal static class ModelValidator
         compilation);
       diagnostics.AddRange(extensionDiagnostics);
     }
-
-    // Future: Add more validators here
-    // - Handler validator (moved from NuruHandlerAnalyzer)
-    // - Route pattern validator (moved from NuruRouteAnalyzer)
-    // - Cross-route validators
 
     return [.. diagnostics];
   }

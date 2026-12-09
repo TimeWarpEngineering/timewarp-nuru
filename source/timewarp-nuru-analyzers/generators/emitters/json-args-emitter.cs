@@ -3,9 +3,22 @@
 // when a JSON object was loaded and never uses ComputedSpecificity to break ties.
 #endregion
 
+#region Design
+// - `--json-args` is peeled from the original args before the config filter and before user routes, including
+//   after a literal `--` in a route pattern.
+// - Tokens after the first `--` skip the config filter; before it, a declared long option's `--name:value` is
+//   rewritten to `--name=value` so the matcher binds it.
+// - Dropped configuration overrides go to `__configArgList` for ConfigurationEmitter, which must run after
+//   this emitter.
+// - A raw catch-all route also reads `__rawRouteArgs` (peeled args before the config filter) so `--key=value`
+//   reaches its handler.
+// - The reader is its own method so a call without `--json-args` never JIT-compiles it.
+// - AddServeRoute offers the selected route to the forwarder with the resolved JSON object so the server
+//   never reads this process's stdin or resolves `@path` from its own directory.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
-/// <summary>Generates the <c>--json-args</c> preamble and the JSON route-selection path.</summary>
 internal static partial class JsonArgsEmitter
 {
   private enum ValueShape
@@ -43,17 +56,11 @@ internal static partial class JsonArgsEmitter
     public ValueShape Shape { get; init; }
     public string ExpectedType { get; init; } = "string";
 
-    /// <summary>NURU_S010 reports this value's constraint; the binder assigns default instead of converting.</summary>
     public bool Unresolved { get; init; }
   }
 
-  /// <summary>
-  /// One bind failure site: the <c>NuruBindErrorKind</c> member, the key expression, and the message expression.
-  /// </summary>
   private readonly record struct Fail(string Kind, string KeyExpression, string Message)
   {
-    /// <summary>The statement that records this failure unless an earlier one is recorded.</summary>
-    /// <param name="suffix">Expression appended to the message, or null.</param>
     public string Assign(string? suffix = null)
     {
       string message = suffix is null ? Message : $"{Message} + {suffix}";
@@ -66,19 +73,6 @@ internal static partial class JsonArgsEmitter
   private static Fail MissingValue(Slot slot, string pattern) =>
     new("MissingValue", KeyLiteral(slot.Key), $"\"Error: Missing required value '{Escape(slot.Key)}' for '{pattern}'.\"");
 
-  /// <summary>
-  /// Peels <c>--json-args</c> from the original args, rejects attached forms, filters
-  /// config args, and either leaves a built-in for later dispatch or parses the payload.
-  /// Tokens after the first <c>--</c> skip the config filter. Before it, a declared long option's
-  /// <c>--name=value</c> or <c>--name:value</c> stays a route token (task 591-001).
-  /// When the app has configuration, the dropped overrides are collected in <c>__configArgList</c>
-  /// for <see cref="ConfigurationEmitter"/>, which runs after this.
-  /// A raw catch-all also keeps <c>__rawRouteArgs</c>, the peeled args before that filter,
-  /// so <c>--key=value</c> still reaches its handler. Other routes keep reading <c>routeArgs</c>.
-  /// </summary>
-  /// <param name="sb">The generated method body.</param>
-  /// <param name="app">The app being emitted.</param>
-  /// <param name="routes">Every route of this app, endpoints included; their long options are kept.</param>
   public static void EmitPrepare(StringBuilder sb, AppModel app, IReadOnlyList<RouteDefinition> routes)
   {
     sb.AppendLine("    // --json-args is peeled from the original args before the config filter and before user routes.");
@@ -211,7 +205,6 @@ internal static partial class JsonArgsEmitter
     sb.AppendLine("      __jsonBuiltInOnly = __MatchesNoBodyBuiltIn(routeArgs);");
     sb.AppendLine("      if (!__jsonBuiltInOnly && !__jsonHelpToken)");
     sb.AppendLine("      {");
-    // The reader is its own method so a call without --json-args never JIT-compiles it (task 501).
     sb.AppendLine($"        __jsonDoc = await {ReadMethodName}(app, __jsonArgsValue, fromRepl, cancellationToken).ConfigureAwait(false);");
     sb.AppendLine("        if (__jsonDoc is null)");
     sb.AppendLine("          return 1;");
@@ -221,9 +214,6 @@ internal static partial class JsonArgsEmitter
     EmitBuiltInPredicate(sb, app);
   }
 
-  /// <summary>
-  /// Emits <c>__IsDeclaredLongOption</c>: true when any route of the app declares that long option name.
-  /// </summary>
   private static void EmitDeclaredOptionPredicate(StringBuilder sb, IReadOnlyList<RouteDefinition> routes)
   {
     SortedSet<string> longForms = [with(StringComparer.Ordinal)];
@@ -244,11 +234,6 @@ internal static partial class JsonArgsEmitter
     sb.AppendLine();
   }
 
-  /// <summary>
-  /// Emits the body of the JSON selection method: route selection, binding and the handler call.
-  /// It runs in its own generated method (see <c>InterceptorEmitter.EmitDeferredDispatchMethod</c>), which
-  /// owns <c>__jsonDoc</c> and always returns.
-  /// </summary>
   public static void EmitDispatch(
     StringBuilder sb,
     IReadOnlyList<RouteDefinition> routes,
@@ -370,8 +355,6 @@ internal static partial class JsonArgsEmitter
     sb.AppendLine();
     if (forwardRoutes)
     {
-      // AddServeRoute(): offer the selected route to the forwarder with the resolved JSON object, so
-      // the server never reads this process's stdin or resolves @path from its own directory.
       sb.AppendLine("        string?[] __forwardRoutes =");
       sb.AppendLine("        [");
       foreach (RouteDefinition route in routes)

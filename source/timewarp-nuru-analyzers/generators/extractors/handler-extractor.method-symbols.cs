@@ -2,13 +2,17 @@
 // Handler extraction from method symbols and return type inference (HandlerExtractor partial).
 #endregion
 
+#region Design
+// - A result type that is or contains an anonymous type is named `object`, because generated code cannot name
+//   it; its ResultValueKind.Anonymous kind prints it through ToString().
+// - Lambda return type inference uses the expression body, or the first return statement with an expression
+//   in a block body.
+#endregion
+
 namespace TimeWarp.Nuru.Generators;
 
 internal static partial class HandlerExtractor
 {
-  /// <summary>
-  /// Extracts handler information from a resolved method symbol (for delegates).
-  /// </summary>
   private static HandlerDefinition ExtractFromMethodSymbol(IMethodSymbol methodSymbol, Compilation? compilation = null)
   {
     ImmutableArray<ParameterBinding>.Builder parameters = ImmutableArray.CreateBuilder<ParameterBinding>();
@@ -53,7 +57,7 @@ internal static partial class HandlerExtractor
       HandlerKind: HandlerKind.Delegate,
       FullTypeName: null,
       MethodName: null,
-      LambdaBodySource: null,  // Will be set by caller if lambda
+      LambdaBodySource: null,
       IsExpressionBody: true,
       Parameters: parameters.ToImmutable(),
       ReturnType: returnType,
@@ -63,9 +67,6 @@ internal static partial class HandlerExtractor
       HasAsyncModifier: methodSymbol.IsAsync);
   }
 
-  /// <summary>
-  /// Extracts handler information from a resolved method symbol (for method references).
-  /// </summary>
   private static HandlerDefinition ExtractFromMethodSymbolAsMethod(IMethodSymbol methodSymbol, Compilation? compilation = null)
   {
     ImmutableArray<ParameterBinding>.Builder parameters = ImmutableArray.CreateBuilder<ParameterBinding>();
@@ -119,9 +120,6 @@ internal static partial class HandlerExtractor
       requiresServiceProvider: requiresServiceProvider);
   }
 
-  /// <summary>
-  /// Gets the return type from a method symbol.
-  /// </summary>
   private static HandlerReturnType GetReturnType(IMethodSymbol methodSymbol)
   {
     ITypeSymbol returnType = methodSymbol.ReturnType;
@@ -149,11 +147,6 @@ internal static partial class HandlerExtractor
     return ValueReturnType(returnType, isTask: false);
   }
 
-  /// <summary>
-  /// Builds the return type for a result value (<paramref name="valueType"/> is T for Task&lt;T&gt;).
-  /// A type that is or contains an anonymous type is named <c>object</c>, because generated code
-  /// cannot name it (kanban 585); its <see cref="ResultValueKind.Anonymous"/> kind prints it through ToString().
-  /// </summary>
   private static HandlerReturnType ValueReturnType(ITypeSymbol valueType, bool isTask)
   {
     ResultValueKind valueKind = ResultValueKinds.Of(valueType);
@@ -167,9 +160,6 @@ internal static partial class HandlerExtractor
       : HandlerReturnType.Of(fullTypeName, shortTypeName, valueKind);
   }
 
-  /// <summary>
-  /// Infers the return type from a lambda body.
-  /// </summary>
   private static HandlerReturnType InferReturnType
   (
     CSharpSyntaxNode body,
@@ -178,7 +168,6 @@ internal static partial class HandlerExtractor
     CancellationToken cancellationToken
   )
   {
-    // For expression bodies, try to get the type
     if (body is ExpressionSyntax expression)
     {
       TypeInfo typeInfo = semanticModel.GetTypeInfo(expression, cancellationToken);
@@ -186,10 +175,8 @@ internal static partial class HandlerExtractor
         return ValueReturnType(typeInfo.Type, isAsync);
     }
 
-    // For block bodies, find return statements and infer type from the returned expression
     if (body is BlockSyntax block)
     {
-      // Find the first return statement that has an expression
       ReturnStatementSyntax? returnStatement = block
         .DescendantNodes()
         .OfType<ReturnStatementSyntax>()
@@ -206,9 +193,6 @@ internal static partial class HandlerExtractor
     return isAsync ? HandlerReturnType.Task : HandlerReturnType.Void;
   }
 
-  /// <summary>
-  /// Creates a default handler definition when extraction fails.
-  /// </summary>
   private static HandlerDefinition CreateDefaultHandler()
   {
     return HandlerDefinition.ForDelegate(

@@ -310,9 +310,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
       return;
     }
 
-    const UnixFileMode ownerOnlyDirectoryUnixFileMode =
+    const UnixFileMode OwnerOnlyDirectoryUnixFileMode =
       UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
-    const UnixFileMode ownerOnlyUnixFileMode =
+    const UnixFileMode OwnerOnlyFileUnixFileMode =
       UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
     string root = Path.Combine(Path.GetTempPath(), $"nuru-repl-03b-{Guid.NewGuid():N}");
@@ -334,15 +334,15 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
       Directory.Exists(nuruDir).ShouldBeTrue();
       Directory.Exists(historyDir).ShouldBeTrue();
       File.Exists(historyPath).ShouldBeTrue();
-      File.GetUnixFileMode(nuruDir).ShouldBe(ownerOnlyDirectoryUnixFileMode);
-      File.GetUnixFileMode(historyDir).ShouldBe(ownerOnlyDirectoryUnixFileMode);
-      File.GetUnixFileMode(historyPath).ShouldBe(ownerOnlyUnixFileMode);
+      File.GetUnixFileMode(nuruDir).ShouldBe(OwnerOnlyDirectoryUnixFileMode);
+      File.GetUnixFileMode(historyDir).ShouldBe(OwnerOnlyDirectoryUnixFileMode);
+      File.GetUnixFileMode(historyPath).ShouldBe(OwnerOnlyFileUnixFileMode);
 
       File.SetUnixFileMode(historyPath, UnixFileMode.UserRead | UnixFileMode.UserWrite |
         UnixFileMode.GroupRead | UnixFileMode.OtherRead);
       replHistory.Add("echo again");
       replHistory.Save();
-      File.GetUnixFileMode(historyPath).ShouldBe(ownerOnlyUnixFileMode);
+      File.GetUnixFileMode(historyPath).ShouldBe(OwnerOnlyFileUnixFileMode);
     }
     finally
     {

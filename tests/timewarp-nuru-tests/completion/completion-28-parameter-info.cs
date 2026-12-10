@@ -26,10 +26,10 @@ public class CompletionParameterInfoTests
 
   public static async Task Complete_should_use_source_for_second_parameter()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("copy {source} {dest}").WithHandler((string source, string dest) => $"{source}->{dest}").AsCommand().Done()
       .EnableCompletion(configure: registry =>
       {
@@ -38,20 +38,20 @@ public class CompletionParameterInfoTests
       })
       .Build();
 
-    int exitCode = await app.RunAsync(["__complete", "3", "app", "copy", "from-a"]);
+    int exitCode = await nuruApp.RunAsync(["__complete", "3", "app", "copy", "from-a"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("to-a").ShouldBeTrue();
-    terminal.OutputContains("to-b").ShouldBeTrue();
-    terminal.OutputContains("from-b").ShouldBeFalse();
+    testTerminal.OutputContains("to-a").ShouldBeTrue();
+    testTerminal.OutputContains("to-b").ShouldBeTrue();
+    testTerminal.OutputContains("from-b").ShouldBeFalse();
   }
 
   public static async Task Complete_should_use_source_for_first_parameter_of_two()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("move {source} {dest}").WithHandler((string source, string dest) => $"{source}->{dest}").AsCommand().Done()
       .EnableCompletion(configure: registry =>
       {
@@ -60,19 +60,19 @@ public class CompletionParameterInfoTests
       })
       .Build();
 
-    int exitCode = await app.RunAsync(["__complete", "2", "app", "move"]);
+    int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "move"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("from-a").ShouldBeTrue();
-    terminal.OutputContains("to-a").ShouldBeFalse();
+    testTerminal.OutputContains("from-a").ShouldBeTrue();
+    testTerminal.OutputContains("to-a").ShouldBeFalse();
   }
 
   public static async Task Complete_should_not_treat_git_as_prefix_of_github()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("git {repo}").WithHandler((string repo) => repo).AsCommand().Done()
       .Map("github {user}").WithHandler((string user) => user).AsCommand().Done()
       .EnableCompletion(configure: registry =>
@@ -81,19 +81,19 @@ public class CompletionParameterInfoTests
       })
       .Build();
 
-    int exitCode = await app.RunAsync(["__complete", "2", "app", "github"]);
+    int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "github"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("repo-one").ShouldBeFalse();
-    terminal.OutputContains("repo-two").ShouldBeFalse();
+    testTerminal.OutputContains("repo-one").ShouldBeFalse();
+    testTerminal.OutputContains("repo-two").ShouldBeFalse();
   }
 
   public static async Task Complete_should_resolve_registered_user_type()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("ship {target:ShipTarget}").WithHandler((ShipTarget target) => target.ToString()).AsCommand().Done()
       .EnableCompletion(configure: registry =>
       {
@@ -101,19 +101,19 @@ public class CompletionParameterInfoTests
       })
       .Build();
 
-    int exitCode = await app.RunAsync(["__complete", "2", "app", "ship"]);
+    int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "ship"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("custom-alpha").ShouldBeTrue();
-    terminal.OutputContains("custom-beta").ShouldBeTrue();
+    testTerminal.OutputContains("custom-alpha").ShouldBeTrue();
+    testTerminal.OutputContains("custom-beta").ShouldBeTrue();
   }
 
   public static async Task Complete_should_resolve_registered_keyword_type()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("pause {ms:int}").WithHandler((int ms) => ms).AsCommand().Done()
       .EnableCompletion(configure: registry =>
       {
@@ -121,19 +121,19 @@ public class CompletionParameterInfoTests
       })
       .Build();
 
-    int exitCode = await app.RunAsync(["__complete", "2", "app", "pause"]);
+    int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "pause"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("100").ShouldBeTrue();
-    terminal.OutputContains("250").ShouldBeTrue();
+    testTerminal.OutputContains("100").ShouldBeTrue();
+    testTerminal.OutputContains("250").ShouldBeTrue();
   }
 
   public static async Task Complete_should_resolve_registered_type_for_catch_all()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("pack {*files}").WithHandler((string[] files) => files.Length).AsCommand().Done()
       .EnableCompletion(configure: registry =>
       {
@@ -141,19 +141,19 @@ public class CompletionParameterInfoTests
       })
       .Build();
 
-    int exitCode = await app.RunAsync(["__complete", "2", "app", "pack"]);
+    int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "pack"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("a.txt").ShouldBeTrue();
-    terminal.OutputContains("b.txt").ShouldBeTrue();
+    testTerminal.OutputContains("a.txt").ShouldBeTrue();
+    testTerminal.OutputContains("b.txt").ShouldBeTrue();
   }
 
   public static async Task Complete_should_resolve_catch_all_type_past_the_first_word()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("pack {*files}").WithHandler((string[] files) => files.Length).AsCommand().Done()
       .EnableCompletion(configure: registry =>
       {
@@ -161,11 +161,11 @@ public class CompletionParameterInfoTests
       })
       .Build();
 
-    int exitCode = await app.RunAsync(["__complete", "3", "app", "pack", "a.txt"]);
+    int exitCode = await nuruApp.RunAsync(["__complete", "3", "app", "pack", "a.txt"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("a.txt").ShouldBeTrue();
-    terminal.OutputContains("b.txt").ShouldBeTrue();
+    testTerminal.OutputContains("a.txt").ShouldBeTrue();
+    testTerminal.OutputContains("b.txt").ShouldBeTrue();
   }
 }
 

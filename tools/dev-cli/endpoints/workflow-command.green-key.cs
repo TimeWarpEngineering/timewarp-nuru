@@ -20,19 +20,19 @@ public sealed partial class WorkflowCommand
     private async Task RunGreenKeySkipAsync()
     {
       string repoRoot = ResolveRepoRoot();
-      AttestationStepResult attestation = await RunAttestationPolicyStepAsync(
+      AttestationStepResult attestationStepResult = await RunAttestationPolicyStepAsync(
         repoRoot,
         cliAttestationMode: null,
         AttestationConfigResolver.DefaultPrAttestationMode).ConfigureAwait(false);
-      if (attestation.ShouldAbort)
+      if (attestationStepResult.ShouldAbort)
       {
         AbortPipeline("attestation required (mode=require) and not valid");
         return;
       }
 
-      if (attestation.RepeatAdvisory is not null)
+      if (attestationStepResult.RepeatAdvisory is not null)
       {
-        Terminal.WriteLine(attestation.RepeatAdvisory.Yellow());
+        Terminal.WriteLine(attestationStepResult.RepeatAdvisory.Yellow());
       }
 
       string? carryText = Environment.GetEnvironmentVariable("GREEN_KEY_CARRY_RUN");
@@ -48,11 +48,11 @@ public sealed partial class WorkflowCommand
         return;
       }
 
-      DownloadArtifactOutcome downloaded;
+      DownloadArtifactOutcome downloadedDownloadArtifactOutcome;
       try
       {
-        CiRunSummary candidate = new() { DatabaseId = carryRun, Event = "push" };
-        downloaded = await DownloadPackagesArtifactAsync(repoRoot, [candidate]).ConfigureAwait(false);
+        CiRunSummary candidateCiRunSummary = new() { DatabaseId = carryRun, Event = "push" };
+        downloadedDownloadArtifactOutcome = await DownloadPackagesArtifactAsync(repoRoot, [candidateCiRunSummary]).ConfigureAwait(false);
       }
       catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or JsonException or IOException)
       {
@@ -62,7 +62,7 @@ public sealed partial class WorkflowCommand
         return;
       }
 
-      if (downloaded.Status != DownloadArtifactStatus.Downloaded || downloaded.ArtifactName is null)
+      if (downloadedDownloadArtifactOutcome.DownloadArtifactStatus != DownloadArtifactStatus.Downloaded || downloadedDownloadArtifactOutcome.ArtifactName is null)
       {
         ClearCarriedPackages(repoRoot);
         AbortPipeline("green-key carry found no live Packages-* artifact");
@@ -82,7 +82,7 @@ public sealed partial class WorkflowCommand
         "green-key-v1 carry=downloaded run="
         + carryRun.ToString(CultureInfo.InvariantCulture)
         + " artifact="
-        + downloaded.ArtifactName);
+        + downloadedDownloadArtifactOutcome.ArtifactName);
     }
 
     private async Task<string?> CarriedSetMismatchAsync(string repoRoot)
@@ -99,13 +99,13 @@ public sealed partial class WorkflowCommand
       string directory = Path.Combine(repoRoot, "artifacts", "packages");
       string[] files = Directory.Exists(directory) ? Directory.GetFiles(directory, "*.nupkg") : [];
       IReadOnlyList<string> names = [.. files.Select(Path.GetFileName).OfType<string>()];
-      PackageSetVerification verification = CiRunPromotion.VerifyPackageSet(names, projects, version);
-      if (verification.IsMatch)
+      PackageSetVerification packageSetVerification = CiRunPromotion.VerifyPackageSet(names, projects, version);
+      if (packageSetVerification.IsMatch)
       {
         return null;
       }
 
-      return "missing=" + string.Join(",", verification.Missing) + " unexpected=" + string.Join(",", verification.Unexpected);
+      return "missing=" + string.Join(",", packageSetVerification.Missing) + " unexpected=" + string.Join(",", packageSetVerification.Unexpected);
     }
 
     private static void ClearCarriedPackages(string repoRoot)

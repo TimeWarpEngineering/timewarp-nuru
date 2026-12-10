@@ -22,37 +22,37 @@ namespace TimeWarp.Nuru.Tests.Generator.Minimal
 
     public static async Task Should_intercept_single_route()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("ping")
           .WithHandler(() => "pong")
           .AsQuery()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["ping"]);
+      int exitCode = await nuruApp.RunAsync(["ping"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("pong").ShouldBeTrue();
+      testTerminal.OutputContains("pong").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_return_error_for_unknown_command()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("ping")
           .WithHandler(() => "pong")
           .AsQuery()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["unknown"]);
+      int exitCode = await nuruApp.RunAsync(["unknown"]);
 
       exitCode.ShouldBe(1);
 
@@ -61,10 +61,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Minimal
 
     public static async Task Should_match_correct_route_among_multiple()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("ping")
           .WithHandler(() => "pong")
           .AsQuery()
@@ -79,27 +79,27 @@ namespace TimeWarp.Nuru.Tests.Generator.Minimal
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["status"]);
+      int exitCode = await nuruApp.RunAsync(["status"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("healthy").ShouldBeTrue();
+      testTerminal.OutputContains("healthy").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_handle_version_flag()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("ping")
           .WithHandler(() => "pong")
           .AsQuery()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["--version"]);
+      int exitCode = await nuruApp.RunAsync(["--version"]);
 
       exitCode.ShouldBe(0);
 
@@ -108,70 +108,70 @@ namespace TimeWarp.Nuru.Tests.Generator.Minimal
 
     public static async Task Should_bind_string_parameter()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("greet {name}")
           .WithHandler((string name) => $"Hello, {name}!")
           .AsQuery()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["greet", "World"]);
+      int exitCode = await nuruApp.RunAsync(["greet", "World"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Hello, World!").ShouldBeTrue();
+      testTerminal.OutputContains("Hello, World!").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_bind_typed_int_parameter()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("repeat {count:int}")
           .WithHandler((int count) => $"Count: {count}")
           .AsQuery()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["repeat", "42"]);
+      int exitCode = await nuruApp.RunAsync(["repeat", "42"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Count: 42").ShouldBeTrue();
+      testTerminal.OutputContains("Count: 42").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_bind_multiple_parameters()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("add {a:int} {b:int}")
           .WithHandler((int a, int b) => $"Sum: {a + b}")
           .AsQuery()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["add", "10", "32"]);
+      int exitCode = await nuruApp.RunAsync(["add", "10", "32"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Sum: 42").ShouldBeTrue();
+      testTerminal.OutputContains("Sum: 42").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_match_more_specific_route_first()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("deploy {env}")
           .WithHandler((string env) => $"Deploying to {env}")
           .AsCommand()
@@ -182,20 +182,20 @@ namespace TimeWarp.Nuru.Tests.Generator.Minimal
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["deploy", "prod"]);
+      int exitCode = await nuruApp.RunAsync(["deploy", "prod"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("PRODUCTION").ShouldBeTrue();
+      testTerminal.OutputContains("PRODUCTION").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_fallback_to_parameterized_route()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("deploy prod")
           .WithHandler(() => "Deploying to PRODUCTION")
           .AsCommand()
@@ -206,10 +206,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Minimal
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["deploy", "staging"]);
+      int exitCode = await nuruApp.RunAsync(["deploy", "staging"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Deploying to staging").ShouldBeTrue();
+      testTerminal.OutputContains("Deploying to staging").ShouldBeTrue();
 
       await Task.CompletedTask;
     }

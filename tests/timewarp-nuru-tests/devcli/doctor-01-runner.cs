@@ -19,77 +19,77 @@ using global::DevCli;
 [TestTag("DevCli")]
 public class DevDoctorRunnerTests
 {
-  private static readonly DevDoctorContext Context = new(Environment.CurrentDirectory);
+  private static readonly DevDoctorContext DevDoctorContext = new(Environment.CurrentDirectory);
 
   [ModuleInitializer]
   internal static void Register() => RegisterTests<DevDoctorRunnerTests>();
 
   public static async Task Failed_check_exits_one()
   {
-    using TestTerminal terminal = new();
-    FakeDoctorCheck after = new("after-check", "tools", DevDoctorCheckResult.Pass("fine"));
+    using TestTerminal testTerminal = new();
+    FakeDoctorCheck afterFakeDoctorCheck = new("after-check", "tools", DevDoctorCheckResult.Pass("fine"));
     IDevDoctorCheck[] checks =
     [
       new FakeDoctorCheck("broken-check", "tools", DevDoctorCheckResult.Fail("gh is not on PATH", "install gh", DevDoctorFix.NeedsHuman)),
-      after
+      afterFakeDoctorCheck
     ];
 
-    DevDoctorReport report = await DevDoctorRunner.RunAsync(checks, Context, new DevDoctorOptions(), terminal, CancellationToken.None);
+    DevDoctorReport devDoctorReport = await DevDoctorRunner.RunAsync(checks, DevDoctorContext, new DevDoctorOptions(), testTerminal, CancellationToken.None);
 
-    report.ExitCode.ShouldBe(1);
-    report.Failed.ShouldBe(1);
-    report.Passed.ShouldBe(1);
-    after.RunCount.ShouldBe(1);
-    terminal.OutputContains("FAIL").ShouldBeTrue();
-    terminal.OutputContains("gh is not on PATH").ShouldBeTrue();
-    terminal.OutputContains("remedy: install gh").ShouldBeTrue();
-    terminal.OutputContains("run it yourself; --fix does not").ShouldBeTrue();
-    terminal.OutputContains("dev doctor: 1 passed, 0 warned, 1 failed").ShouldBeTrue();
+    devDoctorReport.ExitCode.ShouldBe(1);
+    devDoctorReport.Failed.ShouldBe(1);
+    devDoctorReport.Passed.ShouldBe(1);
+    afterFakeDoctorCheck.RunCount.ShouldBe(1);
+    testTerminal.OutputContains("FAIL").ShouldBeTrue();
+    testTerminal.OutputContains("gh is not on PATH").ShouldBeTrue();
+    testTerminal.OutputContains("remedy: install gh").ShouldBeTrue();
+    testTerminal.OutputContains("run it yourself; --fix does not").ShouldBeTrue();
+    testTerminal.OutputContains("dev doctor: 1 passed, 0 warned, 1 failed").ShouldBeTrue();
   }
 
   public static async Task Warnings_only_exit_zero()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     IDevDoctorCheck[] checks =
     [
       new FakeDoctorCheck("stale-check", "dev-cli", DevDoctorCheckResult.Warn("./bin/dev is older", "./bin/dev self-install", DevDoctorFix.Local)),
       new FakeDoctorCheck("fine-check", "tools", DevDoctorCheckResult.Pass("fine"))
     ];
 
-    DevDoctorReport report = await DevDoctorRunner.RunAsync(checks, Context, new DevDoctorOptions(), terminal, CancellationToken.None);
+    DevDoctorReport devDoctorReport = await DevDoctorRunner.RunAsync(checks, DevDoctorContext, new DevDoctorOptions(), testTerminal, CancellationToken.None);
 
-    report.ExitCode.ShouldBe(0);
-    report.Warned.ShouldBe(1);
-    terminal.OutputContains("WARN").ShouldBeTrue();
-    terminal.OutputContains("dev doctor --fix runs this").ShouldBeTrue();
-    terminal.OutputContains("dev doctor: 1 passed, 1 warned, 0 failed").ShouldBeTrue();
+    devDoctorReport.ExitCode.ShouldBe(0);
+    devDoctorReport.Warned.ShouldBe(1);
+    testTerminal.OutputContains("WARN").ShouldBeTrue();
+    testTerminal.OutputContains("dev doctor --fix runs this").ShouldBeTrue();
+    testTerminal.OutputContains("dev doctor: 1 passed, 1 warned, 0 failed").ShouldBeTrue();
   }
 
   public static async Task Throwing_check_counts_as_failed()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     IDevDoctorCheck[] checks = [new ThrowingDoctorCheck()];
 
-    DevDoctorReport report = await DevDoctorRunner.RunAsync(checks, Context, new DevDoctorOptions(), terminal, CancellationToken.None);
+    DevDoctorReport devDoctorReport = await DevDoctorRunner.RunAsync(checks, DevDoctorContext, new DevDoctorOptions(), testTerminal, CancellationToken.None);
 
-    report.ExitCode.ShouldBe(1);
-    report.Checks[0].Detail.ShouldContain("InvalidOperationException: boom");
+    devDoctorReport.ExitCode.ShouldBe(1);
+    devDoctorReport.Checks[0].Detail.ShouldContain("InvalidOperationException: boom");
   }
 
   public static async Task Json_prints_one_report_and_no_table()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     IDevDoctorCheck[] checks =
     [
       new FakeDoctorCheck("sdk-check", "dotnet", DevDoctorCheckResult.Pass("SDK 11.0.100")),
       new FakeDoctorCheck("login-check", "tools", DevDoctorCheckResult.Fail("no login", "gh auth login", DevDoctorFix.NeedsHuman))
     ];
 
-    await DevDoctorRunner.RunAsync(checks, Context, new DevDoctorOptions(Json: true), terminal, CancellationToken.None);
+    await DevDoctorRunner.RunAsync(checks, DevDoctorContext, new DevDoctorOptions(Json: true), testTerminal, CancellationToken.None);
 
-    terminal.OutputContains(DevDoctorRunner.SummaryPrefix).ShouldBeFalse();
-    using JsonDocument document = JsonDocument.Parse(terminal.Output);
-    JsonElement root = document.RootElement;
+    testTerminal.OutputContains(DevDoctorRunner.SummaryPrefix).ShouldBeFalse();
+    using JsonDocument jsonDocument = JsonDocument.Parse(testTerminal.Output);
+    JsonElement root = jsonDocument.RootElement;
     root.GetProperty("passed").GetInt32().ShouldBe(1);
     root.GetProperty("warned").GetInt32().ShouldBe(0);
     root.GetProperty("failed").GetInt32().ShouldBe(1);
@@ -113,70 +113,70 @@ public class DevDoctorRunnerTests
 
   public static async Task Only_runs_the_named_areas()
   {
-    using TestTerminal terminal = new();
-    FakeDoctorCheck dotnet = new("sdk-check", "dotnet", DevDoctorCheckResult.Pass("ok"));
-    FakeDoctorCheck tools = new("gh-check", "tools", DevDoctorCheckResult.Fail("no", "fix it"));
-    FakeDoctorCheck named = new("cache-check", "cache", DevDoctorCheckResult.Pass("ok"));
+    using TestTerminal testTerminal = new();
+    FakeDoctorCheck dotnetFakeDoctorCheck = new("sdk-check", "dotnet", DevDoctorCheckResult.Pass("ok"));
+    FakeDoctorCheck toolsFakeDoctorCheck = new("gh-check", "tools", DevDoctorCheckResult.Fail("no", "fix it"));
+    FakeDoctorCheck namedFakeDoctorCheck = new("cache-check", "cache", DevDoctorCheckResult.Pass("ok"));
 
-    DevDoctorReport report = await DevDoctorRunner.RunAsync
+    DevDoctorReport devDoctorReport = await DevDoctorRunner.RunAsync
     (
-      [dotnet, tools, named],
-      Context,
+      [dotnetFakeDoctorCheck, toolsFakeDoctorCheck, namedFakeDoctorCheck],
+      DevDoctorContext,
       new DevDoctorOptions(Only: DevDoctorOptions.SplitList("DOTNET, cache-check")),
-      terminal,
+      testTerminal,
       CancellationToken.None
     );
 
-    report.ExitCode.ShouldBe(0);
-    report.Checks.Select(entry => entry.Name).ShouldBe(["sdk-check", "cache-check"]);
-    tools.RunCount.ShouldBe(0);
+    devDoctorReport.ExitCode.ShouldBe(0);
+    devDoctorReport.Checks.Select(entry => entry.Name).ShouldBe(["sdk-check", "cache-check"]);
+    toolsFakeDoctorCheck.RunCount.ShouldBe(0);
   }
 
   public static async Task Skip_leaves_out_the_named_areas()
   {
-    using TestTerminal terminal = new();
-    FakeDoctorCheck dotnet = new("sdk-check", "dotnet", DevDoctorCheckResult.Pass("ok"));
-    FakeDoctorCheck tools = new("gh-check", "tools", DevDoctorCheckResult.Fail("no", "fix it"));
+    using TestTerminal testTerminal = new();
+    FakeDoctorCheck dotnetFakeDoctorCheck = new("sdk-check", "dotnet", DevDoctorCheckResult.Pass("ok"));
+    FakeDoctorCheck toolsFakeDoctorCheck = new("gh-check", "tools", DevDoctorCheckResult.Fail("no", "fix it"));
 
-    DevDoctorReport report = await DevDoctorRunner.RunAsync
+    DevDoctorReport devDoctorReport = await DevDoctorRunner.RunAsync
     (
-      [dotnet, tools],
-      Context,
+      [dotnetFakeDoctorCheck, toolsFakeDoctorCheck],
+      DevDoctorContext,
       new DevDoctorOptions(Skip: DevDoctorOptions.SplitList("tools")),
-      terminal,
+      testTerminal,
       CancellationToken.None
     );
 
-    report.ExitCode.ShouldBe(0);
-    report.Checks.Select(entry => entry.Name).ShouldBe(["sdk-check"]);
-    tools.RunCount.ShouldBe(0);
+    devDoctorReport.ExitCode.ShouldBe(0);
+    devDoctorReport.Checks.Select(entry => entry.Name).ShouldBe(["sdk-check"]);
+    toolsFakeDoctorCheck.RunCount.ShouldBe(0);
   }
 
   public static async Task Unknown_area_is_an_error_and_runs_nothing()
   {
-    using TestTerminal terminal = new();
-    FakeDoctorCheck dotnet = new("sdk-check", "dotnet", DevDoctorCheckResult.Pass("ok"));
+    using TestTerminal testTerminal = new();
+    FakeDoctorCheck dotnetFakeDoctorCheck = new("sdk-check", "dotnet", DevDoctorCheckResult.Pass("ok"));
 
-    DevDoctorReport report = await DevDoctorRunner.RunAsync
+    DevDoctorReport devDoctorReport = await DevDoctorRunner.RunAsync
     (
-      [dotnet],
-      Context,
+      [dotnetFakeDoctorCheck],
+      DevDoctorContext,
       new DevDoctorOptions(Only: ["dotnet", "dotnte"]),
-      terminal,
+      testTerminal,
       CancellationToken.None
     );
 
-    report.ExitCode.ShouldBe(1);
-    report.Error.ShouldNotBeNull();
-    report.Error.ShouldContain("dotnte");
-    report.Error.ShouldContain("areas: dotnet");
-    dotnet.RunCount.ShouldBe(0);
+    devDoctorReport.ExitCode.ShouldBe(1);
+    devDoctorReport.Error.ShouldNotBeNull();
+    devDoctorReport.Error.ShouldContain("dotnte");
+    devDoctorReport.Error.ShouldContain("areas: dotnet");
+    dotnetFakeDoctorCheck.RunCount.ShouldBe(0);
   }
 
   public static async Task Fix_runs_a_local_fix_and_reports_the_new_status()
   {
-    using TestTerminal terminal = new();
-    FakeDoctorCheck stale = new
+    using TestTerminal testTerminal = new();
+    FakeDoctorCheck staleFakeDoctorCheck = new
     (
       "stale-check",
       "dev-cli",
@@ -184,53 +184,53 @@ public class DevDoctorRunnerTests
       DevDoctorCheckResult.Pass("./bin/dev is current")
     );
 
-    DevDoctorReport report = await DevDoctorRunner.RunAsync([stale], Context, new DevDoctorOptions(Fix: true), terminal, CancellationToken.None);
+    DevDoctorReport devDoctorReport = await DevDoctorRunner.RunAsync([staleFakeDoctorCheck], DevDoctorContext, new DevDoctorOptions(Fix: true), testTerminal, CancellationToken.None);
 
-    stale.FixCount.ShouldBe(1);
-    stale.RunCount.ShouldBe(2);
-    report.ExitCode.ShouldBe(0);
-    DevDoctorReportEntry entry = report.Checks[0];
-    entry.Status.ShouldBe("pass");
-    entry.Detail.ShouldBe("./bin/dev is current");
-    entry.Remedy.ShouldBeNull();
-    entry.FixAttempted.ShouldBeTrue();
-    entry.FixDetail.ShouldBe(FakeDoctorCheck.FixDetail);
-    terminal.OutputContains("fixing stale-check").ShouldBeTrue();
-    terminal.OutputContains("fix: " + FakeDoctorCheck.FixDetail).ShouldBeTrue();
+    staleFakeDoctorCheck.FixCount.ShouldBe(1);
+    staleFakeDoctorCheck.RunCount.ShouldBe(2);
+    devDoctorReport.ExitCode.ShouldBe(0);
+    DevDoctorReportEntry devDoctorReportEntry = devDoctorReport.Checks[0];
+    devDoctorReportEntry.Status.ShouldBe("pass");
+    devDoctorReportEntry.Detail.ShouldBe("./bin/dev is current");
+    devDoctorReportEntry.Remedy.ShouldBeNull();
+    devDoctorReportEntry.FixAttempted.ShouldBeTrue();
+    devDoctorReportEntry.FixDetail.ShouldBe(FakeDoctorCheck.FixDetail);
+    testTerminal.OutputContains("fixing stale-check").ShouldBeTrue();
+    testTerminal.OutputContains("fix: " + FakeDoctorCheck.FixDetail).ShouldBeTrue();
   }
 
   public static async Task Fix_does_not_run_a_fix_that_needs_a_human()
   {
-    using TestTerminal terminal = new();
-    FakeDoctorCheck toolchain = new
+    using TestTerminal testTerminal = new();
+    FakeDoctorCheck toolchainFakeDoctorCheck = new
     (
       "aot-check",
       "dotnet",
       DevDoctorCheckResult.Fail("clang missing", "sudo apt-get install clang zlib1g-dev", DevDoctorFix.NeedsHuman)
     );
-    FakeDoctorCheck advice = new("git-check", "tools", DevDoctorCheckResult.Warn("not a work tree", "clone it"));
+    FakeDoctorCheck adviceFakeDoctorCheck = new("git-check", "tools", DevDoctorCheckResult.Warn("not a work tree", "clone it"));
 
-    DevDoctorReport report = await DevDoctorRunner.RunAsync([toolchain, advice], Context, new DevDoctorOptions(Fix: true), terminal, CancellationToken.None);
+    DevDoctorReport devDoctorReport = await DevDoctorRunner.RunAsync([toolchainFakeDoctorCheck, adviceFakeDoctorCheck], DevDoctorContext, new DevDoctorOptions(Fix: true), testTerminal, CancellationToken.None);
 
-    toolchain.FixCount.ShouldBe(0);
-    toolchain.RunCount.ShouldBe(1);
-    advice.FixCount.ShouldBe(0);
-    report.ExitCode.ShouldBe(1);
-    report.Checks[0].FixAttempted.ShouldBeFalse();
-    report.Checks[0].Remedy.ShouldBe("sudo apt-get install clang zlib1g-dev");
-    terminal.OutputContains("remedy: sudo apt-get install clang zlib1g-dev").ShouldBeTrue();
+    toolchainFakeDoctorCheck.FixCount.ShouldBe(0);
+    toolchainFakeDoctorCheck.RunCount.ShouldBe(1);
+    adviceFakeDoctorCheck.FixCount.ShouldBe(0);
+    devDoctorReport.ExitCode.ShouldBe(1);
+    devDoctorReport.Checks[0].FixAttempted.ShouldBeFalse();
+    devDoctorReport.Checks[0].Remedy.ShouldBe("sudo apt-get install clang zlib1g-dev");
+    testTerminal.OutputContains("remedy: sudo apt-get install clang zlib1g-dev").ShouldBeTrue();
   }
 
   public static async Task Without_fix_no_fix_runs()
   {
-    using TestTerminal terminal = new();
-    FakeDoctorCheck stale = new("stale-check", "dev-cli", DevDoctorCheckResult.Warn("old", "./bin/dev self-install", DevDoctorFix.Local));
+    using TestTerminal testTerminal = new();
+    FakeDoctorCheck staleFakeDoctorCheck = new("stale-check", "dev-cli", DevDoctorCheckResult.Warn("old", "./bin/dev self-install", DevDoctorFix.Local));
 
-    DevDoctorReport report = await DevDoctorRunner.RunAsync([stale], Context, new DevDoctorOptions(), terminal, CancellationToken.None);
+    DevDoctorReport devDoctorReport = await DevDoctorRunner.RunAsync([staleFakeDoctorCheck], DevDoctorContext, new DevDoctorOptions(), testTerminal, CancellationToken.None);
 
-    stale.FixCount.ShouldBe(0);
-    report.Checks[0].Fix.ShouldBe("local");
-    terminal.OutputContains("Run dev doctor --fix").ShouldBeTrue();
+    staleFakeDoctorCheck.FixCount.ShouldBe(0);
+    devDoctorReport.Checks[0].Fix.ShouldBe("local");
+    testTerminal.OutputContains("Run dev doctor --fix").ShouldBeTrue();
   }
 }
 
@@ -248,9 +248,9 @@ internal sealed class FakeDoctorCheck(string name, string area, params DevDoctor
 
   public ValueTask<DevDoctorCheckResult> RunAsync(DevDoctorContext devDoctorContext, CancellationToken cancellationToken)
   {
-    DevDoctorCheckResult result = results[Math.Min(RunCount, results.Length - 1)];
+    DevDoctorCheckResult devDoctorCheckResult = results[Math.Min(RunCount, results.Length - 1)];
     RunCount++;
-    return ValueTask.FromResult(result);
+    return ValueTask.FromResult(devDoctorCheckResult);
   }
 
   public ValueTask<DevDoctorFixOutcome> FixAsync(DevDoctorContext devDoctorContext, CancellationToken cancellationToken)

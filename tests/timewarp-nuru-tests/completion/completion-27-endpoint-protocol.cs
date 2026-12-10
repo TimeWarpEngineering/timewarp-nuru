@@ -26,227 +26,227 @@ public class CompletionEndpointProtocolTests
 
   public static async Task Complete_should_return_commands_at_position_1()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}").WithHandler((string env) => env.Length).AsCommand().Done()
       .Map("list-environments").WithHandler(() => { }).AsQuery().Done()
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .EnableCompletion()
       .Build();
 
-    int exitCode = await app.RunAsync(["__complete", "1", "app"]);
+    int exitCode = await nuruApp.RunAsync(["__complete", "1", "app"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("deploy").ShouldBeTrue();
-    terminal.OutputContains("list-environments").ShouldBeTrue();
-    terminal.OutputContains("status").ShouldBeTrue();
-    terminal.OutputContains(":4").ShouldBeTrue();
+    testTerminal.OutputContains("deploy").ShouldBeTrue();
+    testTerminal.OutputContains("list-environments").ShouldBeTrue();
+    testTerminal.OutputContains("status").ShouldBeTrue();
+    testTerminal.OutputContains(":4").ShouldBeTrue();
   }
 
   public static async Task Complete_should_filter_commands_by_prefix()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}").WithHandler((string env) => env.Length).AsCommand().Done()
       .Map("delete {item}").WithHandler((string item) => item.Length).AsCommand().Done()
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .EnableCompletion()
       .Build();
 
-    int exitCode = await app.RunAsync(["__complete", "1", "app", "dep"]);
+    int exitCode = await nuruApp.RunAsync(["__complete", "1", "app", "dep"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("deploy").ShouldBeTrue();
-    terminal.OutputContains("delete").ShouldBeFalse();
-    terminal.OutputContains("status").ShouldBeFalse();
+    testTerminal.OutputContains("deploy").ShouldBeTrue();
+    testTerminal.OutputContains("delete").ShouldBeFalse();
+    testTerminal.OutputContains("status").ShouldBeFalse();
   }
 
   public static async Task Complete_should_use_custom_completion_source_for_parameter()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}").WithHandler((string env) => env.Length).AsCommand().Done()
       .EnableCompletion(configure: registry => registry.RegisterForParameter("env", new TestEnvironmentSource()))
       .Build();
 
-    int exitCode = await app.RunAsync(["__complete", "2", "app", "deploy"]);
+    int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "deploy"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("production").ShouldBeTrue();
-    terminal.OutputContains("staging").ShouldBeTrue();
-    terminal.OutputContains("development").ShouldBeTrue();
+    testTerminal.OutputContains("production").ShouldBeTrue();
+    testTerminal.OutputContains("staging").ShouldBeTrue();
+    testTerminal.OutputContains("development").ShouldBeTrue();
   }
 
   public static async Task Complete_should_include_help_option()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .EnableCompletion()
       .Build();
 
-    int exitCode = await app.RunAsync(["__complete", "1", "app"]);
+    int exitCode = await nuruApp.RunAsync(["__complete", "1", "app"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("--help").ShouldBeTrue();
+    testTerminal.OutputContains("--help").ShouldBeTrue();
   }
 
   public static async Task Complete_should_handle_empty_input()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .EnableCompletion()
       .Build();
 
-    int exitCode = await app.RunAsync(["__complete", "1", "app"]);
+    int exitCode = await nuruApp.RunAsync(["__complete", "1", "app"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains(":4").ShouldBeTrue();
+    testTerminal.OutputContains(":4").ShouldBeTrue();
   }
 
   public static async Task Complete_should_output_directive_code()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .EnableCompletion()
       .Build();
 
-    int exitCode = await app.RunAsync(["__complete", "1", "app"]);
+    int exitCode = await nuruApp.RunAsync(["__complete", "1", "app"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains(":4").ShouldBeTrue();
+    testTerminal.OutputContains(":4").ShouldBeTrue();
   }
 
   public static async Task GenerateCompletion_bash_should_return_bash_script()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .EnableCompletion()
       .Build();
 
-    int exitCode = await app.RunAsync(["--generate-completion", "bash"]);
+    int exitCode = await nuruApp.RunAsync(["--generate-completion", "bash"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("_completions()").ShouldBeTrue();
-    terminal.OutputContains("__complete").ShouldBeTrue();
+    testTerminal.OutputContains("_completions()").ShouldBeTrue();
+    testTerminal.OutputContains("__complete").ShouldBeTrue();
   }
 
   public static async Task GenerateCompletion_zsh_should_return_zsh_script()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .EnableCompletion()
       .Build();
 
-    int exitCode = await app.RunAsync(["--generate-completion", "zsh"]);
+    int exitCode = await nuruApp.RunAsync(["--generate-completion", "zsh"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("#compdef").ShouldBeTrue();
-    terminal.OutputContains("__complete").ShouldBeTrue();
+    testTerminal.OutputContains("#compdef").ShouldBeTrue();
+    testTerminal.OutputContains("__complete").ShouldBeTrue();
   }
 
   public static async Task GenerateCompletion_fish_should_return_fish_script()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .EnableCompletion()
       .Build();
 
-    int exitCode = await app.RunAsync(["--generate-completion", "fish"]);
+    int exitCode = await nuruApp.RunAsync(["--generate-completion", "fish"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("function __fish_").ShouldBeTrue();
-    terminal.OutputContains("__complete").ShouldBeTrue();
+    testTerminal.OutputContains("function __fish_").ShouldBeTrue();
+    testTerminal.OutputContains("__complete").ShouldBeTrue();
   }
 
   public static async Task GenerateCompletion_pwsh_should_return_powershell_script()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .EnableCompletion()
       .Build();
 
-    int exitCode = await app.RunAsync(["--generate-completion", "pwsh"]);
+    int exitCode = await nuruApp.RunAsync(["--generate-completion", "pwsh"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Register-ArgumentCompleter").ShouldBeTrue();
-    terminal.OutputContains("__complete").ShouldBeTrue();
+    testTerminal.OutputContains("Register-ArgumentCompleter").ShouldBeTrue();
+    testTerminal.OutputContains("__complete").ShouldBeTrue();
   }
 
   public static async Task GenerateCompletion_should_reject_unknown_shell()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .EnableCompletion()
       .Build();
 
-    int exitCode = await app.RunAsync(["--generate-completion", "unknown"]);
+    int exitCode = await nuruApp.RunAsync(["--generate-completion", "unknown"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown shell").ShouldBeTrue();
+    testTerminal.ErrorContains("Unknown shell").ShouldBeTrue();
   }
 
   public static async Task InstallCompletion_dryrun_should_show_paths()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .EnableCompletion()
       .Build();
 
-    int exitCode = await app.RunAsync(["--install-completion", "--dry-run"]);
+    int exitCode = await nuruApp.RunAsync(["--install-completion", "--dry-run"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Dry run").ShouldBeTrue();
-    terminal.OutputContains("Would write to").ShouldBeTrue();
+    testTerminal.OutputContains("Dry run").ShouldBeTrue();
+    testTerminal.OutputContains("Would write to").ShouldBeTrue();
   }
 
   public static async Task InstallCompletion_dryrun_bash_should_show_bash_path()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .EnableCompletion()
       .Build();
 
-    int exitCode = await app.RunAsync(["--install-completion", "--dry-run", "bash"]);
+    int exitCode = await nuruApp.RunAsync(["--install-completion", "--dry-run", "bash"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Bash").ShouldBeTrue();
-    terminal.OutputContains("bash-completion").ShouldBeTrue();
+    testTerminal.OutputContains("Bash").ShouldBeTrue();
+    testTerminal.OutputContains("bash-completion").ShouldBeTrue();
   }
 }
 

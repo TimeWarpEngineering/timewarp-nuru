@@ -22,7 +22,7 @@ public class CapabilitiesRoundtripTests
 
   public static async Task Should_roundtrip_capabilities_response()
   {
-    CapabilitiesResponse original = new()
+    CapabilitiesResponse originalCapabilitiesResponse = new()
     {
       Name = "mytool",
       Version = "1.2.3",
@@ -51,28 +51,28 @@ public class CapabilitiesRoundtripTests
       ]
     };
 
-    string json = System.Text.Json.JsonSerializer.Serialize(original, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
-    CapabilitiesResponse? roundtripped = System.Text.Json.JsonSerializer.Deserialize(json, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string json = System.Text.Json.JsonSerializer.Serialize(originalCapabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    CapabilitiesResponse? roundtrippedCapabilitiesResponse = System.Text.Json.JsonSerializer.Deserialize(json, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    roundtripped.ShouldNotBeNull();
-    roundtripped.Name.ShouldBe("mytool");
-    roundtripped.Version.ShouldBe("1.2.3");
-    roundtripped.Description.ShouldBe("A test tool");
-    roundtripped.Endpoints.Count.ShouldBe(1);
+    roundtrippedCapabilitiesResponse.ShouldNotBeNull();
+    roundtrippedCapabilitiesResponse.Name.ShouldBe("mytool");
+    roundtrippedCapabilitiesResponse.Version.ShouldBe("1.2.3");
+    roundtrippedCapabilitiesResponse.Description.ShouldBe("A test tool");
+    roundtrippedCapabilitiesResponse.Endpoints.Count.ShouldBe(1);
 
-    EndpointCapability endpoint = roundtripped.Endpoints[0];
-    endpoint.Pattern.ShouldBe("deploy {env}");
-    endpoint.GroupPath.ShouldBe(["ops"]);
-    endpoint.Aliases.ShouldBe(["dep"]);
-    endpoint.Kind.ShouldBe(EndpointKind.Command);
-    endpoint.Parameters.Count.ShouldBe(1);
-    endpoint.Options.Count.ShouldBe(0);
+    EndpointCapability endpointCapability = roundtrippedCapabilitiesResponse.Endpoints[0];
+    endpointCapability.Pattern.ShouldBe("deploy {env}");
+    endpointCapability.GroupPath.ShouldBe(["ops"]);
+    endpointCapability.Aliases.ShouldBe(["dep"]);
+    endpointCapability.Kind.ShouldBe(EndpointKind.Command);
+    endpointCapability.Parameters.Count.ShouldBe(1);
+    endpointCapability.Options.Count.ShouldBe(0);
 
-    ParameterCapability param = endpoint.Parameters[0];
-    param.Name.ShouldBe("env");
-    param.Type.ShouldBe("string");
-    param.Required.ShouldBeTrue();
-    param.IsCatchAll.ShouldBeFalse();
+    ParameterCapability parameterCapability = endpointCapability.Parameters[0];
+    parameterCapability.Name.ShouldBe("env");
+    parameterCapability.Type.ShouldBe("string");
+    parameterCapability.Required.ShouldBeTrue();
+    parameterCapability.IsCatchAll.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
@@ -81,9 +81,9 @@ public class CapabilitiesRoundtripTests
   {
     EndpointKind[] kinds = [EndpointKind.Query, EndpointKind.Command, EndpointKind.IdempotentCommand, EndpointKind.Unspecified];
 
-    foreach (EndpointKind kind in kinds)
+    foreach (EndpointKind endpointKind in kinds)
     {
-      CapabilitiesResponse original = new()
+      CapabilitiesResponse originalCapabilitiesResponse = new()
       {
         Name = "tool",
         Version = "1.0.0",
@@ -93,18 +93,18 @@ public class CapabilitiesRoundtripTests
           {
             Pattern = "cmd",
             GroupPath = [],
-            Kind = kind,
+            Kind = endpointKind,
             Parameters = [],
             Options = []
           }
         ]
       };
 
-      string json = System.Text.Json.JsonSerializer.Serialize(original, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
-      CapabilitiesResponse? roundtripped = System.Text.Json.JsonSerializer.Deserialize(json, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+      string json = System.Text.Json.JsonSerializer.Serialize(originalCapabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+      CapabilitiesResponse? roundtrippedCapabilitiesResponse = System.Text.Json.JsonSerializer.Deserialize(json, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-      roundtripped.ShouldNotBeNull();
-      roundtripped.Endpoints[0].Kind.ShouldBe(kind, $"Kind {kind} should roundtrip correctly");
+      roundtrippedCapabilitiesResponse.ShouldNotBeNull();
+      roundtrippedCapabilitiesResponse.Endpoints[0].Kind.ShouldBe(endpointKind, $"Kind {endpointKind} should roundtrip correctly");
     }
 
     await Task.CompletedTask;
@@ -112,21 +112,21 @@ public class CapabilitiesRoundtripTests
 
   public static async Task Should_parse_capabilities_output_as_valid_json()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "ok").AsQuery().Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    string output = terminal.AllOutput;
+    string output = testTerminal.AllOutput;
 
-    using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(output);
-    doc.RootElement.GetProperty("name").GetString().ShouldNotBeNullOrEmpty();
-    doc.RootElement.GetProperty("version").GetString().ShouldNotBeNullOrEmpty();
-    doc.RootElement.GetProperty("endpoints").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Array);
-    System.Text.Json.JsonElement invocation = doc.RootElement.GetProperty("invocation");
+    using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(output);
+    jsonDocument.RootElement.GetProperty("name").GetString().ShouldNotBeNullOrEmpty();
+    jsonDocument.RootElement.GetProperty("version").GetString().ShouldNotBeNullOrEmpty();
+    jsonDocument.RootElement.GetProperty("endpoints").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Array);
+    System.Text.Json.JsonElement invocation = jsonDocument.RootElement.GetProperty("invocation");
     invocation.EnumerateObject().Count().ShouldBe(5);
     invocation.GetProperty("jsonArgs").GetString().ShouldBe("--json-args");
     invocation.GetProperty("stdin").GetString().ShouldBe("-");
@@ -139,79 +139,79 @@ public class CapabilitiesRoundtripTests
 
   public static async Task Should_deserialize_capabilities_output_to_dto()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}").WithHandler((string name) => $"Hello {name}").WithDescription("Greet someone").AsQuery().Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    string output = terminal.AllOutput;
-    CapabilitiesResponse? response = System.Text.Json.JsonSerializer.Deserialize(output, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string output = testTerminal.AllOutput;
+    CapabilitiesResponse? capabilitiesResponse = System.Text.Json.JsonSerializer.Deserialize(output, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    response.ShouldNotBeNull();
-    response.Endpoints.Count.ShouldBeGreaterThan(0);
-    AssertStandardInvocation(response.Invocation);
+    capabilitiesResponse.ShouldNotBeNull();
+    capabilitiesResponse.Endpoints.Count.ShouldBeGreaterThan(0);
+    AssertStandardInvocation(capabilitiesResponse.Invocation);
 
-    EndpointCapability greet = response.Endpoints.First(e => e.Pattern.Contains("greet"));
-    greet.Kind.ShouldBe(EndpointKind.Query);
-    greet.Description.ShouldBe("Greet someone");
-    greet.Parameters.Count.ShouldBe(1);
-    greet.Parameters[0].Name.ShouldBe("name");
+    EndpointCapability greetEndpointCapability = capabilitiesResponse.Endpoints.First(e => e.Pattern.Contains("greet"));
+    greetEndpointCapability.Kind.ShouldBe(EndpointKind.Query);
+    greetEndpointCapability.Description.ShouldBe("Greet someone");
+    greetEndpointCapability.Parameters.Count.ShouldBe(1);
+    greetEndpointCapability.Parameters[0].Name.ShouldBe("name");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_include_allowed_values_for_enum_parameter()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env {env}").WithHandler((DeployEnvironment env) => $"Deploying to {env}").Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    string output = terminal.AllOutput;
-    CapabilitiesResponse? response = System.Text.Json.JsonSerializer.Deserialize(output, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string output = testTerminal.AllOutput;
+    CapabilitiesResponse? capabilitiesResponse = System.Text.Json.JsonSerializer.Deserialize(output, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    response.ShouldNotBeNull();
-    EndpointCapability deploy = response.Endpoints.First(e => e.Pattern.Contains("deploy"));
-    deploy.Options.Count.ShouldBe(1);
+    capabilitiesResponse.ShouldNotBeNull();
+    EndpointCapability deployEndpointCapability = capabilitiesResponse.Endpoints.First(e => e.Pattern.Contains("deploy"));
+    deployEndpointCapability.Options.Count.ShouldBe(1);
 
-    OptionCapability envOption = deploy.Options[0];
-    envOption.AllowedValues.ShouldNotBeNull("Enum option should have AllowedValues");
-    envOption.AllowedValues!.ShouldContain("Development");
-    envOption.AllowedValues!.ShouldContain("Staging");
-    envOption.AllowedValues!.ShouldContain("Production");
+    OptionCapability envOptionCapability = deployEndpointCapability.Options[0];
+    envOptionCapability.AllowedValues.ShouldNotBeNull("Enum option should have AllowedValues");
+    envOptionCapability.AllowedValues!.ShouldContain("Development");
+    envOptionCapability.AllowedValues!.ShouldContain("Staging");
+    envOptionCapability.AllowedValues!.ShouldContain("Production");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_not_include_allowed_values_for_string_parameter()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}").WithHandler((string name) => $"Hello {name}").Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    string output = terminal.AllOutput;
-    CapabilitiesResponse? response = System.Text.Json.JsonSerializer.Deserialize(output, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string output = testTerminal.AllOutput;
+    CapabilitiesResponse? capabilitiesResponse = System.Text.Json.JsonSerializer.Deserialize(output, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    response.ShouldNotBeNull();
-    EndpointCapability greet = response.Endpoints.First(e => e.Pattern.Contains("greet"));
-    greet.Parameters[0].AllowedValues.ShouldBeNull("String parameter should not have AllowedValues");
+    capabilitiesResponse.ShouldNotBeNull();
+    EndpointCapability greetEndpointCapability = capabilitiesResponse.Endpoints.First(e => e.Pattern.Contains("greet"));
+    greetEndpointCapability.Parameters[0].AllowedValues.ShouldBeNull("String parameter should not have AllowedValues");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_roundtrip_invocation()
   {
-    CapabilitiesResponse original = new()
+    CapabilitiesResponse originalCapabilitiesResponse = new()
     {
       Name = "mytool",
       Version = "1.0.0",
@@ -219,11 +219,11 @@ public class CapabilitiesRoundtripTests
       Invocation = InvocationCapability.StandardInvocationCapability
     };
 
-    string json = System.Text.Json.JsonSerializer.Serialize(original, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
-    CapabilitiesResponse? roundtripped = System.Text.Json.JsonSerializer.Deserialize(json, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string json = System.Text.Json.JsonSerializer.Serialize(originalCapabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    CapabilitiesResponse? roundtrippedCapabilitiesResponse = System.Text.Json.JsonSerializer.Deserialize(json, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    roundtripped.ShouldNotBeNull();
-    AssertStandardInvocation(roundtripped.Invocation);
+    roundtrippedCapabilitiesResponse.ShouldNotBeNull();
+    AssertStandardInvocation(roundtrippedCapabilitiesResponse.Invocation);
 
     await Task.CompletedTask;
   }
@@ -239,25 +239,25 @@ public class CapabilitiesRoundtripTests
       }
       """;
 
-    CapabilitiesResponse? response = System.Text.Json.JsonSerializer.Deserialize(json, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    CapabilitiesResponse? capabilitiesResponse = System.Text.Json.JsonSerializer.Deserialize(json, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    response.ShouldNotBeNull();
-    response.Name.ShouldBe("oldtool");
-    response.Version.ShouldBe("0.1.0");
-    response.Endpoints.Count.ShouldBe(0);
-    response.Invocation.ShouldBeNull();
+    capabilitiesResponse.ShouldNotBeNull();
+    capabilitiesResponse.Name.ShouldBe("oldtool");
+    capabilitiesResponse.Version.ShouldBe("0.1.0");
+    capabilitiesResponse.Endpoints.Count.ShouldBe(0);
+    capabilitiesResponse.Invocation.ShouldBeNull();
 
     await Task.CompletedTask;
   }
 
-  private static void AssertStandardInvocation(InvocationCapability? invocation)
+  private static void AssertStandardInvocation(InvocationCapability? invocationCapability)
   {
-    invocation.ShouldNotBeNull();
-    invocation.JsonArgs.ShouldBe("--json-args");
-    invocation.Stdin.ShouldBe("-");
-    invocation.FilePrefix.ShouldBe("@");
-    invocation.Merge.ShouldBe("argvOverridesJson");
-    invocation.UnknownKeys.ShouldBe("error");
+    invocationCapability.ShouldNotBeNull();
+    invocationCapability.JsonArgs.ShouldBe("--json-args");
+    invocationCapability.Stdin.ShouldBe("-");
+    invocationCapability.FilePrefix.ShouldBe("@");
+    invocationCapability.Merge.ShouldBe("argvOverridesJson");
+    invocationCapability.UnknownKeys.ShouldBe("error");
   }
 }
 

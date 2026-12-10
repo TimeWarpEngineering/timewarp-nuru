@@ -30,49 +30,49 @@ public class DescriptionSpecialCharsTests
 
   public static async Task Should_render_app_description_containing_braces()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("bracesapp")
       .WithDescription("Demo CLI: use greet {name} to say hello")
       .Map("h07-greet {name}").WithHandler((string name) => $"Hello {name}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("use greet {name} to say hello").ShouldBeTrue("App description with braces should render verbatim");
+    testTerminal.OutputContains("use greet {name} to say hello").ShouldBeTrue("App description with braces should render verbatim");
   }
 
   public static async Task Should_render_app_description_containing_quotes_and_backslashes()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("quotesapp")
       .WithDescription("Say \"hello\" via C:\\tools")
       .Map("h07-quote").WithHandler(() => "ok").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Say \"hello\" via C:\\tools").ShouldBeTrue("App description with quotes/backslashes should render verbatim");
+    testTerminal.OutputContains("Say \"hello\" via C:\\tools").ShouldBeTrue("App description with quotes/backslashes should render verbatim");
   }
 
   public static async Task Should_render_route_description_containing_braces()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("routedescapp")
       .Map("h07-deploy {env}").WithHandler((string env) => $"Deployed {env}").WithDescription("Deploy: pass {env} like prod").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("pass {env} like prod").ShouldBeTrue("Route description with braces should render verbatim");
+    testTerminal.OutputContains("pass {env} like prod").ShouldBeTrue("Route description with braces should render verbatim");
   }
 }
 

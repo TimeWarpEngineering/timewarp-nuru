@@ -30,7 +30,7 @@ return await RunAllTests();
 
 public static class Gen66LogSink
 {
-  public static System.Collections.Concurrent.ConcurrentQueue<string> Entries { get; } = new();
+  public static System.Collections.Concurrent.ConcurrentQueue<string> EntriesConcurrentQueue { get; } = new();
 }
 
 public sealed class Gen66CaptureProvider : ILoggerProvider
@@ -43,7 +43,7 @@ public sealed class Gen66CaptureProvider : ILoggerProvider
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
     public bool IsEnabled(LogLevel logLevel) => true;
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-      Gen66LogSink.Entries.Enqueue($"{logLevel}|{categoryName}|{formatter(state, exception)}");
+      Gen66LogSink.EntriesConcurrentQueue.Enqueue($"{logLevel}|{categoryName}|{formatter(state, exception)}");
   }
 }
 
@@ -76,10 +76,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen66AddLoggingInjectedLogger
 
     public static async Task Should_log_through_injected_logger_at_configured_level()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services => services.AddLogging(builder => builder
           .AddConsole()
           .AddProvider(new Gen66CaptureProvider())
@@ -87,21 +87,21 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen66AddLoggingInjectedLogger
         .Map<Gen66WorkCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen66-work"]);
+      int exitCode = await nuruApp.RunAsync(["gen66-work"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("gen66 done").ShouldBeTrue();
-      string[] entries = [.. Gen66LogSink.Entries];
+      testTerminal.OutputContains("gen66 done").ShouldBeTrue();
+      string[] entries = [.. Gen66LogSink.EntriesConcurrentQueue];
       entries.ShouldContain($"Information|{typeof(Gen66WorkCommand).FullName}|gen66-info-entry");
       entries.Any(e => e.Contains("gen66-debug-entry", StringComparison.Ordinal)).ShouldBeFalse();
     }
 
     public static async Task Should_log_through_delegate_handler_logger_parameter()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services => services.AddLogging(builder => builder
           .AddConsole()
           .AddProvider(new Gen66CaptureProvider())
@@ -116,11 +116,11 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen66AddLoggingInjectedLogger
         }).AsCommand().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen66-delegate"]);
+      int exitCode = await nuruApp.RunAsync(["gen66-delegate"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("gen66 delegate done").ShouldBeTrue();
-      string[] entries = [.. Gen66LogSink.Entries];
+      testTerminal.OutputContains("gen66 delegate done").ShouldBeTrue();
+      string[] entries = [.. Gen66LogSink.EntriesConcurrentQueue];
       entries.ShouldContain($"Information|{typeof(Gen66DelegateCategory).FullName}|gen66-delegate-info");
       entries.Any(e => e.Contains("gen66-delegate-debug", StringComparison.Ordinal)).ShouldBeFalse();
     }

@@ -19,53 +19,53 @@ public class OptionalFlagOptionalValueTests
 
   public static async Task Should_match_without_optional_flag()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --config? {mode?}")
         .WithHandler((string? mode) => $"mode:{mode ?? "null"}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build"]);
+    int exitCode = await nuruApp.RunAsync(["build"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("mode:null").ShouldBeTrue();
+    testTerminal.OutputContains("mode:null").ShouldBeTrue();
   }
 
   public static async Task Should_match_with_flag_and_value()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --config? {mode?}")
         .WithHandler((string? mode) => $"mode:{mode ?? "null"}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "--config", "debug"]);
+    int exitCode = await nuruApp.RunAsync(["build", "--config", "debug"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("mode:debug").ShouldBeTrue();
+    testTerminal.OutputContains("mode:debug").ShouldBeTrue();
   }
 
   public static async Task Should_match_with_flag_but_no_value()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --config? {mode?}")
         .WithHandler((string? mode) => $"mode:{mode ?? "null"}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "--config"]);
+    int exitCode = await nuruApp.RunAsync(["build", "--config"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("mode:null").ShouldBeTrue();
+    testTerminal.OutputContains("mode:null").ShouldBeTrue();
   }
 }
 

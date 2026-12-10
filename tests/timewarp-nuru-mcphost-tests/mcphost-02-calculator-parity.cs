@@ -34,73 +34,73 @@ public class McpHostCalculatorParityTests
 
   public static async Task Should_publish_the_capabilities_contract_as_tools()
   {
-    CapabilitiesResponse catalog = await ReadCapabilitiesAsync();
-    catalog.Endpoints.Count.ShouldBeGreaterThan(0);
+    CapabilitiesResponse catalogCapabilitiesResponse = await ReadCapabilitiesAsync();
+    catalogCapabilitiesResponse.Endpoints.Count.ShouldBeGreaterThan(0);
 
-    await using McpClient client = await StartMcpAsync();
-    IList<McpClientTool> tools = await client.ListToolsAsync();
+    await using McpClient mcpClient = await StartMcpAsync();
+    IList<McpClientTool> tools = await mcpClient.ListToolsAsync();
 
-    client.ServerInfo.ShouldNotBeNull().Name.ShouldBe(catalog.Name);
-    tools.Count.ShouldBe(catalog.Endpoints.Count);
+    mcpClient.ServerInfo.ShouldNotBeNull().Name.ShouldBe(catalogCapabilitiesResponse.Name);
+    tools.Count.ShouldBe(catalogCapabilitiesResponse.Endpoints.Count);
 
-    foreach (EndpointCapability endpoint in catalog.Endpoints)
+    foreach (EndpointCapability endpointCapability in catalogCapabilitiesResponse.Endpoints)
     {
-      string name = NuruMcpToolCatalog.GetToolName(endpoint);
-      McpClientTool tool = tools.Single(t => t.Name == name);
-      Tool protocol = tool.ProtocolTool;
+      string name = NuruMcpToolCatalog.GetToolName(endpointCapability);
+      McpClientTool mcpClientTool = tools.Single(t => t.Name == name);
+      Tool protocolTool = mcpClientTool.ProtocolTool;
 
-      protocol.Description.ShouldBe(endpoint.Description);
+      protocolTool.Description.ShouldBe(endpointCapability.Description);
 
-      JsonElement.DeepEquals(protocol.InputSchema, NuruMcpToolCatalog.CreateInputSchema(endpoint)).ShouldBeTrue(name);
+      JsonElement.DeepEquals(protocolTool.InputSchema, NuruMcpToolCatalog.CreateInputSchema(endpointCapability)).ShouldBeTrue(name);
 
-      JsonElement properties = protocol.InputSchema.GetProperty("properties");
-      string[] members = [.. endpoint.Parameters.Select(p => p.Name), .. endpoint.Options.Select(o => o.Name)];
+      JsonElement properties = protocolTool.InputSchema.GetProperty("properties");
+      string[] members = [.. endpointCapability.Parameters.Select(p => p.Name), .. endpointCapability.Options.Select(o => o.Name)];
       properties.EnumerateObject().Select(p => p.Name).ShouldBe(members, name);
 
       string[] required =
       [
-        .. endpoint.Parameters.Where(p => p.Required).Select(p => p.Name),
-        .. endpoint.Options.Where(o => o.Required && !o.IsFlag).Select(o => o.Name)
+        .. endpointCapability.Parameters.Where(p => p.Required).Select(p => p.Name),
+        .. endpointCapability.Options.Where(o => o.Required && !o.IsFlag).Select(o => o.Name)
       ];
-      string[] schemaRequired = protocol.InputSchema.TryGetProperty("required", out JsonElement r)
+      string[] schemaRequired = protocolTool.InputSchema.TryGetProperty("required", out JsonElement r)
         ? [.. r.EnumerateArray().Select(v => v.GetString()!)]
         : [];
       schemaRequired.ShouldBe(required, name);
-      protocol.InputSchema.GetProperty("additionalProperties").GetBoolean().ShouldBeFalse();
+      protocolTool.InputSchema.GetProperty("additionalProperties").GetBoolean().ShouldBeFalse();
 
-      foreach (ParameterCapability parameter in endpoint.Parameters)
-        AssertMember(properties.GetProperty(parameter.Name), parameter.Type, parameter.IsCatchAll, parameter.AllowedValues, $"{name}.{parameter.Name}");
+      foreach (ParameterCapability parameterCapability in endpointCapability.Parameters)
+        AssertMember(properties.GetProperty(parameterCapability.Name), parameterCapability.Type, parameterCapability.IsCatchAll, parameterCapability.AllowedValues, $"{name}.{parameterCapability.Name}");
 
-      foreach (OptionCapability option in endpoint.Options)
-        AssertMember(properties.GetProperty(option.Name), option.IsFlag ? "bool" : option.Type, option.IsRepeated, option.AllowedValues, $"{name}.{option.Name}");
+      foreach (OptionCapability optionCapability in endpointCapability.Options)
+        AssertMember(properties.GetProperty(optionCapability.Name), optionCapability.IsFlag ? "bool" : optionCapability.Type, optionCapability.IsRepeated, optionCapability.AllowedValues, $"{name}.{optionCapability.Name}");
 
-      ToolAnnotations annotations = protocol.Annotations!;
-      annotations.ReadOnlyHint.ShouldBe(endpoint.Kind == EndpointKind.Query, name);
-      annotations.IdempotentHint.ShouldBe(endpoint.Kind is EndpointKind.Query or EndpointKind.IdempotentCommand, name);
-      annotations.DestructiveHint.ShouldBe(endpoint.Destructive, name);
+      ToolAnnotations toolAnnotations = protocolTool.Annotations!;
+      toolAnnotations.ReadOnlyHint.ShouldBe(endpointCapability.Kind == EndpointKind.Query, name);
+      toolAnnotations.IdempotentHint.ShouldBe(endpointCapability.Kind is EndpointKind.Query or EndpointKind.IdempotentCommand, name);
+      toolAnnotations.DestructiveHint.ShouldBe(endpointCapability.Destructive, name);
     }
   }
 
   public static async Task Should_call_calculator_tools_over_stdio()
   {
     await ReadCapabilitiesAsync();
-    await using McpClient client = await StartMcpAsync();
+    await using McpClient mcpClient = await StartMcpAsync();
 
-    CallToolResult add = await client.CallToolAsync(Call("add", """{"x":2,"y":3.5}"""));
-    add.IsError.ShouldBe(false);
-    Text(add).ShouldBe("5.5");
+    CallToolResult addCallToolResult = await mcpClient.CallToolAsync(Call("add", """{"x":2,"y":3.5}"""));
+    addCallToolResult.IsError.ShouldBe(false);
+    Text(addCallToolResult).ShouldBe("5.5");
 
-    CallToolResult factorial = await client.CallToolAsync(Call("factorial", """{"n":5}"""));
-    factorial.IsError.ShouldBe(false);
-    Text(factorial).ShouldBe("5! = 120");
+    CallToolResult factorialCallToolResult = await mcpClient.CallToolAsync(Call("factorial", """{"n":5}"""));
+    factorialCallToolResult.IsError.ShouldBe(false);
+    Text(factorialCallToolResult).ShouldBe("5! = 120");
 
-    CallToolResult unknown = await client.CallToolAsync(Call("add", """{"x":2,"y":3,"z":4}"""));
-    unknown.IsError.ShouldBe(true);
-    Text(unknown).ShouldContain("Unknown key 'z'");
+    CallToolResult unknownCallToolResult = await mcpClient.CallToolAsync(Call("add", """{"x":2,"y":3,"z":4}"""));
+    unknownCallToolResult.IsError.ShouldBe(true);
+    Text(unknownCallToolResult).ShouldContain("Unknown key 'z'");
 
-    CallToolResult stats = await client.CallToolAsync(Call("stats", """{"values":["1","2","3"]}"""));
-    stats.IsError.ShouldBe(false);
-    Text(stats).ShouldContain("\"sum\"", Case.Insensitive);
+    CallToolResult statsCallToolResult = await mcpClient.CallToolAsync(Call("stats", """{"values":["1","2","3"]}"""));
+    statsCallToolResult.IsError.ShouldBe(false);
+    Text(statsCallToolResult).ShouldContain("\"sum\"", Case.Insensitive);
   }
 
   private static void AssertMember(JsonElement schema, string catalogType, bool isArray, IReadOnlyList<string>? allowedValues, string label)
@@ -126,39 +126,39 @@ public class McpHostCalculatorParityTests
 
   private static CallToolRequestParams Call(string name, string argumentsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(argumentsJson);
+    using JsonDocument jsonDocument = JsonDocument.Parse(argumentsJson);
     return new CallToolRequestParams
     {
       Name = name,
-      Arguments = document.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone())
+      Arguments = jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone())
     };
   }
 
-  private static string Text(CallToolResult result) =>
-    string.Join("\n", result.Content.OfType<TextContentBlock>().Select(c => c.Text));
+  private static string Text(CallToolResult callToolResult) =>
+    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(c => c.Text));
 
   private static async Task<CapabilitiesResponse> ReadCapabilitiesAsync()
   {
-    CommandOutput output = await DotNet.Run()
+    CommandOutput commandOutput = await DotNet.Run()
       .WithFile(CalculatorPath())
       .WithArguments("--capabilities")
       .WithNoValidation()
       .CaptureAsync();
-    output.ExitCode.ShouldBe(0, output.Stderr);
-    return JsonSerializer.Deserialize(output.Stdout, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse)!;
+    commandOutput.ExitCode.ShouldBe(0, commandOutput.Stderr);
+    return JsonSerializer.Deserialize(commandOutput.Stdout, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse)!;
   }
 
   private static async Task<McpClient> StartMcpAsync()
   {
-    StdioClientTransport transport = new(new StdioClientTransportOptions
+    StdioClientTransport stdioClientTransport = new(new StdioClientTransportOptions
     {
       Name = "calculator",
       Command = "dotnet",
       Arguments = ["run", CalculatorPath(), "--", "mcp"],
       ShutdownTimeout = TimeSpan.FromSeconds(10)
     });
-    using CancellationTokenSource timeout = new(TimeSpan.FromMinutes(3));
-    return await McpClient.CreateAsync(transport, cancellationToken: timeout.Token);
+    using CancellationTokenSource timeoutCancellationTokenSource = new(TimeSpan.FromMinutes(3));
+    return await McpClient.CreateAsync(stdioClientTransport, cancellationToken: timeoutCancellationTokenSource.Token);
   }
 
   private static string CalculatorPath([CallerFilePath] string thisFile = "") =>

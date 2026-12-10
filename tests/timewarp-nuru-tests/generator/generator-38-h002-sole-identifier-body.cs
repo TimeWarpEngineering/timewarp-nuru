@@ -45,7 +45,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen38H002SoleIdentifierBody
           .Build();
         """;
 
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -54,14 +54,14 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen38H002SoleIdentifierBody
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "H002SoleBodyRepro",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
       return CSharpGeneratorDriver.Create(new NuruGenerator())
-        .RunGenerators(compilation)
+        .RunGenerators(cSharpCompilation)
         .GetRunResult()
         .Results[0]
         .Diagnostics;

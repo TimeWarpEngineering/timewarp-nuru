@@ -34,10 +34,10 @@ public class FailClosedLookupTests
 
   public static async Task Not_found_yields_empty_list()
   {
-    StubHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-    using NuGetVersionService service = new(handler);
+    StubHandler stubHandler = new(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+    using NuGetVersionService nuGetVersionService = new(stubHandler);
 
-    IReadOnlyList<string> versions = await service
+    IReadOnlyList<string> versions = await nuGetVersionService
       .GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None)
       .ConfigureAwait(false);
 
@@ -46,46 +46,46 @@ public class FailClosedLookupTests
 
   public static async Task Service_unavailable_throws_with_status()
   {
-    StubHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
-    using NuGetVersionService service = new(handler);
+    StubHandler stubHandler = new(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+    using NuGetVersionService nuGetVersionService = new(stubHandler);
 
-    HttpRequestException exception = await Should.ThrowAsync<HttpRequestException>(async () =>
-      await service.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
+    HttpRequestException httpRequestException = await Should.ThrowAsync<HttpRequestException>(async () =>
+      await nuGetVersionService.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
 
-    exception.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+    httpRequestException.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
   }
 
   public static async Task Too_many_requests_throws()
   {
-    StubHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests));
-    using NuGetVersionService service = new(handler);
+    StubHandler stubHandler = new(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests));
+    using NuGetVersionService nuGetVersionService = new(stubHandler);
 
-    HttpRequestException exception = await Should.ThrowAsync<HttpRequestException>(async () =>
-      await service.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
+    HttpRequestException httpRequestException = await Should.ThrowAsync<HttpRequestException>(async () =>
+      await nuGetVersionService.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
 
-    exception.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+    httpRequestException.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
   }
 
   public static async Task Unauthorized_throws()
   {
-    StubHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.Unauthorized));
-    using NuGetVersionService service = new(handler);
+    StubHandler stubHandler = new(_ => new HttpResponseMessage(HttpStatusCode.Unauthorized));
+    using NuGetVersionService nuGetVersionService = new(stubHandler);
 
-    HttpRequestException exception = await Should.ThrowAsync<HttpRequestException>(async () =>
-      await service.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
+    HttpRequestException httpRequestException = await Should.ThrowAsync<HttpRequestException>(async () =>
+      await nuGetVersionService.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
 
-    exception.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpRequestException.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 
   public static async Task Success_returns_versions()
   {
-    StubHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
+    StubHandler stubHandler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
     {
       Content = new StringContent("{\"versions\":[\"1.0.0\",\"1.1.0\"]}", Encoding.UTF8, "application/json")
     });
-    using NuGetVersionService service = new(handler);
+    using NuGetVersionService nuGetVersionService = new(stubHandler);
 
-    IReadOnlyList<string> versions = await service
+    IReadOnlyList<string> versions = await nuGetVersionService
       .GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None)
       .ConfigureAwait(false);
 
@@ -94,103 +94,103 @@ public class FailClosedLookupTests
 
   public static async Task Null_body_on_success_throws()
   {
-    StubHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
+    StubHandler stubHandler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
     {
       Content = new StringContent("null", Encoding.UTF8, "application/json")
     });
-    using NuGetVersionService service = new(handler);
+    using NuGetVersionService nuGetVersionService = new(stubHandler);
 
     await Should.ThrowAsync<HttpRequestException>(async () =>
-      await service.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
+      await nuGetVersionService.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
   }
 
   public static async Task Empty_object_body_on_success_throws()
   {
-    StubHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
+    StubHandler stubHandler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
     {
       Content = new StringContent("{}", Encoding.UTF8, "application/json")
     });
-    using NuGetVersionService service = new(handler);
+    using NuGetVersionService nuGetVersionService = new(stubHandler);
 
-    HttpRequestException exception = await Should.ThrowAsync<HttpRequestException>(async () =>
-      await service.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
+    HttpRequestException httpRequestException = await Should.ThrowAsync<HttpRequestException>(async () =>
+      await nuGetVersionService.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
 
-    exception.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpRequestException.StatusCode.ShouldBe(HttpStatusCode.OK);
   }
 
   public static async Task Empty_versions_array_on_success_throws()
   {
-    StubHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
+    StubHandler stubHandler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
     {
       Content = new StringContent("{\"versions\":[]}", Encoding.UTF8, "application/json")
     });
-    using NuGetVersionService service = new(handler);
+    using NuGetVersionService nuGetVersionService = new(stubHandler);
 
     await Should.ThrowAsync<HttpRequestException>(async () =>
-      await service.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
+      await nuGetVersionService.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
   }
 
   public static async Task Non_json_body_on_success_throws_http_request_exception()
   {
-    StubHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
+    StubHandler stubHandler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
     {
       Content = new StringContent("<html><body>Sign in</body></html>", Encoding.UTF8, "text/html")
     });
-    using NuGetVersionService service = new(handler);
+    using NuGetVersionService nuGetVersionService = new(stubHandler);
 
-    HttpRequestException exception = await Should.ThrowAsync<HttpRequestException>(async () =>
-      await service.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
+    HttpRequestException httpRequestException = await Should.ThrowAsync<HttpRequestException>(async () =>
+      await nuGetVersionService.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
 
-    exception.StatusCode.ShouldBe(HttpStatusCode.OK);
-    exception.InnerException.ShouldBeOfType<JsonException>();
+    httpRequestException.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpRequestException.InnerException.ShouldBeOfType<JsonException>();
   }
 
   public static async Task Client_timeout_throws_http_request_exception()
   {
-    StubHandler handler = new(_ => throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout"));
-    using NuGetVersionService service = new(handler);
+    StubHandler stubHandler = new(_ => throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout"));
+    using NuGetVersionService nuGetVersionService = new(stubHandler);
 
-    HttpRequestException exception = await Should.ThrowAsync<HttpRequestException>(async () =>
-      await service.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
+    HttpRequestException httpRequestException = await Should.ThrowAsync<HttpRequestException>(async () =>
+      await nuGetVersionService.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false));
 
-    exception.StatusCode.ShouldBe(HttpStatusCode.RequestTimeout);
-    exception.InnerException.ShouldBeOfType<TaskCanceledException>();
+    httpRequestException.StatusCode.ShouldBe(HttpStatusCode.RequestTimeout);
+    httpRequestException.InnerException.ShouldBeOfType<TaskCanceledException>();
   }
 
   public static async Task Caller_cancellation_propagates()
   {
-    using CancellationTokenSource cts = new();
-    StubHandler handler = new(_ =>
+    using CancellationTokenSource cancellationTokenSource = new();
+    StubHandler stubHandler = new(_ =>
     {
-      cts.Cancel();
-      throw new OperationCanceledException(cts.Token);
+      cancellationTokenSource.Cancel();
+      throw new OperationCanceledException(cancellationTokenSource.Token);
     });
-    using NuGetVersionService service = new(handler);
+    using NuGetVersionService nuGetVersionService = new(stubHandler);
 
     await Should.ThrowAsync<OperationCanceledException>(async () =>
-      await service.GetPackageVersionsAsync("TimeWarp.Nuru", cts.Token).ConfigureAwait(false));
+      await nuGetVersionService.GetPackageVersionsAsync("TimeWarp.Nuru", cancellationTokenSource.Token).ConfigureAwait(false));
   }
 
   public static async Task Invalid_id_throws_before_request()
   {
-    StubHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.OK));
-    using NuGetVersionService service = new(handler);
+    StubHandler stubHandler = new(_ => new HttpResponseMessage(HttpStatusCode.OK));
+    using NuGetVersionService nuGetVersionService = new(stubHandler);
 
     await Should.ThrowAsync<ArgumentException>(async () =>
-      await service.GetPackageVersionsAsync("../evil", CancellationToken.None).ConfigureAwait(false));
+      await nuGetVersionService.GetPackageVersionsAsync("../evil", CancellationToken.None).ConfigureAwait(false));
 
-    handler.RequestCount.ShouldBe(0);
+    stubHandler.RequestCount.ShouldBe(0);
   }
 
   public static async Task Request_url_is_lowercased_flat_container_index()
   {
-    StubHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-    using NuGetVersionService service = new(handler);
+    StubHandler stubHandler = new(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+    using NuGetVersionService nuGetVersionService = new(stubHandler);
 
-    await service.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false);
+    await nuGetVersionService.GetPackageVersionsAsync("TimeWarp.Nuru", CancellationToken.None).ConfigureAwait(false);
 
-    handler.LastRequestUri.ShouldNotBeNull();
-    handler.LastRequestUri!.ToString().ShouldBe("https://api.nuget.org/v3-flatcontainer/timewarp.nuru/index.json");
+    stubHandler.LastRequestUri.ShouldNotBeNull();
+    stubHandler.LastRequestUri!.ToString().ShouldBe("https://api.nuget.org/v3-flatcontainer/timewarp.nuru/index.json");
   }
 
   public static async Task IsValidPackageId_accepts_valid_ids()

@@ -42,8 +42,8 @@ public class DaemonServedAppTests
     string socket = Path.Combine(socketDirectory, "sa.sock");
     string workDirectory = Directory.CreateTempSubdirectory("nuru-sa-").FullName;
 
-    CommandOutput version = await RunAsync(socket, build: true, args: ["--version"]);
-    version.ExitCode.ShouldBe(0, version.Stderr);
+    CommandOutput versionCommandOutput = await RunAsync(socket, build: true, args: ["--version"]);
+    versionCommandOutput.ExitCode.ShouldBe(0, versionCommandOutput.Stderr);
 
     try
     {
@@ -54,45 +54,45 @@ public class DaemonServedAppTests
       int serverPid = ParsePid(await RunAsync(socket, args: ["--daemon", "pid"]));
       serverPid.ShouldNotBe(localPid);
 
-      CommandOutput status = await RunAsync(socket, args: ["serve", "--status"]);
-      status.ExitCode.ShouldBe(0, status.Stderr);
-      status.Stdout.ShouldContain($"pid {serverPid.ToString(CultureInfo.InvariantCulture)}");
+      CommandOutput statusCommandOutput = await RunAsync(socket, args: ["serve", "--status"]);
+      statusCommandOutput.ExitCode.ShouldBe(0, statusCommandOutput.Stderr);
+      statusCommandOutput.Stdout.ShouldContain($"pid {serverPid.ToString(CultureInfo.InvariantCulture)}");
 
       ParsePid(await RunAsync(socket, args: ["pid"])).ShouldBe(serverPid);
-      CommandOutput count = await RunAsync(socket, args: ["count", "hello"]);
-      count.Stdout.Trim().ShouldBe("5");
+      CommandOutput countCommandOutput = await RunAsync(socket, args: ["count", "hello"]);
+      countCommandOutput.Stdout.Trim().ShouldBe("5");
 
       ParsePid(await RunAsync(socket, args: ["local-pid"])).ShouldNotBe(serverPid);
       (await RunAsync(socket, args: ["local-echo", "hi"])).Stdout.ShouldNotContain($"pid {serverPid.ToString(CultureInfo.InvariantCulture)}");
       ParsePid(await RunAsync(socket, args: ["--no-daemon", "pid"])).ShouldNotBe(serverPid);
 
-      CommandOutput cwd = await RunAsync(socket, workingDirectory: workDirectory, args: ["cwd"]);
-      Path.GetFullPath(cwd.Stdout.Trim()).ShouldBe(Path.GetFullPath(workDirectory));
+      CommandOutput cwdCommandOutput = await RunAsync(socket, workingDirectory: workDirectory, args: ["cwd"]);
+      Path.GetFullPath(cwdCommandOutput.Stdout.Trim()).ShouldBe(Path.GetFullPath(workDirectory));
 
-      CommandOutput fail = await RunAsync(socket, args: ["fail", "3"]);
-      fail.ExitCode.ShouldBe(3);
-      fail.Stderr.ShouldContain("failing with 3");
+      CommandOutput failCommandOutput = await RunAsync(socket, args: ["fail", "3"]);
+      failCommandOutput.ExitCode.ShouldBe(3);
+      failCommandOutput.Stderr.ShouldContain("failing with 3");
 
-      CommandOutput json = await RunAsync(socket, stdin: """{"word":"abcdefg"}""", args: ["count", "--json-args", "-"]);
-      json.ExitCode.ShouldBe(0, json.Stderr);
-      json.Stdout.Trim().ShouldBe("7");
+      CommandOutput jsonCommandOutput = await RunAsync(socket, stdin: """{"word":"abcdefg"}""", args: ["count", "--json-args", "-"]);
+      jsonCommandOutput.ExitCode.ShouldBe(0, jsonCommandOutput.Stderr);
+      jsonCommandOutput.Stdout.Trim().ShouldBe("7");
 
-      await using (McpClient client = await StartMcpAsync(socket))
+      await using (McpClient mcpClient = await StartMcpAsync(socket))
       {
-        CallToolResult pid = await client.CallToolAsync(Call("pid", "{}"));
-        pid.IsError.ShouldBe(false);
-        Text(pid).ShouldBe(serverPid.ToString(CultureInfo.InvariantCulture));
+        CallToolResult pidCallToolResult = await mcpClient.CallToolAsync(Call("pid", "{}"));
+        pidCallToolResult.IsError.ShouldBe(false);
+        Text(pidCallToolResult).ShouldBe(serverPid.ToString(CultureInfo.InvariantCulture));
 
-        CallToolResult localOnly = await client.CallToolAsync(Call("local-pid", "{}"));
-        Text(localOnly).ShouldNotBe(serverPid.ToString(CultureInfo.InvariantCulture));
+        CallToolResult localOnlyCallToolResult = await mcpClient.CallToolAsync(Call("local-pid", "{}"));
+        Text(localOnlyCallToolResult).ShouldNotBe(serverPid.ToString(CultureInfo.InvariantCulture));
 
-        CallToolResult wrongType = await client.CallToolAsync(Call("count", """{"word":7}"""));
-        wrongType.IsError.ShouldBe(true);
-        Text(wrongType).ShouldContain("wrong JSON type");
+        CallToolResult wrongTypeCallToolResult = await mcpClient.CallToolAsync(Call("count", """{"word":7}"""));
+        wrongTypeCallToolResult.IsError.ShouldBe(true);
+        Text(wrongTypeCallToolResult).ShouldContain("wrong JSON type");
       }
 
-      CommandOutput stop = await RunAsync(socket, args: ["serve", "--stop"]);
-      stop.Stdout.ShouldContain("server stopped");
+      CommandOutput stopCommandOutput = await RunAsync(socket, args: ["serve", "--stop"]);
+      stopCommandOutput.Stdout.ShouldContain("server stopped");
       (await RunAsync(socket, args: ["serve", "--status"])).ExitCode.ShouldBe(1);
       File.Exists(socket).ShouldBeFalse();
     }
@@ -105,10 +105,10 @@ public class DaemonServedAppTests
     }
   }
 
-  private static int ParsePid(CommandOutput output)
+  private static int ParsePid(CommandOutput commandOutput)
   {
-    output.ExitCode.ShouldBe(0, output.Stderr);
-    return int.Parse(output.Stdout.Trim(), CultureInfo.InvariantCulture);
+    commandOutput.ExitCode.ShouldBe(0, commandOutput.Stderr);
+    return int.Parse(commandOutput.Stdout.Trim(), CultureInfo.InvariantCulture);
   }
 
   private static readonly string AppDirectory = Directory.CreateTempSubdirectory("nuru-sa-app-").FullName;
@@ -119,29 +119,29 @@ public class DaemonServedAppTests
   {
     if (build)
     {
-      CommandOutput built = await DotNet.Build(SamplePath())
+      CommandOutput builtCommandOutput = await DotNet.Build(SamplePath())
         .WithOutput(AppDirectory)
         .WithNoValidation()
         .CaptureAsync();
-      if (built.ExitCode != 0)
-        return built;
+      if (builtCommandOutput.ExitCode != 0)
+        return builtCommandOutput;
     }
 
-    ShellBuilder builder = Shell.Builder(AppPath)
+    ShellBuilder shellBuilder = Shell.Builder(AppPath)
       .WithArguments(args)
       .WithEnvironmentVariable(NuruDaemonOptions.SocketPathEnvironmentVariable, socket)
       .WithTimeout(TimeSpan.FromMinutes(3))
       .WithNoValidation();
     if (workingDirectory is not null)
-      builder = builder.WithWorkingDirectory(workingDirectory);
+      shellBuilder = shellBuilder.WithWorkingDirectory(workingDirectory);
     if (stdin is not null)
-      builder = builder.WithStandardInput(stdin);
-    return await builder.CaptureAsync();
+      shellBuilder = shellBuilder.WithStandardInput(stdin);
+    return await shellBuilder.CaptureAsync();
   }
 
   private static async Task<McpClient> StartMcpAsync(string socket)
   {
-    StdioClientTransport transport = new(new StdioClientTransportOptions
+    StdioClientTransport stdioClientTransport = new(new StdioClientTransportOptions
     {
       Name = "served-app",
       Command = AppPath,
@@ -149,22 +149,22 @@ public class DaemonServedAppTests
       EnvironmentVariables = new Dictionary<string, string?> { [NuruDaemonOptions.SocketPathEnvironmentVariable] = socket },
       ShutdownTimeout = TimeSpan.FromSeconds(10)
     });
-    using CancellationTokenSource timeout = new(TimeSpan.FromMinutes(2));
-    return await McpClient.CreateAsync(transport, cancellationToken: timeout.Token);
+    using CancellationTokenSource timeoutCancellationTokenSource = new(TimeSpan.FromMinutes(2));
+    return await McpClient.CreateAsync(stdioClientTransport, cancellationToken: timeoutCancellationTokenSource.Token);
   }
 
   private static CallToolRequestParams Call(string name, string argumentsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(argumentsJson);
+    using JsonDocument jsonDocument = JsonDocument.Parse(argumentsJson);
     return new CallToolRequestParams
     {
       Name = name,
-      Arguments = document.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone())
+      Arguments = jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone())
     };
   }
 
-  private static string Text(CallToolResult result) =>
-    string.Join("\n", result.Content.OfType<TextContentBlock>().Select(c => c.Text));
+  private static string Text(CallToolResult callToolResult) =>
+    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(c => c.Text));
 
   private static string SamplePath([CallerFilePath] string thisFile = "") =>
     Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "samples", "endpoints", "16-daemon", "served-app.cs"));

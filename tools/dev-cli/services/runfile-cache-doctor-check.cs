@@ -49,8 +49,8 @@ internal sealed class RunfileCacheDoctorCheck
   {
     ArgumentNullException.ThrowIfNull(devDoctorContext);
 
-    FileInfo? newestSource = DevDoctorPath.NewestFile(Path.Combine(devDoctorContext.RepoRoot, AnalyzerDirectory));
-    if (newestSource is null)
+    FileInfo? newestSourceFileInfo = DevDoctorPath.NewestFile(Path.Combine(devDoctorContext.RepoRoot, AnalyzerDirectory));
+    if (newestSourceFileInfo is null)
     {
       return ValueTask.FromResult(DevDoctorCheckResult.Pass($"no {AnalyzerDirectory} sources"));
     }
@@ -64,13 +64,13 @@ internal sealed class RunfileCacheDoctorCheck
         .Where(File.Exists)
         .Select(File.GetLastWriteTimeUtc)
     ];
-    int stale = buildTimes.Count(buildTime => buildTime < newestSource.LastWriteTimeUtc);
+    int stale = buildTimes.Count(buildTime => buildTime < newestSourceFileInfo.LastWriteTimeUtc);
     if (stale == 0)
     {
       return ValueTask.FromResult(DevDoctorCheckResult.Pass($"{buildTimes.Count} runfile cache entries, none built before the last analyzer change"));
     }
 
-    string relative = DevDoctorPath.Relative(devDoctorContext.RepoRoot, newestSource.FullName);
+    string relative = DevDoctorPath.Relative(devDoctorContext.RepoRoot, newestSourceFileInfo.FullName);
     DevDoctorFix devDoctorFix = FindGanda() is null ? DevDoctorFix.None : DevDoctorFix.Local;
     return ValueTask.FromResult
     (

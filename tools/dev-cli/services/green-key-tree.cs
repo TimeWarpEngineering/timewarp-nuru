@@ -78,7 +78,7 @@ internal static class GreenKeyTree
       }
     }
 
-    GreenKeyParts parts = new(
+    GreenKeyParts greenKeyParts = new(
       sdkVersion,
       globalJson,
       workflow,
@@ -86,7 +86,7 @@ internal static class GreenKeyTree
       runnerImage,
       imageLines,
       tree);
-    string manifest = GreenKeyManifest.Build(parts);
+    string manifest = GreenKeyManifest.Build(greenKeyParts);
     return new GreenKeyComputation(GreenKeyManifest.Hash(manifest), manifest, tree.Count);
   }
 }

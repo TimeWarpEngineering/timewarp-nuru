@@ -39,7 +39,7 @@ public class DaemonServerBuildIdentityTests
 
   private static NuruApp CreateServedApp()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .WithName("dm-app")
       .Map("dm-add {x:int} {y:int}").WithHandler((int x, int y) => x + y).AsQuery().Done()
       .Map("dm-wait").WithHandler(async (CancellationToken cancellationToken) =>
@@ -50,30 +50,30 @@ public class DaemonServerBuildIdentityTests
       .Map("dm-cwd").WithHandler(() => NuruCallContext.CurrentDirectory).AsQuery().Done()
       .Map("dm-hold").WithHandler(async (CancellationToken cancellationToken) =>
       {
-        await CcRendezvous.Current.EnterAsync("hold", cancellationToken);
+        await CcRendezvous.CurrentCcRendezvous.EnterAsync("hold", cancellationToken);
         return "held";
       }).AsCommand().Done()
       .Build();
-    return app;
+    return nuruApp;
   }
 
-  private static NuruApp CreateTerminalApp(TestTerminal terminal)
+  private static NuruApp CreateTerminalApp(TestTerminal testTerminal)
   {
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("dm-app")
       .Map("dm-other").WithHandler(() => "other").AsQuery().Done()
       .Build();
-    return app;
+    return nuruApp;
   }
 
   private static NuruApp CreateOtherBuildApp()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .WithName("dm-other-build")
       .Map("dm-add {x:int} {y:int}").WithHandler((int x, int y) => x + y).AsQuery().Done()
       .Build();
-    return app;
+    return nuruApp;
   }
 
   private static NuruDaemonOptions CreateOptions(TimeSpan? idleTimeout = null) => new()
@@ -86,197 +86,197 @@ public class DaemonServerBuildIdentityTests
   {
     using Socket socket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
     await socket.ConnectAsync(new UnixDomainSocketEndPoint(socketPath));
-    await using NetworkStream stream = new(socket);
-    await stream.WriteAsync(Encoding.UTF8.GetBytes(line + "\n"));
-    using StreamReader reader = new(stream, Encoding.UTF8, leaveOpen: true);
-    return await reader.ReadLineAsync() ?? "";
+    await using NetworkStream networkStream = new(socket);
+    await networkStream.WriteAsync(Encoding.UTF8.GetBytes(line + "\n"));
+    using StreamReader streamReader = new(networkStream, Encoding.UTF8, leaveOpen: true);
+    return await streamReader.ReadLineAsync() ?? "";
   }
 
-  private static async Task<(Task<int> Server, CancellationTokenSource Stop)> StartAsync(NuruApp app, NuruDaemonOptions options)
+  private static async Task<(Task<int> Server, CancellationTokenSource Stop)> StartAsync(NuruApp nuruApp, NuruDaemonOptions nuruDaemonOptions)
   {
-    CancellationTokenSource stop = new();
-    Task<int> server = Task.Run(() => NuruDaemonServer.RunAsync(app, options, stop.Token));
-    NuruDaemonClient client = new(options);
-    for (int i = 0; i < 100 && await client.PingAsync(app) is null; i++)
+    CancellationTokenSource stopCancellationTokenSource = new();
+    Task<int> server = Task.Run(() => NuruDaemonServer.RunAsync(nuruApp, nuruDaemonOptions, stopCancellationTokenSource.Token));
+    NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
+    for (int i = 0; i < 100 && await nuruDaemonClient.PingAsync(nuruApp) is null; i++)
       await Task.Delay(50);
-    return (server, stop);
+    return (server, stopCancellationTokenSource);
   }
 
-  private static async Task StopAsync(Task<int> server, CancellationTokenSource stop)
+  private static async Task StopAsync(Task<int> server, CancellationTokenSource stopCancellationTokenSource)
   {
-    await stop.CancelAsync();
+    await stopCancellationTokenSource.CancelAsync();
     (await server.WaitAsync(TimeSpan.FromSeconds(10))).ShouldBe(0);
-    stop.Dispose();
+    stopCancellationTokenSource.Dispose();
   }
 
   public static async Task Should_not_touch_the_socket_while_another_server_holds_the_lock()
   {
-    NuruApp app = CreateServedApp();
-    NuruDaemonOptions options = CreateOptions();
-    options.StartTimeout = TimeSpan.FromMilliseconds(300);
-    string socketPath = options.SocketPath!;
+    NuruApp nuruApp = CreateServedApp();
+    NuruDaemonOptions nuruDaemonOptions = CreateOptions();
+    nuruDaemonOptions.StartTimeout = TimeSpan.FromMilliseconds(300);
+    string socketPath = nuruDaemonOptions.SocketPath!;
     await File.WriteAllTextAsync(socketPath, "not a socket");
 
-    using TestTerminal terminal = new();
-    NuruApp second = CreateTerminalApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp secondNuruApp = CreateTerminalApp(testTerminal);
     using (new FileStream(socketPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
     {
-      (await NuruDaemonServer.RunAsync(second, options)).ShouldBe(1);
-      terminal.ErrorOutput.ShouldContain("holds");
+      (await NuruDaemonServer.RunAsync(secondNuruApp, nuruDaemonOptions)).ShouldBe(1);
+      testTerminal.ErrorOutput.ShouldContain("holds");
       (await File.ReadAllTextAsync(socketPath)).ShouldBe("not a socket");
     }
 
-    (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
+    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
     try
     {
-      (await new NuruDaemonClient(options).PingAsync(app)).ShouldNotBeNull();
+      (await new NuruDaemonClient(nuruDaemonOptions).PingAsync(nuruApp)).ShouldNotBeNull();
     }
     finally
     {
-      await StopAsync(server, stop);
+      await StopAsync(server, stopCancellationTokenSource);
     }
   }
 
   public static async Task Should_refuse_a_call_that_names_another_build()
   {
-    NuruApp app = CreateServedApp();
-    NuruDaemonOptions options = CreateOptions();
-    (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
+    NuruApp nuruApp = CreateServedApp();
+    NuruDaemonOptions nuruDaemonOptions = CreateOptions();
+    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
     try
     {
-      string socketPath = options.SocketPath!;
+      string socketPath = nuruDaemonOptions.SocketPath!;
       string other = await SendRawAsync(socketPath, """{"v":1,"op":"run","args":["dm-add","1","2"],"cwd":"/","build":"another-build"}""");
       other.ShouldContain("\"ok\":false");
       other.ShouldContain("different build");
 
-      string build = JsonEncodedText.Encode(NuruDaemonPaths.GetBuildId(app)).ToString();
+      string build = JsonEncodedText.Encode(NuruDaemonPaths.GetBuildId(nuruApp)).ToString();
       string same = await SendRawAsync(socketPath, $$"""{"v":1,"op":"run","args":["dm-add","1","2"],"cwd":"/","build":"{{build}}"}""");
       same.ShouldContain("\"exitCode\":0");
     }
     finally
     {
-      await StopAsync(server, stop);
+      await StopAsync(server, stopCancellationTokenSource);
     }
   }
 
   public static async Task Should_leave_a_server_from_another_build_running()
   {
-    NuruApp app = CreateServedApp();
-    NuruDaemonOptions options = CreateOptions();
-    (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
+    NuruApp nuruApp = CreateServedApp();
+    NuruDaemonOptions nuruDaemonOptions = CreateOptions();
+    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
     try
     {
-      NuruApp otherBuild = CreateOtherBuildApp();
-      NuruForwardRequest request = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Auto);
-      (await new NuruDaemonClient(options).ForwardAsync(otherBuild, request, CancellationToken.None)).ShouldBeNull();
-      (await new NuruDaemonClient(options).PingAsync(app)).ShouldNotBeNull();
+      NuruApp otherBuildNuruApp = CreateOtherBuildApp();
+      NuruForwardRequest nuruForwardRequest = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Auto);
+      (await new NuruDaemonClient(nuruDaemonOptions).ForwardAsync(otherBuildNuruApp, nuruForwardRequest, CancellationToken.None)).ShouldBeNull();
+      (await new NuruDaemonClient(nuruDaemonOptions).PingAsync(nuruApp)).ShouldNotBeNull();
       server.IsCompleted.ShouldBeFalse();
     }
     finally
     {
-      await StopAsync(server, stop);
+      await StopAsync(server, stopCancellationTokenSource);
     }
   }
 
   public static async Task Should_not_cancel_a_call_in_flight_when_another_build_calls()
   {
-    CcRendezvous.Current = new(1);
-    NuruApp app = CreateServedApp();
-    NuruDaemonOptions options = CreateOptions();
-    (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
+    CcRendezvous.CurrentCcRendezvous = new(1);
+    NuruApp nuruApp = CreateServedApp();
+    NuruDaemonOptions nuruDaemonOptions = CreateOptions();
+    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
     try
     {
-      NuruDaemonClient client = new(options);
-      Task<NuruForwardResult> held = client.RunAsync(app, ["dm-hold"]);
-      await CcRendezvous.Current.AllEntered.WaitAsync(TimeSpan.FromSeconds(10));
+      NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
+      Task<NuruForwardResult> held = nuruDaemonClient.RunAsync(nuruApp, ["dm-hold"]);
+      await CcRendezvous.CurrentCcRendezvous.AllEntered.WaitAsync(TimeSpan.FromSeconds(10));
 
-      NuruApp otherBuild = CreateOtherBuildApp();
-      NuruDaemonClient otherClient = new(options);
-      NuruForwardRequest auto = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Auto);
-      (await otherClient.ForwardAsync(otherBuild, auto, CancellationToken.None)).ShouldBeNull();
-      NuruForwardRequest require = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Require);
-      NuruForwardResult? refused = await otherClient.ForwardAsync(otherBuild, require, CancellationToken.None);
-      refused.ShouldNotBeNull();
-      refused.ExitCode.ShouldBe(1);
-      refused.ErrorOutput.ShouldContain("is another build (version");
-      refused.ErrorOutput.ShouldContain("; this is version");
-      refused.ErrorOutput.ShouldContain("serve --stop");
-      refused.ErrorOutput.TrimEnd('\n').ShouldNotContain("\n");
+      NuruApp otherBuildNuruApp = CreateOtherBuildApp();
+      NuruDaemonClient otherNuruDaemonClient = new(nuruDaemonOptions);
+      NuruForwardRequest autoNuruForwardRequest = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Auto);
+      (await otherNuruDaemonClient.ForwardAsync(otherBuildNuruApp, autoNuruForwardRequest, CancellationToken.None)).ShouldBeNull();
+      NuruForwardRequest requireNuruForwardRequest = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Require);
+      NuruForwardResult? refusedNuruForwardResult = await otherNuruDaemonClient.ForwardAsync(otherBuildNuruApp, requireNuruForwardRequest, CancellationToken.None);
+      refusedNuruForwardResult.ShouldNotBeNull();
+      refusedNuruForwardResult.ExitCode.ShouldBe(1);
+      refusedNuruForwardResult.ErrorOutput.ShouldContain("is another build (version");
+      refusedNuruForwardResult.ErrorOutput.ShouldContain("; this is version");
+      refusedNuruForwardResult.ErrorOutput.ShouldContain("serve --stop");
+      refusedNuruForwardResult.ErrorOutput.TrimEnd('\n').ShouldNotContain("\n");
 
       held.IsCompleted.ShouldBeFalse();
       server.IsCompleted.ShouldBeFalse();
-      CcRendezvous.Current.ReleaseAll();
-      NuruForwardResult result = await held.WaitAsync(TimeSpan.FromSeconds(10));
-      result.ExitCode.ShouldBe(0);
-      result.Output.ShouldContain("held");
-      (await client.PingAsync(app)).ShouldNotBeNull();
+      CcRendezvous.CurrentCcRendezvous.ReleaseAll();
+      NuruForwardResult nuruForwardResult = await held.WaitAsync(TimeSpan.FromSeconds(10));
+      nuruForwardResult.ExitCode.ShouldBe(0);
+      nuruForwardResult.Output.ShouldContain("held");
+      (await nuruDaemonClient.PingAsync(nuruApp)).ShouldNotBeNull();
     }
     finally
     {
-      CcRendezvous.Current.ReleaseAll();
-      await StopAsync(server, stop);
+      CcRendezvous.CurrentCcRendezvous.ReleaseAll();
+      await StopAsync(server, stopCancellationTokenSource);
     }
   }
 
   public static async Task Should_list_servers_of_other_builds_in_status()
   {
-    NuruApp app = CreateServedApp();
+    NuruApp nuruApp = CreateServedApp();
     if (Environment.GetEnvironmentVariable(NuruDaemonOptions.SocketPathEnvironmentVariable) is not null)
       return;
 
-    NuruDaemonOptions options = new()
+    NuruDaemonOptions nuruDaemonOptions = new()
     {
       SocketPath = NuruDaemonPaths.GetDefaultSocketPath("dm-app", "dm-another-build"),
       IdleTimeout = TimeSpan.Zero
     };
-    (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
+    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
     try
     {
-      using TestTerminal terminal = new();
-      (await NuruDaemonServer.StatusAsync(CreateTerminalApp(terminal), new NuruDaemonOptions())).ShouldBe(1);
-      terminal.Output.ShouldContain("dm-app server is not running");
-      terminal.Output.ShouldContain($"Also serving dm-app: pid {Environment.ProcessId}, version");
-      terminal.Output.ShouldContain($"socket {options.SocketPath}.");
-      terminal.Output.ShouldContain($"{NuruDaemonOptions.SocketPathEnvironmentVariable}={options.SocketPath}");
+      using TestTerminal testTerminal = new();
+      (await NuruDaemonServer.StatusAsync(CreateTerminalApp(testTerminal), new NuruDaemonOptions())).ShouldBe(1);
+      testTerminal.Output.ShouldContain("dm-app server is not running");
+      testTerminal.Output.ShouldContain($"Also serving dm-app: pid {Environment.ProcessId}, version");
+      testTerminal.Output.ShouldContain($"socket {nuruDaemonOptions.SocketPath}.");
+      testTerminal.Output.ShouldContain($"{NuruDaemonOptions.SocketPathEnvironmentVariable}={nuruDaemonOptions.SocketPath}");
     }
     finally
     {
-      await StopAsync(server, stop);
+      await StopAsync(server, stopCancellationTokenSource);
     }
   }
 
   public static async Task Should_name_the_build_in_status()
   {
-    NuruApp app = CreateServedApp();
-    NuruDaemonOptions options = CreateOptions();
-    (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
+    NuruApp nuruApp = CreateServedApp();
+    NuruDaemonOptions nuruDaemonOptions = CreateOptions();
+    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
     try
     {
-      using TestTerminal terminal = new();
-      (await NuruDaemonServer.StatusAsync(CreateTerminalApp(terminal), options)).ShouldBe(0);
-      NuruDaemonStatus? status = await new NuruDaemonClient(options).PingAsync(app);
-      status.ShouldNotBeNull();
-      terminal.Output.ShouldContain($"dm-app server is running: pid {Environment.ProcessId}, {status.DescribeBuild()}, socket {status.SocketPath}.");
-      terminal.Output.ShouldNotContain("Also serving");
+      using TestTerminal testTerminal = new();
+      (await NuruDaemonServer.StatusAsync(CreateTerminalApp(testTerminal), nuruDaemonOptions)).ShouldBe(0);
+      NuruDaemonStatus? nuruDaemonStatus = await new NuruDaemonClient(nuruDaemonOptions).PingAsync(nuruApp);
+      nuruDaemonStatus.ShouldNotBeNull();
+      testTerminal.Output.ShouldContain($"dm-app server is running: pid {Environment.ProcessId}, {nuruDaemonStatus.DescribeBuild()}, socket {nuruDaemonStatus.SocketPath}.");
+      testTerminal.Output.ShouldNotContain("Also serving");
     }
     finally
     {
-      await StopAsync(server, stop);
+      await StopAsync(server, stopCancellationTokenSource);
     }
   }
 
   public static async Task Should_resolve_a_relative_socket_path_under_the_socket_directory()
   {
-    NuruApp app = CreateServedApp();
-    NuruDaemonOptions options = new() { SocketPath = "dm-relative.sock" };
+    NuruApp nuruApp = CreateServedApp();
+    NuruDaemonOptions nuruDaemonOptions = new() { SocketPath = "dm-relative.sock" };
     string expected = Path.Combine(NuruDaemonPaths.GetDefaultSocketDirectory(), "dm-relative.sock");
-    options.ResolveSocketPath(app).ShouldBe(expected);
+    nuruDaemonOptions.ResolveSocketPath(nuruApp).ShouldBe(expected);
 
     string previous = Environment.CurrentDirectory;
     Environment.CurrentDirectory = Path.GetTempPath();
     try
     {
-      options.ResolveSocketPath(app).ShouldBe(expected);
+      nuruDaemonOptions.ResolveSocketPath(nuruApp).ShouldBe(expected);
     }
     finally
     {
@@ -291,11 +291,11 @@ public class DaemonServerBuildIdentityTests
     if (OperatingSystem.IsWindows())
       return;
 
-    NuruApp app = CreateServedApp();
+    NuruApp nuruApp = CreateServedApp();
     string root = Directory.CreateTempSubdirectory("nuru-dm-").FullName;
 
-    NuruDaemonOptions fresh = new() { SocketPath = Path.Combine(root, "new", "dm.sock") };
-    NuruDaemonPaths.EnsureSocketDirectory(fresh.SocketPath);
+    NuruDaemonOptions freshNuruDaemonOptions = new() { SocketPath = Path.Combine(root, "new", "dm.sock") };
+    NuruDaemonPaths.EnsureSocketDirectory(freshNuruDaemonOptions.SocketPath);
     File.GetUnixFileMode(Path.Combine(root, "new")).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
     string shared = Path.Combine(root, "shared");
@@ -305,24 +305,24 @@ public class DaemonServerBuildIdentityTests
     Directory.CreateSymbolicLink(link, Path.Combine(root, "new"));
     foreach (string directory in new[] { shared, link })
     {
-      NuruDaemonOptions options = new() { SocketPath = Path.Combine(directory, "dm.sock"), IdleTimeout = TimeSpan.Zero };
-      NuruDaemonPaths.CheckSocketDirectory(options.SocketPath).ShouldNotBeNull();
+      NuruDaemonOptions nuruDaemonOptions = new() { SocketPath = Path.Combine(directory, "dm.sock"), IdleTimeout = TimeSpan.Zero };
+      NuruDaemonPaths.CheckSocketDirectory(nuruDaemonOptions.SocketPath).ShouldNotBeNull();
 
-      using TestTerminal terminal = new();
-      NuruApp refusedApp = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp refusedNuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .WithName("dm-app")
         .Map("dm-other").WithHandler(() => "other").AsQuery().Done()
         .Build();
-      (await NuruDaemonServer.RunAsync(refusedApp, options)).ShouldBe(1);
-      terminal.ErrorOutput.ShouldContain("socket directory");
-      File.Exists(options.SocketPath).ShouldBeFalse();
+      (await NuruDaemonServer.RunAsync(refusedNuruApp, nuruDaemonOptions)).ShouldBe(1);
+      testTerminal.ErrorOutput.ShouldContain("socket directory");
+      File.Exists(nuruDaemonOptions.SocketPath).ShouldBeFalse();
 
-      NuruForwardRequest require = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Require);
-      NuruForwardResult? refused = await new NuruDaemonClient(options).ForwardAsync(app, require, CancellationToken.None);
-      refused.ShouldNotBeNull();
-      refused.ExitCode.ShouldBe(1);
-      refused.ErrorOutput.ShouldContain("socket directory");
+      NuruForwardRequest requireNuruForwardRequest = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Require);
+      NuruForwardResult? refusedNuruForwardResult = await new NuruDaemonClient(nuruDaemonOptions).ForwardAsync(nuruApp, requireNuruForwardRequest, CancellationToken.None);
+      refusedNuruForwardResult.ShouldNotBeNull();
+      refusedNuruForwardResult.ExitCode.ShouldBe(1);
+      refusedNuruForwardResult.ErrorOutput.ShouldContain("socket directory");
     }
 
     Directory.Delete(root, recursive: true);
@@ -354,8 +354,8 @@ public class DaemonServerBuildIdentityTests
 
     if (Environment.GetEnvironmentVariable(NuruDaemonOptions.SocketPathEnvironmentVariable) is null)
     {
-      NuruApp app = CreateServedApp();
-      new NuruDaemonOptions().ResolveSocketPath(app).ShouldBe(NuruDaemonPaths.GetDefaultSocketPath("dm-app", NuruDaemonPaths.GetBuildId(app)));
+      NuruApp nuruApp = CreateServedApp();
+      new NuruDaemonOptions().ResolveSocketPath(nuruApp).ShouldBe(NuruDaemonPaths.GetDefaultSocketPath("dm-app", NuruDaemonPaths.GetBuildId(nuruApp)));
     }
 
     await Task.CompletedTask;

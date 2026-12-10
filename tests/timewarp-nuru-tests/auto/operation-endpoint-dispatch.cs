@@ -43,64 +43,64 @@ public class OperationEndpointDispatchTests
   public static async Task Should_run_a_nuru_behavior_around_mediator_dispatch()
   {
     T508Trace.Hits = 0;
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddBehavior(typeof(T508TraceBehavior))
       .Map<T508TraceQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t508trace"]);
+    int exitCode = await nuruApp.RunAsync(["t508trace"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("traced").ShouldBeTrue();
+    testTerminal.OutputContains("traced").ShouldBeTrue();
     T508Trace.Hits.ShouldBe(1);
   }
 
   public static async Task Should_run_mediator_behaviors_on_the_mediator_path()
   {
     T508DispatchCounts.Direct = 0;
-    using TestTerminal mediatorTerminal = new();
-    MediatorApp = NuruApp.CreateBuilder()
-      .UseTerminal(mediatorTerminal)
+    using TestTerminal mediatorTestTerminal = new();
+    MediatorNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(mediatorTestTerminal)
       .Map<T508DirectQuery>()
       .Build();
 
-    int mediator = await MediatorApp.RunAsync(["t508direct"]);
+    int mediator = await MediatorNuruApp.RunAsync(["t508direct"]);
     mediator.ShouldBe(0);
-    mediatorTerminal.OutputContains("direct:ok").ShouldBeTrue();
+    mediatorTestTerminal.OutputContains("direct:ok").ShouldBeTrue();
     T508DispatchCounts.Direct.ShouldBe(1);
   }
 
   public static async Task Should_skip_mediator_behaviors_when_direct_invoke_is_set()
   {
     T508DispatchCounts.Direct = 0;
-    using TestTerminal directTerminal = new();
-    DirectApp = NuruApp.CreateBuilder()
-      .UseTerminal(directTerminal)
+    using TestTerminal directTestTerminal = new();
+    DirectNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(directTestTerminal)
       .UseDirectInvoke()
       .Map<T508DirectQuery>()
       .Build();
 
-    int direct = await DirectApp.RunAsync(["t508direct"]);
+    int direct = await DirectNuruApp.RunAsync(["t508direct"]);
     direct.ShouldBe(0);
-    directTerminal.OutputContains("direct:ok").ShouldBeTrue();
+    directTestTerminal.OutputContains("direct:ok").ShouldBeTrue();
     T508DispatchCounts.Direct.ShouldBe(0);
   }
 
   public static async Task Should_keep_an_external_handler_on_the_mediator_when_direct_invoke_is_set()
   {
     T508DispatchCounts.External = 0;
-    using TestTerminal terminal = new();
-    ExternalApp = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    ExternalNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .UseDirectInvoke()
       .Map<T508DirectExternalCommand>()
       .Build();
 
-    int exitCode = await ExternalApp.RunAsync(["t508directexternal", "--Name", "ada"]);
+    int exitCode = await ExternalNuruApp.RunAsync(["t508directexternal", "--Name", "ada"]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("ext:ada").ShouldBeTrue();
+    testTerminal.OutputContains("ext:ada").ShouldBeTrue();
     T508DispatchCounts.External.ShouldBe(1);
   }
 
@@ -108,57 +108,57 @@ public class OperationEndpointDispatchTests
   public static async Task Should_construct_a_typed_http_client_on_the_mediator_path()
   {
     T508HttpProbe.Constructions = 0;
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .ConfigureServices(static services => services.AddHttpClient<IT508HttpProbe, T508HttpProbe>())
       .Map<T508HttpQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t508http"]);
+    int exitCode = await nuruApp.RunAsync(["t508http"]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("http:ok").ShouldBeTrue();
+    testTerminal.OutputContains("http:ok").ShouldBeTrue();
     T508HttpProbe.Constructions.ShouldBeGreaterThan(0);
   }
 #endif
 
-  private static NuruApp MediatorApp = null!;
-  private static NuruApp DirectApp = null!;
-  private static NuruApp ExternalApp = null!;
+  private static NuruApp MediatorNuruApp = null!;
+  private static NuruApp DirectNuruApp = null!;
+  private static NuruApp ExternalNuruApp = null!;
 
   public static async Task Should_render_with_a_response_renderer_before_json()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T508RenderQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t508render", "--Text", "ada"]);
+    int exitCode = await nuruApp.RunAsync(["t508render", "--Text", "ada"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("rendered:ada").ShouldBeTrue();
-    terminal.OutputContains("{").ShouldBeFalse();
+    testTerminal.OutputContains("rendered:ada").ShouldBeTrue();
+    testTerminal.OutputContains("{").ShouldBeFalse();
   }
 
   public static async Task Should_write_problem_details_to_stderr_and_use_the_status()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T508ProblemQuery>()
       .Build();
 
-    int problem = await app.RunAsync(["t508problem", "--Fail"]);
+    int problem = await nuruApp.RunAsync(["t508problem", "--Fail"]);
     problem.ShouldBe(17);
-    string firstErrorLine = terminal.ErrorOutput
+    string firstErrorLine = testTerminal.ErrorOutput
       .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)[0];
     firstErrorLine.ShouldBe("https://example.test/t508 Bad input");
-    terminal.ErrorContains("too small").ShouldBeTrue();
+    testTerminal.ErrorContains("too small").ShouldBeTrue();
 
-    int ok = await app.RunAsync(["t508problem"]);
+    int ok = await nuruApp.RunAsync(["t508problem"]);
     ok.ShouldBe(0);
-    terminal.OutputContains("problem:ok").ShouldBeTrue();
+    testTerminal.OutputContains("problem:ok").ShouldBeTrue();
   }
 }
 
@@ -328,18 +328,18 @@ public sealed class T508HttpQuery : IQuery<string>
 {
   public sealed class Handler : IRequestHandler<T508HttpQuery, string>
   {
-    private readonly IT508HttpProbe Probe;
+    private readonly IT508HttpProbe InjectedT508HttpProbe;
 
-    public Handler(IT508HttpProbe probe)
+    public Handler(IT508HttpProbe t508HttpProbe)
     {
-      Probe = probe;
+      InjectedT508HttpProbe = t508HttpProbe;
     }
 
     public ValueTask<string> Handle(T508HttpQuery query, CancellationToken cancellationToken)
     {
       _ = query;
       _ = cancellationToken;
-      return ValueTask.FromResult("http:" + Probe.Value);
+      return ValueTask.FromResult("http:" + InjectedT508HttpProbe.Value);
     }
   }
 }

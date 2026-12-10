@@ -38,9 +38,9 @@ public class LegacyStrategyConfigTests
     }
     """;
 
-    RepoConfig config = Should.NotThrow(() => RepoConfigService.Parse(Json));
-    config.CheckVersionConfig.ShouldNotBeNull();
-    config.CheckVersionConfig.Packages.ShouldBe("TimeWarp.Nuru,TimeWarp.Nuru.Analyzers");
+    RepoConfig repoConfig = Should.NotThrow(() => RepoConfigService.Parse(Json));
+    repoConfig.CheckVersionConfig.ShouldNotBeNull();
+    repoConfig.CheckVersionConfig.Packages.ShouldBe("TimeWarp.Nuru,TimeWarp.Nuru.Analyzers");
 
     await Task.CompletedTask;
   }
@@ -56,18 +56,18 @@ public class LegacyStrategyConfigTests
     }
     """;
 
-    RepoConfig config = Should.NotThrow(() => RepoConfigService.Parse(Json));
-    config.CheckVersionConfig.ShouldNotBeNull();
-    config.CheckVersionConfig.Packages.ShouldBe("TimeWarp.Nuru");
+    RepoConfig repoConfig = Should.NotThrow(() => RepoConfigService.Parse(Json));
+    repoConfig.CheckVersionConfig.ShouldNotBeNull();
+    repoConfig.CheckVersionConfig.Packages.ShouldBe("TimeWarp.Nuru");
 
     await Task.CompletedTask;
   }
 
   public static async Task Empty_object_returns_non_null_config_with_null_check_version_config()
   {
-    RepoConfig config = RepoConfigService.Parse("{}");
-    config.ShouldNotBeNull();
-    config.CheckVersionConfig.ShouldBeNull();
+    RepoConfig repoConfig = RepoConfigService.Parse("{}");
+    repoConfig.ShouldNotBeNull();
+    repoConfig.CheckVersionConfig.ShouldBeNull();
 
     await Task.CompletedTask;
   }

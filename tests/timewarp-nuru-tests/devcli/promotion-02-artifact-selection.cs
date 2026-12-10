@@ -26,100 +26,100 @@ public class ArtifactSelectionTests
 
   public static async Task Single_live_match_is_found()
   {
-    RunArtifact artifact = new() { Id = 1, Name = "Packages-42", Expired = false };
+    RunArtifact runArtifact = new() { Id = 1, Name = "Packages-42", Expired = false };
 
-    PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([artifact]);
+    PackagesArtifactOutcome packagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact([runArtifact]);
 
-    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
-    outcome.RunArtifact.ShouldBe(artifact);
-    outcome.ExpiredNames.ShouldBeEmpty();
+    packagesArtifactOutcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
+    packagesArtifactOutcome.RunArtifact.ShouldBe(runArtifact);
+    packagesArtifactOutcome.ExpiredNames.ShouldBeEmpty();
 
     await Task.CompletedTask;
   }
 
   public static async Task No_matching_name_yields_none_matching()
   {
-    RunArtifact unrelated = new() { Id = 1, Name = "coverage-report", Expired = false };
+    RunArtifact unrelatedRunArtifact = new() { Id = 1, Name = "coverage-report", Expired = false };
 
-    PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([unrelated]);
+    PackagesArtifactOutcome packagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact([unrelatedRunArtifact]);
 
-    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.NoneMatching);
-    outcome.RunArtifact.ShouldBeNull();
-    outcome.ExpiredNames.ShouldBeEmpty();
+    packagesArtifactOutcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.NoneMatching);
+    packagesArtifactOutcome.RunArtifact.ShouldBeNull();
+    packagesArtifactOutcome.ExpiredNames.ShouldBeEmpty();
 
     await Task.CompletedTask;
   }
 
   public static async Task Empty_artifact_list_yields_none_matching()
   {
-    PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([]);
+    PackagesArtifactOutcome packagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact([]);
 
-    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.NoneMatching);
-    outcome.RunArtifact.ShouldBeNull();
+    packagesArtifactOutcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.NoneMatching);
+    packagesArtifactOutcome.RunArtifact.ShouldBeNull();
 
     await Task.CompletedTask;
   }
 
   public static async Task Only_expired_match_yields_expired_with_names()
   {
-    RunArtifact expired = new() { Id = 1, Name = "Packages-40", Expired = true };
+    RunArtifact expiredRunArtifact = new() { Id = 1, Name = "Packages-40", Expired = true };
 
-    PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([expired]);
+    PackagesArtifactOutcome packagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact([expiredRunArtifact]);
 
-    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Expired);
-    outcome.RunArtifact.ShouldBeNull();
-    outcome.ExpiredNames.ShouldBe(["Packages-40"]);
+    packagesArtifactOutcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Expired);
+    packagesArtifactOutcome.RunArtifact.ShouldBeNull();
+    packagesArtifactOutcome.ExpiredNames.ShouldBe(["Packages-40"]);
 
     await Task.CompletedTask;
   }
 
   public static async Task Mixed_expired_and_live_prefers_the_live_one()
   {
-    RunArtifact expired = new() { Id = 1, Name = "Packages-40", Expired = true };
-    RunArtifact live = new() { Id = 2, Name = "Packages-41", Expired = false };
+    RunArtifact expiredRunArtifact = new() { Id = 1, Name = "Packages-40", Expired = true };
+    RunArtifact liveRunArtifact = new() { Id = 2, Name = "Packages-41", Expired = false };
 
-    PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([expired, live]);
+    PackagesArtifactOutcome packagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact([expiredRunArtifact, liveRunArtifact]);
 
-    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
-    outcome.RunArtifact.ShouldBe(live);
-    outcome.ExpiredNames.ShouldBeEmpty();
+    packagesArtifactOutcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
+    packagesArtifactOutcome.RunArtifact.ShouldBe(liveRunArtifact);
+    packagesArtifactOutcome.ExpiredNames.ShouldBeEmpty();
 
     await Task.CompletedTask;
   }
 
   public static async Task Multiple_live_matches_pick_highest_id()
   {
-    RunArtifact lower = new() { Id = 5, Name = "Packages-a", Expired = false };
-    RunArtifact higher = new() { Id = 9, Name = "Packages-b", Expired = false };
+    RunArtifact lowerRunArtifact = new() { Id = 5, Name = "Packages-a", Expired = false };
+    RunArtifact higherRunArtifact = new() { Id = 9, Name = "Packages-b", Expired = false };
 
-    PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([lower, higher]);
+    PackagesArtifactOutcome packagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact([lowerRunArtifact, higherRunArtifact]);
 
-    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
-    outcome.RunArtifact.ShouldBe(higher);
+    packagesArtifactOutcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
+    packagesArtifactOutcome.RunArtifact.ShouldBe(higherRunArtifact);
 
     await Task.CompletedTask;
   }
 
   public static async Task Non_matching_names_are_ignored_even_when_mixed_with_a_live_match()
   {
-    RunArtifact unrelated = new() { Id = 1, Name = "coverage-report", Expired = false };
-    RunArtifact live = new() { Id = 2, Name = "Packages-42", Expired = false };
+    RunArtifact unrelatedRunArtifact = new() { Id = 1, Name = "coverage-report", Expired = false };
+    RunArtifact liveRunArtifact = new() { Id = 2, Name = "Packages-42", Expired = false };
 
-    PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([unrelated, live]);
+    PackagesArtifactOutcome packagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact([unrelatedRunArtifact, liveRunArtifact]);
 
-    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
-    outcome.RunArtifact.ShouldBe(live);
+    packagesArtifactOutcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
+    packagesArtifactOutcome.RunArtifact.ShouldBe(liveRunArtifact);
 
     await Task.CompletedTask;
   }
 
   public static async Task Name_prefix_match_is_case_sensitive_ordinal()
   {
-    RunArtifact lowercasePrefix = new() { Id = 1, Name = "packages-42", Expired = false };
+    RunArtifact lowercasePrefixRunArtifact = new() { Id = 1, Name = "packages-42", Expired = false };
 
-    PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact([lowercasePrefix]);
+    PackagesArtifactOutcome packagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact([lowercasePrefixRunArtifact]);
 
-    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.NoneMatching);
+    packagesArtifactOutcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.NoneMatching);
 
     await Task.CompletedTask;
   }

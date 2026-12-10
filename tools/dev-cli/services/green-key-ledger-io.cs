@@ -27,10 +27,10 @@ internal static partial class GreenKeyLedger
 
     string name = GreenKeyMarkers.ArtifactName(key);
     string path = "repos/" + repository + "/actions/artifacts?per_page=100&name=" + Uri.EscapeDataString(name);
-    CommandOutput listed;
+    CommandOutput listedCommandOutput;
     try
     {
-      listed = await Gh.Api(path)
+      listedCommandOutput = await Gh.Api(path)
         .WithPaginate()
         .WithJq(GreenKeyMarkers.ArtifactListJq)
         .WithWorkingDirectory(repoRoot)
@@ -43,18 +43,18 @@ internal static partial class GreenKeyLedger
       return new GreenKeyLookup(false, null, "unavailable", []);
     }
 
-    if (listed.ExitCode != 0)
+    if (listedCommandOutput.ExitCode != 0)
     {
       return new GreenKeyLookup(false, null, "failed", []);
     }
 
     List<GreenKeyArtifactRow> rows = [];
-    string text = (listed.Stdout ?? "").Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+    string text = (listedCommandOutput.Stdout ?? "").Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
     foreach (string line in text.Split('\n'))
     {
-      if (GreenKeyMarkers.TryParseArtifactRow(line, out GreenKeyArtifactRow row))
+      if (GreenKeyMarkers.TryParseArtifactRow(line, out GreenKeyArtifactRow greenKeyArtifactRow))
       {
-        rows.Add(row);
+        rows.Add(greenKeyArtifactRow);
       }
     }
 
@@ -69,10 +69,10 @@ internal static partial class GreenKeyLedger
   {
     string path = "repos/" + repository + "/actions/runs/"
       + runId.ToString(CultureInfo.InvariantCulture) + "/artifacts?per_page=100";
-    CommandOutput listed;
+    CommandOutput listedCommandOutput;
     try
     {
-      listed = await Gh.Api(path)
+      listedCommandOutput = await Gh.Api(path)
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
@@ -83,21 +83,21 @@ internal static partial class GreenKeyLedger
       return PackageProbe.Unknown;
     }
 
-    if (listed.ExitCode != 0 || string.IsNullOrWhiteSpace(listed.Stdout))
+    if (listedCommandOutput.ExitCode != 0 || string.IsNullOrWhiteSpace(listedCommandOutput.Stdout))
     {
       return PackageProbe.Unknown;
     }
 
     try
     {
-      using JsonDocument document = JsonDocument.Parse(listed.Stdout);
+      using JsonDocument jsonDocument = JsonDocument.Parse(listedCommandOutput.Stdout);
     }
     catch (JsonException)
     {
       return PackageProbe.Unknown;
     }
 
-    return GreenKeySkip.HasLivePackagesArtifact(listed.Stdout) ? PackageProbe.Live : PackageProbe.None;
+    return GreenKeySkip.HasLivePackagesArtifact(listedCommandOutput.Stdout) ? PackageProbe.Live : PackageProbe.None;
   }
 
   private static GreenKeyStageResult Stage(string repoRoot, string key, string runId, string commit)
@@ -186,13 +186,13 @@ internal static partial class GreenKeyLedger
   {
     try
     {
-      CommandOutput head = await Shell.Builder("git")
+      CommandOutput headCommandOutput = await Shell.Builder("git")
         .WithArguments("rev-parse", "HEAD")
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
-      return head.ExitCode == 0 ? head.Stdout.Trim() : "";
+      return headCommandOutput.ExitCode == 0 ? headCommandOutput.Stdout.Trim() : "";
     }
     catch (System.ComponentModel.Win32Exception)
     {
@@ -204,13 +204,13 @@ internal static partial class GreenKeyLedger
   {
     try
     {
-      CommandOutput version = await DotNet.WithVersion()
+      CommandOutput versionCommandOutput = await DotNet.WithVersion()
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
-      if (version.ExitCode == 0 && !string.IsNullOrWhiteSpace(version.Stdout))
+      if (versionCommandOutput.ExitCode == 0 && !string.IsNullOrWhiteSpace(versionCommandOutput.Stdout))
       {
-        return version.Stdout.Trim();
+        return versionCommandOutput.Stdout.Trim();
       }
     }
     catch (System.ComponentModel.Win32Exception)
@@ -243,8 +243,8 @@ internal static partial class GreenKeyLedger
       return null;
     }
 
-    await using FileStream stream = File.OpenRead(Path);
-    byte[] hash = await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
+    await using FileStream fileStream = File.OpenRead(Path);
+    byte[] hash = await SHA256.HashDataAsync(fileStream, cancellationToken).ConfigureAwait(false);
     return Convert.ToHexStringLower(hash);
   }
 
@@ -303,14 +303,14 @@ internal static partial class GreenKeyLedger
   {
     try
     {
-      CommandOutput inspected = await Shell.Builder("docker")
+      CommandOutput inspectedCommandOutput = await Shell.Builder("docker")
         .WithArguments("buildx", "imagetools", "inspect", "--format", "{{.Manifest.Digest}}", tag)
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
-      if (inspected.ExitCode == 0)
+      if (inspectedCommandOutput.ExitCode == 0)
       {
-        string digest = inspected.Stdout.Trim();
+        string digest = inspectedCommandOutput.Stdout.Trim();
         if (digest.StartsWith("sha256:", StringComparison.Ordinal))
         {
           return digest;

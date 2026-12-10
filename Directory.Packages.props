@@ -21,13 +21,13 @@
     <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.0" />
   </ItemGroup>
   <ItemGroup Label="TimeWarp Packages">
-    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.13" />
-    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.13" />
+    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.14" />
+    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.14" />
     <PackageVersion Include="TimeWarp.Builder" Version="2.1.0-beta.2" />
     <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.8" />
-    <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.20" />
+    <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.21" />
     <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.3" />
-    <!-- beta.21 turns TWA0023, TWA0053 and TWA0054 on; .editorconfig turns TWA0023 off until the task 610 follow-ups fix the repo. -->
+    <!-- beta.21 turns TWA0023, TWA0053 and TWA0054 on by default. The repo builds clean with all three on; .editorconfig has no opt-out for them. -->
     <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.22" />
     <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.38" />
     <!-- TimeWarp.Contracts 2.0.0-beta.37 depends on TimeWarp.Mediator 15.0.0-beta.11, so the two move together (tasks 566, 615). -->

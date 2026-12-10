@@ -21,16 +21,16 @@ internal static class WorkflowStageSpan
   internal const string PipelineAbort = "PipelineAbort";
   internal const string PackageLayoutGate = "PackageLayoutGate";
 
-  private static readonly ActivitySource Source = new(SourceName, "1.0.0");
+  private static readonly ActivitySource ActivitySource = new(SourceName, "1.0.0");
 
-  internal static void TagPipeline(Activity? pipeline)
+  internal static void TagPipeline(Activity? pipelineActivity)
   {
-    pipeline?.SetTag("ProcessorCount", Environment.ProcessorCount);
+    pipelineActivity?.SetTag("ProcessorCount", Environment.ProcessorCount);
   }
 
   internal static Scope Begin(string mode, string stage, string stepName)
   {
-    Activity? activity = Source.StartActivity(stepName, ActivityKind.Internal);
+    Activity? activity = ActivitySource.StartActivity(stepName, ActivityKind.Internal);
     activity?.SetTag("ci.mode", mode);
     activity?.SetTag("ci.stage", stage);
     return new Scope(activity);
@@ -38,7 +38,7 @@ internal static class WorkflowStageSpan
 
   internal readonly record struct Result(bool Continue, string ErrorType)
   {
-    internal static Result Done { get; } = new(true, "");
+    internal static Result DoneResult { get; } = new(true, "");
 
     internal static Result Stop(string errorType)
     {

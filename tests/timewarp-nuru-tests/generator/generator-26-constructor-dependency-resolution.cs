@@ -38,14 +38,14 @@ public interface IGen26ServiceA
 
 public class Gen26ServiceA : IGen26ServiceA
 {
-  private readonly IGen26ServiceB _serviceB;
+  private readonly IGen26ServiceB Gen26ServiceB;
 
-  public Gen26ServiceA(IGen26ServiceB serviceB)
+  public Gen26ServiceA(IGen26ServiceB gen26ServiceB)
   {
-    _serviceB = serviceB;
+    Gen26ServiceB = gen26ServiceB;
   }
 
-  public string GetMessage() => $"A depends on {_serviceB.GetValue()}";
+  public string GetMessage() => $"A depends on {Gen26ServiceB.GetValue()}";
 }
 
 public interface IGen26MultiC
@@ -65,16 +65,16 @@ public interface IGen26MultiA
 
 public class Gen26MultiA : IGen26MultiA
 {
-  private readonly IGen26ServiceB _serviceB;
-  private readonly IGen26MultiC _serviceC;
+  private readonly IGen26ServiceB Gen26ServiceB;
+  private readonly IGen26MultiC ServiceGen26MultiC;
 
-  public Gen26MultiA(IGen26ServiceB serviceB, IGen26MultiC serviceC)
+  public Gen26MultiA(IGen26ServiceB gen26ServiceB, IGen26MultiC serviceGen26MultiC)
   {
-    _serviceB = serviceB;
-    _serviceC = serviceC;
+    Gen26ServiceB = gen26ServiceB;
+    ServiceGen26MultiC = serviceGen26MultiC;
   }
 
-  public string GetCombined() => $"{_serviceB.GetValue()} + {_serviceC.GetC()}";
+  public string GetCombined() => $"{Gen26ServiceB.GetValue()} + {ServiceGen26MultiC.GetC()}";
 }
 
 public interface IGen26MultiCtor
@@ -84,8 +84,8 @@ public interface IGen26MultiCtor
 
 public class Gen26MultiCtor : IGen26MultiCtor
 {
-  private readonly IGen26ServiceB? _serviceB;
-  private readonly IGen26MultiC? _serviceC;
+  private readonly IGen26ServiceB? Gen26ServiceB;
+  private readonly IGen26MultiC? ServiceGen26MultiC;
   private readonly string _source;
 
   public Gen26MultiCtor()
@@ -93,27 +93,27 @@ public class Gen26MultiCtor : IGen26MultiCtor
     _source = "parameterless";
   }
 
-  public Gen26MultiCtor(IGen26ServiceB serviceB)
+  public Gen26MultiCtor(IGen26ServiceB gen26ServiceB)
   {
-    _serviceB = serviceB;
+    Gen26ServiceB = gen26ServiceB;
     _source = "single-param";
   }
 
-  public Gen26MultiCtor(IGen26ServiceB serviceB, IGen26MultiC serviceC)
+  public Gen26MultiCtor(IGen26ServiceB gen26ServiceB, IGen26MultiC serviceGen26MultiC)
   {
-    _serviceB = serviceB;
-    _serviceC = serviceC;
+    Gen26ServiceB = gen26ServiceB;
+    ServiceGen26MultiC = serviceGen26MultiC;
     _source = "two-param";
   }
 
   public string GetInfo()
   {
-    string deps = (_serviceB, _serviceC) switch
+    string deps = (Gen26ServiceB, ServiceGen26MultiC) switch
     {
       (null, null) => "no deps",
-      (not null, null) => $"B only: {_serviceB.GetValue()}",
-      (null, not null) => $"C only: {_serviceC.GetC()}",
-      (not null, not null) => $"B: {_serviceB.GetValue()}, C: {_serviceC.GetC()}"
+      (not null, null) => $"B only: {Gen26ServiceB.GetValue()}",
+      (null, not null) => $"C only: {ServiceGen26MultiC.GetC()}",
+      (not null, not null) => $"B: {Gen26ServiceB.GetValue()}, C: {ServiceGen26MultiC.GetC()}"
     };
     return $"{_source} -> {deps}";
   }
@@ -127,18 +127,18 @@ public interface IGen26MixedService
 public class Gen26MixedService : IGen26MixedService
 {
   private readonly ILogger<Gen26MixedService> _logger;
-  private readonly IGen26ServiceB _serviceB;
+  private readonly IGen26ServiceB Gen26ServiceB;
 
-  public Gen26MixedService(ILogger<Gen26MixedService> logger, IGen26ServiceB serviceB)
+  public Gen26MixedService(ILogger<Gen26MixedService> logger, IGen26ServiceB gen26ServiceB)
   {
     _logger = logger;
-    _serviceB = serviceB;
+    Gen26ServiceB = gen26ServiceB;
   }
 
   public string LogAndGet(string message)
   {
     _logger.LogInformation("Processing: {Message}", message);
-    return $"{message} + {_serviceB.GetValue()}";
+    return $"{message} + {Gen26ServiceB.GetValue()}";
   }
 }
 
@@ -151,14 +151,14 @@ public class Gen26TransientWithDeps : IGen26TransientWithDeps
 {
   private static int s_counter;
   private readonly int _instanceId = Interlocked.Increment(ref s_counter);
-  private readonly IGen26ServiceB _serviceB;
+  private readonly IGen26ServiceB Gen26ServiceB;
 
-  public Gen26TransientWithDeps(IGen26ServiceB serviceB)
+  public Gen26TransientWithDeps(IGen26ServiceB gen26ServiceB)
   {
-    _serviceB = serviceB;
+    Gen26ServiceB = gen26ServiceB;
   }
 
-  public string Process(string input) => $"[{_instanceId}] {input}: {_serviceB.GetValue()}";
+  public string Process(string input) => $"[{_instanceId}] {input}: {Gen26ServiceB.GetValue()}";
 
   public static void Reset() => s_counter = 0;
 }
@@ -176,10 +176,10 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
 
     public static async Task Should_resolve_single_dependency()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services =>
         {
           services.AddTransient<IGen26ServiceB, Gen26ServiceB>();
@@ -191,9 +191,9 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen26-single"]);
+      int exitCode = await nuruApp.RunAsync(["gen26-single"]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("A depends on B-Value").ShouldBeTrue();
+      testTerminal.OutputContains("A depends on B-Value").ShouldBeTrue();
     }
   }
 
@@ -208,10 +208,10 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
 
     public static async Task Should_resolve_multiple_dependencies()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services =>
         {
           services.AddTransient<IGen26ServiceB, Gen26ServiceB>();
@@ -224,9 +224,9 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen26-multi"]);
+      int exitCode = await nuruApp.RunAsync(["gen26-multi"]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("B-Value + C").ShouldBeTrue();
+      testTerminal.OutputContains("B-Value + C").ShouldBeTrue();
     }
   }
 
@@ -241,10 +241,10 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
 
     public static async Task Should_choose_constructor_with_most_resolvable_params()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services =>
         {
           services.AddTransient<IGen26ServiceB, Gen26ServiceB>();
@@ -257,11 +257,11 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen26-multictor"]);
+      int exitCode = await nuruApp.RunAsync(["gen26-multictor"]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("two-param").ShouldBeTrue();
-      terminal.OutputContains("B: B-Value").ShouldBeTrue();
-      terminal.OutputContains("C: C").ShouldBeTrue();
+      testTerminal.OutputContains("two-param").ShouldBeTrue();
+      testTerminal.OutputContains("B: B-Value").ShouldBeTrue();
+      testTerminal.OutputContains("C: C").ShouldBeTrue();
     }
   }
 
@@ -276,10 +276,10 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
 
     public static async Task Should_resolve_mixed_builtin_and_custom_types()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services =>
         {
           services.AddLogging(builder => builder.AddConsole());
@@ -292,9 +292,9 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen26-mixed", "Hello"]);
+      int exitCode = await nuruApp.RunAsync(["gen26-mixed", "Hello"]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Hello + B-Value").ShouldBeTrue();
+      testTerminal.OutputContains("Hello + B-Value").ShouldBeTrue();
     }
   }
 
@@ -310,10 +310,10 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
     public static async Task Should_create_new_transient_instance_each_resolution()
     {
       Gen26TransientWithDeps.Reset();
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -326,12 +326,12 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
           .Done()
         .Build();
 
-      await app.RunAsync(["gen26-transient-deps"]);
-      string firstOutput = terminal.Output;
-      terminal.ClearOutput();
+      await nuruApp.RunAsync(["gen26-transient-deps"]);
+      string firstOutput = testTerminal.Output;
+      testTerminal.ClearOutput();
 
-      await app.RunAsync(["gen26-transient-deps"]);
-      string secondOutput = terminal.Output;
+      await nuruApp.RunAsync(["gen26-transient-deps"]);
+      string secondOutput = testTerminal.Output;
 
       firstOutput.ShouldContain("[1]");
       secondOutput.ShouldContain("[2]");
@@ -349,10 +349,10 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
 
     public static async Task Should_resolve_circular_dependency_with_runtime_di()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -365,9 +365,9 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen26-circular-runtime"]);
+      int exitCode = await nuruApp.RunAsync(["gen26-circular-runtime"]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("B-Value").ShouldBeTrue();
+      testTerminal.OutputContains("B-Value").ShouldBeTrue();
     }
   }
 }

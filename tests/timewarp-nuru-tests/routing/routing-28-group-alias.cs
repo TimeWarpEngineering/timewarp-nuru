@@ -47,107 +47,107 @@ public class GroupAliasTests
 
   public static async Task Should_match_command_with_direct_alias_bye()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Issue178GoodbyeCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["issue178-bye"]);
+    int exitCode = await nuruApp.RunAsync(["issue178-bye"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Goodbye!").ShouldBeTrue();
+    testTerminal.OutputContains("Goodbye!").ShouldBeTrue();
   }
 
   public static async Task Should_match_command_with_direct_alias_cya()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Issue178GoodbyeCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["issue178-cya"]);
+    int exitCode = await nuruApp.RunAsync(["issue178-cya"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Goodbye!").ShouldBeTrue();
+    testTerminal.OutputContains("Goodbye!").ShouldBeTrue();
   }
 
   public static async Task Should_match_workspace_info_without_alias()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Issue178WorkspaceInfoCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["issue178-workspace", "info"]);
+    int exitCode = await nuruApp.RunAsync(["issue178-workspace", "info"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Workspace info").ShouldBeTrue();
+    testTerminal.OutputContains("Workspace info").ShouldBeTrue();
   }
 
   public static async Task Should_match_workspace_info_with_group_alias()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Issue178WorkspaceInfoCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["issue178-ws", "info"]);
+    int exitCode = await nuruApp.RunAsync(["issue178-ws", "info"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Workspace info").ShouldBeTrue();
+    testTerminal.OutputContains("Workspace info").ShouldBeTrue();
   }
 
   public static async Task Should_match_workspace_info_with_second_group_alias()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Issue178WorkspaceInfoCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["issue178-work", "info"]);
+    int exitCode = await nuruApp.RunAsync(["issue178-work", "info"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Workspace info").ShouldBeTrue();
+    testTerminal.OutputContains("Workspace info").ShouldBeTrue();
   }
 
   public static async Task Should_match_nested_workspace_repo_info_without_alias()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Issue178RepoInfoCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["issue178-workspace", "repo", "info"]);
+    int exitCode = await nuruApp.RunAsync(["issue178-workspace", "repo", "info"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Repo info").ShouldBeTrue();
+    testTerminal.OutputContains("Repo info").ShouldBeTrue();
   }
 
   public static async Task Should_match_nested_workspace_repo_info_with_parent_alias()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Issue178RepoInfoCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["issue178-ws", "repo", "info"]);
+    int exitCode = await nuruApp.RunAsync(["issue178-ws", "repo", "info"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Repo info").ShouldBeTrue();
+    testTerminal.OutputContains("Repo info").ShouldBeTrue();
   }
 }
 

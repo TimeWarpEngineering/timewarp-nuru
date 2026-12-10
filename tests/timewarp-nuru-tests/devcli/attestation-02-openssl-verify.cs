@@ -38,23 +38,23 @@ public class AttestationOpenSslVerifyTests
 
   public static async Task Full_loop_generates_signs_evaluates_and_verifies_with_a_throwaway_key()
   {
-    DirectoryInfo workDir = Directory.CreateTempSubdirectory("attest-openssl-test-");
+    DirectoryInfo workDirectoryInfo = Directory.CreateTempSubdirectory("attest-openssl-test-");
     try
     {
-      string privPemPath = Path.Combine(workDir.FullName, "throwaway-priv.pem");
-      string pubDerPath = Path.Combine(workDir.FullName, "throwaway-pub.der");
+      string privPemPath = Path.Combine(workDirectoryInfo.FullName, "throwaway-priv.pem");
+      string pubDerPath = Path.Combine(workDirectoryInfo.FullName, "throwaway-pub.der");
 
-      CommandOutput genResult = await Shell.Builder("openssl")
+      CommandOutput genResultCommandOutput = await Shell.Builder("openssl")
         .WithArguments("genpkey", "-algorithm", "ed25519", "-out", privPemPath)
         .WithNoValidation()
         .CaptureAsync(CancellationToken.None);
-      genResult.ExitCode.ShouldBe(0, genResult.Stderr);
+      genResultCommandOutput.ExitCode.ShouldBe(0, genResultCommandOutput.Stderr);
 
-      CommandOutput pubDerResult = await Shell.Builder("openssl")
+      CommandOutput pubDerResultCommandOutput = await Shell.Builder("openssl")
         .WithArguments("pkey", "-in", privPemPath, "-pubout", "-outform", "DER", "-out", pubDerPath)
         .WithNoValidation()
         .CaptureAsync(CancellationToken.None);
-      pubDerResult.ExitCode.ShouldBe(0, pubDerResult.Stderr);
+      pubDerResultCommandOutput.ExitCode.ShouldBe(0, pubDerResultCommandOutput.Stderr);
 
       byte[] pubDer = await File.ReadAllBytesAsync(pubDerPath);
       pubDer.Length.ShouldBe(44);
@@ -64,15 +64,15 @@ public class AttestationOpenSslVerifyTests
       Dictionary<string, string> keyOverride = new(StringComparer.Ordinal) { [ThrowawayKeyId] = throwawayHex };
 
       byte[] canonicalBytes = AttestationVerifier.BuildCanonicalBytes(FakeTree, FakeCheckSet, FakeTs, ThrowawayKeyId);
-      string payloadPath = Path.Combine(workDir.FullName, "payload.bin");
+      string payloadPath = Path.Combine(workDirectoryInfo.FullName, "payload.bin");
       await File.WriteAllBytesAsync(payloadPath, canonicalBytes);
 
-      string sigPath = Path.Combine(workDir.FullName, "sig.bin");
-      CommandOutput signResult = await Shell.Builder("openssl")
+      string sigPath = Path.Combine(workDirectoryInfo.FullName, "sig.bin");
+      CommandOutput signResultCommandOutput = await Shell.Builder("openssl")
         .WithArguments("pkeyutl", "-sign", "-inkey", privPemPath, "-rawin", "-in", payloadPath, "-out", sigPath)
         .WithNoValidation()
         .CaptureAsync(CancellationToken.None);
-      signResult.ExitCode.ShouldBe(0, signResult.Stderr);
+      signResultCommandOutput.ExitCode.ShouldBe(0, signResultCommandOutput.Stderr);
 
       byte[] sigBytes = await File.ReadAllBytesAsync(sigPath);
       sigBytes.Length.ShouldBe(64);
@@ -81,45 +81,45 @@ public class AttestationOpenSslVerifyTests
       string noteJson =
         $$"""{"v":1,"alg":"ed25519","tree":"{{FakeTree}}","check_set":"{{FakeCheckSet}}","ts":"{{FakeTs}}","key_id":"{{ThrowawayKeyId}}","sig":"{{sigBase64Url}}"}""";
 
-      AttestationEvaluation evaluation = AttestationVerifier.Evaluate(noteJson, FakeTree, keyOverride);
+      AttestationEvaluation attestationEvaluation = AttestationVerifier.Evaluate(noteJson, FakeTree, keyOverride);
 
-      evaluation.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ReadyToVerify);
-      evaluation.CanonicalBytes.ShouldNotBeNull();
-      evaluation.SignatureBytes.ShouldNotBeNull();
-      evaluation.PublicKeyPem.ShouldNotBeNull();
-      evaluation.CanonicalBytes.ShouldBe(canonicalBytes);
-      evaluation.SignatureBytes.ShouldBe(sigBytes);
+      attestationEvaluation.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ReadyToVerify);
+      attestationEvaluation.CanonicalBytes.ShouldNotBeNull();
+      attestationEvaluation.SignatureBytes.ShouldNotBeNull();
+      attestationEvaluation.PublicKeyPem.ShouldNotBeNull();
+      attestationEvaluation.CanonicalBytes.ShouldBe(canonicalBytes);
+      attestationEvaluation.SignatureBytes.ShouldBe(sigBytes);
 
-      string derivedPayloadPath = Path.Combine(workDir.FullName, "derived-payload.bin");
-      string derivedSigPath = Path.Combine(workDir.FullName, "derived-sig.bin");
-      string derivedPemPath = Path.Combine(workDir.FullName, "derived-pub.pem");
+      string derivedPayloadPath = Path.Combine(workDirectoryInfo.FullName, "derived-payload.bin");
+      string derivedSigPath = Path.Combine(workDirectoryInfo.FullName, "derived-sig.bin");
+      string derivedPemPath = Path.Combine(workDirectoryInfo.FullName, "derived-pub.pem");
 
-      await File.WriteAllBytesAsync(derivedPayloadPath, evaluation.CanonicalBytes!);
-      await File.WriteAllBytesAsync(derivedSigPath, evaluation.SignatureBytes!);
-      await File.WriteAllTextAsync(derivedPemPath, evaluation.PublicKeyPem);
+      await File.WriteAllBytesAsync(derivedPayloadPath, attestationEvaluation.CanonicalBytes!);
+      await File.WriteAllBytesAsync(derivedSigPath, attestationEvaluation.SignatureBytes!);
+      await File.WriteAllTextAsync(derivedPemPath, attestationEvaluation.PublicKeyPem);
 
-      CommandOutput verifyResult = await Shell.Builder("openssl")
+      CommandOutput verifyResultCommandOutput = await Shell.Builder("openssl")
         .WithArguments("pkeyutl", "-verify", "-pubin", "-inkey", derivedPemPath, "-rawin", "-in", derivedPayloadPath, "-sigfile", derivedSigPath)
         .WithNoValidation()
         .CaptureAsync(CancellationToken.None);
 
-      verifyResult.ExitCode.ShouldBe(0, verifyResult.Stderr);
+      verifyResultCommandOutput.ExitCode.ShouldBe(0, verifyResultCommandOutput.Stderr);
 
-      byte[] tamperedSig = (byte[])evaluation.SignatureBytes!.Clone();
+      byte[] tamperedSig = (byte[])attestationEvaluation.SignatureBytes!.Clone();
       tamperedSig[0] ^= 0xFF;
-      string tamperedSigPath = Path.Combine(workDir.FullName, "tampered-sig.bin");
+      string tamperedSigPath = Path.Combine(workDirectoryInfo.FullName, "tampered-sig.bin");
       await File.WriteAllBytesAsync(tamperedSigPath, tamperedSig);
 
-      CommandOutput tamperedVerifyResult = await Shell.Builder("openssl")
+      CommandOutput tamperedVerifyResultCommandOutput = await Shell.Builder("openssl")
         .WithArguments("pkeyutl", "-verify", "-pubin", "-inkey", derivedPemPath, "-rawin", "-in", derivedPayloadPath, "-sigfile", tamperedSigPath)
         .WithNoValidation()
         .CaptureAsync(CancellationToken.None);
 
-      tamperedVerifyResult.ExitCode.ShouldNotBe(0);
+      tamperedVerifyResultCommandOutput.ExitCode.ShouldNotBe(0);
     }
     finally
     {
-      workDir.Delete(recursive: true);
+      workDirectoryInfo.Delete(recursive: true);
     }
   }
 }

@@ -35,11 +35,11 @@ public class BenchmarkBaseCheckoutTests
       string baseCommit = await GitAsync(repo, "rev-parse", "HEAD~1");
       string checkoutRoot;
 
-      await using (BenchmarkBaseCheckout checkout = await BenchmarkBaseCheckout.CreateAsync(repo, "HEAD~1", CancellationToken.None))
+      await using (BenchmarkBaseCheckout benchmarkBaseCheckout = await BenchmarkBaseCheckout.CreateAsync(repo, "HEAD~1", CancellationToken.None))
       {
-        checkoutRoot = checkout.Root;
-        checkout.Commit.ShouldBe(baseCommit);
-        (await File.ReadAllTextAsync(Path.Combine(checkout.Root, "value.txt"))).ShouldBe("base");
+        checkoutRoot = benchmarkBaseCheckout.Root;
+        benchmarkBaseCheckout.Commit.ShouldBe(baseCommit);
+        (await File.ReadAllTextAsync(Path.Combine(benchmarkBaseCheckout.Root, "value.txt"))).ShouldBe("base");
         (await File.ReadAllTextAsync(Path.Combine(repo, "value.txt"))).ShouldBe("head");
       }
 
@@ -57,11 +57,11 @@ public class BenchmarkBaseCheckoutTests
     string repo = await CreateFixtureAsync();
     try
     {
-      InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>
+      InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>
       (
         async () => await BenchmarkBaseCheckout.CreateAsync(repo, "no-such-ref", CancellationToken.None)
       );
-      exception.Message.ShouldContain("--base 'no-such-ref' does not name a commit");
+      invalidOperationException.Message.ShouldContain("--base 'no-such-ref' does not name a commit");
 
       (await BenchmarkBaseCheckout.ResolveCommitAsync(repo, "--all", CancellationToken.None)).ShouldBeNull();
     }
@@ -78,14 +78,14 @@ public class BenchmarkBaseCheckoutTests
     {
       string headCommit = await GitAsync(repo, "rev-parse", "HEAD");
 
-      DevBenchmarkRevision clean = await BenchmarkBaseCheckout.ReadHeadAsync(repo, CancellationToken.None);
-      clean.Ref.ShouldBe("HEAD");
-      clean.Commit.ShouldBe(headCommit);
-      clean.Dirty.ShouldBeFalse();
+      DevBenchmarkRevision cleanDevBenchmarkRevision = await BenchmarkBaseCheckout.ReadHeadAsync(repo, CancellationToken.None);
+      cleanDevBenchmarkRevision.Ref.ShouldBe("HEAD");
+      cleanDevBenchmarkRevision.Commit.ShouldBe(headCommit);
+      cleanDevBenchmarkRevision.Dirty.ShouldBeFalse();
 
       await File.WriteAllTextAsync(Path.Combine(repo, "value.txt"), "edited");
-      DevBenchmarkRevision dirty = await BenchmarkBaseCheckout.ReadHeadAsync(repo, CancellationToken.None);
-      dirty.Dirty.ShouldBeTrue();
+      DevBenchmarkRevision dirtyDevBenchmarkRevision = await BenchmarkBaseCheckout.ReadHeadAsync(repo, CancellationToken.None);
+      dirtyDevBenchmarkRevision.Dirty.ShouldBeTrue();
     }
     finally
     {
@@ -107,13 +107,13 @@ public class BenchmarkBaseCheckoutTests
 
   private static async Task<string> GitAsync(string repo, params string[] arguments)
   {
-    CommandOutput result = await Shell.Builder("git")
+    CommandOutput commandOutput = await Shell.Builder("git")
       .WithArguments(["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", .. arguments])
       .WithWorkingDirectory(repo)
       .WithNoValidation()
       .CaptureAsync(CancellationToken.None);
-    result.ExitCode.ShouldBe(0, $"git {string.Join(' ', arguments)}: {result.Stderr}");
-    return result.Stdout.Trim();
+    commandOutput.ExitCode.ShouldBe(0, $"git {string.Join(' ', arguments)}: {commandOutput.Stderr}");
+    return commandOutput.Stdout.Trim();
   }
 
   private static void DeleteFixture(string repo)

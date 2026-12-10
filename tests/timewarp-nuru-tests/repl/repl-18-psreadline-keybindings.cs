@@ -24,15 +24,15 @@ public class PSReadLineKeybindingsTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<PSReadLineKeybindingsTests>();
 
-  private static TestTerminal? Terminal;
-  private static NuruApp? App;
+  private static TestTerminal? TestTerminal;
+  private static NuruApp? NuruApp;
 
   public static async Task Setup()
   {
-    Terminal = new TestTerminal();
+    TestTerminal = new TestTerminal();
 
-    App = NuruApp.CreateBuilder()
-      .UseTerminal(Terminal)
+    NuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(TestTerminal)
       .Map("aXb")
         .WithHandler(() => "Success!")
         .AsQuery()
@@ -69,174 +69,174 @@ public class PSReadLineKeybindingsTests
 
   public static async Task CleanUp()
   {
-    Terminal?.Dispose();
-    Terminal = null;
-    App = null;
+    TestTerminal?.Dispose();
+    TestTerminal = null;
+    NuruApp = null;
     await Task.CompletedTask;
   }
 
   public static async Task Should_move_backward_char_with_left_arrow()
   {
-    Terminal!.QueueKeys("ab");
-    Terminal.QueueKey(ConsoleKey.LeftArrow);
-    Terminal.QueueKeys("X");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKeys("ab");
+    TestTerminal.QueueKey(ConsoleKey.LeftArrow);
+    TestTerminal.QueueKeys("X");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("LeftArrow should move cursor back one character");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("LeftArrow should move cursor back one character");
   }
 
   public static async Task Should_move_backward_char_with_ctrl_b()
   {
-    Terminal!.QueueKeys("ab");
-    Terminal.QueueKey(ConsoleKey.B, ctrl: true);
-    Terminal.QueueKeys("X");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKeys("ab");
+    TestTerminal.QueueKey(ConsoleKey.B, ctrl: true);
+    TestTerminal.QueueKeys("X");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+B should move cursor back one character");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+B should move cursor back one character");
   }
 
   public static async Task Should_move_forward_char_with_right_arrow()
   {
-    Terminal!.QueueKeys("ab");
-    Terminal.QueueKey(ConsoleKey.Home);
-    Terminal.QueueKey(ConsoleKey.RightArrow);
-    Terminal.QueueKeys("X");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKeys("ab");
+    TestTerminal.QueueKey(ConsoleKey.Home);
+    TestTerminal.QueueKey(ConsoleKey.RightArrow);
+    TestTerminal.QueueKeys("X");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("RightArrow should move cursor forward one character");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("RightArrow should move cursor forward one character");
   }
 
   public static async Task Should_move_forward_char_with_ctrl_f()
   {
-    Terminal!.QueueKeys("ab");
-    Terminal.QueueKey(ConsoleKey.Home);
-    Terminal.QueueKey(ConsoleKey.F, ctrl: true);
-    Terminal.QueueKeys("X");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKeys("ab");
+    TestTerminal.QueueKey(ConsoleKey.Home);
+    TestTerminal.QueueKey(ConsoleKey.F, ctrl: true);
+    TestTerminal.QueueKeys("X");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+F should move cursor forward one character");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+F should move cursor forward one character");
   }
 
   public static async Task Should_move_to_beginning_with_home()
   {
-    Terminal!.QueueKeys("world");
-    Terminal.QueueKey(ConsoleKey.Home);
-    Terminal.QueueKeys("hello ");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKeys("world");
+    TestTerminal.QueueKey(ConsoleKey.Home);
+    TestTerminal.QueueKeys("hello ");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("Home should move cursor to beginning of line");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("Home should move cursor to beginning of line");
   }
 
   public static async Task Should_move_to_beginning_with_ctrl_a()
   {
-    Terminal!.QueueKeys("world");
-    Terminal.QueueKey(ConsoleKey.A, ctrl: true);
-    Terminal.QueueKeys("hello ");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKeys("world");
+    TestTerminal.QueueKey(ConsoleKey.A, ctrl: true);
+    TestTerminal.QueueKeys("hello ");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+A should move cursor to beginning of line");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+A should move cursor to beginning of line");
   }
 
   public static async Task Should_move_to_end_with_end_key()
   {
-    Terminal!.QueueKeys("hello");
-    Terminal.QueueKey(ConsoleKey.Home);
-    Terminal.QueueKey(ConsoleKey.End);
-    Terminal.QueueKeys(" world");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKeys("hello");
+    TestTerminal.QueueKey(ConsoleKey.Home);
+    TestTerminal.QueueKey(ConsoleKey.End);
+    TestTerminal.QueueKeys(" world");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("End should move cursor to end of line");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("End should move cursor to end of line");
   }
 
   public static async Task Should_move_to_end_with_ctrl_e()
   {
-    Terminal!.QueueKeys("hello");
-    Terminal.QueueKey(ConsoleKey.Home);
-    Terminal.QueueKey(ConsoleKey.E, ctrl: true);
-    Terminal.QueueKeys(" world");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKeys("hello");
+    TestTerminal.QueueKey(ConsoleKey.Home);
+    TestTerminal.QueueKey(ConsoleKey.E, ctrl: true);
+    TestTerminal.QueueKeys(" world");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+E should move cursor to end of line");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+E should move cursor to end of line");
   }
 
   public static async Task Should_move_backward_word_with_ctrl_left()
   {
-    Terminal!.QueueKeys("hello world");
-    Terminal.QueueKey(ConsoleKey.LeftArrow, ctrl: true);
-    Terminal.QueueKey(ConsoleKey.LeftArrow, ctrl: true);
-    Terminal.QueueKeys("say ");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKeys("hello world");
+    TestTerminal.QueueKey(ConsoleKey.LeftArrow, ctrl: true);
+    TestTerminal.QueueKey(ConsoleKey.LeftArrow, ctrl: true);
+    TestTerminal.QueueKeys("say ");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+LeftArrow should move cursor to beginning of previous word");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+LeftArrow should move cursor to beginning of previous word");
   }
 
   public static async Task Should_move_backward_word_with_alt_b()
   {
-    Terminal!.QueueKeys("hello world");
-    Terminal.QueueKey(ConsoleKey.B, alt: true);
-    Terminal.QueueKey(ConsoleKey.B, alt: true);
-    Terminal.QueueKeys("say ");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKeys("hello world");
+    TestTerminal.QueueKey(ConsoleKey.B, alt: true);
+    TestTerminal.QueueKey(ConsoleKey.B, alt: true);
+    TestTerminal.QueueKeys("say ");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("Alt+B should move cursor to beginning of previous word");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("Alt+B should move cursor to beginning of previous word");
   }
 
   public static async Task Should_move_forward_word_with_ctrl_right()
   {
-    Terminal!.QueueKeys("hello world");
-    Terminal.QueueKey(ConsoleKey.Home);
-    Terminal.QueueKey(ConsoleKey.RightArrow, ctrl: true);
-    Terminal.QueueKeys("X");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKeys("hello world");
+    TestTerminal.QueueKey(ConsoleKey.Home);
+    TestTerminal.QueueKey(ConsoleKey.RightArrow, ctrl: true);
+    TestTerminal.QueueKeys("X");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+RightArrow should move cursor to end of current word");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+RightArrow should move cursor to end of current word");
   }
 
   public static async Task Should_move_forward_word_with_alt_f()
   {
-    Terminal!.QueueKeys("hello world");
-    Terminal.QueueKey(ConsoleKey.Home);
-    Terminal.QueueKey(ConsoleKey.F, alt: true);
-    Terminal.QueueKeys("X");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKeys("hello world");
+    TestTerminal.QueueKey(ConsoleKey.Home);
+    TestTerminal.QueueKey(ConsoleKey.F, alt: true);
+    TestTerminal.QueueKeys("X");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("Alt+F should move cursor to end of current word");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("Alt+F should move cursor to end of current word");
   }
 }
 

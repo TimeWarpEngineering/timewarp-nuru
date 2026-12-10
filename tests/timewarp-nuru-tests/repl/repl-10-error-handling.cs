@@ -27,68 +27,68 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
 
   public static async Task Should_continue_after_command_error_when_configured()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("fail");
-    terminal.QueueLine("status");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("fail");
+    testTerminal.QueueLine("status");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("fail").WithHandler(ThrowInvalidOperation).AsCommand().Done()
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .AddRepl(options => options.ContinueOnError = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should continue after error");
   }
 
   public static async Task Should_exit_on_error_when_configured()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("fail");
-    terminal.QueueLine("status");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("fail");
+    testTerminal.QueueLine("status");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("fail").WithHandler(ThrowInvalidOperation).AsCommand().Done()
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .AddRepl(options => options.ContinueOnError = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.ErrorOutput.ShouldContain("Test error");
+    testTerminal.ErrorOutput.ShouldContain("Test error");
   }
 
   public static async Task Should_handle_invalid_route()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("nonexistent");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("nonexistent");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .AddRepl(options => options.ContinueOnError = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should handle invalid route gracefully");
   }
 
   public static async Task Should_handle_type_conversion_error()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("add notanumber");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("add notanumber");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("add {n:int}")
         .WithHandler((int n) => $"Result: {n}")
         .AsCommand()
@@ -96,20 +96,20 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
       .AddRepl(options => options.ContinueOnError = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should handle type conversion error");
   }
 
   public static async Task Should_show_exit_code_on_error()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("fail");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("fail");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("fail").WithHandler(ThrowInvalidOperation).AsCommand().Done()
       .AddRepl(options =>
       {
@@ -118,20 +118,20 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should show exit code on error");
   }
 
   public static async Task Should_handle_argument_error()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -139,47 +139,47 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
       .AddRepl(options => options.ContinueOnError = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should handle missing argument");
   }
 
   public static async Task Should_return_non_zero_exit_code_on_error()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("fail");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("fail");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("fail").WithHandler(ThrowInvalidOperation).AsCommand().Done()
       .AddRepl(options => options.ContinueOnError = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.ErrorOutput.ShouldContain("Test error");
+    testTerminal.ErrorOutput.ShouldContain("Test error");
   }
 
   public static async Task Should_handle_multiple_errors()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("fail1");
-    terminal.QueueLine("fail2");
-    terminal.QueueLine("status");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("fail1");
+    testTerminal.QueueLine("fail2");
+    testTerminal.QueueLine("status");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("fail1").WithHandler(ThrowError1).AsCommand().Done()
       .Map("fail2").WithHandler(ThrowArgument).AsCommand().Done()
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .AddRepl(options => options.ContinueOnError = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should handle multiple errors");
   }
   }

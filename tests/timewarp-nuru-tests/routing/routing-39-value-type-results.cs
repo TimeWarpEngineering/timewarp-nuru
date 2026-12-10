@@ -31,23 +31,23 @@ public class ValueTypeResultTests
 
   public static async Task Should_print_enum_result_member_name()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("vtr-mode {shade:VtrShade}").WithHandler((VtrShade shade) => shade).AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["vtr-mode", "Dark"]);
+    int exitCode = await nuruApp.RunAsync(["vtr-mode", "Dark"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("Dark");
+    testTerminal.Output.Trim().ShouldBe("Dark");
   }
 
   public static async Task Should_print_async_enum_result_member_name()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("vtr-async")
         .WithHandler(async () =>
         {
@@ -57,67 +57,67 @@ public class ValueTypeResultTests
         .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["vtr-async"]);
+    int exitCode = await nuruApp.RunAsync(["vtr-async"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("Light");
+    testTerminal.Output.Trim().ShouldBe("Light");
   }
 
   public static async Task Should_print_enum_result_from_method_group()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("vtr-pick").WithHandler(VtrHandlers.Pick).AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["vtr-pick"]);
+    int exitCode = await nuruApp.RunAsync(["vtr-pick"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("Dark");
+    testTerminal.Output.Trim().ShouldBe("Dark");
   }
 
   public static async Task Should_print_enum_result_from_query_endpoint()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<VtrShadeQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["vtr-shade-query"]);
+    int exitCode = await nuruApp.RunAsync(["vtr-shade-query"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("Light");
+    testTerminal.Output.Trim().ShouldBe("Light");
   }
 
   public static async Task Should_write_user_struct_result()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("vtr-spot").WithHandler(() => new VtrSpot(3, 4)).AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["vtr-spot"]);
+    int exitCode = await nuruApp.RunAsync(["vtr-spot"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.ShouldContain("3");
-    terminal.Output.ShouldContain("4");
+    testTerminal.Output.ShouldContain("3");
+    testTerminal.Output.ShouldContain("4");
   }
 
   public static async Task Should_write_nothing_for_null_nullable_enum_result()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("vtr-maybe").WithHandler(() => (VtrShade?)null).AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["vtr-maybe"]);
+    int exitCode = await nuruApp.RunAsync(["vtr-maybe"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBeEmpty();
+    testTerminal.Output.Trim().ShouldBeEmpty();
   }
 }
 

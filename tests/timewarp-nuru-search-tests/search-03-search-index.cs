@@ -37,7 +37,7 @@ public class SearchIndexTests
 
   private static async Task<SearchIndex> CreateIndexedCliAsync(string cliName = "mycli", string version = "1.2.3")
   {
-    SearchIndex index = new(NullLogger<SearchIndex>.Instance, ":memory:");
+    SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
 
     EndpointCapability[] endpoints =
     [
@@ -61,15 +61,15 @@ public class SearchIndexTests
       }
     ];
 
-    await index.IndexCliAsync(cliName, version, "{}", endpoints);
-    return index;
+    await searchIndex.IndexCliAsync(cliName, version, "{}", endpoints);
+    return searchIndex;
   }
 
   public static async Task Should_join_cli_version_onto_search_results()
   {
-    await using SearchIndex index = await CreateIndexedCliAsync(version: "4.5.6");
+    await using SearchIndex searchIndex = await CreateIndexedCliAsync(version: "4.5.6");
 
-    IReadOnlyList<SearchResult> results = await index.SearchAsync("deploy");
+    IReadOnlyList<SearchResult> results = await searchIndex.SearchAsync("deploy");
 
     results.Count.ShouldBe(1);
     results[0].CliName.ShouldBe("mycli");
@@ -79,9 +79,9 @@ public class SearchIndexTests
 
   public static async Task Should_reflect_reindexed_version()
   {
-    await using SearchIndex index = await CreateIndexedCliAsync(version: "1.0.0");
+    await using SearchIndex searchIndex = await CreateIndexedCliAsync(version: "1.0.0");
 
-    await index.IndexCliAsync("mycli", "2.0.0", "{}",
+    await searchIndex.IndexCliAsync("mycli", "2.0.0", "{}",
     [
       new EndpointCapability
       {
@@ -93,7 +93,7 @@ public class SearchIndexTests
       }
     ]);
 
-    IReadOnlyList<SearchResult> results = await index.SearchAsync("deploy");
+    IReadOnlyList<SearchResult> results = await searchIndex.SearchAsync("deploy");
 
     results.Count.ShouldBe(1);
     results[0].CliVersion.ShouldBe("2.0.0");
@@ -101,9 +101,9 @@ public class SearchIndexTests
 
   public static async Task Should_not_throw_for_query_with_embedded_nul()
   {
-    await using SearchIndex index = await CreateIndexedCliAsync();
+    await using SearchIndex searchIndex = await CreateIndexedCliAsync();
 
-    IReadOnlyList<SearchResult> results = await index.SearchAsync("hello\0world");
+    IReadOnlyList<SearchResult> results = await searchIndex.SearchAsync("hello\0world");
 
     results.Count.ShouldBe(1);
     results[0].Pattern.ShouldBe("deploy {env}");
@@ -111,25 +111,25 @@ public class SearchIndexTests
 
   public static async Task Should_return_empty_for_control_only_query()
   {
-    await using SearchIndex index = await CreateIndexedCliAsync();
+    await using SearchIndex searchIndex = await CreateIndexedCliAsync();
 
-    IReadOnlyList<SearchResult> results = await index.SearchAsync("\0\u0001\u001f");
+    IReadOnlyList<SearchResult> results = await searchIndex.SearchAsync("\0\u0001\u001f");
 
     results.Count.ShouldBe(0);
   }
 
   public static async Task Should_not_throw_for_control_soup_query()
   {
-    await using SearchIndex index = await CreateIndexedCliAsync();
+    await using SearchIndex searchIndex = await CreateIndexedCliAsync();
 
-    IReadOnlyList<SearchResult> results = await index.SearchAsync("\u0001(\0\"*\u007f");
+    IReadOnlyList<SearchResult> results = await searchIndex.SearchAsync("\u0001(\0\"*\u007f");
 
     results.ShouldNotBeNull();
   }
 
   public static async Task Should_store_endpoint_json_in_legacy_pascal_case_format()
   {
-    EndpointCapability endpoint = new()
+    EndpointCapability endpointCapability = new()
     {
       Pattern = "deploy {env}",
       GroupPath = ["ops"],
@@ -139,26 +139,26 @@ public class SearchIndexTests
       Options = []
     };
 
-    string json = System.Text.Json.JsonSerializer.Serialize(endpoint, SearchIndexJsonContext.Default.EndpointCapability);
+    string json = System.Text.Json.JsonSerializer.Serialize(endpointCapability, SearchIndexJsonContext.Default.EndpointCapability);
 
     json.ShouldContain("\"Pattern\":\"deploy {env}\"");
     json.ShouldContain("\"Kind\":\"command\"");
     json.ShouldNotContain("\"pattern\"", Case.Sensitive);
     json.ShouldNotContain("\n");
 
-    EndpointCapability? roundTrip = System.Text.Json.JsonSerializer.Deserialize(json, SearchIndexJsonContext.Default.EndpointCapability);
-    roundTrip.ShouldNotBeNull();
-    roundTrip.Pattern.ShouldBe("deploy {env}");
-    roundTrip.Kind.ShouldBe(EndpointKind.Command);
+    EndpointCapability? roundTripEndpointCapability = System.Text.Json.JsonSerializer.Deserialize(json, SearchIndexJsonContext.Default.EndpointCapability);
+    roundTripEndpointCapability.ShouldNotBeNull();
+    roundTripEndpointCapability.Pattern.ShouldBe("deploy {env}");
+    roundTripEndpointCapability.Kind.ShouldBe(EndpointKind.Command);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_filter_by_group_path_and_keep_version()
   {
-    await using SearchIndex index = await CreateIndexedCliAsync(version: "9.9.9");
+    await using SearchIndex searchIndex = await CreateIndexedCliAsync(version: "9.9.9");
 
-    IReadOnlyList<SearchResult> results = await index.SearchAsync("status", groupPath: "index");
+    IReadOnlyList<SearchResult> results = await searchIndex.SearchAsync("status", groupPath: "index");
 
     results.Count.ShouldBe(1);
     results[0].GroupPath.ShouldBe("index");
@@ -167,7 +167,7 @@ public class SearchIndexTests
 
   private static async Task<SearchIndex> CreateNestedGroupCliAsync()
   {
-    SearchIndex index = new(NullLogger<SearchIndex>.Instance, ":memory:");
+    SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
 
     EndpointCapability[] endpoints =
     [
@@ -209,15 +209,15 @@ public class SearchIndexTests
       }
     ];
 
-    await index.IndexCliAsync("mycli", "1.0.0", "{}", endpoints);
-    return index;
+    await searchIndex.IndexCliAsync("mycli", "1.0.0", "{}", endpoints);
+    return searchIndex;
   }
 
   public static async Task Should_match_dotted_group_filter_and_children()
   {
-    await using SearchIndex index = await CreateNestedGroupCliAsync();
+    await using SearchIndex searchIndex = await CreateNestedGroupCliAsync();
 
-    IReadOnlyList<SearchResult> results = await index.SearchAsync("container", groupPath: "docker.remote");
+    IReadOnlyList<SearchResult> results = await searchIndex.SearchAsync("container", groupPath: "docker.remote");
 
     results.Select(r => r.Pattern).Order().ToArray()
       .ShouldBe(["docker remote add {name}", "docker remote auth login"]);
@@ -225,9 +225,9 @@ public class SearchIndexTests
 
   public static async Task Should_match_space_separated_group_filter()
   {
-    await using SearchIndex index = await CreateNestedGroupCliAsync();
+    await using SearchIndex searchIndex = await CreateNestedGroupCliAsync();
 
-    IReadOnlyList<SearchResult> results = await index.SearchAsync("container", groupPath: "docker remote");
+    IReadOnlyList<SearchResult> results = await searchIndex.SearchAsync("container", groupPath: "docker remote");
 
     results.Select(r => r.Pattern).Order().ToArray()
       .ShouldBe(["docker remote add {name}", "docker remote auth login"]);
@@ -235,9 +235,9 @@ public class SearchIndexTests
 
   public static async Task Should_match_first_segment_group_filter()
   {
-    await using SearchIndex index = await CreateNestedGroupCliAsync();
+    await using SearchIndex searchIndex = await CreateNestedGroupCliAsync();
 
-    IReadOnlyList<SearchResult> results = await index.SearchAsync("container", groupPath: "docker");
+    IReadOnlyList<SearchResult> results = await searchIndex.SearchAsync("container", groupPath: "docker");
 
     results.Select(r => r.Pattern).Order().ToArray()
       .ShouldBe(["docker remote add {name}", "docker remote auth login", "docker remotes list"]);
@@ -245,9 +245,9 @@ public class SearchIndexTests
 
   public static async Task Should_not_match_group_sharing_only_a_string_prefix()
   {
-    await using SearchIndex index = await CreateNestedGroupCliAsync();
+    await using SearchIndex searchIndex = await CreateNestedGroupCliAsync();
 
-    IReadOnlyList<SearchResult> results = await index.SearchAsync("list", groupPath: "docker.remote");
+    IReadOnlyList<SearchResult> results = await searchIndex.SearchAsync("list", groupPath: "docker.remote");
 
     results.Count.ShouldBe(0);
   }

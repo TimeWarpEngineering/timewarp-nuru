@@ -59,18 +59,18 @@ public sealed partial class WorkflowCommand
         throw new InvalidOperationException($"Unexpected package(s) in {artifactsDir} not in the derived packable set: {string.Join(", ", unexpectedNupkgFileNames)}");
       }
 
-      foreach (PackableProject project in projects)
+      foreach (PackableProject packableProject in projects)
       {
-        string nupkgPath = Path.Combine(artifactsDir, $"{project.PackageId}.{version}.nupkg");
+        string nupkgPath = Path.Combine(artifactsDir, $"{packableProject.PackageId}.{version}.nupkg");
 
         if (!File.Exists(nupkgPath))
         {
           throw new FileNotFoundException($"Package not found: {nupkgPath}");
         }
 
-        Terminal.WriteLine($"Pushing {project.PackageId}.{version}.nupkg...");
+        Terminal.WriteLine($"Pushing {packableProject.PackageId}.{version}.nupkg...");
 
-        DotNetNuGetPushBuilder push = DotNet.NuGet()
+        DotNetNuGetPushBuilder dotNetNuGetPushBuilder = DotNet.NuGet()
           .WithWorkingDirectory(repoRoot)
           .Push(nupkgPath)
           .WithSource("https://api.nuget.org/v3/index.json")
@@ -78,14 +78,14 @@ public sealed partial class WorkflowCommand
 
         if (!string.IsNullOrEmpty(apiKey))
         {
-          push = push.WithApiKey(apiKey);
+          dotNetNuGetPushBuilder = dotNetNuGetPushBuilder.WithApiKey(apiKey);
         }
 
-        int exitCode = await push.RunAsync();
+        int exitCode = await dotNetNuGetPushBuilder.RunAsync();
 
         if (exitCode != 0)
         {
-          throw new InvalidOperationException($"Failed to push {project.PackageId}!");
+          throw new InvalidOperationException($"Failed to push {packableProject.PackageId}!");
         }
       }
 
@@ -100,7 +100,7 @@ public sealed partial class WorkflowCommand
       GitError
     }
 
-    private sealed record AncestorCheckOutcome(AncestorCheckStatus Status, string? Detail);
+    private sealed record AncestorCheckOutcome(AncestorCheckStatus AncestorCheckStatus, string? Detail);
 
     private enum TagPinStatus
     {
@@ -110,7 +110,7 @@ public sealed partial class WorkflowCommand
       GitError
     }
 
-    private sealed record TagPinOutcome(TagPinStatus Status, string? TagCommit, string? HeadCommit, string? Detail);
+    private sealed record TagPinOutcome(TagPinStatus TagPinStatus, string? TagCommit, string? HeadCommit, string? Detail);
 
     private enum LocateRunStatus
     {
@@ -120,7 +120,7 @@ public sealed partial class WorkflowCommand
       NoMatchingRun
     }
 
-    private sealed record LocateRunOutcome(LocateRunStatus Status, string HeadSha, IReadOnlyList<CiRunSummary> CandidateRuns, string? Detail);
+    private sealed record LocateRunOutcome(LocateRunStatus LocateRunStatus, string HeadSha, IReadOnlyList<CiRunSummary> CandidateRuns, string? Detail);
 
     private enum DownloadArtifactStatus
     {
@@ -128,7 +128,7 @@ public sealed partial class WorkflowCommand
       Exhausted
     }
 
-    private sealed record DownloadArtifactOutcome(DownloadArtifactStatus Status, CiRunSummary? Run, string? ArtifactName, IReadOnlyList<ExpiredArtifactEncounter> ExpiredEncounters);
+    private sealed record DownloadArtifactOutcome(DownloadArtifactStatus DownloadArtifactStatus, CiRunSummary? CiRunSummary, string? ArtifactName, IReadOnlyList<ExpiredArtifactEncounter> ExpiredEncounters);
 
     private sealed record ExpiredArtifactEncounter(long RunId, string Event, IReadOnlyList<string> ArtifactNames);
 

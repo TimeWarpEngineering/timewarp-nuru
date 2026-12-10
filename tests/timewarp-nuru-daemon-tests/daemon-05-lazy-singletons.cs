@@ -64,33 +64,33 @@ public sealed class LsSharedState : ILsSharedState
 
   public static int Constructed => Volatile.Read(ref ConstructedCount);
 
-  public static ILsSharedState? SeenByBehavior { get; set; }
+  public static ILsSharedState? SeenByBehaviorLsSharedState { get; set; }
 
-  public static ILsSharedState? SeenByHandler { get; set; }
+  public static ILsSharedState? SeenByHandlerLsSharedState { get; set; }
 
   public static void Reset()
   {
     Volatile.Write(ref ConstructedCount, 0);
-    SeenByBehavior = null;
-    SeenByHandler = null;
+    SeenByBehaviorLsSharedState = null;
+    SeenByHandlerLsSharedState = null;
   }
 }
 
-public sealed class LsSharedBehavior(ILsSharedState state) : INuruBehavior
+public sealed class LsSharedBehavior(ILsSharedState lsSharedState) : INuruBehavior
 {
   public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     ArgumentNullException.ThrowIfNull(proceed);
-    LsSharedState.SeenByBehavior = state;
+    LsSharedState.SeenByBehaviorLsSharedState = lsSharedState;
     await proceed();
   }
 }
 
 internal static class LsHandlers
 {
-  internal static string Shared(ILsSharedState state)
+  internal static string Shared(ILsSharedState lsSharedState)
   {
-    LsSharedState.SeenByHandler = state;
+    LsSharedState.SeenByHandlerLsSharedState = lsSharedState;
     return "shared";
   }
 }
@@ -112,29 +112,29 @@ public class DaemonLazySingletonTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<DaemonLazySingletonTests>();
 
-  private static NuruApp CreateServedApp(TestTerminal terminal)
+  private static NuruApp CreateServedApp(TestTerminal testTerminal)
   {
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("ls-app")
       .ConfigureServices(services => services.AddSingleton<ILsWarmState, LsWarmState>())
       .Map("ls-measure {word}").WithHandler((string word, ILsWarmState state) => state.Measure(word)).AsQuery().Done()
       .Map("ls-twice {n:int}").WithHandler((int n, ILsWarmState state) => (n * 2) + state.Measure("")).AsQuery().Done()
       .AddServeRoute()
       .Build();
-    return app;
+    return nuruApp;
   }
 
   public static async Task Should_not_construct_singletons_for_built_ins()
   {
     LsWarmState.Reset();
-    using TestTerminal terminal = new();
-    NuruApp app = CreateServedApp(terminal);
-    app.NuruRouteForwarder = new LsServerForwarder();
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateServedApp(testTerminal);
+    nuruApp.NuruRouteForwarder = new LsServerForwarder();
 
-    (await app.ExecuteAsync(["--version"])).ShouldBe(0);
-    (await app.ExecuteAsync(["--capabilities"])).ShouldBe(0);
-    (await app.ExecuteAsync(["--help"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["--version"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["--capabilities"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["--help"])).ShouldBe(0);
 
     LsWarmState.Constructed.ShouldBe(0);
   }
@@ -142,11 +142,11 @@ public class DaemonLazySingletonTests
   public static async Task Should_not_construct_singletons_for_a_parse_error()
   {
     LsWarmState.Reset();
-    using TestTerminal terminal = new();
-    NuruApp app = CreateServedApp(terminal);
-    app.NuruRouteForwarder = new LsServerForwarder();
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateServedApp(testTerminal);
+    nuruApp.NuruRouteForwarder = new LsServerForwarder();
 
-    (await app.ExecuteAsync(["ls-twice", "abc"])).ShouldNotBe(0);
+    (await nuruApp.ExecuteAsync(["ls-twice", "abc"])).ShouldNotBe(0);
 
     LsWarmState.Constructed.ShouldBe(0);
   }
@@ -154,33 +154,33 @@ public class DaemonLazySingletonTests
   public static async Task Should_not_construct_singletons_for_a_forwarded_call()
   {
     LsWarmState.Reset();
-    using TestTerminal terminal = new();
-    NuruApp app = CreateServedApp(terminal);
-    LsServerForwarder forwarder = new();
-    app.NuruRouteForwarder = forwarder;
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateServedApp(testTerminal);
+    LsServerForwarder lsServerForwarder = new();
+    nuruApp.NuruRouteForwarder = lsServerForwarder;
 
-    (await app.ExecuteAsync(["ls-measure", "hello"])).ShouldBe(0);
-    (await app.ExecuteAsync(["ls-twice", "3"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["ls-measure", "hello"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["ls-twice", "3"])).ShouldBe(0);
 
-    forwarder.Calls.ShouldBe(2);
-    terminal.Output.ShouldContain("from server");
+    lsServerForwarder.Calls.ShouldBe(2);
+    testTerminal.Output.ShouldContain("from server");
     LsWarmState.Constructed.ShouldBe(0);
   }
 
   public static async Task Should_construct_a_singleton_once_when_a_route_runs_locally()
   {
     LsWarmState.Reset();
-    using TestTerminal terminal = new();
-    NuruApp app = CreateServedApp(terminal);
-    app.NuruRouteForwarder = null;
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateServedApp(testTerminal);
+    nuruApp.NuruRouteForwarder = null;
 
-    (await app.ExecuteAsync(["ls-measure", "hello"])).ShouldBe(0);
-    (await app.ExecuteAsync(["ls-twice", "4"])).ShouldBe(0);
-    (await app.ExecuteAsync(["ls-measure", "hey"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["ls-measure", "hello"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["ls-twice", "4"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["ls-measure", "hey"])).ShouldBe(0);
 
-    terminal.Output.ShouldContain("5");
-    terminal.Output.ShouldContain("8");
-    terminal.Output.ShouldContain("3");
+    testTerminal.Output.ShouldContain("5");
+    testTerminal.Output.ShouldContain("8");
+    testTerminal.Output.ShouldContain("3");
     LsWarmState.Constructed.ShouldBe(1);
   }
 
@@ -188,9 +188,9 @@ public class DaemonLazySingletonTests
   {
     LsWarmState.Reset();
     LsSharedState.Reset();
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("ls-behavior-app")
       .ConfigureServices(services =>
       {
@@ -202,13 +202,13 @@ public class DaemonLazySingletonTests
       .Map("ls-other").WithHandler((ILsWarmState state) => state.Measure("x")).AsQuery().Done()
       .Build();
 
-    (await app.ExecuteAsync(["ls-shared"])).ShouldBe(0);
-    (await app.ExecuteAsync(["ls-shared"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["ls-shared"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["ls-shared"])).ShouldBe(0);
 
-    terminal.Output.ShouldContain("shared");
+    testTerminal.Output.ShouldContain("shared");
     LsSharedState.Constructed.ShouldBe(1);
-    LsSharedState.SeenByHandler.ShouldNotBeNull();
-    LsSharedState.SeenByBehavior.ShouldBeSameAs(LsSharedState.SeenByHandler);
+    LsSharedState.SeenByHandlerLsSharedState.ShouldNotBeNull();
+    LsSharedState.SeenByBehaviorLsSharedState.ShouldBeSameAs(LsSharedState.SeenByHandlerLsSharedState);
     LsWarmState.Constructed.ShouldBe(0);
   }
 }

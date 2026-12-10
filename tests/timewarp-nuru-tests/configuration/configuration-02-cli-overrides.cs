@@ -34,11 +34,11 @@ namespace TimeWarp.Nuru.Tests.Configuration
 
     public static async Task Should_override_flat_key_from_cli()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = ["cfg02-flat", "--FlatKey=overridden"];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("cfg02-flat")
           .WithHandler((IConfiguration config) =>
@@ -47,23 +47,23 @@ namespace TimeWarp.Nuru.Tests.Configuration
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("FlatKey: overridden").ShouldBeTrue();
+      testTerminal.OutputContains("FlatKey: overridden").ShouldBeTrue();
     }
 
     public static async Task Should_override_hierarchical_key_from_cli()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = [
         "cfg02-hierarchical",
         "--TestConfig:Value=cli-override",
         "--TestConfig:Number=42"
       ];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("cfg02-hierarchical")
           .WithHandler((IOptions<TestConfigOptions> opts) =>
@@ -72,23 +72,23 @@ namespace TimeWarp.Nuru.Tests.Configuration
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Value: cli-override").ShouldBeTrue();
-      terminal.OutputContains("Number: 42").ShouldBeTrue();
+      testTerminal.OutputContains("Value: cli-override").ShouldBeTrue();
+      testTerminal.OutputContains("Number: 42").ShouldBeTrue();
     }
 
     public static async Task Should_inject_configuration_with_cli_overrides()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = [
         "cfg02-precedence",
         "--TestConfig:Value=cli-wins"
       ];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("cfg02-precedence")
           .WithHandler((IOptions<TestConfigOptions> opts, IConfiguration config) =>
@@ -102,20 +102,20 @@ namespace TimeWarp.Nuru.Tests.Configuration
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("IOptions: cli-wins").ShouldBeTrue();
-      terminal.OutputContains("IConfig: cli-wins").ShouldBeTrue();
+      testTerminal.OutputContains("IOptions: cli-wins").ShouldBeTrue();
+      testTerminal.OutputContains("IConfig: cli-wins").ShouldBeTrue();
     }
 
     public static async Task Should_use_defaults_when_no_cli_override()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = ["cfg02-defaults"];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("cfg02-defaults")
           .WithHandler((IOptions<TestConfigOptions> opts) =>
@@ -124,20 +124,20 @@ namespace TimeWarp.Nuru.Tests.Configuration
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Value: default").ShouldBeTrue();
-      terminal.OutputContains("Number: 0").ShouldBeTrue();
+      testTerminal.OutputContains("Value: default").ShouldBeTrue();
+      testTerminal.OutputContains("Number: 0").ShouldBeTrue();
     }
 
     public static async Task Should_override_with_forward_slash_format()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = ["cfg02-slash", "/SlashKey=slash-value"];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("cfg02-slash")
           .WithHandler((IConfiguration config) =>
@@ -146,19 +146,19 @@ namespace TimeWarp.Nuru.Tests.Configuration
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("SlashKey: slash-value").ShouldBeTrue();
+      testTerminal.OutputContains("SlashKey: slash-value").ShouldBeTrue();
     }
 
     public static async Task Should_override_with_forward_slash_hierarchical()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = ["cfg02-slash-hier", "/TestConfig:Value=slash-hier"];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("cfg02-slash-hier")
           .WithHandler((IOptions<TestConfigOptions> opts) =>
@@ -167,19 +167,19 @@ namespace TimeWarp.Nuru.Tests.Configuration
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Value: slash-hier").ShouldBeTrue();
+      testTerminal.OutputContains("Value: slash-hier").ShouldBeTrue();
     }
 
     public static async Task Should_not_filter_space_separated_option()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = ["cfg02-option", "--output", "myfile.txt"];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("cfg02-option --output {file}")
           .WithHandler((string file) => $"Output: {file}")
@@ -187,10 +187,10 @@ namespace TimeWarp.Nuru.Tests.Configuration
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Output: myfile.txt").ShouldBeTrue();
+      testTerminal.OutputContains("Output: myfile.txt").ShouldBeTrue();
     }
   }
 }

@@ -25,13 +25,13 @@ public class CompletionDirectiveTests
 
   public static async Task Non_path_candidates_resolve_to_NoFileComp()
   {
-    CompletionDirective directive = DynamicCompletionHandler.ResolveDirective(
+    CompletionDirective completionDirective = DynamicCompletionHandler.ResolveDirective(
     [
       new CompletionCandidate("deploy", null, CompletionType.Command),
       new CompletionCandidate("--force", null, CompletionType.Option)
     ]);
 
-    directive.ShouldBe(CompletionDirective.NoFileComp);
+    completionDirective.ShouldBe(CompletionDirective.NoFileComp);
 
     await Task.CompletedTask;
   }
@@ -45,61 +45,61 @@ public class CompletionDirectiveTests
 
   public static async Task File_candidate_leaves_file_completion_enabled()
   {
-    CompletionDirective directive = DynamicCompletionHandler.ResolveDirective(
+    CompletionDirective completionDirective = DynamicCompletionHandler.ResolveDirective(
     [
       new CompletionCandidate("", null, CompletionType.File),
       new CompletionCandidate("deploy", null, CompletionType.Command)
     ]);
 
-    directive.HasFlag(CompletionDirective.NoFileComp).ShouldBeFalse();
-    directive.HasFlag(CompletionDirective.FilterDirs).ShouldBeFalse();
+    completionDirective.HasFlag(CompletionDirective.NoFileComp).ShouldBeFalse();
+    completionDirective.HasFlag(CompletionDirective.FilterDirs).ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Directory_candidate_enables_directory_only_completion()
   {
-    CompletionDirective directive = DynamicCompletionHandler.ResolveDirective(
+    CompletionDirective completionDirective = DynamicCompletionHandler.ResolveDirective(
     [
       new CompletionCandidate("", null, CompletionType.Directory)
     ]);
 
-    directive.ShouldBe(CompletionDirective.FilterDirs);
+    completionDirective.ShouldBe(CompletionDirective.FilterDirs);
 
     await Task.CompletedTask;
   }
 
   public static async Task File_candidate_may_still_request_NoFileComp()
   {
-    CompletionDirective directive = DynamicCompletionHandler.ResolveDirective(
+    CompletionDirective completionDirective = DynamicCompletionHandler.ResolveDirective(
     [
       new CompletionCandidate("notes.txt", null, CompletionType.File, CompletionDirective: CompletionDirective.NoFileComp)
     ]);
 
-    directive.HasFlag(CompletionDirective.NoFileComp).ShouldBeTrue();
+    completionDirective.HasFlag(CompletionDirective.NoFileComp).ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task NoSpace_and_KeepOrder_are_copied_onto_directive()
   {
-    CompletionDirective directive = DynamicCompletionHandler.ResolveDirective(
+    CompletionDirective completionDirective = DynamicCompletionHandler.ResolveDirective(
     [
       new CompletionCandidate("key=", null, CompletionType.Parameter, CompletionDirective: CompletionDirective.NoSpace),
       new CompletionCandidate("first", null, CompletionType.Parameter, CompletionDirective: CompletionDirective.KeepOrder)
     ]);
 
-    directive.ShouldBe(CompletionDirective.NoFileComp | CompletionDirective.NoSpace | CompletionDirective.KeepOrder);
+    completionDirective.ShouldBe(CompletionDirective.NoFileComp | CompletionDirective.NoSpace | CompletionDirective.KeepOrder);
 
     await Task.CompletedTask;
   }
 
   public static async Task Complete_with_path_source_emits_file_directive_and_spaced_value()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("open {path}").WithHandler((string path) => path.Length).AsCommand().Done()
       .EnableCompletion(configure: registry =>
       {
@@ -107,10 +107,10 @@ public class CompletionDirectiveTests
       })
       .Build();
 
-    int exitCode = await app.RunAsync(["__complete", "2", "app", "open"]);
+    int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "open"]);
 
     exitCode.ShouldBe(0);
-    string[] lines = [.. terminal.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.TrimEnd('\r'))];
+    string[] lines = [.. testTerminal.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.TrimEnd('\r'))];
     lines.ShouldContain("my notes.txt");
     lines.ShouldContain($":{(int)(CompletionDirective.NoSpace | CompletionDirective.KeepOrder)}");
     lines.ShouldNotContain(":4");

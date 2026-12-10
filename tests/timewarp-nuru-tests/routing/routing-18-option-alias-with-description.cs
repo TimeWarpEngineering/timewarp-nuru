@@ -25,77 +25,77 @@ public class OptionAliasWithDescriptionTests
 
   public static async Task Should_match_option_alias_with_description_short_form()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hello {name} --upper,-u|Convert to uppercase").WithHandler((string name, bool upper) => $"name:{name}|upper:{upper}")
       .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["hello", "World", "-u"]);
+    int exitCode = await nuruApp.RunAsync(["hello", "World", "-u"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("name:World|upper:True").ShouldBeTrue();
+    testTerminal.OutputContains("name:World|upper:True").ShouldBeTrue();
   }
 
   public static async Task Should_match_option_alias_with_description_long_form()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hello {name} --upper,-u|Convert to uppercase").WithHandler((string name, bool upper) => $"name:{name}|upper:{upper}")
       .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["hello", "World", "--upper"]);
+    int exitCode = await nuruApp.RunAsync(["hello", "World", "--upper"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("name:World|upper:True").ShouldBeTrue();
+    testTerminal.OutputContains("name:World|upper:True").ShouldBeTrue();
   }
 
   public static async Task Should_match_option_alias_with_description_omitted()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hello {name} --upper,-u|Convert to uppercase").WithHandler((string name, bool upper) => $"name:{name}|upper:{upper}")
       .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["hello", "World"]);
+    int exitCode = await nuruApp.RunAsync(["hello", "World"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("name:World|upper:False").ShouldBeTrue();
+    testTerminal.OutputContains("name:World|upper:False").ShouldBeTrue();
   }
 
   public static async Task Should_match_complex_pattern_with_description_deploy_dry_run_short()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env} --dry-run,-d|Preview mode").WithHandler((string env, bool dryRun) => $"env:{env}|dryRun:{dryRun}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "prod", "-d"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "prod", "-d"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("env:prod|dryRun:True").ShouldBeTrue();
+    testTerminal.OutputContains("env:prod|dryRun:True").ShouldBeTrue();
   }
 
   public static async Task Should_match_complex_pattern_with_description_deploy_dry_run_long()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env} --dry-run,-d|Preview mode").WithHandler((string env, bool dryRun) => $"env:{env}|dryRun:{dryRun}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "prod", "--dry-run"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "prod", "--dry-run"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("env:prod|dryRun:True").ShouldBeTrue();
+    testTerminal.OutputContains("env:prod|dryRun:True").ShouldBeTrue();
   }
 }
 

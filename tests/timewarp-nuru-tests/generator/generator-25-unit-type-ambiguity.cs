@@ -23,23 +23,23 @@ namespace TimeWarp.Nuru.Tests.Generator.UnitTypeAmbiguity
 
     public static async Task Should_support_async_expression_body_delegate_returning_unit()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("ping").WithHandler(async () => { await Task.Delay(1); return Unit.Value; })
         .WithDescription("Async handler returning Unit").AsCommand().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["ping"]);
+      int exitCode = await nuruApp.RunAsync(["ping"]);
 
       exitCode.ShouldBe(0);
     }
 
     public static async Task Should_support_async_block_body_delegate_with_param_returning_unit()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("echo {message}").WithHandler(async (string message) =>
         {
           await Task.Delay(1);
@@ -47,7 +47,7 @@ namespace TimeWarp.Nuru.Tests.Generator.UnitTypeAmbiguity
         }).WithDescription("Async handler with param returning Unit").AsCommand().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["echo", "hello"]);
+      int exitCode = await nuruApp.RunAsync(["echo", "hello"]);
 
       exitCode.ShouldBe(0);
     }

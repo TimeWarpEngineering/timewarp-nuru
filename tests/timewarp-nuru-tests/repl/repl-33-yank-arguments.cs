@@ -129,15 +129,15 @@ public class YankArgumentTests
 
   public static async Task Should_yank_last_argument_with_alt_period()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet Alice");
-    terminal.QueueLine("greet Bob");
-    terminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet Alice");
+    testTerminal.QueueLine("greet Bob");
+    testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -149,25 +149,25 @@ public class YankArgumentTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Received: Bob").ShouldBeTrue("Alt+. should yank last argument from history");
+    testTerminal.OutputContains("Received: Bob").ShouldBeTrue("Alt+. should yank last argument from history");
   }
 
   public static async Task Should_cycle_through_history_with_consecutive_alt_period()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet Alice");
-    terminal.QueueLine("greet Bob");
-    terminal.QueueLine("greet Carol");
-    terminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
-    terminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
-    terminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet Alice");
+    testTerminal.QueueLine("greet Bob");
+    testTerminal.QueueLine("greet Carol");
+    testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+    testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+    testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -179,22 +179,22 @@ public class YankArgumentTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Received: Alice").ShouldBeTrue("Consecutive Alt+. should cycle to older history entries");
+    testTerminal.OutputContains("Received: Alice").ShouldBeTrue("Consecutive Alt+. should cycle to older history entries");
   }
 
   public static async Task Should_handle_quoted_last_argument()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("say Greeting");
-    terminal.QueueKeys("echo ");
-    terminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("say Greeting");
+    testTerminal.QueueKeys("echo ");
+    testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("say {message}")
         .WithHandler((string message) => $"Said: {message}")
         .AsCommand()
@@ -206,20 +206,20 @@ public class YankArgumentTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Echo: Greeting").ShouldBeTrue("Alt+. should yank last argument");
+    testTerminal.OutputContains("Echo: Greeting").ShouldBeTrue("Alt+. should yank last argument");
   }
 
   public static async Task Should_handle_empty_history()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hello")
         .WithHandler(() => "Hello!")
         .AsQuery()
@@ -227,23 +227,23 @@ public class YankArgumentTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Hello!").ShouldBeTrue("Session should complete normally");
+    testTerminal.OutputContains("Hello!").ShouldBeTrue("Session should complete normally");
   }
 
   public static async Task Should_handle_alt_period_with_empty_history()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("status");
-    terminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
-    terminal.QueueKey(ConsoleKey.Escape);
-    terminal.QueueKeys("hello");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("status");
+    testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Escape);
+    testTerminal.QueueKeys("hello");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status")
         .WithHandler(() => "Status OK")
         .AsQuery()
@@ -259,9 +259,9 @@ public class YankArgumentTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Hello!").ShouldBeTrue("Should complete after Alt+. and Escape");
+    testTerminal.OutputContains("Hello!").ShouldBeTrue("Should complete after Alt+. and Escape");
   }
 }
 

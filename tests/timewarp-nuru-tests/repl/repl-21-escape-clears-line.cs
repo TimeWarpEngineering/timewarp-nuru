@@ -26,9 +26,9 @@ public class EscapeClearsLineTests
   [Timeout(5000)]
   public static async Task Should_clear_line_on_escape()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status")
         .WithHandler(() => { })
         .AsQuery()
@@ -40,29 +40,29 @@ public class EscapeClearsLineTests
       })
       .Build();
 
-    terminal.QueueKeys("asdfasdf");
-    terminal.QueueKey(ConsoleKey.Escape);
-    terminal.QueueLine("status");
-    terminal.QueueLine("exit");
+    testTerminal.QueueKeys("asdfasdf");
+    testTerminal.QueueKey(ConsoleKey.Escape);
+    testTerminal.QueueLine("status");
+    testTerminal.QueueLine("exit");
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("status")
+    testTerminal.OutputContains("status")
       .ShouldBeTrue("Should show 'status' command in output");
 
-    terminal.OutputContains("No matching command found")
+    testTerminal.OutputContains("No matching command found")
       .ShouldBeFalse("Should NOT show error since 'asdfasdf' was cleared by Escape");
 
-    terminal.OutputContains("asdfasdfstatus")
+    testTerminal.OutputContains("asdfasdfstatus")
       .ShouldBeFalse("Should NOT have concatenated the cleared text with new input");
   }
 
   [Timeout(5000)]
   public static async Task Should_clear_partial_command_on_escape()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status")
         .WithHandler(() => { })
         .AsQuery()
@@ -78,26 +78,26 @@ public class EscapeClearsLineTests
       })
       .Build();
 
-    terminal.QueueKeys("sta");
-    terminal.QueueKey(ConsoleKey.Escape);
-    terminal.QueueLine("status");
-    terminal.QueueLine("exit");
+    testTerminal.QueueKeys("sta");
+    testTerminal.QueueKey(ConsoleKey.Escape);
+    testTerminal.QueueLine("status");
+    testTerminal.QueueLine("exit");
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("status")
+    testTerminal.OutputContains("status")
       .ShouldBeTrue("Should show 'status' command in output");
 
-    terminal.OutputContains("No matching command found")
+    testTerminal.OutputContains("No matching command found")
       .ShouldBeFalse("Should NOT show error since 'sta' was cleared by Escape");
   }
 
   [Timeout(5000)]
   public static async Task Should_clear_line_during_tab_completion()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status")
         .WithHandler(() => { })
         .AsQuery()
@@ -113,21 +113,21 @@ public class EscapeClearsLineTests
       })
       .Build();
 
-    terminal.QueueKeys("s");
-    terminal.QueueKey(ConsoleKey.Tab);
-    terminal.QueueKey(ConsoleKey.Escape);
-    terminal.QueueLine("status");
-    terminal.QueueLine("exit");
+    testTerminal.QueueKeys("s");
+    testTerminal.QueueKey(ConsoleKey.Tab);
+    testTerminal.QueueKey(ConsoleKey.Escape);
+    testTerminal.QueueLine("status");
+    testTerminal.QueueLine("exit");
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Available completions")
+    testTerminal.OutputContains("Available completions")
       .ShouldBeTrue("Should have shown completions for 's'");
 
-    terminal.OutputContains("status")
+    testTerminal.OutputContains("status")
       .ShouldBeTrue("Should execute 'status' after Escape cleared both input and completions");
 
-    terminal.OutputContains("No matching command found")
+    testTerminal.OutputContains("No matching command found")
       .ShouldBeFalse("Should NOT show error after Escape");
   }
 }

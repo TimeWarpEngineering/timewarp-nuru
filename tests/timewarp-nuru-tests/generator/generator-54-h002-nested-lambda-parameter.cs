@@ -42,7 +42,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen54H002NestedLambdaParameter
           .Build();
         """;
 
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -51,14 +51,14 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen54H002NestedLambdaParameter
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "H002NestedLambdaRepro",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
       return CSharpGeneratorDriver.Create(new NuruGenerator())
-        .RunGenerators(compilation)
+        .RunGenerators(cSharpCompilation)
         .GetRunResult()
         .Results[0]
         .Diagnostics;
@@ -87,9 +87,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen54H002NestedLambdaParameter
     {
       ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator("(int[] ids) => ids.Sum(i => i + offset)");
 
-      Diagnostic? h002 = diagnostics.FirstOrDefault(d => d.Id == "NURU_H002");
-      h002.ShouldNotBeNull();
-      h002.GetMessage(CultureInfo.InvariantCulture).ShouldContain("variable(s): offset.");
+      Diagnostic? h002Diagnostic = diagnostics.FirstOrDefault(d => d.Id == "NURU_H002");
+      h002Diagnostic.ShouldNotBeNull();
+      h002Diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("variable(s): offset.");
 
       await Task.CompletedTask;
     }

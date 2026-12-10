@@ -44,17 +44,17 @@ public class PromotionJsonParseTests
     runs.ShouldNotBeNull();
     runs.Count.ShouldBe(2);
 
-    CiRunSummary release = runs[0];
-    release.DatabaseId.ShouldBe(27553776617);
-    release.Event.ShouldBe("release");
-    release.HeadSha.ShouldBe("b2eea2c9acdd5f1a0cd3f1a07af36ed1658409b1");
-    release.CreatedAt.ShouldBe("2026-06-15T14:34:37Z");
+    CiRunSummary releaseCiRunSummary = runs[0];
+    releaseCiRunSummary.DatabaseId.ShouldBe(27553776617);
+    releaseCiRunSummary.Event.ShouldBe("release");
+    releaseCiRunSummary.HeadSha.ShouldBe("b2eea2c9acdd5f1a0cd3f1a07af36ed1658409b1");
+    releaseCiRunSummary.CreatedAt.ShouldBe("2026-06-15T14:34:37Z");
 
-    CiRunSummary push = runs[1];
-    push.DatabaseId.ShouldBe(27553073284);
-    push.Event.ShouldBe("push");
-    push.HeadSha.ShouldBe("b2eea2c9acdd5f1a0cd3f1a07af36ed1658409b1");
-    push.CreatedAt.ShouldBe("2026-06-15T14:23:42Z");
+    CiRunSummary pushCiRunSummary = runs[1];
+    pushCiRunSummary.DatabaseId.ShouldBe(27553073284);
+    pushCiRunSummary.Event.ShouldBe("push");
+    pushCiRunSummary.HeadSha.ShouldBe("b2eea2c9acdd5f1a0cd3f1a07af36ed1658409b1");
+    pushCiRunSummary.CreatedAt.ShouldBe("2026-06-15T14:23:42Z");
 
     await Task.CompletedTask;
   }
@@ -75,29 +75,29 @@ public class PromotionJsonParseTests
 
   public static async Task Run_artifacts_response_parses_ignoring_unmapped_fields()
   {
-    RunArtifactListResponse? response = JsonSerializer.Deserialize(RunArtifactsJson, DevCliJsonContext.Default.RunArtifactListResponse);
+    RunArtifactListResponse? runArtifactListResponse = JsonSerializer.Deserialize(RunArtifactsJson, DevCliJsonContext.Default.RunArtifactListResponse);
 
-    response.ShouldNotBeNull();
-    response.Artifacts.Count.ShouldBe(1);
+    runArtifactListResponse.ShouldNotBeNull();
+    runArtifactListResponse.Artifacts.Count.ShouldBe(1);
 
-    RunArtifact artifact = response.Artifacts[0];
-    artifact.Id.ShouldBe(7641180843);
-    artifact.Name.ShouldBe("Packages-42");
-    artifact.Expired.ShouldBeFalse();
+    RunArtifact runArtifact = runArtifactListResponse.Artifacts[0];
+    runArtifact.Id.ShouldBe(7641180843);
+    runArtifact.Name.ShouldBe("Packages-42");
+    runArtifact.Expired.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Run_artifacts_parse_feeds_selection_correctly()
   {
-    RunArtifactListResponse? response = JsonSerializer.Deserialize(RunArtifactsJson, DevCliJsonContext.Default.RunArtifactListResponse);
-    response.ShouldNotBeNull();
+    RunArtifactListResponse? runArtifactListResponse = JsonSerializer.Deserialize(RunArtifactsJson, DevCliJsonContext.Default.RunArtifactListResponse);
+    runArtifactListResponse.ShouldNotBeNull();
 
-    PackagesArtifactOutcome outcome = CiRunPromotion.SelectPackagesArtifact(response.Artifacts);
+    PackagesArtifactOutcome packagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact(runArtifactListResponse.Artifacts);
 
-    outcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
-    outcome.RunArtifact.ShouldNotBeNull();
-    outcome.RunArtifact.Name.ShouldBe("Packages-42");
+    packagesArtifactOutcome.PackagesArtifactStatus.ShouldBe(PackagesArtifactStatus.Found);
+    packagesArtifactOutcome.RunArtifact.ShouldNotBeNull();
+    packagesArtifactOutcome.RunArtifact.Name.ShouldBe("Packages-42");
 
     await Task.CompletedTask;
   }
@@ -114,10 +114,10 @@ public class PromotionJsonParseTests
 
   public static async Task Empty_artifacts_array_parses_to_empty()
   {
-    RunArtifactListResponse? response = JsonSerializer.Deserialize("""{"total_count":0,"artifacts":[]}""", DevCliJsonContext.Default.RunArtifactListResponse);
+    RunArtifactListResponse? runArtifactListResponse = JsonSerializer.Deserialize("""{"total_count":0,"artifacts":[]}""", DevCliJsonContext.Default.RunArtifactListResponse);
 
-    response.ShouldNotBeNull();
-    response.Artifacts.ShouldBeEmpty();
+    runArtifactListResponse.ShouldNotBeNull();
+    runArtifactListResponse.Artifacts.ShouldBeEmpty();
 
     await Task.CompletedTask;
   }

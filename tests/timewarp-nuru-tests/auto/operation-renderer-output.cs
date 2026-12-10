@@ -38,88 +38,88 @@ public class OperationRendererOutputTests
 
   public static async Task Should_add_a_newline_after_renderer_text_by_default()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T511VerbatimQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t511verbatim"]);
+    int exitCode = await nuruApp.RunAsync(["t511verbatim"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.ShouldStartWith(T511TextRenderer.Text);
-    terminal.Output.ShouldEndWith("\n");
+    testTerminal.Output.ShouldStartWith(T511TextRenderer.Text);
+    testTerminal.Output.ShouldEndWith("\n");
   }
 
   public static async Task Should_write_renderer_text_verbatim_when_opted_in()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .UseVerbatimRendererOutput()
       .Map<T511VerbatimQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t511verbatim"]);
+    int exitCode = await nuruApp.RunAsync(["t511verbatim"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.ShouldBe(T511TextRenderer.Text);
+    testTerminal.Output.ShouldBe(T511TextRenderer.Text);
   }
 
   public static async Task Should_write_renderer_text_verbatim_on_the_json_args_path()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .UseVerbatimRendererOutput()
       .Map<T511VerbatimQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t511verbatim", "--json-args", "{}"]);
+    int exitCode = await nuruApp.RunAsync(["t511verbatim", "--json-args", "{}"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.ShouldBe(T511TextRenderer.Text);
+    testTerminal.Output.ShouldBe(T511TextRenderer.Text);
   }
 
   public static async Task Should_render_verbatim_through_render_async()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .UseVerbatimRendererOutput()
       .Map<T511VerbatimQuery>()
       .Build();
 
-    app.TryBind("t511verbatim", default, out NuruBoundRequest? request, out NuruBindError? error).ShouldBeTrue(error?.Message);
-    object? result = await app.InvokeAsync(request);
-    using TestTerminal render = new();
-    int exitCode = await app.RenderAsync(request, result, render);
+    nuruApp.TryBind("t511verbatim", default, out NuruBoundRequest? nuruBoundRequest, out NuruBindError? nuruBindError).ShouldBeTrue(nuruBindError?.Message);
+    object? result = await nuruApp.InvokeAsync(nuruBoundRequest);
+    using TestTerminal renderTestTerminal = new();
+    int exitCode = await nuruApp.RenderAsync(nuruBoundRequest, result, renderTestTerminal);
 
     exitCode.ShouldBe(0);
-    render.Output.ShouldBe(T511TextRenderer.Text);
+    renderTestTerminal.Output.ShouldBe(T511TextRenderer.Text);
   }
 
   public static async Task Should_keep_the_output_strategy_newline_in_verbatim_mode()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .UseVerbatimRendererOutput()
       .Map<T511PlainQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t511plain"]);
+    int exitCode = await nuruApp.RunAsync(["t511plain"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.ShouldStartWith("plain");
-    terminal.Output.ShouldEndWith("\n");
+    testTerminal.Output.ShouldStartWith("plain");
+    testTerminal.Output.ShouldEndWith("\n");
   }
 
   public static async Task Should_write_a_registered_problem_renderer_to_stderr_and_keep_the_status()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .ConfigureServices(static services =>
       {
         services.AddSingleton<T511ProblemPrefix>();
@@ -128,20 +128,20 @@ public class OperationRendererOutputTests
       .Map<T511ProblemQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t511problem"]);
+    int exitCode = await nuruApp.RunAsync(["t511problem"]);
 
     exitCode.ShouldBe(17);
-    terminal.ErrorOutput.ShouldStartWith("error=Bad input status=17");
-    terminal.ErrorOutput.ShouldEndWith("\n");
-    terminal.ErrorContains("https://example.test/t511").ShouldBeFalse();
-    terminal.Output.ShouldBeEmpty();
+    testTerminal.ErrorOutput.ShouldStartWith("error=Bad input status=17");
+    testTerminal.ErrorOutput.ShouldEndWith("\n");
+    testTerminal.ErrorContains("https://example.test/t511").ShouldBeFalse();
+    testTerminal.Output.ShouldBeEmpty();
   }
 
   public static async Task Should_write_a_problem_renderer_verbatim_when_opted_in()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .UseVerbatimRendererOutput()
       .ConfigureServices(static services =>
       {
@@ -151,17 +151,17 @@ public class OperationRendererOutputTests
       .Map<T511ProblemQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t511problem"]);
+    int exitCode = await nuruApp.RunAsync(["t511problem"]);
 
     exitCode.ShouldBe(17);
-    terminal.ErrorOutput.ShouldBe("error=Bad input status=17");
+    testTerminal.ErrorOutput.ShouldBe("error=Bad input status=17");
   }
 
   public static async Task Should_exit_1_with_a_problem_renderer_when_the_status_is_out_of_range()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .ConfigureServices(static services =>
       {
         services.AddSingleton<T511ProblemPrefix>();
@@ -170,17 +170,17 @@ public class OperationRendererOutputTests
       .Map<T511BadStatusQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t511badstatus"]);
+    int exitCode = await nuruApp.RunAsync(["t511badstatus"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorOutput.ShouldStartWith("error=Too big status=999");
+    testTerminal.ErrorOutput.ShouldStartWith("error=Too big status=999");
   }
 
   public static async Task Should_use_a_runtime_di_problem_renderer()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .UseMicrosoftDependencyInjection()
       .UseVerbatimRendererOutput()
       .ConfigureServices(static services =>
@@ -191,25 +191,25 @@ public class OperationRendererOutputTests
       .Map<T511ProblemQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t511problem"]);
+    int exitCode = await nuruApp.RunAsync(["t511problem"]);
 
     exitCode.ShouldBe(17);
-    terminal.ErrorOutput.ShouldBe("error=Bad input status=17");
+    testTerminal.ErrorOutput.ShouldBe("error=Bad input status=17");
   }
 
   public static async Task Should_keep_the_default_problem_lines_without_a_problem_renderer()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .UseVerbatimRendererOutput()
       .Map<T511ProblemQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t511problem"]);
+    int exitCode = await nuruApp.RunAsync(["t511problem"]);
 
     exitCode.ShouldBe(17);
-    string[] lines = terminal.ErrorOutput.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+    string[] lines = testTerminal.ErrorOutput.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
     lines.ShouldBe(["https://example.test/t511 Bad input", "too small"]);
   }
 }
@@ -261,15 +261,15 @@ public sealed class T511ProblemPrefix
 
 public sealed class T511ProblemRenderer : IResponseRenderer<SharedProblemDetails>
 {
-  private readonly T511ProblemPrefix Prefix;
+  private readonly T511ProblemPrefix T511ProblemPrefix;
 
-  public T511ProblemRenderer(T511ProblemPrefix prefix)
+  public T511ProblemRenderer(T511ProblemPrefix t511ProblemPrefix)
   {
-    Prefix = prefix;
+    T511ProblemPrefix = t511ProblemPrefix;
   }
 
   public string Render(SharedProblemDetails response) =>
-    $"{Prefix.Value}{response.Title} status={response.Status}";
+    $"{T511ProblemPrefix.Value}{response.Title} status={response.Status}";
 }
 
 [Operation("t511problem")]

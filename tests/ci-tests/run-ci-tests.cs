@@ -21,12 +21,12 @@ using TimeWarp.Amuru;
 WriteLine("TimeWarp.Nuru Multi-Mode Test Runner");
 WriteLine();
 
-Stopwatch multiExecute = Stopwatch.StartNew();
+Stopwatch multiExecuteStopwatch = Stopwatch.StartNew();
 int multiResult = await RunAllTests();
-multiExecute.Stop();
+multiExecuteStopwatch.Stop();
 WriteLine
 (
-  $"Multi-mode execute finished in {multiExecute.Elapsed.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}s"
+  $"Multi-mode execute finished in {multiExecuteStopwatch.Elapsed.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}s"
 );
 
 if (CoverageRelaunchedParent())

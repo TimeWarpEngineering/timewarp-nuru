@@ -32,9 +32,9 @@ internal static class GreenKeyMarkers
     return GreenKeyManifest.FormatId + "-" + key.ToLowerInvariant();
   }
 
-  internal static bool TryParseArtifactRow(string jsonLine, out GreenKeyArtifactRow row)
+  internal static bool TryParseArtifactRow(string jsonLine, out GreenKeyArtifactRow greenKeyArtifactRow)
   {
-    row = default;
+    greenKeyArtifactRow = default;
     if (string.IsNullOrWhiteSpace(jsonLine))
     {
       return false;
@@ -42,8 +42,8 @@ internal static class GreenKeyMarkers
 
     try
     {
-      using JsonDocument document = JsonDocument.Parse(jsonLine);
-      JsonElement root = document.RootElement;
+      using JsonDocument jsonDocument = JsonDocument.Parse(jsonLine);
+      JsonElement root = jsonDocument.RootElement;
       if (!root.TryGetProperty("id", out JsonElement idElement) || !idElement.TryGetInt64(out long id))
       {
         return false;
@@ -60,7 +60,7 @@ internal static class GreenKeyMarkers
         runId = parsedRun;
       }
 
-      row = new GreenKeyArtifactRow(
+      greenKeyArtifactRow = new GreenKeyArtifactRow(
         id,
         expired,
         createdAt,
@@ -79,36 +79,36 @@ internal static class GreenKeyMarkers
   {
     ArgumentNullException.ThrowIfNull(key);
     ArgumentNullException.ThrowIfNull(rows);
-    GreenKeyArtifactRow? best = null;
+    GreenKeyArtifactRow? bestGreenKeyArtifactRow = null;
     DateTimeOffset bestCreated = DateTimeOffset.MaxValue;
-    foreach (GreenKeyArtifactRow row in rows)
+    foreach (GreenKeyArtifactRow greenKeyArtifactRow in rows)
     {
-      if (row.Expired)
+      if (greenKeyArtifactRow.Expired)
       {
         continue;
       }
 
       DateTimeOffset created = DateTimeOffset.MaxValue;
-      if (row.CreatedAt is not null
-        && DateTimeOffset.TryParse(row.CreatedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset parsed))
+      if (greenKeyArtifactRow.CreatedAt is not null
+        && DateTimeOffset.TryParse(greenKeyArtifactRow.CreatedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset parsed))
       {
         created = parsed;
       }
 
-      if (best is null || created < bestCreated || (created == bestCreated && row.ArtifactId < best.Value.ArtifactId))
+      if (bestGreenKeyArtifactRow is null || created < bestCreated || (created == bestCreated && greenKeyArtifactRow.ArtifactId < bestGreenKeyArtifactRow.Value.ArtifactId))
       {
-        best = row;
+        bestGreenKeyArtifactRow = greenKeyArtifactRow;
         bestCreated = created;
       }
     }
 
-    if (best is null)
+    if (bestGreenKeyArtifactRow is null)
     {
       return null;
     }
 
-    GreenKeyArtifactRow chosen = best.Value;
-    return new GreenKeyMarker(key, chosen.RunId ?? 0, chosen.Commit ?? "", chosen.ArtifactId);
+    GreenKeyArtifactRow chosenGreenKeyArtifactRow = bestGreenKeyArtifactRow.Value;
+    return new GreenKeyMarker(key, chosenGreenKeyArtifactRow.RunId ?? 0, chosenGreenKeyArtifactRow.Commit ?? "", chosenGreenKeyArtifactRow.ArtifactId);
   }
 
   internal static string MarkerDocument(string key, string runId, string commit)
@@ -116,18 +116,18 @@ internal static class GreenKeyMarkers
     ArgumentNullException.ThrowIfNull(key);
     ArgumentNullException.ThrowIfNull(runId);
     ArgumentNullException.ThrowIfNull(commit);
-    using MemoryStream stream = new();
-    using (Utf8JsonWriter writer = new(stream))
+    using MemoryStream memoryStream = new();
+    using (Utf8JsonWriter utf8JsonWriter = new(memoryStream))
     {
-      writer.WriteStartObject();
-      writer.WriteString("format", GreenKeyManifest.FormatId);
-      writer.WriteString("key", key);
-      writer.WriteString("run", runId);
-      writer.WriteString("commit", commit);
-      writer.WriteEndObject();
+      utf8JsonWriter.WriteStartObject();
+      utf8JsonWriter.WriteString("format", GreenKeyManifest.FormatId);
+      utf8JsonWriter.WriteString("key", key);
+      utf8JsonWriter.WriteString("run", runId);
+      utf8JsonWriter.WriteString("commit", commit);
+      utf8JsonWriter.WriteEndObject();
     }
 
-    return Encoding.UTF8.GetString(stream.ToArray());
+    return Encoding.UTF8.GetString(memoryStream.ToArray());
   }
 
   internal static string ArtifactOutputLine(string key)

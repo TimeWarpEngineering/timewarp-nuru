@@ -71,10 +71,10 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
     public static async Task Should_respect_transient_lifetime()
     {
       Rdi15TransientCounter.Reset();
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -86,12 +86,12 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
           .Done()
         .Build();
 
-      await app.RunAsync(["rdi15-transient-counter"]);
-      string firstOutput = terminal.Output;
-      terminal.ClearOutput();
+      await nuruApp.RunAsync(["rdi15-transient-counter"]);
+      string firstOutput = testTerminal.Output;
+      testTerminal.ClearOutput();
 
-      await app.RunAsync(["rdi15-transient-counter"]);
-      string secondOutput = terminal.Output;
+      await nuruApp.RunAsync(["rdi15-transient-counter"]);
+      string secondOutput = testTerminal.Output;
 
       firstOutput.ShouldContain("1");
       secondOutput.ShouldContain("2");
@@ -100,10 +100,10 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
     public static async Task Should_respect_singleton_lifetime()
     {
       Rdi15SingletonCounter.Reset();
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -115,12 +115,12 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
           .Done()
         .Build();
 
-      await app.RunAsync(["rdi15-singleton-counter"]);
-      string firstOutput = terminal.Output;
-      terminal.ClearOutput();
+      await nuruApp.RunAsync(["rdi15-singleton-counter"]);
+      string firstOutput = testTerminal.Output;
+      testTerminal.ClearOutput();
 
-      await app.RunAsync(["rdi15-singleton-counter"]);
-      string secondOutput = terminal.Output;
+      await nuruApp.RunAsync(["rdi15-singleton-counter"]);
+      string secondOutput = testTerminal.Output;
 
       firstOutput.ShouldContain("1");
       secondOutput.ShouldContain("1");

@@ -23,21 +23,21 @@ using global::DevCli;
 [TestTag("DevCli")]
 public class DevAuditRunnerTests
 {
-  private static readonly DevAuditContext Context = new(Environment.CurrentDirectory);
+  private static readonly DevAuditContext DevAuditContext = new(Environment.CurrentDirectory);
 
   [ModuleInitializer]
   internal static void Register() => RegisterTests<DevAuditRunnerTests>();
 
   public static async Task No_checks_prints_nothing_to_run_and_exits_zero()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync([], Context, terminal, devAuditPassCache: null, CancellationToken.None);
+    DevAuditSummary devAuditSummary = await DevAuditRunner.RunAsync([], DevAuditContext, testTerminal, devAuditPassCache: null, CancellationToken.None);
 
-    summary.ExitCode.ShouldBe(0);
-    summary.Passed.ShouldBe(0);
-    summary.Failed.ShouldBe(0);
-    terminal.OutputContains(DevAuditRunner.NothingToRunLine).ShouldBeTrue();
+    devAuditSummary.ExitCode.ShouldBe(0);
+    devAuditSummary.Passed.ShouldBe(0);
+    devAuditSummary.Failed.ShouldBe(0);
+    testTerminal.OutputContains(DevAuditRunner.NothingToRunLine).ShouldBeTrue();
   }
 
   public static async Task Empty_registry_has_no_checks()
@@ -49,57 +49,57 @@ public class DevAuditRunnerTests
 
   public static async Task Passing_checks_print_one_line_each_with_time_and_exit_zero()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     IDevAuditCheck[] checks =
     [
       new FakeAuditCheck("first-check", DevAuditCheckResult.Pass()),
       new FakeAuditCheck("second-check", DevAuditCheckResult.Pass())
     ];
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync(checks, Context, terminal, devAuditPassCache: null, CancellationToken.None);
+    DevAuditSummary devAuditSummary = await DevAuditRunner.RunAsync(checks, DevAuditContext, testTerminal, devAuditPassCache: null, CancellationToken.None);
 
-    summary.ExitCode.ShouldBe(0);
-    summary.Passed.ShouldBe(2);
-    terminal.OutputContains("PASS first-check (").ShouldBeTrue();
-    terminal.OutputContains("PASS second-check (").ShouldBeTrue();
-    terminal.OutputContains("ms)").ShouldBeTrue();
-    terminal.OutputContains("dev audit: 2 passed, 0 failed").ShouldBeTrue();
+    devAuditSummary.ExitCode.ShouldBe(0);
+    devAuditSummary.Passed.ShouldBe(2);
+    testTerminal.OutputContains("PASS first-check (").ShouldBeTrue();
+    testTerminal.OutputContains("PASS second-check (").ShouldBeTrue();
+    testTerminal.OutputContains("ms)").ShouldBeTrue();
+    testTerminal.OutputContains("dev audit: 2 passed, 0 failed").ShouldBeTrue();
   }
 
   public static async Task Failing_check_prints_full_message_and_exits_non_zero()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     string message = "deps check failed:\n  TimeWarp.Amuru 1.0 is behind 2.0\n  run: dev deps update";
-    FakeAuditCheck after = new("after-check", DevAuditCheckResult.Pass());
+    FakeAuditCheck afterFakeAuditCheck = new("after-check", DevAuditCheckResult.Pass());
     IDevAuditCheck[] checks =
     [
       new FakeAuditCheck("deps-check", DevAuditCheckResult.Fail(message)),
-      after
+      afterFakeAuditCheck
     ];
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync(checks, Context, terminal, devAuditPassCache: null, CancellationToken.None);
+    DevAuditSummary devAuditSummary = await DevAuditRunner.RunAsync(checks, DevAuditContext, testTerminal, devAuditPassCache: null, CancellationToken.None);
 
-    summary.ExitCode.ShouldBe(1);
-    summary.Passed.ShouldBe(1);
-    summary.Failed.ShouldBe(1);
-    terminal.OutputContains("FAIL deps-check (").ShouldBeTrue();
-    terminal.OutputContains(message).ShouldBeTrue();
-    after.Ran.ShouldBeTrue();
-    terminal.OutputContains("PASS after-check (").ShouldBeTrue();
-    terminal.OutputContains("dev audit: 1 passed, 1 failed").ShouldBeTrue();
+    devAuditSummary.ExitCode.ShouldBe(1);
+    devAuditSummary.Passed.ShouldBe(1);
+    devAuditSummary.Failed.ShouldBe(1);
+    testTerminal.OutputContains("FAIL deps-check (").ShouldBeTrue();
+    testTerminal.OutputContains(message).ShouldBeTrue();
+    afterFakeAuditCheck.Ran.ShouldBeTrue();
+    testTerminal.OutputContains("PASS after-check (").ShouldBeTrue();
+    testTerminal.OutputContains("dev audit: 1 passed, 1 failed").ShouldBeTrue();
   }
 
   public static async Task Throwing_check_counts_as_failed_with_exception_text()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     IDevAuditCheck[] checks = [new ThrowingAuditCheck()];
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync(checks, Context, terminal, devAuditPassCache: null, CancellationToken.None);
+    DevAuditSummary devAuditSummary = await DevAuditRunner.RunAsync(checks, DevAuditContext, testTerminal, devAuditPassCache: null, CancellationToken.None);
 
-    summary.ExitCode.ShouldBe(1);
-    terminal.OutputContains("FAIL throwing-check (").ShouldBeTrue();
-    terminal.OutputContains("InvalidOperationException: config file missing").ShouldBeTrue();
-    terminal.OutputContains("dev audit: 0 passed, 1 failed").ShouldBeTrue();
+    devAuditSummary.ExitCode.ShouldBe(1);
+    testTerminal.OutputContains("FAIL throwing-check (").ShouldBeTrue();
+    testTerminal.OutputContains("InvalidOperationException: config file missing").ShouldBeTrue();
+    testTerminal.OutputContains("dev audit: 0 passed, 1 failed").ShouldBeTrue();
   }
 
   public static async Task Elapsed_formats_ms_under_a_second_and_seconds_above()
@@ -111,7 +111,7 @@ public class DevAuditRunnerTests
   }
 }
 
-internal sealed class FakeAuditCheck(string name, DevAuditCheckResult result) : IDevAuditCheck
+internal sealed class FakeAuditCheck(string name, DevAuditCheckResult devAuditCheckResult) : IDevAuditCheck
 {
   public string Name { get; } = name;
 
@@ -120,7 +120,7 @@ internal sealed class FakeAuditCheck(string name, DevAuditCheckResult result) : 
   public ValueTask<DevAuditCheckResult> RunAsync(DevAuditContext context, CancellationToken cancellationToken)
   {
     Ran = true;
-    return ValueTask.FromResult(result);
+    return ValueTask.FromResult(devAuditCheckResult);
   }
 }
 

@@ -29,274 +29,274 @@ public class OptionModifiersTests
 
   public static async Task Should_parse_boolean_flag()
   {
-    CompiledRoute route = PatternParser.Parse("build --verbose");
+    CompiledRoute compiledRoute = PatternParser.Parse("build --verbose");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher verboseOption = route.OptionMatchers[0];
-    verboseOption.MatchPattern.ShouldBe("--verbose");
-    verboseOption.ExpectsValue.ShouldBeFalse();
+    OptionMatcher verboseOptionMatcher = compiledRoute.OptionMatchers[0];
+    verboseOptionMatcher.MatchPattern.ShouldBe("--verbose");
+    verboseOptionMatcher.ExpectsValue.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_option_with_required_value()
   {
-    CompiledRoute route = PatternParser.Parse("build --config {mode}");
+    CompiledRoute compiledRoute = PatternParser.Parse("build --config {mode}");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher configOption = route.OptionMatchers[0];
-    configOption.MatchPattern.ShouldBe("--config");
-    configOption.ExpectsValue.ShouldBeTrue();
-    configOption.ParameterName.ShouldBe("mode");
-    configOption.IsOptional.ShouldBeFalse();
+    OptionMatcher configOptionMatcher = compiledRoute.OptionMatchers[0];
+    configOptionMatcher.MatchPattern.ShouldBe("--config");
+    configOptionMatcher.ExpectsValue.ShouldBeTrue();
+    configOptionMatcher.ParameterName.ShouldBe("mode");
+    configOptionMatcher.IsOptional.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_option_with_optional_value()
   {
-    CompiledRoute route = PatternParser.Parse("build --config {mode?}");
+    CompiledRoute compiledRoute = PatternParser.Parse("build --config {mode?}");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher configOption = route.OptionMatchers[0];
-    configOption.MatchPattern.ShouldBe("--config");
-    configOption.ExpectsValue.ShouldBeTrue();
-    configOption.ParameterName.ShouldBe("mode");
+    OptionMatcher configOptionMatcher = compiledRoute.OptionMatchers[0];
+    configOptionMatcher.MatchPattern.ShouldBe("--config");
+    configOptionMatcher.ExpectsValue.ShouldBeTrue();
+    configOptionMatcher.ParameterName.ShouldBe("mode");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_optional_flag_with_required_value()
   {
-    CompiledRoute route = PatternParser.Parse("--tag? {tag}");
+    CompiledRoute compiledRoute = PatternParser.Parse("--tag? {tag}");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher tagOption = route.OptionMatchers[0];
-    tagOption.MatchPattern.ShouldBe("--tag");
-    tagOption.ExpectsValue.ShouldBeTrue();
-    tagOption.ParameterName.ShouldBe("tag");
-    tagOption.IsOptional.ShouldBeTrue();
+    OptionMatcher tagOptionMatcher = compiledRoute.OptionMatchers[0];
+    tagOptionMatcher.MatchPattern.ShouldBe("--tag");
+    tagOptionMatcher.ExpectsValue.ShouldBeTrue();
+    tagOptionMatcher.ParameterName.ShouldBe("tag");
+    tagOptionMatcher.IsOptional.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_optional_flag_with_optional_value()
   {
-    CompiledRoute route = PatternParser.Parse("--config? {mode?}");
+    CompiledRoute compiledRoute = PatternParser.Parse("--config? {mode?}");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher configOption = route.OptionMatchers[0];
-    configOption.MatchPattern.ShouldBe("--config");
-    configOption.ExpectsValue.ShouldBeTrue();
-    configOption.ParameterName.ShouldBe("mode");
-    configOption.IsOptional.ShouldBeTrue();
+    OptionMatcher configOptionMatcher = compiledRoute.OptionMatchers[0];
+    configOptionMatcher.MatchPattern.ShouldBe("--config");
+    configOptionMatcher.ExpectsValue.ShouldBeTrue();
+    configOptionMatcher.ParameterName.ShouldBe("mode");
+    configOptionMatcher.IsOptional.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_short_option_flag()
   {
-    CompiledRoute route = PatternParser.Parse("build -v");
+    CompiledRoute compiledRoute = PatternParser.Parse("build -v");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher vOption = route.OptionMatchers[0];
-    vOption.MatchPattern.ShouldBe("-v");
-    vOption.ExpectsValue.ShouldBeFalse();
+    OptionMatcher optionMatcher = compiledRoute.OptionMatchers[0];
+    optionMatcher.MatchPattern.ShouldBe("-v");
+    optionMatcher.ExpectsValue.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_short_option_with_value()
   {
-    CompiledRoute route = PatternParser.Parse("build -c {mode}");
+    CompiledRoute compiledRoute = PatternParser.Parse("build -c {mode}");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher cOption = route.OptionMatchers[0];
-    cOption.MatchPattern.ShouldBe("-c");
-    cOption.ExpectsValue.ShouldBeTrue();
-    cOption.ParameterName.ShouldBe("mode");
+    OptionMatcher cOptionMatcher = compiledRoute.OptionMatchers[0];
+    cOptionMatcher.MatchPattern.ShouldBe("-c");
+    cOptionMatcher.ExpectsValue.ShouldBeTrue();
+    cOptionMatcher.ParameterName.ShouldBe("mode");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_option_with_alias()
   {
-    CompiledRoute route = PatternParser.Parse("build --verbose,-v");
+    CompiledRoute compiledRoute = PatternParser.Parse("build --verbose,-v");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher verboseOption = route.OptionMatchers[0];
-    verboseOption.MatchPattern.ShouldBe("--verbose");
-    verboseOption.AlternateForm.ShouldBe("-v");
-    verboseOption.ExpectsValue.ShouldBeFalse();
+    OptionMatcher verboseOptionMatcher = compiledRoute.OptionMatchers[0];
+    verboseOptionMatcher.MatchPattern.ShouldBe("--verbose");
+    verboseOptionMatcher.AlternateForm.ShouldBe("-v");
+    verboseOptionMatcher.ExpectsValue.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_option_alias_with_value()
   {
-    CompiledRoute route = PatternParser.Parse("build --config,-c {mode}");
+    CompiledRoute compiledRoute = PatternParser.Parse("build --config,-c {mode}");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher configOption = route.OptionMatchers[0];
-    configOption.MatchPattern.ShouldBe("--config");
-    configOption.AlternateForm.ShouldBe("-c");
-    configOption.ExpectsValue.ShouldBeTrue();
-    configOption.ParameterName.ShouldBe("mode");
+    OptionMatcher configOptionMatcher = compiledRoute.OptionMatchers[0];
+    configOptionMatcher.MatchPattern.ShouldBe("--config");
+    configOptionMatcher.AlternateForm.ShouldBe("-c");
+    configOptionMatcher.ExpectsValue.ShouldBeTrue();
+    configOptionMatcher.ParameterName.ShouldBe("mode");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_multiple_options()
   {
-    CompiledRoute route = PatternParser.Parse("deploy --verbose --force --config {env}");
+    CompiledRoute compiledRoute = PatternParser.Parse("deploy --verbose --force --config {env}");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(3);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(3);
 
-    OptionMatcher verboseOption = route.OptionMatchers[0];
-    verboseOption.MatchPattern.ShouldBe("--verbose");
-    verboseOption.ExpectsValue.ShouldBeFalse();
+    OptionMatcher verboseOptionMatcher = compiledRoute.OptionMatchers[0];
+    verboseOptionMatcher.MatchPattern.ShouldBe("--verbose");
+    verboseOptionMatcher.ExpectsValue.ShouldBeFalse();
 
-    OptionMatcher forceOption = route.OptionMatchers[1];
-    forceOption.MatchPattern.ShouldBe("--force");
-    forceOption.ExpectsValue.ShouldBeFalse();
+    OptionMatcher forceOptionMatcher = compiledRoute.OptionMatchers[1];
+    forceOptionMatcher.MatchPattern.ShouldBe("--force");
+    forceOptionMatcher.ExpectsValue.ShouldBeFalse();
 
-    OptionMatcher configOption = route.OptionMatchers[2];
-    configOption.MatchPattern.ShouldBe("--config");
-    configOption.ExpectsValue.ShouldBeTrue();
+    OptionMatcher configOptionMatcher = compiledRoute.OptionMatchers[2];
+    configOptionMatcher.MatchPattern.ShouldBe("--config");
+    configOptionMatcher.ExpectsValue.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_typed_option_value()
   {
-    CompiledRoute route = PatternParser.Parse("server --port {num:int}");
+    CompiledRoute compiledRoute = PatternParser.Parse("server --port {num:int}");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher portOption = route.OptionMatchers[0];
-    portOption.MatchPattern.ShouldBe("--port");
-    portOption.ExpectsValue.ShouldBeTrue();
-    portOption.ParameterName.ShouldBe("num");
+    OptionMatcher portOptionMatcher = compiledRoute.OptionMatchers[0];
+    portOptionMatcher.MatchPattern.ShouldBe("--port");
+    portOptionMatcher.ExpectsValue.ShouldBeTrue();
+    portOptionMatcher.ParameterName.ShouldBe("num");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_repeated_option()
   {
-    CompiledRoute route = PatternParser.Parse("docker --env {var}*");
+    CompiledRoute compiledRoute = PatternParser.Parse("docker --env {var}*");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher envOption = route.OptionMatchers[0];
-    envOption.MatchPattern.ShouldBe("--env");
-    envOption.ExpectsValue.ShouldBeTrue();
-    envOption.ParameterName.ShouldBe("var");
-    envOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher envOptionMatcher = compiledRoute.OptionMatchers[0];
+    envOptionMatcher.MatchPattern.ShouldBe("--env");
+    envOptionMatcher.ExpectsValue.ShouldBeTrue();
+    envOptionMatcher.ParameterName.ShouldBe("var");
+    envOptionMatcher.IsRepeated.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_repeated_typed_option()
   {
-    CompiledRoute route = PatternParser.Parse("server --port {num:int}*");
+    CompiledRoute compiledRoute = PatternParser.Parse("server --port {num:int}*");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher portOption = route.OptionMatchers[0];
-    portOption.MatchPattern.ShouldBe("--port");
-    portOption.ExpectsValue.ShouldBeTrue();
-    portOption.ParameterName.ShouldBe("num");
-    portOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher portOptionMatcher = compiledRoute.OptionMatchers[0];
+    portOptionMatcher.MatchPattern.ShouldBe("--port");
+    portOptionMatcher.ExpectsValue.ShouldBeTrue();
+    portOptionMatcher.ParameterName.ShouldBe("num");
+    portOptionMatcher.IsRepeated.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_multiple_repeated_options()
   {
-    CompiledRoute route = PatternParser.Parse("build --define {key}* --exclude {pattern}*");
+    CompiledRoute compiledRoute = PatternParser.Parse("build --define {key}* --exclude {pattern}*");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(2);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(2);
 
-    OptionMatcher defineOption = route.OptionMatchers[0];
-    defineOption.MatchPattern.ShouldBe("--define");
-    defineOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher defineOptionMatcher = compiledRoute.OptionMatchers[0];
+    defineOptionMatcher.MatchPattern.ShouldBe("--define");
+    defineOptionMatcher.IsRepeated.ShouldBeTrue();
 
-    OptionMatcher excludeOption = route.OptionMatchers[1];
-    excludeOption.MatchPattern.ShouldBe("--exclude");
-    excludeOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher excludeOptionMatcher = compiledRoute.OptionMatchers[1];
+    excludeOptionMatcher.MatchPattern.ShouldBe("--exclude");
+    excludeOptionMatcher.IsRepeated.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_optional_flag_with_alias_boolean()
   {
-    CompiledRoute route = PatternParser.Parse("build --verbose,-v?");
+    CompiledRoute compiledRoute = PatternParser.Parse("build --verbose,-v?");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher verboseOption = route.OptionMatchers[0];
-    verboseOption.MatchPattern.ShouldBe("--verbose");
-    verboseOption.AlternateForm.ShouldBe("-v");
-    verboseOption.ExpectsValue.ShouldBeFalse();
-    verboseOption.IsOptional.ShouldBeTrue();
+    OptionMatcher verboseOptionMatcher = compiledRoute.OptionMatchers[0];
+    verboseOptionMatcher.MatchPattern.ShouldBe("--verbose");
+    verboseOptionMatcher.AlternateForm.ShouldBe("-v");
+    verboseOptionMatcher.ExpectsValue.ShouldBeFalse();
+    verboseOptionMatcher.IsOptional.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_optional_flag_with_alias_and_value()
   {
-    CompiledRoute route = PatternParser.Parse("backup {source} --output,-o? {file}");
+    CompiledRoute compiledRoute = PatternParser.Parse("backup {source} --output,-o? {file}");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher outputOption = route.OptionMatchers[0];
-    outputOption.MatchPattern.ShouldBe("--output");
-    outputOption.AlternateForm.ShouldBe("-o");
-    outputOption.ExpectsValue.ShouldBeTrue();
-    outputOption.ParameterName.ShouldBe("file");
-    outputOption.IsOptional.ShouldBeTrue();
+    OptionMatcher outputOptionMatcher = compiledRoute.OptionMatchers[0];
+    outputOptionMatcher.MatchPattern.ShouldBe("--output");
+    outputOptionMatcher.AlternateForm.ShouldBe("-o");
+    outputOptionMatcher.ExpectsValue.ShouldBeTrue();
+    outputOptionMatcher.ParameterName.ShouldBe("file");
+    outputOptionMatcher.IsOptional.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_optional_flag_with_alias_and_optional_value()
   {
-    CompiledRoute route = PatternParser.Parse("build --config,-c? {mode?}");
+    CompiledRoute compiledRoute = PatternParser.Parse("build --config,-c? {mode?}");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher configOption = route.OptionMatchers[0];
-    configOption.MatchPattern.ShouldBe("--config");
-    configOption.AlternateForm.ShouldBe("-c");
-    configOption.ExpectsValue.ShouldBeTrue();
-    configOption.ParameterName.ShouldBe("mode");
-    configOption.IsOptional.ShouldBeTrue();
+    OptionMatcher configOptionMatcher = compiledRoute.OptionMatchers[0];
+    configOptionMatcher.MatchPattern.ShouldBe("--config");
+    configOptionMatcher.AlternateForm.ShouldBe("-c");
+    configOptionMatcher.ExpectsValue.ShouldBeTrue();
+    configOptionMatcher.ParameterName.ShouldBe("mode");
+    configOptionMatcher.IsOptional.ShouldBeTrue();
 
     await Task.CompletedTask;
   }

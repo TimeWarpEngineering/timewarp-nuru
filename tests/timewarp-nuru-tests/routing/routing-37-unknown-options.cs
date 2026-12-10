@@ -28,52 +28,52 @@ public class UnknownOptionTests
 
   public static async Task Should_reject_unknown_option_on_route_with_options()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("kanban create {title} --folder? {folder?}")
         .WithHandler((string title, string? folder) => $"created:{title}|{folder}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["kanban", "create", "Title", "--repo", "timewarp-architecture"]);
+    int exitCode = await nuruApp.RunAsync(["kanban", "create", "Title", "--repo", "timewarp-architecture"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--repo'").ShouldBeTrue();
-    terminal.OutputContains("created:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--repo'").ShouldBeTrue();
+    testTerminal.OutputContains("created:").ShouldBeFalse();
   }
 
   public static async Task Should_suggest_closest_declared_option()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --verbose --config? {mode?}")
         .WithHandler((bool verbose, string? mode) => $"build:{verbose}|{mode}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "--verbos"]);
+    int exitCode = await nuruApp.RunAsync(["build", "--verbos"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--verbos'. Did you mean '--verbose'?").ShouldBeTrue();
-    terminal.OutputContains("build:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--verbos'. Did you mean '--verbose'?").ShouldBeTrue();
+    testTerminal.OutputContains("build:").ShouldBeFalse();
   }
 
   public static async Task Should_not_suggest_when_no_declared_option_is_close()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --verbose").WithHandler((bool verbose) => $"build:{verbose}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "--target-framework"]);
+    int exitCode = await nuruApp.RunAsync(["build", "--target-framework"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--target-framework'").ShouldBeTrue();
-    terminal.ErrorContains("Did you mean").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--target-framework'").ShouldBeTrue();
+    testTerminal.ErrorContains("Did you mean").ShouldBeFalse();
   }
 
   public static async Task Should_name_option_without_its_equals_value()
@@ -99,210 +99,210 @@ public class UnknownOptionTests
 
   public static async Task Should_reject_unknown_short_option()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env} --force,-f").WithHandler((string env, bool force) => $"deploy:{env}|{force}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "prod", "-x"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "prod", "-x"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '-x'. Use --help for usage.").ShouldBeTrue();
-    terminal.OutputContains("deploy:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '-x'. Use --help for usage.").ShouldBeTrue();
+    testTerminal.OutputContains("deploy:").ShouldBeFalse();
   }
 
   public static async Task Should_still_accept_declared_options_and_negative_numbers()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("shift {by:int} {scale:double} --verbose")
         .WithHandler((int by, double scale, bool verbose) => $"shift:{by}|{scale}|{verbose}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["shift", "-5", "-1.5e10", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["shift", "-5", "-1.5e10", "--verbose"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("shift:-5|-15000000000|True").ShouldBeTrue();
+    testTerminal.OutputContains("shift:-5|-15000000000|True").ShouldBeTrue();
   }
 
   public static async Task Should_keep_option_shaped_tokens_after_separator_as_positionals()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("run {*args} --verbose")
         .WithHandler((string[] args, bool verbose) => $"run:{string.Join(",", args)}|{verbose}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["run", "--verbose", "a", "--", "--not-mine", "-x"]);
+    int exitCode = await nuruApp.RunAsync(["run", "--verbose", "a", "--", "--not-mine", "-x"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("run:a,--not-mine,-x|True").ShouldBeTrue();
+    testTerminal.OutputContains("run:a,--not-mine,-x|True").ShouldBeTrue();
   }
 
   public static async Task Should_accept_real_positionals_in_catch_all()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("exec {*args}").WithHandler((string[] args) => $"exec:{string.Join(",", args)}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["exec", "ls", "-5", "readme.md"]);
+    int exitCode = await nuruApp.RunAsync(["exec", "ls", "-5", "readme.md"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("exec:ls,-5,readme.md").ShouldBeTrue();
+    testTerminal.OutputContains("exec:ls,-5,readme.md").ShouldBeTrue();
   }
 
   public static async Task Should_reject_unknown_option_before_separator_in_catch_all()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("exec {*args}").WithHandler((string[] args) => $"exec:{string.Join(",", args)}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["exec", "ls", "-la"]);
+    int exitCode = await nuruApp.RunAsync(["exec", "ls", "-la"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '-la'").ShouldBeTrue();
-    terminal.OutputContains("exec:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '-la'").ShouldBeTrue();
+    testTerminal.OutputContains("exec:").ShouldBeFalse();
   }
 
   public static async Task Should_reject_unknown_option_on_default_catch_all_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("{*args}").WithHandler((string[] args) => $"default:{string.Join(",", args)}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["anything", "--unknown"]);
+    int exitCode = await nuruApp.RunAsync(["anything", "--unknown"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--unknown'").ShouldBeTrue();
-    terminal.OutputContains("default:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--unknown'").ShouldBeTrue();
+    testTerminal.OutputContains("default:").ShouldBeFalse();
   }
 
   public static async Task Should_keep_unknown_command_for_extra_non_option_token()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}").WithHandler((string name) => $"hello:{name}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["greet", "bob", "extra"]);
+    int exitCode = await nuruApp.RunAsync(["greet", "bob", "extra"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown command").ShouldBeTrue();
-    terminal.ErrorContains("Unknown option").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown command").ShouldBeTrue();
+    testTerminal.ErrorContains("Unknown option").ShouldBeFalse();
   }
 
   public static async Task Should_reject_unknown_option_on_route_without_options()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}").WithHandler((string name) => $"hello:{name}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["greet", "bob", "--loud"]);
+    int exitCode = await nuruApp.RunAsync(["greet", "bob", "--loud"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--loud'").ShouldBeTrue();
-    terminal.OutputContains("hello:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--loud'").ShouldBeTrue();
+    testTerminal.OutputContains("hello:").ShouldBeFalse();
   }
 
   public static async Task Should_reject_extra_positional_on_route_with_options()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --verbose").WithHandler((bool verbose) => $"build:{verbose}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "stray"]);
+    int exitCode = await nuruApp.RunAsync(["build", "stray"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown command").ShouldBeTrue();
-    terminal.OutputContains("build:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown command").ShouldBeTrue();
+    testTerminal.OutputContains("build:").ShouldBeFalse();
   }
 
   public static async Task Should_let_a_later_route_match_when_one_route_saw_unknown_option()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy prod").WithHandler(() => "deploy:prod")
       .AsCommand().Done()
       .Map("deploy {env} --dry-run").WithHandler((string env, bool dryRun) => $"deploy:{env}|{dryRun}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "prod", "--dry-run"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "prod", "--dry-run"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("deploy:prod|True").ShouldBeTrue();
+    testTerminal.OutputContains("deploy:prod|True").ShouldBeTrue();
   }
 
   public static async Task Should_reject_unknown_option_on_alias_with_failed_option_guard()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T515MakeCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t515-mk", "--bogus", "--folder"]);
+    int exitCode = await nuruApp.RunAsync(["t515-mk", "--bogus", "--folder"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--bogus'").ShouldBeTrue();
-    terminal.OutputContains("t515-make:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--bogus'").ShouldBeTrue();
+    testTerminal.OutputContains("t515-make:").ShouldBeFalse();
   }
 
   public static async Task Should_run_alias_with_option_value()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T515MakeCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t515-mk", "--folder", "f"]);
+    int exitCode = await nuruApp.RunAsync(["t515-mk", "--folder", "f"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("t515-make:f").ShouldBeTrue();
+    testTerminal.OutputContains("t515-make:f").ShouldBeTrue();
   }
 
   public static async Task Should_reject_unknown_option_in_repl()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("build --verbos");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("build --verbos");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --verbose").WithHandler((bool verbose) => $"build:{verbose}")
       .AsCommand().Done()
       .AddRepl(options => options.ContinueOnError = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.ErrorContains("Unknown option '--verbos'. Did you mean '--verbose'?").ShouldBeTrue();
-    terminal.OutputContains("build:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--verbos'. Did you mean '--verbose'?").ShouldBeTrue();
+    testTerminal.OutputContains("build:").ShouldBeFalse();
   }
 }
 

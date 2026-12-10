@@ -39,40 +39,40 @@ public class CtrlCCancellationTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<CtrlCCancellationTests>();
 
-  private static TestTerminal? Terminal;
-  private static TaskCompletionSource CommandStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  private static TestTerminal? TestTerminal;
+  private static TaskCompletionSource CommandStartedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
   public static Task Setup()
   {
-    Terminal = new TestTerminal();
-    CommandStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    TestTerminal = new TestTerminal();
+    CommandStartedTaskCompletionSource = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     return Task.CompletedTask;
   }
 
   public static Task CleanUp()
   {
-    Terminal?.Dispose();
-    Terminal = null;
+    TestTerminal?.Dispose();
+    TestTerminal = null;
     return Task.CompletedTask;
   }
 
   internal static async Task<string> HangHandler(CancellationToken cancellationToken)
   {
-    CommandStarted.TrySetResult();
+    CommandStartedTaskCompletionSource.TrySetResult();
     await Task.Delay(TimeSpan.FromSeconds(30), cancellationToken);
     return "HANG-COMPLETED";
   }
 
   internal static string FirstWithCtrlC()
   {
-    Terminal!.SimulateCancelKeyPress();
+    TestTerminal!.SimulateCancelKeyPress();
     return "FIRST-RAN";
   }
 
   internal static string FirstWithDoubleCtrlC()
   {
-    Terminal!.SimulateCancelKeyPress();
-    Terminal!.SimulateCancelKeyPress();
+    TestTerminal!.SimulateCancelKeyPress();
+    TestTerminal!.SimulateCancelKeyPress();
     return "FIRST-RAN";
   }
 
@@ -81,12 +81,12 @@ public class CtrlCCancellationTests
 
   public static async Task Ctrl_c_cancels_in_flight_command_and_repl_survives()
   {
-    Terminal!.QueueLine("hang");
-    Terminal.QueueLine("after");
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("hang");
+    TestTerminal.QueueLine("after");
+    TestTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(Terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(TestTerminal)
       .Map("hang")
         .WithHandler(HangHandler)
         .AsCommand()
@@ -98,25 +98,25 @@ public class CtrlCCancellationTests
       .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
       .Build();
 
-    Task<int> repl = app.RunAsync(["--interactive"]);
-    await CommandStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
-    Terminal.SimulateCancelKeyPress();
+    Task<int> repl = nuruApp.RunAsync(["--interactive"]);
+    await CommandStartedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    TestTerminal.SimulateCancelKeyPress();
 
     await repl.WaitAsync(TimeSpan.FromSeconds(10));
 
-    Terminal.ErrorOutput.ShouldContain("Command cancelled", customMessage: "Ctrl+C must cancel the in-flight command");
-    Terminal.OutputContains("HANG-COMPLETED").ShouldBeFalse("the hung command must not run to completion");
-    Terminal.OutputContains("AFTER-RAN").ShouldBeTrue("the REPL must survive Ctrl+C and run the next command");
+    TestTerminal.ErrorOutput.ShouldContain("Command cancelled", customMessage: "Ctrl+C must cancel the in-flight command");
+    TestTerminal.OutputContains("HANG-COMPLETED").ShouldBeFalse("the hung command must not run to completion");
+    TestTerminal.OutputContains("AFTER-RAN").ShouldBeTrue("the REPL must survive Ctrl+C and run the next command");
   }
 
   public static async Task Ctrl_c_does_not_exit_the_repl_loop()
   {
-    Terminal!.QueueLine("first");
-    Terminal.QueueLine("second");
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("first");
+    TestTerminal.QueueLine("second");
+    TestTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(Terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(TestTerminal)
       .Map("first")
         .WithHandler(FirstWithCtrlC)
         .AsCommand()
@@ -128,20 +128,20 @@ public class CtrlCCancellationTests
       .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
       .Build();
 
-    await app.RunAsync(["--interactive"]).WaitAsync(TimeSpan.FromSeconds(10));
+    await nuruApp.RunAsync(["--interactive"]).WaitAsync(TimeSpan.FromSeconds(10));
 
-    Terminal.OutputContains("FIRST-RAN").ShouldBeTrue("sanity: first command ran");
-    Terminal.OutputContains("SECOND-RAN").ShouldBeTrue("Ctrl+C must not exit the REPL loop");
+    TestTerminal.OutputContains("FIRST-RAN").ShouldBeTrue("sanity: first command ran");
+    TestTerminal.OutputContains("SECOND-RAN").ShouldBeTrue("Ctrl+C must not exit the REPL loop");
   }
 
   public static async Task Double_ctrl_c_is_a_no_op_and_repl_continues()
   {
-    Terminal!.QueueLine("first");
-    Terminal.QueueLine("second");
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("first");
+    TestTerminal.QueueLine("second");
+    TestTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(Terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(TestTerminal)
       .Map("first")
         .WithHandler(FirstWithDoubleCtrlC)
         .AsCommand()
@@ -153,19 +153,19 @@ public class CtrlCCancellationTests
       .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
       .Build();
 
-    await app.RunAsync(["--interactive"]).WaitAsync(TimeSpan.FromSeconds(10));
+    await nuruApp.RunAsync(["--interactive"]).WaitAsync(TimeSpan.FromSeconds(10));
 
-    Terminal.OutputContains("SECOND-RAN").ShouldBeTrue("double Ctrl+C must not exit or crash the REPL");
+    TestTerminal.OutputContains("SECOND-RAN").ShouldBeTrue("double Ctrl+C must not exit or crash the REPL");
   }
 
   public static async Task External_token_cancellation_still_exits_loop()
   {
-    using CancellationTokenSource externalCts = new();
+    using CancellationTokenSource externalCancellationTokenSource = new();
 
-    Terminal!.QueueLine("hang");
+    TestTerminal!.QueueLine("hang");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(Terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(TestTerminal)
       .Map("hang")
         .WithHandler(HangHandler)
         .AsCommand()
@@ -173,9 +173,9 @@ public class CtrlCCancellationTests
       .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
       .Build();
 
-    Task repl = app.RunReplAsync(externalCts.Token);
-    await CommandStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
-    await externalCts.CancelAsync();
+    Task repl = nuruApp.RunReplAsync(externalCancellationTokenSource.Token);
+    await CommandStartedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    await externalCancellationTokenSource.CancelAsync();
 
     await Should.ThrowAsync<OperationCanceledException>(async () =>
       await repl.WaitAsync(TimeSpan.FromSeconds(10)));
@@ -183,12 +183,12 @@ public class CtrlCCancellationTests
 
   public static async Task Unrelated_timeout_oce_is_a_command_failure_not_a_cancellation()
   {
-    Terminal!.QueueLine("timeout");
-    Terminal.QueueLine("after");
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("timeout");
+    TestTerminal.QueueLine("after");
+    TestTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(Terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(TestTerminal)
       .Map("timeout")
         .WithHandler(ThrowUnrelatedTimeout)
         .AsCommand()
@@ -200,22 +200,22 @@ public class CtrlCCancellationTests
       .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
       .Build();
 
-    await app.RunAsync(["--interactive"]).WaitAsync(TimeSpan.FromSeconds(10));
+    await nuruApp.RunAsync(["--interactive"]).WaitAsync(TimeSpan.FromSeconds(10));
 
-    Terminal.ErrorOutput.Contains("Command cancelled", StringComparison.Ordinal)
+    TestTerminal.ErrorOutput.Contains("Command cancelled", StringComparison.Ordinal)
       .ShouldBeFalse("an unrelated OCE must not be reported as a user cancellation");
-    Terminal.ErrorOutput.ShouldContain("simulated HttpClient timeout");
-    Terminal.OutputContains("AFTER-RAN").ShouldBeTrue("the REPL must survive the failed command");
+    TestTerminal.ErrorOutput.ShouldContain("simulated HttpClient timeout");
+    TestTerminal.OutputContains("AFTER-RAN").ShouldBeTrue("the REPL must survive the failed command");
   }
 
   public static async Task Cancelled_command_does_not_trip_continue_on_error_teardown()
   {
-    Terminal!.QueueLine("hang");
-    Terminal.QueueLine("after");
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("hang");
+    TestTerminal.QueueLine("after");
+    TestTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(Terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(TestTerminal)
       .Map("hang")
         .WithHandler(HangHandler)
         .AsCommand()
@@ -232,12 +232,12 @@ public class CtrlCCancellationTests
       })
       .Build();
 
-    Task<int> repl = app.RunAsync(["--interactive"]);
-    await CommandStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
-    Terminal.SimulateCancelKeyPress();
+    Task<int> repl = nuruApp.RunAsync(["--interactive"]);
+    await CommandStartedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    TestTerminal.SimulateCancelKeyPress();
     await repl.WaitAsync(TimeSpan.FromSeconds(10));
 
-    Terminal.OutputContains("AFTER-RAN")
+    TestTerminal.OutputContains("AFTER-RAN")
       .ShouldBeTrue("cancellation must not trigger ContinueOnError teardown");
   }
 }

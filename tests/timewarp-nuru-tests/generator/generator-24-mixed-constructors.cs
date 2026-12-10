@@ -61,11 +61,11 @@ public class KanbanService : IKanbanService
 
     public static async Task Should_resolve_service_with_both_constructors()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
 #pragma warning disable NURU056 // Singleton depends on Transient; this test resolves that registration
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services =>
         {
           services.AddTransient<IWorkspaceService, WorkspaceService>();
@@ -78,7 +78,7 @@ public class KanbanService : IKanbanService
         .Build();
 #pragma warning restore NURU056
 
-      int exitCode = await app.RunAsync(["status"]);
+      int exitCode = await nuruApp.RunAsync(["status"]);
       exitCode.ShouldBe(0);
     }
   }

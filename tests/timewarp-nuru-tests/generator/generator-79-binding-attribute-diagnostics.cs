@@ -164,13 +164,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen79BindingAttributeDiagnostics
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = Run(Source);
-      List<Diagnostic> diagnostics = [.. result.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU_A005")];
+      GeneratorDriverRunResult generatorDriverRunResult = Run(Source);
+      List<Diagnostic> diagnostics = [.. generatorDriverRunResult.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU_A005")];
       diagnostics.Count.ShouldBe(1);
       diagnostics[0].Severity.ShouldBe(DiagnosticSeverity.Error);
       diagnostics[0].GetMessage(CultureInfo.InvariantCulture).ShouldContain("source-file");
 
-      string generated = string.Concat(result.Results.SelectMany(run => run.GeneratedSources).Select(source => source.SourceText.ToString()));
+      string generated = string.Concat(generatorDriverRunResult.Results.SelectMany(run => run.GeneratedSources).Select(source => source.SourceText.ToString()));
       generated.ShouldNotContain("source-file");
       generated.ShouldContain("sourcepath");
       await Task.CompletedTask;
@@ -181,7 +181,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen79BindingAttributeDiagnostics
 
     private static GeneratorDriverRunResult Run(string source)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
       string trusted = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
       foreach (string path in trusted.Split(Path.PathSeparator))
@@ -190,14 +190,14 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen79BindingAttributeDiagnostics
           references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "NuruBindingAttributes",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      return driver.RunGenerators(compilation).GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      return cSharpGeneratorDriver.RunGenerators(cSharpCompilation).GetRunResult();
     }
   }
 }

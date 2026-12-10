@@ -56,31 +56,31 @@ public class OptionDescriptionBoundaryTests
 
   public static async Task Should_keep_end_of_options_after_option_description()
   {
-    CompiledRoute route = PatternParser.Parse("run --flag|desc -- {*args}");
+    CompiledRoute compiledRoute = PatternParser.Parse("run --flag|desc -- {*args}");
 
-    route.HasCatchAll.ShouldBeTrue();
-    route.CatchAllParameterName.ShouldBe("args");
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.CatchAllParameterName.ShouldBe("args");
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher flag = route.OptionMatchers[0];
-    flag.MatchPattern.ShouldBe("--flag");
-    flag.Description.ShouldBe("desc");
-    flag.ExpectsValue.ShouldBeFalse();
-    flag.ParameterName.ShouldBe("flag");
+    OptionMatcher flagOptionMatcher = compiledRoute.OptionMatchers[0];
+    flagOptionMatcher.MatchPattern.ShouldBe("--flag");
+    flagOptionMatcher.Description.ShouldBe("desc");
+    flagOptionMatcher.ExpectsValue.ShouldBeFalse();
+    flagOptionMatcher.ParameterName.ShouldBe("flag");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_keep_multi_word_description_and_end_of_options()
   {
-    CompiledRoute route = PatternParser.Parse("run --flag|hello world -- {*args}");
+    CompiledRoute compiledRoute = PatternParser.Parse("run --flag|hello world -- {*args}");
 
-    route.HasCatchAll.ShouldBeTrue();
-    route.CatchAllParameterName.ShouldBe("args");
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.CatchAllParameterName.ShouldBe("args");
 
-    OptionMatcher flag = route.OptionMatchers.Single();
-    flag.Description.ShouldBe("hello world");
-    flag.ExpectsValue.ShouldBeFalse();
+    OptionMatcher flagOptionMatcher = compiledRoute.OptionMatchers.Single();
+    flagOptionMatcher.Description.ShouldBe("hello world");
+    flagOptionMatcher.ExpectsValue.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
@@ -90,13 +90,13 @@ public class OptionDescriptionBoundaryTests
     bool parsed = PatternParser.TryParse
     (
       "cmd --opt | a -- b {x}",
-      out CompiledRoute? route,
+      out CompiledRoute? compiledRoute,
       out IReadOnlyList<ParseError>? parseErrors,
       out IReadOnlyList<SemanticError>? semanticErrors
     );
 
     parsed.ShouldBeFalse();
-    route.ShouldBeNull();
+    compiledRoute.ShouldBeNull();
     parseErrors.ShouldBeNull();
     semanticErrors.ShouldNotBeNull();
     semanticErrors.ShouldContain(error => error is InvalidEndOfOptionsSeparatorError);
@@ -106,50 +106,50 @@ public class OptionDescriptionBoundaryTests
 
   public static async Task Should_reject_hyphenated_parameter_names()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {my-param}")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    InvalidIdentifierError identifierError = exception.ParseErrors.OfType<InvalidIdentifierError>().Single();
-    identifierError.InvalidIdentifier.ShouldBe("my-param");
+    patternException.ParseErrors.ShouldNotBeNull();
+    InvalidIdentifierError invalidIdentifierError = patternException.ParseErrors.OfType<InvalidIdentifierError>().Single();
+    invalidIdentifierError.InvalidIdentifier.ShouldBe("my-param");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_hyphenated_option_value_parameter_names()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run --opt {my-param}")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors.OfType<InvalidIdentifierError>().Single().InvalidIdentifier.ShouldBe("my-param");
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors.OfType<InvalidIdentifierError>().Single().InvalidIdentifier.ShouldBe("my-param");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_allow_hyphenated_option_names()
   {
-    CompiledRoute route = PatternParser.Parse("run --my-param {file}");
+    CompiledRoute compiledRoute = PatternParser.Parse("run --my-param {file}");
 
-    route.OptionMatchers.Count.ShouldBe(1);
-    OptionMatcher option = route.OptionMatchers[0];
-    option.MatchPattern.ShouldBe("--my-param");
-    option.ExpectsValue.ShouldBeTrue();
-    option.ParameterName.ShouldBe("file");
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
+    OptionMatcher optionMatcher = compiledRoute.OptionMatchers[0];
+    optionMatcher.MatchPattern.ShouldBe("--my-param");
+    optionMatcher.ExpectsValue.ShouldBeTrue();
+    optionMatcher.ParameterName.ShouldBe("file");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_allow_identifier_shaped_parameter_names()
   {
-    CompiledRoute route = PatternParser.Parse("run {_ok} {name_2}");
+    CompiledRoute compiledRoute = PatternParser.Parse("run {_ok} {name_2}");
 
-    ParameterMatcher first = (ParameterMatcher)route.PositionalMatchers[1];
-    ParameterMatcher second = (ParameterMatcher)route.PositionalMatchers[2];
-    first.Name.ShouldBe("_ok");
-    second.Name.ShouldBe("name_2");
+    ParameterMatcher firstParameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    ParameterMatcher secondParameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[2];
+    firstParameterMatcher.Name.ShouldBe("_ok");
+    secondParameterMatcher.Name.ShouldBe("name_2");
 
     await Task.CompletedTask;
   }
@@ -161,13 +161,13 @@ public class OptionDescriptionBoundaryTests
       Should.NotThrow(() => PatternParser.Parse($"use {{value:{typeName}}}"));
     }
 
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("use {value:not-a-type}")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    InvalidTypeConstraintError typeError = exception.ParseErrors.OfType<InvalidTypeConstraintError>().Single();
-    string message = typeError.ToString();
+    patternException.ParseErrors.ShouldNotBeNull();
+    InvalidTypeConstraintError invalidTypeConstraintError = patternException.ParseErrors.OfType<InvalidTypeConstraintError>().Single();
+    string message = invalidTypeConstraintError.ToString();
     const string Marker = "Built-in types: ";
     int start = message.IndexOf(Marker, StringComparison.Ordinal);
     start.ShouldBeGreaterThanOrEqualTo(0);

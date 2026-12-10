@@ -25,182 +25,182 @@ public class CompletionRegistryTests
 
   public static async Task Should_register_and_retrieve_by_parameter_name()
   {
-    CompletionSourceRegistry registry = new();
-    TestCompletionSource source = new("test-source");
+    CompletionSourceRegistry completionSourceRegistry = new();
+    TestCompletionSource testCompletionSource = new("test-source");
 
-    registry.RegisterForParameter("env", source);
-    ICompletionSource? retrieved = registry.GetSourceForParameter("env");
+    completionSourceRegistry.RegisterForParameter("env", testCompletionSource);
+    ICompletionSource? retrievedCompletionSource = completionSourceRegistry.GetSourceForParameter("env");
 
-    retrieved.ShouldNotBeNull();
-    retrieved.ShouldBe(source);
+    retrievedCompletionSource.ShouldNotBeNull();
+    retrievedCompletionSource.ShouldBe(testCompletionSource);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_register_and_retrieve_by_type()
   {
-    CompletionSourceRegistry registry = new();
-    TestCompletionSource source = new("enum-source");
+    CompletionSourceRegistry completionSourceRegistry = new();
+    TestCompletionSource testCompletionSource = new("enum-source");
 
-    registry.RegisterForType(typeof(TestEnum), source);
-    ICompletionSource? retrieved = registry.GetSourceForType(typeof(TestEnum));
+    completionSourceRegistry.RegisterForType(typeof(TestEnum), testCompletionSource);
+    ICompletionSource? retrievedCompletionSource = completionSourceRegistry.GetSourceForType(typeof(TestEnum));
 
-    retrieved.ShouldNotBeNull();
-    retrieved.ShouldBe(source);
+    retrievedCompletionSource.ShouldNotBeNull();
+    retrievedCompletionSource.ShouldBe(testCompletionSource);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_overwrite_existing_parameter_registration()
   {
-    CompletionSourceRegistry registry = new();
-    TestCompletionSource source1 = new("source1");
-    TestCompletionSource source2 = new("source2");
+    CompletionSourceRegistry completionSourceRegistry = new();
+    TestCompletionSource source1TestCompletionSource = new("source1");
+    TestCompletionSource source2TestCompletionSource = new("source2");
 
-    registry.RegisterForParameter("env", source1);
-    registry.RegisterForParameter("env", source2);
-    ICompletionSource? retrieved = registry.GetSourceForParameter("env");
+    completionSourceRegistry.RegisterForParameter("env", source1TestCompletionSource);
+    completionSourceRegistry.RegisterForParameter("env", source2TestCompletionSource);
+    ICompletionSource? retrievedCompletionSource = completionSourceRegistry.GetSourceForParameter("env");
 
-    retrieved.ShouldBe(source2);
+    retrievedCompletionSource.ShouldBe(source2TestCompletionSource);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_overwrite_existing_type_registration()
   {
-    CompletionSourceRegistry registry = new();
-    TestCompletionSource source1 = new("source1");
-    TestCompletionSource source2 = new("source2");
+    CompletionSourceRegistry completionSourceRegistry = new();
+    TestCompletionSource source1TestCompletionSource = new("source1");
+    TestCompletionSource source2TestCompletionSource = new("source2");
 
-    registry.RegisterForType(typeof(TestEnum), source1);
-    registry.RegisterForType(typeof(TestEnum), source2);
-    ICompletionSource? retrieved = registry.GetSourceForType(typeof(TestEnum));
+    completionSourceRegistry.RegisterForType(typeof(TestEnum), source1TestCompletionSource);
+    completionSourceRegistry.RegisterForType(typeof(TestEnum), source2TestCompletionSource);
+    ICompletionSource? retrievedCompletionSource = completionSourceRegistry.GetSourceForType(typeof(TestEnum));
 
-    retrieved.ShouldBe(source2);
+    retrievedCompletionSource.ShouldBe(source2TestCompletionSource);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_return_null_for_unregistered_parameter_name()
   {
-    CompletionSourceRegistry registry = new();
+    CompletionSourceRegistry completionSourceRegistry = new();
 
-    ICompletionSource? retrieved = registry.GetSourceForParameter("unknown");
+    ICompletionSource? retrievedCompletionSource = completionSourceRegistry.GetSourceForParameter("unknown");
 
-    retrieved.ShouldBeNull();
+    retrievedCompletionSource.ShouldBeNull();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_return_null_for_unregistered_type()
   {
-    CompletionSourceRegistry registry = new();
+    CompletionSourceRegistry completionSourceRegistry = new();
 
-    ICompletionSource? retrieved = registry.GetSourceForType(typeof(TestEnum));
+    ICompletionSource? retrievedCompletionSource = completionSourceRegistry.GetSourceForType(typeof(TestEnum));
 
-    retrieved.ShouldBeNull();
+    retrievedCompletionSource.ShouldBeNull();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_throw_ArgumentNullException_for_null_parameter_name_on_register()
   {
-    CompletionSourceRegistry registry = new();
-    TestCompletionSource source = new("test");
+    CompletionSourceRegistry completionSourceRegistry = new();
+    TestCompletionSource testCompletionSource = new("test");
 
     Should.Throw<ArgumentNullException>(() =>
-      registry.RegisterForParameter(null!, source));
+      completionSourceRegistry.RegisterForParameter(null!, testCompletionSource));
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_throw_ArgumentNullException_for_null_parameter_name_on_get()
   {
-    CompletionSourceRegistry registry = new();
+    CompletionSourceRegistry completionSourceRegistry = new();
 
     Should.Throw<ArgumentNullException>(() =>
-      registry.GetSourceForParameter(null!));
+      completionSourceRegistry.GetSourceForParameter(null!));
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_throw_ArgumentNullException_for_null_type_on_register()
   {
-    CompletionSourceRegistry registry = new();
-    TestCompletionSource source = new("test");
+    CompletionSourceRegistry completionSourceRegistry = new();
+    TestCompletionSource testCompletionSource = new("test");
 
     Should.Throw<ArgumentNullException>(() =>
-      registry.RegisterForType(null!, source));
+      completionSourceRegistry.RegisterForType(null!, testCompletionSource));
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_throw_ArgumentNullException_for_null_type_on_get()
   {
-    CompletionSourceRegistry registry = new();
+    CompletionSourceRegistry completionSourceRegistry = new();
 
     Should.Throw<ArgumentNullException>(() =>
-      registry.GetSourceForType(null!));
+      completionSourceRegistry.GetSourceForType(null!));
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_throw_ArgumentNullException_for_null_source_on_register_parameter()
   {
-    CompletionSourceRegistry registry = new();
+    CompletionSourceRegistry completionSourceRegistry = new();
 
     Should.Throw<ArgumentNullException>(() =>
-      registry.RegisterForParameter("env", null!));
+      completionSourceRegistry.RegisterForParameter("env", null!));
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_throw_ArgumentNullException_for_null_source_on_register_type()
   {
-    CompletionSourceRegistry registry = new();
+    CompletionSourceRegistry completionSourceRegistry = new();
 
     Should.Throw<ArgumentNullException>(() =>
-      registry.RegisterForType(typeof(TestEnum), null!));
+      completionSourceRegistry.RegisterForType(typeof(TestEnum), null!));
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_handle_multiple_independent_registrations()
   {
-    CompletionSourceRegistry registry = new();
-    TestCompletionSource envSource = new("env-source");
-    TestCompletionSource tagSource = new("tag-source");
-    TestCompletionSource enumSource = new("enum-source");
-    TestCompletionSource stringSource = new("string-source");
+    CompletionSourceRegistry completionSourceRegistry = new();
+    TestCompletionSource envTestCompletionSource = new("env-source");
+    TestCompletionSource tagTestCompletionSource = new("tag-source");
+    TestCompletionSource enumTestCompletionSource = new("enum-source");
+    TestCompletionSource stringTestCompletionSource = new("string-source");
 
-    registry.RegisterForParameter("env", envSource);
-    registry.RegisterForParameter("tag", tagSource);
-    registry.RegisterForType(typeof(TestEnum), enumSource);
-    registry.RegisterForType(typeof(string), stringSource);
+    completionSourceRegistry.RegisterForParameter("env", envTestCompletionSource);
+    completionSourceRegistry.RegisterForParameter("tag", tagTestCompletionSource);
+    completionSourceRegistry.RegisterForType(typeof(TestEnum), enumTestCompletionSource);
+    completionSourceRegistry.RegisterForType(typeof(string), stringTestCompletionSource);
 
-    registry.GetSourceForParameter("env").ShouldBe(envSource);
-    registry.GetSourceForParameter("tag").ShouldBe(tagSource);
-    registry.GetSourceForType(typeof(TestEnum)).ShouldBe(enumSource);
-    registry.GetSourceForType(typeof(string)).ShouldBe(stringSource);
+    completionSourceRegistry.GetSourceForParameter("env").ShouldBe(envTestCompletionSource);
+    completionSourceRegistry.GetSourceForParameter("tag").ShouldBe(tagTestCompletionSource);
+    completionSourceRegistry.GetSourceForType(typeof(TestEnum)).ShouldBe(enumTestCompletionSource);
+    completionSourceRegistry.GetSourceForType(typeof(string)).ShouldBe(stringTestCompletionSource);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_not_cross_contaminate_parameter_and_type_registrations()
   {
-    CompletionSourceRegistry registry = new();
-    TestCompletionSource paramSource = new("param-source");
-    TestCompletionSource typeSource = new("type-source");
+    CompletionSourceRegistry completionSourceRegistry = new();
+    TestCompletionSource paramTestCompletionSource = new("param-source");
+    TestCompletionSource typeTestCompletionSource = new("type-source");
 
-    registry.RegisterForParameter("env", paramSource);
-    registry.RegisterForType(typeof(string), typeSource);
+    completionSourceRegistry.RegisterForParameter("env", paramTestCompletionSource);
+    completionSourceRegistry.RegisterForType(typeof(string), typeTestCompletionSource);
 
-    ICompletionSource? byParam = registry.GetSourceForParameter("env");
-    ICompletionSource? byType = registry.GetSourceForType(typeof(string));
+    ICompletionSource? byParamCompletionSource = completionSourceRegistry.GetSourceForParameter("env");
+    ICompletionSource? byTypeCompletionSource = completionSourceRegistry.GetSourceForType(typeof(string));
 
-    byParam.ShouldBe(paramSource);
-    byType.ShouldBe(typeSource);
-    byParam.ShouldNotBe(typeSource);
+    byParamCompletionSource.ShouldBe(paramTestCompletionSource);
+    byTypeCompletionSource.ShouldBe(typeTestCompletionSource);
+    byParamCompletionSource.ShouldNotBe(typeTestCompletionSource);
 
     await Task.CompletedTask;
   }

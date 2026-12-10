@@ -39,98 +39,98 @@ public class LazyOptionsEvaluationTests
 
   public static async Task Should_bind_options_lazily_when_handler_accesses_them()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     string[] testArgs = ["db", "info", "--Cfg01Database:ConnectionString=Server=localhost;Database=test", "--Cfg01Database:MaxConnections=10"];
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddConfiguration()
       .Map("db info").WithHandler((IOptions<Cfg01DatabaseOptions> options) =>
         $"conn:{options.Value.ConnectionString},max:{options.Value.MaxConnections}")
       .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(testArgs);
+    int exitCode = await nuruApp.RunAsync(testArgs);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("conn:Server=localhost;Database=test").ShouldBeTrue();
-    terminal.OutputContains("max:10").ShouldBeTrue();
+    testTerminal.OutputContains("conn:Server=localhost;Database=test").ShouldBeTrue();
+    testTerminal.OutputContains("max:10").ShouldBeTrue();
   }
 
   public static async Task Should_use_convention_based_section_key()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     string[] testArgs = ["server", "info", "--Cfg01Server:Host=api.example.com", "--Cfg01Server:Port=443"];
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddConfiguration()
       .Map("server info").WithHandler((IOptions<Cfg01ServerOptions> options) =>
         $"host:{options.Value.Host},port:{options.Value.Port}")
       .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(testArgs);
+    int exitCode = await nuruApp.RunAsync(testArgs);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("host:api.example.com").ShouldBeTrue();
-    terminal.OutputContains("port:443").ShouldBeTrue();
+    testTerminal.OutputContains("host:api.example.com").ShouldBeTrue();
+    testTerminal.OutputContains("port:443").ShouldBeTrue();
   }
 
   public static async Task Should_use_default_values_when_section_missing()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     string[] testArgs = ["db", "info"];
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddConfiguration()
       .Map("db info").WithHandler((IOptions<Cfg01DatabaseOptions> options) =>
         $"conn:{options.Value.ConnectionString},max:{options.Value.MaxConnections}")
       .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(testArgs);
+    int exitCode = await nuruApp.RunAsync(testArgs);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("conn:,max:0").ShouldBeTrue();
+    testTerminal.OutputContains("conn:,max:0").ShouldBeTrue();
   }
 
   public static async Task Should_work_without_options_injection()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     string[] testArgs = ["ping"];
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("ping").WithHandler(() => "pong")
       .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(testArgs);
+    int exitCode = await nuruApp.RunAsync(testArgs);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("pong").ShouldBeTrue();
+    testTerminal.OutputContains("pong").ShouldBeTrue();
   }
 
   public static async Task Should_support_multiple_options_parameters()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     string[] testArgs = ["config", "show", "--Cfg01Database:ConnectionString=db-conn", "--Cfg01Server:Host=server-host"];
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddConfiguration()
       .Map("config show").WithHandler((IOptions<Cfg01DatabaseOptions> db, IOptions<Cfg01ServerOptions> server) =>
         $"db:{db.Value.ConnectionString},server:{server.Value.Host}")
       .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(testArgs);
+    int exitCode = await nuruApp.RunAsync(testArgs);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("db:db-conn").ShouldBeTrue();
-    terminal.OutputContains("server:server-host").ShouldBeTrue();
+    testTerminal.OutputContains("db:db-conn").ShouldBeTrue();
+    testTerminal.OutputContains("server:server-host").ShouldBeTrue();
   }
 }
 

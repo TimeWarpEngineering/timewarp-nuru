@@ -27,50 +27,50 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
   [Timeout(5000)]
   public static async Task Should_use_default_options()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Default options should work");
   }
 
   [Timeout(5000)]
   public static async Task Should_configure_custom_prompt()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options => options.Prompt = "myapp> ")
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("myapp>")
+    testTerminal.OutputContains("myapp>")
       .ShouldBeTrue("Custom prompt should be applied");
   }
 
   [Timeout(5000)]
   public static async Task Should_configure_max_history_size()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     for (int i = 0; i < 15; i++)
     {
-      terminal.QueueLine($"cmd{i}");
+      testTerminal.QueueLine($"cmd{i}");
     }
 
-    terminal.QueueLine("exit");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("cmd{n}")
         .WithHandler((string n) => $"Command {n}")
         .AsCommand()
@@ -78,51 +78,51 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
       .AddRepl(options => options.MaxHistorySize = 10)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Max history size should be respected");
   }
 
   [Timeout(5000)]
   public static async Task Should_enable_arrow_history()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("first");
-    terminal.QueueKey(ConsoleKey.UpArrow);
-    terminal.QueueKey(ConsoleKey.Escape);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("first");
+    testTerminal.QueueKey(ConsoleKey.UpArrow);
+    testTerminal.QueueKey(ConsoleKey.Escape);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("first").WithHandler(() => "First!").AsCommand().Done()
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Arrow history should work when enabled");
   }
 
   [Timeout(5000)]
   public static async Task Should_configure_continue_on_error()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("fail");
-    terminal.QueueLine("status");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("fail");
+    testTerminal.QueueLine("status");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("fail").WithHandler(ThrowTestException).AsCommand().Done()
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .AddRepl(options => options.ContinueOnError = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Continue on error should work");
   }
 
@@ -132,12 +132,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
     string historyPath = Path.Combine(Path.GetTempPath(), $"test-history-{Guid.NewGuid()}.txt");
     try
     {
-      using TestTerminal terminal = new();
-      terminal.QueueLine("test");
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("test");
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("test").WithHandler(() => "OK").AsCommand().Done()
         .AddRepl(options =>
         {
@@ -146,7 +146,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
         })
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
       File.Exists(historyPath).ShouldBeTrue("Custom history path should be used");
     }
@@ -159,11 +159,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
   [Timeout(5000)]
   public static async Task Should_configure_messages()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options =>
       {
         options.WelcomeMessage = "Hello User!";
@@ -171,23 +171,23 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Hello User!")
+    testTerminal.OutputContains("Hello User!")
       .ShouldBeTrue("Custom welcome message should be shown");
-    terminal.OutputContains("See you!")
+    testTerminal.OutputContains("See you!")
       .ShouldBeTrue("Custom goodbye message should be shown");
   }
 
   [Timeout(5000)]
   public static async Task Should_configure_mixed_options()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("test");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("test");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("test").WithHandler(() => "OK").AsCommand().Done()
       .AddRepl(options =>
       {
@@ -199,24 +199,24 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("app>")
+    testTerminal.OutputContains("app>")
       .ShouldBeTrue("Custom prompt should be applied");
-    terminal.OutputContains("ms)")
+    testTerminal.OutputContains("ms)")
       .ShouldBeTrue("Timing should be shown");
-    terminal.OutputContains("Exit code:")
+    testTerminal.OutputContains("Exit code:")
       .ShouldBeTrue("Exit code should be shown");
   }
 
   [Timeout(5000)]
   public static async Task Should_configure_custom_prompt_color()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options =>
       {
         options.EnableColors = true;
@@ -224,9 +224,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Configuration
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains(AnsiColors.Cyan)
+    testTerminal.OutputContains(AnsiColors.Cyan)
       .ShouldBeTrue("Custom prompt color should be used");
   }
   }

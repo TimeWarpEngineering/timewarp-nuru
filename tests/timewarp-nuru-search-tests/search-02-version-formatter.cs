@@ -29,7 +29,7 @@ public class SearchVersionFormatterTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<SearchVersionFormatterTests>();
 
-  private static SearchResult CreateResult(string? cliVersion, string groupPath = "", EndpointKind kind = EndpointKind.Command) =>
+  private static SearchResult CreateResult(string? cliVersion, string groupPath = "", EndpointKind endpointKind = EndpointKind.Command) =>
     new()
     {
       CliName = "mycli",
@@ -41,7 +41,7 @@ public class SearchVersionFormatterTests
       {
         Pattern = "deploy {env}",
         GroupPath = [],
-        Kind = kind,
+        Kind = endpointKind,
         Parameters = [],
         Options = []
       }
@@ -67,7 +67,7 @@ public class SearchVersionFormatterTests
 
   public static async Task Should_not_print_endpoint_kind_as_version()
   {
-    string line = SearchQuery.Handler.FormatResultHeader(CreateResult("1.2.3", kind: EndpointKind.Query), showVersion: true);
+    string line = SearchQuery.Handler.FormatResultHeader(CreateResult("1.2.3", endpointKind: EndpointKind.Query), showVersion: true);
 
     line.ShouldNotContain("Query");
     line.ShouldNotContain("Command");

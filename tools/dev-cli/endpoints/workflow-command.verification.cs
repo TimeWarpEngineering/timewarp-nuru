@@ -70,10 +70,10 @@ public sealed partial class WorkflowCommand
 
       Terminal.WriteLine($"Package layout verified: TimeWarp.Nuru.{layoutVersion}.nupkg contains all {NupkgLayoutCheck.NuruRequiredPackageEntries.Length} required payload entries.");
 
-      AssemblyBuildInfo packedBuildInfo = NupkgLayoutCheck.ReadPackedAssemblyBuildInfo(nuruNupkg, "lib/net11.0/TimeWarp.Nuru.dll");
-      if (!string.Equals(packedBuildInfo.Configuration, "Release", StringComparison.Ordinal) || !packedBuildInfo.IsOptimized)
+      AssemblyBuildInfo packedAssemblyBuildInfo = NupkgLayoutCheck.ReadPackedAssemblyBuildInfo(nuruNupkg, "lib/net11.0/TimeWarp.Nuru.dll");
+      if (!string.Equals(packedAssemblyBuildInfo.Configuration, "Release", StringComparison.Ordinal) || !packedAssemblyBuildInfo.IsOptimized)
       {
-        Terminal.WriteErrorLine($"Package layout gate failed: TimeWarp.Nuru.{layoutVersion}.nupkg lib/net11.0/TimeWarp.Nuru.dll is not a Release build (Configuration='{packedBuildInfo.Configuration}', Debuggable flags=0x{packedBuildInfo.DebuggableFlags:X}). Do not ship this artifact.");
+        Terminal.WriteErrorLine($"Package layout gate failed: TimeWarp.Nuru.{layoutVersion}.nupkg lib/net11.0/TimeWarp.Nuru.dll is not a Release build (Configuration='{packedAssemblyBuildInfo.Configuration}', Debuggable flags=0x{packedAssemblyBuildInfo.DebuggableFlags:X}). Do not ship this artifact.");
         Environment.ExitCode = 1;
         return false;
       }
@@ -120,38 +120,38 @@ public sealed partial class WorkflowCommand
     private async Task<AttestationStepResult> RunAttestationPolicyStepAsync(
       string repoRoot,
       string? cliAttestationMode,
-      AttestationMode whenUnset)
+      AttestationMode whenUnsetAttestationMode)
     {
-      RepoConfig config = await ConfigService.GetConfigAsync(CancellationToken.None).ConfigureAwait(false);
+      RepoConfig repoConfig = await ConfigServiceRepoConfigService.GetConfigAsync(CancellationToken.None).ConfigureAwait(false);
       string? rawMode = cliAttestationMode is not null
         ? cliAttestationMode
-        : config.AttestationConfig?.Mode;
-      AttestationModeResolution resolution = AttestationConfigResolver.ResolveMode(rawMode);
-      AttestationMode mode = AttestationConfigResolver.EffectiveMode(resolution, whenUnset);
+        : repoConfig.AttestationConfig?.Mode;
+      AttestationModeResolution attestationModeResolution = AttestationConfigResolver.ResolveMode(rawMode);
+      AttestationMode attestationMode = AttestationConfigResolver.EffectiveMode(attestationModeResolution, whenUnsetAttestationMode);
 
-      if (resolution.UnrecognizedValue is not null)
+      if (attestationModeResolution.UnrecognizedValue is not null)
       {
-        string defaultLabel = whenUnset.ToString().ToLowerInvariant();
-        Terminal.WriteLine($"Warning: unrecognized attestation.mode '{resolution.UnrecognizedValue}' — treating as '{defaultLabel}'. Valid values: off, warn, require.".Yellow());
+        string defaultLabel = whenUnsetAttestationMode.ToString().ToLowerInvariant();
+        Terminal.WriteLine($"Warning: unrecognized attestation.mode '{attestationModeResolution.UnrecognizedValue}' — treating as '{defaultLabel}'. Valid values: off, warn, require.".Yellow());
       }
 
-      if (mode == AttestationMode.Off)
+      if (attestationMode == AttestationMode.Off)
       {
         Terminal.WriteLine("Attestation skipped (mode=off).");
         return new AttestationStepResult(ShouldAbort: false, RepeatAdvisory: null);
       }
 
-      AttestationVerifyOutcome outcome = await AttestationVerifyRunner.VerifyAsync(repoRoot, "HEAD").ConfigureAwait(false);
+      AttestationVerifyOutcome attestationVerifyOutcome = await AttestationVerifyRunner.VerifyAsync(repoRoot, "HEAD").ConfigureAwait(false);
 
-      if (outcome.AttestationVerificationStatus == AttestationVerificationStatus.Valid)
+      if (attestationVerifyOutcome.AttestationVerificationStatus == AttestationVerificationStatus.Valid)
       {
-        Terminal.WriteLine($"Attestation valid: check_set {ShortSha(outcome.CheckSet)} ts {outcome.Ts}");
+        Terminal.WriteLine($"Attestation valid: check_set {ShortSha(attestationVerifyOutcome.CheckSet)} ts {attestationVerifyOutcome.Ts}");
         return new AttestationStepResult(ShouldAbort: false, RepeatAdvisory: null);
       }
 
-      string message = AttestationVerifyRunner.Describe(outcome);
+      string message = AttestationVerifyRunner.Describe(attestationVerifyOutcome);
 
-      if (mode == AttestationMode.Require)
+      if (attestationMode == AttestationMode.Require)
       {
         Terminal.WriteErrorLine($"Attestation required (mode=require): {message}");
         return new AttestationStepResult(ShouldAbort: true, RepeatAdvisory: null);
@@ -178,8 +178,8 @@ public sealed partial class WorkflowCommand
 
       foreach (string file in Directory.EnumerateFiles(packagesDir, "*.nupkg"))
       {
-        using FileStream stream = File.OpenRead(file);
-        hashes[Path.GetFileName(file)] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
+        using FileStream fileStream = File.OpenRead(file);
+        hashes[Path.GetFileName(file)] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(fileStream));
       }
 
       return hashes;

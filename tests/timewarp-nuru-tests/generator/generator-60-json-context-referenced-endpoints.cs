@@ -70,7 +70,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen60JsonContextReferencedEndpoints
       }
       """;
 
-    private static readonly Lazy<string> LibraryPath = new(() => EmitLibrary(Library, "RefJsonLib"));
+    private static readonly Lazy<string> LibraryPathLazy = new(() => EmitLibrary(Library, "RefJsonLib"));
 
     public static async Task Should_register_json_types_of_a_named_assembly()
     {
@@ -134,22 +134,22 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen60JsonContextReferencedEndpoints
       File.WriteAllText(sourcePath, source);
 
       List<ITaskItem> references = [.. ReferencePaths().Select(static path => new TaskItem(path))];
-      references.Add(new TaskItem(LibraryPath.Value));
+      references.Add(new TaskItem(LibraryPathLazy.Value));
 
-      RecordingBuildEngine engine = new();
-      GenerateNuruJsonContextTask task = new()
+      RecordingBuildEngine recordingBuildEngine = new();
+      GenerateNuruJsonContextTask generateNuruJsonContextTask = new()
       {
-        BuildEngine = engine,
+        BuildEngine = recordingBuildEngine,
         SourceFiles = [new TaskItem(sourcePath)],
         References = [.. references],
         IntermediateOutputPath = directory
       };
 
-      task.Execute().ShouldBeTrue(string.Join("\n", engine.Errors));
-      if (task.GeneratedFiles.Length == 0)
+      generateNuruJsonContextTask.Execute().ShouldBeTrue(string.Join("\n", recordingBuildEngine.Errors));
+      if (generateNuruJsonContextTask.GeneratedFiles.Length == 0)
         return "";
 
-      return File.ReadAllText(task.GeneratedFiles[0].ItemSpec);
+      return File.ReadAllText(generateNuruJsonContextTask.GeneratedFiles[0].ItemSpec);
     }
 
     private static IEnumerable<string> ReferencePaths()
@@ -160,18 +160,18 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen60JsonContextReferencedEndpoints
 
     private static string EmitLibrary(string source, string assemblyName)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source, path: assemblyName + ".cs");
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, path: assemblyName + ".cs");
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: assemblyName,
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: [.. ReferencePaths().Select(static path => MetadataReference.CreateFromFile(path))],
         options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
       string path = Path.Combine(Path.GetTempPath(), $"{assemblyName}-{Guid.NewGuid():N}.dll");
       EmitResult emitResult;
-      using (FileStream stream = new(path, FileMode.Create, FileAccess.Write))
+      using (FileStream fileStream = new(path, FileMode.Create, FileAccess.Write))
       {
-        emitResult = compilation.Emit(stream);
+        emitResult = cSharpCompilation.Emit(fileStream);
       }
 
       emitResult.Success.ShouldBeTrue(

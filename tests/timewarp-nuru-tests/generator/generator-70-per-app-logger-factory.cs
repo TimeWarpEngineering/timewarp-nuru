@@ -31,7 +31,7 @@ return await RunAllTests();
 
 public static class Gen70LogSink
 {
-  public static System.Collections.Concurrent.ConcurrentQueue<string> Entries { get; } = new();
+  public static System.Collections.Concurrent.ConcurrentQueue<string> EntriesConcurrentQueue { get; } = new();
 }
 
 public sealed class Gen70CaptureProvider(string appTag) : ILoggerProvider
@@ -44,7 +44,7 @@ public sealed class Gen70CaptureProvider(string appTag) : ILoggerProvider
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
     public bool IsEnabled(LogLevel logLevel) => true;
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-      Gen70LogSink.Entries.Enqueue($"{appTag}|{logLevel}|{categoryName}|{formatter(state, exception)}");
+      Gen70LogSink.EntriesConcurrentQueue.Enqueue($"{appTag}|{logLevel}|{categoryName}|{formatter(state, exception)}");
   }
 }
 
@@ -81,16 +81,16 @@ public sealed class Gen70WorkCommand : ICommand<Unit>
 {
   public sealed class Handler(
     ILogger<Gen70WorkCommand> logger,
-    Gen70.Alpha.Worker alpha,
-    Gen70.Beta.Worker beta,
+    Gen70.Alpha.Worker alphaWorker,
+    Gen70.Beta.Worker betaWorker,
     ITerminal terminal) : IRequestHandler<Gen70WorkCommand, Unit>
   {
     public async ValueTask<Unit> Handle(Gen70WorkCommand request, CancellationToken cancellationToken)
     {
       logger.LogInformation("gen70-endpoint-info");
       logger.LogWarning("gen70-endpoint-warning");
-      alpha.Log();
-      beta.Log();
+      alphaWorker.Log();
+      betaWorker.Log();
       await terminal.WriteLineAsync("gen70 done");
       return Unit.Value;
     }
@@ -134,9 +134,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen70PerAppLoggerFactory
 
     public static async Task Should_log_each_app_through_its_own_factory()
     {
-      using TestTerminal infoTerminal = new();
-      NuruApp infoApp = NuruApp.CreateBuilder()
-        .UseTerminal(infoTerminal)
+      using TestTerminal infoTestTerminal = new();
+      NuruApp infoNuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(infoTestTerminal)
         .ConfigureServices(services =>
         {
           services.AddLogging(builder => builder
@@ -150,9 +150,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen70PerAppLoggerFactory
         .Map("gen70-delegate").WithHandler((ILogger<Gen70DelegateCategory> logger) => Gen70DelegateLogs.Log(logger)).AsCommand().Done()
         .Build();
 
-      using TestTerminal warningTerminal = new();
-      NuruApp warningApp = NuruApp.CreateBuilder()
-        .UseTerminal(warningTerminal)
+      using TestTerminal warningTestTerminal = new();
+      NuruApp warningNuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(warningTestTerminal)
         .ConfigureServices(services =>
         {
           services.AddLogging(builder => builder
@@ -166,9 +166,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen70PerAppLoggerFactory
         .Map("gen70-delegate").WithHandler((ILogger<Gen70DelegateCategory> logger) => Gen70DelegateLogs.Log(logger)).AsCommand().Done()
         .Build();
 
-      using TestTerminal silentTerminal = new();
-      NuruApp silentApp = NuruApp.CreateBuilder()
-        .UseTerminal(silentTerminal)
+      using TestTerminal silentTestTerminal = new();
+      NuruApp silentNuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(silentTestTerminal)
         .ConfigureServices(services =>
         {
           services.AddSingleton<Gen70.Alpha.Worker>();
@@ -179,21 +179,21 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen70PerAppLoggerFactory
         .Map("gen70-delegate").WithHandler((ILogger<Gen70DelegateCategory> logger) => Gen70DelegateLogs.Log(logger)).AsCommand().Done()
         .Build();
 
-      Gen70LogSink.Entries.Clear();
-      int warningWork = await warningApp.RunAsync(["gen70-work"]);
-      int warningDelegate = await warningApp.RunAsync(["gen70-delegate"]);
-      int silentWork = await silentApp.RunAsync(["gen70-work"]);
-      int silentDelegate = await silentApp.RunAsync(["gen70-delegate"]);
-      int infoWork = await infoApp.RunAsync(["gen70-work"]);
-      int infoDelegate = await infoApp.RunAsync(["gen70-delegate"]);
+      Gen70LogSink.EntriesConcurrentQueue.Clear();
+      int warningWork = await warningNuruApp.RunAsync(["gen70-work"]);
+      int warningDelegate = await warningNuruApp.RunAsync(["gen70-delegate"]);
+      int silentWork = await silentNuruApp.RunAsync(["gen70-work"]);
+      int silentDelegate = await silentNuruApp.RunAsync(["gen70-delegate"]);
+      int infoWork = await infoNuruApp.RunAsync(["gen70-work"]);
+      int infoDelegate = await infoNuruApp.RunAsync(["gen70-delegate"]);
 
       int[] exitCodes = [warningWork, warningDelegate, silentWork, silentDelegate, infoWork, infoDelegate];
       exitCodes.ShouldAllBe(static code => code == 0);
-      infoTerminal.OutputContains("gen70 done").ShouldBeTrue();
-      warningTerminal.OutputContains("gen70 done").ShouldBeTrue();
-      silentTerminal.OutputContains("gen70 done").ShouldBeTrue();
+      infoTestTerminal.OutputContains("gen70 done").ShouldBeTrue();
+      warningTestTerminal.OutputContains("gen70 done").ShouldBeTrue();
+      silentTestTerminal.OutputContains("gen70 done").ShouldBeTrue();
 
-      string[] entries = [.. Gen70LogSink.Entries];
+      string[] entries = [.. Gen70LogSink.EntriesConcurrentQueue];
       foreach (string source in Sources)
       {
         entries.ShouldContain(e => e.StartsWith("info|Information|", StringComparison.Ordinal) && e.Contains($"gen70-{source}-info", StringComparison.Ordinal), source);

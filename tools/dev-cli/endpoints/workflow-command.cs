@@ -85,7 +85,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
     private readonly ITerminal Terminal;
     private readonly IRepoCleanService RepoCleanService;
     private readonly NuGetVersionService NuGetVersionService;
-    private readonly IRepoConfigService ConfigService;
+    private readonly IRepoConfigService ConfigServiceRepoConfigService;
     private readonly IPackableProjectService PackableProjectService;
 
     public Handler
@@ -93,23 +93,23 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
       ITerminal terminal,
       IRepoCleanService repoCleanService,
       NuGetVersionService nuGetVersionService,
-      IRepoConfigService configService,
+      IRepoConfigService repoConfigService,
       IPackableProjectService packableProjectService
     )
     {
       Terminal = terminal;
       RepoCleanService = repoCleanService;
       NuGetVersionService = nuGetVersionService;
-      ConfigService = configService;
+      ConfigServiceRepoConfigService = repoConfigService;
       PackableProjectService = packableProjectService;
     }
 
     public async ValueTask<Unit> Handle(WorkflowCommand command, CancellationToken ct)
     {
-      CiMode mode = DetermineMode(command.Mode);
+      CiMode ciMode = DetermineMode(command.Mode);
 
       Terminal.WriteLine("===============================================================================");
-      Terminal.WriteLine($"  CI/CD Pipeline - Mode: {mode}");
+      Terminal.WriteLine($"  CI/CD Pipeline - Mode: {ciMode}");
       Terminal.WriteLine("===============================================================================");
       Terminal.WriteLine("");
 
@@ -124,7 +124,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
 
       if (stage == StageGreenKey)
       {
-        await GreenKeyLedger.ObserveAsync(Terminal, mode == CiMode.Release, ct).ConfigureAwait(false);
+        await GreenKeyLedger.ObserveAsync(Terminal, ciMode == CiMode.Release, ct).ConfigureAwait(false);
         return Unit.Value;
       }
 
@@ -140,28 +140,28 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      if (mode == CiMode.Release)
+      if (ciMode == CiMode.Release)
       {
         if (stage != StageAll)
         {
           throw new ArgumentException("--stage applies to PR/merge mode only; release mode builds nothing.");
         }
 
-        await RunReleaseWorkflowAsync(command.ApiKey, command.Attestation, ModeName(mode));
+        await RunReleaseWorkflowAsync(command.ApiKey, command.Attestation, ModeName(ciMode));
       }
       else
       {
-        GreenKeyObservation? observation = null;
+        GreenKeyObservation? greenKeyObservation = null;
         string? greenPipeline = null;
         try
         {
           if (stage is StageAll or StageClassify)
           {
-            PullRequestBuildDecision decision = await PullRequestBuildClassifier.DecideAsync(ResolveRepoRoot(), ct);
-            Terminal.WriteLine(decision.Message);
-            observation = await GreenKeyLedger.ObserveAsync(Terminal, releaseMode: false, ct).ConfigureAwait(false);
-            await WriteGitHubOutputAsync("code", decision.RequiresBuild ? "true" : "false", ct);
-            if (!decision.RequiresBuild)
+            PullRequestBuildDecision pullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(ResolveRepoRoot(), ct);
+            Terminal.WriteLine(pullRequestBuildDecision.Message);
+            greenKeyObservation = await GreenKeyLedger.ObserveAsync(Terminal, releaseMode: false, ct).ConfigureAwait(false);
+            await WriteGitHubOutputAsync("code", pullRequestBuildDecision.RequiresBuild ? "true" : "false", ct);
+            if (!pullRequestBuildDecision.RequiresBuild)
             {
               greenPipeline = GreenKeyLog.PathSkipped;
               return Unit.Value;
@@ -173,15 +173,15 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
             }
           }
 
-          await RunPrWorkflowAsync(command.Attestation, stage, ModeName(mode));
-          if (observation is not null)
+          await RunPrWorkflowAsync(command.Attestation, stage, ModeName(ciMode));
+          if (greenKeyObservation is not null)
           {
             greenPipeline = Environment.ExitCode == 0 ? GreenKeyLog.Succeeded : GreenKeyLog.Failed;
           }
         }
         catch (Exception)
         {
-          if (observation is not null)
+          if (greenKeyObservation is not null)
           {
             greenPipeline = GreenKeyLog.Failed;
           }
@@ -190,11 +190,11 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         }
         finally
         {
-          if (observation is not null && greenPipeline is not null)
+          if (greenKeyObservation is not null && greenPipeline is not null)
           {
             try
             {
-              GreenKeyLedger.Finish(Terminal, observation, greenPipeline);
+              GreenKeyLedger.Finish(Terminal, greenKeyObservation, greenPipeline);
             }
             catch (Exception exception)
             {
@@ -208,7 +208,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
       return Unit.Value;
     }
 
-    private static async Task WriteGitHubOutputAsync(string name, string value, CancellationToken ct)
+    private static async Task WriteGitHubOutputAsync(string name, string value, CancellationToken cancellationToken)
     {
       string? outputPath = Environment.GetEnvironmentVariable("GITHUB_OUTPUT");
       if (string.IsNullOrEmpty(outputPath))
@@ -216,13 +216,13 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         return;
       }
 
-      await File.AppendAllTextAsync(outputPath, $"{name}={value}\n", ct);
+      await File.AppendAllTextAsync(outputPath, $"{name}={value}\n", cancellationToken);
     }
 
-    private void WriteStepDuration(Stopwatch step, string label)
+    private void WriteStepDuration(Stopwatch stepStopwatch, string label)
     {
-      Terminal.WriteLine($"{label} finished in {FormatSeconds(step.Elapsed)}");
-      step.Restart();
+      Terminal.WriteLine($"{label} finished in {FormatSeconds(stepStopwatch.Elapsed)}");
+      stepStopwatch.Restart();
     }
 
     private static string FormatSeconds(TimeSpan elapsed)
@@ -231,23 +231,23 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
     private CiMode DetermineMode(string? explicitMode)
     {
       string? eventName = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME");
-      CiMode mode = CiModeDetector.DetermineMode(explicitMode, eventName);
+      CiMode ciMode = CiModeDetector.DetermineMode(explicitMode, eventName);
 
       if (string.IsNullOrEmpty(explicitMode))
       {
         string displayEventName = eventName ?? "(not set)";
-        Terminal.WriteLine($"Detected GITHUB_EVENT_NAME: {displayEventName} -> Mode: {mode}");
+        Terminal.WriteLine($"Detected GITHUB_EVENT_NAME: {displayEventName} -> Mode: {ciMode}");
       }
 
-      return mode;
+      return ciMode;
     }
 
-    private static string ModeName(CiMode mode) => mode switch
+    private static string ModeName(CiMode ciMode) => ciMode switch
     {
       CiMode.Pr => "pr",
       CiMode.Merge => "merge",
       CiMode.Release => "release",
-      _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unknown CI mode.")
+      _ => throw new ArgumentOutOfRangeException(nameof(ciMode), ciMode, "Unknown CI mode.")
     };
 
     private static async Task<bool> InStageAsync(string mode, string stage, Func<Task<WorkflowStageSpan.Result>> body)
@@ -313,10 +313,10 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
       Terminal.WriteLine("");
 
       string repoRoot = ResolveRepoRoot();
-      Stopwatch pipeline = Stopwatch.StartNew();
-      Stopwatch step = Stopwatch.StartNew();
+      Stopwatch pipelineStopwatch = Stopwatch.StartNew();
+      Stopwatch stepStopwatch = Stopwatch.StartNew();
       int stepNumber = 0;
-      AttestationStepResult? attestationResult = null;
+      AttestationStepResult? attestationStepResult = null;
       Dictionary<string, string>? packageHashes = null;
       string packagesDir = Path.Combine(repoRoot, "artifacts", "packages");
 
@@ -325,19 +325,19 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         bool attestationOk = await InStageAsync(mode, "attestation", async () =>
         {
           string label = BeginStep(++stepNumber, stepNames);
-          attestationResult = await RunAttestationPolicyStepAsync(
+          attestationStepResult = await RunAttestationPolicyStepAsync(
             repoRoot,
             cliAttestationMode,
             AttestationConfigResolver.DefaultPrAttestationMode).ConfigureAwait(false);
-          WriteStepDuration(step, label);
+          WriteStepDuration(stepStopwatch, label);
 
-          if (attestationResult.ShouldAbort)
+          if (attestationStepResult.ShouldAbort)
           {
             AbortPipeline("attestation required (mode=require) and not valid");
             return WorkflowStageSpan.Result.Stop(WorkflowStageSpan.PipelineAbort);
           }
 
-          return WorkflowStageSpan.Result.Done;
+          return WorkflowStageSpan.Result.DoneResult;
         }).ConfigureAwait(false);
         if (!attestationOk)
         {
@@ -349,8 +349,8 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           string label = BeginStep(++stepNumber, stepNames);
           CleanCommand.Handler cleanHandler = new(Terminal, RepoCleanService);
           await cleanHandler.Handle(new CleanCommand(), CancellationToken.None);
-          WriteStepDuration(step, label);
-          return WorkflowStageSpan.Result.Done;
+          WriteStepDuration(stepStopwatch, label);
+          return WorkflowStageSpan.Result.DoneResult;
         }).ConfigureAwait(false);
 
         bool buildOk = await InStageAsync(mode, "build", async () =>
@@ -365,8 +365,8 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           }
 
           packageHashes = HashPackages(packagesDir);
-          WriteStepDuration(step, label);
-          return WorkflowStageSpan.Result.Done;
+          WriteStepDuration(stepStopwatch, label);
+          return WorkflowStageSpan.Result.DoneResult;
         }).ConfigureAwait(false);
         if (!buildOk)
         {
@@ -381,8 +381,8 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           string label = BeginStep(++stepNumber, stepNames);
           VerifySamplesCommand.Handler verifySamplesHandler = new(Terminal);
           await verifySamplesHandler.Handle(new VerifySamplesCommand(), CancellationToken.None);
-          WriteStepDuration(step, label);
-          return WorkflowStageSpan.Result.Done;
+          WriteStepDuration(stepStopwatch, label);
+          return WorkflowStageSpan.Result.DoneResult;
         }).ConfigureAwait(false);
       }
 
@@ -399,8 +399,8 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
             throw new InvalidOperationException($"Tests failed with exit code {Environment.ExitCode}");
           }
 
-          WriteStepDuration(step, label);
-          return WorkflowStageSpan.Result.Done;
+          WriteStepDuration(stepStopwatch, label);
+          return WorkflowStageSpan.Result.DoneResult;
         }).ConfigureAwait(false);
       }
 
@@ -412,13 +412,13 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         }
       }
 
-      pipeline.Stop();
-      Terminal.WriteLine($"Pipeline finished in {FormatSeconds(pipeline.Elapsed)}");
+      pipelineStopwatch.Stop();
+      Terminal.WriteLine($"Pipeline finished in {FormatSeconds(pipelineStopwatch.Elapsed)}");
 
-      if (attestationResult?.RepeatAdvisory is not null)
+      if (attestationStepResult?.RepeatAdvisory is not null)
       {
         Terminal.WriteLine("");
-        Terminal.WriteLine(attestationResult.RepeatAdvisory.Yellow());
+        Terminal.WriteLine(attestationStepResult.RepeatAdvisory.Yellow());
       }
 
       Terminal.WriteLine("");

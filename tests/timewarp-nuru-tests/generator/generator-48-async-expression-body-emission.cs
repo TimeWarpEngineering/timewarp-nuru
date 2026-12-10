@@ -47,7 +47,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen48AsyncExpressionBodyEmission
         public sealed record Q(string Name) : global::TimeWarp.Mediator.IQuery<string>;
         """;
 
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -56,21 +56,21 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen48AsyncExpressionBodyEmission
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "AsyncExpressionBodyEmissionRepro",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      GeneratorDriverRunResult result = CSharpGeneratorDriver.Create(new NuruGenerator())
-        .RunGenerators(compilation)
+      GeneratorDriverRunResult generatorDriverRunResult = CSharpGeneratorDriver.Create(new NuruGenerator())
+        .RunGenerators(cSharpCompilation)
         .GetRunResult();
 
-      result.Results.Length.ShouldBe(1);
-      result.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Results.Length.ShouldBe(1);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
       return string.Join(
         "\n",
-        result.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
     }
 
     public static async Task Should_emit_isender_await_body_verbatim()

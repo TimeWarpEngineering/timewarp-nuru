@@ -20,11 +20,11 @@ public class UseTelemetryOptionsTests
 
   public static async Task Should_apply_otlp_endpoint_and_enable_flags()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     Tel01Capture.Reset();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .UseTelemetry(options =>
       {
         options.OtlpEndpoint = "http://127.0.0.1:9";
@@ -39,11 +39,11 @@ public class UseTelemetryOptionsTests
         .Done()
       .Build();
 
-    Tel01Capture.App = app;
-    int exitCode = await app.RunAsync(["tel01-probe"]);
+    Tel01Capture.NuruApp = nuruApp;
+    int exitCode = await nuruApp.RunAsync(["tel01-probe"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("ok").ShouldBeTrue();
+    testTerminal.OutputContains("ok").ShouldBeTrue();
     Tel01Capture.TracerWasSet.ShouldBe(true);
     Tel01Capture.MeterWasSet.ShouldBe(false);
   }
@@ -53,21 +53,21 @@ public class UseTelemetryOptionsTests
 
 public static class Tel01Capture
 {
-  public static NuruApp? App { get; set; }
+  public static NuruApp? NuruApp { get; set; }
   public static bool? TracerWasSet { get; set; }
   public static bool? MeterWasSet { get; set; }
 
   public static void Reset()
   {
-    App = null;
+    NuruApp = null;
     TracerWasSet = null;
     MeterWasSet = null;
   }
 
   public static string Probe()
   {
-    TracerWasSet = App?.TracerProvider is not null;
-    MeterWasSet = App?.MeterProvider is not null;
+    TracerWasSet = NuruApp?.TracerProvider is not null;
+    MeterWasSet = NuruApp?.MeterProvider is not null;
     return "ok";
   }
 }

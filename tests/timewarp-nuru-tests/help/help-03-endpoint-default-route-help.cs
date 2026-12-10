@@ -28,62 +28,62 @@ public class EndpointDefaultRouteHelpTests
 
   public static async Task Should_show_help_when_endpoint_default_route_with_parameter_exists()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("testapp")
       .Map<DefaultEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("default-handler-executed").ShouldBeFalse("Default handler should NOT execute when --help is requested");
-    terminal.OutputContains("testapp").ShouldBeTrue("Help should show app name");
+    testTerminal.OutputContains("default-handler-executed").ShouldBeFalse("Default handler should NOT execute when --help is requested");
+    testTerminal.OutputContains("testapp").ShouldBeTrue("Help should show app name");
   }
 
   public static async Task Should_show_help_when_endpoint_default_route_with_option_exists()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("testapp")
       .Map<DefaultEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("default-handler-executed").ShouldBeFalse("Default handler should NOT execute when --help is requested");
-    terminal.OutputContains("testapp").ShouldBeTrue("Help should show app name");
+    testTerminal.OutputContains("default-handler-executed").ShouldBeFalse("Default handler should NOT execute when --help is requested");
+    testTerminal.OutputContains("testapp").ShouldBeTrue("Help should show app name");
   }
 
   public static async Task Should_execute_endpoint_default_route_with_empty_args()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<DefaultEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync([]);
+    int exitCode = await nuruApp.RunAsync([]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Input: (none)").ShouldBeTrue("Default handler should execute with empty args");
+    testTerminal.OutputContains("Input: (none)").ShouldBeTrue("Default handler should execute with empty args");
   }
 
   public static async Task Should_execute_endpoint_default_route_with_positional_arg()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<DefaultEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["test-value"]);
+    int exitCode = await nuruApp.RunAsync(["test-value"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Input: test-value").ShouldBeTrue("Default handler should execute with parameter");
+    testTerminal.OutputContains("Input: test-value").ShouldBeTrue("Default handler should execute with parameter");
   }
 }
 

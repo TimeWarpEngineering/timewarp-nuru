@@ -25,8 +25,8 @@ public class TabCyclingBugTests
   internal static void Register() => RegisterTests<TabCyclingBugTests>();
 
   private const string DebugLogPath = "/tmp/repl-19-debug.log";
-  private static TestTerminal? Terminal;
-  private static NuruApp? App;
+  private static TestTerminal? TestTerminal;
+  private static NuruApp? NuruApp;
 
   private static void Log(string message)
   {
@@ -36,11 +36,11 @@ public class TabCyclingBugTests
   public static async Task Setup()
   {
     Log("Setup() started");
-    Terminal = new TestTerminal();
+    TestTerminal = new TestTerminal();
     Log("Terminal created");
 
-    App = NuruApp.CreateBuilder()
-      .UseTerminal(Terminal)
+    NuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(TestTerminal)
       .Map("git status")
         .WithHandler(() => { })
         .AsQuery()
@@ -56,55 +56,55 @@ public class TabCyclingBugTests
       .AddRepl(options => { options.Prompt = "demo> "; })
       .Build();
 
-    Log($"App built: {App?.GetType().Name ?? "null"}");
+    Log($"App built: {NuruApp?.GetType().Name ?? "null"}");
     await Task.CompletedTask;
   }
 
   public static async Task CleanUp()
   {
-    Terminal?.Dispose();
-    Terminal = null;
-    App = null;
+    TestTerminal?.Dispose();
+    TestTerminal = null;
+    NuruApp = null;
     await Task.CompletedTask;
   }
 
   [Timeout(5000)]
   public static async Task Tab_cycling_should_cycle_through_all_completions()
   {
-    Terminal!.QueueKeys("git ");
-    Terminal.QueueKey(ConsoleKey.Tab);
-    Terminal.QueueKey(ConsoleKey.Tab);
-    Terminal.QueueKey(ConsoleKey.Tab);
-    Terminal.QueueKey(ConsoleKey.Tab);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKeys("git ");
+    TestTerminal.QueueKey(ConsoleKey.Tab);
+    TestTerminal.QueueKey(ConsoleKey.Tab);
+    TestTerminal.QueueKey(ConsoleKey.Tab);
+    TestTerminal.QueueKey(ConsoleKey.Tab);
+    TestTerminal.QueueLine("exit");
 
     Log("About to call RunReplAsync");
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
     Log("RunReplAsync completed");
 
-    Terminal.OutputContains("commit").ShouldBeTrue("Should cycle to 'commit'");
-    Terminal.OutputContains("log").ShouldBeTrue("Should cycle to 'log'");
-    Terminal.OutputContains("status").ShouldBeTrue("Should cycle to 'status'");
+    TestTerminal.OutputContains("commit").ShouldBeTrue("Should cycle to 'commit'");
+    TestTerminal.OutputContains("log").ShouldBeTrue("Should cycle to 'log'");
+    TestTerminal.OutputContains("status").ShouldBeTrue("Should cycle to 'status'");
 
-    Terminal.OutputContains("commite").ShouldBeFalse("Should not type characters after cycling");
+    TestTerminal.OutputContains("commite").ShouldBeFalse("Should not type characters after cycling");
   }
 
   [Timeout(5000)]
   public static async Task Tab_cycling_first_completion_works()
   {
-    Terminal!.QueueKeys("git ");
-    Terminal.QueueKey(ConsoleKey.Tab);
-    Terminal.QueueKey(ConsoleKey.Tab);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKeys("git ");
+    TestTerminal.QueueKey(ConsoleKey.Tab);
+    TestTerminal.QueueKey(ConsoleKey.Tab);
+    TestTerminal.QueueLine("exit");
 
     Log("About to call RunReplAsync (second test)");
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
     Log("RunReplAsync completed (second test)");
 
-    Terminal.OutputContains("Available completions").ShouldBeTrue(
+    TestTerminal.OutputContains("Available completions").ShouldBeTrue(
       "Should show completions list"
     );
-    Terminal.OutputContains("commit").ShouldBeTrue(
+    TestTerminal.OutputContains("commit").ShouldBeTrue(
       "Should show 'commit' in completions"
     );
   }

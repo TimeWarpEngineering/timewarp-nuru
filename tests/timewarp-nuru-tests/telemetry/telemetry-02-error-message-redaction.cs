@@ -24,42 +24,42 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public static async Task Should_record_error_type_without_error_message_or_status_detail()
     {
-      Activity? captured = null;
+      Activity? capturedActivity = null;
 
-      using ActivityListener listener = new()
+      using ActivityListener activityListener = new()
       {
         ShouldListenTo = source => source.Name == "TimeWarp.Nuru.Behavior",
         Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-        ActivityStopped = activity => captured = activity
+        ActivityStopped = activity => capturedActivity = activity
       };
-      ActivitySource.AddActivityListener(listener);
+      ActivitySource.AddActivityListener(activityListener);
 
-      TelemetryBehavior behavior = new();
-      BehaviorContext context = new()
+      TelemetryBehavior telemetryBehavior = new();
+      BehaviorContext behaviorContext = new()
       {
         CommandName = "tel02-fail",
         CommandTypeName = nameof(ErrorMessageRedactionTests),
         CancellationToken = CancellationToken.None
       };
 
-      InvalidOperationException? thrown = null;
+      InvalidOperationException? thrownInvalidOperationException = null;
       try
       {
-        await behavior.HandleAsync(context, static () =>
+        await telemetryBehavior.HandleAsync(behaviorContext, static () =>
           throw new InvalidOperationException(SecretInMessage));
       }
-      catch (InvalidOperationException ex)
+      catch (InvalidOperationException invalidOperationException)
       {
-        thrown = ex;
+        thrownInvalidOperationException = invalidOperationException;
       }
 
-      thrown.ShouldNotBeNull();
-      thrown!.Message.ShouldBe(SecretInMessage);
-      captured.ShouldNotBeNull();
-      captured!.Status.ShouldBe(ActivityStatusCode.Error);
-      captured.StatusDescription.ShouldBeNull();
-      captured.GetTagItem("error.type").ShouldBe(nameof(InvalidOperationException));
-      captured.GetTagItem("error.message").ShouldBeNull();
+      thrownInvalidOperationException.ShouldNotBeNull();
+      thrownInvalidOperationException!.Message.ShouldBe(SecretInMessage);
+      capturedActivity.ShouldNotBeNull();
+      capturedActivity!.Status.ShouldBe(ActivityStatusCode.Error);
+      capturedActivity.StatusDescription.ShouldBeNull();
+      capturedActivity.GetTagItem("error.type").ShouldBe(nameof(InvalidOperationException));
+      capturedActivity.GetTagItem("error.message").ShouldBeNull();
     }
   }
 }

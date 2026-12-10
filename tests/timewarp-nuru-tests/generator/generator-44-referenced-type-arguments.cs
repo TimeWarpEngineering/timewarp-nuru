@@ -45,27 +45,27 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen44ReferencedTypeArguments
 
     private static GeneratorDriverRunResult RunNuruGenerator(string source, params MetadataReference[] extraReferences)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source, path: "app.cs");
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, path: "app.cs");
       List<MetadataReference> references = BuildReferences();
       references.AddRange(extraReferences);
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "Gen44App",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      GeneratorDriver ran = driver.RunGenerators(compilation);
-      return ran.GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGenerators(cSharpCompilation);
+      return ranGeneratorDriver.GetRunResult();
     }
 
     private static PortableExecutableReference EmitLibrary(string source, string assemblyName)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source, path: assemblyName + ".cs");
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, path: assemblyName + ".cs");
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: assemblyName,
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: BuildReferences(),
         options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
@@ -73,7 +73,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen44ReferencedTypeArguments
       EmitResult emitResult;
       using (FileStream fileStream = new(path, FileMode.Create, FileAccess.Write))
       {
-        emitResult = compilation.Emit(fileStream);
+        emitResult = cSharpCompilation.Emit(fileStream);
       }
 
       emitResult.Success.ShouldBeTrue(
@@ -133,7 +133,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen44ReferencedTypeArguments
 
     public static async Task Should_emit_fully_qualified_names_for_referenced_type_arguments()
     {
-      MetadataReference library = EmitLibrary(Library, "M7SymbolsLib");
+      MetadataReference libraryMetadataReference = EmitLibrary(Library, "M7SymbolsLib");
 
       const string App = """
         using TimeWarp.Nuru;
@@ -157,22 +157,22 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen44ReferencedTypeArguments
         return await app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(App, library);
-      result.Results.Length.ShouldBe(1);
-      result.Results[0].Exception.ShouldBeNull();
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(App, libraryMetadataReference);
+      generatorDriverRunResult.Results.Length.ShouldBe(1);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
       Diagnostic[] typeArgumentFailures =
       [
-        .. result.Diagnostics.Where(static d =>
+        .. generatorDriverRunResult.Diagnostics.Where(static d =>
           d.Id == "NURU_S999" &&
           d.GetMessage(CultureInfo.InvariantCulture).Contains("requires a type argument", StringComparison.Ordinal))
       ];
       typeArgumentFailures.ShouldBeEmpty(
-        string.Join("\n", result.Diagnostics.Select(static d => d.ToString())));
+        string.Join("\n", generatorDriverRunResult.Diagnostics.Select(static d => d.ToString())));
 
       string generated = string.Join(
         "\n",
-        result.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
 
       generated.ShouldContain("global::M7Symbols.M7Behavior");
       generated.ShouldContain("global::M7Symbols.IM7Filter");
@@ -198,13 +198,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen44ReferencedTypeArguments
         return await app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(App);
-      result.Results.Length.ShouldBe(1);
-      result.Results[0].Exception.ShouldBeNull();
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(App);
+      generatorDriverRunResult.Results.Length.ShouldBe(1);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
       Diagnostic[] typeArgumentFailures =
       [
-        .. result.Diagnostics.Where(static d =>
+        .. generatorDriverRunResult.Diagnostics.Where(static d =>
           d.Id == "NURU_S999" &&
           d.GetMessage(CultureInfo.InvariantCulture).Contains("requires a type argument", StringComparison.Ordinal))
       ];
@@ -212,7 +212,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen44ReferencedTypeArguments
 
       string generated = string.Join(
         "\n",
-        result.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
       generated.ShouldNotContain("DoesNotExist");
 
       await Task.CompletedTask;

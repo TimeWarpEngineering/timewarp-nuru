@@ -27,9 +27,9 @@ public class JsonArgsTests
 
   public static async Task Should_keep_todays_matcher_without_json_args()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}")
         .WithHandler((string env) => $"pos:{env}")
         .AsCommand()
@@ -40,177 +40,177 @@ public class JsonArgsTests
         .Done()
       .Build();
 
-    int positional = await app.RunAsync(["deploy", "prod"]);
+    int positional = await nuruApp.RunAsync(["deploy", "prod"]);
     positional.ShouldBe(0);
-    terminal.OutputContains("pos:prod").ShouldBeTrue();
+    testTerminal.OutputContains("pos:prod").ShouldBeTrue();
 
-    terminal.Clear();
-    int option = await app.RunAsync(["deploy", "--env", "prod"]);
+    testTerminal.Clear();
+    int option = await nuruApp.RunAsync(["deploy", "--env", "prod"]);
     option.ShouldBe(0);
-    terminal.OutputContains("opt:prod").ShouldBeTrue();
+    testTerminal.OutputContains("opt:prod").ShouldBeTrue();
   }
 
   public static async Task Should_let_argv_override_json_and_fill_absent_keys()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env} --title {title}")
         .WithHandler((string env, string title) => $"env:{env}|title:{title}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "staging", "--json-args", """{"env":"prod","title":"from-json"}"""]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "staging", "--json-args", """{"env":"prod","title":"from-json"}"""]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("env:staging|title:from-json").ShouldBeTrue();
+    testTerminal.OutputContains("env:staging|title:from-json").ShouldBeTrue();
   }
 
   public static async Task Should_let_the_last_duplicate_json_key_win()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}")
         .WithHandler((string env) => $"pos:{env}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--json-args", """{"env":"dev","env":"prod"}"""]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--json-args", """{"env":"dev","env":"prod"}"""]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("pos:prod").ShouldBeTrue();
+    testTerminal.OutputContains("pos:prod").ShouldBeTrue();
   }
 
   public static async Task Should_match_a_route_only_because_the_required_positional_is_in_json()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}")
         .WithHandler((string env) => $"pos:{env}")
         .AsCommand()
         .Done()
       .Build();
 
-    int missing = await app.RunAsync(["deploy"]);
+    int missing = await nuruApp.RunAsync(["deploy"]);
     missing.ShouldBe(1);
-    terminal.ErrorContains("Unknown command").ShouldBeTrue();
+    testTerminal.ErrorContains("Unknown command").ShouldBeTrue();
 
-    terminal.Clear();
-    int exitCode = await app.RunAsync(["deploy", "--json-args", """{"env":"prod"}"""]);
+    testTerminal.Clear();
+    int exitCode = await nuruApp.RunAsync(["deploy", "--json-args", """{"env":"prod"}"""]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("pos:prod").ShouldBeTrue();
+    testTerminal.OutputContains("pos:prod").ShouldBeTrue();
   }
 
   public static async Task Should_exit_1_for_an_unknown_key_and_name_the_pattern()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}")
         .WithHandler((string env) => $"pos:{env}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--json-args", """{"env":"prod","nope":1}"""]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--json-args", """{"env":"prod","nope":1}"""]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown key 'nope'").ShouldBeTrue();
-    terminal.ErrorContains("deploy {env}").ShouldBeTrue();
-    terminal.ErrorContains("Known names:").ShouldBeTrue();
-    terminal.OutputContains("Unknown command").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown key 'nope'").ShouldBeTrue();
+    testTerminal.ErrorContains("deploy {env}").ShouldBeTrue();
+    testTerminal.ErrorContains("Known names:").ShouldBeTrue();
+    testTerminal.OutputContains("Unknown command").ShouldBeFalse();
   }
 
   public static async Task Should_exit_1_when_a_json_value_has_the_wrong_type()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --count {count:int}")
         .WithHandler((int count) => $"count:{count}")
         .AsCommand()
         .Done()
       .Build();
 
-    int mismatch = await app.RunAsync(["deploy", "--json-args", """{"count":"12"}"""]);
+    int mismatch = await nuruApp.RunAsync(["deploy", "--json-args", """{"count":"12"}"""]);
     mismatch.ShouldBe(1);
-    terminal.ErrorContains("wrong JSON type").ShouldBeTrue();
-    terminal.ErrorContains("count").ShouldBeTrue();
+    testTerminal.ErrorContains("wrong JSON type").ShouldBeTrue();
+    testTerminal.ErrorContains("count").ShouldBeTrue();
 
-    terminal.Clear();
-    int ok = await app.RunAsync(["deploy", "--json-args", """{"count":12}"""]);
+    testTerminal.Clear();
+    int ok = await nuruApp.RunAsync(["deploy", "--json-args", """{"count":12}"""]);
     ok.ShouldBe(0);
-    terminal.OutputContains("count:12").ShouldBeTrue();
+    testTerminal.OutputContains("count:12").ShouldBeTrue();
   }
 
   public static async Task Should_bind_an_enum_from_json_and_reject_an_unknown_name()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env {env}")
         .WithHandler((DeployEnv env) => $"env:{env}")
         .AsCommand()
         .Done()
       .Build();
 
-    int ok = await app.RunAsync(["deploy", "--json-args", """{"env":"prod"}"""]);
+    int ok = await nuruApp.RunAsync(["deploy", "--json-args", """{"env":"prod"}"""]);
     ok.ShouldBe(0);
-    terminal.OutputContains("env:Prod").ShouldBeTrue();
+    testTerminal.OutputContains("env:Prod").ShouldBeTrue();
 
-    terminal.Clear();
-    int bad = await app.RunAsync(["deploy", "--json-args", """{"env":"nope"}"""]);
+    testTerminal.Clear();
+    int bad = await nuruApp.RunAsync(["deploy", "--json-args", """{"env":"nope"}"""]);
     bad.ShouldBe(1);
-    terminal.ErrorContains("wrong JSON type").ShouldBeTrue();
+    testTerminal.ErrorContains("wrong JSON type").ShouldBeTrue();
   }
 
   public static async Task Should_replace_a_repeated_option_from_json_when_argv_also_supplies_it()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("docker run --env {e}*")
         .WithHandler((string[] e) => $"e:[{string.Join(",", e)}]")
         .AsCommand()
         .Done()
       .Build();
 
-    int fromJson = await app.RunAsync(["docker", "run", "--json-args", """{"env":["A","B"]}"""]);
+    int fromJson = await nuruApp.RunAsync(["docker", "run", "--json-args", """{"env":["A","B"]}"""]);
     fromJson.ShouldBe(0);
-    terminal.OutputContains("e:[A,B]").ShouldBeTrue();
+    testTerminal.OutputContains("e:[A,B]").ShouldBeTrue();
 
-    terminal.Clear();
-    int replaced = await app.RunAsync(["docker", "run", "--env", "C", "--json-args", """{"env":["A","B"]}"""]);
+    testTerminal.Clear();
+    int replaced = await nuruApp.RunAsync(["docker", "run", "--env", "C", "--json-args", """{"env":["A","B"]}"""]);
     replaced.ShouldBe(0);
-    terminal.OutputContains("e:[C]").ShouldBeTrue();
+    testTerminal.OutputContains("e:[C]").ShouldBeTrue();
   }
 
   public static async Task Should_bind_a_catch_all_from_a_json_array()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("run {*args}")
         .WithHandler((string[] args) => $"args:[{string.Join(",", args)}]")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["run", "--json-args", """{"args":["one","two"]}"""]);
+    int exitCode = await nuruApp.RunAsync(["run", "--json-args", """{"args":["one","two"]}"""]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("args:[one,two]").ShouldBeTrue();
+    testTerminal.OutputContains("args:[one,two]").ShouldBeTrue();
   }
 
   public static async Task Should_read_json_from_an_at_file_and_reject_a_uri()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}")
         .WithHandler((string env) => $"pos:{env}")
         .AsCommand()
@@ -220,56 +220,56 @@ public class JsonArgsTests
     await File.WriteAllTextAsync(path, """{"env":"prod"}""");
     try
     {
-      int exitCode = await app.RunAsync(["deploy", "--json-args", "@" + path]);
+      int exitCode = await nuruApp.RunAsync(["deploy", "--json-args", "@" + path]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("pos:prod").ShouldBeTrue();
+      testTerminal.OutputContains("pos:prod").ShouldBeTrue();
     }
     finally
     {
       File.Delete(path);
     }
 
-    terminal.Clear();
-    int uri = await app.RunAsync(["deploy", "--json-args", "@https://example.com/args.json"]);
+    testTerminal.Clear();
+    int uri = await nuruApp.RunAsync(["deploy", "--json-args", "@https://example.com/args.json"]);
     uri.ShouldBe(1);
-    terminal.ErrorContains("does not accept URIs").ShouldBeTrue();
+    testTerminal.ErrorContains("does not accept URIs").ShouldBeTrue();
   }
 
   public static async Task Should_reject_each_attached_form()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}")
         .WithHandler((string env) => $"pos:{env}")
         .AsCommand()
         .Done()
       .Build();
-    int equals = await app.RunAsync(["deploy", "--json-args={}"]);
+    int equals = await nuruApp.RunAsync(["deploy", "--json-args={}"]);
     equals.ShouldBe(1);
-    terminal.ErrorContains("must be a separate token").ShouldBeTrue();
+    testTerminal.ErrorContains("must be a separate token").ShouldBeTrue();
 
-    terminal.Clear();
-    int colon = await app.RunAsync(["deploy", "--json-args:{}"]);
+    testTerminal.Clear();
+    int colon = await nuruApp.RunAsync(["deploy", "--json-args:{}"]);
     colon.ShouldBe(1);
-    terminal.ErrorContains("must be a separate token").ShouldBeTrue();
+    testTerminal.ErrorContains("must be a separate token").ShouldBeTrue();
 
-    terminal.Clear();
-    int slashEquals = await app.RunAsync(["deploy", "/json-args={}"]);
+    testTerminal.Clear();
+    int slashEquals = await nuruApp.RunAsync(["deploy", "/json-args={}"]);
     slashEquals.ShouldBe(1);
-    terminal.ErrorContains("must be a separate token").ShouldBeTrue();
+    testTerminal.ErrorContains("must be a separate token").ShouldBeTrue();
 
-    terminal.Clear();
-    int slashColon = await app.RunAsync(["deploy", "/json-args:{}"]);
+    testTerminal.Clear();
+    int slashColon = await nuruApp.RunAsync(["deploy", "/json-args:{}"]);
     slashColon.ShouldBe(1);
-    terminal.ErrorContains("must be a separate token").ShouldBeTrue();
+    testTerminal.ErrorContains("must be a separate token").ShouldBeTrue();
   }
 
   public static async Task Should_list_both_patterns_when_literal_counts_tie()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}")
         .WithHandler((string env) => $"pos:{env}")
         .AsCommand()
@@ -280,65 +280,65 @@ public class JsonArgsTests
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--json-args", """{"env":"prod"}"""]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--json-args", """{"env":"prod"}"""]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("matches more than one route").ShouldBeTrue();
-    terminal.ErrorContains("deploy {env}").ShouldBeTrue();
-    terminal.ErrorContains("deploy --env {env}").ShouldBeTrue();
+    testTerminal.ErrorContains("matches more than one route").ShouldBeTrue();
+    testTerminal.ErrorContains("deploy {env}").ShouldBeTrue();
+    testTerminal.ErrorContains("deploy --env {env}").ShouldBeTrue();
   }
 
   public static async Task Should_treat_help_as_the_json_value_when_it_is_the_next_token()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}")
         .WithHandler((string env) => $"pos:{env}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--json-args", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--json-args", "--help"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("must be -, @path, or a JSON object").ShouldBeTrue();
-    terminal.OutputContains("--json-args").ShouldBeFalse();
+    testTerminal.ErrorContains("must be -, @path, or a JSON object").ShouldBeTrue();
+    testTerminal.OutputContains("--json-args").ShouldBeFalse();
   }
 
   public static async Task Should_show_a_root_help_row_and_a_per_route_line()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}")
         .WithHandler((string env) => $"pos:{env}")
         .AsCommand()
         .Done()
       .Build();
 
-    int root = await app.RunAsync(["--help"]);
+    int root = await nuruApp.RunAsync(["--help"]);
     root.ShouldBe(0);
-    terminal.OutputContains("--json-args").ShouldBeTrue("root help missing --json-args");
-    terminal.OutputContains("Bind arguments").ShouldBeTrue("root help missing description");
+    testTerminal.OutputContains("--json-args").ShouldBeTrue("root help missing --json-args");
+    testTerminal.OutputContains("Bind arguments").ShouldBeTrue("root help missing description");
 
-    terminal.Clear();
-    int route = await app.RunAsync(["deploy", "--help"]);
+    testTerminal.Clear();
+    int route = await nuruApp.RunAsync(["deploy", "--help"]);
     route.ShouldBe(0);
-    terminal.OutputContains("Values may come from --json-args.").ShouldBeTrue("per-route help missing json-args line");
+    testTerminal.OutputContains("Values may come from --json-args.").ShouldBeTrue("per-route help missing json-args line");
   }
 
   public static async Task Should_reject_stdin_json_args_inside_the_repl_and_allow_a_quoted_object()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("deploy --json-args -");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueKeys("deploy --json-args '{\"env\":\"prod\"}'");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("deploy --json-args -");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueKeys("deploy --json-args '{\"env\":\"prod\"}'");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}")
         .WithHandler((string env) => $"pos:{env}")
         .AsCommand()
@@ -346,10 +346,10 @@ public class JsonArgsTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.ErrorContains("not available in the REPL").ShouldBeTrue();
-    terminal.OutputContains("pos:prod").ShouldBeTrue();
+    testTerminal.ErrorContains("not available in the REPL").ShouldBeTrue();
+    testTerminal.OutputContains("pos:prod").ShouldBeTrue();
   }
 }
 }

@@ -18,80 +18,80 @@ namespace TimeWarp.Nuru.Tests.Generator.MethodReference
 
     public static async Task Should_invoke_method_reference_handler()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("greet {name}")
           .WithHandler(Greet)
           .AsCommand()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["greet", "World"]);
+      int exitCode = await nuruApp.RunAsync(["greet", "World"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Hello, World!").ShouldBeTrue();
+      testTerminal.OutputContains("Hello, World!").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_invoke_parameterless_method_reference()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("version")
           .WithHandler(GetVersion)
           .AsQuery()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["version"]);
+      int exitCode = await nuruApp.RunAsync(["version"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("1.0.0").ShouldBeTrue();
+      testTerminal.OutputContains("1.0.0").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_invoke_static_class_method_reference()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("deploy {env}")
           .WithHandler(Handlers.Deploy)
           .AsCommand()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["deploy", "production"]);
+      int exitCode = await nuruApp.RunAsync(["deploy", "production"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Deploying to production").ShouldBeTrue();
+      testTerminal.OutputContains("Deploying to production").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_inject_terminal_into_method_reference()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("status")
           .WithHandler(PrintStatus)
           .AsQuery()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["status"]);
+      int exitCode = await nuruApp.RunAsync(["status"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Status: OK").ShouldBeTrue();
+      testTerminal.OutputContains("Status: OK").ShouldBeTrue();
 
       await Task.CompletedTask;
     }

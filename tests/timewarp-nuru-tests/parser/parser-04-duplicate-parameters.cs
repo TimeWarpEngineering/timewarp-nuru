@@ -24,93 +24,93 @@ public class DuplicateParameterValidationTests
 
   public static async Task Should_reject_duplicate_positional_parameters()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("copy {source} {source}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors.Count.ShouldBe(1);
-    exception.SemanticErrors[0].ShouldBeOfType<DuplicateParameterNamesError>();
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors.Count.ShouldBe(1);
+    patternException.SemanticErrors[0].ShouldBeOfType<DuplicateParameterNamesError>();
 
-    DuplicateParameterNamesError error = (DuplicateParameterNamesError)exception.SemanticErrors[0];
-    error.ParameterName.ShouldBe("source");
+    DuplicateParameterNamesError duplicateParameterNamesError = (DuplicateParameterNamesError)patternException.SemanticErrors[0];
+    duplicateParameterNamesError.ParameterName.ShouldBe("source");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_duplicate_parameters_with_different_types()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("range {value:int} {value:double}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors[0].ShouldBeOfType<DuplicateParameterNamesError>();
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors[0].ShouldBeOfType<DuplicateParameterNamesError>();
 
-    DuplicateParameterNamesError error = (DuplicateParameterNamesError)exception.SemanticErrors[0];
-    error.ParameterName.ShouldBe("value");
+    DuplicateParameterNamesError duplicateParameterNamesError = (DuplicateParameterNamesError)patternException.SemanticErrors[0];
+    duplicateParameterNamesError.ParameterName.ShouldBe("value");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_duplicate_option_parameters()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("build --config {cfg} --mode {cfg}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors[0].ShouldBeOfType<DuplicateParameterNamesError>();
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors[0].ShouldBeOfType<DuplicateParameterNamesError>();
 
-    DuplicateParameterNamesError error = (DuplicateParameterNamesError)exception.SemanticErrors[0];
-    error.ParameterName.ShouldBe("cfg");
+    DuplicateParameterNamesError duplicateParameterNamesError = (DuplicateParameterNamesError)patternException.SemanticErrors[0];
+    duplicateParameterNamesError.ParameterName.ShouldBe("cfg");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_duplicate_across_positional_and_option()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("deploy {env} --config {env}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors[0].ShouldBeOfType<DuplicateParameterNamesError>();
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors[0].ShouldBeOfType<DuplicateParameterNamesError>();
 
-    DuplicateParameterNamesError error = (DuplicateParameterNamesError)exception.SemanticErrors[0];
-    error.ParameterName.ShouldBe("env");
+    DuplicateParameterNamesError duplicateParameterNamesError = (DuplicateParameterNamesError)patternException.SemanticErrors[0];
+    duplicateParameterNamesError.ParameterName.ShouldBe("env");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_allow_same_name_in_different_routes()
   {
-    CompiledRoute route1 = PatternParser.Parse("copy {source} {dest}");
-    CompiledRoute route2 = PatternParser.Parse("move {source} {dest}");
+    CompiledRoute route1CompiledRoute = PatternParser.Parse("copy {source} {dest}");
+    CompiledRoute route2CompiledRoute = PatternParser.Parse("move {source} {dest}");
 
-    route1.ShouldNotBeNull();
-    route2.ShouldNotBeNull();
+    route1CompiledRoute.ShouldNotBeNull();
+    route2CompiledRoute.ShouldNotBeNull();
 
-    ParameterMatcher route1Param = (ParameterMatcher)route1.PositionalMatchers[1];
-    ParameterMatcher route2Param = (ParameterMatcher)route2.PositionalMatchers[1];
+    ParameterMatcher route1ParameterMatcher = (ParameterMatcher)route1CompiledRoute.PositionalMatchers[1];
+    ParameterMatcher route2ParameterMatcher = (ParameterMatcher)route2CompiledRoute.PositionalMatchers[1];
 
-    route1Param.Name.ShouldBe("source");
-    route2Param.Name.ShouldBe("source");
+    route1ParameterMatcher.Name.ShouldBe("source");
+    route2ParameterMatcher.Name.ShouldBe("source");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_duplicate_with_optional_modifier()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("deploy {env} {env?}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors[0].ShouldBeOfType<DuplicateParameterNamesError>();
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors[0].ShouldBeOfType<DuplicateParameterNamesError>();
 
-    DuplicateParameterNamesError error = (DuplicateParameterNamesError)exception.SemanticErrors[0];
-    error.ParameterName.ShouldBe("env");
+    DuplicateParameterNamesError duplicateParameterNamesError = (DuplicateParameterNamesError)patternException.SemanticErrors[0];
+    duplicateParameterNamesError.ParameterName.ShouldBe("env");
 
     await Task.CompletedTask;
   }

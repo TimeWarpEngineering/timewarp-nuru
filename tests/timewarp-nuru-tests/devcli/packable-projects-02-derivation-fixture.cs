@@ -96,14 +96,14 @@ public class PackableProjectDerivationFixtureTests
         """
       ).ConfigureAwait(false);
 
-      using TestTerminal terminal = new();
-      PackableProjectService service = new(terminal);
-      IReadOnlyList<PackableProject> result = await service
+      using TestTerminal testTerminal = new();
+      PackableProjectService packableProjectService = new(testTerminal);
+      IReadOnlyList<PackableProject> result = await packableProjectService
         .GetPackableProjectsAsync(root, CancellationToken.None)
         .ConfigureAwait(false);
 
       result.Select(p => p.PackageId).ShouldBe(["Fake.A", "Fake.C"]);
-      terminal.ErrorContains("Evaluating 3 projects for IsPackable…").ShouldBeTrue();
+      testTerminal.ErrorContains("Evaluating 3 projects for IsPackable…").ShouldBeTrue();
     }
     finally
     {
@@ -150,14 +150,14 @@ public class PackableProjectDerivationFixtureTests
         CancellationToken.None
       ).ConfigureAwait(false);
 
-      using TestTerminal terminal = new();
-      PackableProjectService service = new(terminal);
+      using TestTerminal testTerminal = new();
+      PackableProjectService packableProjectService = new(testTerminal);
 
-      InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>(async () =>
-        await service.GetPackableProjectsAsync(root, CancellationToken.None).ConfigureAwait(false));
+      InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(async () =>
+        await packableProjectService.GetPackableProjectsAsync(root, CancellationToken.None).ConfigureAwait(false));
 
-      exception.Message.ShouldContain("fake-blank.csproj");
-      terminal.ErrorContains("Evaluating 1 project for IsPackable…").ShouldBeTrue();
+      invalidOperationException.Message.ShouldContain("fake-blank.csproj");
+      testTerminal.ErrorContains("Evaluating 1 project for IsPackable…").ShouldBeTrue();
     }
     finally
     {
@@ -185,15 +185,15 @@ public class PackableProjectDerivationFixtureTests
         CancellationToken.None
       ).ConfigureAwait(false);
 
-      using TestTerminal terminal = new();
-      PackableProjectService service = new(terminal);
+      using TestTerminal testTerminal = new();
+      PackableProjectService packableProjectService = new(testTerminal);
 
-      InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>(async () =>
-        await service.GetPackableProjectsAsync(root, CancellationToken.None).ConfigureAwait(false));
+      InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(async () =>
+        await packableProjectService.GetPackableProjectsAsync(root, CancellationToken.None).ConfigureAwait(false));
 
-      exception.Message.ShouldContain("fake-broken.csproj");
-      exception.Message.ShouldContain("exit code");
-      terminal.ErrorContains("Evaluating 1 project for IsPackable…").ShouldBeTrue();
+      invalidOperationException.Message.ShouldContain("fake-broken.csproj");
+      invalidOperationException.Message.ShouldContain("exit code");
+      testTerminal.ErrorContains("Evaluating 1 project for IsPackable…").ShouldBeTrue();
     }
     finally
     {
@@ -207,14 +207,14 @@ public class PackableProjectDerivationFixtureTests
 
     try
     {
-      using TestTerminal terminal = new();
-      PackableProjectService service = new(terminal);
-      IReadOnlyList<PackableProject> result = await service
+      using TestTerminal testTerminal = new();
+      PackableProjectService packableProjectService = new(testTerminal);
+      IReadOnlyList<PackableProject> result = await packableProjectService
         .GetPackableProjectsAsync(root, CancellationToken.None)
         .ConfigureAwait(false);
 
       result.ShouldBeEmpty();
-      terminal.ErrorContains("Evaluating").ShouldBeFalse();
+      testTerminal.ErrorContains("Evaluating").ShouldBeFalse();
     }
     finally
     {

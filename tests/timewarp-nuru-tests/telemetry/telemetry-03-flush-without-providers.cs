@@ -37,11 +37,11 @@ namespace TimeWarp.Nuru.Tests.Telemetry
       Environment.SetEnvironmentVariable(EndpointVariable, null);
       try
       {
-        using TestTerminal terminal = new();
+        using TestTerminal testTerminal = new();
         Tel03Capture.Reset();
 
-        NuruApp app = NuruApp.CreateBuilder()
-          .UseTerminal(terminal)
+        NuruApp nuruApp = NuruApp.CreateBuilder()
+          .UseTerminal(testTerminal)
           .UseTelemetry()
           .Map("tel03-probe")
             .WithHandler(Tel03Capture.Probe)
@@ -49,17 +49,17 @@ namespace TimeWarp.Nuru.Tests.Telemetry
             .Done()
           .Build();
 
-        Tel03Capture.App = app;
+        Tel03Capture.NuruApp = nuruApp;
 
-        int warmupExitCode = await app.RunAsync(["tel03-probe"]);
+        int warmupExitCode = await nuruApp.RunAsync(["tel03-probe"]);
         warmupExitCode.ShouldBe(0);
 
         Stopwatch stopwatch = Stopwatch.StartNew();
-        int exitCode = await app.RunAsync(["tel03-probe"]);
+        int exitCode = await nuruApp.RunAsync(["tel03-probe"]);
         stopwatch.Stop();
 
         exitCode.ShouldBe(0);
-        terminal.OutputContains("ok").ShouldBeTrue();
+        testTerminal.OutputContains("ok").ShouldBeTrue();
         Tel03Capture.TracerWasSet.ShouldBe(false);
         Tel03Capture.MeterWasSet.ShouldBe(false);
         Tel03Capture.LoggerFactoryWasSet.ShouldBe(false);
@@ -73,29 +73,29 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public static async Task Should_return_immediately_when_no_provider_exists()
     {
-      NuruApp app = new();
+      NuruApp nuruApp = new();
 
       Stopwatch stopwatch = Stopwatch.StartNew();
-      await app.FlushTelemetryAsync(timeoutMs: 5000);
+      await nuruApp.FlushTelemetryAsync(timeoutMs: 5000);
       stopwatch.Stop();
 
       stopwatch.ElapsedMilliseconds.ShouldBeLessThan(1000);
-      app.TracerProvider.ShouldBeNull();
-      app.MeterProvider.ShouldBeNull();
-      app.LoggerFactory.ShouldBeNull();
+      nuruApp.TracerProvider.ShouldBeNull();
+      nuruApp.MeterProvider.ShouldBeNull();
+      nuruApp.LoggerFactory.ShouldBeNull();
     }
 
     public static async Task Should_flush_and_dispose_when_tracer_provider_exists()
     {
       const string SourceName = "TimeWarp.Nuru.Tests.Tel03";
-      Tel03CountingExporter exporter = new();
+      Tel03CountingExporter tel03CountingExporter = new();
 
       using ActivitySource activitySource = new(SourceName);
-      NuruApp app = new()
+      NuruApp nuruApp = new()
       {
         TracerProvider = Sdk.CreateTracerProviderBuilder()
           .AddSource(SourceName)
-          .AddProcessor(new BatchActivityExportProcessor(exporter, scheduledDelayMilliseconds: 60_000))
+          .AddProcessor(new BatchActivityExportProcessor(tel03CountingExporter, scheduledDelayMilliseconds: 60_000))
           .Build()
       };
 
@@ -103,13 +103,13 @@ namespace TimeWarp.Nuru.Tests.Telemetry
       {
       }
 
-      exporter.ExportedCount.ShouldBe(0);
+      tel03CountingExporter.ExportedCount.ShouldBe(0);
 
-      await app.FlushTelemetryAsync();
+      await nuruApp.FlushTelemetryAsync();
 
-      exporter.ExportedCount.ShouldBe(1);
-      app.TracerProvider.ShouldBeNull();
-      exporter.ShutdownCalled.ShouldBeTrue();
+      tel03CountingExporter.ExportedCount.ShouldBe(1);
+      nuruApp.TracerProvider.ShouldBeNull();
+      tel03CountingExporter.ShutdownCalled.ShouldBeTrue();
     }
   }
 }
@@ -136,14 +136,14 @@ public sealed class Tel03CountingExporter : OpenTelemetry.BaseExporter<System.Di
 
 public static class Tel03Capture
 {
-  public static NuruApp? App { get; set; }
+  public static NuruApp? NuruApp { get; set; }
   public static bool? TracerWasSet { get; set; }
   public static bool? MeterWasSet { get; set; }
   public static bool? LoggerFactoryWasSet { get; set; }
 
   public static void Reset()
   {
-    App = null;
+    NuruApp = null;
     TracerWasSet = null;
     MeterWasSet = null;
     LoggerFactoryWasSet = null;
@@ -151,9 +151,9 @@ public static class Tel03Capture
 
   public static string Probe()
   {
-    TracerWasSet = App?.TracerProvider is not null;
-    MeterWasSet = App?.MeterProvider is not null;
-    LoggerFactoryWasSet = App?.LoggerFactory is not null;
+    TracerWasSet = NuruApp?.TracerProvider is not null;
+    MeterWasSet = NuruApp?.MeterProvider is not null;
+    LoggerFactoryWasSet = NuruApp?.LoggerFactory is not null;
     return "ok";
   }
 }

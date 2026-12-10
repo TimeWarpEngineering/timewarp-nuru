@@ -31,205 +31,205 @@ public class UnknownOptionReviewTests
 
   public static async Task Should_suggest_required_value_option_for_close_typo()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("kanban create {title} --folder {folder}")
         .WithHandler((string title, string folder) => $"created:{title}|{folder}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["kanban", "create", "Title", "--foldr", "x"]);
+    int exitCode = await nuruApp.RunAsync(["kanban", "create", "Title", "--foldr", "x"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--foldr'. Did you mean '--folder'?").ShouldBeTrue();
-    terminal.OutputContains("created:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--foldr'. Did you mean '--folder'?").ShouldBeTrue();
+    testTerminal.OutputContains("created:").ShouldBeFalse();
   }
 
   public static async Task Should_suggest_discriminator_flag_for_close_typo()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("commit --amend").WithHandler(() => "commit:amend")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["commit", "--ammend"]);
+    int exitCode = await nuruApp.RunAsync(["commit", "--ammend"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--ammend'. Did you mean '--amend'?").ShouldBeTrue();
-    terminal.OutputContains("commit:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--ammend'. Did you mean '--amend'?").ShouldBeTrue();
+    testTerminal.OutputContains("commit:").ShouldBeFalse();
   }
 
   public static async Task Should_reject_unknown_option_beside_present_required_option()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("kanban create {title} --folder {folder}")
         .WithHandler((string title, string folder) => $"created:{title}|{folder}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["kanban", "create", "Title", "--folder", "f", "--repo", "x"]);
+    int exitCode = await nuruApp.RunAsync(["kanban", "create", "Title", "--folder", "f", "--repo", "x"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--repo'").ShouldBeTrue();
-    terminal.OutputContains("created:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--repo'").ShouldBeTrue();
+    testTerminal.OutputContains("created:").ShouldBeFalse();
   }
 
   public static async Task Should_still_run_route_with_required_option_present()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("kanban create {title} --folder {folder}")
         .WithHandler((string title, string folder) => $"created:{title}|{folder}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["kanban", "create", "Title", "--folder", "f"]);
+    int exitCode = await nuruApp.RunAsync(["kanban", "create", "Title", "--folder", "f"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("created:Title|f").ShouldBeTrue();
+    testTerminal.OutputContains("created:Title|f").ShouldBeTrue();
   }
 
   public static async Task Should_suggest_discriminator_flag_on_route_without_literal()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("--check-updates").WithHandler(() => "check-updates")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--check-update"]);
+    int exitCode = await nuruApp.RunAsync(["--check-update"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--check-update'. Did you mean '--check-updates'?").ShouldBeTrue();
-    terminal.OutputContains("check-updates").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--check-update'. Did you mean '--check-updates'?").ShouldBeTrue();
+    testTerminal.OutputContains("check-updates").ShouldBeFalse();
   }
 
   public static async Task Should_suggest_required_value_option_on_route_without_literal()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("{file} --output {output}")
         .WithHandler((string file, string output) => $"readme:{file}|{output}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["readme", "--outpt", "out"]);
+    int exitCode = await nuruApp.RunAsync(["readme", "--outpt", "out"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--outpt'. Did you mean '--output'?").ShouldBeTrue();
-    terminal.OutputContains("readme:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--outpt'. Did you mean '--output'?").ShouldBeTrue();
+    testTerminal.OutputContains("readme:").ShouldBeFalse();
   }
 
   public static async Task Should_suggest_optional_value_option_on_route_without_literal()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("{file} --output? {output?}")
         .WithHandler((string file, string? output) => $"readme:{file}|{output}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["readme", "--outpt", "out"]);
+    int exitCode = await nuruApp.RunAsync(["readme", "--outpt", "out"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--outpt'. Did you mean '--output'?").ShouldBeTrue();
-    terminal.OutputContains("readme:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--outpt'. Did you mean '--output'?").ShouldBeTrue();
+    testTerminal.OutputContains("readme:").ShouldBeFalse();
   }
 
   public static async Task Should_keep_unknown_command_for_missing_value_on_route_without_literal()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("{file} --count {count:int}")
         .WithHandler((string file, int count) => $"readme:{file}|{count}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["readme", "--count"]);
+    int exitCode = await nuruApp.RunAsync(["readme", "--count"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown command").ShouldBeTrue();
-    terminal.OutputContains("readme:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown command").ShouldBeTrue();
+    testTerminal.OutputContains("readme:").ShouldBeFalse();
   }
 
   public static async Task Should_keep_unknown_command_for_flag_typo_with_extra_word()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("--check-updates").WithHandler(() => "check-updates")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--check-update", "extra"]);
+    int exitCode = await nuruApp.RunAsync(["--check-update", "extra"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown command").ShouldBeTrue();
-    terminal.ErrorContains("Did you mean").ShouldBeFalse();
-    terminal.OutputContains("check-updates").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown command").ShouldBeTrue();
+    testTerminal.ErrorContains("Did you mean").ShouldBeFalse();
+    testTerminal.OutputContains("check-updates").ShouldBeFalse();
   }
 
   public static async Task Should_keep_unknown_command_for_flag_typo_with_extra_word_after_parameter()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("{file} --check-updates")
         .WithHandler((string file) => $"readme:{file}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["readme", "--check-update", "extra"]);
+    int exitCode = await nuruApp.RunAsync(["readme", "--check-update", "extra"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown command").ShouldBeTrue();
-    terminal.ErrorContains("Did you mean").ShouldBeFalse();
-    terminal.OutputContains("readme:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown command").ShouldBeTrue();
+    testTerminal.ErrorContains("Did you mean").ShouldBeFalse();
+    testTerminal.OutputContains("readme:").ShouldBeFalse();
   }
 
   public static async Task Should_keep_unknown_command_for_flag_typo_beside_value_option()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("{file} --output {output} --force")
         .WithHandler((string file, string output, bool force) => $"readme:{file}|{output}|{force}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["readme", "--forc", "extra"]);
+    int exitCode = await nuruApp.RunAsync(["readme", "--forc", "extra"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown command").ShouldBeTrue();
-    terminal.ErrorContains("Did you mean").ShouldBeFalse();
-    terminal.OutputContains("readme:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown command").ShouldBeTrue();
+    testTerminal.ErrorContains("Did you mean").ShouldBeFalse();
+    testTerminal.OutputContains("readme:").ShouldBeFalse();
   }
 
   public static async Task Should_suggest_value_option_typo_beside_flag()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("{file} --output {output} --force")
         .WithHandler((string file, string output, bool force) => $"readme:{file}|{output}|{force}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["readme", "--outpt", "out"]);
+    int exitCode = await nuruApp.RunAsync(["readme", "--outpt", "out"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--outpt'. Did you mean '--output'?").ShouldBeTrue();
-    terminal.OutputContains("readme:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--outpt'. Did you mean '--output'?").ShouldBeTrue();
+    testTerminal.OutputContains("readme:").ShouldBeFalse();
   }
 }
 

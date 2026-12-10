@@ -174,26 +174,26 @@ public class FtsSanitizerTests
       return;
     }
 
-    await using Microsoft.Data.Sqlite.SqliteConnection connection = new("Data Source=:memory:");
-    await connection.OpenAsync();
+    await using Microsoft.Data.Sqlite.SqliteConnection sqliteConnection = new("Data Source=:memory:");
+    await sqliteConnection.OpenAsync();
 
-    await using (Microsoft.Data.Sqlite.SqliteCommand create = connection.CreateCommand())
+    await using (Microsoft.Data.Sqlite.SqliteCommand createSqliteCommand = sqliteConnection.CreateCommand())
     {
-      create.CommandText = "CREATE VIRTUAL TABLE fts USING fts5(content)";
-      await create.ExecuteNonQueryAsync();
+      createSqliteCommand.CommandText = "CREATE VIRTUAL TABLE fts USING fts5(content)";
+      await createSqliteCommand.ExecuteNonQueryAsync();
     }
 
-    await using (Microsoft.Data.Sqlite.SqliteCommand insert = connection.CreateCommand())
+    await using (Microsoft.Data.Sqlite.SqliteCommand insertSqliteCommand = sqliteConnection.CreateCommand())
     {
-      insert.CommandText = "INSERT INTO fts(content) VALUES ('hello world sample content')";
-      await insert.ExecuteNonQueryAsync();
+      insertSqliteCommand.CommandText = "INSERT INTO fts(content) VALUES ('hello world sample content')";
+      await insertSqliteCommand.ExecuteNonQueryAsync();
     }
 
-    await using Microsoft.Data.Sqlite.SqliteCommand query = connection.CreateCommand();
-    query.CommandText = "SELECT count(*) FROM fts WHERE fts MATCH $q";
-    query.Parameters.AddWithValue("$q", sanitized);
+    await using Microsoft.Data.Sqlite.SqliteCommand querySqliteCommand = sqliteConnection.CreateCommand();
+    querySqliteCommand.CommandText = "SELECT count(*) FROM fts WHERE fts MATCH $q";
+    querySqliteCommand.Parameters.AddWithValue("$q", sanitized);
 
-    await query.ExecuteScalarAsync();
+    await querySqliteCommand.ExecuteScalarAsync();
   }
 
   public static async Task Should_execute_fts_query_for_open_paren() =>

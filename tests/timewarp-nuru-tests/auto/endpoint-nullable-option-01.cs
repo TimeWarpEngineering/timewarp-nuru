@@ -27,116 +27,116 @@ public class EndpointNullableOptionTests
 
   public static async Task Should_parse_nullable_long_option_on_endpoint()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<NullLongEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["nulllong", "123", "--exclude", "456"]);
+    int exitCode = await nuruApp.RunAsync(["nulllong", "123", "--exclude", "456"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Id:123").ShouldBeTrue();
-    terminal.OutputContains("Exclude:456").ShouldBeTrue();
+    testTerminal.OutputContains("Id:123").ShouldBeTrue();
+    testTerminal.OutputContains("Exclude:456").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_return_null_for_omitted_nullable_long_option_on_endpoint()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<NullLongEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["nulllong", "123"]);
+    int exitCode = await nuruApp.RunAsync(["nulllong", "123"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Id:123").ShouldBeTrue();
-    terminal.OutputContains("Exclude:null").ShouldBeTrue();
+    testTerminal.OutputContains("Id:123").ShouldBeTrue();
+    testTerminal.OutputContains("Exclude:null").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_nullable_int_option_on_endpoint()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<NullIntEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["nullint", "--max", "100"]);
+    int exitCode = await nuruApp.RunAsync(["nullint", "--max", "100"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Max:100").ShouldBeTrue();
+    testTerminal.OutputContains("Max:100").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_return_null_for_omitted_nullable_int_option_on_endpoint()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<NullIntEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["nullint"]);
+    int exitCode = await nuruApp.RunAsync(["nullint"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Max:null").ShouldBeTrue();
+    testTerminal.OutputContains("Max:null").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_error_on_invalid_nullable_long_option_value_on_endpoint()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<NullLongEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["nulllong", "123", "--exclude", "notanumber"]);
+    int exitCode = await nuruApp.RunAsync(["nulllong", "123", "--exclude", "notanumber"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Error").ShouldBeTrue();
+    testTerminal.ErrorContains("Error").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_multiple_nullable_options_on_endpoint()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<NullMultiEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["nullmulti", "--id", "999", "--count", "50"]);
+    int exitCode = await nuruApp.RunAsync(["nullmulti", "--id", "999", "--count", "50"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Id:999").ShouldBeTrue();
-    terminal.OutputContains("Count:50").ShouldBeTrue();
+    testTerminal.OutputContains("Id:999").ShouldBeTrue();
+    testTerminal.OutputContains("Count:50").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_handle_partial_nullable_options_on_endpoint()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<NullMultiEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["nullmulti", "--id", "777"]);
+    int exitCode = await nuruApp.RunAsync(["nullmulti", "--id", "777"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Id:777").ShouldBeTrue();
-    terminal.OutputContains("Count:null").ShouldBeTrue();
+    testTerminal.OutputContains("Id:777").ShouldBeTrue();
+    testTerminal.OutputContains("Count:null").ShouldBeTrue();
 
     await Task.CompletedTask;
   }

@@ -30,57 +30,57 @@ public class DeclaredFeedLookupTests
   public static async Task Nuget_org_only_never_touches_github_packages_or_a_credential()
   {
     int credentialCalls = 0;
-    FeedStub feeds = new() { NuGetOrg = _ => FeedStub.Versions("1.0.0") };
-    using NuGetVersionService service = new(feeds, _ =>
+    FeedStub feedStub = new() { NuGetOrg = _ => FeedStub.Versions("1.0.0") };
+    using NuGetVersionService nuGetVersionService = new(feedStub, _ =>
     {
       credentialCalls++;
       return Task.FromResult<GitHubPackagesCredential?>(new GitHubPackagesCredential(FeedStub.Token, "GITHUB_TOKEN"));
     });
 
-    PackageFeedLookup published = await service.LookupAsync("TimeWarp.Mediator", PackageFeeds.NuGetOrg, CancellationToken.None);
-    PackageFeedLookup unpublished = await service.LookupAsync("TimeWarp.Mediator.Generators", PackageFeeds.NuGetOrg, CancellationToken.None);
+    PackageFeedLookup publishedPackageFeedLookup = await nuGetVersionService.LookupAsync("TimeWarp.Mediator", PackageFeeds.NuGetOrg, CancellationToken.None);
+    PackageFeedLookup unpublishedPackageFeedLookup = await nuGetVersionService.LookupAsync("TimeWarp.Mediator.Generators", PackageFeeds.NuGetOrg, CancellationToken.None);
 
-    published.Check("1.0.0").ShouldBe(PackagePublishVerdict.Published);
-    unpublished.Check("15.0.0-beta.3").ShouldBe(PackagePublishVerdict.NotPublished);
-    unpublished.GitHubPackageFeedUnreadableException.ShouldBeNull();
-    unpublished.PackageFeeds.ShouldBe(PackageFeeds.NuGetOrg);
-    feeds.GitHubRequestCount.ShouldBe(0);
+    publishedPackageFeedLookup.Check("1.0.0").ShouldBe(PackagePublishVerdict.Published);
+    unpublishedPackageFeedLookup.Check("15.0.0-beta.3").ShouldBe(PackagePublishVerdict.NotPublished);
+    unpublishedPackageFeedLookup.GitHubPackageFeedUnreadableException.ShouldBeNull();
+    unpublishedPackageFeedLookup.PackageFeeds.ShouldBe(PackageFeeds.NuGetOrg);
+    feedStub.GitHubRequestCount.ShouldBe(0);
     credentialCalls.ShouldBe(0);
   }
 
   public static async Task Nuget_org_only_without_a_token_is_not_unknown()
   {
-    FeedStub feeds = new();
-    using NuGetVersionService service = feeds.CreateService(credential: null);
+    FeedStub feedStub = new();
+    using NuGetVersionService nuGetVersionService = feedStub.CreateService(gitHubPackagesCredential: null);
 
-    PackageFeedLookup lookup = await service.LookupAsync("TimeWarp.Mediator", PackageFeeds.NuGetOrg, CancellationToken.None);
+    PackageFeedLookup packageFeedLookup = await nuGetVersionService.LookupAsync("TimeWarp.Mediator", PackageFeeds.NuGetOrg, CancellationToken.None);
 
-    lookup.Check("15.0.0-beta.3").ShouldBe(PackagePublishVerdict.NotPublished);
-    feeds.GitHubRequestCount.ShouldBe(0);
-    feeds.NuGetOrgAuthorizations.Count.ShouldBe(1);
+    packageFeedLookup.Check("15.0.0-beta.3").ShouldBe(PackagePublishVerdict.NotPublished);
+    feedStub.GitHubRequestCount.ShouldBe(0);
+    feedStub.NuGetOrgAuthorizations.Count.ShouldBe(1);
   }
 
   public static async Task Github_packages_only_never_touches_nuget_org()
   {
-    FeedStub feeds = new() { GitHubPackages = _ => FeedStub.Versions("1.0.0-beta.16", "1.0.0-beta.15") };
-    using NuGetVersionService service = feeds.CreateService();
+    FeedStub feedStub = new() { GitHubPackages = _ => FeedStub.Versions("1.0.0-beta.16", "1.0.0-beta.15") };
+    using NuGetVersionService nuGetVersionService = feedStub.CreateService();
 
-    PackageFeedLookup lookup = await service.LookupAsync("TimeWarp.Taratibu", PackageFeeds.GitHubPackages, CancellationToken.None);
+    PackageFeedLookup packageFeedLookup = await nuGetVersionService.LookupAsync("TimeWarp.Taratibu", PackageFeeds.GitHubPackages, CancellationToken.None);
 
-    lookup.Check("1.0.0-beta.15").ShouldBe(PackagePublishVerdict.Published);
-    lookup.LatestVersion.ShouldBe("1.0.0-beta.16");
-    feeds.NuGetOrgAuthorizations.Count.ShouldBe(0);
+    packageFeedLookup.Check("1.0.0-beta.15").ShouldBe(PackagePublishVerdict.Published);
+    packageFeedLookup.LatestVersion.ShouldBe("1.0.0-beta.16");
+    feedStub.NuGetOrgAuthorizations.Count.ShouldBe(0);
   }
 
   public static async Task Github_packages_only_refusal_does_not_claim_a_nuget_org_lookup()
   {
-    FeedStub feeds = new() { GitHubIndex = () => FeedStub.Unauthorized() };
-    using NuGetVersionService service = feeds.CreateService();
+    FeedStub feedStub = new() { GitHubIndex = () => FeedStub.Unauthorized() };
+    using NuGetVersionService nuGetVersionService = feedStub.CreateService();
 
-    PackageFeedLookup lookup = await service.LookupAsync("TimeWarp.Taratibu", PackageFeeds.GitHubPackages, CancellationToken.None);
+    PackageFeedLookup packageFeedLookup = await nuGetVersionService.LookupAsync("TimeWarp.Taratibu", PackageFeeds.GitHubPackages, CancellationToken.None);
 
-    lookup.Check("1.0.0").ShouldBe(PackagePublishVerdict.Unknown);
-    string refusal = string.Join("\n", lookup.FormatUnknownRefusal("1.0.0"));
+    packageFeedLookup.Check("1.0.0").ShouldBe(PackagePublishVerdict.Unknown);
+    string refusal = string.Join("\n", packageFeedLookup.FormatUnknownRefusal("1.0.0"));
     refusal.ShouldContain("HTTP 401 Unauthorized");
     refusal.ShouldContain(NuGetVersionService.GitHubPackagesServiceIndexUrl);
     refusal.ShouldContain("packages: read");
@@ -90,12 +90,12 @@ public class DeclaredFeedLookupTests
 
   public static async Task Both_feeds_keep_the_536_refusal_text()
   {
-    FeedStub feeds = new() { GitHubIndex = () => FeedStub.Unauthorized() };
-    using NuGetVersionService service = feeds.CreateService();
+    FeedStub feedStub = new() { GitHubIndex = () => FeedStub.Unauthorized() };
+    using NuGetVersionService nuGetVersionService = feedStub.CreateService();
 
-    PackageFeedLookup lookup = await service.LookupAsync("TimeWarp.Ganda", PackageFeeds.Both, CancellationToken.None);
+    PackageFeedLookup packageFeedLookup = await nuGetVersionService.LookupAsync("TimeWarp.Ganda", PackageFeeds.Both, CancellationToken.None);
 
-    lookup.FormatUnknownRefusal("1.0.0").ShouldBe(
+    packageFeedLookup.FormatUnknownRefusal("1.0.0").ShouldBe(
     [
       "Error: GitHub Packages lookup for 'TimeWarp.Ganda' failed (HTTP 401 Unauthorized): GitHub Packages answered HTTP 401 (Unauthorized) for its service index https://nuget.pkg.github.com/TimeWarpEngineering/index.json using the GITHUB_TOKEN token.",
       "  TimeWarp.Ganda 1.0.0 is not on nuget.org, and the org GitHub Packages feed (https://nuget.pkg.github.com/TimeWarpEngineering/index.json) could not be read, so whether it is published is unknown. Refusing to continue.",
@@ -107,18 +107,18 @@ public class DeclaredFeedLookupTests
   public static async Task Empty_feed_set_throws_before_any_request()
   {
     int credentialCalls = 0;
-    FeedStub feeds = new();
-    using NuGetVersionService service = new(feeds, _ =>
+    FeedStub feedStub = new();
+    using NuGetVersionService nuGetVersionService = new(feedStub, _ =>
     {
       credentialCalls++;
       return Task.FromResult<GitHubPackagesCredential?>(null);
     });
 
     await Should.ThrowAsync<ArgumentException>(async () =>
-      await service.LookupAsync("TimeWarp.Nuru", PackageFeeds.None, CancellationToken.None));
+      await nuGetVersionService.LookupAsync("TimeWarp.Nuru", PackageFeeds.None, CancellationToken.None));
 
-    feeds.NuGetOrgAuthorizations.Count.ShouldBe(0);
-    feeds.GitHubRequestCount.ShouldBe(0);
+    feedStub.NuGetOrgAuthorizations.Count.ShouldBe(0);
+    feedStub.GitHubRequestCount.ShouldBe(0);
     credentialCalls.ShouldBe(0);
   }
 
@@ -127,10 +127,10 @@ public class DeclaredFeedLookupTests
     PackageFeedsResolver.Resolve(null).ShouldBe(new PackageFeedsResolution(PackageFeeds.NuGetOrg, null));
     PackageFeedsResolver.DefaultPackageFeeds.ShouldBe(PackageFeeds.NuGetOrg);
 
-    RepoConfig noKey = RepoConfigService.Parse("""{ "checkVersionConfig": { "packages": "TimeWarp.Mediator" } }""");
-    RepoConfig noSection = RepoConfigService.Parse("{}");
-    PackageFeedsResolver.Resolve(noKey.CheckVersionConfig?.Feeds).ResolvedPackageFeeds.ShouldBe(PackageFeeds.NuGetOrg);
-    PackageFeedsResolver.Resolve(noSection.CheckVersionConfig?.Feeds).ResolvedPackageFeeds.ShouldBe(PackageFeeds.NuGetOrg);
+    RepoConfig noKeyRepoConfig = RepoConfigService.Parse("""{ "checkVersionConfig": { "packages": "TimeWarp.Mediator" } }""");
+    RepoConfig noSectionRepoConfig = RepoConfigService.Parse("{}");
+    PackageFeedsResolver.Resolve(noKeyRepoConfig.CheckVersionConfig?.Feeds).ResolvedPackageFeeds.ShouldBe(PackageFeeds.NuGetOrg);
+    PackageFeedsResolver.Resolve(noSectionRepoConfig.CheckVersionConfig?.Feeds).ResolvedPackageFeeds.ShouldBe(PackageFeeds.NuGetOrg);
     await Task.CompletedTask;
   }
 
@@ -141,7 +141,7 @@ public class DeclaredFeedLookupTests
     PackageFeedsResolver.Resolve("nuget.org,github-packages").ResolvedPackageFeeds.ShouldBe(PackageFeeds.Both);
     PackageFeedsResolver.Resolve(" GitHub-Packages , NuGet.org ,").ShouldBe(new PackageFeedsResolution(PackageFeeds.Both, null));
 
-    RepoConfig config = RepoConfigService.Parse(
+    RepoConfig repoConfig = RepoConfigService.Parse(
       """
       {
         "checkVersionConfig": {
@@ -150,24 +150,24 @@ public class DeclaredFeedLookupTests
         }
       }
       """);
-    PackageFeedsResolver.Resolve(config.CheckVersionConfig?.Feeds).ResolvedPackageFeeds.ShouldBe(PackageFeeds.Both);
+    PackageFeedsResolver.Resolve(repoConfig.CheckVersionConfig?.Feeds).ResolvedPackageFeeds.ShouldBe(PackageFeeds.Both);
     await Task.CompletedTask;
   }
 
   public static async Task Unknown_or_empty_feeds_are_configuration_errors()
   {
-    PackageFeedsResolution typo = PackageFeedsResolver.Resolve("nuget.org,github-package");
-    typo.ResolvedPackageFeeds.ShouldBe(PackageFeeds.None);
-    string typoError = typo.Error.ShouldNotBeNull();
+    PackageFeedsResolution typoPackageFeedsResolution = PackageFeedsResolver.Resolve("nuget.org,github-package");
+    typoPackageFeedsResolution.ResolvedPackageFeeds.ShouldBe(PackageFeeds.None);
+    string typoError = typoPackageFeedsResolution.Error.ShouldNotBeNull();
     typoError.ShouldContain("'github-package'");
     typoError.ShouldContain("checkVersionConfig.feeds");
     typoError.ShouldContain("nuget.org, github-packages");
 
     foreach (string empty in new[] { "", " ", "," })
     {
-      PackageFeedsResolution resolution = PackageFeedsResolver.Resolve(empty);
-      resolution.ResolvedPackageFeeds.ShouldBe(PackageFeeds.None);
-      resolution.Error.ShouldNotBeNull().ShouldContain("names no feed");
+      PackageFeedsResolution packageFeedsResolution = PackageFeedsResolver.Resolve(empty);
+      packageFeedsResolution.ResolvedPackageFeeds.ShouldBe(PackageFeeds.None);
+      packageFeedsResolution.Error.ShouldNotBeNull().ShouldContain("names no feed");
     }
 
     await Task.CompletedTask;
@@ -182,13 +182,13 @@ public class DeclaredFeedLookupTests
     {
       Environment.SetEnvironmentVariable("GITHUB_TOKEN", "first");
       Environment.SetEnvironmentVariable("GH_TOKEN", "second");
-      GitHubPackagesCredential? both = await GitHubPackagesCredential.ResolveAsync(CancellationToken.None);
-      both.ShouldBe(new GitHubPackagesCredential("first", "GITHUB_TOKEN"));
+      GitHubPackagesCredential? bothGitHubPackagesCredential = await GitHubPackagesCredential.ResolveAsync(CancellationToken.None);
+      bothGitHubPackagesCredential.ShouldBe(new GitHubPackagesCredential("first", "GITHUB_TOKEN"));
 
       Environment.SetEnvironmentVariable("GITHUB_TOKEN", " ");
-      GitHubPackagesCredential? ghOnly = await GitHubPackagesCredential.ResolveAsync(CancellationToken.None);
-      ghOnly.ShouldBe(new GitHubPackagesCredential("second", "GH_TOKEN"));
-      ghOnly!.ToString().ShouldNotContain("second");
+      GitHubPackagesCredential? ghOnlyGitHubPackagesCredential = await GitHubPackagesCredential.ResolveAsync(CancellationToken.None);
+      ghOnlyGitHubPackagesCredential.ShouldBe(new GitHubPackagesCredential("second", "GH_TOKEN"));
+      ghOnlyGitHubPackagesCredential!.ToString().ShouldNotContain("second");
     }
     finally
     {
@@ -221,8 +221,8 @@ public class DeclaredFeedLookupTests
     public NuGetVersionService CreateService() =>
       new(this, _ => Task.FromResult<GitHubPackagesCredential?>(new GitHubPackagesCredential(Token, "GITHUB_TOKEN")));
 
-    public NuGetVersionService CreateService(GitHubPackagesCredential? credential) =>
-      new(this, _ => Task.FromResult(credential));
+    public NuGetVersionService CreateService(GitHubPackagesCredential? gitHubPackagesCredential) =>
+      new(this, _ => Task.FromResult(gitHubPackagesCredential));
 
     public static HttpResponseMessage Versions(params string[] versions) =>
       Json($"{{\"versions\":[{string.Join(",", versions.Select(v => $"\"{v}\""))}]}}");

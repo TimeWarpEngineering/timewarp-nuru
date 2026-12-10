@@ -44,11 +44,11 @@ public class PackageSetVerificationTests
   {
     IReadOnlyList<string> actual = ExpectedFileNamesFor(FiveProjects, Version);
 
-    PackageSetVerification result = CiRunPromotion.VerifyPackageSet(actual, FiveProjects, Version);
+    PackageSetVerification packageSetVerification = CiRunPromotion.VerifyPackageSet(actual, FiveProjects, Version);
 
-    result.IsMatch.ShouldBeTrue();
-    result.Missing.ShouldBeEmpty();
-    result.Unexpected.ShouldBeEmpty();
+    packageSetVerification.IsMatch.ShouldBeTrue();
+    packageSetVerification.Missing.ShouldBeEmpty();
+    packageSetVerification.Unexpected.ShouldBeEmpty();
 
     await Task.CompletedTask;
   }
@@ -58,11 +58,11 @@ public class PackageSetVerificationTests
     List<string> actual = [.. ExpectedFileNamesFor(FiveProjects, Version)];
     actual.RemoveAt(2);
 
-    PackageSetVerification result = CiRunPromotion.VerifyPackageSet(actual, FiveProjects, Version);
+    PackageSetVerification packageSetVerification = CiRunPromotion.VerifyPackageSet(actual, FiveProjects, Version);
 
-    result.IsMatch.ShouldBeFalse();
-    result.Missing.ShouldBe(["TimeWarp.Nuru.Core.3.0.0-beta.72.nupkg"]);
-    result.Unexpected.ShouldBeEmpty();
+    packageSetVerification.IsMatch.ShouldBeFalse();
+    packageSetVerification.Missing.ShouldBe(["TimeWarp.Nuru.Core.3.0.0-beta.72.nupkg"]);
+    packageSetVerification.Unexpected.ShouldBeEmpty();
 
     await Task.CompletedTask;
   }
@@ -71,11 +71,11 @@ public class PackageSetVerificationTests
   {
     List<string> actual = [.. ExpectedFileNamesFor(FiveProjects, Version), "TimeWarp.Nuru.Extra.3.0.0-beta.72.nupkg"];
 
-    PackageSetVerification result = CiRunPromotion.VerifyPackageSet(actual, FiveProjects, Version);
+    PackageSetVerification packageSetVerification = CiRunPromotion.VerifyPackageSet(actual, FiveProjects, Version);
 
-    result.IsMatch.ShouldBeFalse();
-    result.Missing.ShouldBeEmpty();
-    result.Unexpected.ShouldBe(["TimeWarp.Nuru.Extra.3.0.0-beta.72.nupkg"]);
+    packageSetVerification.IsMatch.ShouldBeFalse();
+    packageSetVerification.Missing.ShouldBeEmpty();
+    packageSetVerification.Unexpected.ShouldBe(["TimeWarp.Nuru.Extra.3.0.0-beta.72.nupkg"]);
 
     await Task.CompletedTask;
   }
@@ -85,22 +85,22 @@ public class PackageSetVerificationTests
     List<string> actual = [.. ExpectedFileNamesFor(FiveProjects, Version)];
     actual[0] = "TimeWarp.Nuru.3.0.0-beta.71.nupkg";
 
-    PackageSetVerification result = CiRunPromotion.VerifyPackageSet(actual, FiveProjects, Version);
+    PackageSetVerification packageSetVerification = CiRunPromotion.VerifyPackageSet(actual, FiveProjects, Version);
 
-    result.IsMatch.ShouldBeFalse();
-    result.Missing.ShouldBe(["TimeWarp.Nuru.3.0.0-beta.72.nupkg"]);
-    result.Unexpected.ShouldBe(["TimeWarp.Nuru.3.0.0-beta.71.nupkg"]);
+    packageSetVerification.IsMatch.ShouldBeFalse();
+    packageSetVerification.Missing.ShouldBe(["TimeWarp.Nuru.3.0.0-beta.72.nupkg"]);
+    packageSetVerification.Unexpected.ShouldBe(["TimeWarp.Nuru.3.0.0-beta.71.nupkg"]);
 
     await Task.CompletedTask;
   }
 
   public static async Task Empty_actual_set_reports_every_project_as_missing()
   {
-    PackageSetVerification result = CiRunPromotion.VerifyPackageSet([], FiveProjects, Version);
+    PackageSetVerification packageSetVerification = CiRunPromotion.VerifyPackageSet([], FiveProjects, Version);
 
-    result.IsMatch.ShouldBeFalse();
-    result.Missing.ShouldBe(ExpectedFileNamesFor(FiveProjects, Version));
-    result.Unexpected.ShouldBeEmpty();
+    packageSetVerification.IsMatch.ShouldBeFalse();
+    packageSetVerification.Missing.ShouldBe(ExpectedFileNamesFor(FiveProjects, Version));
+    packageSetVerification.Unexpected.ShouldBeEmpty();
 
     await Task.CompletedTask;
   }

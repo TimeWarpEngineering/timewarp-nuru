@@ -26,109 +26,109 @@ public class CatchAllOptionalConflictTests
 
   public static async Task Should_reject_optional_before_catchall()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {script?} {*args}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors[0].ShouldBeOfType<MixedCatchAllWithOptionalError>();
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors[0].ShouldBeOfType<MixedCatchAllWithOptionalError>();
 
-    MixedCatchAllWithOptionalError error = (MixedCatchAllWithOptionalError)exception.SemanticErrors[0];
-    error.CatchAllParam.ShouldBe("args");
-    error.OptionalParams.ShouldContain("script");
+    MixedCatchAllWithOptionalError mixedCatchAllWithOptionalError = (MixedCatchAllWithOptionalError)patternException.SemanticErrors[0];
+    mixedCatchAllWithOptionalError.CatchAllParam.ShouldBe("args");
+    mixedCatchAllWithOptionalError.OptionalParams.ShouldContain("script");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_allow_required_before_catchall()
   {
-    CompiledRoute route = PatternParser.Parse("execute {script} {*args}");
+    CompiledRoute compiledRoute = PatternParser.Parse("execute {script} {*args}");
 
-    route.ShouldNotBeNull();
-    route.HasCatchAll.ShouldBeTrue();
-    route.PositionalMatchers.Count.ShouldBe(3);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.PositionalMatchers.Count.ShouldBe(3);
 
-    ParameterMatcher scriptParam = (ParameterMatcher)route.PositionalMatchers[1];
-    scriptParam.Name.ShouldBe("script");
-    scriptParam.IsOptional.ShouldBeFalse();
-    scriptParam.IsCatchAll.ShouldBeFalse();
+    ParameterMatcher scriptParameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    scriptParameterMatcher.Name.ShouldBe("script");
+    scriptParameterMatcher.IsOptional.ShouldBeFalse();
+    scriptParameterMatcher.IsCatchAll.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_allow_catchall_only()
   {
-    CompiledRoute route = PatternParser.Parse("passthrough {*args}");
+    CompiledRoute compiledRoute = PatternParser.Parse("passthrough {*args}");
 
-    route.ShouldNotBeNull();
-    route.HasCatchAll.ShouldBeTrue();
-    route.CatchAllParameterName.ShouldBe("args");
-    route.PositionalMatchers.Count.ShouldBe(2);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.CatchAllParameterName.ShouldBe("args");
+    compiledRoute.PositionalMatchers.Count.ShouldBe(2);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_multiple_params_with_optional_and_catchall()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {cmd} {arg?} {*rest}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors[0].ShouldBeOfType<MixedCatchAllWithOptionalError>();
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors[0].ShouldBeOfType<MixedCatchAllWithOptionalError>();
 
-    MixedCatchAllWithOptionalError error = (MixedCatchAllWithOptionalError)exception.SemanticErrors[0];
-    error.CatchAllParam.ShouldBe("rest");
-    error.OptionalParams.ShouldContain("arg");
+    MixedCatchAllWithOptionalError mixedCatchAllWithOptionalError = (MixedCatchAllWithOptionalError)patternException.SemanticErrors[0];
+    mixedCatchAllWithOptionalError.CatchAllParam.ShouldBe("rest");
+    mixedCatchAllWithOptionalError.OptionalParams.ShouldContain("arg");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_typed_optional_with_catchall()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("process {id:int?} {*args}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors[0].ShouldBeOfType<MixedCatchAllWithOptionalError>();
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors[0].ShouldBeOfType<MixedCatchAllWithOptionalError>();
 
-    MixedCatchAllWithOptionalError error = (MixedCatchAllWithOptionalError)exception.SemanticErrors[0];
-    error.CatchAllParam.ShouldBe("args");
-    error.OptionalParams.ShouldContain("id");
+    MixedCatchAllWithOptionalError mixedCatchAllWithOptionalError = (MixedCatchAllWithOptionalError)patternException.SemanticErrors[0];
+    mixedCatchAllWithOptionalError.CatchAllParam.ShouldBe("args");
+    mixedCatchAllWithOptionalError.OptionalParams.ShouldContain("id");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_allow_multiple_required_with_catchall()
   {
-    CompiledRoute route = PatternParser.Parse("copy {source} {dest} {*options}");
+    CompiledRoute compiledRoute = PatternParser.Parse("copy {source} {dest} {*options}");
 
-    route.ShouldNotBeNull();
-    route.HasCatchAll.ShouldBeTrue();
-    route.PositionalMatchers.Count.ShouldBe(4);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.PositionalMatchers.Count.ShouldBe(4);
 
-    ParameterMatcher sourceParam = (ParameterMatcher)route.PositionalMatchers[1];
-    sourceParam.IsOptional.ShouldBeFalse();
+    ParameterMatcher sourceParameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    sourceParameterMatcher.IsOptional.ShouldBeFalse();
 
-    ParameterMatcher destParam = (ParameterMatcher)route.PositionalMatchers[2];
-    destParam.IsOptional.ShouldBeFalse();
+    ParameterMatcher destParameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[2];
+    destParameterMatcher.IsOptional.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_optional_catchall_syntax()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("deploy {env?} {*files}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors[0].ShouldBeOfType<MixedCatchAllWithOptionalError>();
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors[0].ShouldBeOfType<MixedCatchAllWithOptionalError>();
 
-    MixedCatchAllWithOptionalError error = (MixedCatchAllWithOptionalError)exception.SemanticErrors[0];
-    error.CatchAllParam.ShouldBe("files");
-    error.OptionalParams.ShouldContain("env");
+    MixedCatchAllWithOptionalError mixedCatchAllWithOptionalError = (MixedCatchAllWithOptionalError)patternException.SemanticErrors[0];
+    mixedCatchAllWithOptionalError.CatchAllParam.ShouldBe("files");
+    mixedCatchAllWithOptionalError.OptionalParams.ShouldContain("env");
 
     await Task.CompletedTask;
   }

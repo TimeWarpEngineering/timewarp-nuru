@@ -47,14 +47,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
 
     public static async Task Should_show_all_enum_values_after_command_space()
     {
-      using TestTerminal terminal = new();
-      terminal.QueueKeys("deploy ");
-      terminal.QueueKey(ConsoleKey.Tab);
-      terminal.QueueKey(ConsoleKey.Escape);
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueKeys("deploy ");
+      testTerminal.QueueKey(ConsoleKey.Tab);
+      testTerminal.QueueKey(ConsoleKey.Escape);
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("deploy {env:environment}")
           .WithHandler((Environment env) => $"Deploying to {env}")
           .AsCommand()
@@ -62,23 +62,23 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
         .AddRepl(options => options.EnableColors = false)
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("Dev").ShouldBeTrue("Should show 'Dev' enum value");
-      terminal.OutputContains("Staging").ShouldBeTrue("Should show 'Staging' enum value");
-      terminal.OutputContains("Prod").ShouldBeTrue("Should show 'Prod' enum value");
+      testTerminal.OutputContains("Dev").ShouldBeTrue("Should show 'Dev' enum value");
+      testTerminal.OutputContains("Staging").ShouldBeTrue("Should show 'Staging' enum value");
+      testTerminal.OutputContains("Prod").ShouldBeTrue("Should show 'Prod' enum value");
     }
 
     public static async Task Should_filter_enum_values_with_partial_input()
     {
-      using TestTerminal terminal = new();
-      terminal.QueueKeys("deploy D");
-      terminal.QueueKey(ConsoleKey.Tab);
-      terminal.QueueKey(ConsoleKey.Enter);
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueKeys("deploy D");
+      testTerminal.QueueKey(ConsoleKey.Tab);
+      testTerminal.QueueKey(ConsoleKey.Enter);
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("deploy {env:environment}")
           .WithHandler((Environment env) => $"Deploying to {env}")
           .AsCommand()
@@ -86,21 +86,21 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
         .AddRepl(options => options.EnableColors = false)
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("Deploying to Dev").ShouldBeTrue("Should auto-complete 'D' to 'Dev'");
+      testTerminal.OutputContains("Deploying to Dev").ShouldBeTrue("Should auto-complete 'D' to 'Dev'");
     }
 
     public static async Task Should_show_matching_enums_with_common_prefix()
     {
-      using TestTerminal terminal = new();
-      terminal.QueueKeys("log D");
-      terminal.QueueKey(ConsoleKey.Tab);
-      terminal.QueueKey(ConsoleKey.Enter);
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueKeys("log D");
+      testTerminal.QueueKey(ConsoleKey.Tab);
+      testTerminal.QueueKey(ConsoleKey.Enter);
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("log {level:loglevel}")
           .WithHandler((LogLevel level) => $"Log level: {level}")
           .AsCommand()
@@ -108,21 +108,21 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
         .AddRepl(options => options.EnableColors = false)
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("Log level: Debug").ShouldBeTrue("Should auto-complete 'D' to 'Debug'");
+      testTerminal.OutputContains("Log level: Debug").ShouldBeTrue("Should auto-complete 'D' to 'Debug'");
     }
 
     public static async Task Should_show_help_option_alongside_enum_values()
     {
-      using TestTerminal terminal = new();
-      terminal.QueueKeys("deploy ");
-      terminal.QueueKey(ConsoleKey.Tab);
-      terminal.QueueKey(ConsoleKey.Escape);
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueKeys("deploy ");
+      testTerminal.QueueKey(ConsoleKey.Tab);
+      testTerminal.QueueKey(ConsoleKey.Escape);
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("deploy {env:environment}")
           .WithHandler((Environment env) => $"Deploying to {env}")
           .AsCommand()
@@ -130,20 +130,20 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
         .AddRepl(options => options.EnableColors = false)
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("--help").ShouldBeTrue("Should show '--help' alongside enum values");
+      testTerminal.OutputContains("--help").ShouldBeTrue("Should show '--help' alongside enum values");
     }
 
     public static async Task Should_complete_case_insensitive()
     {
-      using TestTerminal terminal = new();
-      terminal.QueueKeys("deploy dev");
-      terminal.QueueKey(ConsoleKey.Enter);
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueKeys("deploy dev");
+      testTerminal.QueueKey(ConsoleKey.Enter);
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("deploy {env:environment}")
           .WithHandler((Environment env) => $"Deploying to {env}")
           .AsCommand()
@@ -151,21 +151,21 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
         .AddRepl(options => options.EnableColors = false)
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("Deploying to Dev").ShouldBeTrue("Should accept lowercase 'dev' as 'Dev'");
+      testTerminal.OutputContains("Deploying to Dev").ShouldBeTrue("Should accept lowercase 'dev' as 'Dev'");
     }
 
     public static async Task Should_show_enum_at_correct_parameter_position()
     {
-      using TestTerminal terminal = new();
-      terminal.QueueKeys("deploy myapp ");
-      terminal.QueueKey(ConsoleKey.Tab);
-      terminal.QueueKey(ConsoleKey.Escape);
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueKeys("deploy myapp ");
+      testTerminal.QueueKey(ConsoleKey.Tab);
+      testTerminal.QueueKey(ConsoleKey.Escape);
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("deploy {name} {env:environment}")
           .WithHandler((string name, Environment env) => $"Deploying {name} to {env}")
           .AsCommand()
@@ -173,22 +173,22 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
         .AddRepl(options => options.EnableColors = false)
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("Dev").ShouldBeTrue("Should show enum values at correct position");
-      terminal.OutputContains("Staging").ShouldBeTrue("Should show Staging at correct position");
+      testTerminal.OutputContains("Dev").ShouldBeTrue("Should show enum values at correct position");
+      testTerminal.OutputContains("Staging").ShouldBeTrue("Should show Staging at correct position");
     }
 
     public static async Task Should_not_show_enum_at_wrong_position()
     {
-      using TestTerminal terminal = new();
-      terminal.QueueKeys("deploy ");
-      terminal.QueueKey(ConsoleKey.Tab);
-      terminal.QueueKey(ConsoleKey.Escape);
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueKeys("deploy ");
+      testTerminal.QueueKey(ConsoleKey.Tab);
+      testTerminal.QueueKey(ConsoleKey.Escape);
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("deploy {name} {env:environment}")
           .WithHandler((string name, Environment env) => $"Deploying {name} to {env}")
           .AsCommand()
@@ -196,9 +196,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
         .AddRepl(options => options.EnableColors = false)
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("--help").ShouldBeTrue("Should show --help");
+      testTerminal.OutputContains("--help").ShouldBeTrue("Should show --help");
     }
   }
 }

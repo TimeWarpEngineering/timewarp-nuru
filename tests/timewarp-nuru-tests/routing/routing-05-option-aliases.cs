@@ -21,247 +21,247 @@ public class OptionAliasMatchingTests
 
   public static async Task Should_match_option_alias_build_verbose()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --verbose,-v")
       .WithHandler((bool verbose) => $"verbose:{verbose}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["build", "--verbose"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("verbose:True").ShouldBeTrue();
+    testTerminal.OutputContains("verbose:True").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_option_alias_build_v()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --verbose,-v")
       .WithHandler((bool verbose) => $"verbose:{verbose}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "-v"]);
+    int exitCode = await nuruApp.RunAsync(["build", "-v"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("verbose:True").ShouldBeTrue();
+    testTerminal.OutputContains("verbose:True").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_optional_flag_with_alias_boolean_long_form()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --verbose,-v?")
       .WithHandler((bool verbose) => $"verbose:{verbose}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["build", "--verbose"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("verbose:True").ShouldBeTrue();
+    testTerminal.OutputContains("verbose:True").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_optional_flag_with_alias_boolean_short_form()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --verbose,-v?")
       .WithHandler((bool verbose) => $"verbose:{verbose}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "-v"]);
+    int exitCode = await nuruApp.RunAsync(["build", "-v"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("verbose:True").ShouldBeTrue();
+    testTerminal.OutputContains("verbose:True").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_optional_flag_with_alias_boolean_omitted()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --verbose,-v?")
       .WithHandler((bool verbose) => $"verbose:{verbose}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build"]);
+    int exitCode = await nuruApp.RunAsync(["build"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("verbose:False").ShouldBeTrue();
+    testTerminal.OutputContains("verbose:False").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_optional_flag_with_alias_and_value_long_form()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("backup {source} --output,-o? {file}")
       .WithHandler((string source, string? file) => $"source:{source}|file:{file ?? "NULL"}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["backup", "/data", "--output", "result.tar"]);
+    int exitCode = await nuruApp.RunAsync(["backup", "/data", "--output", "result.tar"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("file:result.tar").ShouldBeTrue();
+    testTerminal.OutputContains("file:result.tar").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_optional_flag_with_alias_and_value_short_form()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("backup {source} --output,-o? {file}")
       .WithHandler((string source, string? file) => $"source:{source}|file:{file ?? "NULL"}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["backup", "/data", "-o", "result.tar"]);
+    int exitCode = await nuruApp.RunAsync(["backup", "/data", "-o", "result.tar"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("file:result.tar").ShouldBeTrue();
+    testTerminal.OutputContains("file:result.tar").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_optional_flag_with_alias_and_value_omitted()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("backup {source} --output,-o? {file}")
       .WithHandler((string source, string? file) => $"source:{source}|file:{file ?? "NULL"}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["backup", "/data"]);
+    int exitCode = await nuruApp.RunAsync(["backup", "/data"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("file:NULL").ShouldBeTrue();
+    testTerminal.OutputContains("file:NULL").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_optional_flag_with_alias_and_optional_value_long_form()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --config,-c? {mode?}")
       .WithHandler((string? mode) => $"mode:{mode ?? "NULL"}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "--config", "debug"]);
+    int exitCode = await nuruApp.RunAsync(["build", "--config", "debug"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("mode:debug").ShouldBeTrue();
+    testTerminal.OutputContains("mode:debug").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_optional_flag_with_alias_and_optional_value_short_form()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --config,-c? {mode?}")
       .WithHandler((string? mode) => $"mode:{mode ?? "NULL"}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "-c", "release"]);
+    int exitCode = await nuruApp.RunAsync(["build", "-c", "release"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("mode:release").ShouldBeTrue();
+    testTerminal.OutputContains("mode:release").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_optional_flag_with_alias_and_optional_value_flag_omitted()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --config,-c? {mode?}")
       .WithHandler((string? mode) => $"mode:{mode ?? "NULL"}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build"]);
+    int exitCode = await nuruApp.RunAsync(["build"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("mode:NULL").ShouldBeTrue();
+    testTerminal.OutputContains("mode:NULL").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_optional_flag_with_alias_and_optional_value_value_omitted_long()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --config,-c? {mode?}")
       .WithHandler((string? mode) => $"mode:{mode ?? "NULL"}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "--config"]);
+    int exitCode = await nuruApp.RunAsync(["build", "--config"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("mode:NULL").ShouldBeTrue();
+    testTerminal.OutputContains("mode:NULL").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_optional_flag_with_alias_and_optional_value_value_omitted_short()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --config,-c? {mode?}")
       .WithHandler((string? mode) => $"mode:{mode ?? "NULL"}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "-c"]);
+    int exitCode = await nuruApp.RunAsync(["build", "-c"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("mode:NULL").ShouldBeTrue();
+    testTerminal.OutputContains("mode:NULL").ShouldBeTrue();
 
     await Task.CompletedTask;
   }

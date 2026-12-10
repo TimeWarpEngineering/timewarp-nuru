@@ -33,17 +33,17 @@ public class CrlfClipboardPasteTests
 
   public static async Task Cut_then_paste_inserts_at_cursor()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello");
-    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);
-    terminal.QueueKeys("echo ");
-    terminal.QueueKey(ConsoleKey.V, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello");
+    testTerminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
+    testTerminal.QueueKey(ConsoleKey.X, ctrl: true);
+    testTerminal.QueueKeys("echo ");
+    testTerminal.QueueKey(ConsoleKey.V, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo hello")
         .WithHandler(() => "PASTE-OK")
         .AsQuery()
@@ -51,26 +51,26 @@ public class CrlfClipboardPasteTests
       .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("PASTE-OK")
+    testTerminal.OutputContains("PASTE-OK")
       .ShouldBeTrue("Ctrl+X then type then Ctrl+V must paste the cut text at the cursor");
   }
 
   public static async Task Typing_after_paste_appends_at_end_of_pasted_text()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hel");
-    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);
-    terminal.QueueKeys("echo ");
-    terminal.QueueKey(ConsoleKey.V, ctrl: true);
-    terminal.QueueKeys("lo");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hel");
+    testTerminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
+    testTerminal.QueueKey(ConsoleKey.X, ctrl: true);
+    testTerminal.QueueKeys("echo ");
+    testTerminal.QueueKey(ConsoleKey.V, ctrl: true);
+    testTerminal.QueueKeys("lo");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo hello")
         .WithHandler(() => "PASTE-CURSOR-OK")
         .AsQuery()
@@ -78,26 +78,26 @@ public class CrlfClipboardPasteTests
       .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("PASTE-CURSOR-OK")
+    testTerminal.OutputContains("PASTE-CURSOR-OK")
       .ShouldBeTrue("Typing after paste must append at the end of the pasted text");
   }
 
   public static async Task Paste_replaces_an_active_selection()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("ok");
-    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);
-    terminal.QueueKeys("xxxx");
-    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
-    terminal.QueueKey(ConsoleKey.V, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("ok");
+    testTerminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
+    testTerminal.QueueKey(ConsoleKey.X, ctrl: true);
+    testTerminal.QueueKeys("xxxx");
+    testTerminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
+    testTerminal.QueueKey(ConsoleKey.V, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("ok")
         .WithHandler(() => "PASTE-REPLACE-OK")
         .AsQuery()
@@ -105,26 +105,26 @@ public class CrlfClipboardPasteTests
       .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("PASTE-REPLACE-OK")
+    testTerminal.OutputContains("PASTE-REPLACE-OK")
       .ShouldBeTrue("Paste over a selection must replace it, not insert beside it");
   }
 
   public static async Task Multiline_cut_then_paste_executes_as_one_command()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("echo");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("hello");
-    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);
-    terminal.QueueKey(ConsoleKey.V, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("echo");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("hello");
+    testTerminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
+    testTerminal.QueueKey(ConsoleKey.X, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.V, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo hello")
         .WithHandler(() => "PASTE-MULTILINE-OK")
         .AsQuery()
@@ -132,9 +132,9 @@ public class CrlfClipboardPasteTests
       .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("PASTE-MULTILINE-OK")
+    testTerminal.OutputContains("PASTE-MULTILINE-OK")
       .ShouldBeTrue("Pasting Shift+Enter multiline text must execute as one command");
   }
 }

@@ -31,7 +31,7 @@ public class CheckVersionEndpointDeclaredFeedsTests
 
   public static async Task Nuget_org_only_config_never_contacts_github_packages()
   {
-    foreach (RepoConfig config in new[]
+    foreach (RepoConfig repoConfig in new[]
     {
       new RepoConfig(),
       new RepoConfig { CheckVersionConfig = new CheckVersionConfig { Packages = "TimeWarp.Mediator" } },
@@ -46,7 +46,7 @@ public class CheckVersionEndpointDeclaredFeedsTests
 
         int credentialCalls = 0;
         List<Uri> requests = [];
-        using TestTerminal terminal = new();
+        using TestTerminal testTerminal = new();
         using NuGetVersionService nuGetVersionService = new
         (
           new StubHandler(request =>
@@ -61,11 +61,11 @@ public class CheckVersionEndpointDeclaredFeedsTests
           }
         );
 
-        CheckVersionCommand.Handler handler = new(terminal, nuGetVersionService, new FixedConfig(config), new PackableProjectService(terminal));
+        CheckVersionCommand.Handler handler = new(testTerminal, nuGetVersionService, new FixedConfig(repoConfig), new PackableProjectService(testTerminal));
 
         await handler.Handle(new CheckVersionCommand { Package = "TimeWarp.Mediator", SourceVersion = "15.0.0-beta.3" }, CancellationToken.None);
 
-        terminal.OutputContains("safe to release").ShouldBeTrue();
+        testTerminal.OutputContains("safe to release").ShouldBeTrue();
         handler.LastCheckVersionOutcome.ShouldBe(CheckVersionOutcome.NewVersion);
         Environment.ExitCode.ShouldBe(0);
         requests.ShouldAllBe(uri => uri.Host == "api.nuget.org");
@@ -88,7 +88,7 @@ public class CheckVersionEndpointDeclaredFeedsTests
       Environment.ExitCode = 0;
 
       int credentialCalls = 0;
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       StubHandler stubHandler = new(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
       using NuGetVersionService nuGetVersionService = new(stubHandler, _ =>
       {
@@ -96,13 +96,13 @@ public class CheckVersionEndpointDeclaredFeedsTests
         return Task.FromResult<GitHubPackagesCredential?>(null);
       });
 
-      CheckVersionCommand.Handler handler = new(terminal, nuGetVersionService, new FixedConfig("nuget.org,myget"), new PackableProjectService(terminal));
+      CheckVersionCommand.Handler handler = new(testTerminal, nuGetVersionService, new FixedConfig("nuget.org,myget"), new PackableProjectService(testTerminal));
 
       await handler.Handle(new CheckVersionCommand { Package = "TimeWarp.Nuru", SourceVersion = "1.0.0" }, CancellationToken.None);
 
-      terminal.ErrorContains("checkVersionConfig.feeds").ShouldBeTrue();
-      terminal.ErrorContains("'myget'").ShouldBeTrue();
-      terminal.OutputContains("safe to release").ShouldBeFalse();
+      testTerminal.ErrorContains("checkVersionConfig.feeds").ShouldBeTrue();
+      testTerminal.ErrorContains("'myget'").ShouldBeTrue();
+      testTerminal.OutputContains("safe to release").ShouldBeFalse();
       handler.LastCheckVersionOutcome.ShouldBe(CheckVersionOutcome.InvalidInput);
       Environment.ExitCode.ShouldBe(1);
       stubHandler.RequestCount.ShouldBe(0);
@@ -116,19 +116,19 @@ public class CheckVersionEndpointDeclaredFeedsTests
 
   private sealed class FixedConfig : IRepoConfigService
   {
-    private readonly RepoConfig Config;
+    private readonly RepoConfig RepoConfig;
 
     public FixedConfig(string? feeds)
     {
-      Config = new RepoConfig { CheckVersionConfig = new CheckVersionConfig { Feeds = feeds } };
+      RepoConfig = new RepoConfig { CheckVersionConfig = new CheckVersionConfig { Feeds = feeds } };
     }
 
-    public FixedConfig(RepoConfig config)
+    public FixedConfig(RepoConfig repoConfig)
     {
-      Config = config;
+      RepoConfig = repoConfig;
     }
 
-    public ValueTask<RepoConfig> GetConfigAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult(Config);
+    public ValueTask<RepoConfig> GetConfigAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult(RepoConfig);
   }
 
   private sealed class StubHandler : HttpMessageHandler

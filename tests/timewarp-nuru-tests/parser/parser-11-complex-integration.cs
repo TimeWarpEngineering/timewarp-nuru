@@ -25,176 +25,176 @@ public class ComplexIntegrationTests
 
   public static async Task Should_parse_docker_style_command()
   {
-    CompiledRoute route = PatternParser.Parse("docker run -i -t --env {e}* -- {*cmd}");
+    CompiledRoute compiledRoute = PatternParser.Parse("docker run -i -t --env {e}* -- {*cmd}");
 
-    route.ShouldNotBeNull();
-    route.PositionalMatchers.Count.ShouldBeGreaterThan(0);
-    route.OptionMatchers.Count.ShouldBe(3);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.PositionalMatchers.Count.ShouldBeGreaterThan(0);
+    compiledRoute.OptionMatchers.Count.ShouldBe(3);
 
-    OptionMatcher? iOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "-i");
-    iOption.ShouldNotBeNull();
-    iOption.ExpectsValue.ShouldBeFalse();
+    OptionMatcher? iOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "-i");
+    iOptionMatcher.ShouldNotBeNull();
+    iOptionMatcher.ExpectsValue.ShouldBeFalse();
 
-    OptionMatcher? tOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "-t");
-    tOption.ShouldNotBeNull();
-    tOption.ExpectsValue.ShouldBeFalse();
+    OptionMatcher? tOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "-t");
+    tOptionMatcher.ShouldNotBeNull();
+    tOptionMatcher.ExpectsValue.ShouldBeFalse();
 
-    OptionMatcher? envOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--env");
-    envOption.ShouldNotBeNull();
-    envOption.ExpectsValue.ShouldBeTrue();
-    envOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher? envOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--env");
+    envOptionMatcher.ShouldNotBeNull();
+    envOptionMatcher.ExpectsValue.ShouldBeTrue();
+    envOptionMatcher.IsRepeated.ShouldBeTrue();
 
-    route.HasCatchAll.ShouldBeTrue();
-    route.CatchAllParameterName.ShouldBe("cmd");
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.CatchAllParameterName.ShouldBe("cmd");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_git_style_with_aliases()
   {
-    CompiledRoute route = PatternParser.Parse("git commit --message,-m {msg} --amend --no-verify");
+    CompiledRoute compiledRoute = PatternParser.Parse("git commit --message,-m {msg} --amend --no-verify");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(3);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(3);
 
-    OptionMatcher? msgOption = route.OptionMatchers.FirstOrDefault(o =>
+    OptionMatcher? msgOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o =>
       o.MatchPattern == "--message" || o.AlternateForm == "-m"
     );
-    msgOption.ShouldNotBeNull();
-    msgOption.MatchPattern.ShouldBe("--message");
-    msgOption.AlternateForm.ShouldBe("-m");
-    msgOption.ExpectsValue.ShouldBeTrue();
+    msgOptionMatcher.ShouldNotBeNull();
+    msgOptionMatcher.MatchPattern.ShouldBe("--message");
+    msgOptionMatcher.AlternateForm.ShouldBe("-m");
+    msgOptionMatcher.ExpectsValue.ShouldBeTrue();
 
-    OptionMatcher? amendOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--amend");
-    amendOption.ShouldNotBeNull();
-    amendOption.ExpectsValue.ShouldBeFalse();
+    OptionMatcher? amendOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--amend");
+    amendOptionMatcher.ShouldNotBeNull();
+    amendOptionMatcher.ExpectsValue.ShouldBeFalse();
 
-    OptionMatcher? noVerifyOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--no-verify");
-    noVerifyOption.ShouldNotBeNull();
-    noVerifyOption.ExpectsValue.ShouldBeFalse();
+    OptionMatcher? noVerifyOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--no-verify");
+    noVerifyOptionMatcher.ShouldNotBeNull();
+    noVerifyOptionMatcher.ExpectsValue.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_kubectl_style_imperative()
   {
-    CompiledRoute route = PatternParser.Parse("kubectl create {resource:string} {name} --namespace,-n {ns?}");
+    CompiledRoute compiledRoute = PatternParser.Parse("kubectl create {resource:string} {name} --namespace,-n {ns?}");
 
-    route.ShouldNotBeNull();
+    compiledRoute.ShouldNotBeNull();
 
-    ParameterMatcher? resourceParam = route.PositionalMatchers.OfType<ParameterMatcher>()
+    ParameterMatcher? resourceParameterMatcher = compiledRoute.PositionalMatchers.OfType<ParameterMatcher>()
       .FirstOrDefault(p => p.Name == "resource");
-    resourceParam.ShouldNotBeNull();
-    resourceParam.Constraint.ShouldBe("string");
+    resourceParameterMatcher.ShouldNotBeNull();
+    resourceParameterMatcher.Constraint.ShouldBe("string");
 
-    ParameterMatcher? nameParam = route.PositionalMatchers.OfType<ParameterMatcher>()
+    ParameterMatcher? nameParameterMatcher = compiledRoute.PositionalMatchers.OfType<ParameterMatcher>()
       .FirstOrDefault(p => p.Name == "name");
-    nameParam.ShouldNotBeNull();
+    nameParameterMatcher.ShouldNotBeNull();
 
-    OptionMatcher? nsOption = route.OptionMatchers.FirstOrDefault(o =>
+    OptionMatcher? nsOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o =>
       o.MatchPattern == "--namespace" || o.AlternateForm == "-n"
     );
-    nsOption.ShouldNotBeNull();
-    nsOption.MatchPattern.ShouldBe("--namespace");
-    nsOption.AlternateForm.ShouldBe("-n");
-    nsOption.ExpectsValue.ShouldBeTrue();
+    nsOptionMatcher.ShouldNotBeNull();
+    nsOptionMatcher.MatchPattern.ShouldBe("--namespace");
+    nsOptionMatcher.AlternateForm.ShouldBe("-n");
+    nsOptionMatcher.ExpectsValue.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_progressive_enhancement_pattern()
   {
-    CompiledRoute route = PatternParser.Parse("build {project?} --config {cfg?} --verbose --watch");
+    CompiledRoute compiledRoute = PatternParser.Parse("build {project?} --config {cfg?} --verbose --watch");
 
-    route.ShouldNotBeNull();
+    compiledRoute.ShouldNotBeNull();
 
-    ParameterMatcher? projectParam = route.PositionalMatchers.OfType<ParameterMatcher>()
+    ParameterMatcher? projectParameterMatcher = compiledRoute.PositionalMatchers.OfType<ParameterMatcher>()
       .FirstOrDefault(p => p.Name == "project");
-    projectParam.ShouldNotBeNull();
-    projectParam.IsOptional.ShouldBeTrue();
+    projectParameterMatcher.ShouldNotBeNull();
+    projectParameterMatcher.IsOptional.ShouldBeTrue();
 
-    route.OptionMatchers.Count.ShouldBe(3);
+    compiledRoute.OptionMatchers.Count.ShouldBe(3);
 
-    OptionMatcher? configOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--config");
-    configOption.ShouldNotBeNull();
-    configOption.ExpectsValue.ShouldBeTrue();
+    OptionMatcher? configOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--config");
+    configOptionMatcher.ShouldNotBeNull();
+    configOptionMatcher.ExpectsValue.ShouldBeTrue();
 
-    OptionMatcher? verboseOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--verbose");
-    verboseOption.ShouldNotBeNull();
-    verboseOption.ExpectsValue.ShouldBeFalse();
+    OptionMatcher? verboseOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--verbose");
+    verboseOptionMatcher.ShouldNotBeNull();
+    verboseOptionMatcher.ExpectsValue.ShouldBeFalse();
 
-    OptionMatcher? watchOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--watch");
-    watchOption.ShouldNotBeNull();
-    watchOption.ExpectsValue.ShouldBeFalse();
+    OptionMatcher? watchOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--watch");
+    watchOptionMatcher.ShouldNotBeNull();
+    watchOptionMatcher.ExpectsValue.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_passthrough_pattern()
   {
-    CompiledRoute catchAllRoute = PatternParser.Parse("npm {*args}");
-    CompiledRoute specificRoute = PatternParser.Parse("npm install {pkg}");
+    CompiledRoute catchAllCompiledRoute = PatternParser.Parse("npm {*args}");
+    CompiledRoute specificCompiledRoute = PatternParser.Parse("npm install {pkg}");
 
-    catchAllRoute.ShouldNotBeNull();
-    catchAllRoute.HasCatchAll.ShouldBeTrue();
+    catchAllCompiledRoute.ShouldNotBeNull();
+    catchAllCompiledRoute.HasCatchAll.ShouldBeTrue();
 
-    specificRoute.ShouldNotBeNull();
-    specificRoute.PositionalMatchers.OfType<ParameterMatcher>()
+    specificCompiledRoute.ShouldNotBeNull();
+    specificCompiledRoute.PositionalMatchers.OfType<ParameterMatcher>()
       .FirstOrDefault(p => p.Name == "pkg")
       .ShouldNotBeNull();
 
-    specificRoute.Specificity.ShouldBeGreaterThan(catchAllRoute.Specificity);
+    specificCompiledRoute.Specificity.ShouldBeGreaterThan(catchAllCompiledRoute.Specificity);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_multi_valued_options_with_types()
   {
-    CompiledRoute route = PatternParser.Parse("process --id {id:int}* --tag {t}* {script}");
+    CompiledRoute compiledRoute = PatternParser.Parse("process --id {id:int}* --tag {t}* {script}");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(2);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(2);
 
-    OptionMatcher? idOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--id");
-    idOption.ShouldNotBeNull();
-    idOption.ExpectsValue.ShouldBeTrue();
-    idOption.IsRepeated.ShouldBeTrue();
-    idOption.ParameterName.ShouldBe("id");
+    OptionMatcher? idOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--id");
+    idOptionMatcher.ShouldNotBeNull();
+    idOptionMatcher.ExpectsValue.ShouldBeTrue();
+    idOptionMatcher.IsRepeated.ShouldBeTrue();
+    idOptionMatcher.ParameterName.ShouldBe("id");
 
-    OptionMatcher? tagOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--tag");
-    tagOption.ShouldNotBeNull();
-    tagOption.ExpectsValue.ShouldBeTrue();
-    tagOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher? tagOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--tag");
+    tagOptionMatcher.ShouldNotBeNull();
+    tagOptionMatcher.ExpectsValue.ShouldBeTrue();
+    tagOptionMatcher.IsRepeated.ShouldBeTrue();
 
-    ParameterMatcher? scriptParam = route.PositionalMatchers.OfType<ParameterMatcher>()
+    ParameterMatcher? scriptParameterMatcher = compiledRoute.PositionalMatchers.OfType<ParameterMatcher>()
       .FirstOrDefault(p => p.Name == "script");
-    scriptParam.ShouldNotBeNull();
+    scriptParameterMatcher.ShouldNotBeNull();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_description_rich_pattern()
   {
-    CompiledRoute route = PatternParser.Parse("deploy {env|Environment} --dry-run,-d|Preview mode --tag {t|Version}*");
+    CompiledRoute compiledRoute = PatternParser.Parse("deploy {env|Environment} --dry-run,-d|Preview mode --tag {t|Version}*");
 
-    route.ShouldNotBeNull();
+    compiledRoute.ShouldNotBeNull();
 
-    ParameterMatcher? envParam = route.PositionalMatchers.OfType<ParameterMatcher>()
+    ParameterMatcher? envParameterMatcher = compiledRoute.PositionalMatchers.OfType<ParameterMatcher>()
       .FirstOrDefault(p => p.Name == "env");
-    envParam.ShouldNotBeNull();
-    envParam.Description.ShouldBe("Environment");
+    envParameterMatcher.ShouldNotBeNull();
+    envParameterMatcher.Description.ShouldBe("Environment");
 
-    OptionMatcher? dryRunOption = route.OptionMatchers.FirstOrDefault(o =>
+    OptionMatcher? dryRunOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o =>
       o.MatchPattern == "--dry-run" || o.AlternateForm == "-d"
     );
-    dryRunOption.ShouldNotBeNull();
-    dryRunOption.MatchPattern.ShouldBe("--dry-run");
-    dryRunOption.AlternateForm.ShouldBe("-d");
-    dryRunOption.Description.ShouldBe("Preview mode");
+    dryRunOptionMatcher.ShouldNotBeNull();
+    dryRunOptionMatcher.MatchPattern.ShouldBe("--dry-run");
+    dryRunOptionMatcher.AlternateForm.ShouldBe("-d");
+    dryRunOptionMatcher.Description.ShouldBe("Preview mode");
 
-    OptionMatcher? tagOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--tag");
-    tagOption.ShouldNotBeNull();
-    tagOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher? tagOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--tag");
+    tagOptionMatcher.ShouldNotBeNull();
+    tagOptionMatcher.IsRepeated.ShouldBeTrue();
 
     await Task.CompletedTask;
   }

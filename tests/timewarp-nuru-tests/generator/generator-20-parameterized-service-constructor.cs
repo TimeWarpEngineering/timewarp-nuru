@@ -148,10 +148,10 @@ public sealed class Gen20KanbanQuery : IQuery<Unit>
 
     public static async Task Should_resolve_service_with_configuration_dependency()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .ConfigureServices(services => services.AddTransient<IFormatter, FormatterService>())
         .Map("gen20-format {input}")
@@ -160,18 +160,18 @@ public sealed class Gen20KanbanQuery : IQuery<Unit>
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen20-format", "Hello"]);
+      int exitCode = await nuruApp.RunAsync(["gen20-format", "Hello"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("[DEFAULT] Hello").ShouldBeTrue();
+      testTerminal.OutputContains("[DEFAULT] Hello").ShouldBeTrue();
     }
 
     public static async Task Should_resolve_service_with_registered_service_dependency()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services =>
         {
           services.AddTransient<IPrefix, PrefixService>();
@@ -183,18 +183,18 @@ public sealed class Gen20KanbanQuery : IQuery<Unit>
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen20-greet", "World"]);
+      int exitCode = await nuruApp.RunAsync(["gen20-greet", "World"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Hi, World!").ShouldBeTrue();
+      testTerminal.OutputContains("Hi, World!").ShouldBeTrue();
     }
 
     public static async Task Should_resolve_mixed_parameterless_and_parameterized_services()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services =>
         {
           services.AddTransient<ICounter, CounterService>();
@@ -208,18 +208,18 @@ public sealed class Gen20KanbanQuery : IQuery<Unit>
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen20-mixed", "Test"]);
+      int exitCode = await nuruApp.RunAsync(["gen20-mixed", "Test"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("1: Hi, Test!").ShouldBeTrue();
+      testTerminal.OutputContains("1: Hi, Test!").ShouldBeTrue();
     }
 
     public static async Task Should_resolve_transitive_dependencies()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services =>
         {
           services.AddTransient<IPrefix, PrefixService>();
@@ -232,19 +232,19 @@ public sealed class Gen20KanbanQuery : IQuery<Unit>
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen20-transitive", "Deep"]);
+      int exitCode = await nuruApp.RunAsync(["gen20-transitive", "Deep"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("[Hi, Deep!]").ShouldBeTrue();
+      testTerminal.OutputContains("[Hi, Deep!]").ShouldBeTrue();
     }
 
 #if !JARIBU_MULTI
     public static async Task Should_resolve_singleton_with_constructor_deps_in_endpoint()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services =>
         {
           services.AddSingleton<IWorkspaceService, WorkspaceService>();
@@ -253,10 +253,10 @@ public sealed class Gen20KanbanQuery : IQuery<Unit>
         .DiscoverEndpoints()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen20-kanban"]);
+      int exitCode = await nuruApp.RunAsync(["gen20-kanban"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Tasks in /home/user/workspace").ShouldBeTrue();
+      testTerminal.OutputContains("Tasks in /home/user/workspace").ShouldBeTrue();
     }
 #endif
   }

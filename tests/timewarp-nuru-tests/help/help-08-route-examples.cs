@@ -34,35 +34,35 @@ public class RouteExamplesTests
 
   public static async Task Should_show_examples_section_via_attribute()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<H08DeployEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["h08-deploy", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["h08-deploy", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Examples:").ShouldBeTrue("Should show Examples header");
-    terminal.OutputContains("h08-deploy prod").ShouldBeTrue("Should show first example command");
-    terminal.OutputContains("Deploy to production").ShouldBeTrue("Should show first example description");
-    terminal.OutputContains("h08-deploy staging --dry-run").ShouldBeTrue("Should show second example command (no description)");
+    testTerminal.OutputContains("Examples:").ShouldBeTrue("Should show Examples header");
+    testTerminal.OutputContains("h08-deploy prod").ShouldBeTrue("Should show first example command");
+    testTerminal.OutputContains("Deploy to production").ShouldBeTrue("Should show first example description");
+    testTerminal.OutputContains("h08-deploy staging --dry-run").ShouldBeTrue("Should show second example command (no description)");
   }
 
   public static async Task Should_show_examples_after_options_section()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<H08BuildEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["h08-build", "--help"]);
-    string output = terminal.AllOutput;
+    int exitCode = await nuruApp.RunAsync(["h08-build", "--help"]);
+    string output = testTerminal.AllOutput;
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Options:").ShouldBeTrue();
-    terminal.OutputContains("Examples:").ShouldBeTrue();
+    testTerminal.OutputContains("Options:").ShouldBeTrue();
+    testTerminal.OutputContains("Examples:").ShouldBeTrue();
     int optionsIndex = output.IndexOf("Options:", StringComparison.Ordinal);
     int examplesIndex = output.IndexOf("Examples:", StringComparison.Ordinal);
     (examplesIndex > optionsIndex).ShouldBeTrue("Examples section should render after Options section");
@@ -70,66 +70,66 @@ public class RouteExamplesTests
 
   public static async Task Should_show_example_via_fluent_with_description()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("h08-fluent-cmd")
         .WithHandler(() => "ok")
         .WithExample("h08-fluent-cmd --verbose", "Run verbosely")
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["h08-fluent-cmd", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["h08-fluent-cmd", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Examples:").ShouldBeTrue();
-    terminal.OutputContains("h08-fluent-cmd --verbose").ShouldBeTrue();
-    terminal.OutputContains("Run verbosely").ShouldBeTrue();
+    testTerminal.OutputContains("Examples:").ShouldBeTrue();
+    testTerminal.OutputContains("h08-fluent-cmd --verbose").ShouldBeTrue();
+    testTerminal.OutputContains("Run verbosely").ShouldBeTrue();
   }
 
   public static async Task Should_show_example_via_fluent_without_description()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("h08-fluent-nodesc")
         .WithHandler(() => "ok")
         .WithExample("h08-fluent-nodesc")
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["h08-fluent-nodesc", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["h08-fluent-nodesc", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Examples:").ShouldBeTrue();
-    terminal.OutputContains("h08-fluent-nodesc").ShouldBeTrue();
+    testTerminal.OutputContains("Examples:").ShouldBeTrue();
+    testTerminal.OutputContains("h08-fluent-nodesc").ShouldBeTrue();
   }
 
   public static async Task Should_show_example_via_fluent_with_out_of_order_named_args()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("h08-fluent-namedargs")
         .WithHandler(() => "ok")
         .WithExample(description: "Run verbosely", command: "h08-fluent-namedargs --verbose")
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["h08-fluent-namedargs", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["h08-fluent-namedargs", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Examples:").ShouldBeTrue();
-    terminal.OutputContains("  h08-fluent-namedargs --verbose").ShouldBeTrue("Command should render on the example line, unswapped");
-    terminal.OutputContains("Run verbosely".Dim()).ShouldBeTrue("Description should render as the dimmed line, unswapped");
-    terminal.OutputContains("  Run verbosely").ShouldBeFalse("Description must not render as the (undimmed) command line");
+    testTerminal.OutputContains("Examples:").ShouldBeTrue();
+    testTerminal.OutputContains("  h08-fluent-namedargs --verbose").ShouldBeTrue("Command should render on the example line, unswapped");
+    testTerminal.OutputContains("Run verbosely".Dim()).ShouldBeTrue("Description should render as the dimmed line, unswapped");
+    testTerminal.OutputContains("  Run verbosely").ShouldBeFalse("Description must not render as the (undimmed) command line");
   }
 
   public static async Task Should_show_examples_via_fluent_in_group()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithGroupPrefix("h08-grp")
         .Map("status")
           .WithHandler(() => "ok")
@@ -138,42 +138,42 @@ public class RouteExamplesTests
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["h08-grp", "status", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["h08-grp", "status", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Examples:").ShouldBeTrue();
-    terminal.OutputContains("h08-grp status").ShouldBeTrue();
-    terminal.OutputContains("Check group status").ShouldBeTrue();
+    testTerminal.OutputContains("Examples:").ShouldBeTrue();
+    testTerminal.OutputContains("h08-grp status").ShouldBeTrue();
+    testTerminal.OutputContains("Check group status").ShouldBeTrue();
   }
 
   public static async Task Should_not_show_examples_section_when_none_declared()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("h08-status").WithHandler(() => "ok").WithDescription("Show status").Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["h08-status", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["h08-status", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Show status").ShouldBeTrue();
-    terminal.OutputContains("Examples:").ShouldBeFalse("Should not show Examples header when no examples declared");
+    testTerminal.OutputContains("Show status").ShouldBeTrue();
+    testTerminal.OutputContains("Examples:").ShouldBeFalse("Should not show Examples header when no examples declared");
   }
 
   public static async Task Should_render_special_characters_in_examples_verbatim()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<H08SpecialCharsEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["h08-tool", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["h08-tool", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("h08-tool \"quoted\" {arg}").ShouldBeTrue("Example command with quotes/braces should render verbatim");
-    terminal.OutputContains("Path: C:\\tools\\thing").ShouldBeTrue("Example description with backslashes should render verbatim");
+    testTerminal.OutputContains("h08-tool \"quoted\" {arg}").ShouldBeTrue("Example command with quotes/braces should render verbatim");
+    testTerminal.OutputContains("Path: C:\\tools\\thing").ShouldBeTrue("Example description with backslashes should render verbatim");
   }
 }
 

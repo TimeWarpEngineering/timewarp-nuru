@@ -72,9 +72,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
 
     private static CompileResult Compile(string source)
     {
-      CSharpParseOptions parseOptions = CSharpParseOptions.Default
+      CSharpParseOptions cSharpParseOptions = CSharpParseOptions.Default
         .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "TimeWarp.Nuru.Generated")]);
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(Usings + source, parseOptions, path: "app.cs");
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(Usings + source, cSharpParseOptions, path: "app.cs");
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -85,42 +85,42 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "Gen76ConverterAliasApp",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(
         generators: [new NuruGenerator().AsSourceGenerator()],
-        parseOptions: parseOptions);
-      _ = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out ImmutableArray<Diagnostic> generatorDiagnostics);
+        parseOptions: cSharpParseOptions);
+      _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
 
       string generated = string.Join(
         "\n",
-        output.SyntaxTrees
+        outputCompilation.SyntaxTrees
           .Where(static t => t.FilePath.Contains("NuruGenerator", StringComparison.Ordinal))
           .Select(static t => t.GetText().ToString()));
-      return new CompileResult(generatorDiagnostics, output.GetDiagnostics(), generated);
+      return new CompileResult(generatorDiagnostics, outputCompilation.GetDiagnostics(), generated);
     }
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
       string.Join("\n", diagnostics.Select(static d =>
       {
-        SyntaxTree? tree = d.Location.SourceTree;
-        if (tree is null || !d.Location.IsInSource)
+        SyntaxTree? syntaxTree = d.Location.SourceTree;
+        if (syntaxTree is null || !d.Location.IsInSource)
           return d.ToString();
 
         int line = d.Location.GetLineSpan().StartLinePosition.Line;
-        return d + "\n    > " + tree.GetText().Lines[line].ToString().Trim();
+        return d + "\n    > " + syntaxTree.GetText().Lines[line].ToString().Trim();
       }));
 
-    private static Diagnostic[] S010(CompileResult result) =>
-      [.. result.GeneratorDiagnostics.Where(static d => d.Id == "NURU_S010")];
+    private static Diagnostic[] S010(CompileResult compileResult) =>
+      [.. compileResult.GeneratorDiagnostics.Where(static d => d.Id == "NURU_S010")];
 
-    private static void ShouldCompileGeneratedCode(CompileResult result)
+    private static void ShouldCompileGeneratedCode(CompileResult compileResult)
     {
-      Diagnostic[] compileErrors = [.. result.CompileDiagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      Diagnostic[] compileErrors = [.. compileResult.CompileDiagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)];
       compileErrors.ShouldBeEmpty(Describe(compileErrors));
     }
 
@@ -160,16 +160,16 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
 
         """ + PointTypes;
 
-      CompileResult result = Compile(Source);
+      CompileResult compileResult = Compile(Source);
 
-      Diagnostic[] generatorErrors = [.. result.GeneratorDiagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      Diagnostic[] generatorErrors = [.. compileResult.GeneratorDiagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)];
       generatorErrors.ShouldBeEmpty(Describe(generatorErrors));
 
-      ShouldCompileGeneratedCode(result);
+      ShouldCompileGeneratedCode(compileResult);
 
-      result.Generated.ShouldContain("new global::Gen76PointConverter()");
-      result.Generated.ShouldContain("new global::Gen76Geo.SpotParser()");
-      result.Generated.ShouldContain("global::Gen76Geo.Spot");
+      compileResult.Generated.ShouldContain("new global::Gen76PointConverter()");
+      compileResult.Generated.ShouldContain("new global::Gen76Geo.SpotParser()");
+      compileResult.Generated.ShouldContain("global::Gen76Geo.Spot");
 
       await Task.CompletedTask;
     }
@@ -190,8 +190,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
 
         """ + PointTypes;
 
-      CompileResult result = Compile(Source);
-      Diagnostic[] s010 = S010(result);
+      CompileResult compileResult = Compile(Source);
+      Diagnostic[] s010 = S010(compileResult);
 
       s010.Length.ShouldBe(5, Describe(s010));
       s010.ShouldAllBe(static d => d.Severity == DiagnosticSeverity.Error);
@@ -205,7 +205,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
         && d.GetMessage(null).Contains("repeated option", StringComparison.Ordinal));
       s010.ShouldAllBe(static d => d.Location.IsInSource);
 
-      ShouldCompileGeneratedCode(result);
+      ShouldCompileGeneratedCode(compileResult);
 
       await Task.CompletedTask;
     }
@@ -247,10 +247,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
 
         """;
 
-      CompileResult result = Compile(Source);
-      Diagnostic[] s010 = S010(result);
+      CompileResult compileResult = Compile(Source);
+      Diagnostic[] s010 = S010(compileResult);
       s010.ShouldBeEmpty(Describe(s010));
-      ShouldCompileGeneratedCode(result);
+      ShouldCompileGeneratedCode(compileResult);
 
       await Task.CompletedTask;
     }
@@ -280,13 +280,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
         public readonly record struct Gen76Point(int X, int Y);
         """;
 
-      CompileResult result = Compile(Source);
-      Diagnostic[] s010 = S010(result);
+      CompileResult compileResult = Compile(Source);
+      Diagnostic[] s010 = S010(compileResult);
 
       s010.Length.ShouldBe(1, Describe(s010));
       s010[0].GetMessage(null).ShouldContain("'computedalias'");
 
-      ShouldCompileGeneratedCode(result);
+      ShouldCompileGeneratedCode(compileResult);
 
       await Task.CompletedTask;
     }

@@ -78,16 +78,16 @@ public class AttestationVerifierTests
   {
     string json = $$"""{"v":1,"alg":"ed25519","tree":"{{Tree}}","check_set":"{{CheckSet}}","ts":"{{Ts}}","key_id":"tw-audit-1","sig":"c2ln"}""";
 
-    AttestationNoteDto? note = AttestationVerifier.TryParseNote(json);
+    AttestationNoteDto? attestationNoteDto = AttestationVerifier.TryParseNote(json);
 
-    note.ShouldNotBeNull();
-    note.V.ShouldBe(1);
-    note.Alg.ShouldBe("ed25519");
-    note.Tree.ShouldBe(Tree);
-    note.CheckSet.ShouldBe(CheckSet);
-    note.Ts.ShouldBe(Ts);
-    note.KeyId.ShouldBe("tw-audit-1");
-    note.Sig.ShouldBe("c2ln");
+    attestationNoteDto.ShouldNotBeNull();
+    attestationNoteDto.V.ShouldBe(1);
+    attestationNoteDto.Alg.ShouldBe("ed25519");
+    attestationNoteDto.Tree.ShouldBe(Tree);
+    attestationNoteDto.CheckSet.ShouldBe(CheckSet);
+    attestationNoteDto.Ts.ShouldBe(Ts);
+    attestationNoteDto.KeyId.ShouldBe("tw-audit-1");
+    attestationNoteDto.Sig.ShouldBe("c2ln");
 
     JsonSerializer.Deserialize(json, DevCliJsonContext.Default.AttestationNoteDto).ShouldNotBeNull();
 
@@ -229,9 +229,9 @@ public class AttestationVerifierTests
 
   public static async Task Evaluate_null_note_json_yields_NoNote()
   {
-    AttestationEvaluation result = AttestationVerifier.Evaluate(null, Tree);
-    result.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.NoNote);
-    result.AttestationNoteDto.ShouldBeNull();
+    AttestationEvaluation attestationEvaluation = AttestationVerifier.Evaluate(null, Tree);
+    attestationEvaluation.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.NoNote);
+    attestationEvaluation.AttestationNoteDto.ShouldBeNull();
 
     await Task.CompletedTask;
   }
@@ -246,9 +246,9 @@ public class AttestationVerifierTests
 
   public static async Task Evaluate_malformed_json_yields_ParseFailure()
   {
-    AttestationEvaluation result = AttestationVerifier.Evaluate("{not valid json", Tree);
-    result.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ParseFailure);
-    result.AttestationNoteDto.ShouldBeNull();
+    AttestationEvaluation attestationEvaluation = AttestationVerifier.Evaluate("{not valid json", Tree);
+    attestationEvaluation.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ParseFailure);
+    attestationEvaluation.AttestationNoteDto.ShouldBeNull();
 
     await Task.CompletedTask;
   }
@@ -299,11 +299,11 @@ public class AttestationVerifierTests
     string standardPaddedBase64 = Convert.ToBase64String(MakeSampleSignatureBytes());
     string json = ValidNoteJson(sig: standardPaddedBase64);
 
-    AttestationEvaluation result = AttestationVerifier.Evaluate(json, Tree);
+    AttestationEvaluation attestationEvaluation = AttestationVerifier.Evaluate(json, Tree);
 
-    result.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ParseFailure);
-    result.Detail.ShouldNotBeNull();
-    result.Detail.ShouldContain("sig");
+    attestationEvaluation.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ParseFailure);
+    attestationEvaluation.Detail.ShouldNotBeNull();
+    attestationEvaluation.Detail.ShouldContain("sig");
 
     await Task.CompletedTask;
   }
@@ -313,11 +313,11 @@ public class AttestationVerifierTests
     string base64UrlWithPadding = Convert.ToBase64String(MakeSampleSignatureBytes()).Replace('+', '-').Replace('/', '_');
     string json = ValidNoteJson(sig: base64UrlWithPadding);
 
-    AttestationEvaluation result = AttestationVerifier.Evaluate(json, Tree);
+    AttestationEvaluation attestationEvaluation = AttestationVerifier.Evaluate(json, Tree);
 
-    result.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ParseFailure);
-    result.Detail.ShouldNotBeNull();
-    result.Detail.ShouldContain("sig");
+    attestationEvaluation.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ParseFailure);
+    attestationEvaluation.Detail.ShouldNotBeNull();
+    attestationEvaluation.Detail.ShouldContain("sig");
 
     await Task.CompletedTask;
   }
@@ -325,11 +325,11 @@ public class AttestationVerifierTests
   public static async Task Evaluate_unknown_key_id_yields_UnknownKey()
   {
     string json = ValidNoteJson(keyId: "tw-audit-999");
-    AttestationEvaluation result = AttestationVerifier.Evaluate(json, Tree);
+    AttestationEvaluation attestationEvaluation = AttestationVerifier.Evaluate(json, Tree);
 
-    result.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.UnknownKey);
-    result.Detail.ShouldNotBeNull();
-    result.Detail.ShouldContain("tw-audit-999");
+    attestationEvaluation.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.UnknownKey);
+    attestationEvaluation.Detail.ShouldNotBeNull();
+    attestationEvaluation.Detail.ShouldContain("tw-audit-999");
 
     await Task.CompletedTask;
   }
@@ -337,9 +337,9 @@ public class AttestationVerifierTests
   public static async Task Evaluate_tree_mismatch_yields_TreeMismatch()
   {
     string json = ValidNoteJson(tree: OtherTree, keyId: "tw-audit-1");
-    AttestationEvaluation result = AttestationVerifier.Evaluate(json, Tree);
+    AttestationEvaluation attestationEvaluation = AttestationVerifier.Evaluate(json, Tree);
 
-    result.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.TreeMismatch);
+    attestationEvaluation.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.TreeMismatch);
 
     await Task.CompletedTask;
   }
@@ -352,18 +352,18 @@ public class AttestationVerifierTests
 
     string json = ValidNoteJson(tree: Tree, keyId: ThrowawayKeyId);
 
-    AttestationEvaluation result = AttestationVerifier.Evaluate(json, Tree, keyOverride);
+    AttestationEvaluation attestationEvaluation = AttestationVerifier.Evaluate(json, Tree, keyOverride);
 
-    result.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ReadyToVerify);
-    result.AttestationNoteDto.ShouldNotBeNull();
-    result.CanonicalBytes.ShouldNotBeNull();
-    result.SignatureBytes.ShouldNotBeNull();
-    result.SignatureBytes!.Length.ShouldBe(64);
-    result.PublicKeyPem.ShouldNotBeNull();
-    result.PublicKeyPem.ShouldContain("BEGIN PUBLIC KEY");
+    attestationEvaluation.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.ReadyToVerify);
+    attestationEvaluation.AttestationNoteDto.ShouldNotBeNull();
+    attestationEvaluation.CanonicalBytes.ShouldNotBeNull();
+    attestationEvaluation.SignatureBytes.ShouldNotBeNull();
+    attestationEvaluation.SignatureBytes!.Length.ShouldBe(64);
+    attestationEvaluation.PublicKeyPem.ShouldNotBeNull();
+    attestationEvaluation.PublicKeyPem.ShouldContain("BEGIN PUBLIC KEY");
 
     byte[] expectedCanonical = AttestationVerifier.BuildCanonicalBytes(Tree, CheckSet, Ts, ThrowawayKeyId);
-    result.CanonicalBytes.ShouldBe(expectedCanonical);
+    attestationEvaluation.CanonicalBytes.ShouldBe(expectedCanonical);
 
     await Task.CompletedTask;
   }

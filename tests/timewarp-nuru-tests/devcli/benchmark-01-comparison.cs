@@ -47,35 +47,35 @@ public class BenchmarkComparisonTests
   {
     double[] samples = [10, 10, 10, 10, 10];
 
-    BenchmarkComparison comparison = BenchmarkComparison.Compare(samples, samples);
+    BenchmarkComparison benchmarkComparison = BenchmarkComparison.Compare(samples, samples);
 
-    comparison.Ratio.ShouldBe(1);
-    comparison.NoiseBand.ShouldBe(BenchmarkComparison.DefaultNoiseFloor);
-    comparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Noise);
-    comparison.BaseBenchmarkSideStatistics.Samples.ShouldBe(5);
-    comparison.HeadBenchmarkSideStatistics.Median.ShouldBe(10);
+    benchmarkComparison.Ratio.ShouldBe(1);
+    benchmarkComparison.NoiseBand.ShouldBe(BenchmarkComparison.DefaultNoiseFloor);
+    benchmarkComparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Noise);
+    benchmarkComparison.BaseBenchmarkSideStatistics.Samples.ShouldBe(5);
+    benchmarkComparison.HeadBenchmarkSideStatistics.Median.ShouldBe(10);
 
     await Task.CompletedTask;
   }
 
   public static async Task Head_faster_beyond_the_band_is_a_win()
   {
-    BenchmarkComparison comparison = BenchmarkComparison.Compare([10, 10, 10], [9, 9, 9]);
+    BenchmarkComparison benchmarkComparison = BenchmarkComparison.Compare([10, 10, 10], [9, 9, 9]);
 
-    comparison.Ratio.ShouldBe(0.9, 1e-12);
-    comparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Win);
-    BenchmarkComparison.Format(comparison.ComparisonBenchmarkVerdict).ShouldBe("win");
+    benchmarkComparison.Ratio.ShouldBe(0.9, 1e-12);
+    benchmarkComparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Win);
+    BenchmarkComparison.Format(benchmarkComparison.ComparisonBenchmarkVerdict).ShouldBe("win");
 
     await Task.CompletedTask;
   }
 
   public static async Task Head_slower_beyond_the_band_is_a_regression()
   {
-    BenchmarkComparison comparison = BenchmarkComparison.Compare([10, 10, 10], [11, 11, 11]);
+    BenchmarkComparison benchmarkComparison = BenchmarkComparison.Compare([10, 10, 10], [11, 11, 11]);
 
-    comparison.Ratio.ShouldBe(1.1, 1e-12);
-    comparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Regression);
-    BenchmarkComparison.Format(comparison.ComparisonBenchmarkVerdict).ShouldBe("regression");
+    benchmarkComparison.Ratio.ShouldBe(1.1, 1e-12);
+    benchmarkComparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Regression);
+    BenchmarkComparison.Format(benchmarkComparison.ComparisonBenchmarkVerdict).ShouldBe("regression");
 
     await Task.CompletedTask;
   }
@@ -84,17 +84,17 @@ public class BenchmarkComparisonTests
   {
     double[] samples = [80, 90, 100, 110, 120];
 
-    BenchmarkComparison comparison = BenchmarkComparison.Compare(samples, samples);
+    BenchmarkComparison benchmarkComparison = BenchmarkComparison.Compare(samples, samples);
 
     double spread = BenchmarkComparison.MadToSigma * 10 / 100;
     double expected = BenchmarkComparison.StandardErrors * BenchmarkComparison.MedianStandardErrorFactor *
       Math.Sqrt(2 * spread * spread / 5);
-    comparison.NoiseBand.ShouldBe(expected, 1e-12);
-    comparison.NoiseBand.ShouldBeGreaterThan(BenchmarkComparison.DefaultNoiseFloor);
+    benchmarkComparison.NoiseBand.ShouldBe(expected, 1e-12);
+    benchmarkComparison.NoiseBand.ShouldBeGreaterThan(BenchmarkComparison.DefaultNoiseFloor);
 
-    BenchmarkComparison slower = BenchmarkComparison.Compare(samples, [88, 99, 110, 121, 132]);
-    slower.Ratio.ShouldBe(1.1, 1e-12);
-    slower.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Noise);
+    BenchmarkComparison slowerBenchmarkComparison = BenchmarkComparison.Compare(samples, [88, 99, 110, 121, 132]);
+    slowerBenchmarkComparison.Ratio.ShouldBe(1.1, 1e-12);
+    slowerBenchmarkComparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Noise);
 
     await Task.CompletedTask;
   }

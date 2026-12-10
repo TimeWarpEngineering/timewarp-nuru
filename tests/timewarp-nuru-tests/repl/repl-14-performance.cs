@@ -47,85 +47,85 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Performance
   [Timeout(5000)]
   public static async Task Should_start_session_quickly()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    Stopwatch sw = Stopwatch.StartNew();
-    await app.RunAsync(["--interactive"]);
-    sw.Stop();
+    Stopwatch stopwatch = Stopwatch.StartNew();
+    await nuruApp.RunAsync(["--interactive"]);
+    stopwatch.Stop();
 
-    sw.ElapsedMilliseconds.ShouldBeLessThan(500);
+    stopwatch.ElapsedMilliseconds.ShouldBeLessThan(500);
   }
 
   [Timeout(5000)]
   public static async Task Should_execute_commands_with_low_overhead()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("help");
-    terminal.QueueLine("help");
-    terminal.QueueLine("help");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("help");
+    testTerminal.QueueLine("help");
+    testTerminal.QueueLine("help");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    Stopwatch sw = Stopwatch.StartNew();
-    await app.RunAsync(["--interactive"]);
-    sw.Stop();
+    Stopwatch stopwatch = Stopwatch.StartNew();
+    await nuruApp.RunAsync(["--interactive"]);
+    stopwatch.Stop();
 
-    sw.ElapsedMilliseconds.ShouldBeLessThan(1000);
+    stopwatch.ElapsedMilliseconds.ShouldBeLessThan(1000);
   }
 
   [Timeout(5000)]
   public static async Task Should_handle_large_history_efficiently()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
     for (int i = 0; i < 100; i++)
     {
-      terminal.QueueLine("help");
+      testTerminal.QueueLine("help");
     }
 
-    terminal.QueueLine("exit");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options => options.MaxHistorySize = 1000)
       .Build();
 
-    Stopwatch sw = Stopwatch.StartNew();
-    await app.RunAsync(["--interactive"]);
-    sw.Stop();
+    Stopwatch stopwatch = Stopwatch.StartNew();
+    await nuruApp.RunAsync(["--interactive"]);
+    stopwatch.Stop();
 
-    sw.ElapsedMilliseconds.ShouldBeLessThan(5000);
+    stopwatch.ElapsedMilliseconds.ShouldBeLessThan(5000);
   }
 
   [Timeout(5000)]
   public static async Task Should_highlight_syntax_quickly()
   {
     string[] commands = [.. Enumerable.Range(0, 50).Select(i => $"command{i}")];
-    IReplRouteProvider routeProvider = new TestReplRouteProvider(commands);
+    IReplRouteProvider replRouteProvider = new TestReplRouteProvider(commands);
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter highlighter = new(routeProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
 
-    Stopwatch sw = Stopwatch.StartNew();
+    Stopwatch stopwatch = Stopwatch.StartNew();
 
     for (int i = 0; i < 100; i++)
     {
-      highlighter.Highlight($"command{i % 50} --option \"value\" 42");
+      syntaxHighlighter.Highlight($"command{i % 50} --option \"value\" 42");
     }
 
-    sw.Stop();
+    stopwatch.Stop();
 
-    sw.ElapsedMilliseconds.ShouldBeLessThan(500);
+    stopwatch.ElapsedMilliseconds.ShouldBeLessThan(500);
 
     await Task.CompletedTask;
   }
@@ -133,16 +133,16 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Performance
   [Timeout(5000)]
   public static async Task Should_parse_commands_quickly()
   {
-    Stopwatch sw = Stopwatch.StartNew();
+    Stopwatch stopwatch = Stopwatch.StartNew();
 
     for (int i = 0; i < 1000; i++)
     {
       CommandLineParser.Parse("deploy --env \"production\" --force -v 42 \"my app\"");
     }
 
-    sw.Stop();
+    stopwatch.Stop();
 
-    sw.ElapsedMilliseconds.ShouldBeLessThan(100);
+    stopwatch.ElapsedMilliseconds.ShouldBeLessThan(100);
 
     await Task.CompletedTask;
   }
@@ -150,25 +150,25 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Performance
   [Timeout(5000)]
   public static async Task Should_use_command_cache_efficiently()
   {
-    IReplRouteProvider routeProvider = new TestReplRouteProvider("status");
+    IReplRouteProvider replRouteProvider = new TestReplRouteProvider("status");
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter highlighter = new(routeProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
 
-    Stopwatch sw1 = Stopwatch.StartNew();
-    highlighter.Highlight("status");
-    sw1.Stop();
+    Stopwatch sw1Stopwatch = Stopwatch.StartNew();
+    syntaxHighlighter.Highlight("status");
+    sw1Stopwatch.Stop();
 
-    Stopwatch sw2 = Stopwatch.StartNew();
+    Stopwatch sw2Stopwatch = Stopwatch.StartNew();
 
     for (int i = 0; i < 1000; i++)
     {
-      highlighter.Highlight("status");
+      syntaxHighlighter.Highlight("status");
     }
 
-    sw2.Stop();
+    sw2Stopwatch.Stop();
 
-    (sw2.ElapsedMilliseconds / 1000.0).ShouldBeLessThan(1);
+    (sw2Stopwatch.ElapsedMilliseconds / 1000.0).ShouldBeLessThan(1);
 
     await Task.CompletedTask;
   }
@@ -176,17 +176,17 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Performance
   [Timeout(5000)]
   public static async Task Should_cleanup_resources_on_exit()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Resources should be cleaned up");
   }
   }

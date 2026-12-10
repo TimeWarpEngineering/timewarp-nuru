@@ -38,11 +38,11 @@ namespace TimeWarp.Nuru.Tests.Generator.IOptionsInjection
 
     public static async Task Should_bind_options_from_convention_section()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = ["opts13-show-db", "--Database:Host=myhost", "--Database:Port=3306"];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("opts13-show-db")
           .WithHandler((IOptions<DatabaseOptions> opts) =>
@@ -51,20 +51,20 @@ namespace TimeWarp.Nuru.Tests.Generator.IOptionsInjection
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Host: myhost").ShouldBeTrue();
-      terminal.OutputContains("Port: 3306").ShouldBeTrue();
+      testTerminal.OutputContains("Host: myhost").ShouldBeTrue();
+      testTerminal.OutputContains("Port: 3306").ShouldBeTrue();
     }
 
     public static async Task Should_bind_options_from_attribute_section()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = ["opts13-show-api", "--Api:Endpoint=https://test.com", "--Api:TimeoutSeconds=60"];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("opts13-show-api")
           .WithHandler((IOptions<ApiSettings> opts) =>
@@ -73,20 +73,20 @@ namespace TimeWarp.Nuru.Tests.Generator.IOptionsInjection
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Endpoint: https://test.com").ShouldBeTrue();
-      terminal.OutputContains("Timeout: 60").ShouldBeTrue();
+      testTerminal.OutputContains("Endpoint: https://test.com").ShouldBeTrue();
+      testTerminal.OutputContains("Timeout: 60").ShouldBeTrue();
     }
 
     public static async Task Should_inject_iconfiguration()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = ["opts13-show-config", "MyKey", "--MyKey=MyValue"];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("opts13-show-config {key}")
           .WithHandler((string key, IConfiguration config) =>
@@ -95,19 +95,19 @@ namespace TimeWarp.Nuru.Tests.Generator.IOptionsInjection
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Value: MyValue").ShouldBeTrue();
+      testTerminal.OutputContains("Value: MyValue").ShouldBeTrue();
     }
 
     public static async Task Should_use_default_when_section_missing()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = ["opts13-defaults"];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("opts13-defaults")
           .WithHandler((IOptions<DatabaseOptions> opts) =>
@@ -116,16 +116,16 @@ namespace TimeWarp.Nuru.Tests.Generator.IOptionsInjection
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Host: localhost").ShouldBeTrue();
-      terminal.OutputContains("Port: 5432").ShouldBeTrue();
+      testTerminal.OutputContains("Host: localhost").ShouldBeTrue();
+      testTerminal.OutputContains("Port: 5432").ShouldBeTrue();
     }
 
     public static async Task Should_inject_multiple_options_and_configuration()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = [
         "opts13-show-all",
         "--Database:Host=dbhost",
@@ -133,8 +133,8 @@ namespace TimeWarp.Nuru.Tests.Generator.IOptionsInjection
         "--Environment=Production"
       ];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("opts13-show-all")
           .WithHandler((IOptions<DatabaseOptions> dbOpts, IOptions<ApiSettings> apiOpts, IConfiguration config) =>
@@ -143,12 +143,12 @@ namespace TimeWarp.Nuru.Tests.Generator.IOptionsInjection
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("DB: dbhost").ShouldBeTrue();
-      terminal.OutputContains("API: https://multi.com").ShouldBeTrue();
-      terminal.OutputContains("Env: Production").ShouldBeTrue();
+      testTerminal.OutputContains("DB: dbhost").ShouldBeTrue();
+      testTerminal.OutputContains("API: https://multi.com").ShouldBeTrue();
+      testTerminal.OutputContains("Env: Production").ShouldBeTrue();
     }
   }
 }

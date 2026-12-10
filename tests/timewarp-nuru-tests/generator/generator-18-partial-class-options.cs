@@ -30,67 +30,67 @@ namespace TimeWarp.Nuru.Tests.Generator.PartialClassOptions
 
     public static async Task Should_recognize_options_in_partial_class()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<PartialTestCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(["partial-test", "--verbose", "--count", "5"]);
+      int exitCode = await nuruApp.RunAsync(["partial-test", "--verbose", "--count", "5"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Verbose: True").ShouldBeTrue();
-      terminal.OutputContains("Count: 5").ShouldBeTrue();
+      testTerminal.OutputContains("Verbose: True").ShouldBeTrue();
+      testTerminal.OutputContains("Count: 5").ShouldBeTrue();
     }
 
     public static async Task Should_handle_partial_class_options_with_defaults()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<PartialTestCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(["partial-test"]);
+      int exitCode = await nuruApp.RunAsync(["partial-test"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Verbose: False").ShouldBeTrue();
-      terminal.OutputContains("Count: 1").ShouldBeTrue();
+      testTerminal.OutputContains("Verbose: False").ShouldBeTrue();
+      testTerminal.OutputContains("Count: 1").ShouldBeTrue();
     }
 
     public static async Task Should_handle_partial_class_options_short_forms()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<PartialTestCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(["partial-test", "-v", "-c", "10"]);
+      int exitCode = await nuruApp.RunAsync(["partial-test", "-v", "-c", "10"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Verbose: True").ShouldBeTrue();
-      terminal.OutputContains("Count: 10").ShouldBeTrue();
+      testTerminal.OutputContains("Verbose: True").ShouldBeTrue();
+      testTerminal.OutputContains("Count: 10").ShouldBeTrue();
     }
 
     public static async Task Should_handle_mixed_options_from_both_files()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<PartialTestCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(["partial-test", "--name", "Test", "-v", "-c", "3"]);
+      int exitCode = await nuruApp.RunAsync(["partial-test", "--name", "Test", "-v", "-c", "3"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Name: Test").ShouldBeTrue();
-      terminal.OutputContains("Verbose: True").ShouldBeTrue();
-      terminal.OutputContains("Count: 3").ShouldBeTrue();
+      testTerminal.OutputContains("Name: Test").ShouldBeTrue();
+      testTerminal.OutputContains("Verbose: True").ShouldBeTrue();
+      testTerminal.OutputContains("Count: 3").ShouldBeTrue();
     }
   }
 }

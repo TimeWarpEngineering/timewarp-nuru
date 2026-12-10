@@ -53,7 +53,7 @@ internal static partial class GreenKeyLedger
         Key = "",
         RunId = runId,
         Commit = commit,
-        Disposition = GreenKeyDisposition.Excluded,
+        GreenKeyDisposition = GreenKeyDisposition.Excluded,
         Earlier = "error",
         AllowWrite = false,
         ObservationLine = line
@@ -61,30 +61,30 @@ internal static partial class GreenKeyLedger
     }
   }
 
-  internal static void Finish(ITerminal terminal, GreenKeyObservation observation, string pipeline)
+  internal static void Finish(ITerminal terminal, GreenKeyObservation greenKeyObservation, string pipeline)
   {
     ArgumentNullException.ThrowIfNull(terminal);
-    ArgumentNullException.ThrowIfNull(observation);
+    ArgumentNullException.ThrowIfNull(greenKeyObservation);
     ArgumentNullException.ThrowIfNull(pipeline);
-    if (observation.Completed)
+    if (greenKeyObservation.Completed)
     {
       return;
     }
 
-    observation.Completed = true;
+    greenKeyObservation.Completed = true;
     try
     {
       string end = GreenKeyLog.FormatPipelineEnd(
-        observation.Earlier,
+        greenKeyObservation.Earlier,
         pipeline,
-        observation.Key,
-        observation.RunId,
-        observation.Commit);
+        greenKeyObservation.Key,
+        greenKeyObservation.RunId,
+        greenKeyObservation.Commit);
       terminal.WriteLine(end);
-      AppendSummary(GreenKeyLog.FormatSummary(observation.ObservationLine, end));
+      AppendSummary(GreenKeyLog.FormatSummary(greenKeyObservation.ObservationLine, end));
 
       bool fullSuccess = string.Equals(pipeline, GreenKeyLog.Succeeded, StringComparison.Ordinal);
-      bool write = fullSuccess && observation.AllowWrite && GreenKeyManifest.IsKey(observation.Key);
+      bool write = fullSuccess && greenKeyObservation.AllowWrite && GreenKeyManifest.IsKey(greenKeyObservation.Key);
       if (!write)
       {
         string reason;
@@ -103,9 +103,9 @@ internal static partial class GreenKeyLedger
 
         terminal.WriteLine(GreenKeyLog.FormatMarkerWrite(
           "skipped",
-          observation.Key,
-          observation.RunId,
-          observation.Commit,
+          greenKeyObservation.Key,
+          greenKeyObservation.RunId,
+          greenKeyObservation.Commit,
           reason));
         return;
       }
@@ -115,20 +115,20 @@ internal static partial class GreenKeyLedger
       {
         terminal.WriteLine(GreenKeyLog.FormatMarkerWrite(
           "failed",
-          observation.Key,
-          observation.RunId,
-          observation.Commit,
+          greenKeyObservation.Key,
+          greenKeyObservation.RunId,
+          greenKeyObservation.Commit,
           "reason=no-repository-root"));
         return;
       }
 
-      GreenKeyStageResult staged = Stage(repoRoot, observation.Key, observation.RunId, observation.Commit);
+      GreenKeyStageResult stagedGreenKeyStageResult = Stage(repoRoot, greenKeyObservation.Key, greenKeyObservation.RunId, greenKeyObservation.Commit);
       terminal.WriteLine(GreenKeyLog.FormatMarkerWrite(
-        staged.Staged ? "staged" : "failed",
-        observation.Key,
-        observation.RunId,
-        observation.Commit,
-        staged.Detail));
+        stagedGreenKeyStageResult.Staged ? "staged" : "failed",
+        greenKeyObservation.Key,
+        greenKeyObservation.RunId,
+        greenKeyObservation.Commit,
+        stagedGreenKeyStageResult.Detail));
     }
     catch (Exception exception)
     {
@@ -166,7 +166,7 @@ internal static partial class GreenKeyLedger
         Key = key,
         RunId = Environment.GetEnvironmentVariable("GITHUB_RUN_ID") ?? "local",
         Commit = Environment.GetEnvironmentVariable("GITHUB_SHA") ?? "unknown",
-        Disposition = writer ? GreenKeyDisposition.Candidate : GreenKeyDisposition.Excluded,
+        GreenKeyDisposition = writer ? GreenKeyDisposition.Candidate : GreenKeyDisposition.Excluded,
         Earlier = earlier,
         AllowWrite = writer && GreenKeyManifest.IsKey(key),
         ObservationLine = ""
@@ -186,7 +186,7 @@ internal static partial class GreenKeyLedger
     string? repository = Environment.GetEnvironmentVariable("GITHUB_REPOSITORY");
     string? eventJson = ReadEventJson();
     string? headRepository = GreenKeyEvent.TryReadHeadRepository(eventJson);
-    GreenKeyDisposition disposition = GreenKeyEvent.Classify(
+    GreenKeyDisposition greenKeyDisposition = GreenKeyEvent.Classify(
       eventName,
       githubRef,
       repository,
@@ -207,7 +207,7 @@ internal static partial class GreenKeyLedger
 
     if (repoRoot is null)
     {
-      return await LogFailureAsync(terminal, "repository-root", runId, commit, disposition, cancellationToken)
+      return await LogFailureAsync(terminal, "repository-root", runId, commit, greenKeyDisposition, cancellationToken)
         .ConfigureAwait(false);
     }
 
@@ -217,24 +217,24 @@ internal static partial class GreenKeyLedger
     IReadOnlyList<string> imageLines = tags.Count == 0
       ? []
       : GreenKeyRunnerImage.ImageLines(tags, await ResolveDigestsAsync(tags, cancellationToken).ConfigureAwait(false));
-    CommandOutput listed = await Shell.Builder("git")
+    CommandOutput listedCommandOutput = await Shell.Builder("git")
       .WithArguments("ls-tree", "-r", "HEAD")
       .WithWorkingDirectory(repoRoot)
       .WithNoValidation()
       .CaptureAsync(cancellationToken)
       .ConfigureAwait(false);
-    if (listed.ExitCode != 0)
+    if (listedCommandOutput.ExitCode != 0)
     {
-      return await LogFailureAsync(terminal, "git-ls-tree", runId, commit, disposition, cancellationToken)
+      return await LogFailureAsync(terminal, "git-ls-tree", runId, commit, greenKeyDisposition, cancellationToken)
         .ConfigureAwait(false);
     }
 
-    GreenKeyComputation computed = GreenKeyTree.FromLsTree(listed.Stdout, sdk, runner, imageLines);
-    GreenKeyMarker? marker = null;
+    GreenKeyComputation computedGreenKeyComputation = GreenKeyTree.FromLsTree(listedCommandOutput.Stdout, sdk, runner, imageLines);
+    GreenKeyMarker? greenKeyMarker = null;
     IReadOnlyList<GreenKeyArtifactRow> rows = [];
     string? lookup = null;
     string earlier;
-    if (disposition == GreenKeyDisposition.Excluded)
+    if (greenKeyDisposition == GreenKeyDisposition.Excluded)
     {
       earlier = "excluded";
     }
@@ -245,15 +245,15 @@ internal static partial class GreenKeyLedger
     }
     else
     {
-      GreenKeyLookup found = await FindAsync(repository, repoRoot, computed.Key, cancellationToken).ConfigureAwait(false);
-      lookup = found.Lookup;
-      marker = found.Marker;
-      rows = found.Rows;
-      earlier = marker is null ? "miss" : "hit";
+      GreenKeyLookup foundGreenKeyLookup = await FindAsync(repository, repoRoot, computedGreenKeyComputation.Key, cancellationToken).ConfigureAwait(false);
+      lookup = foundGreenKeyLookup.Lookup;
+      greenKeyMarker = foundGreenKeyLookup.GreenKeyMarker;
+      rows = foundGreenKeyLookup.Rows;
+      earlier = greenKeyMarker is null ? "miss" : "hit";
     }
 
     (string would, string wouldReason, long? carryRun) = await PredictAsync(
-      disposition,
+      greenKeyDisposition,
       reason,
       earlier,
       eventName,
@@ -265,32 +265,32 @@ internal static partial class GreenKeyLedger
       rows,
       cancellationToken).ConfigureAwait(false);
 
-    GreenKeyRunKind effective = GreenKeyShadow.Effective(GreenKeyLog.RunKindFromWould(would));
+    GreenKeyRunKind effectiveGreenKeyRunKind = GreenKeyShadow.Effective(GreenKeyLog.RunKindFromWould(would));
     string? acted = GreenKeyShadow.Enabled
       ? null
-      : GreenKeyLog.FormatActed(effective, wouldReason, computed.Key, runId, commit, marker, carryRun, earlier);
-    string decision = acted ?? GreenKeyLog.FormatWould(would, wouldReason, computed.Key, runId, commit, carryRun);
-    string line = GreenKeyLog.FormatObservation(disposition, reason, computed.Key, runId, commit, lookup, marker);
+      : GreenKeyLog.FormatActed(effectiveGreenKeyRunKind, wouldReason, computedGreenKeyComputation.Key, runId, commit, greenKeyMarker, carryRun, earlier);
+    string decision = acted ?? GreenKeyLog.FormatWould(would, wouldReason, computedGreenKeyComputation.Key, runId, commit, carryRun);
+    string line = GreenKeyLog.FormatObservation(greenKeyDisposition, reason, computedGreenKeyComputation.Key, runId, commit, lookup, greenKeyMarker);
     terminal.WriteLine(line);
-    terminal.WriteLine(GreenKeyLog.FormatDetail(sdk, runner, imageLines.Count, computed.TreeCount));
+    terminal.WriteLine(GreenKeyLog.FormatDetail(sdk, runner, imageLines.Count, computedGreenKeyComputation.TreeCount));
     terminal.WriteLine(decision);
     AppendSummary(GreenKeyLog.FormatSummary(line, decision));
 
-    bool allowWrite = disposition == GreenKeyDisposition.Candidate && GreenKeyManifest.IsKey(computed.Key);
-    long? carryOutput = effective == GreenKeyRunKind.Skip ? carryRun : null;
+    bool allowWrite = greenKeyDisposition == GreenKeyDisposition.Candidate && GreenKeyManifest.IsKey(computedGreenKeyComputation.Key);
+    long? carryOutput = effectiveGreenKeyRunKind == GreenKeyRunKind.Skip ? carryRun : null;
     await WriteOutputsAsync(
-      computed.Key,
+      computedGreenKeyComputation.Key,
       allowWrite,
       earlier,
-      GreenKeyLog.RunKindName(effective),
+      GreenKeyLog.RunKindName(effectiveGreenKeyRunKind),
       carryOutput,
       cancellationToken).ConfigureAwait(false);
     return new GreenKeyObservation
     {
-      Key = computed.Key,
+      Key = computedGreenKeyComputation.Key,
       RunId = runId,
       Commit = commit,
-      Disposition = disposition,
+      GreenKeyDisposition = greenKeyDisposition,
       Earlier = earlier,
       AllowWrite = allowWrite,
       ObservationLine = line
@@ -302,7 +302,7 @@ internal static partial class GreenKeyLedger
     string error,
     string runId,
     string commit,
-    GreenKeyDisposition disposition,
+    GreenKeyDisposition greenKeyDisposition,
     CancellationToken cancellationToken)
   {
     string line = GreenKeyLog.FormatError(error, runId, commit);
@@ -317,7 +317,7 @@ internal static partial class GreenKeyLedger
       Key = "",
       RunId = runId,
       Commit = commit,
-      Disposition = disposition,
+      GreenKeyDisposition = greenKeyDisposition,
       Earlier = "error",
       AllowWrite = false,
       ObservationLine = line
@@ -325,7 +325,7 @@ internal static partial class GreenKeyLedger
   }
 
   private static async Task<(string Would, string Reason, long? CarryRun)> PredictAsync(
-    GreenKeyDisposition disposition,
+    GreenKeyDisposition greenKeyDisposition,
     string reason,
     string earlier,
     string? eventName,
@@ -337,7 +337,7 @@ internal static partial class GreenKeyLedger
     IReadOnlyList<GreenKeyArtifactRow> rows,
     CancellationToken cancellationToken)
   {
-    if (disposition != GreenKeyDisposition.Candidate)
+    if (greenKeyDisposition != GreenKeyDisposition.Candidate)
     {
       return ("full", reason, null);
     }
@@ -348,13 +348,13 @@ internal static partial class GreenKeyLedger
       return ("full", missReason, null);
     }
 
-    ForceRead force = await ReadForceAsync(eventName, eventJson, repoRoot, commit, cancellationToken).ConfigureAwait(false);
-    if (force == ForceRead.Unreadable)
+    ForceRead forceRead = await ReadForceAsync(eventName, eventJson, repoRoot, commit, cancellationToken).ConfigureAwait(false);
+    if (forceRead == ForceRead.Unreadable)
     {
       return ("full", "trailer-unreadable", null);
     }
 
-    if (force == ForceRead.FullRun)
+    if (forceRead == ForceRead.FullRun)
     {
       return ("full", "force-trailer", null);
     }
@@ -393,13 +393,13 @@ internal static partial class GreenKeyLedger
       }
 
       probed++;
-      PackageProbe probe = await ProbePackagesAsync(repository, repoRoot, runId, cancellationToken).ConfigureAwait(false);
-      if (probe == PackageProbe.Unknown)
+      PackageProbe packageProbe = await ProbePackagesAsync(repository, repoRoot, runId, cancellationToken).ConfigureAwait(false);
+      if (packageProbe == PackageProbe.Unknown)
       {
         return ("full", "carry-unknown", null);
       }
 
-      if (probe == PackageProbe.Live)
+      if (packageProbe == PackageProbe.Live)
       {
         return ("skip", "carried", runId);
       }
@@ -436,10 +436,10 @@ internal static partial class GreenKeyLedger
       head = commit;
     }
 
-    CommandOutput logged;
+    CommandOutput loggedCommandOutput;
     try
     {
-      logged = await Shell.Builder("git")
+      loggedCommandOutput = await Shell.Builder("git")
         .WithArguments("log", "-1", "--format=%(trailers:key=Green-Key,valueonly)", head)
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
@@ -451,12 +451,12 @@ internal static partial class GreenKeyLedger
       return ForceRead.Unreadable;
     }
 
-    if (logged.ExitCode != 0)
+    if (loggedCommandOutput.ExitCode != 0)
     {
       return ForceRead.Unreadable;
     }
 
-    return GreenKeySkip.IsForceFullRun(logged.Stdout) ? ForceRead.FullRun : ForceRead.NotSet;
+    return GreenKeySkip.IsForceFullRun(loggedCommandOutput.Stdout) ? ForceRead.FullRun : ForceRead.NotSet;
   }
 }
 
@@ -470,7 +470,7 @@ internal sealed class GreenKeyObservation
 
   internal string Commit { get; init; } = "";
 
-  internal GreenKeyDisposition Disposition { get; init; }
+  internal GreenKeyDisposition GreenKeyDisposition { get; init; }
 
   internal string Earlier { get; init; } = "error";
 
@@ -481,7 +481,7 @@ internal sealed class GreenKeyObservation
 
 internal readonly record struct GreenKeyLookup(
   bool StoreAvailable,
-  GreenKeyMarker? Marker,
+  GreenKeyMarker? GreenKeyMarker,
   string Lookup,
   IReadOnlyList<GreenKeyArtifactRow> Rows);
 

@@ -20,47 +20,47 @@ public class RawCatchAllTests
 
   public static async Task Should_parse_raw_catchall_as_catch_all_and_raw()
   {
-    CompiledRoute route = PatternParser.Parse("{**args}");
+    CompiledRoute compiledRoute = PatternParser.Parse("{**args}");
 
-    route.HasCatchAll.ShouldBeTrue();
-    route.CatchAllParameterName.ShouldBe("args");
-    route.IsRawCatchAll.ShouldBeTrue();
-    route.Specificity.ShouldBe(PatternParser.Parse("{*args}").Specificity);
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.CatchAllParameterName.ShouldBe("args");
+    compiledRoute.IsRawCatchAll.ShouldBeTrue();
+    compiledRoute.Specificity.ShouldBe(PatternParser.Parse("{*args}").Specificity);
 
-    ParameterMatcher matcher = (ParameterMatcher)route.PositionalMatchers[0];
-    matcher.IsCatchAll.ShouldBeTrue();
-    matcher.IsRaw.ShouldBeTrue();
-    matcher.ToDisplayString().ShouldBe("{**args}");
+    ParameterMatcher parameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[0];
+    parameterMatcher.IsCatchAll.ShouldBeTrue();
+    parameterMatcher.IsRaw.ShouldBeTrue();
+    parameterMatcher.ToDisplayString().ShouldBe("{**args}");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_raw_catchall_after_literals_with_description()
   {
-    CompiledRoute route = PatternParser.Parse("tail {**args|the rest}");
+    CompiledRoute compiledRoute = PatternParser.Parse("tail {**args|the rest}");
 
-    route.PositionalMatchers.Count.ShouldBe(2);
-    LiteralMatcher literal = (LiteralMatcher)route.PositionalMatchers[0];
-    literal.Value.ShouldBe("tail");
+    compiledRoute.PositionalMatchers.Count.ShouldBe(2);
+    LiteralMatcher literalMatcher = (LiteralMatcher)compiledRoute.PositionalMatchers[0];
+    literalMatcher.Value.ShouldBe("tail");
 
-    ParameterMatcher matcher = (ParameterMatcher)route.PositionalMatchers[1];
-    matcher.Name.ShouldBe("args");
-    matcher.IsRaw.ShouldBeTrue();
-    matcher.Description.ShouldBe("the rest");
-    matcher.Constraint.ShouldBeNull();
+    ParameterMatcher parameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    parameterMatcher.Name.ShouldBe("args");
+    parameterMatcher.IsRaw.ShouldBeTrue();
+    parameterMatcher.Description.ShouldBe("the rest");
+    parameterMatcher.Constraint.ShouldBeNull();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_leave_star_catchall_not_raw()
   {
-    CompiledRoute route = PatternParser.Parse("exec {*args}");
+    CompiledRoute compiledRoute = PatternParser.Parse("exec {*args}");
 
-    route.IsRawCatchAll.ShouldBeFalse();
-    ParameterMatcher matcher = (ParameterMatcher)route.PositionalMatchers[1];
-    matcher.IsCatchAll.ShouldBeTrue();
-    matcher.IsRaw.ShouldBeFalse();
-    matcher.ToDisplayString().ShouldBe("{*args}");
+    compiledRoute.IsRawCatchAll.ShouldBeFalse();
+    ParameterMatcher parameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    parameterMatcher.IsCatchAll.ShouldBeTrue();
+    parameterMatcher.IsRaw.ShouldBeFalse();
+    parameterMatcher.ToDisplayString().ShouldBe("{*args}");
 
     await Task.CompletedTask;
   }
@@ -88,24 +88,24 @@ public class RawCatchAllTests
 
   public static async Task Should_reject_optional_raw_catchall_as_a_modifier()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("{**args?}")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors!.ShouldContain(error => error is InvalidModifierCombinationError);
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors!.ShouldContain(error => error is InvalidModifierCombinationError);
 
     await Task.CompletedTask;
   }
 
   private static Task AssertRawNotAlone(string pattern)
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse(pattern)
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors!.ShouldContain(error => error is RawCatchAllNotAloneError);
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors!.ShouldContain(error => error is RawCatchAllNotAloneError);
     return Task.CompletedTask;
   }
 }

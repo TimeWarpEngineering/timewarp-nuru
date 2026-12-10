@@ -30,95 +30,95 @@ namespace TimeWarp.Nuru.Tests.Generator.Endpoints
 
     public static async Task Should_handle_basic_endpoint()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<GreetCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(["greet", "World"]);
+      int exitCode = await nuruApp.RunAsync(["greet", "World"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Hello, World!").ShouldBeTrue();
+      testTerminal.OutputContains("Hello, World!").ShouldBeTrue();
     }
 
     public static async Task Should_convert_typed_option_to_int()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<DeployCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(["deploy", "prod", "--replicas", "5"]);
+      int exitCode = await nuruApp.RunAsync(["deploy", "prod", "--replicas", "5"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Replicas: 5").ShouldBeTrue();
+      testTerminal.OutputContains("Replicas: 5").ShouldBeTrue();
     }
 
     public static async Task Should_handle_hyphenated_flag_option()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<BuildCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(["build", ".", "--no-cache"]);
+      int exitCode = await nuruApp.RunAsync(["build", ".", "--no-cache"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("--no-cache").ShouldBeTrue();
+      testTerminal.OutputContains("--no-cache").ShouldBeTrue();
     }
 
     public static async Task Should_handle_catch_all_named_args()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<ExecCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(["exec", "ls", "--", "-la", "/tmp"]);
+      int exitCode = await nuruApp.RunAsync(["exec", "ls", "--", "-la", "/tmp"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("exec ls -la /tmp").ShouldBeTrue();
+      testTerminal.OutputContains("exec ls -la /tmp").ShouldBeTrue();
     }
 
     public static async Task Should_handle_multiple_typed_options()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<DeployCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(["deploy", "staging", "--force", "--replicas", "3", "--config", "app.json"]);
+      int exitCode = await nuruApp.RunAsync(["deploy", "staging", "--force", "--replicas", "3", "--config", "app.json"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("staging").ShouldBeTrue();
-      terminal.OutputContains("Force: True").ShouldBeTrue();
-      terminal.OutputContains("Replicas: 3").ShouldBeTrue();
-      terminal.OutputContains("app.json").ShouldBeTrue();
+      testTerminal.OutputContains("staging").ShouldBeTrue();
+      testTerminal.OutputContains("Force: True").ShouldBeTrue();
+      testTerminal.OutputContains("Replicas: 3").ShouldBeTrue();
+      testTerminal.OutputContains("app.json").ShouldBeTrue();
     }
 
     public static async Task Should_use_default_for_optional_int_option()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<DeployCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(["deploy", "dev"]);
+      int exitCode = await nuruApp.RunAsync(["deploy", "dev"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Replicas:").ShouldBeTrue();
+      testTerminal.OutputContains("Replicas:").ShouldBeTrue();
     }
   }
 }

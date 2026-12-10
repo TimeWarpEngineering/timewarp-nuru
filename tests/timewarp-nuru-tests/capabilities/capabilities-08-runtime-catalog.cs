@@ -20,60 +20,60 @@ public class CapabilitiesRuntimeCatalogTests
 
   public static async Task Should_expose_catalog_after_build_without_run()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .WithName("rtc-tool")
       .WithDescription("Runtime catalog tool")
       .Map("rtc-only {name}").WithHandler((string name) => name).WithDescription("Only route").AsQuery().Done()
       .Build();
 
-    CapabilitiesResponse catalog = app.CapabilitiesResponse;
+    CapabilitiesResponse catalogCapabilitiesResponse = nuruApp.CapabilitiesResponse;
 
-    catalog.Name.ShouldBe("rtc-tool");
-    catalog.Description.ShouldBe("Runtime catalog tool");
-    catalog.Filter.ShouldBeNull();
-    catalog.Invocation.ShouldBe(InvocationCapability.StandardInvocationCapability);
-    catalog.Endpoints.Count.ShouldBe(1);
-    catalog.Endpoints[0].Pattern.ShouldBe("rtc-only {name}");
-    catalog.Endpoints[0].Description.ShouldBe("Only route");
-    catalog.Endpoints[0].Kind.ShouldBe(EndpointKind.Query);
-    catalog.Endpoints[0].Parameters.Count.ShouldBe(1);
-    catalog.Endpoints[0].Parameters[0].Name.ShouldBe("name");
+    catalogCapabilitiesResponse.Name.ShouldBe("rtc-tool");
+    catalogCapabilitiesResponse.Description.ShouldBe("Runtime catalog tool");
+    catalogCapabilitiesResponse.Filter.ShouldBeNull();
+    catalogCapabilitiesResponse.Invocation.ShouldBe(InvocationCapability.StandardInvocationCapability);
+    catalogCapabilitiesResponse.Endpoints.Count.ShouldBe(1);
+    catalogCapabilitiesResponse.Endpoints[0].Pattern.ShouldBe("rtc-only {name}");
+    catalogCapabilitiesResponse.Endpoints[0].Description.ShouldBe("Only route");
+    catalogCapabilitiesResponse.Endpoints[0].Kind.ShouldBe(EndpointKind.Query);
+    catalogCapabilitiesResponse.Endpoints[0].Parameters.Count.ShouldBe(1);
+    catalogCapabilitiesResponse.Endpoints[0].Parameters[0].Name.ShouldBe("name");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_expose_catalog_when_build_is_called_on_the_endpoint_builder()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map("rtc-endpoint-build").WithHandler(() => "x").AsQuery()
       .Build();
 
-    CapabilitiesResponse catalog = app.CapabilitiesResponse;
+    CapabilitiesResponse catalogCapabilitiesResponse = nuruApp.CapabilitiesResponse;
 
-    catalog.Endpoints.Select(e => e.Pattern).ShouldBe(["rtc-endpoint-build"]);
+    catalogCapabilitiesResponse.Endpoints.Select(e => e.Pattern).ShouldBe(["rtc-endpoint-build"]);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_return_the_same_cached_instance()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map("rtc-cached").WithHandler(() => "x").AsQuery().Done()
       .Build();
 
-    CapabilitiesResponse first = app.CapabilitiesResponse;
-    CapabilitiesResponse second = app.CapabilitiesResponse;
+    CapabilitiesResponse firstCapabilitiesResponse = nuruApp.CapabilitiesResponse;
+    CapabilitiesResponse secondCapabilitiesResponse = nuruApp.CapabilitiesResponse;
 
-    ReferenceEquals(first, second).ShouldBeTrue("The unfiltered catalog is built once and cached");
+    ReferenceEquals(firstCapabilitiesResponse, secondCapabilitiesResponse).ShouldBeTrue("The unfiltered catalog is built once and cached");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_print_the_catalog_instance()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("rtc-print")
       .WithGroupPrefix("ops")
         .Map("deploy {env}").WithHandler((string env) => env).WithDescription("Deploy").AsCommand().Done()
@@ -82,19 +82,19 @@ public class CapabilitiesRuntimeCatalogTests
       .Map("rtc-flag --verbose").WithHandler((bool verbose) => verbose ? "loud" : "quiet").AsCommand().Done()
       .Build();
 
-    string expected = System.Text.Json.JsonSerializer.Serialize(app.CapabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string expected = System.Text.Json.JsonSerializer.Serialize(nuruApp.CapabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    int exitCode = await app.RunAsync(["--capabilities"]);
+    int exitCode = await nuruApp.RunAsync(["--capabilities"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.TrimEnd('\r', '\n').ShouldBe(expected);
+    testTerminal.Output.TrimEnd('\r', '\n').ShouldBe(expected);
   }
 
   public static async Task Should_print_the_filtered_catalog()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithGroupPrefix("admin")
         .WithGroupPrefix("config")
           .Map("get").WithHandler(() => "get").AsQuery().Done()
@@ -106,24 +106,24 @@ public class CapabilitiesRuntimeCatalogTests
       .Map("rtc-top").WithHandler(() => "top").AsQuery().Done()
       .Build();
 
-    CapabilitiesResponse filtered = app.CapabilitiesResponse.FilterByGroup("ADMIN.config");
-    string expected = System.Text.Json.JsonSerializer.Serialize(filtered, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    CapabilitiesResponse filteredCapabilitiesResponse = nuruApp.CapabilitiesResponse.FilterByGroup("ADMIN.config");
+    string expected = System.Text.Json.JsonSerializer.Serialize(filteredCapabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    int exitCode = await app.RunAsync(["--capabilities", "--group-filter", "ADMIN.config"]);
+    int exitCode = await nuruApp.RunAsync(["--capabilities", "--group-filter", "ADMIN.config"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.TrimEnd('\r', '\n').ShouldBe(expected);
-    filtered.Filter.ShouldNotBeNull();
-    filtered.Filter.Group.ShouldBe("ADMIN.config");
-    filtered.Endpoints.Count.ShouldBe(1);
-    filtered.Endpoints[0].Pattern.ShouldBe("admin config get");
-    app.CapabilitiesResponse.Endpoints.Count.ShouldBe(3);
-    app.CapabilitiesResponse.Filter.ShouldBeNull();
+    testTerminal.Output.TrimEnd('\r', '\n').ShouldBe(expected);
+    filteredCapabilitiesResponse.Filter.ShouldNotBeNull();
+    filteredCapabilitiesResponse.Filter.Group.ShouldBe("ADMIN.config");
+    filteredCapabilitiesResponse.Endpoints.Count.ShouldBe(1);
+    filteredCapabilitiesResponse.Endpoints[0].Pattern.ShouldBe("admin config get");
+    nuruApp.CapabilitiesResponse.Endpoints.Count.ShouldBe(3);
+    nuruApp.CapabilitiesResponse.Filter.ShouldBeNull();
   }
 
   public static async Task Should_filter_by_group_like_the_cli()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .WithGroupPrefix("kanban")
         .Map("list").WithHandler(() => "list").AsQuery().Done()
         .Map("add {title}").WithHandler((string title) => title).AsCommand().Done()
@@ -133,21 +133,21 @@ public class CapabilitiesRuntimeCatalogTests
         .Done()
       .Build();
 
-    CapabilitiesResponse kanban = app.CapabilitiesResponse.FilterByGroup("kanban");
-    CapabilitiesResponse none = app.CapabilitiesResponse.FilterByGroup("missing");
-    CapabilitiesResponse tooDeep = app.CapabilitiesResponse.FilterByGroup("kanban.list");
+    CapabilitiesResponse kanbanCapabilitiesResponse = nuruApp.CapabilitiesResponse.FilterByGroup("kanban");
+    CapabilitiesResponse noneCapabilitiesResponse = nuruApp.CapabilitiesResponse.FilterByGroup("missing");
+    CapabilitiesResponse tooDeepCapabilitiesResponse = nuruApp.CapabilitiesResponse.FilterByGroup("kanban.list");
 
-    kanban.Endpoints.Select(e => e.Pattern).ShouldBe(["kanban list", "kanban add {title}"]);
-    none.Endpoints.Count.ShouldBe(0);
-    none.Filter!.Group.ShouldBe("missing");
-    tooDeep.Endpoints.Count.ShouldBe(0);
+    kanbanCapabilitiesResponse.Endpoints.Select(e => e.Pattern).ShouldBe(["kanban list", "kanban add {title}"]);
+    noneCapabilitiesResponse.Endpoints.Count.ShouldBe(0);
+    noneCapabilitiesResponse.Filter!.Group.ShouldBe("missing");
+    tooDeepCapabilitiesResponse.Endpoints.Count.ShouldBe(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_describe_delegate_return_types()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map("rt-void").WithHandler(() => { }).AsCommand().Done()
       .Map("rt-task").WithHandler(async () => await Task.CompletedTask).AsCommand().Done()
       .Map("rt-string").WithHandler(() => "text").AsQuery().Done()
@@ -157,7 +157,7 @@ public class CapabilitiesRuntimeCatalogTests
       .Map("rt-array").WithHandler(() => Enumerable.Range(1, 2).ToArray()).AsQuery().Done()
       .Build();
 
-    Dictionary<string, ReturnTypeCapability> returnTypes = app.CapabilitiesResponse.Endpoints
+    Dictionary<string, ReturnTypeCapability> returnTypes = nuruApp.CapabilitiesResponse.Endpoints
       .ToDictionary(e => e.Pattern, e => e.ReturnType!);
 
     AssertReturnType(returnTypes["rt-void"], "void", ReturnTypeKind.Unit);
@@ -173,13 +173,13 @@ public class CapabilitiesRuntimeCatalogTests
 
   public static async Task Should_describe_endpoint_return_types()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map<RtTextQuery>()
       .Map<RtUnitCommand>()
       .Map<RtReportQuery>()
       .Build();
 
-    Dictionary<string, ReturnTypeCapability> returnTypes = app.CapabilitiesResponse.Endpoints
+    Dictionary<string, ReturnTypeCapability> returnTypes = nuruApp.CapabilitiesResponse.Endpoints
       .ToDictionary(e => e.Pattern, e => e.ReturnType!);
 
     AssertReturnType(returnTypes["rt-endpoint-text"], "string", ReturnTypeKind.Primitive);
@@ -191,12 +191,12 @@ public class CapabilitiesRuntimeCatalogTests
 
   public static async Task Should_describe_problem_pair_endpoints_by_their_success_type()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map<RtProblemTextQuery>()
       .Map<RtProblemReportQuery>()
       .Build();
 
-    Dictionary<string, ReturnTypeCapability> returnTypes = app.CapabilitiesResponse.Endpoints
+    Dictionary<string, ReturnTypeCapability> returnTypes = nuruApp.CapabilitiesResponse.Endpoints
       .ToDictionary(e => e.Pattern, e => e.ReturnType!);
 
     AssertReturnType(returnTypes["rt-problem-text"], "string", ReturnTypeKind.Primitive);
@@ -207,20 +207,20 @@ public class CapabilitiesRuntimeCatalogTests
 
   public static async Task Should_serialize_return_type_last_in_camel_case()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("rt-json-shape").WithHandler(() => "x").AsQuery().Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(terminal.Output);
-    System.Text.Json.JsonElement endpoint = doc.RootElement.GetProperty("endpoints")[0];
-    System.Text.Json.JsonProperty last = endpoint.EnumerateObject().Last();
-    last.Name.ShouldBe("returnType");
-    last.Value.GetProperty("name").GetString().ShouldBe("string");
-    last.Value.GetProperty("kind").GetString().ShouldBe("primitive");
+    using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(testTerminal.Output);
+    System.Text.Json.JsonElement endpoint = jsonDocument.RootElement.GetProperty("endpoints")[0];
+    System.Text.Json.JsonProperty lastJsonProperty = endpoint.EnumerateObject().Last();
+    lastJsonProperty.Name.ShouldBe("returnType");
+    lastJsonProperty.Value.GetProperty("name").GetString().ShouldBe("string");
+    lastJsonProperty.Value.GetProperty("kind").GetString().ShouldBe("primitive");
   }
 
   public static async Task Should_roundtrip_return_type_and_tolerate_its_absence()
@@ -234,7 +234,7 @@ public class CapabilitiesRuntimeCatalogTests
         ]
       }
       """;
-    CapabilitiesResponse current = new()
+    CapabilitiesResponse currentCapabilitiesResponse = new()
     {
       Name = "new-tool",
       Version = "2.0.0",
@@ -252,37 +252,37 @@ public class CapabilitiesRuntimeCatalogTests
       ]
     };
 
-    CapabilitiesResponse? legacy = System.Text.Json.JsonSerializer.Deserialize(LegacyJson, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
-    string json = System.Text.Json.JsonSerializer.Serialize(current, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
-    CapabilitiesResponse? roundtripped = System.Text.Json.JsonSerializer.Deserialize(json, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    CapabilitiesResponse? legacyCapabilitiesResponse = System.Text.Json.JsonSerializer.Deserialize(LegacyJson, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string json = System.Text.Json.JsonSerializer.Serialize(currentCapabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    CapabilitiesResponse? roundtrippedCapabilitiesResponse = System.Text.Json.JsonSerializer.Deserialize(json, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    legacy.ShouldNotBeNull();
-    legacy.Endpoints[0].ReturnType.ShouldBeNull();
+    legacyCapabilitiesResponse.ShouldNotBeNull();
+    legacyCapabilitiesResponse.Endpoints[0].ReturnType.ShouldBeNull();
     json.ShouldContain("\"kind\": \"json\"");
-    roundtripped.ShouldNotBeNull();
-    roundtripped.Endpoints[0].ReturnType.ShouldNotBeNull();
-    roundtripped.Endpoints[0].ReturnType!.Name.ShouldBe("MyApp.Pong");
-    roundtripped.Endpoints[0].ReturnType!.Kind.ShouldBe(ReturnTypeKind.Json);
+    roundtrippedCapabilitiesResponse.ShouldNotBeNull();
+    roundtrippedCapabilitiesResponse.Endpoints[0].ReturnType.ShouldNotBeNull();
+    roundtrippedCapabilitiesResponse.Endpoints[0].ReturnType!.Name.ShouldBe("MyApp.Pong");
+    roundtrippedCapabilitiesResponse.Endpoints[0].ReturnType!.Kind.ShouldBe(ReturnTypeKind.Json);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_throw_when_no_catalog_is_attached()
   {
-    NuruApp app = new();
+    NuruApp nuruApp = new();
 
-    InvalidOperationException ex = Should.Throw<InvalidOperationException>(() => app.CapabilitiesResponse);
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(() => nuruApp.CapabilitiesResponse);
 
-    ex.Message.ShouldContain("No generated capabilities catalog");
+    invalidOperationException.Message.ShouldContain("No generated capabilities catalog");
 
     await Task.CompletedTask;
   }
 
-  private static void AssertReturnType(ReturnTypeCapability returnType, string name, ReturnTypeKind kind)
+  private static void AssertReturnType(ReturnTypeCapability returnTypeCapability, string name, ReturnTypeKind returnTypeKind)
   {
-    returnType.ShouldNotBeNull();
-    returnType.Name.ShouldBe(name);
-    returnType.Kind.ShouldBe(kind);
+    returnTypeCapability.ShouldNotBeNull();
+    returnTypeCapability.Name.ShouldBe(name);
+    returnTypeCapability.Kind.ShouldBe(returnTypeKind);
   }
 }
 

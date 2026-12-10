@@ -71,13 +71,13 @@ if (!skipBuild)
                 Directory.Delete(projectOutputDir, recursive: true);
             }
 
-            CommandResult publishResult = DotNet.Publish()
+            CommandResult publishCommandResult = DotNet.Publish()
                 .WithProject(projectDir)
                 .WithConfiguration("Release")
                 .WithOutput(projectOutputDir)
                 .Build();
 
-            int exitCode = await publishResult.RunAsync();
+            int exitCode = await publishCommandResult.RunAsync();
 
             if (exitCode == 0 && File.Exists(executablePath))
             {
@@ -92,9 +92,9 @@ if (!skipBuild)
                 buildResults[project] = (false, "Build failed or executable not found", null);
             }
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            string errorMessage = ex.Message;
+            string errorMessage = exception.Message;
             int commandIndex = errorMessage.IndexOf("\n\nCommand:", StringComparison.Ordinal);
             if (commandIndex > 0)
             {
@@ -155,11 +155,11 @@ if (successfulProjects.Count == 0)
     return;
 }
 
-CommandResult hyperfineCheck = Shell.Builder("hyperfine")
+CommandResult hyperfineCheckCommandResult = Shell.Builder("hyperfine")
     .WithArguments("--version")
     .Build();
 
-if (await hyperfineCheck.RunAsync() != 0)
+if (await hyperfineCheckCommandResult.RunAsync() != 0)
 {
     WriteLine("  ERROR: hyperfine is not installed!");
     WriteLine("  Install with: sudo apt install hyperfine");
@@ -170,25 +170,25 @@ if (await hyperfineCheck.RunAsync() != 0)
 string hyperfineResultsFile = Path.Combine(resultsDir, "hyperfine-results.md");
 string hyperfineJsonFile = Path.Combine(resultsDir, "hyperfine-results.json");
 
-StringBuilder hyperfineCmd = new();
-hyperfineCmd.Append("hyperfine --warmup 3 --runs 100 --ignore-failure ");
-hyperfineCmd.Append(CultureInfo.InvariantCulture, $"--export-markdown '{hyperfineResultsFile}' ");
-hyperfineCmd.Append(CultureInfo.InvariantCulture, $"--export-json '{hyperfineJsonFile}' ");
+StringBuilder hyperfineCmdStringBuilder = new();
+hyperfineCmdStringBuilder.Append("hyperfine --warmup 3 --runs 100 --ignore-failure ");
+hyperfineCmdStringBuilder.Append(CultureInfo.InvariantCulture, $"--export-markdown '{hyperfineResultsFile}' ");
+hyperfineCmdStringBuilder.Append(CultureInfo.InvariantCulture, $"--export-json '{hyperfineJsonFile}' ");
 
 foreach (string project in successfulProjects)
 {
     string executablePath = Path.Combine(publishDir, project, project);
-    hyperfineCmd.Append(CultureInfo.InvariantCulture, $"-n '{project}' '{executablePath} {benchmarkArgs}' ");
+    hyperfineCmdStringBuilder.Append(CultureInfo.InvariantCulture, $"-n '{project}' '{executablePath} {benchmarkArgs}' ");
 }
 
 WriteLine($"  Benchmarking {successfulProjects.Count} frameworks with 100 runs each...");
 WriteLine();
 
-CommandResult hyperfineResult = Shell.Builder("bash")
-    .WithArguments("-c", hyperfineCmd.ToString())
+CommandResult hyperfineCommandResult = Shell.Builder("bash")
+    .WithArguments("-c", hyperfineCmdStringBuilder.ToString())
     .Build();
 
-await hyperfineResult.RunAsync();
+await hyperfineCommandResult.RunAsync();
 
 WriteLine();
 
@@ -203,19 +203,19 @@ async Task GenerateReport()
 
     string timestamp = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     string reportPath = Path.Combine(resultsDir, timestamp + "-aot-benchmark.md");
-    StringBuilder report = new();
+    StringBuilder reportStringBuilder = new();
 
-    report.AppendLine("# AOT CLI Framework Benchmark Results");
-    report.AppendLine();
-    report.AppendLine(CultureInfo.InvariantCulture, $"**Date:** {DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)}");
-    report.AppendLine(CultureInfo.InvariantCulture, $"**Platform:** {Environment.OSVersion}");
-    report.AppendLine(CultureInfo.InvariantCulture, $"**Runtime:** {Environment.Version}");
-    report.AppendLine();
+    reportStringBuilder.AppendLine("# AOT CLI Framework Benchmark Results");
+    reportStringBuilder.AppendLine();
+    reportStringBuilder.AppendLine(CultureInfo.InvariantCulture, $"**Date:** {DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)}");
+    reportStringBuilder.AppendLine(CultureInfo.InvariantCulture, $"**Platform:** {Environment.OSVersion}");
+    reportStringBuilder.AppendLine(CultureInfo.InvariantCulture, $"**Runtime:** {Environment.Version}");
+    reportStringBuilder.AppendLine();
 
-    report.AppendLine("## AOT Compatibility");
-    report.AppendLine();
-    report.AppendLine("| Framework | AOT Support | Binary Size | Notes |");
-    report.AppendLine("|-----------|-------------|-------------|-------|");
+    reportStringBuilder.AppendLine("## AOT Compatibility");
+    reportStringBuilder.AppendLine();
+    reportStringBuilder.AppendLine("| Framework | AOT Support | Binary Size | Notes |");
+    reportStringBuilder.AppendLine("|-----------|-------------|-------------|-------|");
 
     foreach (string project in projects)
     {
@@ -223,10 +223,10 @@ async Task GenerateReport()
         string status = success ? "✓ Yes" : "✗ No";
         string sizeStr = size.HasValue ? FormatFileSize(size.Value) : "N/A";
         string notes = success ? "" : (error ?? "Build failed");
-        report.AppendLine(CultureInfo.InvariantCulture, $"| {project} | {status} | {sizeStr} | {notes} |");
+        reportStringBuilder.AppendLine(CultureInfo.InvariantCulture, $"| {project} | {status} | {sizeStr} | {notes} |");
     }
 
-    report.AppendLine();
+    reportStringBuilder.AppendLine();
 
     List<KeyValuePair<string, (bool Success, string? Error, long? SizeBytes)>> successfulBuilds = [.. buildResults
         .Where(r => r.Value.Success && r.Value.SizeBytes.HasValue)
@@ -234,28 +234,28 @@ async Task GenerateReport()
 
     if (successfulBuilds.Count > 0)
     {
-        report.AppendLine("## Binary Size Ranking");
-        report.AppendLine();
-        report.AppendLine("| Rank | Framework | Size |");
-        report.AppendLine("|------|-----------|------|");
+        reportStringBuilder.AppendLine("## Binary Size Ranking");
+        reportStringBuilder.AppendLine();
+        reportStringBuilder.AppendLine("| Rank | Framework | Size |");
+        reportStringBuilder.AppendLine("|------|-----------|------|");
 
         int rank = 1;
-        foreach (KeyValuePair<string, (bool Success, string? Error, long? SizeBytes)> kvp in successfulBuilds)
+        foreach (KeyValuePair<string, (bool Success, string? Error, long? SizeBytes)> keyValuePair in successfulBuilds)
         {
-            report.AppendLine(CultureInfo.InvariantCulture, $"| {rank} | {kvp.Key} | {FormatFileSize(kvp.Value.SizeBytes!.Value)} |");
+            reportStringBuilder.AppendLine(CultureInfo.InvariantCulture, $"| {rank} | {keyValuePair.Key} | {FormatFileSize(keyValuePair.Value.SizeBytes!.Value)} |");
             rank++;
         }
 
-        report.AppendLine();
+        reportStringBuilder.AppendLine();
     }
 
     if (File.Exists(Path.Combine(resultsDir, "hyperfine-results.md")))
     {
-        report.AppendLine("## Cold Start Performance (hyperfine)");
-        report.AppendLine();
+        reportStringBuilder.AppendLine("## Cold Start Performance (hyperfine)");
+        reportStringBuilder.AppendLine();
         string hyperfineMarkdown = await File.ReadAllTextAsync(Path.Combine(resultsDir, "hyperfine-results.md"));
-        report.AppendLine(hyperfineMarkdown);
-        report.AppendLine();
+        reportStringBuilder.AppendLine(hyperfineMarkdown);
+        reportStringBuilder.AppendLine();
     }
 
     List<KeyValuePair<string, (bool Success, string? Error, long? SizeBytes)>> failedBuilds = [.. buildResults
@@ -263,25 +263,25 @@ async Task GenerateReport()
 
     if (failedBuilds.Count > 0)
     {
-        report.AppendLine("## Failed Builds (AOT Not Supported)");
-        report.AppendLine();
-        foreach (KeyValuePair<string, (bool Success, string? Error, long? SizeBytes)> kvp in failedBuilds)
+        reportStringBuilder.AppendLine("## Failed Builds (AOT Not Supported)");
+        reportStringBuilder.AppendLine();
+        foreach (KeyValuePair<string, (bool Success, string? Error, long? SizeBytes)> keyValuePair in failedBuilds)
         {
-            report.AppendLine(CultureInfo.InvariantCulture, $"### {kvp.Key}");
-            report.AppendLine();
-            report.AppendLine(CultureInfo.InvariantCulture, $"**Error:** {kvp.Value.Error ?? "Unknown error"}");
-            report.AppendLine();
+            reportStringBuilder.AppendLine(CultureInfo.InvariantCulture, $"### {keyValuePair.Key}");
+            reportStringBuilder.AppendLine();
+            reportStringBuilder.AppendLine(CultureInfo.InvariantCulture, $"**Error:** {keyValuePair.Value.Error ?? "Unknown error"}");
+            reportStringBuilder.AppendLine();
         }
     }
 
-    report.AppendLine("## Summary");
-    report.AppendLine();
-    report.AppendLine(CultureInfo.InvariantCulture, $"- **Total frameworks tested:** {projects.Length}");
-    report.AppendLine(CultureInfo.InvariantCulture, $"- **AOT compatible:** {buildResults.Count(r => r.Value.Success)}");
-    report.AppendLine(CultureInfo.InvariantCulture, $"- **AOT incompatible:** {buildResults.Count(r => !r.Value.Success)}");
-    report.AppendLine();
+    reportStringBuilder.AppendLine("## Summary");
+    reportStringBuilder.AppendLine();
+    reportStringBuilder.AppendLine(CultureInfo.InvariantCulture, $"- **Total frameworks tested:** {projects.Length}");
+    reportStringBuilder.AppendLine(CultureInfo.InvariantCulture, $"- **AOT compatible:** {buildResults.Count(r => r.Value.Success)}");
+    reportStringBuilder.AppendLine(CultureInfo.InvariantCulture, $"- **AOT incompatible:** {buildResults.Count(r => !r.Value.Success)}");
+    reportStringBuilder.AppendLine();
 
-    await File.WriteAllTextAsync(reportPath, report.ToString());
+    await File.WriteAllTextAsync(reportPath, reportStringBuilder.ToString());
 
     WriteLine($"  Report saved to: {reportPath}");
     WriteLine();

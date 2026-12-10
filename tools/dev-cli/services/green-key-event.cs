@@ -86,8 +86,8 @@ internal static class GreenKeyEvent
 
     try
     {
-      using JsonDocument document = JsonDocument.Parse(json);
-      if (!TryGetPullRequestHead(document.RootElement, out JsonElement head))
+      using JsonDocument jsonDocument = JsonDocument.Parse(json);
+      if (!TryGetPullRequestHead(jsonDocument.RootElement, out JsonElement head))
       {
         return null;
       }

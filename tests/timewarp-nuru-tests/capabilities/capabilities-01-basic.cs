@@ -20,7 +20,7 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_capabilities_response_to_json()
   {
-    CapabilitiesResponse response = new()
+    CapabilitiesResponse capabilitiesResponse = new()
     {
       Name = "mytool",
       Version = "1.0.0",
@@ -40,7 +40,7 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string json = System.Text.Json.JsonSerializer.Serialize(capabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     json.ShouldContain("\"name\": \"mytool\"");
     json.ShouldContain("\"version\": \"1.0.0\"");
@@ -53,7 +53,7 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_parameters_in_capabilities_response()
   {
-    CapabilitiesResponse response = new()
+    CapabilitiesResponse capabilitiesResponse = new()
     {
       Name = "mytool",
       Version = "1.0.0",
@@ -81,7 +81,7 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string json = System.Text.Json.JsonSerializer.Serialize(capabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     json.ShouldContain("\"name\": \"name\"");
     json.ShouldContain("\"type\": \"string\"");
@@ -92,7 +92,7 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_options_in_capabilities_response()
   {
-    CapabilitiesResponse response = new()
+    CapabilitiesResponse capabilitiesResponse = new()
     {
       Name = "mytool",
       Version = "1.0.0",
@@ -120,7 +120,7 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string json = System.Text.Json.JsonSerializer.Serialize(capabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     json.ShouldContain("\"name\": \"format\"");
     json.ShouldContain("\"alias\": \"f\"");
@@ -131,7 +131,7 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_all_endpoint_kinds()
   {
-    CapabilitiesResponse response = new()
+    CapabilitiesResponse capabilitiesResponse = new()
     {
       Name = "mytool",
       Version = "1.0.0",
@@ -172,7 +172,7 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string json = System.Text.Json.JsonSerializer.Serialize(capabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     json.ShouldContain("\"kind\": \"query\"");
     json.ShouldContain("\"kind\": \"command\"");
@@ -184,7 +184,7 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_omit_null_description_in_json()
   {
-    CapabilitiesResponse response = new()
+    CapabilitiesResponse capabilitiesResponse = new()
     {
       Name = "mytool",
       Version = "1.0.0",
@@ -203,7 +203,7 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string json = System.Text.Json.JsonSerializer.Serialize(capabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     int descCount = CountOccurrences(json, "\"description\"");
     descCount.ShouldBe(0);
@@ -214,7 +214,7 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_omit_null_invocation_in_json()
   {
-    CapabilitiesResponse response = new()
+    CapabilitiesResponse capabilitiesResponse = new()
     {
       Name = "mytool",
       Version = "1.0.0",
@@ -222,7 +222,7 @@ public class CapabilitiesBasicTests
       Invocation = null
     };
 
-    string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string json = System.Text.Json.JsonSerializer.Serialize(capabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     json.ShouldNotContain("\"invocation\"");
 
@@ -231,7 +231,7 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_invocation_object()
   {
-    CapabilitiesResponse response = new()
+    CapabilitiesResponse capabilitiesResponse = new()
     {
       Name = "mytool",
       Version = "1.0.0",
@@ -239,7 +239,7 @@ public class CapabilitiesBasicTests
       Invocation = InvocationCapability.StandardInvocationCapability
     };
 
-    string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string json = System.Text.Json.JsonSerializer.Serialize(capabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     json.ShouldContain("\"jsonArgs\": \"--json-args\"");
     json.ShouldContain("\"stdin\": \"-\"");
@@ -252,7 +252,7 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_catchall_parameter()
   {
-    CapabilitiesResponse response = new()
+    CapabilitiesResponse capabilitiesResponse = new()
     {
       Name = "mytool",
       Version = "1.0.0",
@@ -278,7 +278,7 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string json = System.Text.Json.JsonSerializer.Serialize(capabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     json.ShouldContain("\"isCatchAll\": true");
 
@@ -287,7 +287,7 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_repeated_option()
   {
-    CapabilitiesResponse response = new()
+    CapabilitiesResponse capabilitiesResponse = new()
     {
       Name = "mytool",
       Version = "1.0.0",
@@ -314,7 +314,7 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string json = System.Text.Json.JsonSerializer.Serialize(capabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     json.ShouldContain("\"isRepeated\": true");
 
@@ -323,7 +323,7 @@ public class CapabilitiesBasicTests
 
   public static async Task Should_serialize_is_flag_option()
   {
-    CapabilitiesResponse response = new()
+    CapabilitiesResponse capabilitiesResponse = new()
     {
       Name = "mytool",
       Version = "1.0.0",
@@ -349,7 +349,7 @@ public class CapabilitiesBasicTests
       ]
     };
 
-    string json = System.Text.Json.JsonSerializer.Serialize(response, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string json = System.Text.Json.JsonSerializer.Serialize(capabilitiesResponse, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     json.ShouldContain("\"isFlag\": true");
 

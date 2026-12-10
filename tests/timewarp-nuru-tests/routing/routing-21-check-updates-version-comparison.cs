@@ -26,44 +26,44 @@ public class CheckUpdatesRouteTests
 
   public static async Task Check_updates_route_runs_when_enabled()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddCheckUpdatesRoute()
       .Build();
 
-    int exitCode = await app.RunAsync(["--check-updates"]);
+    int exitCode = await nuruApp.RunAsync(["--check-updates"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Unknown command").ShouldBeFalse();
+    testTerminal.OutputContains("Unknown command").ShouldBeFalse();
   }
 
   public static async Task Consumer_can_override_check_updates_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddCheckUpdatesRoute()
       .Map("--check-updates").WithHandler(() => "custom-check-updates").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--check-updates"]);
+    int exitCode = await nuruApp.RunAsync(["--check-updates"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("custom-check-updates").ShouldBeTrue();
+    testTerminal.OutputContains("custom-check-updates").ShouldBeTrue();
   }
 
   public static async Task Check_updates_not_available_without_opt_in()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Build();
 
-    int exitCode = await app.RunAsync(["--check-updates"]);
+    int exitCode = await nuruApp.RunAsync(["--check-updates"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown command").ShouldBeTrue();
+    testTerminal.ErrorContains("Unknown command").ShouldBeTrue();
   }
 }
 

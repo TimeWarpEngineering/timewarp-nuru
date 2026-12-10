@@ -20,9 +20,9 @@ public class BuiltInTypeConversionTests
 
   public static async Task Should_convert_uri_absolute()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("https://example.com/path", "uri", out object? result);
+    bool success = typeConverterRegistry.TryConvert("https://example.com/path", "uri", out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
@@ -35,9 +35,9 @@ public class BuiltInTypeConversionTests
 
   public static async Task Should_convert_uri_relative()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("/relative/path", "uri", out object? result);
+    bool success = typeConverterRegistry.TryConvert("/relative/path", "uri", out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
@@ -50,9 +50,9 @@ public class BuiltInTypeConversionTests
 
   public static async Task Should_convert_fileinfo()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("/tmp/test.txt", "fileinfo", out object? result);
+    bool success = typeConverterRegistry.TryConvert("/tmp/test.txt", "fileinfo", out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
@@ -65,9 +65,9 @@ public class BuiltInTypeConversionTests
 
   public static async Task Should_convert_fileinfo_pascalcase()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("/tmp/data.json", "FileInfo", out object? result);
+    bool success = typeConverterRegistry.TryConvert("/tmp/data.json", "FileInfo", out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
@@ -78,54 +78,54 @@ public class BuiltInTypeConversionTests
 
   public static async Task Should_convert_directoryinfo()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("/tmp/mydir", "directoryinfo", out object? result);
+    bool success = typeConverterRegistry.TryConvert("/tmp/mydir", "directoryinfo", out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
     result.ShouldBeOfType<DirectoryInfo>();
-    DirectoryInfo dirInfo = (DirectoryInfo)result;
-    dirInfo.Name.ShouldBe("mydir");
+    DirectoryInfo directoryInfo = (DirectoryInfo)result;
+    directoryInfo.Name.ShouldBe("mydir");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_convert_ipaddress_ipv4()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("192.168.1.1", "ipaddress", out object? result);
+    bool success = typeConverterRegistry.TryConvert("192.168.1.1", "ipaddress", out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
     result.ShouldBeOfType<IPAddress>();
-    IPAddress ip = (IPAddress)result;
-    ip.ToString().ShouldBe("192.168.1.1");
+    IPAddress ipAddress = (IPAddress)result;
+    ipAddress.ToString().ShouldBe("192.168.1.1");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_convert_ipaddress_ipv6()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("::1", "ipaddress", out object? result);
+    bool success = typeConverterRegistry.TryConvert("::1", "ipaddress", out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
     result.ShouldBeOfType<IPAddress>();
-    IPAddress ip = (IPAddress)result;
-    ip.ToString().ShouldBe("::1");
+    IPAddress ipAddress = (IPAddress)result;
+    ipAddress.ToString().ShouldBe("::1");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_invalid_ipaddress()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("not-an-ip", "ipaddress", out object? result);
+    bool success = typeConverterRegistry.TryConvert("not-an-ip", "ipaddress", out object? result);
 
     success.ShouldBeFalse();
     result.ShouldBeNull();
@@ -135,9 +135,9 @@ public class BuiltInTypeConversionTests
 
   public static async Task Should_convert_dateonly()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("2024-12-25", "dateonly", out object? result);
+    bool success = typeConverterRegistry.TryConvert("2024-12-25", "dateonly", out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
@@ -152,9 +152,9 @@ public class BuiltInTypeConversionTests
 
   public static async Task Should_convert_timeonly()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("14:30:00", "timeonly", out object? result);
+    bool success = typeConverterRegistry.TryConvert("14:30:00", "timeonly", out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
@@ -169,9 +169,9 @@ public class BuiltInTypeConversionTests
 
   public static async Task Should_reject_invalid_dateonly()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("not-a-date", "dateonly", out object? result);
+    bool success = typeConverterRegistry.TryConvert("not-a-date", "dateonly", out object? result);
 
     success.ShouldBeFalse();
     result.ShouldBeNull();
@@ -181,9 +181,9 @@ public class BuiltInTypeConversionTests
 
   public static async Task Should_reject_invalid_timeonly()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("not-a-time", "timeonly", out object? result);
+    bool success = typeConverterRegistry.TryConvert("not-a-time", "timeonly", out object? result);
 
     success.ShouldBeFalse();
     result.ShouldBeNull();
@@ -193,9 +193,9 @@ public class BuiltInTypeConversionTests
 
   public static async Task Should_convert_nullable_uri()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("https://example.com", "uri?", out object? result);
+    bool success = typeConverterRegistry.TryConvert("https://example.com", "uri?", out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
@@ -206,9 +206,9 @@ public class BuiltInTypeConversionTests
 
   public static async Task Should_convert_nullable_dateonly()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("2024-01-01", "dateonly?", out object? result);
+    bool success = typeConverterRegistry.TryConvert("2024-01-01", "dateonly?", out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();

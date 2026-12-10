@@ -28,18 +28,18 @@ public class Issue179RequiredParamTests
 
   public static async Task Should_show_help_not_execute_handler()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("getleads")
       .Map<Issue179DefaultEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("handler-executed").ShouldBeFalse("Handler should NOT execute when --help is requested");
-    terminal.OutputContains("getleads").ShouldBeTrue("Help output should contain app name");
+    testTerminal.OutputContains("handler-executed").ShouldBeFalse("Handler should NOT execute when --help is requested");
+    testTerminal.OutputContains("getleads").ShouldBeTrue("Help output should contain app name");
   }
 }
 

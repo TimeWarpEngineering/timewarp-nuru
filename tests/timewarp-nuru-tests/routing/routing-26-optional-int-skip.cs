@@ -42,52 +42,52 @@ public class OptionalIntSkipTests
 
   public static async Task Should_skip_endpoint_route_with_optional_int_when_running_different_command()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Issue152WorkspaceCommitsCommand>()
       .Map<Issue152RepoSetupCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["issue152-repo", "setup"]);
+    int exitCode = await nuruApp.RunAsync(["issue152-repo", "setup"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Setting up repo").ShouldBeTrue();
-    terminal.OutputContains("Error").ShouldBeFalse($"Should not contain error, got: {terminal.AllOutput}");
-    terminal.ErrorContains("Error").ShouldBeFalse($"Should not contain error, got: {terminal.AllOutput}");
+    testTerminal.OutputContains("Setting up repo").ShouldBeTrue();
+    testTerminal.OutputContains("Error").ShouldBeFalse($"Should not contain error, got: {testTerminal.AllOutput}");
+    testTerminal.ErrorContains("Error").ShouldBeFalse($"Should not contain error, got: {testTerminal.AllOutput}");
   }
 
   public static async Task Should_match_endpoint_route_with_optional_int_when_option_provided()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Issue152WorkspaceCommitsCommand>()
       .Map<Issue152RepoSetupCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["issue152-workspace", "commits", "--days", "7"]);
+    int exitCode = await nuruApp.RunAsync(["issue152-workspace", "commits", "--days", "7"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Showing commits from last 7 days").ShouldBeTrue();
+    testTerminal.OutputContains("Showing commits from last 7 days").ShouldBeTrue();
   }
 
   public static async Task Should_use_default_when_optional_int_not_provided_on_matching_route()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Issue152WorkspaceCommitsCommand>()
       .Map<Issue152RepoSetupCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["issue152-workspace", "commits"]);
+    int exitCode = await nuruApp.RunAsync(["issue152-workspace", "commits"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Showing commits from last 0 days").ShouldBeTrue();
+    testTerminal.OutputContains("Showing commits from last 0 days").ShouldBeTrue();
   }
 }
 

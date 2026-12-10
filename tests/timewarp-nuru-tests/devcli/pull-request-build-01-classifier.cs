@@ -110,47 +110,47 @@ public class PullRequestBuildClassifierTests
 
   public static async Task Build_paths_override_default_non_build_paths()
   {
-    PullRequestBuildConfig config = new() { BuildPaths = ["readme.md", "assets/logo.png", "documentation/api/"] };
-    PullRequestBuildClassifier.RequiresBuild(["readme.md"], config).ShouldBeTrue();
-    PullRequestBuildClassifier.RequiresBuild(["assets/logo.png"], config).ShouldBeTrue();
-    PullRequestBuildClassifier.RequiresBuild(["documentation/api/x.md"], config).ShouldBeTrue();
-    PullRequestBuildClassifier.RequiresBuild(["assets/mascot/a.png"], config).ShouldBeFalse();
-    PullRequestBuildClassifier.RequiresBuild(["samples/readme.md"], config).ShouldBeFalse();
+    PullRequestBuildConfig pullRequestBuildConfig = new() { BuildPaths = ["readme.md", "assets/logo.png", "documentation/api/"] };
+    PullRequestBuildClassifier.RequiresBuild(["readme.md"], pullRequestBuildConfig).ShouldBeTrue();
+    PullRequestBuildClassifier.RequiresBuild(["assets/logo.png"], pullRequestBuildConfig).ShouldBeTrue();
+    PullRequestBuildClassifier.RequiresBuild(["documentation/api/x.md"], pullRequestBuildConfig).ShouldBeTrue();
+    PullRequestBuildClassifier.RequiresBuild(["assets/mascot/a.png"], pullRequestBuildConfig).ShouldBeFalse();
+    PullRequestBuildClassifier.RequiresBuild(["samples/readme.md"], pullRequestBuildConfig).ShouldBeFalse();
     await Task.CompletedTask;
   }
 
   public static async Task Non_build_paths_add_trees_and_files()
   {
-    PullRequestBuildConfig config = new() { NonBuildPaths = ["skills/**", ".agent/", ".claude", "./scratch.txt"] };
-    PullRequestBuildClassifier.RequiresBuild(["skills/tw-nuru-verify/probes/a.cs"], config).ShouldBeFalse();
-    PullRequestBuildClassifier.RequiresBuild([".agent/AGENTS.md", ".claude/settings.json"], config).ShouldBeFalse();
-    PullRequestBuildClassifier.RequiresBuild(["scratch.txt"], config).ShouldBeFalse();
-    PullRequestBuildClassifier.RequiresBuild(["skills-extra/a.cs"], config).ShouldBeTrue();
-    PullRequestBuildClassifier.RequiresBuild(["nested/scratch.txt"], config).ShouldBeTrue();
+    PullRequestBuildConfig pullRequestBuildConfig = new() { NonBuildPaths = ["skills/**", ".agent/", ".claude", "./scratch.txt"] };
+    PullRequestBuildClassifier.RequiresBuild(["skills/tw-nuru-verify/probes/a.cs"], pullRequestBuildConfig).ShouldBeFalse();
+    PullRequestBuildClassifier.RequiresBuild([".agent/AGENTS.md", ".claude/settings.json"], pullRequestBuildConfig).ShouldBeFalse();
+    PullRequestBuildClassifier.RequiresBuild(["scratch.txt"], pullRequestBuildConfig).ShouldBeFalse();
+    PullRequestBuildClassifier.RequiresBuild(["skills-extra/a.cs"], pullRequestBuildConfig).ShouldBeTrue();
+    PullRequestBuildClassifier.RequiresBuild(["nested/scratch.txt"], pullRequestBuildConfig).ShouldBeTrue();
     PullRequestBuildClassifier.RequiresBuild(["skills/a.cs"]).ShouldBeTrue();
     await Task.CompletedTask;
   }
 
   public static async Task Non_build_paths_cannot_cover_protected_paths()
   {
-    PullRequestBuildConfig config = new()
+    PullRequestBuildConfig pullRequestBuildConfig = new()
     {
       NonBuildPaths = ["source/**", "tests", "tools/", "msbuild/**", ".github/workflows/**", ".editorconfig", "nested/"]
     };
-    PullRequestBuildClassifier.RequiresBuild(["source/a.cs"], config).ShouldBeTrue();
-    PullRequestBuildClassifier.RequiresBuild(["tests/a.cs"], config).ShouldBeTrue();
-    PullRequestBuildClassifier.RequiresBuild(["tools/dev-cli/dev.cs"], config).ShouldBeTrue();
-    PullRequestBuildClassifier.RequiresBuild(["msbuild/a.targets"], config).ShouldBeTrue();
-    PullRequestBuildClassifier.RequiresBuild([".github/workflows/workflow.yml"], config).ShouldBeTrue();
-    PullRequestBuildClassifier.RequiresBuild([".editorconfig"], config).ShouldBeTrue();
-    PullRequestBuildClassifier.RequiresBuild(["nested/.editorconfig"], config).ShouldBeTrue();
-    PullRequestBuildClassifier.RequiresBuild(["nested/a.cs"], config).ShouldBeFalse();
+    PullRequestBuildClassifier.RequiresBuild(["source/a.cs"], pullRequestBuildConfig).ShouldBeTrue();
+    PullRequestBuildClassifier.RequiresBuild(["tests/a.cs"], pullRequestBuildConfig).ShouldBeTrue();
+    PullRequestBuildClassifier.RequiresBuild(["tools/dev-cli/dev.cs"], pullRequestBuildConfig).ShouldBeTrue();
+    PullRequestBuildClassifier.RequiresBuild(["msbuild/a.targets"], pullRequestBuildConfig).ShouldBeTrue();
+    PullRequestBuildClassifier.RequiresBuild([".github/workflows/workflow.yml"], pullRequestBuildConfig).ShouldBeTrue();
+    PullRequestBuildClassifier.RequiresBuild([".editorconfig"], pullRequestBuildConfig).ShouldBeTrue();
+    PullRequestBuildClassifier.RequiresBuild(["nested/.editorconfig"], pullRequestBuildConfig).ShouldBeTrue();
+    PullRequestBuildClassifier.RequiresBuild(["nested/a.cs"], pullRequestBuildConfig).ShouldBeFalse();
     await Task.CompletedTask;
   }
 
   public static async Task Repo_config_reads_pull_request_build()
   {
-    RepoConfig config = RepoConfigService.Parse("""
+    RepoConfig repoConfig = RepoConfigService.Parse("""
       {
         // comment
         "pullRequestBuild": {
@@ -159,9 +159,9 @@ public class PullRequestBuildClassifierTests
         }
       }
       """);
-    config.PullRequestBuildConfig.ShouldNotBeNull();
-    config.PullRequestBuildConfig.BuildPaths.ShouldBe(["readme.md"]);
-    config.PullRequestBuildConfig.NonBuildPaths.ShouldBe(["skills/**"]);
+    repoConfig.PullRequestBuildConfig.ShouldNotBeNull();
+    repoConfig.PullRequestBuildConfig.BuildPaths.ShouldBe(["readme.md"]);
+    repoConfig.PullRequestBuildConfig.NonBuildPaths.ShouldBe(["skills/**"]);
     await Task.CompletedTask;
   }
 
@@ -184,10 +184,10 @@ public class PullRequestBuildClassifierTests
     string root = Directory.GetCurrentDirectory();
     foreach (string? eventName in new[] { "push", "release", "workflow_dispatch", "pull_request_target", null, "" })
     {
-      PullRequestBuildDecision decision =
+      PullRequestBuildDecision pullRequestBuildDecision =
         await PullRequestBuildClassifier.DecideAsync(root, eventName, "/nonexistent/event.json", null);
-      decision.RequiresBuild.ShouldBeTrue(eventName ?? "(null)");
-      decision.Message.ShouldContain("Full build");
+      pullRequestBuildDecision.RequiresBuild.ShouldBeTrue(eventName ?? "(null)");
+      pullRequestBuildDecision.Message.ShouldContain("Full build");
     }
   }
 
@@ -197,180 +197,180 @@ public class PullRequestBuildClassifierTests
     (await PullRequestBuildClassifier.DecideAsync(root, "pull_request", null, null)).RequiresBuild.ShouldBeTrue();
     (await PullRequestBuildClassifier.DecideAsync(root, "pull_request", "", null)).RequiresBuild.ShouldBeTrue();
 
-    DirectoryInfo work = Directory.CreateTempSubdirectory("pr-build-event-");
+    DirectoryInfo workDirectoryInfo = Directory.CreateTempSubdirectory("pr-build-event-");
     try
     {
-      string missing = Path.Combine(work.FullName, "missing.json");
-      PullRequestBuildDecision noFile = await PullRequestBuildClassifier.DecideAsync(root, "pull_request", missing, null);
-      noFile.RequiresBuild.ShouldBeTrue();
-      noFile.Message.ShouldContain("could not be read");
+      string missing = Path.Combine(workDirectoryInfo.FullName, "missing.json");
+      PullRequestBuildDecision noFilePullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(root, "pull_request", missing, null);
+      noFilePullRequestBuildDecision.RequiresBuild.ShouldBeTrue();
+      noFilePullRequestBuildDecision.Message.ShouldContain("could not be read");
 
-      string malformed = Path.Combine(work.FullName, "malformed.json");
+      string malformed = Path.Combine(workDirectoryInfo.FullName, "malformed.json");
       await File.WriteAllTextAsync(malformed, "{ not json");
       (await PullRequestBuildClassifier.DecideAsync(root, "pull_request", malformed, null)).RequiresBuild.ShouldBeTrue();
 
-      string noShas = Path.Combine(work.FullName, "no-shas.json");
+      string noShas = Path.Combine(workDirectoryInfo.FullName, "no-shas.json");
       await File.WriteAllTextAsync(noShas, """{"pull_request":{}}""");
-      PullRequestBuildDecision noShaDecision = await PullRequestBuildClassifier.DecideAsync(root, "pull_request", noShas, null);
-      noShaDecision.RequiresBuild.ShouldBeTrue();
-      noShaDecision.Message.ShouldContain("base.sha");
+      PullRequestBuildDecision noShaPullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(root, "pull_request", noShas, null);
+      noShaPullRequestBuildDecision.RequiresBuild.ShouldBeTrue();
+      noShaPullRequestBuildDecision.Message.ShouldContain("base.sha");
     }
     finally
     {
-      work.Delete(recursive: true);
+      workDirectoryInfo.Delete(recursive: true);
     }
   }
 
   public static async Task Failed_diff_builds()
   {
-    DirectoryInfo repo = Directory.CreateTempSubdirectory("pr-build-diff-");
+    DirectoryInfo repoDirectoryInfo = Directory.CreateTempSubdirectory("pr-build-diff-");
     try
     {
-      await CommitFileAsync(repo.FullName, "kanban/task.md", "a", "base");
-      string eventPath = await WriteEventAsync(repo.FullName, BaseSha, HeadSha);
-      PullRequestBuildDecision decision =
-        await PullRequestBuildClassifier.DecideAsync(repo.FullName, "pull_request", eventPath, null);
-      decision.RequiresBuild.ShouldBeTrue();
-      decision.Message.ShouldContain("git diff --name-only --no-renames");
+      await CommitFileAsync(repoDirectoryInfo.FullName, "kanban/task.md", "a", "base");
+      string eventPath = await WriteEventAsync(repoDirectoryInfo.FullName, BaseSha, HeadSha);
+      PullRequestBuildDecision pullRequestBuildDecision =
+        await PullRequestBuildClassifier.DecideAsync(repoDirectoryInfo.FullName, "pull_request", eventPath, null);
+      pullRequestBuildDecision.RequiresBuild.ShouldBeTrue();
+      pullRequestBuildDecision.Message.ShouldContain("git diff --name-only --no-renames");
     }
     finally
     {
-      repo.Delete(recursive: true);
+      repoDirectoryInfo.Delete(recursive: true);
     }
   }
 
   public static async Task Invalid_config_entry_builds()
   {
-    DirectoryInfo repo = Directory.CreateTempSubdirectory("pr-build-config-");
+    DirectoryInfo repoDirectoryInfo = Directory.CreateTempSubdirectory("pr-build-config-");
     try
     {
-      (string baseSha, string headSha) = await KanbanOnlyHistoryAsync(repo.FullName);
-      string eventPath = await WriteEventAsync(repo.FullName, baseSha, headSha);
+      (string baseSha, string headSha) = await KanbanOnlyHistoryAsync(repoDirectoryInfo.FullName);
+      string eventPath = await WriteEventAsync(repoDirectoryInfo.FullName, baseSha, headSha);
       foreach (string invalid in new[] { "**", "*.md", "", "docs/*/x" })
       {
-        PullRequestBuildConfig config = new() { NonBuildPaths = [invalid] };
-        PullRequestBuildDecision decision =
-          await PullRequestBuildClassifier.DecideAsync(repo.FullName, "pull_request", eventPath, config);
-        decision.RequiresBuild.ShouldBeTrue(invalid);
-        decision.Message.ShouldContain("pullRequestBuild");
+        PullRequestBuildConfig pullRequestBuildConfig = new() { NonBuildPaths = [invalid] };
+        PullRequestBuildDecision pullRequestBuildDecision =
+          await PullRequestBuildClassifier.DecideAsync(repoDirectoryInfo.FullName, "pull_request", eventPath, pullRequestBuildConfig);
+        pullRequestBuildDecision.RequiresBuild.ShouldBeTrue(invalid);
+        pullRequestBuildDecision.Message.ShouldContain("pullRequestBuild");
       }
     }
     finally
     {
-      repo.Delete(recursive: true);
+      repoDirectoryInfo.Delete(recursive: true);
     }
   }
 
   public static async Task Kanban_only_pull_request_skips()
   {
-    DirectoryInfo repo = Directory.CreateTempSubdirectory("pr-build-skip-");
+    DirectoryInfo repoDirectoryInfo = Directory.CreateTempSubdirectory("pr-build-skip-");
     try
     {
-      (string baseSha, string headSha) = await KanbanOnlyHistoryAsync(repo.FullName);
-      string eventPath = await WriteEventAsync(repo.FullName, baseSha, headSha);
-      PullRequestBuildDecision decision =
-        await PullRequestBuildClassifier.DecideAsync(repo.FullName, "pull_request", eventPath, null);
-      decision.RequiresBuild.ShouldBeFalse();
-      decision.Message.ShouldStartWith(PullRequestBuildClassifier.SkipMessage);
-      decision.ChangedPaths.ShouldBe(["kanban/task.md"]);
+      (string baseSha, string headSha) = await KanbanOnlyHistoryAsync(repoDirectoryInfo.FullName);
+      string eventPath = await WriteEventAsync(repoDirectoryInfo.FullName, baseSha, headSha);
+      PullRequestBuildDecision pullRequestBuildDecision =
+        await PullRequestBuildClassifier.DecideAsync(repoDirectoryInfo.FullName, "pull_request", eventPath, null);
+      pullRequestBuildDecision.RequiresBuild.ShouldBeFalse();
+      pullRequestBuildDecision.Message.ShouldStartWith(PullRequestBuildClassifier.SkipMessage);
+      pullRequestBuildDecision.ChangedPaths.ShouldBe(["kanban/task.md"]);
     }
     finally
     {
-      repo.Delete(recursive: true);
+      repoDirectoryInfo.Delete(recursive: true);
     }
   }
 
   public static async Task Empty_pull_request_diff_skips()
   {
-    DirectoryInfo repo = Directory.CreateTempSubdirectory("pr-build-empty-");
+    DirectoryInfo repoDirectoryInfo = Directory.CreateTempSubdirectory("pr-build-empty-");
     try
     {
-      await CommitFileAsync(repo.FullName, "source/a.cs", "class A {}", "base");
-      string head = await HeadAsync(repo.FullName);
-      string eventPath = await WriteEventAsync(repo.FullName, head, head);
-      PullRequestBuildDecision decision =
-        await PullRequestBuildClassifier.DecideAsync(repo.FullName, "pull_request", eventPath, null);
-      decision.RequiresBuild.ShouldBeFalse();
-      decision.ChangedPaths.ShouldBeEmpty();
+      await CommitFileAsync(repoDirectoryInfo.FullName, "source/a.cs", "class A {}", "base");
+      string head = await HeadAsync(repoDirectoryInfo.FullName);
+      string eventPath = await WriteEventAsync(repoDirectoryInfo.FullName, head, head);
+      PullRequestBuildDecision pullRequestBuildDecision =
+        await PullRequestBuildClassifier.DecideAsync(repoDirectoryInfo.FullName, "pull_request", eventPath, null);
+      pullRequestBuildDecision.RequiresBuild.ShouldBeFalse();
+      pullRequestBuildDecision.ChangedPaths.ShouldBeEmpty();
     }
     finally
     {
-      repo.Delete(recursive: true);
+      repoDirectoryInfo.Delete(recursive: true);
     }
   }
 
   public static async Task Source_pull_request_builds()
   {
-    DirectoryInfo repo = Directory.CreateTempSubdirectory("pr-build-source-");
+    DirectoryInfo repoDirectoryInfo = Directory.CreateTempSubdirectory("pr-build-source-");
     try
     {
-      await CommitFileAsync(repo.FullName, "kanban/task.md", "a", "base");
-      string baseSha = await HeadAsync(repo.FullName);
-      await CommitFileAsync(repo.FullName, "source/a.cs", "class A {}", "source");
-      string headSha = await HeadAsync(repo.FullName);
-      string eventPath = await WriteEventAsync(repo.FullName, baseSha, headSha);
-      PullRequestBuildDecision decision =
-        await PullRequestBuildClassifier.DecideAsync(repo.FullName, "pull_request", eventPath, null);
-      decision.RequiresBuild.ShouldBeTrue();
-      decision.Message.ShouldContain("source/a.cs");
+      await CommitFileAsync(repoDirectoryInfo.FullName, "kanban/task.md", "a", "base");
+      string baseSha = await HeadAsync(repoDirectoryInfo.FullName);
+      await CommitFileAsync(repoDirectoryInfo.FullName, "source/a.cs", "class A {}", "source");
+      string headSha = await HeadAsync(repoDirectoryInfo.FullName);
+      string eventPath = await WriteEventAsync(repoDirectoryInfo.FullName, baseSha, headSha);
+      PullRequestBuildDecision pullRequestBuildDecision =
+        await PullRequestBuildClassifier.DecideAsync(repoDirectoryInfo.FullName, "pull_request", eventPath, null);
+      pullRequestBuildDecision.RequiresBuild.ShouldBeTrue();
+      pullRequestBuildDecision.Message.ShouldContain("source/a.cs");
     }
     finally
     {
-      repo.Delete(recursive: true);
+      repoDirectoryInfo.Delete(recursive: true);
     }
   }
 
   public static async Task Rename_out_of_source_lists_both_paths_and_builds()
   {
-    DirectoryInfo repo = Directory.CreateTempSubdirectory("pr-build-rename-");
+    DirectoryInfo repoDirectoryInfo = Directory.CreateTempSubdirectory("pr-build-rename-");
     try
     {
-      await CommitFileAsync(repo.FullName, "source/a.cs", "class A {}", "base");
-      string baseSha = await HeadAsync(repo.FullName);
-      Directory.CreateDirectory(Path.Combine(repo.FullName, "documentation"));
-      CommandOutput move = await GitAsync(repo.FullName, "mv", "source/a.cs", "documentation/a.cs");
-      move.ExitCode.ShouldBe(0, move.Stderr);
-      await CommitStagedAsync(repo.FullName, "move");
-      string headSha = await HeadAsync(repo.FullName);
+      await CommitFileAsync(repoDirectoryInfo.FullName, "source/a.cs", "class A {}", "base");
+      string baseSha = await HeadAsync(repoDirectoryInfo.FullName);
+      Directory.CreateDirectory(Path.Combine(repoDirectoryInfo.FullName, "documentation"));
+      CommandOutput moveCommandOutput = await GitAsync(repoDirectoryInfo.FullName, "mv", "source/a.cs", "documentation/a.cs");
+      moveCommandOutput.ExitCode.ShouldBe(0, moveCommandOutput.Stderr);
+      await CommitStagedAsync(repoDirectoryInfo.FullName, "move");
+      string headSha = await HeadAsync(repoDirectoryInfo.FullName);
 
       IReadOnlyList<string>? changed =
-        await PullRequestBuildClassifier.ListChangedPathsAsync(repo.FullName, baseSha, headSha);
+        await PullRequestBuildClassifier.ListChangedPathsAsync(repoDirectoryInfo.FullName, baseSha, headSha);
       changed.ShouldNotBeNull();
       changed.ShouldBe(["documentation/a.cs", "source/a.cs"], ignoreOrder: true);
 
-      string eventPath = await WriteEventAsync(repo.FullName, baseSha, headSha);
-      PullRequestBuildDecision decision =
-        await PullRequestBuildClassifier.DecideAsync(repo.FullName, "pull_request", eventPath, null);
-      decision.RequiresBuild.ShouldBeTrue();
-      decision.Message.ShouldContain("source/a.cs");
-      decision.ChangedPaths.ShouldBe(["documentation/a.cs", "source/a.cs"], ignoreOrder: true);
+      string eventPath = await WriteEventAsync(repoDirectoryInfo.FullName, baseSha, headSha);
+      PullRequestBuildDecision pullRequestBuildDecision =
+        await PullRequestBuildClassifier.DecideAsync(repoDirectoryInfo.FullName, "pull_request", eventPath, null);
+      pullRequestBuildDecision.RequiresBuild.ShouldBeTrue();
+      pullRequestBuildDecision.Message.ShouldContain("source/a.cs");
+      pullRequestBuildDecision.ChangedPaths.ShouldBe(["documentation/a.cs", "source/a.cs"], ignoreOrder: true);
     }
     finally
     {
-      repo.Delete(recursive: true);
+      repoDirectoryInfo.Delete(recursive: true);
     }
   }
 
   public static async Task Build_path_addition_builds_end_to_end()
   {
-    DirectoryInfo repo = Directory.CreateTempSubdirectory("pr-build-readme-");
+    DirectoryInfo repoDirectoryInfo = Directory.CreateTempSubdirectory("pr-build-readme-");
     try
     {
-      await CommitFileAsync(repo.FullName, "readme.md", "a", "base");
-      string baseSha = await HeadAsync(repo.FullName);
-      await CommitFileAsync(repo.FullName, "readme.md", "b", "readme");
-      string headSha = await HeadAsync(repo.FullName);
-      string eventPath = await WriteEventAsync(repo.FullName, baseSha, headSha);
+      await CommitFileAsync(repoDirectoryInfo.FullName, "readme.md", "a", "base");
+      string baseSha = await HeadAsync(repoDirectoryInfo.FullName);
+      await CommitFileAsync(repoDirectoryInfo.FullName, "readme.md", "b", "readme");
+      string headSha = await HeadAsync(repoDirectoryInfo.FullName);
+      string eventPath = await WriteEventAsync(repoDirectoryInfo.FullName, baseSha, headSha);
 
-      (await PullRequestBuildClassifier.DecideAsync(repo.FullName, "pull_request", eventPath, null))
+      (await PullRequestBuildClassifier.DecideAsync(repoDirectoryInfo.FullName, "pull_request", eventPath, null))
         .RequiresBuild.ShouldBeFalse();
-      PullRequestBuildConfig config = new() { BuildPaths = ["readme.md"] };
-      (await PullRequestBuildClassifier.DecideAsync(repo.FullName, "pull_request", eventPath, config))
+      PullRequestBuildConfig pullRequestBuildConfig = new() { BuildPaths = ["readme.md"] };
+      (await PullRequestBuildClassifier.DecideAsync(repoDirectoryInfo.FullName, "pull_request", eventPath, pullRequestBuildConfig))
         .RequiresBuild.ShouldBeTrue();
     }
     finally
     {
-      repo.Delete(recursive: true);
+      repoDirectoryInfo.Delete(recursive: true);
     }
   }
 
@@ -408,21 +408,21 @@ public class PullRequestBuildClassifierTests
 
   private static async Task CommitStagedAsync(string root, string message)
   {
-    CommandOutput commit = await GitAsync(
+    CommandOutput commitCommandOutput = await GitAsync(
       root,
       "-c", "user.email=dev@example.com",
       "-c", "user.name=dev",
       "-c", "commit.gpgsign=false",
       "-c", "core.hooksPath=/dev/null",
       "commit", "-m", message);
-    commit.ExitCode.ShouldBe(0, commit.Stderr);
+    commitCommandOutput.ExitCode.ShouldBe(0, commitCommandOutput.Stderr);
   }
 
   private static async Task<string> HeadAsync(string root)
   {
-    CommandOutput head = await GitAsync(root, "rev-parse", "HEAD");
-    head.ExitCode.ShouldBe(0, head.Stderr);
-    return head.Stdout.Trim();
+    CommandOutput headCommandOutput = await GitAsync(root, "rev-parse", "HEAD");
+    headCommandOutput.ExitCode.ShouldBe(0, headCommandOutput.Stderr);
+    return headCommandOutput.Stdout.Trim();
   }
 
   private static Task<CommandOutput> GitAsync(string root, params string[] args) =>

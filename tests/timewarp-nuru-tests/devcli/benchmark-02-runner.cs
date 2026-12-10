@@ -29,8 +29,8 @@ public class DevBenchmarkRunnerTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<DevBenchmarkRunnerTests>();
 
-  private static readonly DevBenchmarkTree BaseTree = new("base", "/base-tree", "/out/base");
-  private static readonly DevBenchmarkTree HeadTree = new("head", "/head-tree", "/out/head");
+  private static readonly DevBenchmarkTree BaseDevBenchmarkTree = new("base", "/base-tree", "/out/base");
+  private static readonly DevBenchmarkTree HeadDevBenchmarkTree = new("head", "/head-tree", "/out/head");
 
   public static async Task Empty_registry_has_no_benchmarks()
   {
@@ -42,105 +42,105 @@ public class DevBenchmarkRunnerTests
 
   public static async Task Find_matches_names_case_insensitively()
   {
-    FakeBenchmark benchmark = new([1], [1]);
+    FakeBenchmark fakeBenchmark = new([1], [1]);
 
-    DevBenchmarks.Find([benchmark], "FAKE").ShouldBeSameAs(benchmark);
-    DevBenchmarks.Find([benchmark], "other").ShouldBeNull();
+    DevBenchmarks.Find([fakeBenchmark], "FAKE").ShouldBeSameAs(fakeBenchmark);
+    DevBenchmarks.Find([fakeBenchmark], "other").ShouldBeNull();
 
     await Task.CompletedTask;
   }
 
   public static async Task Prepares_both_sides_before_sampling_and_interleaves_alternating_order()
   {
-    FakeBenchmark benchmark = new([10, 10, 10, 10, 10, 10], [9, 9, 9, 9, 9, 9]);
+    FakeBenchmark fakeBenchmark = new([10, 10, 10, 10, 10, 10], [9, 9, 9, 9, 9, 9]);
     List<string> progress = [];
 
-    BenchmarkComparison comparison = await DevBenchmarkRunner.RunAsync
+    BenchmarkComparison benchmarkComparison = await DevBenchmarkRunner.RunAsync
     (
-      benchmark,
-      BaseTree,
-      HeadTree,
+      fakeBenchmark,
+      BaseDevBenchmarkTree,
+      HeadDevBenchmarkTree,
       new DevBenchmarkRunOptions(Samples: 4, Warmup: 2),
       progress.Add,
       CancellationToken.None
     );
 
-    benchmark.Calls.Take(2).ShouldBe(["prepare base", "prepare head"]);
-    benchmark.Calls.Skip(2).ShouldBe
+    fakeBenchmark.Calls.Take(2).ShouldBe(["prepare base", "prepare head"]);
+    fakeBenchmark.Calls.Skip(2).ShouldBe
     ([
       "base", "head", "head", "base",
       "base", "head", "head", "base", "base", "head", "head", "base"
     ]);
-    comparison.BaseBenchmarkSideStatistics.Samples.ShouldBe(4);
-    comparison.HeadBenchmarkSideStatistics.Samples.ShouldBe(4);
-    comparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Win);
+    benchmarkComparison.BaseBenchmarkSideStatistics.Samples.ShouldBe(4);
+    benchmarkComparison.HeadBenchmarkSideStatistics.Samples.ShouldBe(4);
+    benchmarkComparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Win);
     progress.ShouldContain(line => line.Contains("Preparing fake at base", StringComparison.Ordinal));
     progress.ShouldContain(line => line.Contains("Measuring: 4 interleaved round(s)", StringComparison.Ordinal));
   }
 
   public static async Task Warmup_samples_are_discarded()
   {
-    FakeBenchmark benchmark = new([1000, 1000, 10, 10, 10], [1000, 1000, 10, 10, 10]);
+    FakeBenchmark fakeBenchmark = new([1000, 1000, 10, 10, 10], [1000, 1000, 10, 10, 10]);
 
-    BenchmarkComparison comparison = await DevBenchmarkRunner.RunAsync
+    BenchmarkComparison benchmarkComparison = await DevBenchmarkRunner.RunAsync
     (
-      benchmark, BaseTree, HeadTree, new DevBenchmarkRunOptions(Samples: 3, Warmup: 2), _ => { }, CancellationToken.None
+      fakeBenchmark, BaseDevBenchmarkTree, HeadDevBenchmarkTree, new DevBenchmarkRunOptions(Samples: 3, Warmup: 2), _ => { }, CancellationToken.None
     );
 
-    comparison.BaseBenchmarkSideStatistics.Median.ShouldBe(10);
-    comparison.HeadBenchmarkSideStatistics.Median.ShouldBe(10);
-    comparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Noise);
+    benchmarkComparison.BaseBenchmarkSideStatistics.Median.ShouldBe(10);
+    benchmarkComparison.HeadBenchmarkSideStatistics.Median.ShouldBe(10);
+    benchmarkComparison.ComparisonBenchmarkVerdict.ShouldBe(BenchmarkVerdict.Noise);
   }
 
   public static async Task A_prepare_failure_stops_the_run_before_any_sample()
   {
-    FakeBenchmark benchmark = new([10], [10]) { FailPrepareFor = "head" };
+    FakeBenchmark fakeBenchmark = new([10], [10]) { FailPrepareFor = "head" };
 
     await Should.ThrowAsync<InvalidOperationException>
     (
       async () => await DevBenchmarkRunner.RunAsync
       (
-        benchmark, BaseTree, HeadTree, new DevBenchmarkRunOptions(Samples: 1, Warmup: 0), _ => { }, CancellationToken.None
+        fakeBenchmark, BaseDevBenchmarkTree, HeadDevBenchmarkTree, new DevBenchmarkRunOptions(Samples: 1, Warmup: 0), _ => { }, CancellationToken.None
       )
     );
 
-    benchmark.Calls.ShouldBe(["prepare base", "prepare head"]);
+    fakeBenchmark.Calls.ShouldBe(["prepare base", "prepare head"]);
   }
 
   public static async Task Rejects_zero_samples_and_negative_warmup()
   {
-    FakeBenchmark benchmark = new([10], [10]);
+    FakeBenchmark fakeBenchmark = new([10], [10]);
 
     await Should.ThrowAsync<ArgumentException>
     (
       async () => await DevBenchmarkRunner.RunAsync
       (
-        benchmark, BaseTree, HeadTree, new DevBenchmarkRunOptions(Samples: 0), _ => { }, CancellationToken.None
+        fakeBenchmark, BaseDevBenchmarkTree, HeadDevBenchmarkTree, new DevBenchmarkRunOptions(Samples: 0), _ => { }, CancellationToken.None
       )
     );
     await Should.ThrowAsync<ArgumentException>
     (
       async () => await DevBenchmarkRunner.RunAsync
       (
-        benchmark, BaseTree, HeadTree, new DevBenchmarkRunOptions(Samples: 1, Warmup: -1), _ => { }, CancellationToken.None
+        fakeBenchmark, BaseDevBenchmarkTree, HeadDevBenchmarkTree, new DevBenchmarkRunOptions(Samples: 1, Warmup: -1), _ => { }, CancellationToken.None
       )
     );
   }
 
   public static async Task Result_json_carries_the_contract_fields()
   {
-    BenchmarkComparison comparison = BenchmarkComparison.Compare([10, 10, 10], [11, 11, 11]);
-    DevBenchmarkResult result = new
+    BenchmarkComparison benchmarkComparison = BenchmarkComparison.Compare([10, 10, 10], [11, 11, 11]);
+    DevBenchmarkResult devBenchmarkResult = new
     (
       "aot-startup",
       "ms",
       new DevBenchmarkRevision("origin/master", "aaaa", Dirty: false),
       new DevBenchmarkRevision("HEAD", "bbbb", Dirty: true),
-      comparison
+      benchmarkComparison
     );
 
-    using JsonDocument document = JsonDocument.Parse(result.ToJson());
-    JsonElement root = document.RootElement;
+    using JsonDocument jsonDocument = JsonDocument.Parse(devBenchmarkResult.ToJson());
+    JsonElement root = jsonDocument.RootElement;
 
     root.GetProperty("schema").GetString().ShouldBe(DevBenchmarkResult.Schema);
     root.GetProperty("benchmark").GetString().ShouldBe("aot-startup");
@@ -156,7 +156,7 @@ public class DevBenchmarkRunnerTests
     root.GetProperty("noiseBand").GetDouble().ShouldBe(0.02);
     root.GetProperty("verdict").GetString().ShouldBe("regression");
 
-    result.ToSummaryLine().ShouldBe
+    devBenchmarkResult.ToSummaryLine().ShouldBe
     (
       "aot-startup: base 10 ms, head 11 ms, head/base 1.1000 (noise band ±2.0%) -> regression"
     );
@@ -166,12 +166,12 @@ public class DevBenchmarkRunnerTests
 
   public static async Task List_prints_name_tab_unit_and_description_and_json()
   {
-    FakeBenchmark benchmark = new([1], [1]);
+    FakeBenchmark fakeBenchmark = new([1], [1]);
 
-    DevBenchmarks.FormatListLine(benchmark).ShouldBe("fake\t[ms] A fake benchmark");
+    DevBenchmarks.FormatListLine(fakeBenchmark).ShouldBe("fake\t[ms] A fake benchmark");
 
-    using JsonDocument document = JsonDocument.Parse(DevBenchmarkResult.ListToJson([benchmark]));
-    JsonElement entry = document.RootElement[0];
+    using JsonDocument jsonDocument = JsonDocument.Parse(DevBenchmarkResult.ListToJson([fakeBenchmark]));
+    JsonElement entry = jsonDocument.RootElement[0];
     entry.GetProperty("name").GetString().ShouldBe("fake");
     entry.GetProperty("description").GetString().ShouldBe("A fake benchmark");
     entry.GetProperty("unit").GetString().ShouldBe("ms");

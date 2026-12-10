@@ -23,12 +23,12 @@ public class OperationEndpointDerivationShapeTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<OperationEndpointDerivationShapeTests>();
 
-  private static NuruApp App = null!;
+  private static NuruApp NuruApp = null!;
 
-  private static void CreateApp(TestTerminal terminal)
+  private static void CreateApp(TestTerminal testTerminal)
   {
-    App = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T508RecordQuery>()
       .Map<T508InheritedQuery>()
       .Map<T508ParamsQuery>()
@@ -44,25 +44,25 @@ public class OperationEndpointDerivationShapeTests
   public static async Task Should_keep_nullable_enum_and_non_const_field_initializers()
   {
     const string Expected = "unset:null|preset:Slow|combined:Read, Write|shared:Slow";
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
-    (await App.RunAsync(["t508nullenum"])).ShouldBe(0);
-    terminal.OutputContains(Expected).ShouldBeTrue();
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
+    (await NuruApp.RunAsync(["t508nullenum"])).ShouldBe(0);
+    testTerminal.OutputContains(Expected).ShouldBeTrue();
 
-    using TestTerminal json = new();
-    CreateApp(json);
-    (await App.RunAsync(["t508nullenum", "--json-args", "{}"])).ShouldBe(0);
-    json.OutputContains(Expected).ShouldBeTrue();
+    using TestTerminal jsonTestTerminal = new();
+    CreateApp(jsonTestTerminal);
+    (await NuruApp.RunAsync(["t508nullenum", "--json-args", "{}"])).ShouldBe(0);
+    jsonTestTerminal.OutputContains(Expected).ShouldBeTrue();
 
-    using TestTerminal supplied = new();
-    CreateApp(supplied);
-    (await App.RunAsync(["t508nullenum", "--Preset", "Fast"])).ShouldBe(0);
-    supplied.OutputContains("preset:Fast").ShouldBeTrue();
+    using TestTerminal suppliedTestTerminal = new();
+    CreateApp(suppliedTestTerminal);
+    (await NuruApp.RunAsync(["t508nullenum", "--Preset", "Fast"])).ShouldBe(0);
+    suppliedTestTerminal.OutputContains("preset:Fast").ShouldBeTrue();
 
-    using TestTerminal described = new();
-    CreateApp(described);
-    (await App.RunAsync(["--capabilities"])).ShouldBe(0);
-    JsonElement endpoint = FindEndpoint(described.Output, "t508nullenum");
+    using TestTerminal describedTestTerminal = new();
+    CreateApp(describedTestTerminal);
+    (await NuruApp.RunAsync(["--capabilities"])).ShouldBe(0);
+    JsonElement endpoint = FindEndpoint(describedTestTerminal.Output, "t508nullenum");
     FindOption(endpoint, "Unset").GetProperty("defaultValue").GetString().ShouldBe("null");
     FindOption(endpoint, "Preset").GetProperty("defaultValue").GetString().ShouldBe("Slow");
     FindOption(endpoint, "Combined").GetProperty("defaultValue").GetString().ShouldBe("Read, Write");
@@ -71,25 +71,25 @@ public class OperationEndpointDerivationShapeTests
 
   public static async Task Should_take_defaults_from_primary_constructor_parameters()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
-    (await App.RunAsync(["t508posdefault", "--Name", "ada"])).ShouldBe(0);
-    terminal.OutputContains("name:ada|count:5|mode:Slow").ShouldBeTrue();
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
+    (await NuruApp.RunAsync(["t508posdefault", "--Name", "ada"])).ShouldBe(0);
+    testTerminal.OutputContains("name:ada|count:5|mode:Slow").ShouldBeTrue();
 
-    using TestTerminal json = new();
-    CreateApp(json);
-    (await App.RunAsync(["t508posdefault", "--json-args", """{"Name":"ada"}"""])).ShouldBe(0);
-    json.OutputContains("name:ada|count:5|mode:Slow").ShouldBeTrue();
+    using TestTerminal jsonTestTerminal = new();
+    CreateApp(jsonTestTerminal);
+    (await NuruApp.RunAsync(["t508posdefault", "--json-args", """{"Name":"ada"}"""])).ShouldBe(0);
+    jsonTestTerminal.OutputContains("name:ada|count:5|mode:Slow").ShouldBeTrue();
 
-    using TestTerminal supplied = new();
-    CreateApp(supplied);
-    (await App.RunAsync(["t508posdefault", "--Name", "ada", "--Count", "2", "--Mode", "Fast"])).ShouldBe(0);
-    supplied.OutputContains("name:ada|count:2|mode:Fast").ShouldBeTrue();
+    using TestTerminal suppliedTestTerminal = new();
+    CreateApp(suppliedTestTerminal);
+    (await NuruApp.RunAsync(["t508posdefault", "--Name", "ada", "--Count", "2", "--Mode", "Fast"])).ShouldBe(0);
+    suppliedTestTerminal.OutputContains("name:ada|count:2|mode:Fast").ShouldBeTrue();
 
-    using TestTerminal described = new();
-    CreateApp(described);
-    (await App.RunAsync(["--capabilities"])).ShouldBe(0);
-    JsonElement endpoint = FindEndpoint(described.Output, "t508posdefault");
+    using TestTerminal describedTestTerminal = new();
+    CreateApp(describedTestTerminal);
+    (await NuruApp.RunAsync(["--capabilities"])).ShouldBe(0);
+    JsonElement endpoint = FindEndpoint(describedTestTerminal.Output, "t508posdefault");
     JsonElement count = FindOption(endpoint, "Count");
     count.GetProperty("required").GetBoolean().ShouldBeFalse();
     count.GetProperty("defaultValue").GetString().ShouldBe("5");
@@ -99,30 +99,30 @@ public class OperationEndpointDerivationShapeTests
 
   public static async Task Should_not_copy_a_record_property_initializer_that_reads_a_parameter()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
-    (await App.RunAsync(["t508posinit", "--Name", " ada "])).ShouldBe(0);
-    terminal.OutputContains("name:ada|note:n").ShouldBeTrue();
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
+    (await NuruApp.RunAsync(["t508posinit", "--Name", " ada "])).ShouldBe(0);
+    testTerminal.OutputContains("name:ada|note:n").ShouldBeTrue();
 
-    using TestTerminal omitted = new();
-    CreateApp(omitted);
-    (await App.RunAsync(["t508posinit"])).ShouldBe(1);
+    using TestTerminal omittedTestTerminal = new();
+    CreateApp(omittedTestTerminal);
+    (await NuruApp.RunAsync(["t508posinit"])).ShouldBe(1);
   }
 
   public static async Task Should_keep_non_finite_enum_const_and_flags_defaults()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t508special"]);
+    int exitCode = await NuruApp.RunAsync(["t508special"]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("quiet:nan|up:inf|down:-inf|accent:fast|access:rw|cast:3|option:nan|soft:nan|rise:inf").ShouldBeTrue();
+    testTerminal.OutputContains("quiet:nan|up:inf|down:-inf|accent:fast|access:rw|cast:3|option:nan|soft:nan|rise:inf").ShouldBeTrue();
 
-    using TestTerminal describedTerminal = new();
-    CreateApp(describedTerminal);
-    int described = await App.RunAsync(["--capabilities"]);
+    using TestTerminal describedTestTerminal = new();
+    CreateApp(describedTestTerminal);
+    int described = await NuruApp.RunAsync(["--capabilities"]);
     described.ShouldBe(0);
-    JsonElement endpoint = FindEndpoint(describedTerminal.Output, "t508special");
+    JsonElement endpoint = FindEndpoint(describedTestTerminal.Output, "t508special");
     FindOption(endpoint, "Quiet").GetProperty("defaultValue").GetString().ShouldBe("NaN");
     FindOption(endpoint, "Up").GetProperty("defaultValue").GetString().ShouldBe("Infinity");
     FindOption(endpoint, "Down").GetProperty("defaultValue").GetString().ShouldBe("-Infinity");
@@ -136,65 +136,65 @@ public class OperationEndpointDerivationShapeTests
 
   public static async Task Should_reject_a_keyword_json_member_on_argv()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t508params", "--Params", "nope"]);
+    int exitCode = await NuruApp.RunAsync(["t508params", "--Params", "nope"]);
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("--Params is JSON. Pass it with --json-args.").ShouldBeTrue();
+    testTerminal.ErrorContains("--Params is JSON. Pass it with --json-args.").ShouldBeTrue();
   }
 
   public static async Task Should_not_derive_a_hidden_base_property()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int named = await App.RunAsync(["t508hide", "--title", "ada"]);
+    int named = await NuruApp.RunAsync(["t508hide", "--title", "ada"]);
     named.ShouldBe(0);
-    terminal.OutputContains("name:ada").ShouldBeTrue();
+    testTerminal.OutputContains("name:ada").ShouldBeTrue();
 
-    using TestTerminal omitted = new();
-    CreateApp(omitted);
-    int exitCode = await App.RunAsync(["t508hide"]);
+    using TestTerminal omittedTestTerminal = new();
+    CreateApp(omittedTestTerminal);
+    int exitCode = await NuruApp.RunAsync(["t508hide"]);
     exitCode.ShouldBe(0);
-    omitted.OutputContains("name:child").ShouldBeTrue();
+    omittedTestTerminal.OutputContains("name:child").ShouldBeTrue();
   }
 
   public static async Task Should_derive_a_record_class_and_an_inherited_property()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int recordExit = await App.RunAsync(["t508record", "--Title", "ada"]);
+    int recordExit = await NuruApp.RunAsync(["t508record", "--Title", "ada"]);
     recordExit.ShouldBe(0);
-    terminal.OutputContains("record:ada").ShouldBeTrue();
+    testTerminal.OutputContains("record:ada").ShouldBeTrue();
 
-    int inherited = await App.RunAsync(["t508inherited", "--Owner", "grace"]);
+    int inherited = await NuruApp.RunAsync(["t508inherited", "--Owner", "grace"]);
     inherited.ShouldBe(0);
-    terminal.OutputContains("owner:grace").ShouldBeTrue();
+    testTerminal.OutputContains("owner:grace").ShouldBeTrue();
   }
 
   public static async Task Should_keep_help_available_when_one_handler_is_missing()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int help = await App.RunAsync(["--help"]);
+    int help = await NuruApp.RunAsync(["--help"]);
     help.ShouldBe(0);
-    terminal.ErrorContains("No handler is registered").ShouldBeFalse();
-    terminal.OutputContains("No handler is registered").ShouldBeFalse();
+    testTerminal.ErrorContains("No handler is registered").ShouldBeFalse();
+    testTerminal.OutputContains("No handler is registered").ShouldBeFalse();
 
-    int capabilities = await App.RunAsync(["--capabilities"]);
+    int capabilities = await NuruApp.RunAsync(["--capabilities"]);
     capabilities.ShouldBe(0);
 
-    int missing = await App.RunAsync(["t508handlerless"]);
+    int missing = await NuruApp.RunAsync(["t508handlerless"]);
     missing.ShouldBe(1);
-    terminal.ErrorContains("No handler is registered for").ShouldBeTrue();
+    testTerminal.ErrorContains("No handler is registered for").ShouldBeTrue();
   }
   private static JsonElement FindEndpoint(string json, string pattern)
   {
-    using JsonDocument document = JsonDocument.Parse(json);
-    foreach (JsonElement endpoint in document.RootElement.GetProperty("endpoints").EnumerateArray())
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    foreach (JsonElement endpoint in jsonDocument.RootElement.GetProperty("endpoints").EnumerateArray())
     {
       if (endpoint.GetProperty("pattern").GetString() == pattern)
         return endpoint.Clone();
@@ -237,7 +237,7 @@ internal static class T508Numbers
 
   public const double Down = double.NegativeInfinity;
 
-  public const T508Mode Accent = T508Mode.Fast;
+  public const T508Mode AccentT508Mode = T508Mode.Fast;
 }
 
 [Flags]
@@ -250,7 +250,7 @@ internal enum T508Access
 
 public static class T508Shared
 {
-  public static readonly T508Mode Color = T508Mode.Slow;
+  public static readonly T508Mode ColorT508Mode = T508Mode.Slow;
 }
 
 [Operation("t508special")]
@@ -262,10 +262,13 @@ internal sealed class T508SpecialQuery : IQuery<string>
 
   public double Down { get; set; } = T508Numbers.Down;
 
-  public T508Mode Accent { get; set; } = T508Numbers.Accent;
+  [TypeStemIdentifier("CLI option name derived from the property")]
+  public T508Mode Accent { get; set; } = T508Numbers.AccentT508Mode;
 
+  [TypeStemIdentifier("CLI option name derived from the property")]
   public T508Access Access { get; set; } = T508Access.Read | T508Access.Write;
 
+  [TypeStemIdentifier("CLI option name derived from the property")]
   public T508Access Casted { get; set; } = (T508Access)3;
 
   [Option("quiet")]
@@ -299,14 +302,18 @@ internal sealed class T508SpecialQuery : IQuery<string>
 internal sealed class T508NullableEnumQuery : IQuery<string>
 {
 #pragma warning disable CA1805 // `= null` is the explicit nullable-enum initializer the capability defaultValue pins
+  [TypeStemIdentifier("CLI option name derived from the property")]
   public T508Mode? Unset { get; set; } = null;
 #pragma warning restore CA1805
 
+  [TypeStemIdentifier("CLI option name derived from the property")]
   public T508Mode? Preset { get; set; } = T508Mode.Slow;
 
+  [TypeStemIdentifier("CLI option name derived from the property")]
   public T508Access? Combined { get; set; } = (T508Access)3;
 
-  public T508Mode Shared { get; set; } = T508Shared.Color;
+  [TypeStemIdentifier("CLI option name derived from the property")]
+  public T508Mode Shared { get; set; } = T508Shared.ColorT508Mode;
 
   public sealed class Handler : IRequestHandler<T508NullableEnumQuery, string>
   {
@@ -322,7 +329,7 @@ internal sealed class T508NullableEnumQuery : IQuery<string>
 }
 
 [Operation("t508posdefault")]
-internal sealed record T508PositionalDefaultQuery(string Name, int Count = 5, T508Mode Mode = T508Mode.Slow) : IQuery<string>
+internal sealed record T508PositionalDefaultQuery(string Name, int Count = 5, [TypeStemIdentifier("CLI option name derived from the property")] T508Mode Mode = T508Mode.Slow) : IQuery<string>
 {
   public sealed class Handler : IRequestHandler<T508PositionalDefaultQuery, string>
   {

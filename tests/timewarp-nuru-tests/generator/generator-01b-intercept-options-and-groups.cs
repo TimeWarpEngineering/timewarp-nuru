@@ -23,90 +23,90 @@ namespace TimeWarp.Nuru.Tests.Generator.MinimalOptions
 
     public static async Task Should_parse_boolean_flag_option()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("opt-build --verbose")
           .WithHandler((bool verbose) => verbose ? "Building with verbose output" : "Building quietly")
           .AsCommand()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["opt-build", "--verbose"]);
+      int exitCode = await nuruApp.RunAsync(["opt-build", "--verbose"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("verbose output").ShouldBeTrue();
+      testTerminal.OutputContains("verbose output").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_parse_flag_with_alias()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("opt-push {env} --force,-f")
           .WithHandler((string env, bool force) => force ? $"Force pushing to {env}" : $"Safe push to {env}")
           .AsCommand()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["opt-push", "prod", "-f"]);
+      int exitCode = await nuruApp.RunAsync(["opt-push", "prod", "-f"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Force pushing to prod").ShouldBeTrue();
+      testTerminal.OutputContains("Force pushing to prod").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_parse_option_with_value()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("opt-make --config {mode}")
           .WithHandler((string mode) => $"Making in {mode} mode")
           .AsCommand()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["opt-make", "--config", "release"]);
+      int exitCode = await nuruApp.RunAsync(["opt-make", "--config", "release"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Making in release mode").ShouldBeTrue();
+      testTerminal.OutputContains("Making in release mode").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_parse_option_with_alias_and_value()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("opt-compile --output,-o {file}")
           .WithHandler((string file) => $"Output to {file}")
           .AsCommand()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["opt-compile", "-o", "out.dll"]);
+      int exitCode = await nuruApp.RunAsync(["opt-compile", "-o", "out.dll"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Output to out.dll").ShouldBeTrue();
+      testTerminal.OutputContains("Output to out.dll").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_parse_multiple_options()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("multi-opt {env} --verbose --force --config {mode}")
           .WithHandler((string env, bool verbose, bool force, string mode) =>
             $"Multi-opt to {env}: verbose={verbose}, force={force}, mode={mode}")
@@ -114,20 +114,20 @@ namespace TimeWarp.Nuru.Tests.Generator.MinimalOptions
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["multi-opt", "prod", "--verbose", "--force", "--config", "release"]);
+      int exitCode = await nuruApp.RunAsync(["multi-opt", "prod", "--verbose", "--force", "--config", "release"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Multi-opt to prod: verbose=True, force=True, mode=release").ShouldBeTrue();
+      testTerminal.OutputContains("Multi-opt to prod: verbose=True, force=True, mode=release").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_match_grouped_route()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .WithGroupPrefix("grp-admin")
           .Map("status")
             .WithHandler(() => "admin status ok")
@@ -136,20 +136,20 @@ namespace TimeWarp.Nuru.Tests.Generator.MinimalOptions
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["grp-admin", "status"]);
+      int exitCode = await nuruApp.RunAsync(["grp-admin", "status"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("admin status ok").ShouldBeTrue();
+      testTerminal.OutputContains("admin status ok").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_match_nested_group_route()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .WithGroupPrefix("grp-admin")
           .Map("restart")
             .WithHandler(() => "restarting...")
@@ -164,20 +164,20 @@ namespace TimeWarp.Nuru.Tests.Generator.MinimalOptions
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["grp-admin", "config", "get", "debug"]);
+      int exitCode = await nuruApp.RunAsync(["grp-admin", "config", "get", "debug"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("config value: debug").ShouldBeTrue();
+      testTerminal.OutputContains("config value: debug").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_match_outer_group_route_after_nested_group()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .WithGroupPrefix("grp-admin")
           .WithGroupPrefix("config")
             .Map("list")
@@ -192,10 +192,10 @@ namespace TimeWarp.Nuru.Tests.Generator.MinimalOptions
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["grp-admin", "status"]);
+      int exitCode = await nuruApp.RunAsync(["grp-admin", "status"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("admin status").ShouldBeTrue();
+      testTerminal.OutputContains("admin status").ShouldBeTrue();
 
       await Task.CompletedTask;
     }

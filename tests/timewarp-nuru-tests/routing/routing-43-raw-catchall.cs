@@ -24,284 +24,284 @@ public class RawCatchAllRoutingTests
 
   public static async Task Should_pass_every_token_through_a_default_raw_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("{**args}").WithHandler((string[] args) => string.Join("|", args)).AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(Tokens);
+    int exitCode = await nuruApp.RunAsync(Tokens);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe(string.Join("|", Tokens));
+    testTerminal.Output.Trim().ShouldBe(string.Join("|", Tokens));
   }
 
   public static async Task Should_pass_every_token_through_a_literal_prefixed_raw_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("tail {**args}").WithHandler((string[] args) => string.Join("|", args)).AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["tail", .. Tokens]);
+    int exitCode = await nuruApp.RunAsync(["tail", .. Tokens]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe(string.Join("|", Tokens));
+    testTerminal.Output.Trim().ShouldBe(string.Join("|", Tokens));
   }
 
   public static async Task Should_keep_slash_and_colon_configuration_forms()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("{**args}").WithHandler((string[] args) => string.Join("|", args)).AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["/lines=40", "--Foo:Bar=1"]);
+    int exitCode = await nuruApp.RunAsync(["/lines=40", "--Foo:Bar=1"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("/lines=40|--Foo:Bar=1");
+    testTerminal.Output.Trim().ShouldBe("/lines=40|--Foo:Bar=1");
   }
 
   public static async Task Should_match_an_empty_raw_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("{**args}").WithHandler((string[] args) => string.Join("|", args)).AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync([]);
+    int exitCode = await nuruApp.RunAsync([]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("");
+    testTerminal.Output.Trim().ShouldBe("");
   }
 
   public static async Task Should_pass_help_version_and_capabilities_through_a_default_raw_route()
   {
-    using TestTerminal helpTerminal = new();
-    NuruApp helpApp = NuruApp.CreateBuilder()
-      .UseTerminal(helpTerminal)
+    using TestTerminal helpTestTerminal = new();
+    NuruApp helpNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(helpTestTerminal)
       .Map("{**args}").WithHandler((string[] args) => string.Join("|", args)).AsCommand().Done()
       .Build();
-    (await helpApp.RunAsync(["--help"])).ShouldBe(0);
-    helpTerminal.Output.Trim().ShouldBe("--help");
+    (await helpNuruApp.RunAsync(["--help"])).ShouldBe(0);
+    helpTestTerminal.Output.Trim().ShouldBe("--help");
 
-    using TestTerminal versionTerminal = new();
-    NuruApp versionApp = NuruApp.CreateBuilder()
-      .UseTerminal(versionTerminal)
+    using TestTerminal versionTestTerminal = new();
+    NuruApp versionNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(versionTestTerminal)
       .Map("{**args}").WithHandler((string[] args) => string.Join("|", args)).AsCommand().Done()
       .Build();
-    (await versionApp.RunAsync(["--version"])).ShouldBe(0);
-    versionTerminal.Output.Trim().ShouldBe("--version");
+    (await versionNuruApp.RunAsync(["--version"])).ShouldBe(0);
+    versionTestTerminal.Output.Trim().ShouldBe("--version");
 
-    using TestTerminal capabilitiesTerminal = new();
-    NuruApp capabilitiesApp = NuruApp.CreateBuilder()
-      .UseTerminal(capabilitiesTerminal)
+    using TestTerminal capabilitiesTestTerminal = new();
+    NuruApp capabilitiesNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(capabilitiesTestTerminal)
       .Map("{**args}").WithHandler((string[] args) => string.Join("|", args)).AsCommand().Done()
       .Build();
-    (await capabilitiesApp.RunAsync(["--capabilities"])).ShouldBe(0);
-    capabilitiesTerminal.Output.Trim().ShouldBe("--capabilities");
+    (await capabilitiesNuruApp.RunAsync(["--capabilities"])).ShouldBe(0);
+    capabilitiesTestTerminal.Output.Trim().ShouldBe("--capabilities");
   }
 
   public static async Task Should_leave_app_help_when_the_raw_route_has_a_literal()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("tail {**args}").WithHandler((string[] args) => string.Join("|", args)).AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Commands:").ShouldBeTrue();
-    terminal.OutputContains("-n").ShouldBeFalse();
+    testTerminal.OutputContains("Commands:").ShouldBeTrue();
+    testTerminal.OutputContains("-n").ShouldBeFalse();
   }
 
   public static async Task Should_pass_help_through_on_the_raw_command()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("tail {**args}").WithHandler((string[] args) => string.Join("|", args)).AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["tail", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["tail", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("--help");
-    terminal.OutputContains("Parameters:").ShouldBeFalse();
+    testTerminal.Output.Trim().ShouldBe("--help");
+    testTerminal.OutputContains("Parameters:").ShouldBeFalse();
   }
 
   public static async Task Should_pass_tail_dash_i_to_the_handler()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("tail {**args}").WithHandler((string[] args) => string.Join("|", args)).AsCommand().Done()
       .AddRepl()
       .Build();
 
-    int exitCode = await app.RunAsync(["tail", "-i"]);
+    int exitCode = await nuruApp.RunAsync(["tail", "-i"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("-i");
+    testTerminal.Output.Trim().ShouldBe("-i");
   }
 
   public static async Task Should_reject_option_shaped_token_on_star_catchall()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("{*args}").WithHandler((string[] args) => string.Join("|", args)).AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["-n", "40"]);
+    int exitCode = await nuruApp.RunAsync(["-n", "40"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '-n'").ShouldBeTrue();
-    terminal.OutputContains("-n").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '-n'").ShouldBeTrue();
+    testTerminal.OutputContains("-n").ShouldBeFalse();
   }
 
   public static async Task Should_let_a_more_specific_route_keep_configuration_stripping()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "status-hit").AsCommand().Done()
       .Map("{**args}").WithHandler((string[] args) => "raw:" + string.Join("|", args)).AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["status", "--Logging:LogLevel:Default=Debug"]);
+    int exitCode = await nuruApp.RunAsync(["status", "--Logging:LogLevel:Default=Debug"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("status-hit");
+    testTerminal.Output.Trim().ShouldBe("status-hit");
   }
 
   public static async Task Should_prefer_a_parameter_route_and_fall_through_to_raw()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("tail {file}").WithHandler((string file) => "file:" + file).AsCommand().Done()
       .Map("tail {**args}").WithHandler((string[] args) => "raw:" + string.Join("|", args)).AsCommand().Done()
       .Build();
 
-    (await app.RunAsync(["tail", "readme"])).ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("file:readme");
+    (await nuruApp.RunAsync(["tail", "readme"])).ShouldBe(0);
+    testTerminal.Output.Trim().ShouldBe("file:readme");
   }
 
   public static async Task Should_fall_through_to_raw_when_the_parameter_route_sees_an_option()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("tail {file}").WithHandler((string file) => "file:" + file).AsCommand().Done()
       .Map("tail {**args}").WithHandler((string[] args) => "raw:" + string.Join("|", args)).AsCommand().Done()
       .Build();
 
-    (await app.RunAsync(["tail", "-n", "40"])).ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("raw:-n|40");
+    (await nuruApp.RunAsync(["tail", "-n", "40"])).ShouldBe(0);
+    testTerminal.Output.Trim().ShouldBe("raw:-n|40");
   }
 
   public static async Task Should_pass_tokens_through_in_the_repl()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("tail -n 40");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("tail -n 40");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("tail {**args}").WithHandler((string[] args) => string.Join("|", args)).AsCommand().Done()
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("-n|40").ShouldBeTrue();
+    testTerminal.OutputContains("-n|40").ShouldBeTrue();
   }
 
   public static async Task Should_pass_every_token_through_a_grouped_endpoint_raw_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Raw602TailCommand>()
       .Map<Raw602TailShowCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["raw602-tail", .. Tokens]);
+    int exitCode = await nuruApp.RunAsync(["raw602-tail", .. Tokens]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe(string.Join("|", Tokens));
+    testTerminal.Output.Trim().ShouldBe(string.Join("|", Tokens));
   }
 
   public static async Task Should_pass_help_through_a_grouped_endpoint_raw_route()
   {
-    using TestTerminal helpTerminal = new();
-    NuruApp helpApp = NuruApp.CreateBuilder()
-      .UseTerminal(helpTerminal)
+    using TestTerminal helpTestTerminal = new();
+    NuruApp helpNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(helpTestTerminal)
       .Map<Raw602TailCommand>()
       .Map<Raw602TailShowCommand>()
       .Build();
 
-    (await helpApp.RunAsync(["raw602-tail", "--help"])).ShouldBe(0);
-    helpTerminal.Output.Trim().ShouldBe("--help");
-    helpTerminal.OutputContains("commands:").ShouldBeFalse();
+    (await helpNuruApp.RunAsync(["raw602-tail", "--help"])).ShouldBe(0);
+    helpTestTerminal.Output.Trim().ShouldBe("--help");
+    helpTestTerminal.OutputContains("commands:").ShouldBeFalse();
 
-    using TestTerminal shortTerminal = new();
-    NuruApp shortApp = NuruApp.CreateBuilder()
-      .UseTerminal(shortTerminal)
+    using TestTerminal shortTestTerminal = new();
+    NuruApp shortNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(shortTestTerminal)
       .Map<Raw602TailCommand>()
       .Map<Raw602TailShowCommand>()
       .Build();
 
-    (await shortApp.RunAsync(["raw602-tail", "-h"])).ShouldBe(0);
-    shortTerminal.Output.Trim().ShouldBe("-h");
+    (await shortNuruApp.RunAsync(["raw602-tail", "-h"])).ShouldBe(0);
+    shortTestTerminal.Output.Trim().ShouldBe("-h");
 
-    using TestTerminal versionTerminal = new();
-    NuruApp versionApp = NuruApp.CreateBuilder()
-      .UseTerminal(versionTerminal)
+    using TestTerminal versionTestTerminal = new();
+    NuruApp versionNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(versionTestTerminal)
       .Map<Raw602TailCommand>()
       .Build();
 
-    (await versionApp.RunAsync(["raw602-tail", "--version"])).ShouldBe(0);
-    versionTerminal.Output.Trim().ShouldBe("--version");
+    (await versionNuruApp.RunAsync(["raw602-tail", "--version"])).ShouldBe(0);
+    versionTestTerminal.Output.Trim().ShouldBe("--version");
 
-    using TestTerminal showTerminal = new();
-    NuruApp showApp = NuruApp.CreateBuilder()
-      .UseTerminal(showTerminal)
+    using TestTerminal showTestTerminal = new();
+    NuruApp showNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(showTestTerminal)
       .Map<Raw602TailCommand>()
       .Map<Raw602TailShowCommand>()
       .Build();
 
-    (await showApp.RunAsync(["raw602-tail", "show", "--help"])).ShouldBe(0);
-    showTerminal.OutputContains("raw602-tail show").ShouldBeTrue();
-    showTerminal.OutputContains("Show the log").ShouldBeTrue();
-    showTerminal.Output.Trim().ShouldNotBe("show");
+    (await showNuruApp.RunAsync(["raw602-tail", "show", "--help"])).ShouldBe(0);
+    showTestTerminal.OutputContains("raw602-tail show").ShouldBeTrue();
+    showTestTerminal.OutputContains("Show the log").ShouldBeTrue();
+    showTestTerminal.Output.Trim().ShouldNotBe("show");
   }
 
   public static async Task Should_pass_every_token_through_a_raw_route_alias()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("tail {**args}").WithAlias("t").WithHandler((string[] args) => string.Join("|", args)).AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["t", .. Tokens]);
+    int exitCode = await nuruApp.RunAsync(["t", .. Tokens]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe(string.Join("|", Tokens));
+    testTerminal.Output.Trim().ShouldBe(string.Join("|", Tokens));
   }
 
   public static async Task Should_apply_a_configuration_override_and_keep_it_on_a_raw_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddConfiguration()
       .Map("tail {**args}")
         .WithHandler((string[] args, IConfiguration config) =>
@@ -310,25 +310,25 @@ public class RawCatchAllRoutingTests
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["tail", "--lines=40"]);
+    int exitCode = await nuruApp.RunAsync(["tail", "--lines=40"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("--lines=40 cfg:40");
+    testTerminal.Output.Trim().ShouldBe("--lines=40 cfg:40");
   }
 
   public static async Task Should_miss_a_raw_route_when_the_override_precedes_the_literal()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("tail {**args}").WithHandler((string[] args) => "raw:" + string.Join("|", args)).AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--Logging:LogLevel:Default=Debug", "tail", "-n", "4"]);
+    int exitCode = await nuruApp.RunAsync(["--Logging:LogLevel:Default=Debug", "tail", "-n", "4"]);
 
     exitCode.ShouldBe(1);
-    terminal.OutputContains("raw:").ShouldBeFalse();
-    terminal.ErrorContains("Unknown command").ShouldBeTrue();
+    testTerminal.OutputContains("raw:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown command").ShouldBeTrue();
   }
 }
 

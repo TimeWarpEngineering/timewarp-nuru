@@ -35,21 +35,21 @@ public class MultilineEditingTests
     // Input "echo helloworld" split at position 10 becomes "echo hello" + "world".
     // When executed, multiline input joins with space → "echo hello world".
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("echo helloworld");
-    terminal.QueueKey(ConsoleKey.Home);
-    terminal.QueueKey(ConsoleKey.RightArrow, ctrl: true);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("echo helloworld");
+    testTerminal.QueueKey(ConsoleKey.Home);
+    testTerminal.QueueKey(ConsoleKey.RightArrow, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {*args}")
         .WithHandler((string[] args) => $"ECHO:{string.Join(" ", args)}")
         .AsCommand()
@@ -65,12 +65,12 @@ public class MultilineEditingTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ECHO:").ShouldBeTrue("Echo route should execute");
-    terminal.OutputContains("hello").ShouldBeTrue("First part should be in output");
-    terminal.OutputContains("world").ShouldBeTrue("Second part should be in output");
-    terminal.OutputContains("SHOULD NOT EXECUTE").ShouldBeFalse("hello/world should not execute separately");
+    testTerminal.OutputContains("ECHO:").ShouldBeTrue("Echo route should execute");
+    testTerminal.OutputContains("hello").ShouldBeTrue("First part should be in output");
+    testTerminal.OutputContains("world").ShouldBeTrue("Second part should be in output");
+    testTerminal.OutputContains("SHOULD NOT EXECUTE").ShouldBeFalse("hello/world should not execute separately");
   }
 
   public static async Task Should_add_multiple_lines_with_shift_enter()
@@ -79,17 +79,17 @@ public class MultilineEditingTests
     // shift-enter is used as a separator like space when matching commands
     #endregion
 
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("line1");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("line2");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("line3");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("line1");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("line2");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("line3");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("line1 line2 line3")
         .WithHandler(() => "command-matched")
         .AsCommand()
@@ -97,22 +97,22 @@ public class MultilineEditingTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("command-matched").ShouldBeTrue("All three lines should be executed as one command");
+    testTerminal.OutputContains("command-matched").ShouldBeTrue("All three lines should be executed as one command");
   }
 
   public static async Task Should_execute_full_multiline_input_on_enter()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("deploy");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("--env production");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("deploy");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("--env production");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env {env}")
         .WithHandler((string env) => $"DEPLOYED: {env}")
         .AsCommand()
@@ -120,23 +120,23 @@ public class MultilineEditingTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("DEPLOYED: production").ShouldBeTrue("Deploy command should execute with env parameter");
+    testTerminal.OutputContains("DEPLOYED: production").ShouldBeTrue("Deploy command should execute with env parameter");
   }
 
   public static async Task Should_add_multiline_input_to_history()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("testcmd");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("arg1");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("history");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("testcmd");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("arg1");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("history");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("testcmd {*args}")
         .WithHandler((string[] args) => "OK")
         .AsCommand()
@@ -144,23 +144,23 @@ public class MultilineEditingTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Command History:").ShouldBeTrue("History command should display");
-    terminal.OutputContains("testcmd").ShouldBeTrue("Multiline command should be in history");
+    testTerminal.OutputContains("Command History:").ShouldBeTrue("History command should display");
+    testTerminal.OutputContains("testcmd").ShouldBeTrue("Multiline command should be in history");
   }
 
   public static async Task Should_display_continuation_prompt()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("first");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("second");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("first");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("second");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("first")
         .WithHandler(() => "first-ok")
         .AsCommand()
@@ -176,22 +176,22 @@ public class MultilineEditingTests
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains(">>").ShouldBeTrue("Should display continuation prompt");
+    testTerminal.OutputContains(">>").ShouldBeTrue("Should display continuation prompt");
   }
 
   public static async Task Should_use_custom_continuation_prompt()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("first");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("second");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("first");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("second");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("first")
         .WithHandler(() => "first-ok")
         .AsCommand()
@@ -207,9 +207,9 @@ public class MultilineEditingTests
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("...").ShouldBeTrue("Should display custom continuation prompt");
+    testTerminal.OutputContains("...").ShouldBeTrue("Should display custom continuation prompt");
   }
 
   public static async Task Should_preserve_newline_inside_quoted_string()
@@ -219,17 +219,17 @@ public class MultilineEditingTests
     // matching PSReadLine behavior. Quotes are stripped but content is preserved.
     #endregion
 
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("echo");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("\"hello");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("world\"");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("echo");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("\"hello");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("world\"");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {message}")
         .WithHandler((string message) => $"ECHO:message='{message}'")
         .AsCommand()
@@ -237,22 +237,22 @@ public class MultilineEditingTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ECHO:message='hello").ShouldBeTrue("First part preserved");
-    terminal.OutputContains("world'").ShouldBeTrue("Second part preserved");
+    testTerminal.OutputContains("ECHO:message='hello").ShouldBeTrue("First part preserved");
+    testTerminal.OutputContains("world'").ShouldBeTrue("Second part preserved");
   }
 
   public static async Task Should_handle_shift_enter_on_empty_line()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("content");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("content");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("content")
         .WithHandler(() => "content-ok")
         .AsCommand()
@@ -260,24 +260,24 @@ public class MultilineEditingTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("content-ok").ShouldBeTrue("Should handle content after empty first line");
+    testTerminal.OutputContains("content-ok").ShouldBeTrue("Should handle content after empty first line");
   }
 
   public static async Task Should_reset_multiline_mode_after_execution()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("multi");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("line");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueKeys("test");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("multi");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("line");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueKeys("test");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("test")
         .WithHandler(() => "TEST OK")
         .AsCommand()
@@ -285,9 +285,9 @@ public class MultilineEditingTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("TEST OK").ShouldBeTrue("Single-line command should work after multiline");
+    testTerminal.OutputContains("TEST OK").ShouldBeTrue("Single-line command should work after multiline");
   }
 }
 }

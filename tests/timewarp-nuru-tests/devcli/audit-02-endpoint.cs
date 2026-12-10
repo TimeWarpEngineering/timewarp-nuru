@@ -44,16 +44,16 @@ public class AuditEndpointTests
 
   public static async Task Audit_help_lists_both_options()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<AuditCommand>()
       .Build();
 
-    await app.RunAsync(["audit", "--help"]);
+    await nuruApp.RunAsync(["audit", "--help"]);
 
-    terminal.OutputContains("--force").ShouldBeTrue();
-    terminal.OutputContains("--verbose").ShouldBeTrue();
+    testTerminal.OutputContains("--force").ShouldBeTrue();
+    testTerminal.OutputContains("--verbose").ShouldBeTrue();
   }
 
   private static async Task RunsCleanAsync(string[] args)
@@ -61,16 +61,16 @@ public class AuditEndpointTests
     int originalExitCode = Environment.ExitCode;
     try
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<AuditCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(args);
+      int exitCode = await nuruApp.RunAsync(args);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains(DevAuditRunner.NothingToRunLine).ShouldBeTrue();
+      testTerminal.OutputContains(DevAuditRunner.NothingToRunLine).ShouldBeTrue();
     }
     finally
     {

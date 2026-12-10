@@ -42,10 +42,10 @@ public sealed class AnalyzeCommand : ICommand<Unit>
       string slnxPath = Path.Combine(repoRoot, "timewarp-nuru.slnx");
       List<string> projects = [];
 
-      XDocument doc = XDocument.Load(slnxPath);
-      foreach (XElement project in doc.Descendants("Project"))
+      XDocument xDocument = XDocument.Load(slnxPath);
+      foreach (XElement projectXElement in xDocument.Descendants("Project"))
       {
-        string? projectPath = project.Attribute("Path")?.Value;
+        string? projectPath = projectXElement.Attribute("Path")?.Value;
         if (!string.IsNullOrEmpty(projectPath))
         {
           projects.Add(Path.Combine(repoRoot, projectPath));
@@ -69,16 +69,16 @@ public sealed class AnalyzeCommand : ICommand<Unit>
           Terminal.WriteLine($"  Fixing diagnostic: {command.Diagnostic}");
         }
 
-        CommandResult analyzeResult = DotNet.Tool().Run("roslynator")
+        CommandResult analyzeCommandResult = DotNet.Tool().Run("roslynator")
           .WithArguments([.. roslynatorArgs])
           .Build();
 
         if (command.Verbose)
         {
-          Terminal.WriteLine(analyzeResult.ToCommandString());
+          Terminal.WriteLine(analyzeCommandResult.ToCommandString());
         }
 
-        int exitCode = await analyzeResult.RunAsync();
+        int exitCode = await analyzeCommandResult.RunAsync();
 
         if (exitCode == 0)
         {

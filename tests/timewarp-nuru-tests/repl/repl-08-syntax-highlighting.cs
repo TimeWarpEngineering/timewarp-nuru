@@ -37,12 +37,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_highlight_known_command()
   {
-    IReplRouteProvider routeProvider = new TestReplRouteProvider("status");
+    IReplRouteProvider replRouteProvider = new TestReplRouteProvider("status");
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter highlighter = new(routeProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
 
-    string result = highlighter.Highlight("status");
+    string result = syntaxHighlighter.Highlight("status");
 
     result.ShouldContain(SyntaxColors.CommandColor);
     result.ShouldContain(AnsiColors.Reset);
@@ -52,12 +52,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_use_default_color_for_unknown_text()
   {
-    IReplRouteProvider routeProvider = new TestReplRouteProvider("status");
+    IReplRouteProvider replRouteProvider = new TestReplRouteProvider("status");
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter highlighter = new(routeProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
 
-    string result = highlighter.Highlight("unknown");
+    string result = syntaxHighlighter.Highlight("unknown");
 
     result.ShouldContain(SyntaxColors.DefaultTokenColor);
 
@@ -66,12 +66,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_highlight_long_options()
   {
-    IReplRouteProvider routeProvider = new TestReplRouteProvider();
+    IReplRouteProvider replRouteProvider = new TestReplRouteProvider();
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter highlighter = new(routeProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
 
-    string result = highlighter.Highlight("--verbose");
+    string result = syntaxHighlighter.Highlight("--verbose");
 
     result.ShouldContain(SyntaxColors.KeywordColor);
 
@@ -80,12 +80,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_highlight_short_options()
   {
-    IReplRouteProvider routeProvider = new TestReplRouteProvider();
+    IReplRouteProvider replRouteProvider = new TestReplRouteProvider();
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter highlighter = new(routeProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
 
-    string result = highlighter.Highlight("-v");
+    string result = syntaxHighlighter.Highlight("-v");
 
     result.ShouldContain(SyntaxColors.OperatorColor);
 
@@ -94,12 +94,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_highlight_string_literals()
   {
-    IReplRouteProvider routeProvider = new TestReplRouteProvider();
+    IReplRouteProvider replRouteProvider = new TestReplRouteProvider();
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter highlighter = new(routeProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
 
-    string result = highlighter.Highlight("\"hello world\"");
+    string result = syntaxHighlighter.Highlight("\"hello world\"");
 
     result.ShouldContain(SyntaxColors.StringColor);
 
@@ -108,12 +108,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_highlight_numbers()
   {
-    IReplRouteProvider routeProvider = new TestReplRouteProvider();
+    IReplRouteProvider replRouteProvider = new TestReplRouteProvider();
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter highlighter = new(routeProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
 
-    string result = highlighter.Highlight("42");
+    string result = syntaxHighlighter.Highlight("42");
 
     result.ShouldContain(SyntaxColors.NumberColor);
 
@@ -122,12 +122,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_highlight_mixed_tokens()
   {
-    IReplRouteProvider routeProvider = new TestReplRouteProvider("deploy");
+    IReplRouteProvider replRouteProvider = new TestReplRouteProvider("deploy");
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter highlighter = new(routeProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
 
-    string result = highlighter.Highlight("deploy --env \"production\" -v 42");
+    string result = syntaxHighlighter.Highlight("deploy --env \"production\" -v 42");
 
     result.ShouldContain(AnsiColors.Reset);
     result.Length.ShouldBeGreaterThan("deploy --env \"production\" -v 42".Length);
@@ -137,12 +137,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_return_empty_for_empty_input()
   {
-    IReplRouteProvider routeProvider = new TestReplRouteProvider();
+    IReplRouteProvider replRouteProvider = new TestReplRouteProvider();
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter highlighter = new(routeProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
 
-    string result = highlighter.Highlight("");
+    string result = syntaxHighlighter.Highlight("");
 
     result.ShouldBe("");
 
@@ -151,13 +151,13 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_use_command_cache()
   {
-    IReplRouteProvider routeProvider = new TestReplRouteProvider("status");
+    IReplRouteProvider replRouteProvider = new TestReplRouteProvider("status");
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter highlighter = new(routeProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
 
-    string result1 = highlighter.Highlight("status");
-    string result2 = highlighter.Highlight("status");
+    string result1 = syntaxHighlighter.Highlight("status");
+    string result2 = syntaxHighlighter.Highlight("status");
 
     result1.ShouldBe(result2);
 

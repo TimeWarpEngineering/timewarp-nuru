@@ -78,9 +78,9 @@ public class DoctorEndpointTests
     (int exitCode, string output) = await RunAsync(["doctor", "--only", RepoTestDoctorCheck.CheckArea, "--json"]);
 
     exitCode.ShouldBe(0);
-    using JsonDocument document = JsonDocument.Parse(output);
-    document.RootElement.GetProperty("warned").GetInt32().ShouldBe(1);
-    JsonElement entry = document.RootElement.GetProperty("checks")[0];
+    using JsonDocument jsonDocument = JsonDocument.Parse(output);
+    jsonDocument.RootElement.GetProperty("warned").GetInt32().ShouldBe(1);
+    JsonElement entry = jsonDocument.RootElement.GetProperty("checks")[0];
     entry.GetProperty("name").GetString().ShouldBe(RepoTestDoctorCheck.CheckName);
     entry.GetProperty("fix").GetString().ShouldBe("local");
   }
@@ -114,18 +114,18 @@ public class DoctorEndpointTests
 
   public static async Task Doctor_help_lists_its_options()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<DoctorCommand>()
       .Build();
 
-    await app.RunAsync(["doctor", "--help"]);
+    await nuruApp.RunAsync(["doctor", "--help"]);
 
-    terminal.OutputContains("--fix").ShouldBeTrue();
-    terminal.OutputContains("--json").ShouldBeTrue();
-    terminal.OutputContains("--only").ShouldBeTrue();
-    terminal.OutputContains("--skip").ShouldBeTrue();
+    testTerminal.OutputContains("--fix").ShouldBeTrue();
+    testTerminal.OutputContains("--json").ShouldBeTrue();
+    testTerminal.OutputContains("--only").ShouldBeTrue();
+    testTerminal.OutputContains("--skip").ShouldBeTrue();
   }
 
   private static async Task<(int ExitCode, string Output)> RunAsync(string[] args)
@@ -134,14 +134,14 @@ public class DoctorEndpointTests
     try
     {
       Environment.ExitCode = 0;
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<DoctorCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(args);
-      return (exitCode != 0 ? exitCode : Environment.ExitCode, terminal.Output);
+      int exitCode = await nuruApp.RunAsync(args);
+      return (exitCode != 0 ? exitCode : Environment.ExitCode, testTerminal.Output);
     }
     finally
     {
@@ -174,9 +174,9 @@ internal sealed class RepoTestDoctorCheck : IDevDoctorCheck
 
   public ValueTask<DevDoctorCheckResult> RunAsync(DevDoctorContext devDoctorContext, CancellationToken cancellationToken)
   {
-    DevDoctorCheckResult result = Results[Math.Min(Runs, Results.Length - 1)];
+    DevDoctorCheckResult devDoctorCheckResult = Results[Math.Min(Runs, Results.Length - 1)];
     Runs++;
-    return ValueTask.FromResult(result);
+    return ValueTask.FromResult(devDoctorCheckResult);
   }
 
   public ValueTask<DevDoctorFixOutcome> FixAsync(DevDoctorContext devDoctorContext, CancellationToken cancellationToken)

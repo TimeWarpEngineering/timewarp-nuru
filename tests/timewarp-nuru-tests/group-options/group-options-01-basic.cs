@@ -19,283 +19,283 @@ public class GroupOptionTests
 
   public static async Task Should_inherit_single_group_option_with_long_form()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419BasicStatusCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "basic", "status", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "basic", "status", "--verbose"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Status: verbose=True").ShouldBeTrue();
+    testTerminal.OutputContains("Status: verbose=True").ShouldBeTrue();
   }
 
   public static async Task Should_inherit_single_group_option_with_short_form()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419BasicStatusCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "basic", "status", "-v"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "basic", "status", "-v"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Status: verbose=True").ShouldBeTrue();
+    testTerminal.OutputContains("Status: verbose=True").ShouldBeTrue();
   }
 
   public static async Task Should_use_default_when_group_option_not_provided()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419BasicStatusCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "basic", "status"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "basic", "status"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Status: verbose=False").ShouldBeTrue();
+    testTerminal.OutputContains("Status: verbose=False").ShouldBeTrue();
   }
 
   public static async Task Should_support_multiple_group_options()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419MultiDeployCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "multi", "deploy", "--verbose", "--dry-run"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "multi", "deploy", "--verbose", "--dry-run"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Deploy: verbose=True, dryRun=True").ShouldBeTrue();
+    testTerminal.OutputContains("Deploy: verbose=True, dryRun=True").ShouldBeTrue();
   }
 
   public static async Task Should_support_mixed_short_and_long_forms()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419MultiDeployCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "multi", "deploy", "-v", "-d"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "multi", "deploy", "-v", "-d"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Deploy: verbose=True, dryRun=True").ShouldBeTrue();
+    testTerminal.OutputContains("Deploy: verbose=True, dryRun=True").ShouldBeTrue();
   }
 
   public static async Task Should_handle_partial_group_options()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419MultiDeployCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "multi", "deploy", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "multi", "deploy", "--verbose"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Deploy: verbose=True, dryRun=False").ShouldBeTrue();
+    testTerminal.OutputContains("Deploy: verbose=True, dryRun=False").ShouldBeTrue();
   }
 
   public static async Task Should_coexist_with_route_level_options()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419MixedCommitCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "mixed", "commit", "--verbose", "--message", "test commit"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "mixed", "commit", "--verbose", "--message", "test commit"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Commit: verbose=True, message=test commit").ShouldBeTrue();
+    testTerminal.OutputContains("Commit: verbose=True, message=test commit").ShouldBeTrue();
   }
 
   public static async Task Should_handle_only_route_options_without_group_options()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419MixedCommitCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "mixed", "commit", "-m", "quick fix"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "mixed", "commit", "-m", "quick fix"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Commit: verbose=False, message=quick fix").ShouldBeTrue();
+    testTerminal.OutputContains("Commit: verbose=False, message=quick fix").ShouldBeTrue();
   }
 
   public static async Task Should_handle_only_group_options_without_route_options()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419MixedCommitCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "mixed", "commit", "-v"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "mixed", "commit", "-v"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Commit: verbose=True, message=").ShouldBeTrue();
+    testTerminal.OutputContains("Commit: verbose=True, message=").ShouldBeTrue();
   }
 
   public static async Task Should_inherit_group_options_through_nested_groups()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419GrandchildCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "parent", "child", "action", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "parent", "child", "action", "--verbose"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Grandchild: verbose=True").ShouldBeTrue();
+    testTerminal.OutputContains("Grandchild: verbose=True").ShouldBeTrue();
   }
 
   public static async Task Should_merge_options_from_multiple_ancestors()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419GrandchildCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "parent", "child", "action", "-v", "-d"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "parent", "child", "action", "-v", "-d"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Grandchild: verbose=True, dryRun=True").ShouldBeTrue();
+    testTerminal.OutputContains("Grandchild: verbose=True, dryRun=True").ShouldBeTrue();
   }
 
   public static async Task Should_show_group_options_in_route_help()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419BasicStatusCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "basic", "status", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "basic", "status", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("--verbose").ShouldBeTrue("Should show long form in help");
-    terminal.OutputContains("-v").ShouldBeTrue("Should show short form in help");
-    terminal.OutputContains("Enable verbose output").ShouldBeTrue("Should show description");
+    testTerminal.OutputContains("--verbose").ShouldBeTrue("Should show long form in help");
+    testTerminal.OutputContains("-v").ShouldBeTrue("Should show short form in help");
+    testTerminal.OutputContains("Enable verbose output").ShouldBeTrue("Should show description");
   }
 
   public static async Task Should_show_multiple_group_options_in_help()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419MultiDeployCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "multi", "deploy", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "multi", "deploy", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("--verbose").ShouldBeTrue();
-    terminal.OutputContains("--dry-run").ShouldBeTrue();
-    terminal.OutputContains("-v").ShouldBeTrue();
-    terminal.OutputContains("-d").ShouldBeTrue();
+    testTerminal.OutputContains("--verbose").ShouldBeTrue();
+    testTerminal.OutputContains("--dry-run").ShouldBeTrue();
+    testTerminal.OutputContains("-v").ShouldBeTrue();
+    testTerminal.OutputContains("-d").ShouldBeTrue();
   }
 
   public static async Task Should_show_combined_options_in_help()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419MixedCommitCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "mixed", "commit", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "mixed", "commit", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("--verbose").ShouldBeTrue("Group option should appear");
-    terminal.OutputContains("--message").ShouldBeTrue("Route option should appear");
-    terminal.OutputContains("-m").ShouldBeTrue("Route option short form");
+    testTerminal.OutputContains("--verbose").ShouldBeTrue("Group option should appear");
+    testTerminal.OutputContains("--message").ShouldBeTrue("Route option should appear");
+    testTerminal.OutputContains("-m").ShouldBeTrue("Route option short form");
   }
 
   public static async Task Should_support_typed_string_group_option()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419TypedConfigCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "typed", "config", "--output", "json"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "typed", "config", "--output", "json"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("output=json").ShouldBeTrue();
+    testTerminal.OutputContains("output=json").ShouldBeTrue();
   }
 
   public static async Task Should_support_typed_int_group_option()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419TypedConfigCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "typed", "config", "--verbose", "--count", "42"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "typed", "config", "--verbose", "--count", "42"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("verbose=True").ShouldBeTrue();
-    terminal.OutputContains("count=42").ShouldBeTrue();
+    testTerminal.OutputContains("verbose=True").ShouldBeTrue();
+    testTerminal.OutputContains("count=42").ShouldBeTrue();
   }
 
   public static async Task Should_support_nullable_typed_group_option()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419TypedConfigCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "typed", "config", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "typed", "config", "--verbose"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("verbose=True").ShouldBeTrue();
-    terminal.OutputContains("count=(null)").ShouldBeTrue();
-    terminal.OutputContains("output=text").ShouldBeTrue();
+    testTerminal.OutputContains("verbose=True").ShouldBeTrue();
+    testTerminal.OutputContains("count=(null)").ShouldBeTrue();
+    testTerminal.OutputContains("output=text").ShouldBeTrue();
   }
 
   public static async Task Should_support_nullable_string_group_option_with_value()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Task419TypedConfigCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["task419", "typed", "config", "--output", "xml", "--limit", "100"]);
+    int exitCode = await nuruApp.RunAsync(["task419", "typed", "config", "--output", "xml", "--limit", "100"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("output=xml").ShouldBeTrue();
-    terminal.OutputContains("limit=100").ShouldBeTrue();
+    testTerminal.OutputContains("output=xml").ShouldBeTrue();
+    testTerminal.OutputContains("limit=100").ShouldBeTrue();
   }
 }
 

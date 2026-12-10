@@ -35,9 +35,9 @@ public class SearchQueryOutputTests
     string home = Path.Combine(Path.GetTempPath(), $"nuru-search-482-009-{Guid.NewGuid():N}");
     string indexPath = DatabasePath.EnsureIndexPath(Path.Combine(home, ".nuru"));
 
-    await using SearchIndex index = new(NullLogger<SearchIndex>.Instance, indexPath);
+    await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, indexPath);
 
-    await index.IndexCliAsync("mycli", "1.2.3", "{}",
+    await searchIndex.IndexCliAsync("mycli", "1.2.3", "{}",
     [
       new EndpointCapability
       {
@@ -61,15 +61,15 @@ public class SearchQueryOutputTests
     {
       string searchDll = Path.Combine(AppContext.BaseDirectory, "TimeWarp.Nuru.Search.dll");
 
-      CommandOutput output = await DotNet.Builder()
+      CommandOutput commandOutput = await DotNet.Builder()
         .WithArguments([searchDll, "search", .. terms])
         .WithEnvironmentVariable("HOME", home)
         .WithEnvironmentVariable("USERPROFILE", home)
         .WithNoValidation()
         .CaptureAsync();
 
-      output.Success.ShouldBeTrue($"nuru search exited {output.ExitCode}: {output.Stderr}");
-      return output.Stdout;
+      commandOutput.Success.ShouldBeTrue($"nuru search exited {commandOutput.ExitCode}: {commandOutput.Stderr}");
+      return commandOutput.Stdout;
     }
     finally
     {

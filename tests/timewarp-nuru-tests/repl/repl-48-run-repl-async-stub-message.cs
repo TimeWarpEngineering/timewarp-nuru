@@ -24,19 +24,19 @@ public class RunReplAsyncStubMessageTests
 
   public static async Task Should_tell_caller_to_enable_source_generator()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Build();
 
-    Func<CancellationToken, Task> runRepl = app.RunReplAsync;
+    Func<CancellationToken, Task> runRepl = nuruApp.RunReplAsync;
 
-    InvalidOperationException exception =
+    InvalidOperationException invalidOperationException =
       await Should.ThrowAsync<InvalidOperationException>(() => runRepl(CancellationToken.None));
 
-    exception.Message.ShouldBe(
+    invalidOperationException.Message.ShouldBe(
       "RunReplAsync was not intercepted. Ensure AddRepl() is called and the source generator is enabled.");
-    exception.Message.ShouldNotContain("not enabled");
+    invalidOperationException.Message.ShouldNotContain("not enabled");
   }
 }
 

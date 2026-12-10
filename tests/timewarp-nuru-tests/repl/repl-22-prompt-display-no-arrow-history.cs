@@ -20,10 +20,10 @@ public class PromptDisplayTests
 
   public static async Task Should_display_prompt_when_arrow_history_disabled()
   {
-    using TestTerminal terminal = new("hello\nexit\n");
+    using TestTerminal testTerminal = new("hello\nexit\n");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hello")
         .WithHandler(() => "Hello World!")
         .AsQuery()
@@ -36,18 +36,18 @@ public class PromptDisplayTests
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("test> ")
+    testTerminal.OutputContains("test> ")
       .ShouldBeTrue("Prompt should be displayed when EnableArrowHistory = false");
   }
 
   public static async Task Should_display_colored_prompt_when_colors_enabled()
   {
-    using TestTerminal terminal = new("hello\nexit\n");
+    using TestTerminal testTerminal = new("hello\nexit\n");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hello")
         .WithHandler(() => "Hello World!")
         .AsQuery()
@@ -61,21 +61,21 @@ public class PromptDisplayTests
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("app> ")
+    testTerminal.OutputContains("app> ")
       .ShouldBeTrue("Prompt should be displayed with colors when EnableArrowHistory = false");
 
-    terminal.OutputContains(AnsiColors.Green)
+    testTerminal.OutputContains(AnsiColors.Green)
       .ShouldBeTrue("Prompt should include color codes when EnableColors = true");
   }
 
   public static async Task Should_display_prompt_without_colors_when_colors_disabled()
   {
-    using TestTerminal terminal = new("hello\nexit\n");
+    using TestTerminal testTerminal = new("hello\nexit\n");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hello")
         .WithHandler(() => "Hello World!")
         .AsQuery()
@@ -88,21 +88,21 @@ public class PromptDisplayTests
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("plain> ")
+    testTerminal.OutputContains("plain> ")
       .ShouldBeTrue("Prompt should be displayed without colors");
 
-    terminal.OutputContains(AnsiColors.Green)
+    testTerminal.OutputContains(AnsiColors.Green)
       .ShouldBeFalse("Prompt should not include color codes when EnableColors = false");
   }
 
   public static async Task Should_display_custom_prompt()
   {
-    using TestTerminal terminal = new("status\nexit\n");
+    using TestTerminal testTerminal = new("status\nexit\n");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status")
         .WithHandler(() => "Running")
         .AsQuery()
@@ -115,18 +115,18 @@ public class PromptDisplayTests
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("my-app $ ")
+    testTerminal.OutputContains("my-app $ ")
       .ShouldBeTrue("Custom prompt should be displayed");
   }
 
   public static async Task Should_display_prompt_for_each_command()
   {
-    using TestTerminal terminal = new("hello\nworld\nexit\n");
+    using TestTerminal testTerminal = new("hello\nworld\nexit\n");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hello")
         .WithHandler(() => "Hello!")
         .AsQuery()
@@ -143,9 +143,9 @@ public class PromptDisplayTests
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    int promptCount = terminal.Output.Split("> ").Length - 1;
+    int promptCount = testTerminal.Output.Split("> ").Length - 1;
     (promptCount >= 3)
       .ShouldBeTrue($"Prompt should appear multiple times, but appeared {promptCount} times");
   }

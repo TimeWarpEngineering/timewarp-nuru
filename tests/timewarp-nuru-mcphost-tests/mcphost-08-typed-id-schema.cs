@@ -46,26 +46,26 @@ public class McpHostTypedIdSchemaTests
   private const string OwnerId = "6f1c1c2e-3b7a-4d38-9c1e-0a7b9f6d2e11";
   private const string MemberId = "0d9f8a52-6c4e-4f0b-8a8e-5b2f3c1d7e90";
 
-  private static NuruApp CreateApp(TestTerminal terminal) =>
+  private static NuruApp CreateApp(TestTerminal testTerminal) =>
     NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+      .UseTerminal(testTerminal)
       .WithName("tid-app")
       .Map<TidAssignCommand>()
       .Build();
 
   public static async Task Should_publish_a_top_level_typed_id_as_a_uuid_string()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
 
-    OptionCapability owner = Option(app, "Owner");
-    JsonElement ownerSchema = owner.Schema!.Value;
+    OptionCapability ownerOptionCapability = Option(nuruApp, "Owner");
+    JsonElement ownerSchema = ownerOptionCapability.Schema!.Value;
     ownerSchema.GetProperty("type").GetString().ShouldBe("string");
     ownerSchema.GetProperty("format").GetString().ShouldBe("uuid");
 
-    TypeNames(Option(app, "Reviewer").Schema!.Value).ShouldBe(["string", "null"]);
+    TypeNames(Option(nuruApp, "Reviewer").Schema!.Value).ShouldBe(["string", "null"]);
 
-    JsonElement properties = Schema(app).GetProperty("properties");
+    JsonElement properties = Schema(nuruApp).GetProperty("properties");
     TypeNames(properties.GetProperty("Owner")).ShouldBe(["string"]);
     properties.GetProperty("Owner").GetProperty("format").GetString().ShouldBe("uuid");
     properties.GetProperty("Owner").GetProperty("description").GetString().ShouldBe("Who owns the group");
@@ -75,9 +75,9 @@ public class McpHostTypedIdSchemaTests
 
   public static async Task Should_publish_typed_ids_nested_in_arrays_objects_and_dictionaries()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    JsonElement properties = Schema(app).GetProperty("properties");
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    JsonElement properties = Schema(nuruApp).GetProperty("properties");
 
     JsonElement members = properties.GetProperty("Members");
     members.GetProperty("type").GetString().ShouldBe("array");
@@ -118,38 +118,38 @@ public class McpHostTypedIdSchemaTests
       """;
     string expected = $"owner:{OwnerId}|reviewer:none|members:{MemberId}|approver:{MemberId}|slug:blue|watchers:1|aliases:1|role:Editor";
 
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("tid-app")
       .Map<TidAssignCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["tid-assign", "--json-args", json]);
-    exitCode.ShouldBe(0, terminal.ErrorOutput + terminal.Output);
-    terminal.Output.ShouldContain(expected);
+    int exitCode = await nuruApp.RunAsync(["tid-assign", "--json-args", json]);
+    exitCode.ShouldBe(0, testTerminal.ErrorOutput + testTerminal.Output);
+    testTerminal.Output.ShouldContain(expected);
 
-    NuruMcpToolInvoker invoker = new(app);
-    CallToolResult result = await invoker.CallAsync(Endpoint(app), Args(json));
-    result.IsError.ShouldBe(false, Text(result));
-    Text(result).ShouldBe(expected);
+    NuruMcpToolInvoker nuruMcpToolInvoker = new(nuruApp);
+    CallToolResult callToolResult = await nuruMcpToolInvoker.CallAsync(Endpoint(nuruApp), Args(json));
+    callToolResult.IsError.ShouldBe(false, Text(callToolResult));
+    Text(callToolResult).ShouldBe(expected);
 
-    CallToolResult wrongKind = await invoker.CallAsync(Endpoint(app), Args("{\"Owner\":{\"Value\":\"" + OwnerId + "\"}}"));
-    wrongKind.IsError.ShouldBe(true);
-    Text(wrongKind).ShouldContain("Expected string");
+    CallToolResult wrongKindCallToolResult = await nuruMcpToolInvoker.CallAsync(Endpoint(nuruApp), Args("{\"Owner\":{\"Value\":\"" + OwnerId + "\"}}"));
+    wrongKindCallToolResult.IsError.ShouldBe(true);
+    Text(wrongKindCallToolResult).ShouldContain("Expected string");
 
-    CallToolResult rejected = await invoker.CallAsync(Endpoint(app), Args("""{"Owner":"not-a-guid"}"""));
-    rejected.IsError.ShouldBe(true);
+    CallToolResult rejectedCallToolResult = await nuruMcpToolInvoker.CallAsync(Endpoint(nuruApp), Args("""{"Owner":"not-a-guid"}"""));
+    rejectedCallToolResult.IsError.ShouldBe(true);
   }
 
-  private static EndpointCapability Endpoint(NuruApp app) =>
-    app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "tid-assign" || e.Pattern.StartsWith("tid-assign ", StringComparison.Ordinal));
+  private static EndpointCapability Endpoint(NuruApp nuruApp) =>
+    nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "tid-assign" || e.Pattern.StartsWith("tid-assign ", StringComparison.Ordinal));
 
-  private static OptionCapability Option(NuruApp app, string name) =>
-    Endpoint(app).Options.Single(o => o.Name == name);
+  private static OptionCapability Option(NuruApp nuruApp, string name) =>
+    Endpoint(nuruApp).Options.Single(o => o.Name == name);
 
-  private static JsonElement Schema(NuruApp app) =>
-    NuruMcpToolCatalog.CreateInputSchema(Endpoint(app));
+  private static JsonElement Schema(NuruApp nuruApp) =>
+    NuruMcpToolCatalog.CreateInputSchema(Endpoint(nuruApp));
 
   private static string[] TypeNames(JsonElement schema)
   {
@@ -159,12 +159,12 @@ public class McpHostTypedIdSchemaTests
 
   private static Dictionary<string, JsonElement> Args(string json)
   {
-    using JsonDocument document = JsonDocument.Parse(json);
-    return document.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    return jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
   }
 
-  private static string Text(CallToolResult result) =>
-    string.Join("\n", result.Content.OfType<TextContentBlock>().Select(c => c.Text));
+  private static string Text(CallToolResult callToolResult) =>
+    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(c => c.Text));
 }
 
 [JsonConverter(typeof(TidPrincipalIdJsonConverter))]
@@ -190,8 +190,8 @@ public readonly record struct TidPrincipalId(Guid Value) : ISpanParsable<TidPrin
 public sealed class TidPrincipalIdJsonConverter : JsonConverter<TidPrincipalId>
 {
   public override TidPrincipalId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-    TidPrincipalId.TryParse(reader.GetString(), CultureInfo.InvariantCulture, out TidPrincipalId id)
-      ? id
+    TidPrincipalId.TryParse(reader.GetString(), CultureInfo.InvariantCulture, out TidPrincipalId tidPrincipalId)
+      ? tidPrincipalId
       : throw new JsonException("Not a principal id");
 
   public override void Write(Utf8JsonWriter writer, TidPrincipalId value, JsonSerializerOptions options)
@@ -238,16 +238,20 @@ public enum TidRole
 public sealed class TidDetails
 {
   [Description("Who approved")]
+  [TypeStemIdentifier("MCP tool input schema member name that the test asserts")]
   public TidPrincipalId Approver { get; set; }
 
+  [TypeStemIdentifier("MCP tool input schema member name that the test asserts")]
   public TidPrincipalId? Backup { get; set; }
 
+  [TypeStemIdentifier("MCP tool input schema member name that the test asserts")]
   public TidSlug? Slug { get; set; }
 
   public IReadOnlyList<TidPrincipalId> Watchers { get; set; } = [];
 
   public IReadOnlyDictionary<string, TidPrincipalId> Aliases { get; set; } = new Dictionary<string, TidPrincipalId>();
 
+  [TypeStemIdentifier("MCP tool input schema member name that the test asserts")]
   public TidRole Role { get; set; }
 }
 
@@ -255,13 +259,16 @@ public sealed class TidDetails
 public sealed class TidAssignCommand : ICommand<string>
 {
   [Description("Who owns the group")]
+  [TypeStemIdentifier("MCP tool input schema member name that the test asserts")]
   public required TidPrincipalId Owner { get; set; }
 
+  [TypeStemIdentifier("MCP tool input schema member name that the test asserts")]
   public TidPrincipalId? Reviewer { get; set; }
 
   [Description("Members to add")]
   public IReadOnlyList<TidPrincipalId> Members { get; set; } = [];
 
+  [TypeStemIdentifier("MCP tool input schema member name that the test asserts")]
   public TidDetails? Details { get; set; }
 
   public sealed class Handler : IRequestHandler<TidAssignCommand, string>
@@ -270,10 +277,10 @@ public sealed class TidAssignCommand : ICommand<string>
     {
       ArgumentNullException.ThrowIfNull(command);
       _ = cancellationToken;
-      TidDetails details = command.Details ?? new TidDetails();
+      TidDetails tidDetails = command.Details ?? new TidDetails();
       return ValueTask.FromResult(
         $"owner:{command.Owner}|reviewer:{command.Reviewer?.ToString() ?? "none"}|members:{string.Join(",", command.Members)}"
-        + $"|approver:{details.Approver}|slug:{details.Slug?.Value ?? "none"}|watchers:{details.Watchers.Count}|aliases:{details.Aliases.Count}|role:{details.Role}");
+        + $"|approver:{tidDetails.Approver}|slug:{tidDetails.Slug?.Value ?? "none"}|watchers:{tidDetails.Watchers.Count}|aliases:{tidDetails.Aliases.Count}|role:{tidDetails.Role}");
     }
   }
 }

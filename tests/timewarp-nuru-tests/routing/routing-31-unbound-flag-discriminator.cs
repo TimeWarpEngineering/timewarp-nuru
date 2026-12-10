@@ -25,21 +25,21 @@ public class UnboundFlagDiscriminatorTests
 
   public static async Task Should_not_warn_nuru_r003_for_unbound_flag_discriminator()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("list --all").WithHandler(() => "all-items").AsQuery().Done()
       .Map("list {filter?}").WithHandler((string? filter) => $"filtered:{filter ?? "none"}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["list", "--all"]);
+    int exitCode = await nuruApp.RunAsync(["list", "--all"]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("all-items").ShouldBeTrue();
+    testTerminal.OutputContains("all-items").ShouldBeTrue();
 
-    terminal.ClearOutput();
-    exitCode = await app.RunAsync(["list", "foo"]);
+    testTerminal.ClearOutput();
+    exitCode = await nuruApp.RunAsync(["list", "foo"]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("filtered:foo").ShouldBeTrue();
+    testTerminal.OutputContains("filtered:foo").ShouldBeTrue();
 
     await Task.CompletedTask;
   }

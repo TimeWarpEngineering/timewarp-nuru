@@ -38,41 +38,41 @@ public class MultiWordGroupAliasTests
 
   public static async Task Should_match_via_full_multiword_prefix()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T028ShowCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t028git", "t028remote", "show"]);
+    int exitCode = await nuruApp.RunAsync(["t028git", "t028remote", "show"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("remote shown").ShouldBeTrue();
+    testTerminal.OutputContains("remote shown").ShouldBeTrue();
   }
 
   public static async Task Should_match_via_alias_replacing_whole_group_prefix()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T028ShowCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t028gr", "show"]);
+    int exitCode = await nuruApp.RunAsync(["t028gr", "show"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("remote shown").ShouldBeTrue();
+    testTerminal.OutputContains("remote shown").ShouldBeTrue();
   }
 
   public static async Task Should_not_match_buggy_partial_word_alias()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T028ShowCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t028gr", "t028remote", "show"]);
+    int exitCode = await nuruApp.RunAsync(["t028gr", "t028remote", "show"]);
 
     exitCode.ShouldNotBe(0);
   }

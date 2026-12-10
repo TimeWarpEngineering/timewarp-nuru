@@ -26,15 +26,15 @@ public class KeyBindingProfileShiftEnterTests
 
   public static async Task Emacs_profile_should_support_shift_enter_add_line()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("line1");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("line2");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("line1");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("line2");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("line1 line2")
         .WithHandler(ShiftEnterEmacs)
         .AsCommand()
@@ -48,23 +48,23 @@ public class KeyBindingProfileShiftEnterTests
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("SHIFT-ENTER-Emacs")
+    testTerminal.OutputContains("SHIFT-ENTER-Emacs")
       .ShouldBeTrue("Emacs profile must bind Shift+Enter to AddLine (not swallow the chord)");
   }
 
   public static async Task Vi_profile_should_support_shift_enter_add_line()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("line1");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("line2");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("line1");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("line2");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("line1 line2")
         .WithHandler(ShiftEnterVi)
         .AsCommand()
@@ -78,23 +78,23 @@ public class KeyBindingProfileShiftEnterTests
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("SHIFT-ENTER-Vi")
+    testTerminal.OutputContains("SHIFT-ENTER-Vi")
       .ShouldBeTrue("Vi profile must bind Shift+Enter to AddLine (not swallow the chord)");
   }
 
   public static async Task VSCode_profile_should_support_shift_enter_add_line()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("line1");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("line2");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("line1");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("line2");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("line1 line2")
         .WithHandler(ShiftEnterVSCode)
         .AsCommand()
@@ -108,23 +108,23 @@ public class KeyBindingProfileShiftEnterTests
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("SHIFT-ENTER-VSCode")
+    testTerminal.OutputContains("SHIFT-ENTER-VSCode")
       .ShouldBeTrue("VSCode profile must bind Shift+Enter to AddLine (not swallow the chord)");
   }
 
   public static async Task Default_profile_should_support_shift_enter_add_line()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("line1");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("line2");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("line1");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("line2");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("line1 line2")
         .WithHandler(ShiftEnterDefault)
         .AsCommand()
@@ -138,9 +138,9 @@ public class KeyBindingProfileShiftEnterTests
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("SHIFT-ENTER-Default")
+    testTerminal.OutputContains("SHIFT-ENTER-Default")
       .ShouldBeTrue("Default profile must bind Shift+Enter to AddLine (not swallow the chord)");
   }
 
@@ -151,77 +151,77 @@ public class KeyBindingProfileShiftEnterTests
 
   public static void Should_resolve_default_profile_by_name()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options =>
       {
         options.KeyBindingProfileName = "Default";
       })
       .Build();
 
-    app.ShouldNotBeNull("App should build with Default profile");
+    nuruApp.ShouldNotBeNull("App should build with Default profile");
   }
 
   public static void Should_resolve_emacs_profile_by_name()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options =>
       {
         options.KeyBindingProfileName = "Emacs";
       })
       .Build();
 
-    app.ShouldNotBeNull("App should build with Emacs profile");
+    nuruApp.ShouldNotBeNull("App should build with Emacs profile");
   }
 
   public static void Should_resolve_vi_profile_by_name()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options =>
       {
         options.KeyBindingProfileName = "Vi";
       })
       .Build();
 
-    app.ShouldNotBeNull("App should build with Vi profile");
+    nuruApp.ShouldNotBeNull("App should build with Vi profile");
   }
 
   public static void Should_resolve_vscode_profile_by_name()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options =>
       {
         options.KeyBindingProfileName = "VSCode";
       })
       .Build();
 
-    app.ShouldNotBeNull("App should build with VSCode profile");
+    nuruApp.ShouldNotBeNull("App should build with VSCode profile");
   }
 
   public static void Should_throw_on_unknown_profile_name()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
     Should.Throw<ArgumentException>(() =>
     {
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddRepl(options =>
         {
           options.KeyBindingProfileName = "InvalidProfile";
@@ -232,15 +232,15 @@ public class KeyBindingProfileShiftEnterTests
 
   public static void Should_default_to_default_profile_when_not_specified()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    app.ShouldNotBeNull("App should build with implicit Default profile");
+    nuruApp.ShouldNotBeNull("App should build with implicit Default profile");
   }
 }
 

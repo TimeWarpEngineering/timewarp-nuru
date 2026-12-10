@@ -23,12 +23,12 @@ public class OperationEndpointDerivationGroupTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<OperationEndpointDerivationGroupTests>();
 
-  private static NuruApp App = null!;
+  private static NuruApp NuruApp = null!;
 
-  private static void CreateApp(TestTerminal terminal)
+  private static void CreateApp(TestTerminal testTerminal)
   {
-    App = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T508ForceQuery>()
       .Map<T508PrecedenceQuery>()
       .Map<T508BothQuery>()
@@ -44,141 +44,141 @@ public class OperationEndpointDerivationGroupTests
 
   public static async Task Should_require_a_value_for_a_non_nullable_bool_without_an_initializer()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int missing = await App.RunAsync(["t508force"]);
+    int missing = await NuruApp.RunAsync(["t508force"]);
     missing.ShouldBe(1);
 
-    int exitCode = await App.RunAsync(["t508force", "--Force", "true"]);
+    int exitCode = await NuruApp.RunAsync(["t508force", "--Force", "true"]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("force:true").ShouldBeTrue();
+    testTerminal.OutputContains("force:true").ShouldBeTrue();
   }
 
   public static async Task Should_prefer_a_route_group_over_nuru_cli_binding()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int winner = await App.RunAsync(["t508wins", "ping"]);
+    int winner = await NuruApp.RunAsync(["t508wins", "ping"]);
     winner.ShouldBe(0);
-    terminal.OutputContains("wins").ShouldBeTrue();
+    testTerminal.OutputContains("wins").ShouldBeTrue();
 
-    int loser = await App.RunAsync(["t508loses", "ping"]);
+    int loser = await NuruApp.RunAsync(["t508loses", "ping"]);
     loser.ShouldBe(1);
   }
 
   public static async Task Should_let_nuru_route_override_the_operation_name()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t508legacy"]);
+    int exitCode = await NuruApp.RunAsync(["t508legacy"]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("legacy").ShouldBeTrue();
+    testTerminal.OutputContains("legacy").ShouldBeTrue();
 
-    int canonical = await App.RunAsync(["t508canonical"]);
+    int canonical = await NuruApp.RunAsync(["t508canonical"]);
     canonical.ShouldBe(1);
   }
 
   public static async Task Should_keep_parameter_and_option_attribute_overrides()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int positional = await App.RunAsync(["t508pos", "4"]);
+    int positional = await NuruApp.RunAsync(["t508pos", "4"]);
     positional.ShouldBe(0);
-    terminal.OutputContains("left:4").ShouldBeTrue();
+    testTerminal.OutputContains("left:4").ShouldBeTrue();
 
-    int named = await App.RunAsync(["t508mixed", "--title", "hi"]);
+    int named = await NuruApp.RunAsync(["t508mixed", "--title", "hi"]);
     named.ShouldBe(0);
-    terminal.OutputContains("title:hi|count:1").ShouldBeTrue();
+    testTerminal.OutputContains("title:hi|count:1").ShouldBeTrue();
   }
 
   public static async Task Should_dispatch_an_external_handler()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t508external", "--Name", "ada"]);
+    int exitCode = await NuruApp.RunAsync(["t508external", "--Name", "ada"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("ext:ada").ShouldBeTrue();
+    testTerminal.OutputContains("ext:ada").ShouldBeTrue();
   }
 
   public static async Task Should_route_an_operation_group_by_the_operation_name_only()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    (await App.RunAsync(["t514dotted"])).ShouldBe(0);
-    terminal.OutputContains("dotted").ShouldBeTrue();
-    (await App.RunAsync(["t514spaced"])).ShouldBe(0);
-    terminal.OutputContains("spaced").ShouldBeTrue();
+    (await NuruApp.RunAsync(["t514dotted"])).ShouldBe(0);
+    testTerminal.OutputContains("dotted").ShouldBeTrue();
+    (await NuruApp.RunAsync(["t514spaced"])).ShouldBe(0);
+    testTerminal.OutputContains("spaced").ShouldBeTrue();
 
-    (await App.RunAsync(["t514ops", "t514dotted"])).ShouldBe(1);
-    (await App.RunAsync(["t514ops", "symbols", "t514dotted"])).ShouldBe(1);
+    (await NuruApp.RunAsync(["t514ops", "t514dotted"])).ShouldBe(1);
+    (await NuruApp.RunAsync(["t514ops", "symbols", "t514dotted"])).ShouldBe(1);
   }
 
   public static async Task Should_let_the_operation_group_win_over_route_group_and_cli_binding()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    (await App.RunAsync(["t514wins"])).ShouldBe(0);
-    terminal.OutputContains("contract").ShouldBeTrue();
-    (await App.RunAsync(["t514routegroup", "t514wins"])).ShouldBe(1);
-    (await App.RunAsync(["t514cligroup", "t514wins"])).ShouldBe(1);
+    (await NuruApp.RunAsync(["t514wins"])).ShouldBe(0);
+    testTerminal.OutputContains("contract").ShouldBeTrue();
+    (await NuruApp.RunAsync(["t514routegroup", "t514wins"])).ShouldBe(1);
+    (await NuruApp.RunAsync(["t514cligroup", "t514wins"])).ShouldBe(1);
   }
 
   public static async Task Should_keep_cli_binding_group_when_the_operation_group_is_blank()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    (await App.RunAsync(["t514blankcli", "t514blank"])).ShouldBe(0);
-    terminal.OutputContains("blank").ShouldBeTrue();
+    (await NuruApp.RunAsync(["t514blankcli", "t514blank"])).ShouldBe(0);
+    testTerminal.OutputContains("blank").ShouldBeTrue();
   }
 
   public static async Task Should_list_the_operation_group_as_group_path()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    (await App.RunAsync(["--capabilities"])).ShouldBe(0);
+    (await NuruApp.RunAsync(["--capabilities"])).ShouldBe(0);
 
-    GroupPath(FindEndpoint(terminal.Output, "t514dotted")).ShouldBe(["t514ops", "symbols"]);
-    GroupPath(FindEndpoint(terminal.Output, "t514spaced")).ShouldBe(["t514ops", "symbols"]);
-    GroupPath(FindEndpoint(terminal.Output, "t514wins")).ShouldBe(["t514meta"]);
-    GroupPath(FindEndpoint(terminal.Output, "t514blankcli t514blank")).ShouldBe(["t514blankcli"]);
+    GroupPath(FindEndpoint(testTerminal.Output, "t514dotted")).ShouldBe(["t514ops", "symbols"]);
+    GroupPath(FindEndpoint(testTerminal.Output, "t514spaced")).ShouldBe(["t514ops", "symbols"]);
+    GroupPath(FindEndpoint(testTerminal.Output, "t514wins")).ShouldBe(["t514meta"]);
+    GroupPath(FindEndpoint(testTerminal.Output, "t514blankcli t514blank")).ShouldBe(["t514blankcli"]);
   }
 
   public static async Task Should_filter_operation_groups_by_dotted_or_spaced_segments()
   {
     foreach (string filter in new[] { "t514ops", "t514ops.symbols", "t514ops symbols", "T514OPS.Symbols" })
     {
-      using TestTerminal terminal = new();
-      CreateApp(terminal);
+      using TestTerminal testTerminal = new();
+      CreateApp(testTerminal);
 
-      (await App.RunAsync(["--capabilities", "--group-filter", filter])).ShouldBe(0);
+      (await NuruApp.RunAsync(["--capabilities", "--group-filter", filter])).ShouldBe(0);
 
-      using JsonDocument document = JsonDocument.Parse(terminal.Output);
-      string?[] patterns = [.. document.RootElement.GetProperty("endpoints").EnumerateArray()
+      using JsonDocument jsonDocument = JsonDocument.Parse(testTerminal.Output);
+      string?[] patterns = [.. jsonDocument.RootElement.GetProperty("endpoints").EnumerateArray()
         .Select(endpoint => endpoint.GetProperty("pattern").GetString())];
       patterns.ShouldBe(["t514dotted", "t514spaced"], ignoreOrder: true);
     }
 
-    using TestTerminal other = new();
-    CreateApp(other);
-    (await App.RunAsync(["--capabilities", "--group-filter", "t514ops.other"])).ShouldBe(0);
-    using JsonDocument empty = JsonDocument.Parse(other.Output);
-    empty.RootElement.GetProperty("endpoints").GetArrayLength().ShouldBe(0);
+    using TestTerminal otherTestTerminal = new();
+    CreateApp(otherTestTerminal);
+    (await NuruApp.RunAsync(["--capabilities", "--group-filter", "t514ops.other"])).ShouldBe(0);
+    using JsonDocument emptyJsonDocument = JsonDocument.Parse(otherTestTerminal.Output);
+    emptyJsonDocument.RootElement.GetProperty("endpoints").GetArrayLength().ShouldBe(0);
   }
 
   private static JsonElement FindEndpoint(string json, string pattern)
   {
-    using JsonDocument document = JsonDocument.Parse(json);
-    foreach (JsonElement endpoint in document.RootElement.GetProperty("endpoints").EnumerateArray())
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    foreach (JsonElement endpoint in jsonDocument.RootElement.GetProperty("endpoints").EnumerateArray())
     {
       if (endpoint.GetProperty("pattern").GetString() == pattern)
         return endpoint.Clone();

@@ -11,7 +11,6 @@
 #pragma warning disable CA1002 // Bag is List<T> so the capability type has a type argument
 #pragma warning disable CA2227 // Derived members need a public setter
 #pragma warning disable CA1805 // `= false` is the flag initializer this task derives
-
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -28,12 +27,12 @@ public class OperationEndpointDerivationTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<OperationEndpointDerivationTests>();
 
-  private static NuruApp App = null!;
+  private static NuruApp NuruApp = null!;
 
-  private static void CreateApp(TestTerminal terminal)
+  private static void CreateApp(TestTerminal testTerminal)
   {
-    App = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T508QuoteQuery>()
       .Map<T508BoolQuery>()
       .Map<T508EnumQuery>()
@@ -48,153 +47,153 @@ public class OperationEndpointDerivationTests
 
   public static async Task Should_route_from_the_operation_name_and_member_options()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t508quote", "--Title", "hi", "--Label", "loud", "--Count", "9"]);
+    int exitCode = await NuruApp.RunAsync(["t508quote", "--Title", "hi", "--Label", "loud", "--Count", "9"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("title:hi|label:loud|count:9").ShouldBeTrue();
+    testTerminal.OutputContains("title:hi|label:loud|count:9").ShouldBeTrue();
   }
 
   public static async Task Should_keep_initializer_defaults_when_options_are_omitted()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t508quote", "--Title", "hi"]);
+    int exitCode = await NuruApp.RunAsync(["t508quote", "--Title", "hi"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("title:hi|label:plain|count:4").ShouldBeTrue();
+    testTerminal.OutputContains("title:hi|label:plain|count:4").ShouldBeTrue();
   }
 
   public static async Task Should_reject_a_missing_required_member()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t508quote"]);
+    int exitCode = await NuruApp.RunAsync(["t508quote"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown command").ShouldBeTrue();
+    testTerminal.ErrorContains("Unknown command").ShouldBeTrue();
   }
 
   public static async Task Should_keep_a_true_bool_initializer_when_the_option_is_omitted()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t508bool"]);
+    int exitCode = await NuruApp.RunAsync(["t508bool"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("analyzers:true|verbose:false|maybe:null").ShouldBeTrue();
+    testTerminal.OutputContains("analyzers:true|verbose:false|maybe:null").ShouldBeTrue();
   }
 
   public static async Task Should_accept_true_and_false_for_a_bool_initializer()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t508bool", "--IncludeAnalyzers", "false", "--Verbose", "--Maybe", "true"]);
+    int exitCode = await NuruApp.RunAsync(["t508bool", "--IncludeAnalyzers", "false", "--Verbose", "--Maybe", "true"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("analyzers:false|verbose:true|maybe:true").ShouldBeTrue();
+    testTerminal.OutputContains("analyzers:false|verbose:true|maybe:true").ShouldBeTrue();
   }
 
   public static async Task Should_keep_a_non_nullable_enum_initializer_and_require_one_without()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int missing = await App.RunAsync(["t508enum"]);
+    int missing = await NuruApp.RunAsync(["t508enum"]);
     missing.ShouldBe(1);
 
-    int exitCode = await App.RunAsync(["t508enum", "--RequiredMode", "Slow"]);
+    int exitCode = await NuruApp.RunAsync(["t508enum", "--RequiredMode", "Slow"]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("mode:Fast|required:Slow").ShouldBeTrue();
+    testTerminal.OutputContains("mode:Fast|required:Slow").ShouldBeTrue();
   }
 
   public static async Task Should_parse_a_non_nullable_enum_value()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t508enum", "--Mode", "Slow", "--RequiredMode", "Fast"]);
+    int exitCode = await NuruApp.RunAsync(["t508enum", "--Mode", "Slow", "--RequiredMode", "Fast"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("mode:Slow|required:Fast").ShouldBeTrue();
+    testTerminal.OutputContains("mode:Slow|required:Fast").ShouldBeTrue();
   }
 
   public static async Task Should_repeat_scalar_arrays()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(
+    int exitCode = await NuruApp.RunAsync(
       ["t508repeat", "--Tags", "a", "--Tags", "b", "--Numbers", "2", "--Numbers", "3"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("tags:a,b|numbers:2,3").ShouldBeTrue();
+    testTerminal.OutputContains("tags:a,b|numbers:2,3").ShouldBeTrue();
   }
 
   public static async Task Should_reject_argv_for_a_json_member_and_accept_json_args()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int rejected = await App.RunAsync(["t508json", "--Notes", "nope"]);
+    int rejected = await NuruApp.RunAsync(["t508json", "--Notes", "nope"]);
     rejected.ShouldBe(1);
-    terminal.ErrorContains("--Notes is JSON. Pass it with --json-args.").ShouldBeTrue();
+    testTerminal.ErrorContains("--Notes is JSON. Pass it with --json-args.").ShouldBeTrue();
 
-    int exitCode = await App.RunAsync(
+    int exitCode = await NuruApp.RunAsync(
       ["t508json", "--json-args", """{"Notes":[{"Path":"a.cs","Version":2}]}"""]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("notes:a.cs:2").ShouldBeTrue();
+    testTerminal.OutputContains("notes:a.cs:2").ShouldBeTrue();
   }
 
   public static async Task Should_leave_an_omitted_json_member_empty()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t508json"]);
+    int exitCode = await NuruApp.RunAsync(["t508json"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("notes:0").ShouldBeTrue();
+    testTerminal.OutputContains("notes:0").ShouldBeTrue();
   }
 
   public static async Task Should_take_the_group_from_a_containing_route_group()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t508calc", "add", "--X", "2", "--Y", "3"]);
+    int exitCode = await NuruApp.RunAsync(["t508calc", "add", "--X", "2", "--Y", "3"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("sum:5").ShouldBeTrue();
+    testTerminal.OutputContains("sum:5").ShouldBeTrue();
   }
 
   public static async Task Should_take_the_group_from_nuru_cli_binding_when_no_route_group_is_present()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t508tools", "status"]);
+    int exitCode = await NuruApp.RunAsync(["t508tools", "status"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("tools").ShouldBeTrue();
+    testTerminal.OutputContains("tools").ShouldBeTrue();
   }
 
   public static async Task Should_describe_derived_endpoints_with_the_same_capability_shape()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["--capabilities"]);
+    int exitCode = await NuruApp.RunAsync(["--capabilities"]);
     exitCode.ShouldBe(0);
 
-    JsonElement quote = FindEndpoint(terminal.Output, "t508quote");
+    JsonElement quote = FindEndpoint(testTerminal.Output, "t508quote");
     quote.GetProperty("kind").GetString().ShouldBe("query");
     quote.GetProperty("description").GetString().ShouldBe("Quote a title");
     JsonElement label = FindOption(quote, "Label");
@@ -205,72 +204,72 @@ public class OperationEndpointDerivationTests
     JsonElement title = FindOption(quote, "Title");
     title.GetProperty("required").GetBoolean().ShouldBeTrue();
 
-    JsonElement analyzers = FindOption(FindEndpoint(terminal.Output, "t508bool"), "IncludeAnalyzers");
+    JsonElement analyzers = FindOption(FindEndpoint(testTerminal.Output, "t508bool"), "IncludeAnalyzers");
     analyzers.GetProperty("type").GetString().ShouldBe("bool");
     analyzers.GetProperty("isFlag").GetBoolean().ShouldBeFalse();
     analyzers.GetProperty("required").GetBoolean().ShouldBeFalse();
     analyzers.GetProperty("defaultValue").GetString().ShouldBe("true");
 
-    JsonElement verbose = FindOption(FindEndpoint(terminal.Output, "t508bool"), "Verbose");
+    JsonElement verbose = FindOption(FindEndpoint(testTerminal.Output, "t508bool"), "Verbose");
     verbose.GetProperty("isFlag").GetBoolean().ShouldBeTrue();
     verbose.GetProperty("defaultValue").GetString().ShouldBe("false");
 
-    JsonElement mode = FindOption(FindEndpoint(terminal.Output, "t508enum"), "Mode");
+    JsonElement mode = FindOption(FindEndpoint(testTerminal.Output, "t508enum"), "Mode");
     mode.GetProperty("required").GetBoolean().ShouldBeFalse();
     mode.GetProperty("allowedValues").EnumerateArray().Select(value => value.GetString()).ShouldContain("Fast");
     mode.GetProperty("allowedValues").EnumerateArray().Select(value => value.GetString()).ShouldContain("Slow");
 
-    JsonElement requiredMode = FindOption(FindEndpoint(terminal.Output, "t508enum"), "RequiredMode");
+    JsonElement requiredMode = FindOption(FindEndpoint(testTerminal.Output, "t508enum"), "RequiredMode");
     requiredMode.GetProperty("required").GetBoolean().ShouldBeTrue();
 
-    JsonElement numbers = FindOption(FindEndpoint(terminal.Output, "t508repeat"), "Numbers");
+    JsonElement numbers = FindOption(FindEndpoint(testTerminal.Output, "t508repeat"), "Numbers");
     numbers.GetProperty("type").GetString().ShouldBe("int");
     numbers.GetProperty("isRepeated").GetBoolean().ShouldBeTrue();
 
-    JsonElement notes = FindOption(FindEndpoint(terminal.Output, "t508json"), "Notes");
+    JsonElement notes = FindOption(FindEndpoint(testTerminal.Output, "t508json"), "Notes");
     notes.GetProperty("type").GetString()!.ShouldStartWith("json ");
     notes.GetProperty("type").GetString()!.ShouldContain("T508Note");
     notes.GetProperty("type").GetString()!.ShouldNotContain("global::");
 
-    JsonElement bag = FindOption(FindEndpoint(terminal.Output, "t508json"), "Bag");
+    JsonElement bag = FindOption(FindEndpoint(testTerminal.Output, "t508json"), "Bag");
     string? bagType = bag.GetProperty("type").GetString();
     bagType.ShouldNotBeNull();
     bagType.ShouldContain("List<");
     bagType.ShouldContain("T508Note");
     bagType.ShouldNotContain("global::");
 
-    JsonElement grouped = FindEndpoint(terminal.Output, "t508calc add");
+    JsonElement grouped = FindEndpoint(testTerminal.Output, "t508calc add");
     grouped.GetProperty("groupPath").EnumerateArray().Select(value => value.GetString()).ShouldBe(["t508calc"]);
 
-    JsonElement tools = FindEndpoint(terminal.Output, "t508tools status");
+    JsonElement tools = FindEndpoint(testTerminal.Output, "t508tools status");
     tools.GetProperty("groupPath").EnumerateArray().Select(value => value.GetString()).ShouldBe(["t508tools"]);
 
-    JsonElement ungrouped = FindEndpoint(terminal.Output, "t508quote");
+    JsonElement ungrouped = FindEndpoint(testTerminal.Output, "t508quote");
     ungrouped.GetProperty("groupPath").GetArrayLength().ShouldBe(0);
 
-    JsonElement attributeLabel = FindOption(FindEndpoint(terminal.Output, "t508attr"), "label");
+    JsonElement attributeLabel = FindOption(FindEndpoint(testTerminal.Output, "t508attr"), "label");
     ShouldMatchExceptName(label, attributeLabel);
 
-    JsonElement quoteEndpoint = FindEndpoint(terminal.Output, "t508quote");
-    JsonElement attributeEndpoint = FindEndpoint(terminal.Output, "t508attr");
+    JsonElement quoteEndpoint = FindEndpoint(testTerminal.Output, "t508quote");
+    JsonElement attributeEndpoint = FindEndpoint(testTerminal.Output, "t508attr");
     string[] derivedEndpointKeys = [.. quoteEndpoint.EnumerateObject().Select(property => property.Name).Order()];
     string[] attributeEndpointKeys = [.. attributeEndpoint.EnumerateObject().Select(property => property.Name).Order()];
     derivedEndpointKeys.ShouldBe(attributeEndpointKeys);
 
-    JsonElement kept = FindEndpoint(terminal.Output, "t508keepdesc");
+    JsonElement kept = FindEndpoint(testTerminal.Output, "t508keepdesc");
     kept.GetProperty("description").GetString().ShouldBe("Kept from operation");
   }
 
   public static async Task Should_filter_derived_groups()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["--capabilities", "--group-filter", "t508calc"]);
+    int exitCode = await NuruApp.RunAsync(["--capabilities", "--group-filter", "t508calc"]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("t508calc add").ShouldBeTrue();
-    terminal.OutputContains("t508quote").ShouldBeFalse();
-    terminal.OutputContains("\"group\": \"t508calc\"").ShouldBeTrue();
+    testTerminal.OutputContains("t508calc add").ShouldBeTrue();
+    testTerminal.OutputContains("t508quote").ShouldBeFalse();
+    testTerminal.OutputContains("\"group\": \"t508calc\"").ShouldBeTrue();
   }
 
   private static void ShouldMatchExceptName(JsonElement derived, JsonElement attribute)
@@ -285,12 +284,12 @@ public class OperationEndpointDerivationTests
   private static Dictionary<string, string> PropertiesExceptName(JsonElement element)
   {
     Dictionary<string, string> values = [];
-    foreach (JsonProperty property in element.EnumerateObject())
+    foreach (JsonProperty jsonProperty in element.EnumerateObject())
     {
-      if (property.NameEquals("name"))
+      if (jsonProperty.NameEquals("name"))
         continue;
 
-      values[property.Name] = property.Value.GetRawText();
+      values[jsonProperty.Name] = jsonProperty.Value.GetRawText();
     }
 
     return values;
@@ -298,8 +297,8 @@ public class OperationEndpointDerivationTests
 
   private static JsonElement FindEndpoint(string json, string pattern)
   {
-    using JsonDocument document = JsonDocument.Parse(json);
-    foreach (JsonElement endpoint in document.RootElement.GetProperty("endpoints").EnumerateArray())
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    foreach (JsonElement endpoint in jsonDocument.RootElement.GetProperty("endpoints").EnumerateArray())
     {
       if (endpoint.GetProperty("pattern").GetString() == pattern)
         return endpoint.Clone();
@@ -372,8 +371,10 @@ public enum T508Mode
 [Operation("t508enum")]
 public sealed class T508EnumQuery : IQuery<string>
 {
+  [TypeStemIdentifier("CLI option name derived from the property")]
   public T508Mode Mode { get; set; } = T508Mode.Fast;
 
+  [TypeStemIdentifier("CLI option name derived from the property")]
   public required T508Mode RequiredMode { get; set; }
 
   public sealed class Handler : IRequestHandler<T508EnumQuery, string>
@@ -425,8 +426,8 @@ public sealed class T508JsonQuery : IQuery<string>
       if (query.Notes is null || query.Notes.Length == 0)
         return ValueTask.FromResult("notes:0");
 
-      T508Note first = query.Notes[0];
-      return ValueTask.FromResult($"notes:{first.Path}:{first.Version.ToString(CultureInfo.InvariantCulture)}");
+      T508Note firstT508Note = query.Notes[0];
+      return ValueTask.FromResult($"notes:{firstT508Note.Path}:{firstT508Note.Version.ToString(CultureInfo.InvariantCulture)}");
     }
   }
 }

@@ -38,15 +38,15 @@ public class ReleaseTargetAttestationTests
     string tree = await fixture.TreeOfAsync(target);
     await fixture.AttestAsync(tree);
 
-    AttestationVerifyOutcome outcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, target, fixture.KeyOverride);
-    outcome.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.Valid);
-    outcome.Tree.ShouldBe(tree);
-    outcome.KeyId.ShouldBe(ThrowawayKeyId);
+    AttestationVerifyOutcome attestationVerifyOutcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, target, fixture.KeyOverride);
+    attestationVerifyOutcome.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.Valid);
+    attestationVerifyOutcome.Tree.ShouldBe(tree);
+    attestationVerifyOutcome.KeyId.ShouldBe(ThrowawayKeyId);
 
-    ReleaseAttestationGuardVerdict verdict = ReleaseAttestationGuard.Check(AttestationMode.Require, target, target, outcome);
-    verdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Pass);
-    verdict.Lines.Count.ShouldBe(1);
-    verdict.Lines[0].ShouldBe($"✓ target tree {tree[..12]} attested (key_id={ThrowawayKeyId})");
+    ReleaseAttestationGuardVerdict releaseAttestationGuardVerdict = ReleaseAttestationGuard.Check(AttestationMode.Require, target, target, attestationVerifyOutcome);
+    releaseAttestationGuardVerdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Pass);
+    releaseAttestationGuardVerdict.Lines.Count.ShouldBe(1);
+    releaseAttestationGuardVerdict.Lines[0].ShouldBe($"✓ target tree {tree[..12]} attested (key_id={ThrowawayKeyId})");
   }
 
   public static async Task Missing_note_refuses_under_require_with_head_remedy()
@@ -55,13 +55,13 @@ public class ReleaseTargetAttestationTests
     string target = await fixture.CommitAsync("source/a.cs", "class A {}");
     string tree = await fixture.TreeOfAsync(target);
 
-    AttestationVerifyOutcome outcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, target, fixture.KeyOverride);
-    outcome.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.NoNote);
+    AttestationVerifyOutcome attestationVerifyOutcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, target, fixture.KeyOverride);
+    attestationVerifyOutcome.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.NoNote);
 
-    ReleaseAttestationGuardVerdict verdict = ReleaseAttestationGuard.Check(AttestationMode.Require, target, target, outcome);
-    verdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Refuse);
+    ReleaseAttestationGuardVerdict releaseAttestationGuardVerdict = ReleaseAttestationGuard.Check(AttestationMode.Require, target, target, attestationVerifyOutcome);
+    releaseAttestationGuardVerdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Refuse);
 
-    string block = string.Join('\n', verdict.Lines);
+    string block = string.Join('\n', releaseAttestationGuardVerdict.Lines);
     block.ShouldContain($"release target {target[..12]} is not attested (NoNote)");
     block.ShouldContain($"commit: {target}");
     block.ShouldContain($"tree:   {tree}");
@@ -77,19 +77,19 @@ public class ReleaseTargetAttestationTests
     using Fixture fixture = await Fixture.CreateAsync();
     string target = await fixture.CommitAsync("source/a.cs", "class A {}");
 
-    AttestationVerifyOutcome outcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, target, fixture.KeyOverride);
+    AttestationVerifyOutcome attestationVerifyOutcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, target, fixture.KeyOverride);
 
-    ReleaseAttestationGuardVerdict verdict = ReleaseAttestationGuard.Check(AttestationMode.Warn, target, target, outcome);
-    verdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Warn);
-    verdict.Lines[0].ShouldContain("attestation.mode=warn, continuing");
-    string.Join('\n', verdict.Lines).ShouldContain("ganda repo attest");
+    ReleaseAttestationGuardVerdict releaseAttestationGuardVerdict = ReleaseAttestationGuard.Check(AttestationMode.Warn, target, target, attestationVerifyOutcome);
+    releaseAttestationGuardVerdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Warn);
+    releaseAttestationGuardVerdict.Lines[0].ShouldContain("attestation.mode=warn, continuing");
+    string.Join('\n', releaseAttestationGuardVerdict.Lines).ShouldContain("ganda repo attest");
   }
 
   public static async Task Off_mode_is_skipped_without_an_outcome()
   {
-    ReleaseAttestationGuardVerdict verdict = ReleaseAttestationGuard.Check(AttestationMode.Off, "abc123", "abc123", attestationVerifyOutcome: null);
-    verdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Skipped);
-    verdict.Lines.ShouldBe(["attestation skipped (attestation.mode=off)"]);
+    ReleaseAttestationGuardVerdict releaseAttestationGuardVerdict = ReleaseAttestationGuard.Check(AttestationMode.Off, "abc123", "abc123", attestationVerifyOutcome: null);
+    releaseAttestationGuardVerdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Skipped);
+    releaseAttestationGuardVerdict.Lines.ShouldBe(["attestation skipped (attestation.mode=off)"]);
 
     await Task.CompletedTask;
   }
@@ -104,17 +104,17 @@ public class ReleaseTargetAttestationTests
     targetTree.ShouldNotBe(headTree);
     await fixture.AttestAsync(headTree);
 
-    AttestationVerifyOutcome headOutcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, head, fixture.KeyOverride);
-    headOutcome.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.Valid);
+    AttestationVerifyOutcome headAttestationVerifyOutcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, head, fixture.KeyOverride);
+    headAttestationVerifyOutcome.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.Valid);
 
-    AttestationVerifyOutcome targetOutcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, target, fixture.KeyOverride);
-    targetOutcome.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.NoNote);
-    targetOutcome.Tree.ShouldBe(targetTree);
+    AttestationVerifyOutcome targetAttestationVerifyOutcome = await AttestationVerifyRunner.VerifyAsync(fixture.Root, target, fixture.KeyOverride);
+    targetAttestationVerifyOutcome.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.NoNote);
+    targetAttestationVerifyOutcome.Tree.ShouldBe(targetTree);
 
-    ReleaseAttestationGuardVerdict verdict = ReleaseAttestationGuard.Check(AttestationMode.Require, target, head, targetOutcome);
-    verdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Refuse);
+    ReleaseAttestationGuardVerdict releaseAttestationGuardVerdict = ReleaseAttestationGuard.Check(AttestationMode.Require, target, head, targetAttestationVerifyOutcome);
+    releaseAttestationGuardVerdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Refuse);
 
-    string block = string.Join('\n', verdict.Lines);
+    string block = string.Join('\n', releaseAttestationGuardVerdict.Lines);
     block.ShouldContain($"git switch -c attest-{target[..12]} {target}");
     block.ShouldContain("git branch --set-upstream-to=origin/master");
     block.ShouldContain("ganda repo attest");
@@ -124,12 +124,12 @@ public class ReleaseTargetAttestationTests
 
   public static async Task Unknown_key_remedy_names_devcli_update()
   {
-    AttestationVerifyOutcome outcome = new(AttestationVerificationStatus.UnknownKey, "1234567890abcdef", null, null, "key_id 'tw-audit-9' is not in the known-key registry", "tw-audit-9");
+    AttestationVerifyOutcome attestationVerifyOutcome = new(AttestationVerificationStatus.UnknownKey, "1234567890abcdef", null, null, "key_id 'tw-audit-9' is not in the known-key registry", "tw-audit-9");
 
-    ReleaseAttestationGuardVerdict verdict = ReleaseAttestationGuard.Check(AttestationMode.Require, "aaaa", "aaaa", outcome);
-    verdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Refuse);
+    ReleaseAttestationGuardVerdict releaseAttestationGuardVerdict = ReleaseAttestationGuard.Check(AttestationMode.Require, "aaaa", "aaaa", attestationVerifyOutcome);
+    releaseAttestationGuardVerdict.ReleaseAttestationGuardKind.ShouldBe(ReleaseAttestationGuardKind.Refuse);
 
-    string block = string.Join('\n', verdict.Lines);
+    string block = string.Join('\n', releaseAttestationGuardVerdict.Lines);
     block.ShouldContain("status: UnknownKey");
     block.ShouldContain("update TimeWarp.Nuru.DevCli");
     block.ShouldContain("tw-audit-9");
@@ -145,8 +145,8 @@ public class ReleaseTargetAttestationTests
     ReleaseAttestationGuard.ResolveReleaseMode("warn").ShouldBe((AttestationMode.Warn, null));
     ReleaseAttestationGuard.ResolveReleaseMode("OFF").ShouldBe((AttestationMode.Off, null));
 
-    (AttestationMode mode, string? warning) = ReleaseAttestationGuard.ResolveReleaseMode("requiree");
-    mode.ShouldBe(AttestationMode.Require);
+    (AttestationMode attestationMode, string? warning) = ReleaseAttestationGuard.ResolveReleaseMode("requiree");
+    attestationMode.ShouldBe(AttestationMode.Require);
     warning.ShouldNotBeNull();
     warning.ShouldContain("'requiree'");
 
@@ -155,34 +155,34 @@ public class ReleaseTargetAttestationTests
 
   private sealed class Fixture : IDisposable
   {
-    private readonly DirectoryInfo WorkDir;
+    private readonly DirectoryInfo WorkDirectoryInfo;
     private readonly string PrivateKeyPath;
 
-    private Fixture(DirectoryInfo workDir, string privateKeyPath, IReadOnlyDictionary<string, string> keyOverride)
+    private Fixture(DirectoryInfo workDirectoryInfo, string privateKeyPath, IReadOnlyDictionary<string, string> keyOverride)
     {
-      WorkDir = workDir;
+      WorkDirectoryInfo = workDirectoryInfo;
       PrivateKeyPath = privateKeyPath;
       KeyOverride = keyOverride;
     }
 
-    public string Root => Path.Combine(WorkDir.FullName, "repo");
+    public string Root => Path.Combine(WorkDirectoryInfo.FullName, "repo");
 
     public IReadOnlyDictionary<string, string> KeyOverride { get; }
 
     public static async Task<Fixture> CreateAsync()
     {
-      DirectoryInfo workDir = Directory.CreateTempSubdirectory("release-attest-test-");
-      string privPemPath = Path.Combine(workDir.FullName, "throwaway-priv.pem");
-      string pubDerPath = Path.Combine(workDir.FullName, "throwaway-pub.der");
+      DirectoryInfo workDirectoryInfo = Directory.CreateTempSubdirectory("release-attest-test-");
+      string privPemPath = Path.Combine(workDirectoryInfo.FullName, "throwaway-priv.pem");
+      string pubDerPath = Path.Combine(workDirectoryInfo.FullName, "throwaway-pub.der");
 
-      await RunAsync(workDir.FullName, "openssl", "genpkey", "-algorithm", "ed25519", "-out", privPemPath);
-      await RunAsync(workDir.FullName, "openssl", "pkey", "-in", privPemPath, "-pubout", "-outform", "DER", "-out", pubDerPath);
+      await RunAsync(workDirectoryInfo.FullName, "openssl", "genpkey", "-algorithm", "ed25519", "-out", privPemPath);
+      await RunAsync(workDirectoryInfo.FullName, "openssl", "pkey", "-in", privPemPath, "-pubout", "-outform", "DER", "-out", pubDerPath);
 
       byte[] pubDer = await File.ReadAllBytesAsync(pubDerPath);
       string publicKeyHex = Convert.ToHexString(pubDer[^32..]).ToLowerInvariant();
       Dictionary<string, string> keyOverride = new(StringComparer.Ordinal) { [ThrowawayKeyId] = publicKeyHex };
 
-      Fixture fixture = new(workDir, privPemPath, keyOverride);
+      Fixture fixture = new(workDirectoryInfo, privPemPath, keyOverride);
       Directory.CreateDirectory(fixture.Root);
       await fixture.GitAsync("init", "-q", "-b", "master");
       return fixture;
@@ -204,10 +204,10 @@ public class ReleaseTargetAttestationTests
     public async Task AttestAsync(string tree)
     {
       byte[] canonical = AttestationVerifier.BuildCanonicalBytes(tree, FakeCheckSet, FakeTs, ThrowawayKeyId);
-      string payloadPath = Path.Combine(WorkDir.FullName, $"payload-{tree}.bin");
-      string sigPath = Path.Combine(WorkDir.FullName, $"sig-{tree}.bin");
+      string payloadPath = Path.Combine(WorkDirectoryInfo.FullName, $"payload-{tree}.bin");
+      string sigPath = Path.Combine(WorkDirectoryInfo.FullName, $"sig-{tree}.bin");
       await File.WriteAllBytesAsync(payloadPath, canonical);
-      await RunAsync(WorkDir.FullName, "openssl", "pkeyutl", "-sign", "-inkey", PrivateKeyPath, "-rawin", "-in", payloadPath, "-out", sigPath);
+      await RunAsync(WorkDirectoryInfo.FullName, "openssl", "pkeyutl", "-sign", "-inkey", PrivateKeyPath, "-rawin", "-in", payloadPath, "-out", sigPath);
 
       byte[] sig = await File.ReadAllBytesAsync(sigPath);
       string sigBase64Url = Convert.ToBase64String(sig).TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -217,14 +217,14 @@ public class ReleaseTargetAttestationTests
       await GitAsync("notes", $"--ref={AttestationVerifier.NotesRefShort}", "add", "-f", "-m", noteJson, tree);
     }
 
-    public void Dispose() => WorkDir.Delete(recursive: true);
+    public void Dispose() => WorkDirectoryInfo.Delete(recursive: true);
 
     private Task<string> GitAsync(params string[] arguments) =>
       RunAsync(Root, "git", ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", .. arguments]);
 
     private static async Task<string> RunAsync(string workingDirectory, string executable, params string[] arguments)
     {
-      CommandOutput result = await Shell.Builder(executable)
+      CommandOutput commandOutput = await Shell.Builder(executable)
         .WithArguments(arguments)
         .WithWorkingDirectory(workingDirectory)
         .WithEnvironmentVariable("GIT_CONFIG_GLOBAL", "/dev/null")
@@ -232,8 +232,8 @@ public class ReleaseTargetAttestationTests
         .WithNoValidation()
         .CaptureAsync(CancellationToken.None);
 
-      result.ExitCode.ShouldBe(0, $"{executable} {string.Join(' ', arguments)}: {result.Stderr}");
-      return result.Stdout;
+      commandOutput.ExitCode.ShouldBe(0, $"{executable} {string.Join(' ', arguments)}: {commandOutput.Stderr}");
+      return commandOutput.Stdout;
     }
   }
 }

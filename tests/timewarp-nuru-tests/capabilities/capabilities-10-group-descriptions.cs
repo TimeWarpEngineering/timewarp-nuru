@@ -22,18 +22,18 @@ public class CapabilitiesGroupDescriptionTests
 
   public static async Task Should_list_group_descriptions_in_capabilities_json()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T617BoardListQuery>()
       .Map<T617BoardColumnShowQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["--capabilities"]);
+    int exitCode = await nuruApp.RunAsync(["--capabilities"]);
 
     exitCode.ShouldBe(0);
-    using JsonDocument document = JsonDocument.Parse(terminal.AllOutput);
-    JsonElement groups = document.RootElement.GetProperty("groups");
+    using JsonDocument jsonDocument = JsonDocument.Parse(testTerminal.AllOutput);
+    JsonElement groups = jsonDocument.RootElement.GetProperty("groups");
     groups.GetArrayLength().ShouldBe(2);
 
     groups[0].GetProperty("path").EnumerateArray().Select(e => e.GetString()).ShouldBe(["t617board"]);
@@ -45,9 +45,9 @@ public class CapabilitiesGroupDescriptionTests
 
   public static async Task Should_roundtrip_groups_and_tolerate_their_absence()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T617BoardListQuery>()
       .Map<T617BoardColumnShowQuery>()
       .Build();
@@ -60,73 +60,73 @@ public class CapabilitiesGroupDescriptionTests
       }
       """;
 
-    int exitCode = await app.RunAsync(["--capabilities"]);
-    CapabilitiesResponse? loaded = JsonSerializer.Deserialize(terminal.AllOutput, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
-    CapabilitiesResponse? legacy = JsonSerializer.Deserialize(legacyJson, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    int exitCode = await nuruApp.RunAsync(["--capabilities"]);
+    CapabilitiesResponse? loadedCapabilitiesResponse = JsonSerializer.Deserialize(testTerminal.AllOutput, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    CapabilitiesResponse? legacyCapabilitiesResponse = JsonSerializer.Deserialize(legacyJson, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     exitCode.ShouldBe(0);
-    loaded.ShouldNotBeNull();
-    loaded.Groups.ShouldNotBeNull();
-    loaded.Groups.Count.ShouldBe(2);
-    loaded.Groups[0].Path.ShouldBe(["t617board"]);
-    loaded.Groups[0].Description.ShouldBe("Manage the t617 board");
-    loaded.Groups[1].Path.ShouldBe(["t617board", "column"]);
-    loaded.Groups[1].Description.ShouldBe("Work with board columns");
+    loadedCapabilitiesResponse.ShouldNotBeNull();
+    loadedCapabilitiesResponse.Groups.ShouldNotBeNull();
+    loadedCapabilitiesResponse.Groups.Count.ShouldBe(2);
+    loadedCapabilitiesResponse.Groups[0].Path.ShouldBe(["t617board"]);
+    loadedCapabilitiesResponse.Groups[0].Description.ShouldBe("Manage the t617 board");
+    loadedCapabilitiesResponse.Groups[1].Path.ShouldBe(["t617board", "column"]);
+    loadedCapabilitiesResponse.Groups[1].Description.ShouldBe("Work with board columns");
 
-    legacy.ShouldNotBeNull();
-    legacy.Name.ShouldBe("oldtool");
-    legacy.Groups.ShouldBeNull();
+    legacyCapabilitiesResponse.ShouldNotBeNull();
+    legacyCapabilitiesResponse.Name.ShouldBe("oldtool");
+    legacyCapabilitiesResponse.Groups.ShouldBeNull();
   }
 
   public static async Task Should_omit_groups_when_no_group_has_a_description()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T617PlainPingQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["--capabilities"]);
+    int exitCode = await nuruApp.RunAsync(["--capabilities"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("\"groups\"").ShouldBeFalse("A catalog with no group description has no groups member");
-    terminal.OutputContains("t617plain ping").ShouldBeTrue();
+    testTerminal.OutputContains("\"groups\"").ShouldBeFalse("A catalog with no group description has no groups member");
+    testTerminal.OutputContains("t617plain ping").ShouldBeTrue();
   }
 
   public static async Task Should_keep_only_groups_under_the_filter()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T617BoardListQuery>()
       .Map<T617BoardColumnShowQuery>()
       .Build();
 
-    CapabilitiesResponse filtered = app.CapabilitiesResponse.FilterByGroup("t617board column");
-    CapabilitiesResponse none = app.CapabilitiesResponse.FilterByGroup("missing");
+    CapabilitiesResponse filteredCapabilitiesResponse = nuruApp.CapabilitiesResponse.FilterByGroup("t617board column");
+    CapabilitiesResponse noneCapabilitiesResponse = nuruApp.CapabilitiesResponse.FilterByGroup("missing");
 
-    filtered.Groups.ShouldNotBeNull();
-    filtered.Groups.Count.ShouldBe(1);
-    filtered.Groups[0].Path.ShouldBe(["t617board", "column"]);
-    filtered.Groups[0].Description.ShouldBe("Work with board columns");
-    none.Groups.ShouldBeNull();
+    filteredCapabilitiesResponse.Groups.ShouldNotBeNull();
+    filteredCapabilitiesResponse.Groups.Count.ShouldBe(1);
+    filteredCapabilitiesResponse.Groups[0].Path.ShouldBe(["t617board", "column"]);
+    filteredCapabilitiesResponse.Groups[0].Description.ShouldBe("Work with board columns");
+    noneCapabilitiesResponse.Groups.ShouldBeNull();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_show_group_description_in_root_help()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T617BoardListQuery>()
       .Map<T617BoardColumnShowQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    string output = terminal.AllOutput;
+    string output = testTerminal.AllOutput;
     int boardHeading = output.IndexOf("t617board:", StringComparison.Ordinal);
     int boardDescription = output.IndexOf("Manage the t617 board", StringComparison.Ordinal);
     int columnHeading = output.IndexOf("t617board column:", StringComparison.Ordinal);
@@ -140,17 +140,17 @@ public class CapabilitiesGroupDescriptionTests
 
   public static async Task Should_show_group_description_in_group_help()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T617BoardListQuery>()
       .Map<T617BoardColumnShowQuery>()
       .Build();
 
-    int exitCode = await app.RunAsync(["t617board", "column", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["t617board", "column", "--help"]);
 
     exitCode.ShouldBe(0);
-    string output = terminal.AllOutput;
+    string output = testTerminal.AllOutput;
     int header = output.IndexOf("t617board column commands:", StringComparison.Ordinal);
     int description = output.IndexOf("Work with board columns", StringComparison.Ordinal);
     header.ShouldBeGreaterThanOrEqualTo(0, "Group help shows its header");
@@ -159,23 +159,23 @@ public class CapabilitiesGroupDescriptionTests
 
   public static async Task Should_key_descriptions_by_the_stripped_prefix_in_a_filtered_edition()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .DiscoverEndpoints(typeof(T617BoardGroup))
       .Build();
 
-    CapabilitiesResponse catalog = app.CapabilitiesResponse;
-    int exitCode = await app.RunAsync(["column", "--help"]);
+    CapabilitiesResponse catalogCapabilitiesResponse = nuruApp.CapabilitiesResponse;
+    int exitCode = await nuruApp.RunAsync(["column", "--help"]);
 
-    catalog.Groups.ShouldNotBeNull();
-    catalog.Groups.Count.ShouldBe(1);
-    catalog.Groups[0].Path.ShouldBe(["column"]);
-    catalog.Groups[0].Description.ShouldBe("Work with board columns");
+    catalogCapabilitiesResponse.Groups.ShouldNotBeNull();
+    catalogCapabilitiesResponse.Groups.Count.ShouldBe(1);
+    catalogCapabilitiesResponse.Groups[0].Path.ShouldBe(["column"]);
+    catalogCapabilitiesResponse.Groups[0].Description.ShouldBe("Work with board columns");
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("column commands:").ShouldBeTrue();
-    terminal.OutputContains("Work with board columns").ShouldBeTrue();
+    testTerminal.OutputContains("column commands:").ShouldBeTrue();
+    testTerminal.OutputContains("Work with board columns").ShouldBeTrue();
   }
 }
 

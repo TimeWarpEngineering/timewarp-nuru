@@ -84,18 +84,18 @@ public class NupkgLayoutCsprojGateParityTests
 
   internal static HashSet<string> CollectPackedBuildAndAnalyzerEntries(string csprojXml)
   {
-    XDocument doc = XDocument.Parse(csprojXml);
+    XDocument xDocument = XDocument.Parse(csprojXml);
     HashSet<string> entries = [with(StringComparer.Ordinal)];
 
-    foreach (XElement none in doc.Descendants().Where(e => e.Name.LocalName == "None"))
+    foreach (XElement noneXElement in xDocument.Descendants().Where(e => e.Name.LocalName == "None"))
     {
-      string? pack = (string?)none.Attribute("Pack");
+      string? pack = (string?)noneXElement.Attribute("Pack");
       if (!string.Equals(pack, "true", StringComparison.OrdinalIgnoreCase))
       {
         continue;
       }
 
-      string? packagePath = (string?)none.Attribute("PackagePath");
+      string? packagePath = (string?)noneXElement.Attribute("PackagePath");
       if (string.IsNullOrWhiteSpace(packagePath))
       {
         continue;
@@ -107,7 +107,7 @@ public class NupkgLayoutCsprojGateParityTests
         continue;
       }
 
-      string? include = (string?)none.Attribute("Include");
+      string? include = (string?)noneXElement.Attribute("Include");
       if (string.IsNullOrWhiteSpace(include))
       {
         continue;

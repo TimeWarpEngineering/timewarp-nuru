@@ -24,11 +24,11 @@ public class InlineAppBuildTests
 
   public static async Task Should_attach_its_own_catalog_to_each_of_three_apps_in_one_method()
   {
-    NuruApp first = NuruApp.CreateBuilder()
+    NuruApp firstNuruApp = NuruApp.CreateBuilder()
       .Map("iab-first").WithHandler(() => "first").AsQuery().Done()
       .Build();
 
-    NuruApp second = NuruApp.CreateBuilder()
+    NuruApp secondNuruApp = NuruApp.CreateBuilder()
       .Map("iab-second {name}").WithHandler((string name) => name).AsQuery().Done()
       .Map("iab-second-extra").WithHandler(() => "extra").AsCommand().Done()
       .Build();
@@ -36,86 +36,86 @@ public class InlineAppBuildTests
     List<NuruApp> looped = [];
     foreach (string _ in new[] { "a", "b" })
     {
-      NuruApp app = NuruApp.CreateBuilder()
+      NuruApp nuruApp = NuruApp.CreateBuilder()
         .Map("iab-looped").WithHandler(() => "looped").AsQuery().Done()
         .Build();
-      looped.Add(app);
+      looped.Add(nuruApp);
     }
 
-    Patterns(first).ShouldBe(["iab-first"]);
-    Patterns(second).ShouldBe(["iab-second {name}", "iab-second-extra"]);
+    Patterns(firstNuruApp).ShouldBe(["iab-first"]);
+    Patterns(secondNuruApp).ShouldBe(["iab-second {name}", "iab-second-extra"]);
     looped.Count.ShouldBe(2);
-    foreach (NuruApp app in looped)
-      Patterns(app).ShouldBe(["iab-looped"]);
+    foreach (NuruApp appNuruApp in looped)
+      Patterns(appNuruApp).ShouldBe(["iab-looped"]);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_dispatch_each_inline_app_to_its_own_routes()
   {
-    using TestTerminal firstTerminal = new();
-    NuruApp first = NuruApp.CreateBuilder()
-      .UseTerminal(firstTerminal)
+    using TestTerminal firstTestTerminal = new();
+    NuruApp firstNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(firstTestTerminal)
       .Map("iab-run").WithHandler(() => "from-first").AsQuery().Done()
       .Build();
 
-    using TestTerminal secondTerminal = new();
-    NuruApp second = NuruApp.CreateBuilder()
-      .UseTerminal(secondTerminal)
+    using TestTerminal secondTestTerminal = new();
+    NuruApp secondNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(secondTestTerminal)
       .Map("iab-run").WithHandler(() => "from-second").AsQuery().Done()
       .Build();
 
-    int firstExit = await first.RunAsync(["iab-run"]);
-    int secondExit = await second.RunAsync(["iab-run"]);
+    int firstExit = await firstNuruApp.RunAsync(["iab-run"]);
+    int secondExit = await secondNuruApp.RunAsync(["iab-run"]);
 
     firstExit.ShouldBe(0);
     secondExit.ShouldBe(0);
-    firstTerminal.Output.ShouldContain("from-first");
-    firstTerminal.Output.ShouldNotContain("from-second");
-    secondTerminal.Output.ShouldContain("from-second");
-    secondTerminal.Output.ShouldNotContain("from-first");
+    firstTestTerminal.Output.ShouldContain("from-first");
+    firstTestTerminal.Output.ShouldNotContain("from-second");
+    secondTestTerminal.Output.ShouldContain("from-second");
+    secondTestTerminal.Output.ShouldNotContain("from-first");
   }
 
   public static async Task Should_attach_a_catalog_inside_if_using_and_lock_bodies()
   {
-    NuruApp? inIf = null;
+    NuruApp? inIfNuruApp = null;
     if (Environment.ProcessId > 0)
     {
-      inIf = NuruApp.CreateBuilder()
+      inIfNuruApp = NuruApp.CreateBuilder()
         .Map("iab-if").WithHandler(() => "if").AsQuery().Done()
         .Build();
     }
 
-    NuruApp inUsing;
-    using (TestTerminal terminal = new())
+    NuruApp inUsingNuruApp;
+    using (TestTerminal testTerminal = new())
     {
-      inUsing = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      inUsingNuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("iab-using").WithHandler(() => "using").AsQuery().Done()
         .Build();
     }
 
-    NuruApp inLock;
+    NuruApp inLockNuruApp;
     lock (LockObject)
     {
-      inLock = NuruApp.CreateBuilder()
+      inLockNuruApp = NuruApp.CreateBuilder()
         .Map("iab-lock").WithHandler(() => "lock").AsQuery().Done()
         .Build();
     }
 
-    NuruApp inFor = null!;
+    NuruApp inForNuruApp = null!;
     for (int i = 0; i < 1; i++)
     {
-      inFor = NuruApp.CreateBuilder()
+      inForNuruApp = NuruApp.CreateBuilder()
         .Map("iab-for").WithHandler(() => "for").AsQuery().Done()
         .Build();
     }
 
-    inIf.ShouldNotBeNull();
-    Patterns(inIf).ShouldBe(["iab-if"]);
-    Patterns(inUsing).ShouldBe(["iab-using"]);
-    Patterns(inLock).ShouldBe(["iab-lock"]);
-    Patterns(inFor).ShouldBe(["iab-for"]);
+    inIfNuruApp.ShouldNotBeNull();
+    Patterns(inIfNuruApp).ShouldBe(["iab-if"]);
+    Patterns(inUsingNuruApp).ShouldBe(["iab-using"]);
+    Patterns(inLockNuruApp).ShouldBe(["iab-lock"]);
+    Patterns(inForNuruApp).ShouldBe(["iab-for"]);
 
     await Task.CompletedTask;
   }
@@ -128,10 +128,10 @@ public class InlineAppBuildTests
 
     Func<NuruApp> blockLambda = () =>
     {
-      NuruApp app = NuruApp.CreateBuilder()
+      NuruApp nuruApp = NuruApp.CreateBuilder()
         .Map("iab-block-lambda").WithHandler(() => "x").AsQuery().Done()
         .Build();
-      return app;
+      return nuruApp;
     };
 
     Patterns(expressionLambda()).ShouldBe(["iab-expression-lambda"]);
@@ -159,7 +159,7 @@ public class InlineAppBuildTests
   public static async Task Should_attach_a_catalog_in_expression_bodied_members()
   {
     Patterns(ExpressionBodiedMethod()).ShouldBe(["iab-expression-method"]);
-    Patterns(ExpressionBodiedProperty).ShouldBe(["iab-expression-property"]);
+    Patterns(ExpressionBodiedPropertyNuruApp).ShouldBe(["iab-expression-property"]);
 
     await Task.CompletedTask;
   }
@@ -170,13 +170,13 @@ public class InlineAppBuildTests
     .Map("iab-expression-method").WithHandler(() => "x").AsQuery().Done()
     .Build();
 
-  private static NuruApp ExpressionBodiedProperty => NuruApp.CreateBuilder()
+  private static NuruApp ExpressionBodiedPropertyNuruApp => NuruApp.CreateBuilder()
     .Map("iab-expression-property").WithHandler(() => "x").AsQuery().Done()
     .Build();
 
-  private static NuruApp Argument(NuruApp app) => app;
+  private static NuruApp Argument(NuruApp nuruApp) => nuruApp;
 
-  private static string[] Patterns(NuruApp app) => [.. app.CapabilitiesResponse.Endpoints.Select(e => e.Pattern)];
+  private static string[] Patterns(NuruApp nuruApp) => [.. nuruApp.CapabilitiesResponse.Endpoints.Select(e => e.Pattern)];
 }
 
 }

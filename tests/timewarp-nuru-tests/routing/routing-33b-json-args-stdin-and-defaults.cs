@@ -30,66 +30,66 @@ public class JsonArgsStdinAndDefaultsTests
 
   public static async Task Should_keep_option_defaults_when_the_json_key_is_absent()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<JsonArgs478ShipCommand>()
       .Build();
 
-    int baseline = await app.RunAsync(["ship", "--env", "prod"]);
+    int baseline = await nuruApp.RunAsync(["ship", "--env", "prod"]);
     baseline.ShouldBe(0);
-    terminal.OutputContains("env:prod|title:untitled|retries:3").ShouldBeTrue();
+    testTerminal.OutputContains("env:prod|title:untitled|retries:3").ShouldBeTrue();
 
-    terminal.Clear();
-    int fromJson = await app.RunAsync(["ship", "--json-args", """{"env":"prod"}"""]);
+    testTerminal.Clear();
+    int fromJson = await nuruApp.RunAsync(["ship", "--json-args", """{"env":"prod"}"""]);
     fromJson.ShouldBe(0);
-    terminal.OutputContains("env:prod|title:untitled|retries:3").ShouldBeTrue();
+    testTerminal.OutputContains("env:prod|title:untitled|retries:3").ShouldBeTrue();
   }
 
   public static async Task Should_name_a_missing_required_positional_when_later_literals_match()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("promote {env} now")
         .WithHandler((string env) => $"promoted:{env}")
         .AsCommand()
         .Done()
       .Build();
 
-    int missing = await app.RunAsync(["promote", "now", "--json-args", "{}"]);
+    int missing = await nuruApp.RunAsync(["promote", "now", "--json-args", "{}"]);
     missing.ShouldBe(1);
-    terminal.ErrorContains("Missing required value 'env'").ShouldBeTrue();
-    terminal.ErrorContains("Unknown command").ShouldBeFalse();
+    testTerminal.ErrorContains("Missing required value 'env'").ShouldBeTrue();
+    testTerminal.ErrorContains("Unknown command").ShouldBeFalse();
 
-    terminal.Clear();
-    int wrongLiteral = await app.RunAsync(["promote", "later", "--json-args", "{}"]);
+    testTerminal.Clear();
+    int wrongLiteral = await nuruApp.RunAsync(["promote", "later", "--json-args", "{}"]);
     wrongLiteral.ShouldBe(1);
-    terminal.ErrorContains("Unknown command").ShouldBeTrue();
+    testTerminal.ErrorContains("Unknown command").ShouldBeTrue();
 
-    terminal.Clear();
-    int ok = await app.RunAsync(["promote", "now", "--json-args", """{"env":"prod"}"""]);
+    testTerminal.Clear();
+    int ok = await nuruApp.RunAsync(["promote", "now", "--json-args", """{"env":"prod"}"""]);
     ok.ShouldBe(0);
-    terminal.OutputContains("promoted:prod").ShouldBeTrue();
+    testTerminal.OutputContains("promoted:prod").ShouldBeTrue();
   }
 
   public static async Task Should_not_call_an_argv_conversion_failure_a_json_type_error()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --count {count:int}")
         .WithHandler((int count) => $"count:{count}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--count", "nope", "--json-args", "{}"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--count", "nope", "--json-args", "{}"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("wrong JSON type").ShouldBeFalse();
-    terminal.ErrorContains("Invalid value for 'count'").ShouldBeTrue();
-    terminal.ErrorContains("Expected int").ShouldBeTrue();
+    testTerminal.ErrorContains("wrong JSON type").ShouldBeFalse();
+    testTerminal.ErrorContains("Invalid value for 'count'").ShouldBeTrue();
+    testTerminal.ErrorContains("Expected int").ShouldBeTrue();
   }
 
   public static async Task Should_cover_stdin_tty_and_a_builtin_that_does_not_read_stdin()
@@ -141,14 +141,14 @@ public class JsonArgsStdinAndDefaultsTests
   {
     foreach (string start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
     {
-      DirectoryInfo? dir = new(start);
-      while (dir is not null)
+      DirectoryInfo? directoryInfo = new(start);
+      while (directoryInfo is not null)
       {
-        string candidate = Path.Combine(dir.FullName, "tests", "test-apps", "Directory.Build.props");
+        string candidate = Path.Combine(directoryInfo.FullName, "tests", "test-apps", "Directory.Build.props");
         if (File.Exists(candidate))
-          return Path.Combine(dir.FullName, "tests", "test-apps", "json-args-harness");
+          return Path.Combine(directoryInfo.FullName, "tests", "test-apps", "json-args-harness");
 
-        dir = dir.Parent;
+        directoryInfo = directoryInfo.Parent;
       }
     }
 
@@ -161,11 +161,11 @@ public class JsonArgsStdinAndDefaultsTests
   private static async Task<string> BuildHarness(string harness)
   {
     string output = HarnessOutputDir(harness);
-    CommandOutput build = await DotNet.Build(harness)
+    CommandOutput buildCommandOutput = await DotNet.Build(harness)
       .WithOutput(output)
       .WithNoValidation()
       .CaptureAsync();
-    build.ExitCode.ShouldBe(0, build.Stdout + build.Stderr);
+    buildCommandOutput.ExitCode.ShouldBe(0, buildCommandOutput.Stdout + buildCommandOutput.Stderr);
     return Path.Combine(output, OperatingSystem.IsWindows() ? "harness.exe" : "harness");
   }
 
@@ -174,12 +174,12 @@ public class JsonArgsStdinAndDefaultsTests
     string[] args,
     string stdin)
   {
-    CommandOutput output = await Shell.Builder(app)
+    CommandOutput commandOutput = await Shell.Builder(app)
       .WithArguments(args)
       .WithStandardInput(stdin)
       .WithNoValidation()
       .CaptureAsync();
-    return (output.ExitCode, output.Stdout, output.Stderr);
+    return (commandOutput.ExitCode, commandOutput.Stdout, commandOutput.Stderr);
   }
 
   private static async Task<(int ExitCode, string Stdout, string Stderr)> RunOnPty(string harness, string[] args)
@@ -194,14 +194,14 @@ public class JsonArgsStdinAndDefaultsTests
 
     try
     {
-      CommandOutput output = await Shell.Builder("script")
+      CommandOutput commandOutput = await Shell.Builder("script")
         .WithArguments("-q", "-e", "-c", command, "/dev/null")
         .WithStandardInput("")
         .WithNoValidation()
         .CaptureAsync();
       string stdout = File.Exists(stdoutPath) ? await File.ReadAllTextAsync(stdoutPath) : "";
       string stderr = File.Exists(stderrPath) ? await File.ReadAllTextAsync(stderrPath) : "";
-      return (output.ExitCode, stdout, stderr + output.Stdout + output.Stderr);
+      return (commandOutput.ExitCode, stdout, stderr + commandOutput.Stdout + commandOutput.Stderr);
     }
     finally
     {

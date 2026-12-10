@@ -21,93 +21,93 @@ public class BooleanMixedTypedOptionTests
 
   public static async Task Should_match_boolean_flag_build_verbose_true()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --verbose")
       .WithHandler((bool verbose) => $"verbose:{verbose}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["build", "--verbose"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("verbose:True").ShouldBeTrue();
+    testTerminal.OutputContains("verbose:True").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_boolean_flag_build_false()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --verbose")
       .WithHandler((bool verbose) => $"verbose:{verbose}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build"]);
+    int exitCode = await nuruApp.RunAsync(["build"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("verbose:False").ShouldBeTrue();
+    testTerminal.OutputContains("verbose:False").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_mixed_required_optional_deploy_env_prod_tag_v1_0_verbose()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env {e} --tag {t?} --verbose")
       .WithHandler((string e, string? t, bool verbose) => $"e:{e}|t:{t ?? "NULL"}|verbose:{verbose}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--env", "prod", "--tag", "v1.0", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--env", "prod", "--tag", "v1.0", "--verbose"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("e:prod").ShouldBeTrue();
-    terminal.OutputContains("t:v1.0").ShouldBeTrue();
-    terminal.OutputContains("verbose:True").ShouldBeTrue();
+    testTerminal.OutputContains("e:prod").ShouldBeTrue();
+    testTerminal.OutputContains("t:v1.0").ShouldBeTrue();
+    testTerminal.OutputContains("verbose:True").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_mixed_required_optional_deploy_env_prod_defaults()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env {e} --tag? {t?} --verbose")
       .WithHandler((string e, string? t, bool verbose) => $"e:{e}|t:{t ?? "NULL"}|verbose:{verbose}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--env", "prod"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--env", "prod"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("e:prod").ShouldBeTrue();
-    terminal.OutputContains("t:NULL").ShouldBeTrue();
-    terminal.OutputContains("verbose:False").ShouldBeTrue();
+    testTerminal.OutputContains("e:prod").ShouldBeTrue();
+    testTerminal.OutputContains("t:NULL").ShouldBeTrue();
+    testTerminal.OutputContains("verbose:False").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_not_match_mixed_missing_required_deploy_tag_v1_0()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env {e} --tag? {t?} --verbose").WithHandler((string e, string? t, bool verbose) => 0).AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--tag", "v1.0"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--tag", "v1.0"]);
 
     exitCode.ShouldBe(1);
 
@@ -116,35 +116,35 @@ public class BooleanMixedTypedOptionTests
 
   public static async Task Should_match_typed_option_server_port_8080()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("server --port {num:int}")
       .WithHandler((int num) => $"num:{num}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["server", "--port", "8080"]);
+    int exitCode = await nuruApp.RunAsync(["server", "--port", "8080"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("num:8080").ShouldBeTrue();
+    testTerminal.OutputContains("num:8080").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_not_match_typed_option_server_port_abc()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("server --port {num:int}")
       .WithHandler((int num) => 0)
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["server", "--port", "abc"]);
+    int exitCode = await nuruApp.RunAsync(["server", "--port", "abc"]);
 
     exitCode.ShouldBe(1);
 

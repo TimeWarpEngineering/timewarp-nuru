@@ -32,16 +32,16 @@ public class StaleSelectionCharacterInsertTests
 
   public static async Task Typing_after_shift_left_then_kill_line_does_not_throw()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello");
-    terminal.QueueKey(ConsoleKey.LeftArrow, shift: true);
-    terminal.QueueKey(ConsoleKey.K, ctrl: true);
-    terminal.QueueKeys("x");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello");
+    testTerminal.QueueKey(ConsoleKey.LeftArrow, shift: true);
+    testTerminal.QueueKey(ConsoleKey.K, ctrl: true);
+    testTerminal.QueueKeys("x");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hellx")
         .WithHandler(() => "KILL-REPRO-OK")
         .AsQuery()
@@ -49,25 +49,25 @@ public class StaleSelectionCharacterInsertTests
       .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("KILL-REPRO-OK")
+    testTerminal.OutputContains("KILL-REPRO-OK")
       .ShouldBeTrue("Shift+Left, Ctrl+K, then type must insert at the kill point, not throw");
   }
 
   public static async Task Typing_after_select_all_then_shorter_history_does_not_throw()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("hi");
-    terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
-    terminal.QueueKey(ConsoleKey.UpArrow);
-    terminal.QueueKeys("x");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("hi");
+    testTerminal.QueueKeys("hello world");
+    testTerminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
+    testTerminal.QueueKey(ConsoleKey.UpArrow);
+    testTerminal.QueueKeys("x");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hi")
         .WithHandler(() => "SEED-HI")
         .AsQuery()
@@ -79,27 +79,27 @@ public class StaleSelectionCharacterInsertTests
       .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("HISTORY-REPRO-OK")
+    testTerminal.OutputContains("HISTORY-REPRO-OK")
       .ShouldBeTrue("Select-all, Up to shorter history, then type must append at the history cursor, not throw");
   }
 
   public static async Task Typing_after_select_all_then_undo_to_shorter_buffer_does_not_throw()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("ab");
-    terminal.QueueKey(ConsoleKey.LeftArrow);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKeys("cdef");
-    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
-    terminal.QueueKey(ConsoleKey.Z, ctrl: true);
-    terminal.QueueKeys("x");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("ab");
+    testTerminal.QueueKey(ConsoleKey.LeftArrow);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKeys("cdef");
+    testTerminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
+    testTerminal.QueueKey(ConsoleKey.Z, ctrl: true);
+    testTerminal.QueueKeys("x");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("abx")
         .WithHandler(() => "UNDO-REPRO-OK")
         .AsQuery()
@@ -107,9 +107,9 @@ public class StaleSelectionCharacterInsertTests
       .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("UNDO-REPRO-OK")
+    testTerminal.OutputContains("UNDO-REPRO-OK")
       .ShouldBeTrue("Select-all, undo to a shorter buffer, then type must insert at the restored cursor, not throw");
   }
 }

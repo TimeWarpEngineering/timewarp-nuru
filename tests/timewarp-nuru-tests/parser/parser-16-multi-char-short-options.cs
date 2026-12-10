@@ -29,106 +29,106 @@ public class MultiCharShortOptionTests
 
   public static async Task Should_parse_multi_char_short_flag()
   {
-    CompiledRoute route = PatternParser.Parse("build -bl");
+    CompiledRoute compiledRoute = PatternParser.Parse("build -bl");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
-    route.OptionMatchers[0].MatchPattern.ShouldBe("-bl");
-    route.OptionMatchers[0].ExpectsValue.ShouldBeFalse();
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.OptionMatchers[0].MatchPattern.ShouldBe("-bl");
+    compiledRoute.OptionMatchers[0].ExpectsValue.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_multi_char_short_with_value()
   {
-    CompiledRoute route = PatternParser.Parse("build -verbosity {level}");
+    CompiledRoute compiledRoute = PatternParser.Parse("build -verbosity {level}");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
-    route.OptionMatchers[0].MatchPattern.ShouldBe("-verbosity");
-    route.OptionMatchers[0].ExpectsValue.ShouldBeTrue();
-    route.OptionMatchers[0].ParameterName.ShouldBe("level");
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.OptionMatchers[0].MatchPattern.ShouldBe("-verbosity");
+    compiledRoute.OptionMatchers[0].ExpectsValue.ShouldBeTrue();
+    compiledRoute.OptionMatchers[0].ParameterName.ShouldBe("level");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_long_option_with_multi_char_short_alias()
   {
-    CompiledRoute route = PatternParser.Parse("build --binary-log,-bl");
+    CompiledRoute compiledRoute = PatternParser.Parse("build --binary-log,-bl");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
-    route.OptionMatchers[0].MatchPattern.ShouldBe("--binary-log");
-    route.OptionMatchers[0].AlternateForm.ShouldBe("-bl");
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.OptionMatchers[0].MatchPattern.ShouldBe("--binary-log");
+    compiledRoute.OptionMatchers[0].AlternateForm.ShouldBe("-bl");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_short_forms_exactly_not_grouped()
   {
-    CompiledRoute route = PatternParser.Parse("show --edit,-e");
-    OptionMatcher option = route.OptionMatchers[0];
+    CompiledRoute compiledRoute = PatternParser.Parse("show --edit,-e");
+    OptionMatcher optionMatcher = compiledRoute.OptionMatchers[0];
 
-    option.TryMatch("--edit", out _).ShouldBeTrue();
-    option.TryMatch("-e", out _).ShouldBeTrue();
+    optionMatcher.TryMatch("--edit", out _).ShouldBeTrue();
+    optionMatcher.TryMatch("-e", out _).ShouldBeTrue();
 
-    option.TryMatch("-help", out _).ShouldBeFalse();
-    option.TryMatch("-ea", out _).ShouldBeFalse();
-    option.TryMatch("-verbose", out _).ShouldBeFalse();
+    optionMatcher.TryMatch("-help", out _).ShouldBeFalse();
+    optionMatcher.TryMatch("-ea", out _).ShouldBeFalse();
+    optionMatcher.TryMatch("-verbose", out _).ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_not_cross_match_multi_char_and_single_char_shorts()
   {
-    CompiledRoute route = PatternParser.Parse("build -bl");
-    OptionMatcher option = route.OptionMatchers[0];
+    CompiledRoute compiledRoute = PatternParser.Parse("build -bl");
+    OptionMatcher optionMatcher = compiledRoute.OptionMatchers[0];
 
-    option.TryMatch("-bl", out _).ShouldBeTrue();
-    option.TryMatch("-b", out _).ShouldBeFalse();
-    option.TryMatch("-l", out _).ShouldBeFalse();
-    option.TryMatch("-blx", out _).ShouldBeFalse();
+    optionMatcher.TryMatch("-bl", out _).ShouldBeTrue();
+    optionMatcher.TryMatch("-b", out _).ShouldBeFalse();
+    optionMatcher.TryMatch("-l", out _).ShouldBeFalse();
+    optionMatcher.TryMatch("-blx", out _).ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_route_multi_char_short_end_to_end()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("p16-build -bl").WithHandler((bool bl) => bl ? "binary-log-on" : "binary-log-off").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["p16-build", "-bl"]);
+    int exitCode = await nuruApp.RunAsync(["p16-build", "-bl"]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("binary-log-on").ShouldBeTrue();
+    testTerminal.OutputContains("binary-log-on").ShouldBeTrue();
 
-    terminal.ClearOutput();
-    exitCode = await app.RunAsync(["p16-build"]);
+    testTerminal.ClearOutput();
+    exitCode = await nuruApp.RunAsync(["p16-build"]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("binary-log-off").ShouldBeTrue();
+    testTerminal.OutputContains("binary-log-off").ShouldBeTrue();
   }
 
   public static async Task Should_route_unbound_short_flag_as_discriminator_two_routes()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("p16-build -bl").WithHandler(() => "binary-log-on").AsQuery().Done()
       .Map("p16-build").WithHandler(() => "plain-build").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["p16-build", "-bl"]);
+    int exitCode = await nuruApp.RunAsync(["p16-build", "-bl"]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("binary-log-on").ShouldBeTrue();
-    terminal.OutputContains("plain-build").ShouldBeFalse();
+    testTerminal.OutputContains("binary-log-on").ShouldBeTrue();
+    testTerminal.OutputContains("plain-build").ShouldBeFalse();
 
-    terminal.ClearOutput();
-    exitCode = await app.RunAsync(["p16-build"]);
+    testTerminal.ClearOutput();
+    exitCode = await nuruApp.RunAsync(["p16-build"]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("plain-build").ShouldBeTrue();
-    terminal.OutputContains("binary-log-on").ShouldBeFalse();
+    testTerminal.OutputContains("plain-build").ShouldBeTrue();
+    testTerminal.OutputContains("binary-log-on").ShouldBeFalse();
   }
 }
 

@@ -52,8 +52,8 @@ public class IndexRebuildPathTests
     return path;
   }
 
-  private static IndexRebuildCommand.Handler CreateHandler(SearchIndex index, TestTerminal terminal) =>
-    new(index, new CapabilitiesClient(NullLogger<CapabilitiesClient>.Instance), terminal);
+  private static IndexRebuildCommand.Handler CreateHandler(SearchIndex searchIndex, TestTerminal testTerminal) =>
+    new(searchIndex, new CapabilitiesClient(NullLogger<CapabilitiesClient>.Instance), testTerminal);
 
   public static async Task Should_store_executed_path_and_rebuild_all_from_it()
   {
@@ -68,13 +68,13 @@ public class IndexRebuildPathTests
     try
     {
       string cliPath = WriteFakeCli(directory, "1.0.0");
-      await using SearchIndex index = new(NullLogger<SearchIndex>.Instance, ":memory:");
-      using TestTerminal terminal = new();
-      IndexRebuildCommand.Handler handler = CreateHandler(index, terminal);
+      await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
+      using TestTerminal testTerminal = new();
+      IndexRebuildCommand.Handler handler = CreateHandler(searchIndex, testTerminal);
 
       await handler.Handle(new IndexRebuildCommand { Cli = cliPath }, CancellationToken.None);
 
-      IReadOnlyList<CliInfo> clis = await index.ListClisAsync();
+      IReadOnlyList<CliInfo> clis = await searchIndex.ListClisAsync();
       clis.Count.ShouldBe(1);
       clis[0].Name.ShouldBe(CapabilitiesName);
       clis[0].CliPath.ShouldBe(Path.GetFullPath(cliPath));
@@ -83,14 +83,14 @@ public class IndexRebuildPathTests
       WriteFakeCli(directory, "2.0.0");
       await handler.Handle(new IndexRebuildCommand { All = true }, CancellationToken.None);
 
-      terminal.OutputContains("1 succeeded, 0 failed").ShouldBeTrue(terminal.Output);
-      clis = await index.ListClisAsync();
+      testTerminal.OutputContains("1 succeeded, 0 failed").ShouldBeTrue(testTerminal.Output);
+      clis = await searchIndex.ListClisAsync();
       clis.Count.ShouldBe(1);
       clis[0].Version.ShouldBe("2.0.0");
       clis[0].CliPath.ShouldBe(Path.GetFullPath(cliPath));
 
-      (await index.SearchAsync("deploy", CapabilitiesName)).Count.ShouldBe(1);
-      (await index.SearchAsync("deploy", Path.GetFileName(cliPath))).Count.ShouldBe(1);
+      (await searchIndex.SearchAsync("deploy", CapabilitiesName)).Count.ShouldBe(1);
+      (await searchIndex.SearchAsync("deploy", Path.GetFileName(cliPath))).Count.ShouldBe(1);
     }
     finally
     {
@@ -100,11 +100,11 @@ public class IndexRebuildPathTests
 
   public static async Task Should_leave_path_null_when_indexed_without_one()
   {
-    await using SearchIndex index = new(NullLogger<SearchIndex>.Instance, ":memory:");
+    await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
 
-    await index.IndexCliAsync(CapabilitiesName, "1.0.0", "{}", []);
+    await searchIndex.IndexCliAsync(CapabilitiesName, "1.0.0", "{}", []);
 
-    IReadOnlyList<CliInfo> clis = await index.ListClisAsync();
+    IReadOnlyList<CliInfo> clis = await searchIndex.ListClisAsync();
     clis.Count.ShouldBe(1);
     clis[0].CliPath.ShouldBeNull();
   }
@@ -115,11 +115,11 @@ public class IndexRebuildPathTests
 
     try
     {
-      await using (SqliteConnection legacy = new($"Data Source={databasePath};Pooling=False"))
+      await using (SqliteConnection legacySqliteConnection = new($"Data Source={databasePath};Pooling=False"))
       {
-        await legacy.OpenAsync();
-        await using SqliteCommand cmd = legacy.CreateCommand();
-        cmd.CommandText = """
+        await legacySqliteConnection.OpenAsync();
+        await using SqliteCommand sqliteCommand = legacySqliteConnection.CreateCommand();
+        sqliteCommand.CommandText = """
           CREATE TABLE clis (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL UNIQUE,
@@ -130,18 +130,18 @@ public class IndexRebuildPathTests
           INSERT INTO clis (name, version, indexed_at, capabilities_json)
           VALUES ('oldcli', '0.1.0', '2026-01-01T00:00:00.0000000Z', '{}');
           """;
-        await cmd.ExecuteNonQueryAsync();
+        await sqliteCommand.ExecuteNonQueryAsync();
       }
 
-      await using SearchIndex index = new(NullLogger<SearchIndex>.Instance, databasePath);
+      await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, databasePath);
 
-      IReadOnlyList<CliInfo> clis = await index.ListClisAsync();
+      IReadOnlyList<CliInfo> clis = await searchIndex.ListClisAsync();
       clis.Count.ShouldBe(1);
       clis[0].Name.ShouldBe("oldcli");
       clis[0].CliPath.ShouldBeNull();
 
-      await index.IndexCliAsync("newcli", "1.0.0", "{}", [], "/opt/tools/newcli");
-      clis = await index.ListClisAsync();
+      await searchIndex.IndexCliAsync("newcli", "1.0.0", "{}", [], "/opt/tools/newcli");
+      clis = await searchIndex.ListClisAsync();
       clis.Single(c => c.Name == "newcli").CliPath.ShouldBe("/opt/tools/newcli");
     }
     finally

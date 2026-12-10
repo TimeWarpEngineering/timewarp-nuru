@@ -237,25 +237,25 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen56ProblemRenderer
       out string generated,
       out IEnumerable<Diagnostic> diagnostics)
     {
-      CSharpGeneratorDriver driver = CreateDriver(source, config, "NuruProblemRenderer", out CSharpCompilation compilation);
-      GeneratorDriver ran = driver.RunGeneratorsAndUpdateCompilation(
-        compilation,
-        out Compilation updated,
+      CSharpGeneratorDriver cSharpGeneratorDriver = CreateDriver(source, config, "NuruProblemRenderer", out CSharpCompilation cSharpCompilation);
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(
+        cSharpCompilation,
+        out Compilation updatedCompilation,
         out System.Collections.Immutable.ImmutableArray<Diagnostic> generatorDiagnostics);
       generated = string.Join(
         "\n",
-        ran.GetRunResult().Results.SelectMany(generator => generator.GeneratedSources).Select(sourceText => sourceText.SourceText.ToString()));
-      diagnostics = generatorDiagnostics.Concat(updated.GetDiagnostics());
-      return (CSharpCompilation)updated;
+        ranGeneratorDriver.GetRunResult().Results.SelectMany(generator => generator.GeneratedSources).Select(sourceText => sourceText.SourceText.ToString()));
+      diagnostics = generatorDiagnostics.Concat(updatedCompilation.GetDiagnostics());
+      return (CSharpCompilation)updatedCompilation;
     }
 
     private static CSharpGeneratorDriver CreateDriver(
       string source,
       IReadOnlyDictionary<string, string>? config,
       string assemblyName,
-      out CSharpCompilation compilation)
+      out CSharpCompilation cSharpCompilation)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
@@ -264,33 +264,33 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen56ProblemRenderer
           references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      compilation = CSharpCompilation.Create(
+      cSharpCompilation = CSharpCompilation.Create(
         assemblyName: assemblyName,
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
       if (config is null)
-        return driver;
+        return cSharpGeneratorDriver;
 
-      return (CSharpGeneratorDriver)driver.WithUpdatedAnalyzerConfigOptions(new MapConfig(config));
+      return (CSharpGeneratorDriver)cSharpGeneratorDriver.WithUpdatedAnalyzerConfigOptions(new MapConfig(config));
     }
 
     private sealed class MapConfig : AnalyzerConfigOptionsProvider
     {
-      private readonly MapOptions Options;
+      private readonly MapOptions OptionsMapOptions;
 
       public MapConfig(IReadOnlyDictionary<string, string> values)
       {
-        Options = new MapOptions(values);
+        OptionsMapOptions = new MapOptions(values);
       }
 
-      public override AnalyzerConfigOptions GlobalOptions => Options;
+      public override AnalyzerConfigOptions GlobalOptions => OptionsMapOptions;
 
-      public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => Options;
+      public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => OptionsMapOptions;
 
-      public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => Options;
+      public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => OptionsMapOptions;
 
       private sealed class MapOptions : AnalyzerConfigOptions
       {

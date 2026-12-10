@@ -19,25 +19,25 @@ public class BasicMatchingTests
 
   public static async Task Should_match_exact_literal_status_delegate()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "healthy").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["status"]);
+    int exitCode = await nuruApp.RunAsync(["status"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("healthy").ShouldBeTrue();
+    testTerminal.OutputContains("healthy").ShouldBeTrue();
   }
 
   public static async Task Should_not_match_different_literal_version_delegate()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["version"]);
+    int exitCode = await nuruApp.RunAsync(["version"]);
 
     exitCode.ShouldBe(1);
 
@@ -46,25 +46,25 @@ public class BasicMatchingTests
 
   public static async Task Should_match_multi_literal_git_status_delegate()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("git status").WithHandler(() => "healthy").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["git", "status"]);
+    int exitCode = await nuruApp.RunAsync(["git", "status"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("healthy").ShouldBeTrue();
+    testTerminal.OutputContains("healthy").ShouldBeTrue();
   }
 
   public static async Task Should_not_match_different_multi_literal_git_commit_delegate()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map("git status").WithHandler(() => { }).AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["git", "commit"]);
+    int exitCode = await nuruApp.RunAsync(["git", "commit"]);
 
     exitCode.ShouldBe(1);
 
@@ -73,11 +73,11 @@ public class BasicMatchingTests
 
   public static async Task Should_not_match_case_insensitive_status_delegate()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["STATUS"]);
+    int exitCode = await nuruApp.RunAsync(["STATUS"]);
 
     exitCode.ShouldBe(1);
 
@@ -86,11 +86,11 @@ public class BasicMatchingTests
 
   public static async Task Should_not_match_too_few_arguments_git_status_delegate()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map("git status").WithHandler(() => { }).AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["git"]);
+    int exitCode = await nuruApp.RunAsync(["git"]);
 
     exitCode.ShouldBe(1);
 
@@ -99,11 +99,11 @@ public class BasicMatchingTests
 
   public static async Task Should_not_match_extra_arguments_git_status_verbose_delegate()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map("git status").WithHandler(() => { }).AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["git", "status", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["git", "status", "--verbose"]);
 
     exitCode.ShouldBe(1);
 
@@ -112,25 +112,25 @@ public class BasicMatchingTests
 
   public static async Task Should_match_empty_pattern_with_empty_input_delegate()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("").WithHandler(() => "healthy").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync([]);
+    int exitCode = await nuruApp.RunAsync([]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("healthy").ShouldBeTrue();
+    testTerminal.OutputContains("healthy").ShouldBeTrue();
   }
 
   public static async Task Should_not_match_empty_pattern_with_anything_delegate()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map("").WithHandler(() => { }).AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["anything"]);
+    int exitCode = await nuruApp.RunAsync(["anything"]);
 
     exitCode.ShouldBe(1);
 

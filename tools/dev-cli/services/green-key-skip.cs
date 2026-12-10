@@ -32,17 +32,17 @@ internal static class GreenKeySkip
 
   internal const string MasterBranchName = "master";
 
-  internal static bool ShouldSkipPipeline(GreenKeyDisposition disposition, bool hit, bool forceFullRun) =>
-    disposition == GreenKeyDisposition.Candidate && hit && !forceFullRun;
+  internal static bool ShouldSkipPipeline(GreenKeyDisposition greenKeyDisposition, bool hit, bool forceFullRun) =>
+    greenKeyDisposition == GreenKeyDisposition.Candidate && hit && !forceFullRun;
 
   internal static GreenKeyRunKind RunKind(
-    GreenKeyDisposition disposition,
+    GreenKeyDisposition greenKeyDisposition,
     bool hit,
     bool forceFullRun,
     bool masterPush,
     bool carried)
   {
-    if (!ShouldSkipPipeline(disposition, hit, forceFullRun))
+    if (!ShouldSkipPipeline(greenKeyDisposition, hit, forceFullRun))
     {
       return GreenKeyRunKind.Full;
     }
@@ -81,13 +81,13 @@ internal static class GreenKeySkip
   {
     ArgumentNullException.ThrowIfNull(rows);
     List<(long RunId, DateTimeOffset Created)> live = [];
-    foreach (GreenKeyArtifactRow row in rows)
+    foreach (GreenKeyArtifactRow greenKeyArtifactRow in rows)
     {
       if
       (
-        !string.Equals(row.HeadBranch, MasterBranchName, StringComparison.Ordinal)
-        || row.Expired
-        || row.RunId is not long runId
+        !string.Equals(greenKeyArtifactRow.HeadBranch, MasterBranchName, StringComparison.Ordinal)
+        || greenKeyArtifactRow.Expired
+        || greenKeyArtifactRow.RunId is not long runId
         || runId <= 0
       )
       {
@@ -95,8 +95,8 @@ internal static class GreenKeySkip
       }
 
       DateTimeOffset created = DateTimeOffset.MinValue;
-      if (row.CreatedAt is not null
-        && DateTimeOffset.TryParse(row.CreatedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset parsed))
+      if (greenKeyArtifactRow.CreatedAt is not null
+        && DateTimeOffset.TryParse(greenKeyArtifactRow.CreatedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset parsed))
       {
         created = parsed;
       }
@@ -123,8 +123,8 @@ internal static class GreenKeySkip
 
     try
     {
-      using JsonDocument document = JsonDocument.Parse(artifactsJson);
-      if (!document.RootElement.TryGetProperty("artifacts", out JsonElement artifacts)
+      using JsonDocument jsonDocument = JsonDocument.Parse(artifactsJson);
+      if (!jsonDocument.RootElement.TryGetProperty("artifacts", out JsonElement artifacts)
         || artifacts.ValueKind != JsonValueKind.Array)
       {
         return false;
@@ -163,6 +163,6 @@ internal static class GreenKeyShadow
 {
   internal static bool Enabled => false;
 
-  internal static GreenKeyRunKind Effective(GreenKeyRunKind kind) =>
-    Enabled ? GreenKeyRunKind.Full : kind;
+  internal static GreenKeyRunKind Effective(GreenKeyRunKind greenKeyRunKind) =>
+    Enabled ? GreenKeyRunKind.Full : greenKeyRunKind;
 }

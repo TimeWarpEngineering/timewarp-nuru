@@ -23,132 +23,132 @@ namespace TimeWarp.Nuru.Tests.Routing
 
     public static async Task Should_bind_string_parameter_greet_Alice()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("greet {name}").WithHandler((string name) => $"name:{name}").AsQuery().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["greet", "Alice"]);
+      int exitCode = await nuruApp.RunAsync(["greet", "Alice"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("name:Alice").ShouldBeTrue();
+      testTerminal.OutputContains("name:Alice").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_bind_integer_parameter_delay_500()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("delay {ms:int}").WithHandler((int ms) => $"ms:{ms}").AsQuery().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["delay", "500"]);
+      int exitCode = await nuruApp.RunAsync(["delay", "500"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("ms:500").ShouldBeTrue();
+      testTerminal.OutputContains("ms:500").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_not_bind_integer_parameter_delay_abc()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 #pragma warning disable RCS1163 // Unused parameter
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("delay {ms:int}").WithHandler((int ms) => $"ms:{ms}").AsQuery().Done()
         .Build();
 #pragma warning restore RCS1163 // Unused parameter
 
-      int exitCode = await app.RunAsync(["delay", "abc"]);
+      int exitCode = await nuruApp.RunAsync(["delay", "abc"]);
 
       exitCode.ShouldBe(1);
-      terminal.ErrorContains("Error:").ShouldBeTrue();
-      terminal.OutputContains("ms:").ShouldBeFalse();
+      testTerminal.ErrorContains("Error:").ShouldBeTrue();
+      testTerminal.OutputContains("ms:").ShouldBeFalse();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_bind_double_parameter_calculate_3_14()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("calculate {value:double}").WithHandler((double value) => $"value:{value}").AsQuery().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["calculate", "3.14"]);
+      int exitCode = await nuruApp.RunAsync(["calculate", "3.14"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("value:3.14").ShouldBeTrue();
+      testTerminal.OutputContains("value:3.14").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_bind_bool_parameter_set_true()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("set {flag:bool}").WithHandler((bool flag) => $"flag:{flag}").AsQuery().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["set", "true"]);
+      int exitCode = await nuruApp.RunAsync(["set", "true"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("flag:True").ShouldBeTrue();
+      testTerminal.OutputContains("flag:True").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_bind_bool_parameter_set_false()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("set {flag:bool}").WithHandler((bool flag) => $"flag:{flag}").AsQuery().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["set", "false"]);
+      int exitCode = await nuruApp.RunAsync(["set", "false"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("flag:False").ShouldBeTrue();
+      testTerminal.OutputContains("flag:False").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_bind_multiple_parameters_connect_localhost_8080()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("connect {host} {port:int}").WithHandler((string host, int port) => $"host:{host},port:{port}").AsQuery().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["connect", "localhost", "8080"]);
+      int exitCode = await nuruApp.RunAsync(["connect", "localhost", "8080"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("host:localhost,port:8080").ShouldBeTrue();
+      testTerminal.OutputContains("host:localhost,port:8080").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_not_bind_type_mismatch_age_twenty()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("age {years:int}").WithHandler((int years) => $"years:{years}").AsQuery().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["age", "twenty"]);
+      int exitCode = await nuruApp.RunAsync(["age", "twenty"]);
 
       exitCode.ShouldBe(1);
-      terminal.ErrorContains("Error:").ShouldBeTrue();
-      terminal.OutputContains("years:").ShouldBeFalse();
+      testTerminal.ErrorContains("Error:").ShouldBeTrue();
+      testTerminal.OutputContains("years:").ShouldBeFalse();
 
       await Task.CompletedTask;
     }

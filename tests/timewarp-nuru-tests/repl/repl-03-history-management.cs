@@ -24,14 +24,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryManagement
 
   public static async Task Should_add_commands_to_history()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet Alice");
-    terminal.QueueLine("greet Bob");
-    terminal.QueueLine("history");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet Alice");
+    testTerminal.QueueLine("greet Bob");
+    testTerminal.QueueLine("history");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -39,24 +39,24 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryManagement
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("greet Alice")
+    testTerminal.OutputContains("greet Alice")
       .ShouldBeTrue("First command should be in history");
-    terminal.OutputContains("greet Bob")
+    testTerminal.OutputContains("greet Bob")
       .ShouldBeTrue("Second command should be in history");
   }
 
   public static async Task Should_not_add_duplicate_consecutive_commands()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet Alice");
-    terminal.QueueLine("greet Alice");
-    terminal.QueueLine("history");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet Alice");
+    testTerminal.QueueLine("greet Alice");
+    testTerminal.QueueLine("history");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -64,22 +64,22 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryManagement
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Command History:")
+    testTerminal.OutputContains("Command History:")
       .ShouldBeTrue("History command should show header");
   }
 
   public static async Task Should_navigate_history_with_up_arrow()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet Alice");
-    terminal.QueueKey(ConsoleKey.UpArrow);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet Alice");
+    testTerminal.QueueKey(ConsoleKey.UpArrow);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -87,21 +87,21 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryManagement
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should complete after history navigation");
   }
 
   public static async Task Should_clear_history_command()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet Alice");
-    terminal.QueueLine("clear-history");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet Alice");
+    testTerminal.QueueLine("clear-history");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -109,21 +109,21 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryManagement
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should complete after clear-history");
   }
 
   public static async Task Should_show_history_command()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet World");
-    terminal.QueueLine("history");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet World");
+    testTerminal.QueueLine("history");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -131,23 +131,23 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryManagement
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Command History:")
+    testTerminal.OutputContains("Command History:")
       .ShouldBeTrue("History command should display header");
   }
 
   public static async Task Should_clear_history_removes_prior_commands()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet First");
-    terminal.QueueLine("greet Second");
-    terminal.QueueLine("clear-history");
-    terminal.QueueLine("history");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet First");
+    testTerminal.QueueLine("greet Second");
+    testTerminal.QueueLine("clear-history");
+    testTerminal.QueueLine("history");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -155,24 +155,24 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryManagement
       .AddRepl(options => options.PersistHistory = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("greet First")
+    testTerminal.OutputContains("greet First")
       .ShouldBeFalse("Prior command 'greet First' should be cleared from history output");
   }
 
   public static async Task Should_respect_max_history_size()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     for (int i = 1; i <= 5; i++)
     {
-      terminal.QueueLine($"cmd{i}");
+      testTerminal.QueueLine($"cmd{i}");
     }
 
-    terminal.QueueLine("exit");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("cmd1").WithHandler(() => "1").AsCommand().Done()
       .Map("cmd2").WithHandler(() => "2").AsCommand().Done()
       .Map("cmd3").WithHandler(() => "3").AsCommand().Done()
@@ -181,23 +181,23 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryManagement
       .AddRepl(options => options.MaxHistorySize = 3)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should complete with history size limit");
   }
 
   public static async Task Should_skip_empty_commands_in_history()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("");
-    terminal.QueueLine("   ");
-    terminal.QueueLine("greet Test");
-    terminal.QueueLine("history");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("");
+    testTerminal.QueueLine("   ");
+    testTerminal.QueueLine("greet Test");
+    testTerminal.QueueLine("history");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -205,9 +205,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryManagement
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("greet Test")
+    testTerminal.OutputContains("greet Test")
       .ShouldBeTrue("Non-empty command should be in history");
   }
   }

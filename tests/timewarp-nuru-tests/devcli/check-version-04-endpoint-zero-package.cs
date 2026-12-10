@@ -39,16 +39,16 @@ public class CheckVersionEndpointZeroPackageTests
 
     try
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       using NuGetVersionService nuGetVersionService = new();
-      RepoConfigService configService = new();
-      PackableProjectService packableProjectService = new(terminal);
+      RepoConfigService repoConfigService = new();
+      PackableProjectService packableProjectService = new(testTerminal);
 
-      CheckVersionCommand.Handler handler = new(terminal, nuGetVersionService, configService, packableProjectService);
+      CheckVersionCommand.Handler handler = new(testTerminal, nuGetVersionService, repoConfigService, packableProjectService);
 
       await handler.Handle(new CheckVersionCommand { Package = "," }, CancellationToken.None);
 
-      terminal.ErrorContains("no packable projects found under source/ and no packages configured").ShouldBeTrue();
+      testTerminal.ErrorContains("no packable projects found under source/ and no packages configured").ShouldBeTrue();
       Environment.ExitCode.ShouldBe(1);
     }
     finally

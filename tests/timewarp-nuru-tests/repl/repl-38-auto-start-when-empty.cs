@@ -25,42 +25,42 @@ namespace TimeWarp.Nuru.Tests.ReplTests.AutoStartWhenEmpty
 
     public static async Task AutoStart_enabled_no_args_starts_repl()
     {
-      using TestTerminal terminal = new();
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddRepl(options => options.AutoStartWhenEmpty = true)
         .Build();
 
-      await app.RunAsync([]);
+      await nuruApp.RunAsync([]);
 
-      terminal.OutputContains("Goodbye!")
+      testTerminal.OutputContains("Goodbye!")
         .ShouldBeTrue("AutoStartWhenEmpty=true with no args should start REPL");
     }
 
     public static async Task AutoStart_disabled_no_args_unknown_command()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddRepl(options => options.AutoStartWhenEmpty = false)
         .Build();
 
-      int exitCode = await app.RunAsync([]);
+      int exitCode = await nuruApp.RunAsync([]);
 
-      terminal.AllOutput.Contains("Unknown command")
+      testTerminal.AllOutput.Contains("Unknown command")
         .ShouldBeTrue("AutoStartWhenEmpty=false with no args should show unknown command");
       exitCode.ShouldBe(1);
     }
 
     public static async Task AutoStart_enabled_with_args_runs_command()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("greet {name}")
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
@@ -68,75 +68,75 @@ namespace TimeWarp.Nuru.Tests.ReplTests.AutoStartWhenEmpty
         .AddRepl(options => options.AutoStartWhenEmpty = true)
         .Build();
 
-      int exitCode = await app.RunAsync(["greet", "World"]);
+      int exitCode = await nuruApp.RunAsync(["greet", "World"]);
 
-      terminal.OutputContains("Hello, World!")
+      testTerminal.OutputContains("Hello, World!")
         .ShouldBeTrue("AutoStartWhenEmpty=true with args should run command, not start REPL");
       exitCode.ShouldBe(0);
     }
 
     public static async Task Interactive_flag_still_works()
     {
-      using TestTerminal terminal = new();
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddRepl(options => options.AutoStartWhenEmpty = false)
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("Goodbye!")
+      testTerminal.OutputContains("Goodbye!")
         .ShouldBeTrue("--interactive flag should work regardless of AutoStartWhenEmpty");
     }
 
     public static async Task Interactive_short_flag_still_works()
     {
-      using TestTerminal terminal = new();
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddRepl(options => options.AutoStartWhenEmpty = false)
         .Build();
 
-      await app.RunAsync(["-i"]);
+      await nuruApp.RunAsync(["-i"]);
 
-      terminal.OutputContains("Goodbye!")
+      testTerminal.OutputContains("Goodbye!")
         .ShouldBeTrue("-i flag should work regardless of AutoStartWhenEmpty");
     }
 
     public static async Task AutoStart_with_routes_no_args_starts_repl()
     {
-      using TestTerminal terminal = new();
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("cmd1").WithHandler(() => "Command 1").AsCommand().Done()
         .Map("cmd2").WithHandler(() => "Command 2").AsCommand().Done()
         .AddRepl(options => options.AutoStartWhenEmpty = true)
         .Build();
 
-      await app.RunAsync([]);
+      await nuruApp.RunAsync([]);
 
-      terminal.OutputContains("Goodbye!")
+      testTerminal.OutputContains("Goodbye!")
         .ShouldBeTrue("AutoStartWhenEmpty should take precedence when no args provided");
     }
 
     public static async Task AutoStart_default_is_false()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddRepl()
         .Build();
 
-      int exitCode = await app.RunAsync([]);
+      int exitCode = await nuruApp.RunAsync([]);
 
-      terminal.AllOutput.Contains("Unknown command")
+      testTerminal.AllOutput.Contains("Unknown command")
         .ShouldBeTrue("Default AutoStartWhenEmpty should be false");
       exitCode.ShouldBe(1);
     }

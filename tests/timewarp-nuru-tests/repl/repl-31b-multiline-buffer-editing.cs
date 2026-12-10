@@ -28,156 +28,156 @@ public class MultilineBufferEditingTests
 
   public static async Task Should_delete_character_before_cursor()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("hello");
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("hello");
 
-    bool deleted = buffer.DeleteCharacterBefore();
+    bool deleted = multilineBuffer.DeleteCharacterBefore();
 
     deleted.ShouldBeTrue("Should return true when char deleted");
-    buffer.Lines[0].ShouldBe("hell", "Last character deleted");
-    buffer.MultilineCursor.Column.ShouldBe(4, "Cursor moved back");
+    multilineBuffer.Lines[0].ShouldBe("hell", "Last character deleted");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(4, "Cursor moved back");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_merge_lines_on_backspace_at_line_start()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("first\nsecond");
-    buffer.SetCursor(1, 0);
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("first\nsecond");
+    multilineBuffer.SetCursor(1, 0);
 
-    bool deleted = buffer.DeleteCharacterBefore();
+    bool deleted = multilineBuffer.DeleteCharacterBefore();
 
     deleted.ShouldBeTrue("Should return true");
-    buffer.LineCount.ShouldBe(1, "Lines should be merged");
-    buffer.Lines[0].ShouldBe("firstsecond", "Lines merged without separator");
-    buffer.MultilineCursor.Line.ShouldBe(0, "Cursor on merged line");
-    buffer.MultilineCursor.Column.ShouldBe(5, "Cursor at merge point");
+    multilineBuffer.LineCount.ShouldBe(1, "Lines should be merged");
+    multilineBuffer.Lines[0].ShouldBe("firstsecond", "Lines merged without separator");
+    multilineBuffer.MultilineCursor.Line.ShouldBe(0, "Cursor on merged line");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(5, "Cursor at merge point");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_not_delete_at_buffer_start()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("hello");
-    buffer.SetCursor(0, 0);
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("hello");
+    multilineBuffer.SetCursor(0, 0);
 
-    bool deleted = buffer.DeleteCharacterBefore();
+    bool deleted = multilineBuffer.DeleteCharacterBefore();
 
     deleted.ShouldBeFalse("Should return false at buffer start");
-    buffer.Lines[0].ShouldBe("hello", "Content unchanged");
+    multilineBuffer.Lines[0].ShouldBe("hello", "Content unchanged");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_delete_character_at_cursor()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("hello");
-    buffer.SetCursor(0, 0);
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("hello");
+    multilineBuffer.SetCursor(0, 0);
 
-    bool deleted = buffer.DeleteCharacterAt();
+    bool deleted = multilineBuffer.DeleteCharacterAt();
 
     deleted.ShouldBeTrue("Should return true when char deleted");
-    buffer.Lines[0].ShouldBe("ello", "First character deleted");
-    buffer.MultilineCursor.Column.ShouldBe(0, "Cursor stays in place");
+    multilineBuffer.Lines[0].ShouldBe("ello", "First character deleted");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(0, "Cursor stays in place");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_merge_lines_on_delete_at_line_end()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("first\nsecond");
-    buffer.SetCursor(0, 5);
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("first\nsecond");
+    multilineBuffer.SetCursor(0, 5);
 
-    bool deleted = buffer.DeleteCharacterAt();
+    bool deleted = multilineBuffer.DeleteCharacterAt();
 
     deleted.ShouldBeTrue("Should return true");
-    buffer.LineCount.ShouldBe(1, "Lines should be merged");
-    buffer.Lines[0].ShouldBe("firstsecond", "Lines merged");
+    multilineBuffer.LineCount.ShouldBe(1, "Lines should be merged");
+    multilineBuffer.Lines[0].ShouldBe("firstsecond", "Lines merged");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_not_delete_at_buffer_end()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("hello");
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("hello");
 
-    bool deleted = buffer.DeleteCharacterAt();
+    bool deleted = multilineBuffer.DeleteCharacterAt();
 
     deleted.ShouldBeFalse("Should return false at buffer end");
-    buffer.Lines[0].ShouldBe("hello", "Content unchanged");
+    multilineBuffer.Lines[0].ShouldBe("hello", "Content unchanged");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_move_cursor_left()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("hello");
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("hello");
 
-    bool moved = buffer.MoveCursorLeft();
+    bool moved = multilineBuffer.MoveCursorLeft();
 
     moved.ShouldBeTrue("Should return true");
-    buffer.MultilineCursor.Column.ShouldBe(4, "Cursor moved left");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(4, "Cursor moved left");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_move_cursor_left_across_lines()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("first\nsecond");
-    buffer.SetCursor(1, 0);
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("first\nsecond");
+    multilineBuffer.SetCursor(1, 0);
 
-    bool moved = buffer.MoveCursorLeft();
+    bool moved = multilineBuffer.MoveCursorLeft();
 
     moved.ShouldBeTrue("Should return true");
-    buffer.MultilineCursor.Line.ShouldBe(0, "Cursor moved to previous line");
-    buffer.MultilineCursor.Column.ShouldBe(5, "Cursor at end of previous line");
+    multilineBuffer.MultilineCursor.Line.ShouldBe(0, "Cursor moved to previous line");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(5, "Cursor at end of previous line");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_move_cursor_right()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("hello");
-    buffer.SetCursor(0, 0);
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("hello");
+    multilineBuffer.SetCursor(0, 0);
 
-    bool moved = buffer.MoveCursorRight();
+    bool moved = multilineBuffer.MoveCursorRight();
 
     moved.ShouldBeTrue("Should return true");
-    buffer.MultilineCursor.Column.ShouldBe(1, "Cursor moved right");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(1, "Cursor moved right");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_move_cursor_right_across_lines()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("first\nsecond");
-    buffer.SetCursor(0, 5);
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("first\nsecond");
+    multilineBuffer.SetCursor(0, 5);
 
-    bool moved = buffer.MoveCursorRight();
+    bool moved = multilineBuffer.MoveCursorRight();
 
     moved.ShouldBeTrue("Should return true");
-    buffer.MultilineCursor.Line.ShouldBe(1, "Cursor moved to next line");
-    buffer.MultilineCursor.Column.ShouldBe(0, "Cursor at start of next line");
+    multilineBuffer.MultilineCursor.Line.ShouldBe(1, "Cursor moved to next line");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(0, "Cursor at start of next line");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_not_move_left_at_buffer_start()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("hello");
-    buffer.SetCursor(0, 0);
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("hello");
+    multilineBuffer.SetCursor(0, 0);
 
-    bool moved = buffer.MoveCursorLeft();
+    bool moved = multilineBuffer.MoveCursorLeft();
 
     moved.ShouldBeFalse("Should return false at start");
 
@@ -186,10 +186,10 @@ public class MultilineBufferEditingTests
 
   public static async Task Should_not_move_right_at_buffer_end()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("hello");
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("hello");
 
-    bool moved = buffer.MoveCursorRight();
+    bool moved = multilineBuffer.MoveCursorRight();
 
     moved.ShouldBeFalse("Should return false at end");
 
@@ -198,12 +198,12 @@ public class MultilineBufferEditingTests
 
   public static async Task Should_get_full_text_with_newlines()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("line one");
-    buffer.AddLine();
-    buffer.InsertText("line two");
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("line one");
+    multilineBuffer.AddLine();
+    multilineBuffer.InsertText("line two");
 
-    string fullText = buffer.GetFullText();
+    string fullText = multilineBuffer.GetFullText();
 
     fullText.ShouldBe("line one\nline two", "Full text should join lines with a single \\n");
 
@@ -212,25 +212,25 @@ public class MultilineBufferEditingTests
 
   public static async Task Should_keep_linear_positions_consistent_with_full_text()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("first\nsecond\nthird");
-    string fullText = buffer.GetFullText();
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("first\nsecond\nthird");
+    string fullText = multilineBuffer.GetFullText();
 
-    buffer.TotalLength.ShouldBe(fullText.Length, "TotalLength must equal GetFullText().Length");
+    multilineBuffer.TotalLength.ShouldBe(fullText.Length, "TotalLength must equal GetFullText().Length");
 
-    for (int line = 0; line < buffer.LineCount; line++)
+    for (int line = 0; line < multilineBuffer.LineCount; line++)
     {
-      int position = buffer.CursorToPosition(new MultilineCursor(line, 0));
-      if (buffer.Lines[line].Length > 0)
+      int position = multilineBuffer.CursorToPosition(new MultilineCursor(line, 0));
+      if (multilineBuffer.Lines[line].Length > 0)
       {
-        fullText[position].ShouldBe(buffer.Lines[line][0], $"Position of line {line} start must index its first char");
+        fullText[position].ShouldBe(multilineBuffer.Lines[line][0], $"Position of line {line} start must index its first char");
       }
 
-      MultilineCursor roundTripped = buffer.PositionToCursor(position);
-      roundTripped.ShouldBe(new MultilineCursor(line, 0), "PositionToCursor must invert CursorToPosition");
+      MultilineCursor roundTrippedMultilineCursor = multilineBuffer.PositionToCursor(position);
+      roundTrippedMultilineCursor.ShouldBe(new MultilineCursor(line, 0), "PositionToCursor must invert CursorToPosition");
     }
 
-    int mid = buffer.CursorToPosition(new MultilineCursor(1, 3));
+    int mid = multilineBuffer.CursorToPosition(new MultilineCursor(1, 3));
     fullText[..mid].ShouldBe("first\nsec", "Prefix slice at (1,3) must end mid-second-line");
 
     await Task.CompletedTask;
@@ -238,10 +238,10 @@ public class MultilineBufferEditingTests
 
   public static async Task Should_get_full_text_with_custom_separator()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("a\nb\nc");
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("a\nb\nc");
 
-    string fullText = buffer.GetFullText(" ");
+    string fullText = multilineBuffer.GetFullText(" ");
 
     fullText.ShouldBe("a b c", "Should use custom separator");
 
@@ -250,64 +250,64 @@ public class MultilineBufferEditingTests
 
   public static async Task Should_clear_buffer()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("line one\nline two\nline three");
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("line one\nline two\nline three");
 
-    buffer.Clear();
+    multilineBuffer.Clear();
 
-    buffer.LineCount.ShouldBe(1, "Should have one empty line");
-    buffer.Lines[0].ShouldBe("", "Line should be empty");
-    buffer.MultilineCursor.Line.ShouldBe(0, "Cursor at line 0");
-    buffer.MultilineCursor.Column.ShouldBe(0, "Cursor at column 0");
-    buffer.IsMultiline.ShouldBeFalse("Should not be multiline");
+    multilineBuffer.LineCount.ShouldBe(1, "Should have one empty line");
+    multilineBuffer.Lines[0].ShouldBe("", "Line should be empty");
+    multilineBuffer.MultilineCursor.Line.ShouldBe(0, "Cursor at line 0");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(0, "Cursor at column 0");
+    multilineBuffer.IsMultiline.ShouldBeFalse("Should not be multiline");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_convert_position_to_cursor()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("abc\ndefgh\nij");
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("abc\ndefgh\nij");
 
-    MultilineCursor c0 = buffer.PositionToCursor(0);
-    c0.Line.ShouldBe(0);
-    c0.Column.ShouldBe(0);
+    MultilineCursor c0MultilineCursor = multilineBuffer.PositionToCursor(0);
+    c0MultilineCursor.Line.ShouldBe(0);
+    c0MultilineCursor.Column.ShouldBe(0);
 
-    MultilineCursor c3 = buffer.PositionToCursor(3);
-    c3.Line.ShouldBe(0);
-    c3.Column.ShouldBe(3);
+    MultilineCursor c3MultilineCursor = multilineBuffer.PositionToCursor(3);
+    c3MultilineCursor.Line.ShouldBe(0);
+    c3MultilineCursor.Column.ShouldBe(3);
 
-    MultilineCursor c4 = buffer.PositionToCursor(4);
-    c4.Line.ShouldBe(1);
-    c4.Column.ShouldBe(0);
+    MultilineCursor c4MultilineCursor = multilineBuffer.PositionToCursor(4);
+    c4MultilineCursor.Line.ShouldBe(1);
+    c4MultilineCursor.Column.ShouldBe(0);
 
-    MultilineCursor c9 = buffer.PositionToCursor(9);
-    c9.Line.ShouldBe(1);
-    c9.Column.ShouldBe(5);
+    MultilineCursor c9MultilineCursor = multilineBuffer.PositionToCursor(9);
+    c9MultilineCursor.Line.ShouldBe(1);
+    c9MultilineCursor.Column.ShouldBe(5);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_convert_cursor_to_position()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("abc\ndefgh\nij");
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("abc\ndefgh\nij");
 
-    buffer.CursorToPosition(new MultilineCursor(0, 0)).ShouldBe(0);
-    buffer.CursorToPosition(new MultilineCursor(0, 3)).ShouldBe(3);
-    buffer.CursorToPosition(new MultilineCursor(1, 0)).ShouldBe(4);
-    buffer.CursorToPosition(new MultilineCursor(1, 5)).ShouldBe(9);
-    buffer.CursorToPosition(new MultilineCursor(2, 0)).ShouldBe(10);
+    multilineBuffer.CursorToPosition(new MultilineCursor(0, 0)).ShouldBe(0);
+    multilineBuffer.CursorToPosition(new MultilineCursor(0, 3)).ShouldBe(3);
+    multilineBuffer.CursorToPosition(new MultilineCursor(1, 0)).ShouldBe(4);
+    multilineBuffer.CursorToPosition(new MultilineCursor(1, 5)).ShouldBe(9);
+    multilineBuffer.CursorToPosition(new MultilineCursor(2, 0)).ShouldBe(10);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_calculate_total_length()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("abc\nde\nf");
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("abc\nde\nf");
 
-    int length = buffer.TotalLength;
+    int length = multilineBuffer.TotalLength;
 
     length.ShouldBe(8, "Total length should include newlines");
 
@@ -316,9 +316,9 @@ public class MultilineBufferEditingTests
 
   public static async Task Should_return_zero_length_for_empty_buffer()
   {
-    MultilineBuffer buffer = new();
+    MultilineBuffer multilineBuffer = new();
 
-    int length = buffer.TotalLength;
+    int length = multilineBuffer.TotalLength;
 
     length.ShouldBe(0, "Empty buffer should have zero length");
 

@@ -6,6 +6,8 @@
 
 #region Design
 // Service types are declared outside the test class so the generator can discover them.
+// The generator copies the delegate body into a method whose parameter is `services`; a lambda whose
+// parameter has another name must still compile and register its services.
 #endregion
 
 using Microsoft.Extensions.DependencyInjection;
@@ -26,9 +28,9 @@ public class Csp16Service : ICsp16Service
 
 public static class Csp16ServiceConfig
 {
-  public static void ConfigureServices(IServiceCollection services)
+  public static void ConfigureServices(IServiceCollection serviceCollection)
   {
-    services.AddSingleton<ICsp16Service, Csp16Service>();
+    serviceCollection.AddSingleton<ICsp16Service, Csp16Service>();
   }
 }
 
@@ -43,33 +45,50 @@ namespace TimeWarp.Nuru.Tests.Generator.ConfigureServicesPatterns
 
     public static async Task Should_support_lambda_expression()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
-        .ConfigureServices(services =>
-        {
-          services.AddSingleton<ICsp16Service, Csp16Service>();
-        })
+        .ConfigureServices(services => services.AddSingleton<ICsp16Service, Csp16Service>())
         .Map("csp16-lambda")
           .WithHandler((ICsp16Service svc) => svc.GetMessage())
           .AsQuery()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["csp16-lambda"]);
+      int exitCode = await nuruApp.RunAsync(["csp16-lambda"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Service working!").ShouldBeTrue();
+      testTerminal.OutputContains("Service working!").ShouldBeTrue();
+    }
+
+    public static async Task Should_support_lambda_with_another_parameter_name()
+    {
+      using TestTerminal testTerminal = new();
+
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
+        .UseMicrosoftDependencyInjection()
+        .ConfigureServices(serviceCollection => serviceCollection.AddSingleton<ICsp16Service, Csp16Service>())
+        .Map("csp16-named")
+          .WithHandler((ICsp16Service svc) => svc.GetMessage())
+          .AsQuery()
+          .Done()
+        .Build();
+
+      int exitCode = await nuruApp.RunAsync(["csp16-named"]);
+
+      exitCode.ShouldBe(0);
+      testTerminal.OutputContains("Service working!").ShouldBeTrue();
     }
 
     public static async Task Should_support_qualified_method_reference()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(Csp16ServiceConfig.ConfigureServices)
         .Map("csp16-qualified")
@@ -78,18 +97,18 @@ namespace TimeWarp.Nuru.Tests.Generator.ConfigureServicesPatterns
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["csp16-qualified"]);
+      int exitCode = await nuruApp.RunAsync(["csp16-qualified"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Service working!").ShouldBeTrue();
+      testTerminal.OutputContains("Service working!").ShouldBeTrue();
     }
 
     public static async Task Should_support_anonymous_method_expression()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(delegate(IServiceCollection services)
         {
@@ -101,10 +120,10 @@ namespace TimeWarp.Nuru.Tests.Generator.ConfigureServicesPatterns
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["csp16-delegate"]);
+      int exitCode = await nuruApp.RunAsync(["csp16-delegate"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Service working!").ShouldBeTrue();
+      testTerminal.OutputContains("Service working!").ShouldBeTrue();
     }
   }
 }

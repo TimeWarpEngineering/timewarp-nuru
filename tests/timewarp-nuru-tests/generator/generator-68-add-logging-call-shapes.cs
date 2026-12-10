@@ -45,7 +45,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
       ImmutableArray<Diagnostic> GeneratorDiagnostics,
       ImmutableArray<Diagnostic> CompileErrors,
       string GeneratedSource,
-      Compilation Output);
+      Compilation OutputCompilation);
 
     private static GeneratorRun Run(string configureServices)
     {
@@ -76,9 +76,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
         }
         """;
 
-      CSharpParseOptions parseOptions = CSharpParseOptions.Default
+      CSharpParseOptions cSharpParseOptions = CSharpParseOptions.Default
         .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "TimeWarp.Nuru.Generated")]);
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source, parseOptions, path: "app.cs");
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, cSharpParseOptions, path: "app.cs");
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -89,59 +89,59 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "Gen68App",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(
         generators: [new NuruGenerator().AsSourceGenerator()],
-        parseOptions: parseOptions);
-      _ = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out ImmutableArray<Diagnostic> generatorDiagnostics);
+        parseOptions: cSharpParseOptions);
+      _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
 
-      string generated = string.Join("\n", output.SyntaxTrees.Where(t => t != tree).Select(static t => t.ToString()));
-      ImmutableArray<Diagnostic> errors = [.. output.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
-      return new GeneratorRun(generatorDiagnostics, errors, generated, output);
+      string generated = string.Join("\n", outputCompilation.SyntaxTrees.Where(t => t != syntaxTree).Select(static t => t.ToString()));
+      ImmutableArray<Diagnostic> errors = [.. outputCompilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      return new GeneratorRun(generatorDiagnostics, errors, generated, outputCompilation);
     }
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
       string.Join("\n", diagnostics.Select(static d => d.ToString()));
 
-    private static void ShouldConfigureLogging(GeneratorRun run)
+    private static void ShouldConfigureLogging(GeneratorRun generatorRun)
     {
-      run.CompileErrors.ShouldBeEmpty(Describe(run.CompileErrors));
-      run.GeneratedSource.ShouldContain("logger = __loggerFactory.CreateLogger<global::Gen68Category>();");
-      run.GeneratedSource.ShouldContain("factory = __loggerFactory;");
-      run.GeneratorDiagnostics.Any(static d => d.Id == "NURU_H007").ShouldBeFalse(Describe(run.GeneratorDiagnostics));
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      generatorRun.GeneratedSource.ShouldContain("logger = __loggerFactory.CreateLogger<global::Gen68Category>();");
+      generatorRun.GeneratedSource.ShouldContain("factory = __loggerFactory;");
+      generatorRun.GeneratorDiagnostics.Any(static d => d.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
     }
 
-    private static void ShouldNotConfigureLogging(GeneratorRun run)
+    private static void ShouldNotConfigureLogging(GeneratorRun generatorRun)
     {
-      run.CompileErrors.ShouldBeEmpty(Describe(run.CompileErrors));
-      run.GeneratedSource.ShouldContain("logger = global::Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance.CreateLogger<global::Gen68Category>();");
-      run.GeneratorDiagnostics.Count(static d => d.Id == "NURU_H007").ShouldBe(1, Describe(run.GeneratorDiagnostics));
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      generatorRun.GeneratedSource.ShouldContain("logger = global::Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance.CreateLogger<global::Gen68Category>();");
+      generatorRun.GeneratorDiagnostics.Count(static d => d.Id == "NURU_H007").ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
     }
 
     public static async Task Should_give_delegate_a_real_logger_from_parameterless_add_logging()
     {
-      GeneratorRun run = Run("s => s.AddLogging()");
+      GeneratorRun generatorRun = Run("s => s.AddLogging()");
 
-      ShouldConfigureLogging(run);
+      ShouldConfigureLogging(generatorRun);
 
-      run.GeneratedSource.ShouldContain("LoggerFactory.Create(builder =>\n    {\n    });");
+      generatorRun.GeneratedSource.ShouldContain("LoggerFactory.Create(builder =>\n    {\n    });");
 
-      using MemoryStream image = new();
-      Microsoft.CodeAnalysis.Emit.EmitResult emitResult = run.Output.Emit(image);
+      using MemoryStream imageMemoryStream = new();
+      Microsoft.CodeAnalysis.Emit.EmitResult emitResult = generatorRun.OutputCompilation.Emit(imageMemoryStream);
       emitResult.Success.ShouldBeTrue(Describe(emitResult.Diagnostics));
 
-      Assembly assembly = Assembly.Load(image.ToArray());
+      Assembly assembly = Assembly.Load(imageMemoryStream.ToArray());
       object? exitCode = assembly.EntryPoint!.Invoke(null, [LogCommandArgs]);
       exitCode.ShouldBe(0);
 
-      Type probe = assembly.GetType("Gen68Probe")!;
-      probe.GetProperty("LoggerType")!.GetValue(null).ShouldBe("Logger`1");
-      probe.GetProperty("FactoryType")!.GetValue(null).ShouldNotBe("NullLoggerFactory");
+      Type probeType = assembly.GetType("Gen68Probe")!;
+      probeType.GetProperty("LoggerType")!.GetValue(null).ShouldBe("Logger`1");
+      probeType.GetProperty("FactoryType")!.GetValue(null).ShouldNotBe("NullLoggerFactory");
 
       await Task.CompletedTask;
     }
@@ -162,30 +162,30 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
 
     public static async Task Should_configure_logging_for_static_extension_call_with_lambda()
     {
-      GeneratorRun run = Run("s => LoggingServiceCollectionExtensions.AddLogging(s, b => b.SetMinimumLevel(LogLevel.Warning))");
+      GeneratorRun generatorRun = Run("s => LoggingServiceCollectionExtensions.AddLogging(s, b => b.SetMinimumLevel(LogLevel.Warning))");
 
-      ShouldConfigureLogging(run);
-      run.GeneratedSource.ShouldContain("b.SetMinimumLevel(LogLevel.Warning);");
+      ShouldConfigureLogging(generatorRun);
+      generatorRun.GeneratedSource.ShouldContain("b.SetMinimumLevel(LogLevel.Warning);");
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_configure_logging_for_named_configure_argument()
     {
-      GeneratorRun run = Run("s => s.AddLogging(configure: b => b.SetMinimumLevel(LogLevel.Warning))");
+      GeneratorRun generatorRun = Run("s => s.AddLogging(configure: b => b.SetMinimumLevel(LogLevel.Warning))");
 
-      ShouldConfigureLogging(run);
-      run.GeneratedSource.ShouldContain("b.SetMinimumLevel(LogLevel.Warning);");
+      ShouldConfigureLogging(generatorRun);
+      generatorRun.GeneratedSource.ShouldContain("b.SetMinimumLevel(LogLevel.Warning);");
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_configure_logging_for_anonymous_method()
     {
-      GeneratorRun run = Run("s => s.AddLogging(delegate (ILoggingBuilder lb) { lb.SetMinimumLevel(LogLevel.Warning); })");
+      GeneratorRun generatorRun = Run("s => s.AddLogging(delegate (ILoggingBuilder lb) { lb.SetMinimumLevel(LogLevel.Warning); })");
 
-      ShouldConfigureLogging(run);
-      run.GeneratedSource.ShouldContain("lb.SetMinimumLevel(LogLevel.Warning);");
+      ShouldConfigureLogging(generatorRun);
+      generatorRun.GeneratedSource.ShouldContain("lb.SetMinimumLevel(LogLevel.Warning);");
 
       await Task.CompletedTask;
     }

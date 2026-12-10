@@ -20,309 +20,309 @@ public class BindingStrictnessTests
 
   public static async Task Should_reject_an_extra_token_after_an_optional_parameter()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env?}").WithHandler((string? env) => $"env:{env ?? "NULL"}").AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "prod", "extra"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "prod", "extra"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown command").ShouldBeTrue();
-    terminal.OutputContains("env:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown command").ShouldBeTrue();
+    testTerminal.OutputContains("env:").ShouldBeFalse();
   }
 
   public static async Task Should_bind_one_optional_parameter()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env?}").WithHandler((string? env) => $"env:{env ?? "NULL"}").AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "prod"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "prod"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("env:prod").ShouldBeTrue();
+    testTerminal.OutputContains("env:prod").ShouldBeTrue();
   }
 
   public static async Task Should_let_a_catch_all_take_the_remaining_tokens()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("exec {cmd} {*args}").WithHandler((string cmd, string[] args) => $"cmd:{cmd}|args:{string.Join(",", args)}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["exec", "tool", "a", "b"]);
+    int exitCode = await nuruApp.RunAsync(["exec", "tool", "a", "b"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("cmd:tool|args:a,b").ShouldBeTrue();
+    testTerminal.OutputContains("cmd:tool|args:a,b").ShouldBeTrue();
   }
 
   public static async Task Should_keep_a_string_default_when_the_option_is_absent()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<BindingStrictnessWriteCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["write"]);
+    int exitCode = await nuruApp.RunAsync(["write"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("output:text").ShouldBeTrue();
+    testTerminal.OutputContains("output:text").ShouldBeTrue();
   }
 
   public static async Task Should_reject_a_present_option_whose_required_value_is_missing()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<BindingStrictnessWriteCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["write", "-o"]);
+    int exitCode = await nuruApp.RunAsync(["write", "-o"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown command").ShouldBeTrue();
-    terminal.OutputContains("output:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown command").ShouldBeTrue();
+    testTerminal.OutputContains("output:").ShouldBeFalse();
   }
 
   public static async Task Should_treat_an_empty_equals_value_as_present()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<BindingStrictnessWriteCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["write", "-o="]);
+    int exitCode = await nuruApp.RunAsync(["write", "-o="]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("output:").ShouldBeTrue();
-    terminal.OutputContains("output:text").ShouldBeFalse();
+    testTerminal.OutputContains("output:").ShouldBeTrue();
+    testTerminal.OutputContains("output:text").ShouldBeFalse();
   }
 
   public static async Task Should_keep_a_true_bool_initializer_when_the_flag_is_absent()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<BindingStrictnessCreateCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["make"]);
+    int exitCode = await nuruApp.RunAsync(["make"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("create:True|verbose:False").ShouldBeTrue();
+    testTerminal.OutputContains("create:True|verbose:False").ShouldBeTrue();
   }
 
   public static async Task Should_bind_false_and_true_on_a_default_true_bool()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<BindingStrictnessCreateCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["make", "--create", "false"]);
+    int exitCode = await nuruApp.RunAsync(["make", "--create", "false"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("create:False|verbose:False").ShouldBeTrue();
+    testTerminal.OutputContains("create:False|verbose:False").ShouldBeTrue();
 
-    using TestTerminal trueTerminal = new();
-    NuruApp trueApp = NuruApp.CreateBuilder()
-      .UseTerminal(trueTerminal)
+    using TestTerminal trueTestTerminal = new();
+    NuruApp trueNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(trueTestTerminal)
       .Map<BindingStrictnessCreateCommand>()
       .Build();
 
-    int trueExitCode = await trueApp.RunAsync(["make", "--create", "true"]);
+    int trueExitCode = await trueNuruApp.RunAsync(["make", "--create", "true"]);
 
     trueExitCode.ShouldBe(0);
-    trueTerminal.OutputContains("create:True|verbose:False").ShouldBeTrue();
+    trueTestTerminal.OutputContains("create:True|verbose:False").ShouldBeTrue();
   }
 
   public static async Task Should_reject_a_bare_default_true_bool()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<BindingStrictnessCreateCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["make", "--create"]);
+    int exitCode = await nuruApp.RunAsync(["make", "--create"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown command").ShouldBeTrue();
-    terminal.OutputContains("create:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown command").ShouldBeTrue();
+    testTerminal.OutputContains("create:").ShouldBeFalse();
   }
 
   public static async Task Should_keep_a_boolean_spelling_as_an_optional_positional()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("seek {pos:int?} --verbose")
       .WithHandler((int? pos, bool verbose) => $"pos:{pos}|verbose:{verbose}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["seek", "--verbose", "0"]);
+    int exitCode = await nuruApp.RunAsync(["seek", "--verbose", "0"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("pos:0|verbose:True").ShouldBeTrue();
+    testTerminal.OutputContains("pos:0|verbose:True").ShouldBeTrue();
   }
 
   public static async Task Should_keep_a_boolean_spelling_as_a_required_positional()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("repeat {count:int} --quiet")
       .WithHandler((int count, bool quiet) => $"count:{count}|quiet:{quiet}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["repeat", "--quiet", "1"]);
+    int exitCode = await nuruApp.RunAsync(["repeat", "--quiet", "1"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("count:1|quiet:True").ShouldBeTrue();
+    testTerminal.OutputContains("count:1|quiet:True").ShouldBeTrue();
   }
 
   public static async Task Should_bind_true_for_a_flag_when_the_next_token_is_not_a_boolean()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("note {text?} --verbose").WithHandler((string? text, bool verbose) => $"text:{text ?? "NULL"}|verbose:{verbose}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["note", "--verbose", "hello"]);
+    int exitCode = await nuruApp.RunAsync(["note", "--verbose", "hello"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("text:hello|verbose:True").ShouldBeTrue();
+    testTerminal.OutputContains("text:hello|verbose:True").ShouldBeTrue();
   }
 
   public static async Task Should_take_every_following_value_of_a_repeated_option()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("run --env {e}*").WithHandler((string[] e) => $"e:[{string.Join(",", e)}]")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["run", "--env", "A", "B"]);
+    int exitCode = await nuruApp.RunAsync(["run", "--env", "A", "B"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("e:[A,B]").ShouldBeTrue();
+    testTerminal.OutputContains("e:[A,B]").ShouldBeTrue();
   }
 
   public static async Task Should_keep_repeated_values_from_separate_flags()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("run --env {e}*").WithHandler((string[] e) => $"e:[{string.Join(",", e)}]")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["run", "--env", "A", "--env", "B"]);
+    int exitCode = await nuruApp.RunAsync(["run", "--env", "A", "--env", "B"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("e:[A,B]").ShouldBeTrue();
+    testTerminal.OutputContains("e:[A,B]").ShouldBeTrue();
   }
 
   public static async Task Should_leave_the_token_after_an_equals_repeated_value()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("run --env {e}* {name?}").WithHandler((string[] e, string? name) => $"e:[{string.Join(",", e)}]|name:{name ?? "NULL"}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["run", "--env=A", "B"]);
+    int exitCode = await nuruApp.RunAsync(["run", "--env=A", "B"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("e:[A]|name:B").ShouldBeTrue();
+    testTerminal.OutputContains("e:[A]|name:B").ShouldBeTrue();
   }
 
   public static async Task Should_stop_a_repeated_option_at_the_next_option()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("run --env {e}* --verbose").WithHandler((string[] e, bool verbose) => $"e:[{string.Join(",", e)}]|verbose:{verbose}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["run", "--env", "A", "B", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["run", "--env", "A", "B", "--verbose"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("e:[A,B]|verbose:True").ShouldBeTrue();
+    testTerminal.OutputContains("e:[A,B]|verbose:True").ShouldBeTrue();
   }
 
   public static async Task Should_reject_a_bare_repeated_option()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("run --env {e}*").WithHandler((string[] e) => $"e:[{string.Join(",", e)}]")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["run", "--env"]);
+    int exitCode = await nuruApp.RunAsync(["run", "--env"]);
 
     exitCode.ShouldBe(1);
-    terminal.OutputContains("e:").ShouldBeFalse();
+    testTerminal.OutputContains("e:").ShouldBeFalse();
   }
 
   public static async Task Should_bind_parameters_by_order_not_declaration_order()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<BindingStrictnessCopyCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["copy", "from", "to"]);
+    int exitCode = await nuruApp.RunAsync(["copy", "from", "to"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("source:from|destination:to").ShouldBeTrue();
+    testTerminal.OutputContains("source:from|destination:to").ShouldBeTrue();
   }
 
   public static async Task Should_use_the_parameter_name_override()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<BindingStrictnessSaveCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["save", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["save", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("src").ShouldBeTrue();
-    terminal.OutputContains("sourcepath").ShouldBeFalse();
+    testTerminal.OutputContains("src").ShouldBeTrue();
+    testTerminal.OutputContains("sourcepath").ShouldBeFalse();
   }
 
   public static async Task Should_repeat_a_collection_option_marked_is_repeated()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<BindingStrictnessEnvCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["env", "--env", "A", "B"]);
+    int exitCode = await nuruApp.RunAsync(["env", "--env", "A", "B"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("env:[A,B]").ShouldBeTrue();
+    testTerminal.OutputContains("env:[A,B]").ShouldBeTrue();
   }
 }
 

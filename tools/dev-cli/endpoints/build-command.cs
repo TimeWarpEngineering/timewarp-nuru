@@ -53,11 +53,11 @@ public sealed class BuildCommand : ICommand<Unit>
       Terminal.WriteLine($"Working from: {repoRoot}");
 
       Terminal.WriteLine("\nRestoring packages...");
-      CommandResult restoreResult = DotNet.Restore()
+      CommandResult restoreCommandResult = DotNet.Restore()
         .WithProject(Path.Combine(repoRoot, "timewarp-nuru.slnx"))
         .Build();
 
-      if (await restoreResult.RunAsync() != 0)
+      if (await restoreCommandResult.RunAsync() != 0)
       {
         throw new InvalidOperationException("Restore failed!");
       }
@@ -67,12 +67,12 @@ public sealed class BuildCommand : ICommand<Unit>
         Terminal.WriteLine("\nCleaning before build...");
         string verbosity = command.Verbose ? "normal" : "minimal";
 
-        CommandResult cleanResult = DotNet.Clean()
+        CommandResult cleanCommandResult = DotNet.Clean()
           .WithProject(Path.Combine(repoRoot, "timewarp-nuru.slnx"))
           .WithVerbosity(verbosity)
           .Build();
 
-        if (await cleanResult.RunAsync() != 0)
+        if (await cleanCommandResult.RunAsync() != 0)
         {
           throw new InvalidOperationException("Clean failed!");
         }

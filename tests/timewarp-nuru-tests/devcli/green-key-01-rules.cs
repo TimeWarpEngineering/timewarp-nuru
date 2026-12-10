@@ -59,10 +59,10 @@ public class GreenKeyRulesTests
       + "100644 blob 777777\tassets/mascot/nuru.png\n"
       + "100644 blob 888888\tassets/timewarp-nuru-avatar.svg\n";
 
-    GreenKeyComputation computed = GreenKeyTree.FromLsTree(lsTree, "11.0.0", "dpkg:abc", []);
-    computed.Key.ShouldBe(PinnedKey);
-    computed.Manifest.ShouldBe(PinnedManifest);
-    computed.TreeCount.ShouldBe(2);
+    GreenKeyComputation computedGreenKeyComputation = GreenKeyTree.FromLsTree(lsTree, "11.0.0", "dpkg:abc", []);
+    computedGreenKeyComputation.Key.ShouldBe(PinnedKey);
+    computedGreenKeyComputation.Manifest.ShouldBe(PinnedManifest);
+    computedGreenKeyComputation.TreeCount.ShouldBe(2);
     await Task.CompletedTask;
   }
 
@@ -107,16 +107,16 @@ public class GreenKeyRulesTests
   public static async Task Marker_selects_the_earliest_live_artifact()
   {
     const string Key = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-    GreenKeyArtifactRow newer = new(20, false, "2026-02-01T00:00:00Z", 9, "bbb");
-    GreenKeyArtifactRow older = new(11, false, "2026-01-01T00:00:00Z", 3, "aaa");
-    GreenKeyArtifactRow expired = new(1, true, "2025-01-01T00:00:00Z", 2, "old");
-    GreenKeyArtifactRow tiedLater = new(12, false, "2026-01-01T00:00:00Z", 4, "ccc");
+    GreenKeyArtifactRow newerGreenKeyArtifactRow = new(20, false, "2026-02-01T00:00:00Z", 9, "bbb");
+    GreenKeyArtifactRow olderGreenKeyArtifactRow = new(11, false, "2026-01-01T00:00:00Z", 3, "aaa");
+    GreenKeyArtifactRow expiredGreenKeyArtifactRow = new(1, true, "2025-01-01T00:00:00Z", 2, "old");
+    GreenKeyArtifactRow tiedLaterGreenKeyArtifactRow = new(12, false, "2026-01-01T00:00:00Z", 4, "ccc");
 
-    GreenKeyMarker? marker = GreenKeyMarkers.SelectMarker(Key, [newer, tiedLater, expired, older]);
-    marker.ShouldNotBeNull();
-    marker!.ArtifactId.ShouldBe(11);
-    marker.RunId.ShouldBe(3);
-    GreenKeyMarkers.SelectMarker(Key, [expired]).ShouldBeNull();
+    GreenKeyMarker? greenKeyMarker = GreenKeyMarkers.SelectMarker(Key, [newerGreenKeyArtifactRow, tiedLaterGreenKeyArtifactRow, expiredGreenKeyArtifactRow, olderGreenKeyArtifactRow]);
+    greenKeyMarker.ShouldNotBeNull();
+    greenKeyMarker!.ArtifactId.ShouldBe(11);
+    greenKeyMarker.RunId.ShouldBe(3);
+    GreenKeyMarkers.SelectMarker(Key, [expiredGreenKeyArtifactRow]).ShouldBeNull();
     await Task.CompletedTask;
   }
 
@@ -124,9 +124,9 @@ public class GreenKeyRulesTests
   {
     GreenKeyMarkers.TryParseArtifactRow(
       """{"id":7,"expired":false,"created_at":"2026-06-01T00:00:00Z","run_id":70,"head_sha":"abc","head_branch":"master"}""",
-      out GreenKeyArtifactRow parsed).ShouldBeTrue();
-    parsed.HeadBranch.ShouldBe(GreenKeySkip.MasterBranchName);
-    parsed.RunId.ShouldBe(70L);
+      out GreenKeyArtifactRow parsedGreenKeyArtifactRow).ShouldBeTrue();
+    parsedGreenKeyArtifactRow.HeadBranch.ShouldBe(GreenKeySkip.MasterBranchName);
+    parsedGreenKeyArtifactRow.RunId.ShouldBe(70L);
     GreenKeyMarkers.ArtifactListJq.ShouldContain("head_branch:.workflow_run.head_branch");
 
     GreenKeyArtifactRow[] rows =
@@ -212,14 +212,14 @@ public class GreenKeyRulesTests
 
   public static async Task Acted_line_names_the_trusted_run_and_the_carry()
   {
-    GreenKeyMarker trusted = new(PinnedKey, 42, "deadbeef", 7);
-    string skip = GreenKeyLog.FormatSkip(PinnedKey, "9", "abc", trusted, 44, "Packages-12");
+    GreenKeyMarker trustedGreenKeyMarker = new(PinnedKey, 42, "deadbeef", 7);
+    string skip = GreenKeyLog.FormatSkip(PinnedKey, "9", "abc", trustedGreenKeyMarker, 44, "Packages-12");
     skip.ShouldBe(
       "green-key-v1 skip=yes key=" + PinnedKey
       + " run=9 commit=abc trusted_run=42 trusted_commit=deadbeef carry_run=44 carry_artifact=Packages-12");
     skip.ShouldNotContain("shadow=log-only");
 
-    string pack = GreenKeyLog.FormatPackOnly(PinnedKey, "9", "abc", trusted, "no-packages-to-carry");
+    string pack = GreenKeyLog.FormatPackOnly(PinnedKey, "9", "abc", trustedGreenKeyMarker, "no-packages-to-carry");
     pack.ShouldContain("skip=pack-only");
     pack.ShouldContain("carry=no-packages-to-carry");
 
@@ -233,7 +233,7 @@ public class GreenKeyRulesTests
       PinnedKey,
       "9",
       "abc",
-      trusted,
+      trustedGreenKeyMarker,
       44,
       "hit");
     acted.ShouldNotBeNull();
@@ -341,28 +341,28 @@ public class GreenKeyRulesTests
     string? headRepository,
     bool releaseMode)
   {
-    GreenKeyDisposition disposition = GreenKeyEvent.Classify(
+    GreenKeyDisposition greenKeyDisposition = GreenKeyEvent.Classify(
       eventName,
       githubRef,
       repository,
       headRepository,
       releaseMode,
       out string reason);
-    return (disposition, reason);
+    return (greenKeyDisposition, reason);
   }
 
   private static string RepoRoot()
   {
     string start = AppContext.GetData("EntryPointFileDirectoryPath") as string ?? Directory.GetCurrentDirectory();
-    DirectoryInfo? directory = new(start);
-    while (directory is not null)
+    DirectoryInfo? directoryInfo = new(start);
+    while (directoryInfo is not null)
     {
-      if (File.Exists(Path.Combine(directory.FullName, "timewarp-nuru.slnx")))
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-nuru.slnx")))
       {
-        return directory.FullName;
+        return directoryInfo.FullName;
       }
 
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("timewarp-nuru.slnx was not found.");

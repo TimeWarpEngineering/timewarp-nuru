@@ -67,11 +67,11 @@ public class BareBashTests
         printf '%s\n' "${COMPREPLY[@]}"
         """;
 
-      CommandOutput output = await Shell.Builder("bash")
+      CommandOutput commandOutput = await Shell.Builder("bash")
         .WithArguments("--norc", "--noprofile", "-c", driver)
         .WithNoValidation()
         .CaptureAsync();
-      return (output.ExitCode, output.Stdout, output.Stderr);
+      return (commandOutput.ExitCode, commandOutput.Stdout, commandOutput.Stderr);
     }
     finally
     {

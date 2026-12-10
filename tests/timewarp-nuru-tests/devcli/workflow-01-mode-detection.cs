@@ -92,8 +92,8 @@ public class ModeDetectionTests
 
   public static async Task Bogus_explicit_mode_throws()
   {
-    ArgumentException exception = Should.Throw<ArgumentException>(() => CiModeDetector.DetermineMode("bogus", "push"));
-    exception.Message.ShouldContain("Valid values");
+    ArgumentException argumentException = Should.Throw<ArgumentException>(() => CiModeDetector.DetermineMode("bogus", "push"));
+    argumentException.Message.ShouldContain("Valid values");
     await Task.CompletedTask;
   }
 

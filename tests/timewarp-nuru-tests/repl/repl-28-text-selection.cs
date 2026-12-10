@@ -99,16 +99,16 @@ public class TextSelectionTests
 
   public static async Task Should_select_backward_char_with_shift_left()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello");
-    terminal.QueueKey(ConsoleKey.LeftArrow, shift: true);
-    terminal.QueueKey(ConsoleKey.LeftArrow, shift: true);
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello");
+    testTerminal.QueueKey(ConsoleKey.LeftArrow, shift: true);
+    testTerminal.QueueKey(ConsoleKey.LeftArrow, shift: true);
+    testTerminal.QueueKey(ConsoleKey.X, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hel")
         .WithHandler(() => "Cut worked!")
         .AsQuery()
@@ -116,24 +116,24 @@ public class TextSelectionTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Cut worked!").ShouldBeTrue("Shift+Left should select characters backward");
+    testTerminal.OutputContains("Cut worked!").ShouldBeTrue("Shift+Left should select characters backward");
   }
 
   public static async Task Should_select_forward_char_with_shift_right()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello");
-    terminal.QueueKey(ConsoleKey.Home);
-    terminal.QueueKey(ConsoleKey.RightArrow, shift: true);
-    terminal.QueueKey(ConsoleKey.RightArrow, shift: true);
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello");
+    testTerminal.QueueKey(ConsoleKey.Home);
+    testTerminal.QueueKey(ConsoleKey.RightArrow, shift: true);
+    testTerminal.QueueKey(ConsoleKey.RightArrow, shift: true);
+    testTerminal.QueueKey(ConsoleKey.X, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("llo")
         .WithHandler(() => "Forward select worked!")
         .AsQuery()
@@ -141,22 +141,22 @@ public class TextSelectionTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Forward select worked!").ShouldBeTrue("Shift+Right should select characters forward");
+    testTerminal.OutputContains("Forward select worked!").ShouldBeTrue("Shift+Right should select characters forward");
   }
 
   public static async Task Should_select_backward_word_with_ctrl_shift_left()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.LeftArrow, ctrl: true, shift: true);
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello world");
+    testTerminal.QueueKey(ConsoleKey.LeftArrow, ctrl: true, shift: true);
+    testTerminal.QueueKey(ConsoleKey.X, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hello ")
         .WithHandler(() => "Word select backward worked!")
         .AsQuery()
@@ -164,23 +164,23 @@ public class TextSelectionTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Word select backward worked!").ShouldBeTrue("Ctrl+Shift+Left should select word backward");
+    testTerminal.OutputContains("Word select backward worked!").ShouldBeTrue("Ctrl+Shift+Left should select word backward");
   }
 
   public static async Task Should_select_forward_word_with_ctrl_shift_right()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.Home);
-    terminal.QueueKey(ConsoleKey.RightArrow, ctrl: true, shift: true);
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello world");
+    testTerminal.QueueKey(ConsoleKey.Home);
+    testTerminal.QueueKey(ConsoleKey.RightArrow, ctrl: true, shift: true);
+    testTerminal.QueueKey(ConsoleKey.X, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map(" world")
         .WithHandler(() => "Word select forward worked!")
         .AsQuery()
@@ -188,23 +188,23 @@ public class TextSelectionTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Word select forward worked!").ShouldBeTrue("Ctrl+Shift+Right should select word forward");
+    testTerminal.OutputContains("Word select forward worked!").ShouldBeTrue("Ctrl+Shift+Right should select word forward");
   }
 
   public static async Task Should_select_to_line_start_with_shift_home()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.Home, shift: true);
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);
-    terminal.QueueKeys("test");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello world");
+    testTerminal.QueueKey(ConsoleKey.Home, shift: true);
+    testTerminal.QueueKey(ConsoleKey.X, ctrl: true);
+    testTerminal.QueueKeys("test");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("test")
         .WithHandler(() => "Shift+Home worked!")
         .AsQuery()
@@ -212,24 +212,24 @@ public class TextSelectionTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Shift+Home worked!").ShouldBeTrue("Shift+Home should select to line start");
+    testTerminal.OutputContains("Shift+Home worked!").ShouldBeTrue("Shift+Home should select to line start");
   }
 
   public static async Task Should_select_to_line_end_with_shift_end()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.Home);
-    terminal.QueueKey(ConsoleKey.End, shift: true);
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);
-    terminal.QueueKeys("test");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello world");
+    testTerminal.QueueKey(ConsoleKey.Home);
+    testTerminal.QueueKey(ConsoleKey.End, shift: true);
+    testTerminal.QueueKey(ConsoleKey.X, ctrl: true);
+    testTerminal.QueueKeys("test");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("test")
         .WithHandler(() => "Shift+End worked!")
         .AsQuery()
@@ -237,23 +237,23 @@ public class TextSelectionTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Shift+End worked!").ShouldBeTrue("Shift+End should select to line end");
+    testTerminal.OutputContains("Shift+End worked!").ShouldBeTrue("Shift+End should select to line end");
   }
 
   public static async Task Should_select_all_with_ctrl_shift_a()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
-    terminal.QueueKey(ConsoleKey.X, ctrl: true);
-    terminal.QueueKeys("replaced");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello world");
+    testTerminal.QueueKey(ConsoleKey.A, ctrl: true, shift: true);
+    testTerminal.QueueKey(ConsoleKey.X, ctrl: true);
+    testTerminal.QueueKeys("replaced");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("replaced")
         .WithHandler(() => "Select all worked!")
         .AsQuery()
@@ -261,9 +261,9 @@ public class TextSelectionTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Select all worked!").ShouldBeTrue("Ctrl+Shift+A should select all text");
+    testTerminal.OutputContains("Select all worked!").ShouldBeTrue("Ctrl+Shift+A should select all text");
   }
 }
 

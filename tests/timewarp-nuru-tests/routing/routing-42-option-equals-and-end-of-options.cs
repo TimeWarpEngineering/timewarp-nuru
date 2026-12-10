@@ -21,117 +21,117 @@ public class OptionEqualsAndEndOfOptionsTests
 
   public static async Task Should_bind_declared_option_with_equals_value()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("report --format {format}").WithHandler((string format) => $"format:{format}")
       .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["report", "--format=json"]);
+    int exitCode = await nuruApp.RunAsync(["report", "--format=json"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("format:json").ShouldBeTrue();
+    testTerminal.OutputContains("format:json").ShouldBeTrue();
   }
 
   public static async Task Should_bind_declared_option_with_colon_value()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("report --format {format}").WithHandler((string format) => $"format:{format}")
       .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["report", "--format:json"]);
+    int exitCode = await nuruApp.RunAsync(["report", "--format:json"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("format:json").ShouldBeTrue();
+    testTerminal.OutputContains("format:json").ShouldBeTrue();
   }
 
   public static async Task Should_keep_value_text_after_the_first_separator()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("connect --connection {conn}").WithHandler((string conn) => $"conn:{conn}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["connect", "--connection=Server=localhost:5432;Database=mydb"]);
+    int exitCode = await nuruApp.RunAsync(["connect", "--connection=Server=localhost:5432;Database=mydb"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("conn:Server=localhost:5432;Database=mydb").ShouldBeTrue();
+    testTerminal.OutputContains("conn:Server=localhost:5432;Database=mydb").ShouldBeTrue();
   }
 
   public static async Task Should_reject_declared_flag_with_equals_value()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --verbose").WithHandler((bool verbose) => $"build:{verbose}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["build", "--verbose=true"]);
+    int exitCode = await nuruApp.RunAsync(["build", "--verbose=true"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--verbose=true'").ShouldBeTrue();
-    terminal.OutputContains("build:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--verbose=true'").ShouldBeTrue();
+    testTerminal.OutputContains("build:").ShouldBeFalse();
   }
 
   public static async Task Should_still_filter_undeclared_configuration_override()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("report --format {format}").WithHandler((string format) => $"format:{format}")
       .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["report", "--format=json", "--Logging:LogLevel:Default=Debug", "/Mode=fast"]);
+    int exitCode = await nuruApp.RunAsync(["report", "--format=json", "--Logging:LogLevel:Default=Debug", "/Mode=fast"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("format:json").ShouldBeTrue();
+    testTerminal.OutputContains("format:json").ShouldBeTrue();
   }
 
   public static async Task Should_forward_every_token_after_end_of_options()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("run {target} {*args}")
         .WithHandler((string target, string[] args) => $"run:{target}|{string.Join(",", args)}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["run", "build", "--", "--foo=bar", "/p:X=Y", "--Section:Key=v", "/usr/bin"]);
+    int exitCode = await nuruApp.RunAsync(["run", "build", "--", "--foo=bar", "/p:X=Y", "--Section:Key=v", "/usr/bin"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("run:build|--foo=bar,/p:X=Y,--Section:Key=v,/usr/bin").ShouldBeTrue();
+    testTerminal.OutputContains("run:build|--foo=bar,/p:X=Y,--Section:Key=v,/usr/bin").ShouldBeTrue();
   }
 
   public static async Task Should_not_bind_declared_option_after_end_of_options()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("exec --format? {format?} {*args}")
         .WithHandler((string? format, string[] args) => $"exec:{format ?? "none"}|{string.Join(",", args)}")
         .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["exec", "--", "--format:json", "--format=xml"]);
+    int exitCode = await nuruApp.RunAsync(["exec", "--", "--format:json", "--format=xml"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("exec:none|--format:json,--format=xml").ShouldBeTrue();
+    testTerminal.OutputContains("exec:none|--format:json,--format=xml").ShouldBeTrue();
   }
 
   public static async Task Should_not_read_tokens_after_end_of_options_as_configuration()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddConfiguration()
       .Map("pass {*args}")
         .WithHandler((string[] args, IConfiguration config) =>
@@ -139,17 +139,17 @@ public class OptionEqualsAndEndOfOptionsTests
         .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["pass", "--Before=yes", "--", "--After=yes"]);
+    int exitCode = await nuruApp.RunAsync(["pass", "--Before=yes", "--", "--After=yes"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("pass:--After=yes|before:yes|after:unset").ShouldBeTrue();
+    testTerminal.OutputContains("pass:--After=yes|before:yes|after:unset").ShouldBeTrue();
   }
 
   public static async Task Should_keep_override_after_declared_colon_option_with_configuration()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddConfiguration()
       .Map("report --format {format}")
         .WithHandler((string format, IConfiguration config) =>
@@ -157,10 +157,10 @@ public class OptionEqualsAndEndOfOptionsTests
         .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["report", "--format:json", "--Database:Host=prod"]);
+    int exitCode = await nuruApp.RunAsync(["report", "--format:json", "--Database:Host=prod"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("format:json|host:prod|key:unset").ShouldBeTrue();
+    testTerminal.OutputContains("format:json|host:prod|key:unset").ShouldBeTrue();
   }
 }
 

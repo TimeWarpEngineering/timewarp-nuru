@@ -25,44 +25,44 @@ public class DelegateBehaviorCommandClassTests
 
   public static async Task Should_compile_and_dispatch_two_apps_with_behaviors_on_delegate_routes()
   {
-    DbcTrace.Commands.Clear();
+    DbcTrace.CommandsCollection.Clear();
 
-    using TestTerminal greetTerminal = new();
-    NuruApp greetApp = NuruApp.CreateBuilder()
-      .UseTerminal(greetTerminal)
+    using TestTerminal greetTestTerminal = new();
+    NuruApp greetNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(greetTestTerminal)
       .AddBehavior(typeof(DbcTraceBehavior))
       .Map("dbc-greet {name}").WithHandler((string name) => $"hello {name}").AsQuery().Done()
       .Build();
 
-    using TestTerminal deployTerminal = new();
-    NuruApp deployApp = NuruApp.CreateBuilder()
-      .UseTerminal(deployTerminal)
+    using TestTerminal deployTestTerminal = new();
+    NuruApp deployNuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(deployTestTerminal)
       .AddBehavior(typeof(DbcTraceBehavior))
       .Map("dbc-deploy {env} --replicas {replicas:int}").WithHandler((string env, int replicas) => $"deploy {env} x{replicas}").AsCommand().Done()
       .Map("dbc-status").WithHandler(() => "ok").AsQuery().Done()
       .Build();
 
-    int greetExit = await greetApp.RunAsync(["dbc-greet", "ada"]);
-    int deployExit = await deployApp.RunAsync(["dbc-deploy", "prod", "--replicas", "3"]);
-    int statusExit = await deployApp.RunAsync(["dbc-status"]);
+    int greetExit = await greetNuruApp.RunAsync(["dbc-greet", "ada"]);
+    int deployExit = await deployNuruApp.RunAsync(["dbc-deploy", "prod", "--replicas", "3"]);
+    int statusExit = await deployNuruApp.RunAsync(["dbc-status"]);
 
     greetExit.ShouldBe(0);
     deployExit.ShouldBe(0);
     statusExit.ShouldBe(0);
-    greetTerminal.Output.ShouldContain("hello ada");
-    deployTerminal.Output.ShouldContain("deploy prod x3");
-    deployTerminal.Output.ShouldContain("ok");
+    greetTestTerminal.Output.ShouldContain("hello ada");
+    deployTestTerminal.Output.ShouldContain("deploy prod x3");
+    deployTestTerminal.Output.ShouldContain("ok");
 
-    DbcTrace.Commands.Count.ShouldBe(3);
-    DbcTrace.Commands[0].ShouldBe("dbc-greet {name}|Name=ada");
-    DbcTrace.Commands[1].ShouldBe("dbc-deploy {env} --replicas {replicas:int}|Env=prod,Replicas=3");
-    DbcTrace.Commands[2].ShouldBe("dbc-status|");
+    DbcTrace.CommandsCollection.Count.ShouldBe(3);
+    DbcTrace.CommandsCollection[0].ShouldBe("dbc-greet {name}|Name=ada");
+    DbcTrace.CommandsCollection[1].ShouldBe("dbc-deploy {env} --replicas {replicas:int}|Env=prod,Replicas=3");
+    DbcTrace.CommandsCollection[2].ShouldBe("dbc-status|");
   }
 }
 
 public static class DbcTrace
 {
-  public static Collection<string> Commands { get; } = [];
+  public static Collection<string> CommandsCollection { get; } = [];
 }
 
 public sealed class DbcTraceBehavior : INuruBehavior
@@ -78,7 +78,7 @@ public sealed class DbcTraceBehavior : INuruBehavior
       : string.Join(",", command.GetType().GetProperties()
         .OrderBy(p => p.Name, StringComparer.Ordinal)
         .Select(p => $"{p.Name}={p.GetValue(command)}"));
-    DbcTrace.Commands.Add($"{behaviorContext.CommandName}|{properties}");
+    DbcTrace.CommandsCollection.Add($"{behaviorContext.CommandName}|{properties}");
 
     await proceed();
   }

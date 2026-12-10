@@ -166,6 +166,10 @@ Gates run:
   `tests/scripts/benchmark-daemon-concurrency.cs` and `tests/scripts/test-mcp-server.cs` were only
   built, in the runfile scan above (no compiler error, 0 TWA0023).
 
+### Review disposition
+
+Round 1 (general, effort 3) raised no findings. Counts: bug 0, suggestion 0, nit 0, all statuses 0. Disposition: clean. Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. The misread is under `## Learnings`.
+
 ## Depends on
 
 - 622
@@ -176,7 +180,16 @@ Gates run:
 
 - Created: 1882073 (2026-12-08)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b53820ca-2e7c-46d5-a953-e6b6ffc17995, max-turns 500, Done — 2026-12-10T01:41:01Z
+- Review oracle: grok, session 01a25d9c-7515-75d0-bcb0-c1232c8215d2, effort 3, roster general (2026-12-10)
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25d9c-7515-75d0-bcb0-c1232c8215d2, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-10T01:50:16Z
 
+## Review
+
+- Round 1: Done
 ## Notes
 
 - Split from task 610 (2026-12-09). Task 610 fixed TWA0054 and removed its opt-out.
+
+## Learnings
+
+The implementer restatement narrows the task. The task names `tests/`, `samples/`, `benchmarks/`, `runfiles/`, and `tools/dev-cli`, and it says to measure by compiling the standalone runfiles and samples with analyzers on. The restatement leaves `samples/` and `benchmarks/` after an import check, and Results add `spikes/` and `tools/nuru-key-bindings` to that list. Those trees do not import the root `Directory.Build.props` and do not reference `TimeWarp.SourceGenerators`, the package that reports TWA0023 (`samples/Directory.Build.props` stops the parent import; `benchmarks/Directory.Build.props` stops it on purpose). They do reference `timewarp-nuru-analyzers` for the Nuru generator. That project is not the TWA0023 analyzer. They emit no TWA0023 at the rule's default severity. The requirements bar — zero diagnostics repo-wide, and the `.editorconfig` line plus the suppression-baseline entry gone — is met. Review round 1 did not open a finding for that gap.

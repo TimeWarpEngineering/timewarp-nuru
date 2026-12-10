@@ -21,15 +21,15 @@ public class RootDefaultRouteParametersTests
 
   public static async Task Should_list_parameters_options_examples_and_usage_for_a_single_default_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("tool")
       .Map<RootHelpConvertCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
-    string output = terminal.Output;
+    int exitCode = await nuruApp.RunAsync(["--help"]);
+    string output = testTerminal.Output;
 
     exitCode.ShouldBe(0);
     output.ShouldContain("tool {input} [count] [--format,-f {format}] [--verbose,-v]");
@@ -62,16 +62,16 @@ public class RootDefaultRouteParametersTests
 
   public static async Task Should_list_default_route_details_beside_other_commands()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("tool")
       .Map<RootHelpConvertCommand>()
       .Map("status --loud").WithHandler((bool loud) => loud ? "loud" : "quiet").WithDescription("Show status").Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
-    string output = terminal.Output;
+    int exitCode = await nuruApp.RunAsync(["--help"]);
+    string output = testTerminal.Output;
 
     exitCode.ShouldBe(0);
     output.ShouldContain("tool {input} [count] [--format,-f {format}] [--verbose,-v]");
@@ -90,15 +90,15 @@ public class RootDefaultRouteParametersTests
 
   public static async Task Should_list_options_for_a_default_route_without_parameters()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("tool")
       .Map<RootHelpForceCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
-    string output = terminal.Output;
+    int exitCode = await nuruApp.RunAsync(["--help"]);
+    string output = testTerminal.Output;
 
     exitCode.ShouldBe(0);
     output.ShouldContain("tool [--force,-f]");
@@ -110,15 +110,15 @@ public class RootDefaultRouteParametersTests
 
   public static async Task Should_list_a_catch_all_parameter_for_the_default_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("tool")
       .Map<RootHelpPackCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
-    string output = terminal.Output;
+    int exitCode = await nuruApp.RunAsync(["--help"]);
+    string output = testTerminal.Output;
 
     exitCode.ShouldBe(0);
     output.ShouldContain("tool {*files}");
@@ -130,16 +130,16 @@ public class RootDefaultRouteParametersTests
 
   public static async Task Should_keep_a_description_only_default_route_under_commands()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("tool")
       .Map("").WithHandler(() => "welcome").WithDescription("Welcome text").AsQuery().Done()
       .Map("status").WithHandler(() => "ok").WithDescription("Show status").Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
-    string output = terminal.Output;
+    int exitCode = await nuruApp.RunAsync(["--help"]);
+    string output = testTerminal.Output;
 
     exitCode.ShouldBe(0);
     output.ShouldContain("tool [command] [options]");
@@ -152,15 +152,15 @@ public class RootDefaultRouteParametersTests
 
   public static async Task Should_leave_named_command_parameters_off_root_help()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("tool")
       .Map("run {path} --loud").WithHandler((string path, bool loud) => loud ? path.ToUpperInvariant() : path).WithDescription("Run a path").Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
-    string output = terminal.Output;
+    int exitCode = await nuruApp.RunAsync(["--help"]);
+    string output = testTerminal.Output;
 
     exitCode.ShouldBe(0);
     output.ShouldContain("run");

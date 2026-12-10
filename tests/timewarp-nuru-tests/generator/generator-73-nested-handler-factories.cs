@@ -156,7 +156,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen73NestedHandlerFactories
 
     private static string Generate(bool mediatorGenerator)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(Source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(Source);
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
@@ -165,9 +165,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen73NestedHandlerFactories
           references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "Gen73NestedHandlerFactories",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
@@ -176,31 +176,31 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen73NestedHandlerFactories
         ["build_property.TimeWarpMediatorGenerator"] = mediatorGenerator ? "true" : "false"
       };
 
-      GeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator())
+      GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(new NuruGenerator())
         .WithUpdatedAnalyzerConfigOptions(new MapConfig(config))
-        .RunGenerators(compilation);
+        .RunGenerators(cSharpCompilation);
 
       return string.Join(
         "\n",
-        driver.GetRunResult().Results
+        generatorDriver.GetRunResult().Results
           .SelectMany(result => result.GeneratedSources)
           .Select(source => source.SourceText.ToString()));
     }
 
     private sealed class MapConfig : AnalyzerConfigOptionsProvider
     {
-      private readonly MapOptions Options;
+      private readonly MapOptions OptionsMapOptions;
 
       public MapConfig(IReadOnlyDictionary<string, string> values)
       {
-        Options = new MapOptions(values);
+        OptionsMapOptions = new MapOptions(values);
       }
 
-      public override AnalyzerConfigOptions GlobalOptions => Options;
+      public override AnalyzerConfigOptions GlobalOptions => OptionsMapOptions;
 
-      public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => Options;
+      public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => OptionsMapOptions;
 
-      public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => Options;
+      public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => OptionsMapOptions;
 
       private sealed class MapOptions : AnalyzerConfigOptions
       {

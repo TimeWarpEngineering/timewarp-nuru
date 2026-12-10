@@ -28,11 +28,11 @@ public class NupkgLayoutCheckTests
   {
     string dir = Directory.CreateTempSubdirectory("nupkg-layout-test-").FullName;
     string path = Path.Combine(dir, "test.nupkg");
-    using (ZipArchive zip = ZipFile.Open(path, ZipArchiveMode.Create))
+    using (ZipArchive zipArchive = ZipFile.Open(path, ZipArchiveMode.Create))
     {
       foreach (string e in entries)
       {
-        zip.CreateEntry(e);
+        zipArchive.CreateEntry(e);
       }
     }
 

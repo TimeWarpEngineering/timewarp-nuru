@@ -28,9 +28,9 @@ public class PerRouteHelpSharedPrefixTests
 
   public static async Task Should_keep_single_route_help_when_only_one_route_matches_prefix()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("archive {box}")
         .WithHandler((string box) => "archived " + box)
         .WithDescription("Archive a box")
@@ -41,24 +41,24 @@ public class PerRouteHelpSharedPrefixTests
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["archive", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["archive", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Archive a box").ShouldBeTrue();
-    terminal.OutputContains("Parameters:").ShouldBeTrue();
-    terminal.OutputContains("box").ShouldBeTrue();
-    terminal.OutputContains("Create a deployment").ShouldBeFalse();
-    int first = terminal.Output.IndexOf("Archive a box", StringComparison.Ordinal);
-    int last = terminal.Output.LastIndexOf("Archive a box", StringComparison.Ordinal);
+    testTerminal.OutputContains("Archive a box").ShouldBeTrue();
+    testTerminal.OutputContains("Parameters:").ShouldBeTrue();
+    testTerminal.OutputContains("box").ShouldBeTrue();
+    testTerminal.OutputContains("Create a deployment").ShouldBeFalse();
+    int first = testTerminal.Output.IndexOf("Archive a box", StringComparison.Ordinal);
+    int last = testTerminal.Output.LastIndexOf("Archive a box", StringComparison.Ordinal);
     first.ShouldBeGreaterThanOrEqualTo(0);
     last.ShouldBe(first);
   }
 
   public static async Task Should_show_per_route_help_for_group_prefix_routes()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithGroupPrefix("deploy")
         .Map("")
           .WithHandler(() => "simple")
@@ -75,24 +75,24 @@ public class PerRouteHelpSharedPrefixTests
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Grouped simple deploy").ShouldBeTrue();
-    terminal.OutputContains("Grouped deploy to environment").ShouldBeTrue();
-    terminal.OutputContains("deploy {env}").ShouldBeTrue();
-    terminal.OutputContains("Parameters:").ShouldBeTrue();
-    terminal.OutputContains("env").ShouldBeTrue();
-    terminal.OutputContains("deploy commands:").ShouldBeFalse();
-    terminal.OutputContains("Show deploy status").ShouldBeFalse();
-    AssertHelpOrder(terminal.Output, "Grouped deploy to environment", "Grouped simple deploy");
+    testTerminal.OutputContains("Grouped simple deploy").ShouldBeTrue();
+    testTerminal.OutputContains("Grouped deploy to environment").ShouldBeTrue();
+    testTerminal.OutputContains("deploy {env}").ShouldBeTrue();
+    testTerminal.OutputContains("Parameters:").ShouldBeTrue();
+    testTerminal.OutputContains("env").ShouldBeTrue();
+    testTerminal.OutputContains("deploy commands:").ShouldBeFalse();
+    testTerminal.OutputContains("Show deploy status").ShouldBeFalse();
+    AssertHelpOrder(testTerminal.Output, "Grouped deploy to environment", "Grouped simple deploy");
   }
 
   public static async Task Should_not_treat_near_prefix_or_longer_command_as_same_prefix()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy").WithHandler(() => "simple").WithDescription("Simple deploy").Done()
       .Map("deploy {env}").WithHandler((string env) => "to " + env).WithDescription("Deploy to environment").Done()
       .Map("deployment").WithHandler(() => "created").WithDescription("Create a deployment").Done()
@@ -101,63 +101,63 @@ public class PerRouteHelpSharedPrefixTests
       .Map("deploy status {id}").WithHandler((string id) => "status " + id).WithDescription("Show one deploy status").Done()
       .Build();
 
-    int deployExitCode = await app.RunAsync(["deploy", "--help"]);
+    int deployExitCode = await nuruApp.RunAsync(["deploy", "--help"]);
 
     deployExitCode.ShouldBe(0);
-    terminal.OutputContains("Simple deploy").ShouldBeTrue();
-    terminal.OutputContains("Deploy to environment").ShouldBeTrue();
-    terminal.OutputContains("Create a deployment").ShouldBeFalse();
-    terminal.OutputContains("Name a deployment").ShouldBeFalse();
-    terminal.OutputContains("Show deploy status").ShouldBeFalse();
-    terminal.OutputContains("Show one deploy status").ShouldBeFalse();
-    AssertHelpOrder(terminal.Output, "Deploy to environment", "Simple deploy");
+    testTerminal.OutputContains("Simple deploy").ShouldBeTrue();
+    testTerminal.OutputContains("Deploy to environment").ShouldBeTrue();
+    testTerminal.OutputContains("Create a deployment").ShouldBeFalse();
+    testTerminal.OutputContains("Name a deployment").ShouldBeFalse();
+    testTerminal.OutputContains("Show deploy status").ShouldBeFalse();
+    testTerminal.OutputContains("Show one deploy status").ShouldBeFalse();
+    AssertHelpOrder(testTerminal.Output, "Deploy to environment", "Simple deploy");
   }
 
   public static async Task Should_show_help_for_near_prefix_on_its_own()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy").WithHandler(() => "simple").WithDescription("Simple deploy").Done()
       .Map("deploy {env}").WithHandler((string env) => "to " + env).WithDescription("Deploy to environment").Done()
       .Map("deployment").WithHandler(() => "created").WithDescription("Create a deployment").Done()
       .Map("deployment {name}").WithHandler((string name) => "named " + name).WithDescription("Name a deployment").Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deployment", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["deployment", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Create a deployment").ShouldBeTrue();
-    terminal.OutputContains("Name a deployment").ShouldBeTrue();
-    terminal.OutputContains("Simple deploy").ShouldBeFalse();
-    terminal.OutputContains("Deploy to environment").ShouldBeFalse();
-    AssertHelpOrder(terminal.Output, "Name a deployment", "Create a deployment");
+    testTerminal.OutputContains("Create a deployment").ShouldBeTrue();
+    testTerminal.OutputContains("Name a deployment").ShouldBeTrue();
+    testTerminal.OutputContains("Simple deploy").ShouldBeFalse();
+    testTerminal.OutputContains("Deploy to environment").ShouldBeFalse();
+    AssertHelpOrder(testTerminal.Output, "Name a deployment", "Create a deployment");
   }
 
   public static async Task Should_show_help_for_longer_shared_literal_prefix()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy").WithHandler(() => "simple").WithDescription("Simple deploy").Done()
       .Map("deploy status").WithHandler(() => "status").WithDescription("Show deploy status").Done()
       .Map("deploy status {id}").WithHandler((string id) => "status " + id).WithDescription("Show one deploy status").Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "status", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "status", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Show deploy status").ShouldBeTrue();
-    terminal.OutputContains("Show one deploy status").ShouldBeTrue();
-    terminal.OutputContains("Simple deploy").ShouldBeFalse();
-    AssertHelpOrder(terminal.Output, "Show one deploy status", "Show deploy status");
+    testTerminal.OutputContains("Show deploy status").ShouldBeTrue();
+    testTerminal.OutputContains("Show one deploy status").ShouldBeTrue();
+    testTerminal.OutputContains("Simple deploy").ShouldBeFalse();
+    AssertHelpOrder(testTerminal.Output, "Show one deploy status", "Show deploy status");
   }
 
   public static async Task Should_not_list_same_command_from_another_group()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy").WithHandler(() => "top").WithDescription("Top-level simple deploy").Done()
       .Map("deploy {env}").WithHandler((string env) => "to " + env).WithDescription("Top-level deploy to environment").Done()
       .WithGroupPrefix("git")
@@ -165,54 +165,54 @@ public class PerRouteHelpSharedPrefixTests
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Top-level simple deploy").ShouldBeTrue();
-    terminal.OutputContains("Top-level deploy to environment").ShouldBeTrue();
-    terminal.OutputContains("Git deploy subcommand").ShouldBeFalse();
+    testTerminal.OutputContains("Top-level simple deploy").ShouldBeTrue();
+    testTerminal.OutputContains("Top-level deploy to environment").ShouldBeTrue();
+    testTerminal.OutputContains("Git deploy subcommand").ShouldBeFalse();
   }
 
   public static async Task Should_keep_grouped_command_help_on_its_own_prefix()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy").WithHandler(() => "top").WithDescription("Top-level simple deploy").Done()
       .WithGroupPrefix("git")
         .Map("deploy").WithHandler(() => "git").WithDescription("Git deploy subcommand").Done()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["git", "deploy", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["git", "deploy", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Git deploy subcommand").ShouldBeTrue();
-    terminal.OutputContains("Top-level simple deploy").ShouldBeFalse();
+    testTerminal.OutputContains("Git deploy subcommand").ShouldBeTrue();
+    testTerminal.OutputContains("Top-level simple deploy").ShouldBeFalse();
   }
 
   public static async Task Should_show_help_for_endpoint_routes_with_same_prefix()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<H370PackEndpoint>()
       .Map<H370PackFeedEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["h370-pack", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["h370-pack", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Pack locally").ShouldBeTrue();
-    terminal.OutputContains("Pack for a feed").ShouldBeTrue();
-    terminal.OutputContains("Parameters:").ShouldBeTrue();
-    terminal.OutputContains("feed").ShouldBeTrue();
-    terminal.OutputContains("Target feed").ShouldBeTrue();
-    terminal.OutputContains("Options:").ShouldBeTrue();
-    terminal.OutputContains("--force").ShouldBeTrue();
-    terminal.OutputContains("Examples:").ShouldBeTrue();
-    terminal.OutputContains("Pack the default output").ShouldBeTrue();
-    AssertHelpOrder(terminal.Output, "Pack for a feed", "Pack locally");
+    testTerminal.OutputContains("Pack locally").ShouldBeTrue();
+    testTerminal.OutputContains("Pack for a feed").ShouldBeTrue();
+    testTerminal.OutputContains("Parameters:").ShouldBeTrue();
+    testTerminal.OutputContains("feed").ShouldBeTrue();
+    testTerminal.OutputContains("Target feed").ShouldBeTrue();
+    testTerminal.OutputContains("Options:").ShouldBeTrue();
+    testTerminal.OutputContains("--force").ShouldBeTrue();
+    testTerminal.OutputContains("Examples:").ShouldBeTrue();
+    testTerminal.OutputContains("Pack the default output").ShouldBeTrue();
+    AssertHelpOrder(testTerminal.Output, "Pack for a feed", "Pack locally");
   }
 
   private static void AssertHelpOrder(string output, string earlier, string later)

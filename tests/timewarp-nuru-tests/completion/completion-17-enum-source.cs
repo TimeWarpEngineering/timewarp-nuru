@@ -29,10 +29,10 @@ public class EnumSourceTests
 
   public static async Task Should_extract_all_enum_values()
   {
-    EnumCompletionSource<TestEnvironment> source = new();
-    CompletionContext context = CreateContext();
+    EnumCompletionSource<TestEnvironment> enumCompletionSource = new();
+    CompletionContext completionContext = CreateContext();
 
-    List<CompletionCandidate> completions = [.. source.GetCompletions(context)];
+    List<CompletionCandidate> completions = [.. enumCompletionSource.GetCompletions(completionContext)];
 
     completions.Count.ShouldBe(4);
     completions.Any(c => c.Value == "Development").ShouldBeTrue();
@@ -45,32 +45,32 @@ public class EnumSourceTests
 
   public static async Task Should_extract_descriptions_from_attribute()
   {
-    EnumCompletionSource<DeploymentMode> source = new();
-    CompletionContext context = CreateContext();
+    EnumCompletionSource<DeploymentMode> enumCompletionSource = new();
+    CompletionContext completionContext = CreateContext();
 
-    List<CompletionCandidate> completions = [.. source.GetCompletions(context)];
+    List<CompletionCandidate> completions = [.. enumCompletionSource.GetCompletions(completionContext)];
 
-    CompletionCandidate fast = completions.First(c => c.Value == "Fast");
-    fast.Description.ShouldBe("Fast deployment without health checks");
+    CompletionCandidate fastCompletionCandidate = completions.First(c => c.Value == "Fast");
+    fastCompletionCandidate.Description.ShouldBe("Fast deployment without health checks");
 
-    CompletionCandidate standard = completions.First(c => c.Value == "Standard");
-    standard.Description.ShouldBe("Standard deployment with rolling updates");
+    CompletionCandidate standardCompletionCandidate = completions.First(c => c.Value == "Standard");
+    standardCompletionCandidate.Description.ShouldBe("Standard deployment with rolling updates");
 
-    CompletionCandidate blueGreen = completions.First(c => c.Value == "BlueGreen");
-    blueGreen.Description.ShouldBe("Blue-green deployment with zero downtime");
+    CompletionCandidate blueGreenCompletionCandidate = completions.First(c => c.Value == "BlueGreen");
+    blueGreenCompletionCandidate.Description.ShouldBe("Blue-green deployment with zero downtime");
 
-    CompletionCandidate canary = completions.First(c => c.Value == "Canary");
-    canary.Description.ShouldBe("Canary deployment with gradual rollout");
+    CompletionCandidate canaryCompletionCandidate = completions.First(c => c.Value == "Canary");
+    canaryCompletionCandidate.Description.ShouldBe("Canary deployment with gradual rollout");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_handle_enum_without_description_attribute()
   {
-    EnumCompletionSource<TestEnvironment> source = new();
-    CompletionContext context = CreateContext();
+    EnumCompletionSource<TestEnvironment> enumCompletionSource = new();
+    CompletionContext completionContext = CreateContext();
 
-    List<CompletionCandidate> completions = [.. source.GetCompletions(context)];
+    List<CompletionCandidate> completions = [.. enumCompletionSource.GetCompletions(completionContext)];
 
     completions.All(c => c.Description!.StartsWith("Value:", StringComparison.Ordinal)).ShouldBeTrue();
 
@@ -79,32 +79,32 @@ public class EnumSourceTests
 
   public static async Task Should_handle_enum_with_mixed_descriptions()
   {
-    EnumCompletionSource<LogLevel> source = new();
-    CompletionContext context = CreateContext();
+    EnumCompletionSource<LogLevel> enumCompletionSource = new();
+    CompletionContext completionContext = CreateContext();
 
-    List<CompletionCandidate> completions = [.. source.GetCompletions(context)];
+    List<CompletionCandidate> completions = [.. enumCompletionSource.GetCompletions(completionContext)];
 
-    CompletionCandidate debug = completions.First(c => c.Value == "Debug");
-    debug.Description.ShouldBe("Detailed debug information");
+    CompletionCandidate debugCompletionCandidate = completions.First(c => c.Value == "Debug");
+    debugCompletionCandidate.Description.ShouldBe("Detailed debug information");
 
-    CompletionCandidate info = completions.First(c => c.Value == "Info");
-    info.Description.ShouldBe("Informational messages");
+    CompletionCandidate infoCompletionCandidate = completions.First(c => c.Value == "Info");
+    infoCompletionCandidate.Description.ShouldBe("Informational messages");
 
-    CompletionCandidate warning = completions.First(c => c.Value == "Warning");
-    warning.Description.ShouldStartWith("Value:");
+    CompletionCandidate warningCompletionCandidate = completions.First(c => c.Value == "Warning");
+    warningCompletionCandidate.Description.ShouldStartWith("Value:");
 
-    CompletionCandidate error = completions.First(c => c.Value == "Error");
-    error.Description.ShouldBe("Error conditions");
+    CompletionCandidate errorCompletionCandidate = completions.First(c => c.Value == "Error");
+    errorCompletionCandidate.Description.ShouldBe("Error conditions");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_return_candidates_in_alphabetical_order()
   {
-    EnumCompletionSource<DeploymentMode> source = new();
-    CompletionContext context = CreateContext();
+    EnumCompletionSource<DeploymentMode> enumCompletionSource = new();
+    CompletionContext completionContext = CreateContext();
 
-    List<CompletionCandidate> completions = [.. source.GetCompletions(context)];
+    List<CompletionCandidate> completions = [.. enumCompletionSource.GetCompletions(completionContext)];
 
     completions[0].Value.ShouldBe("BlueGreen");
     completions[1].Value.ShouldBe("Canary");
@@ -116,10 +116,10 @@ public class EnumSourceTests
 
   public static async Task Should_set_correct_completion_type()
   {
-    EnumCompletionSource<TestEnvironment> source = new();
-    CompletionContext context = CreateContext();
+    EnumCompletionSource<TestEnvironment> enumCompletionSource = new();
+    CompletionContext completionContext = CreateContext();
 
-    List<CompletionCandidate> completions = [.. source.GetCompletions(context)];
+    List<CompletionCandidate> completions = [.. enumCompletionSource.GetCompletions(completionContext)];
 
     completions.All(c => c.CompletionType == CompletionType.Parameter).ShouldBeTrue();
 
@@ -128,10 +128,10 @@ public class EnumSourceTests
 
   public static async Task Should_handle_enum_with_single_value()
   {
-    EnumCompletionSource<SingleValueEnum> source = new();
-    CompletionContext context = CreateContext();
+    EnumCompletionSource<SingleValueEnum> enumCompletionSource = new();
+    CompletionContext completionContext = CreateContext();
 
-    List<CompletionCandidate> completions = [.. source.GetCompletions(context)];
+    List<CompletionCandidate> completions = [.. enumCompletionSource.GetCompletions(completionContext)];
 
     completions.Count.ShouldBe(1);
     completions[0].Value.ShouldBe("OnlyValue");
@@ -141,10 +141,10 @@ public class EnumSourceTests
 
   public static async Task Should_preserve_pascal_case_in_enum_value_names()
   {
-    EnumCompletionSource<DeploymentMode> source = new();
-    CompletionContext context = CreateContext();
+    EnumCompletionSource<DeploymentMode> enumCompletionSource = new();
+    CompletionContext completionContext = CreateContext();
 
-    List<CompletionCandidate> completions = [.. source.GetCompletions(context)];
+    List<CompletionCandidate> completions = [.. enumCompletionSource.GetCompletions(completionContext)];
 
     completions.Any(c => c.Value == "BlueGreen").ShouldBeTrue();
 
@@ -153,10 +153,10 @@ public class EnumSourceTests
 
   public static async Task Should_handle_enum_with_explicit_numeric_values()
   {
-    EnumCompletionSource<ExplicitValuesEnum> source = new();
-    CompletionContext context = CreateContext();
+    EnumCompletionSource<ExplicitValuesEnum> enumCompletionSource = new();
+    CompletionContext completionContext = CreateContext();
 
-    List<CompletionCandidate> completions = [.. source.GetCompletions(context)];
+    List<CompletionCandidate> completions = [.. enumCompletionSource.GetCompletions(completionContext)];
 
     completions.Count.ShouldBe(3);
     completions.Any(c => c.Value == "First").ShouldBeTrue();
@@ -168,53 +168,53 @@ public class EnumSourceTests
 
   public static async Task Should_handle_enum_with_long_underlying_type_exceeding_int32_range()
   {
-    EnumCompletionSource<WideLongEnum> source = new();
-    CompletionContext context = CreateContext();
+    EnumCompletionSource<WideLongEnum> enumCompletionSource = new();
+    CompletionContext completionContext = CreateContext();
 
-    List<CompletionCandidate> completions = [.. source.GetCompletions(context)];
+    List<CompletionCandidate> completions = [.. enumCompletionSource.GetCompletions(completionContext)];
 
     completions.Any(c => c.Value == "HighBit").ShouldBeTrue();
-    CompletionCandidate highBit = completions.First(c => c.Value == "HighBit");
-    highBit.Description.ShouldBe("Value: 2147483648");
+    CompletionCandidate highBitCompletionCandidate = completions.First(c => c.Value == "HighBit");
+    highBitCompletionCandidate.Description.ShouldBe("Value: 2147483648");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_handle_enum_with_ulong_underlying_type_exceeding_int32_range()
   {
-    EnumCompletionSource<WideUlongEnum> source = new();
-    CompletionContext context = CreateContext();
+    EnumCompletionSource<WideUlongEnum> enumCompletionSource = new();
+    CompletionContext completionContext = CreateContext();
 
-    List<CompletionCandidate> completions = [.. source.GetCompletions(context)];
+    List<CompletionCandidate> completions = [.. enumCompletionSource.GetCompletions(completionContext)];
 
     completions.Any(c => c.Value == "HighBit").ShouldBeTrue();
-    CompletionCandidate highBit = completions.First(c => c.Value == "HighBit");
-    highBit.Description.ShouldBe("Value: 2147483648");
+    CompletionCandidate highBitCompletionCandidate = completions.First(c => c.Value == "HighBit");
+    highBitCompletionCandidate.Description.ShouldBe("Value: 2147483648");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_handle_ulong_value_exceeding_int64_range()
   {
-    EnumCompletionSource<WideUlongEnum> source = new();
-    CompletionContext context = CreateContext();
+    EnumCompletionSource<WideUlongEnum> enumCompletionSource = new();
+    CompletionContext completionContext = CreateContext();
 
-    List<CompletionCandidate> completions = [.. source.GetCompletions(context)];
+    List<CompletionCandidate> completions = [.. enumCompletionSource.GetCompletions(completionContext)];
 
-    CompletionCandidate topBit = completions.First(c => c.Value == "TopBit");
-    topBit.Description.ShouldBe("Value: 9223372036854775808");
+    CompletionCandidate topBitCompletionCandidate = completions.First(c => c.Value == "TopBit");
+    topBitCompletionCandidate.Description.ShouldBe("Value: 9223372036854775808");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_ignore_context_parameter()
   {
-    EnumCompletionSource<TestEnvironment> source = new();
-    CompletionContext context1 = CreateContext("arg1", "arg2");
-    CompletionContext context2 = CreateContext("different", "args");
+    EnumCompletionSource<TestEnvironment> enumCompletionSource = new();
+    CompletionContext context1CompletionContext = CreateContext("arg1", "arg2");
+    CompletionContext context2CompletionContext = CreateContext("different", "args");
 
-    List<CompletionCandidate> completions1 = [.. source.GetCompletions(context1)];
-    List<CompletionCandidate> completions2 = [.. source.GetCompletions(context2)];
+    List<CompletionCandidate> completions1 = [.. enumCompletionSource.GetCompletions(context1CompletionContext)];
+    List<CompletionCandidate> completions2 = [.. enumCompletionSource.GetCompletions(context2CompletionContext)];
 
     completions1.Count.ShouldBe(completions2.Count);
     completions1.Select(c => c.Value).ShouldBe(completions2.Select(c => c.Value));

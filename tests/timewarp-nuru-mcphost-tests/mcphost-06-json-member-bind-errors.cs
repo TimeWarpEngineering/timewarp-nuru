@@ -49,62 +49,62 @@ public class McpHostJsonMemberBindErrorsTests
     (UnparsableNested, "Steps: $[0].Target")
   ];
 
-  private static NuruApp CreateApp(TestTerminal terminal) =>
+  private static NuruApp CreateApp(TestTerminal testTerminal) =>
     NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+      .UseTerminal(testTerminal)
       .WithName("jb-app")
       .Map<JbBatchQuery>()
       .Build();
 
-  private static NuruApp CreateRenderingApp(TestTerminal terminal)
+  private static NuruApp CreateRenderingApp(TestTerminal testTerminal)
   {
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("jb-app")
       .UseProblemRendererForErrors()
       .Map<JbBatchQuery>()
       .AddServeRoute()
       .Build();
-    app.ProblemRenderer = (_, problem) => Outline(problem);
-    return app;
+    nuruApp.ProblemRenderer = (_, problem) => Outline(problem);
+    return nuruApp;
   }
 
-  private static string Outline(SharedProblemDetails problem) =>
-    $"error={problem.Type}\nerrorMessage={problem.Detail}";
+  private static string Outline(SharedProblemDetails sharedProblemDetails) =>
+    $"error={sharedProblemDetails.Type}\nerrorMessage={sharedProblemDetails.Detail}";
 
-  private static string Pattern(NuruApp app) =>
-    app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("jb-batch", StringComparison.Ordinal)).Pattern;
+  private static string Pattern(NuruApp nuruApp) =>
+    nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("jb-batch", StringComparison.Ordinal)).Pattern;
 
   private static Dictionary<string, JsonElement> Args(string json)
   {
-    using JsonDocument document = JsonDocument.Parse(json);
-    return document.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    return jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
   }
 
-  private static Task<CallToolResult> CallAsync(NuruApp app, string json)
+  private static Task<CallToolResult> CallAsync(NuruApp nuruApp, string json)
   {
-    EndpointCapability endpoint = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == Pattern(app));
-    return new NuruMcpToolInvoker(app).CallAsync(endpoint, Args(json));
+    EndpointCapability endpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == Pattern(nuruApp));
+    return new NuruMcpToolInvoker(nuruApp).CallAsync(endpointCapability, Args(json));
   }
 
-  private static string Text(CallToolResult result) =>
-    string.Join("\n", result.Content.OfType<TextContentBlock>().Select(block => block.Text));
+  private static string Text(CallToolResult callToolResult) =>
+    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(block => block.Text));
 
   public static async Task Should_return_an_invalid_value_bind_error_from_try_bind()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
 
     foreach ((string json, string location) in Cases)
     {
-      using JsonDocument document = JsonDocument.Parse(json);
-      app.TryBind(Pattern(app), document.RootElement, out _, out NuruBindError? error).ShouldBeFalse(json);
-      error.ShouldNotBeNull();
-      error.NuruBindErrorKind.ShouldBe(NuruBindErrorKind.InvalidValue);
-      error.Key.ShouldBe(location.Split(':')[0]);
-      error.Message.ShouldStartWith($"Error: Invalid value for '{error.Key}' on '{Pattern(app)}'. {location}: ");
-      error.Message.ShouldNotContain(" at ");
-      error.Message.ShouldNotContain("LineNumber");
+      using JsonDocument jsonDocument = JsonDocument.Parse(json);
+      nuruApp.TryBind(Pattern(nuruApp), jsonDocument.RootElement, out _, out NuruBindError? nuruBindError).ShouldBeFalse(json);
+      nuruBindError.ShouldNotBeNull();
+      nuruBindError.NuruBindErrorKind.ShouldBe(NuruBindErrorKind.InvalidValue);
+      nuruBindError.Key.ShouldBe(location.Split(':')[0]);
+      nuruBindError.Message.ShouldStartWith($"Error: Invalid value for '{nuruBindError.Key}' on '{Pattern(nuruApp)}'. {location}: ");
+      nuruBindError.Message.ShouldNotContain(" at ");
+      nuruBindError.Message.ShouldNotContain("LineNumber");
     }
   }
 
@@ -112,16 +112,16 @@ public class McpHostJsonMemberBindErrorsTests
   {
     foreach ((string json, string location) in Cases)
     {
-      using TestTerminal terminal = new();
-      NuruApp app = CreateApp(terminal);
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = CreateApp(testTerminal);
 
-      int exitCode = await app.ExecuteAsync(["jb-batch", "--json-args", json]);
+      int exitCode = await nuruApp.ExecuteAsync(["jb-batch", "--json-args", json]);
 
       exitCode.ShouldBe(1, json);
-      terminal.ErrorOutput.ShouldContain(location);
-      terminal.ErrorOutput.ShouldContain("Error: Invalid value for");
-      terminal.ErrorOutput.ShouldNotContain("Unhandled");
-      terminal.ErrorOutput.ShouldNotContain(" at TimeWarp");
+      testTerminal.ErrorOutput.ShouldContain(location);
+      testTerminal.ErrorOutput.ShouldContain("Error: Invalid value for");
+      testTerminal.ErrorOutput.ShouldNotContain("Unhandled");
+      testTerminal.ErrorOutput.ShouldNotContain(" at TimeWarp");
     }
   }
 
@@ -129,99 +129,99 @@ public class McpHostJsonMemberBindErrorsTests
   {
     foreach ((string json, string location) in Cases)
     {
-      using TestTerminal terminal = new();
-      NuruApp app = CreateRenderingApp(terminal);
-      app.NuruRouteForwarder = null;
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = CreateRenderingApp(testTerminal);
+      nuruApp.NuruRouteForwarder = null;
 
-      (await app.ExecuteAsync(["jb-batch", "--json-args", json])).ShouldBe(1, json);
-      terminal.ErrorOutput.ShouldContain("error=Invalid");
-      terminal.ErrorOutput.ShouldContain(location);
+      (await nuruApp.ExecuteAsync(["jb-batch", "--json-args", json])).ShouldBe(1, json);
+      testTerminal.ErrorOutput.ShouldContain("error=Invalid");
+      testTerminal.ErrorOutput.ShouldContain(location);
 
-      using TestTerminal noDaemon = new();
-      NuruApp local = CreateRenderingApp(noDaemon);
-      (await local.ExecuteAsync(["--no-daemon", "jb-batch", "--json-args", json])).ShouldBe(1, json);
-      noDaemon.ErrorOutput.ShouldContain("error=Invalid");
-      noDaemon.ErrorOutput.ShouldContain(location);
+      using TestTerminal noDaemonTestTerminal = new();
+      NuruApp localNuruApp = CreateRenderingApp(noDaemonTestTerminal);
+      (await localNuruApp.ExecuteAsync(["--no-daemon", "jb-batch", "--json-args", json])).ShouldBe(1, json);
+      noDaemonTestTerminal.ErrorOutput.ShouldContain("error=Invalid");
+      noDaemonTestTerminal.ErrorOutput.ShouldContain(location);
     }
 
-    using TestTerminal faulted = new();
-    NuruApp boom = CreateRenderingApp(faulted);
-    boom.NuruRouteForwarder = null;
-    InvalidOperationException thrown = await Should.ThrowAsync<InvalidOperationException>(
-      () => boom.ExecuteAsync(["jb-batch", "--json-args", HandlerThrows]));
-    thrown.Message.ShouldBe("no steps");
-    faulted.ErrorOutput.ShouldNotContain("error=Invalid");
+    using TestTerminal faultedTestTerminal = new();
+    NuruApp boomNuruApp = CreateRenderingApp(faultedTestTerminal);
+    boomNuruApp.NuruRouteForwarder = null;
+    InvalidOperationException thrownInvalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
+      () => boomNuruApp.ExecuteAsync(["jb-batch", "--json-args", HandlerThrows]));
+    thrownInvalidOperationException.Message.ShouldBe("no steps");
+    faultedTestTerminal.ErrorOutput.ShouldNotContain("error=Invalid");
   }
 
   public static async Task Should_report_is_error_with_invalid_over_mcp()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateRenderingApp(terminal);
-    app.NuruRouteForwarder = null;
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateRenderingApp(testTerminal);
+    nuruApp.NuruRouteForwarder = null;
 
     foreach ((string json, string location) in Cases)
     {
-      CallToolResult result = await CallAsync(app, json);
-      result.IsError.ShouldBe(true, json);
-      Text(result).ShouldStartWith("error=Invalid\n");
-      Text(result).ShouldContain(location);
+      CallToolResult callToolResult = await CallAsync(nuruApp, json);
+      callToolResult.IsError.ShouldBe(true, json);
+      Text(callToolResult).ShouldStartWith("error=Invalid\n");
+      Text(callToolResult).ShouldContain(location);
     }
 
-    CallToolResult boom = await CallAsync(app, HandlerThrows);
-    boom.IsError.ShouldBe(true);
-    Text(boom).ShouldBe("error=Faulted\nerrorMessage=no steps");
+    CallToolResult boomCallToolResult = await CallAsync(nuruApp, HandlerThrows);
+    boomCallToolResult.IsError.ShouldBe(true);
+    Text(boomCallToolResult).ShouldBe("error=Faulted\nerrorMessage=no steps");
   }
 
   public static async Task Should_render_forwarded_failures_like_in_process_ones()
   {
-    using TestTerminal servedTerminal = new();
-    NuruApp served = CreateRenderingApp(servedTerminal);
-    served.NuruRouteForwarder = null;
-    NuruDaemonOptions options = new()
+    using TestTerminal servedTestTerminal = new();
+    NuruApp servedNuruApp = CreateRenderingApp(servedTestTerminal);
+    servedNuruApp.NuruRouteForwarder = null;
+    NuruDaemonOptions nuruDaemonOptions = new()
     {
       SocketPath = Path.Combine(Directory.CreateTempSubdirectory("nuru-jb-").FullName, "jb.sock"),
       IdleTimeout = TimeSpan.Zero
     };
-    using CancellationTokenSource stop = new();
-    Task<int> server = Task.Run(() => NuruDaemonServer.RunAsync(served, options, stop.Token));
-    NuruDaemonClient daemon = new(options);
-    for (int i = 0; i < 100 && await daemon.PingAsync(served) is null; i++)
+    using CancellationTokenSource stopCancellationTokenSource = new();
+    Task<int> server = Task.Run(() => NuruDaemonServer.RunAsync(servedNuruApp, nuruDaemonOptions, stopCancellationTokenSource.Token));
+    NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
+    for (int i = 0; i < 100 && await nuruDaemonClient.PingAsync(servedNuruApp) is null; i++)
       await Task.Delay(50);
 
     try
     {
-      using TestTerminal localTerminal = new();
-      NuruApp local = CreateRenderingApp(localTerminal);
-      local.NuruRouteForwarder = null;
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = CreateRenderingApp(testTerminal);
+      nuruApp.NuruRouteForwarder = null;
 
       foreach ((string json, string location) in Cases)
       {
-        using TestTerminal hostTerminal = new();
-        NuruApp host = CreateRenderingApp(hostTerminal);
-        host.NuruRouteForwarder = daemon;
+        using TestTerminal hostTestTerminal = new();
+        NuruApp hostNuruApp = CreateRenderingApp(hostTestTerminal);
+        hostNuruApp.NuruRouteForwarder = nuruDaemonClient;
 
-        CallToolResult forwarded = await CallAsync(host, json);
-        CallToolResult inProcess = await CallAsync(local, json);
-        forwarded.IsError.ShouldBe(true, json);
-        Text(forwarded).ShouldBe(Text(inProcess));
-        Text(forwarded).ShouldStartWith("error=Invalid\n");
-        Text(forwarded).ShouldContain(location);
+        CallToolResult forwardedCallToolResult = await CallAsync(hostNuruApp, json);
+        CallToolResult inProcessCallToolResult = await CallAsync(nuruApp, json);
+        forwardedCallToolResult.IsError.ShouldBe(true, json);
+        Text(forwardedCallToolResult).ShouldBe(Text(inProcessCallToolResult));
+        Text(forwardedCallToolResult).ShouldStartWith("error=Invalid\n");
+        Text(forwardedCallToolResult).ShouldContain(location);
 
-        (await host.ExecuteAsync(["jb-batch", "--json-args", json])).ShouldBe(1, json);
-        hostTerminal.ErrorOutput.ShouldContain("error=Invalid");
-        hostTerminal.ErrorOutput.ShouldContain(location);
+        (await hostNuruApp.ExecuteAsync(["jb-batch", "--json-args", json])).ShouldBe(1, json);
+        hostTestTerminal.ErrorOutput.ShouldContain("error=Invalid");
+        hostTestTerminal.ErrorOutput.ShouldContain(location);
       }
 
-      using TestTerminal boomTerminal = new();
-      NuruApp boomHost = CreateRenderingApp(boomTerminal);
-      boomHost.NuruRouteForwarder = daemon;
-      CallToolResult forwardedBoom = await CallAsync(boomHost, HandlerThrows);
-      forwardedBoom.IsError.ShouldBe(true);
-      Text(forwardedBoom).ShouldBe("error=Faulted\nerrorMessage=no steps");
+      using TestTerminal boomTestTerminal = new();
+      NuruApp boomHostNuruApp = CreateRenderingApp(boomTestTerminal);
+      boomHostNuruApp.NuruRouteForwarder = nuruDaemonClient;
+      CallToolResult forwardedBoomCallToolResult = await CallAsync(boomHostNuruApp, HandlerThrows);
+      forwardedBoomCallToolResult.IsError.ShouldBe(true);
+      Text(forwardedBoomCallToolResult).ShouldBe("error=Faulted\nerrorMessage=no steps");
     }
     finally
     {
-      await stop.CancelAsync();
+      await stopCancellationTokenSource.CancelAsync();
       (await server.WaitAsync(TimeSpan.FromSeconds(10))).ShouldBe(0);
     }
   }
@@ -236,6 +236,7 @@ public enum JbTool
 
 public sealed class JbStep
 {
+  [TypeStemIdentifier("JSON member name that the bind error test asserts")]
   public JbTool Tool { get; set; }
 
   public Guid Target { get; set; }
@@ -248,6 +249,7 @@ public sealed class JbLimits
 
 public sealed class JbOptions
 {
+  [TypeStemIdentifier("JSON member name that the bind error test asserts")]
   public JbLimits Limits { get; set; } = new();
 }
 
@@ -256,6 +258,7 @@ public sealed class JbBatchQuery : IQuery<string>
 {
   public required IReadOnlyList<JbStep> Steps { get; set; }
 
+  [TypeStemIdentifier("JSON member name that the bind error test asserts")]
   public JbOptions? Options { get; set; }
 
   public sealed class Handler : IRequestHandler<JbBatchQuery, string>

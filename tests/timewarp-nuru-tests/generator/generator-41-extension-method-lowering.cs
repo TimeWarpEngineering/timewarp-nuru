@@ -68,37 +68,37 @@ public sealed class Em41GenericService : IEm41Generic
 
 public static class Em41ServiceCollectionExtensions
 {
-  public static IServiceCollection AddEm41Simple(this IServiceCollection services)
+  public static IServiceCollection AddEm41Simple(this IServiceCollection serviceCollection)
   {
-    services.AddSingleton<IEm41Greeter, Em41Greeter>();
-    return services;
+    serviceCollection.AddSingleton<IEm41Greeter, Em41Greeter>();
+    return serviceCollection;
   }
 
-  public static IServiceCollection AddEm41A(this IServiceCollection services)
+  public static IServiceCollection AddEm41A(this IServiceCollection serviceCollection)
   {
-    services.AddEm41B();
-    return services;
+    serviceCollection.AddEm41B();
+    return serviceCollection;
   }
 
-  public static IServiceCollection AddEm41B(this IServiceCollection services)
+  public static IServiceCollection AddEm41B(this IServiceCollection serviceCollection)
   {
-    services.AddScoped<IEm41Nested, Em41Nested>();
-    return services;
+    serviceCollection.AddScoped<IEm41Nested, Em41Nested>();
+    return serviceCollection;
   }
 
-  public static IServiceCollection AddEm41Mix(this IServiceCollection services)
+  public static IServiceCollection AddEm41Mix(this IServiceCollection serviceCollection)
   {
-    services.TryAddSingleton<IEm41Mix, Em41MixOther>();
-    services.AddSingleton<IEm41Extra, Em41Extra>();
-    return services;
+    serviceCollection.TryAddSingleton<IEm41Mix, Em41MixOther>();
+    serviceCollection.AddSingleton<IEm41Extra, Em41Extra>();
+    return serviceCollection;
   }
 
   public static IServiceCollection AddEm41Generic<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>(
-    this IServiceCollection services)
+    this IServiceCollection serviceCollection)
     where T : class, IEm41Generic
   {
-    services.AddSingleton<IEm41Generic, T>();
-    return services;
+    serviceCollection.AddSingleton<IEm41Generic, T>();
+    return serviceCollection;
   }
 }
 
@@ -114,10 +114,10 @@ namespace TimeWarp.Nuru.Tests.Generator.ExtensionMethodLowering
 
     public static async Task Should_lower_simple_public_addx_wrapping_add_singleton()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(static services => services.AddEm41Simple())
         .Map("em41-simple")
           .WithHandler(static (IEm41Greeter greeter) => greeter.Greet())
@@ -125,18 +125,18 @@ namespace TimeWarp.Nuru.Tests.Generator.ExtensionMethodLowering
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["em41-simple"]);
+      int exitCode = await nuruApp.RunAsync(["em41-simple"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("simple-addx").ShouldBeTrue();
+      testTerminal.OutputContains("simple-addx").ShouldBeTrue();
     }
 
     public static async Task Should_lower_nested_same_assembly_helpers()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(static services => services.AddEm41A())
         .Map("em41-nested")
           .WithHandler(static (IEm41Nested nested) => nested.Value())
@@ -144,18 +144,18 @@ namespace TimeWarp.Nuru.Tests.Generator.ExtensionMethodLowering
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["em41-nested"]);
+      int exitCode = await nuruApp.RunAsync(["em41-nested"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("nested-addx").ShouldBeTrue();
+      testTerminal.OutputContains("nested-addx").ShouldBeTrue();
     }
 
     public static async Task Should_replay_tryadd_in_order_against_accumulated_model()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(static services =>
         {
           services.AddSingleton<IEm41Mix, Em41MixPrimary>();
@@ -167,18 +167,18 @@ namespace TimeWarp.Nuru.Tests.Generator.ExtensionMethodLowering
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["em41-mix"]);
+      int exitCode = await nuruApp.RunAsync(["em41-mix"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("mix-primary+mix-extra").ShouldBeTrue();
+      testTerminal.OutputContains("mix-primary+mix-extra").ShouldBeTrue();
     }
 
     public static async Task Should_lower_generic_addx_registering_closed_type_argument()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(static services => services.AddEm41Generic<Em41GenericService>())
         .Map("em41-generic")
           .WithHandler(static (IEm41Generic generic) => generic.Value())
@@ -186,10 +186,10 @@ namespace TimeWarp.Nuru.Tests.Generator.ExtensionMethodLowering
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["em41-generic"]);
+      int exitCode = await nuruApp.RunAsync(["em41-generic"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("generic-addx").ShouldBeTrue();
+      testTerminal.OutputContains("generic-addx").ShouldBeTrue();
     }
   }
 }

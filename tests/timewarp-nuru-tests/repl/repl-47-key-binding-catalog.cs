@@ -103,10 +103,10 @@ public class KeyBindingCatalogTests
 
   public static Task Should_reject_an_unknown_profile()
   {
-    ArgumentException exception = Should.Throw<ArgumentException>(() => KeyBindingCatalog.List("Nope"));
-    exception.Message.ShouldContain("Emacs");
-    exception.Message.ShouldContain("Valid profiles");
-    exception.Message.ShouldNotContain("Parameter");
+    ArgumentException argumentException = Should.Throw<ArgumentException>(() => KeyBindingCatalog.List("Nope"));
+    argumentException.Message.ShouldContain("Emacs");
+    argumentException.Message.ShouldContain("Valid profiles");
+    argumentException.Message.ShouldNotContain("Parameter");
     return Task.CompletedTask;
   }
 
@@ -120,18 +120,18 @@ public class KeyBindingCatalogTests
 
   public static async Task Should_list_the_command_in_cli_help_when_enabled()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .ConfigureHelp(options => options.ShowReplCommandsInCli = true)
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("key-bindings").ShouldBeTrue();
-    terminal.OutputContains("Show REPL key bindings").ShouldBeTrue();
+    testTerminal.OutputContains("key-bindings").ShouldBeTrue();
+    testTerminal.OutputContains("Show REPL key bindings").ShouldBeTrue();
   }
 
   public static Task Should_show_the_quote_key_for_possible_completions()
@@ -169,12 +169,12 @@ public class KeyBindingCatalogTests
 
   public static async Task Should_list_bindings_from_the_repl()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("key-bindings");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("key-bindings");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options =>
       {
         options.EnableColors = false;
@@ -184,22 +184,22 @@ public class KeyBindingCatalogTests
         options.KeyBindingProfile = new DefaultKeyBindingProfile();
       })
       .Build();
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("BeginningOfLine").ShouldBeTrue();
-    terminal.OutputContains("Ctrl+a").ShouldBeTrue();
-    terminal.OutputContains("Basic editing functions").ShouldBeTrue();
-    terminal.OutputContains("Goodbye!").ShouldBeTrue();
+    testTerminal.OutputContains("BeginningOfLine").ShouldBeTrue();
+    testTerminal.OutputContains("Ctrl+a").ShouldBeTrue();
+    testTerminal.OutputContains("Basic editing functions").ShouldBeTrue();
+    testTerminal.OutputContains("Goodbye!").ShouldBeTrue();
   }
 
   public static async Task Should_filter_bindings_from_the_repl()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("key-bindings --function BeginningOfLine");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("key-bindings --function BeginningOfLine");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options =>
       {
         options.EnableColors = false;
@@ -209,21 +209,21 @@ public class KeyBindingCatalogTests
         options.KeyBindingProfile = new DefaultKeyBindingProfile();
       })
       .Build();
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("BeginningOfLine").ShouldBeTrue();
-    terminal.OutputContains("PreviousHistory").ShouldBeFalse();
-    terminal.OutputContains("Goodbye!").ShouldBeTrue();
+    testTerminal.OutputContains("BeginningOfLine").ShouldBeTrue();
+    testTerminal.OutputContains("PreviousHistory").ShouldBeFalse();
+    testTerminal.OutputContains("Goodbye!").ShouldBeTrue();
   }
 
   public static async Task Should_list_the_emacs_profile_from_the_repl()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("key-bindings");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("key-bindings");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options =>
       {
         options.EnableColors = false;
@@ -233,21 +233,21 @@ public class KeyBindingCatalogTests
         options.KeyBindingProfile = new EmacsKeyBindingProfile();
       })
       .Build();
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Profile: Emacs").ShouldBeTrue();
-    terminal.OutputContains("BeginningOfLine").ShouldBeTrue();
-    terminal.OutputContains("UpArrow").ShouldBeFalse();
+    testTerminal.OutputContains("Profile: Emacs").ShouldBeTrue();
+    testTerminal.OutputContains("BeginningOfLine").ShouldBeTrue();
+    testTerminal.OutputContains("UpArrow").ShouldBeFalse();
   }
 
   public static async Task Should_accept_a_positional_profile_name()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("key-bindings Emacs");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("key-bindings Emacs");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options =>
       {
         options.EnableColors = false;
@@ -257,21 +257,21 @@ public class KeyBindingCatalogTests
         options.KeyBindingProfile = new DefaultKeyBindingProfile();
       })
       .Build();
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Profile: Emacs").ShouldBeTrue();
-    terminal.OutputContains("UpArrow").ShouldBeFalse();
+    testTerminal.OutputContains("Profile: Emacs").ShouldBeTrue();
+    testTerminal.OutputContains("UpArrow").ShouldBeFalse();
   }
 
   public static async Task Should_report_a_custom_profile_and_still_list_a_built_in()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("key-bindings");
-    terminal.QueueLine("key-bindings --profile Default");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("key-bindings");
+    testTerminal.QueueLine("key-bindings --profile Default");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options =>
       {
         options.EnableColors = false;
@@ -281,12 +281,12 @@ public class KeyBindingCatalogTests
         options.KeyBindingProfile = new CustomKeyBindingProfile(new DefaultKeyBindingProfile()).WithName("Mine");
       })
       .Build();
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.ErrorOutput.ShouldContain("Unknown key binding profile: 'Mine'");
-    terminal.OutputContains("Profile: Default").ShouldBeTrue();
-    terminal.OutputContains("BeginningOfLine").ShouldBeTrue();
-    terminal.OutputContains("Goodbye!").ShouldBeTrue();
+    testTerminal.ErrorOutput.ShouldContain("Unknown key binding profile: 'Mine'");
+    testTerminal.OutputContains("Profile: Default").ShouldBeTrue();
+    testTerminal.OutputContains("BeginningOfLine").ShouldBeTrue();
+    testTerminal.OutputContains("Goodbye!").ShouldBeTrue();
   }
 
   public static async Task Should_report_a_json_profile_loaded_by_the_reader()
@@ -297,12 +297,12 @@ public class KeyBindingCatalogTests
     Environment.SetEnvironmentVariable(KeyBindingConfigLoader.EnvironmentVariableName, configFile);
     try
     {
-      using TestTerminal terminal = new();
-      terminal.QueueLine("key-bindings");
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("key-bindings");
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddRepl(options =>
         {
           options.EnableColors = false;
@@ -311,11 +311,11 @@ public class KeyBindingCatalogTests
           options.ShowTiming = false;
         })
         .Build();
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.ErrorOutput.ShouldContain("Unknown key binding profile: 'Json'");
-      terminal.OutputContains("Profile: Default").ShouldBeFalse();
-      terminal.OutputContains("Goodbye!").ShouldBeTrue();
+      testTerminal.ErrorOutput.ShouldContain("Unknown key binding profile: 'Json'");
+      testTerminal.OutputContains("Profile: Default").ShouldBeFalse();
+      testTerminal.OutputContains("Goodbye!").ShouldBeTrue();
     }
     finally
     {
@@ -326,13 +326,13 @@ public class KeyBindingCatalogTests
 
   public static async Task Should_print_usage_for_a_bad_flag_without_leaving_the_repl()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("key-bindings --profile");
-    terminal.QueueLine("key-bindings --nope");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("key-bindings --profile");
+    testTerminal.QueueLine("key-bindings --nope");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options =>
       {
         options.EnableColors = false;
@@ -342,49 +342,49 @@ public class KeyBindingCatalogTests
         options.KeyBindingProfile = new DefaultKeyBindingProfile();
       })
       .Build();
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.ErrorOutput.ShouldContain("Missing value for --profile.");
-    terminal.ErrorOutput.ShouldContain("Unknown argument '--nope'.");
-    terminal.ErrorOutput.ShouldContain("Usage: key-bindings [--profile <name>] [--key <chord>] [--function <name>] [--detailed]");
-    terminal.OutputContains("Goodbye!").ShouldBeTrue();
+    testTerminal.ErrorOutput.ShouldContain("Missing value for --profile.");
+    testTerminal.ErrorOutput.ShouldContain("Unknown argument '--nope'.");
+    testTerminal.ErrorOutput.ShouldContain("Usage: key-bindings [--profile <name>] [--key <chord>] [--function <name>] [--detailed]");
+    testTerminal.OutputContains("Goodbye!").ShouldBeTrue();
   }
 
-  private static void AssertCatalogMatchesProfile(IKeyBindingProfile profile)
+  private static void AssertCatalogMatchesProfile(IKeyBindingProfile keyBindingProfile)
   {
-    using TestTerminal terminal = new();
-    ReplConsoleReader reader = CreateReader(terminal, profile);
-    Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> bindings = profile.GetBindings(reader);
-    IReadOnlyList<KeyBindingRow> rows = KeyBindingCatalog.List(profile.Name);
+    using TestTerminal testTerminal = new();
+    ReplConsoleReader replConsoleReader = CreateReader(testTerminal, keyBindingProfile);
+    Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> bindings = keyBindingProfile.GetBindings(replConsoleReader);
+    IReadOnlyList<KeyBindingRow> rows = KeyBindingCatalog.List(keyBindingProfile.Name);
 
-    rows.Count.ShouldBe(bindings.Count, profile.Name);
+    rows.Count.ShouldBe(bindings.Count, keyBindingProfile.Name);
 
     HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> seen = [];
-    foreach (KeyBindingRow row in rows)
+    foreach (KeyBindingRow keyBindingRow in rows)
     {
-      row.Description.ShouldNotBeNullOrWhiteSpace($"{profile.Name} {row.Key}");
-      (ConsoleKey key, ConsoleModifiers modifiers) = KeyBindingComboParser.Parse(row.Key);
-      seen.Add((key, modifiers)).ShouldBeTrue($"{profile.Name} displays {row.Key} twice");
-      bindings.ContainsKey((key, modifiers)).ShouldBeTrue($"{profile.Name} catalog chord {row.Key} is not in the profile");
+      keyBindingRow.Description.ShouldNotBeNullOrWhiteSpace($"{keyBindingProfile.Name} {keyBindingRow.Key}");
+      (ConsoleKey consoleKey, ConsoleModifiers consoleModifiers) = KeyBindingComboParser.Parse(keyBindingRow.Key);
+      seen.Add((consoleKey, consoleModifiers)).ShouldBeTrue($"{keyBindingProfile.Name} displays {keyBindingRow.Key} twice");
+      bindings.ContainsKey((consoleKey, consoleModifiers)).ShouldBeTrue($"{keyBindingProfile.Name} catalog chord {keyBindingRow.Key} is not in the profile");
 
-      if (SkipsMethodParity(row.Function))
+      if (SkipsMethodParity(keyBindingRow.Function))
       {
         continue;
       }
 
-      Func<Task> expected = KeyBindingActionRegistry.GetAction(row.Function, reader);
-      bindings[(key, modifiers)].Method.ShouldBe
+      Func<Task> expected = KeyBindingActionRegistry.GetAction(keyBindingRow.Function, replConsoleReader);
+      bindings[(consoleKey, consoleModifiers)].Method.ShouldBe
       (
         expected.Method,
-        $"{profile.Name} {row.Key} should run {row.Function}"
+        $"{keyBindingProfile.Name} {keyBindingRow.Key} should run {keyBindingRow.Function}"
       );
     }
 
-    foreach ((ConsoleKey key, ConsoleModifiers modifiers) in bindings.Keys)
+    foreach ((ConsoleKey keyConsoleKey, ConsoleModifiers modifiersConsoleModifiers) in bindings.Keys)
     {
-      seen.Contains((key, modifiers)).ShouldBeTrue
+      seen.Contains((keyConsoleKey, modifiersConsoleModifiers)).ShouldBeTrue
       (
-        $"{profile.Name} is missing {KeyBindingCatalog.FormatChord(key, modifiers)}"
+        $"{keyBindingProfile.Name} is missing {KeyBindingCatalog.FormatChord(keyConsoleKey, modifiersConsoleModifiers)}"
       );
     }
   }
@@ -395,31 +395,31 @@ public class KeyBindingCatalogTests
       || function.StartsWith("DigitArgument:", StringComparison.Ordinal);
   }
 
-  private static void AssertRoundTrip(ConsoleKey key, ConsoleModifiers modifiers, string expected)
+  private static void AssertRoundTrip(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers, string expected)
   {
-    string display = KeyBindingCatalog.FormatChord(key, modifiers);
+    string display = KeyBindingCatalog.FormatChord(consoleKey, consoleModifiers);
     display.ShouldBe(expected);
-    (ConsoleKey parsedKey, ConsoleModifiers parsedModifiers) = KeyBindingComboParser.Parse(display);
-    parsedKey.ShouldBe(key, expected);
-    parsedModifiers.ShouldBe(modifiers, expected);
+    (ConsoleKey parsedConsoleKey, ConsoleModifiers parsedConsoleModifiers) = KeyBindingComboParser.Parse(display);
+    parsedConsoleKey.ShouldBe(consoleKey, expected);
+    parsedConsoleModifiers.ShouldBe(consoleModifiers, expected);
   }
 
-  private static ReplConsoleReader CreateReader(TestTerminal terminal, IKeyBindingProfile profile)
+  private static ReplConsoleReader CreateReader(TestTerminal testTerminal, IKeyBindingProfile keyBindingProfile)
   {
-    ReplOptions options = new()
+    ReplOptions optionsReplOptions = new()
     {
       PersistHistory = false,
       EnableColors = false,
-      KeyBindingProfile = profile
+      KeyBindingProfile = keyBindingProfile
     };
 
     return new ReplConsoleReader
     (
       history: [],
       replRouteProvider: new EmptyRoutes(),
-      replOptions: options,
+      replOptions: optionsReplOptions,
       loggerFactory: null,
-      terminal: terminal
+      terminal: testTerminal
     );
   }
 

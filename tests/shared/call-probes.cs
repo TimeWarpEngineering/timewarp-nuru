@@ -24,27 +24,27 @@ public static class CcConsole
 public sealed class CcRendezvous(int expected)
 {
   private readonly ConcurrentDictionary<string, TaskCompletionSource> Releases = new();
-  private readonly TaskCompletionSource All = new(TaskCreationOptions.RunContinuationsAsynchronously);
-  private readonly ConcurrentQueue<string> CancelledQueue = new();
+  private readonly TaskCompletionSource AllTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  private readonly ConcurrentQueue<string> CancelledConcurrentQueue = new();
   private int Entered;
   private volatile bool ReleasedAll;
 
-  public static CcRendezvous Current { get; set; } = new(1);
+  public static CcRendezvous CurrentCcRendezvous { get; set; } = new(1);
 
-  public Task AllEntered => All.Task;
+  public Task AllEntered => AllTaskCompletionSource.Task;
 
-  public IReadOnlyList<string> CancelledNames => [.. CancelledQueue];
+  public IReadOnlyList<string> CancelledNames => [.. CancelledConcurrentQueue];
 
   public async Task EnterAsync(string name, CancellationToken cancellationToken)
   {
-    TaskCompletionSource release = Gate(name);
+    TaskCompletionSource releaseTaskCompletionSource = Gate(name);
     Arrive();
-    await release.Task.WaitAsync(cancellationToken);
+    await releaseTaskCompletionSource.Task.WaitAsync(cancellationToken);
   }
 
   public void Cancelled(string name)
   {
-    CancelledQueue.Enqueue(name);
+    CancelledConcurrentQueue.Enqueue(name);
     Arrive();
   }
 
@@ -59,22 +59,22 @@ public sealed class CcRendezvous(int expected)
   public void ReleaseAll()
   {
     ReleasedAll = true;
-    foreach (TaskCompletionSource release in Releases.Values)
-      release.TrySetResult();
+    foreach (TaskCompletionSource releaseTaskCompletionSource in Releases.Values)
+      releaseTaskCompletionSource.TrySetResult();
   }
 
   private void Arrive()
   {
     if (Interlocked.Increment(ref Entered) >= expected)
-      All.TrySetResult();
+      AllTaskCompletionSource.TrySetResult();
   }
 
   private TaskCompletionSource Gate(string name)
   {
-    TaskCompletionSource release = Releases.GetOrAdd(name, static _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+    TaskCompletionSource releaseTaskCompletionSource = Releases.GetOrAdd(name, static _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
     if (ReleasedAll)
-      release.TrySetResult();
-    return release;
+      releaseTaskCompletionSource.TrySetResult();
+    return releaseTaskCompletionSource;
   }
 }
 
@@ -84,7 +84,7 @@ public sealed class CcTracker
   private int Max;
   private int Count;
 
-  public static CcTracker Current { get; set; } = new();
+  public static CcTracker CurrentCcTracker { get; set; } = new();
 
   public int MaxActive => Volatile.Read(ref Max);
 

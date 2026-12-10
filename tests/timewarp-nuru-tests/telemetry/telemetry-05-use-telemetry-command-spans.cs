@@ -28,10 +28,10 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public static async Task Should_emit_one_ok_span_per_command_from_UseTelemetry_alone()
     {
-      using Tel05SpanRecorder recorder = new();
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using Tel05SpanRecorder tel05SpanRecorder = new();
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseTelemetry()
         .Map("tel05-ok")
           .WithHandler(Tel05Handlers.Ok)
@@ -39,25 +39,25 @@ namespace TimeWarp.Nuru.Tests.Telemetry
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["tel05-ok"]);
+      int exitCode = await nuruApp.RunAsync(["tel05-ok"]);
 
       exitCode.ShouldBe(0);
-      Activity[] spans = recorder.Named("tel05-ok");
+      Activity[] spans = tel05SpanRecorder.Named("tel05-ok");
       spans.Length.ShouldBe(1);
-      Activity span = spans[0];
-      span.Source.Name.ShouldBe("TimeWarp.Nuru.Behavior");
-      span.Kind.ShouldBe(ActivityKind.Internal);
-      span.Status.ShouldBe(ActivityStatusCode.Ok);
-      span.GetTagItem("command.name").ShouldBe("tel05-ok");
-      span.GetTagItem("command.type").ShouldNotBeNull();
+      Activity spanActivity = spans[0];
+      spanActivity.Source.Name.ShouldBe("TimeWarp.Nuru.Behavior");
+      spanActivity.Kind.ShouldBe(ActivityKind.Internal);
+      spanActivity.Status.ShouldBe(ActivityStatusCode.Ok);
+      spanActivity.GetTagItem("command.name").ShouldBe("tel05-ok");
+      spanActivity.GetTagItem("command.type").ShouldNotBeNull();
     }
 
     public static async Task Should_emit_error_span_with_error_type_on_failure()
     {
-      using Tel05SpanRecorder recorder = new();
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using Tel05SpanRecorder tel05SpanRecorder = new();
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseTelemetry()
         .Map("tel05-fail")
           .WithHandler(Tel05Handlers.Fail)
@@ -67,28 +67,28 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
       try
       {
-        int exitCode = await app.RunAsync(["tel05-fail"]);
+        int exitCode = await nuruApp.RunAsync(["tel05-fail"]);
         exitCode.ShouldNotBe(0);
       }
       catch (InvalidOperationException)
       {
       }
 
-      Activity[] spans = recorder.Named("tel05-fail");
+      Activity[] spans = tel05SpanRecorder.Named("tel05-fail");
       spans.Length.ShouldBe(1);
-      Activity span = spans[0];
-      span.Status.ShouldBe(ActivityStatusCode.Error);
-      span.StatusDescription.ShouldBeNull();
-      span.GetTagItem("error.type").ShouldBe(nameof(InvalidOperationException));
-      span.GetTagItem("error.message").ShouldBeNull();
+      Activity spanActivity = spans[0];
+      spanActivity.Status.ShouldBe(ActivityStatusCode.Error);
+      spanActivity.StatusDescription.ShouldBeNull();
+      spanActivity.GetTagItem("error.type").ShouldBe(nameof(InvalidOperationException));
+      spanActivity.GetTagItem("error.message").ShouldBeNull();
     }
 
     public static async Task Should_emit_one_span_when_app_also_adds_TelemetryBehavior()
     {
-      using Tel05SpanRecorder recorder = new();
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using Tel05SpanRecorder tel05SpanRecorder = new();
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseTelemetry()
         .AddBehavior(typeof(TelemetryBehavior))
         .Map("tel05-dup")
@@ -97,18 +97,18 @@ namespace TimeWarp.Nuru.Tests.Telemetry
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["tel05-dup"]);
+      int exitCode = await nuruApp.RunAsync(["tel05-dup"]);
 
       exitCode.ShouldBe(0);
-      recorder.Named("tel05-dup").Length.ShouldBe(1);
+      tel05SpanRecorder.Named("tel05-dup").Length.ShouldBe(1);
     }
 
     public static async Task Should_parent_command_span_under_ambient_activity()
     {
-      using Tel05SpanRecorder recorder = new();
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using Tel05SpanRecorder tel05SpanRecorder = new();
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseTelemetry()
         .Map("tel05-child")
           .WithHandler(Tel05Handlers.Ok)
@@ -116,24 +116,24 @@ namespace TimeWarp.Nuru.Tests.Telemetry
           .Done()
         .Build();
 
-      using (Activity? host = Tel05SpanRecorder.HostSource.StartActivity("tel05-host"))
+      using (Activity? hostActivity = Tel05SpanRecorder.HostActivitySource.StartActivity("tel05-host"))
       {
-        host.ShouldNotBeNull();
-        int exitCode = await app.RunAsync(["tel05-child"]);
+        hostActivity.ShouldNotBeNull();
+        int exitCode = await nuruApp.RunAsync(["tel05-child"]);
         exitCode.ShouldBe(0);
 
-        Activity[] spans = recorder.Named("tel05-child");
+        Activity[] spans = tel05SpanRecorder.Named("tel05-child");
         spans.Length.ShouldBe(1);
-        spans[0].TraceId.ShouldBe(host!.TraceId);
-        spans[0].ParentSpanId.ShouldBe(host.SpanId);
+        spans[0].TraceId.ShouldBe(hostActivity!.TraceId);
+        spans[0].ParentSpanId.ShouldBe(hostActivity.SpanId);
       }
     }
     public static async Task Should_compile_and_span_short_only_flag_route()
     {
-      using Tel05SpanRecorder recorder = new();
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using Tel05SpanRecorder tel05SpanRecorder = new();
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseTelemetry()
         .Map("tel05-build -v")
           .WithHandler((bool v) => v ? "verbose" : "quiet")
@@ -141,19 +141,19 @@ namespace TimeWarp.Nuru.Tests.Telemetry
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["tel05-build", "-v"]);
+      int exitCode = await nuruApp.RunAsync(["tel05-build", "-v"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("verbose").ShouldBeTrue();
-      recorder.Named("tel05-build -v").Length.ShouldBe(1);
+      testTerminal.OutputContains("verbose").ShouldBeTrue();
+      tel05SpanRecorder.Named("tel05-build -v").Length.ShouldBe(1);
     }
 
     public static async Task Should_compile_and_span_several_short_only_flags()
     {
-      using Tel05SpanRecorder recorder = new();
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using Tel05SpanRecorder tel05SpanRecorder = new();
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseTelemetry()
         .Map("tel05-docker run -i -t")
           .WithHandler((bool i, bool t) => $"i={i} t={t}")
@@ -161,19 +161,19 @@ namespace TimeWarp.Nuru.Tests.Telemetry
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["tel05-docker", "run", "-i", "-t"]);
+      int exitCode = await nuruApp.RunAsync(["tel05-docker", "run", "-i", "-t"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("i=True t=True").ShouldBeTrue();
-      recorder.Named("tel05-docker run -i -t").Length.ShouldBe(1);
+      testTerminal.OutputContains("i=True t=True").ShouldBeTrue();
+      tel05SpanRecorder.Named("tel05-docker run -i -t").Length.ShouldBe(1);
     }
 
     public static async Task Should_compile_and_span_short_and_camel_case_value_options()
     {
-      using Tel05SpanRecorder recorder = new();
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using Tel05SpanRecorder tel05SpanRecorder = new();
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseTelemetry()
         .Map("tel05-commit -m {message} --target-name {targetName?}")
           .WithHandler((string message, string? targetName) => $"{message}/{targetName}")
@@ -181,11 +181,11 @@ namespace TimeWarp.Nuru.Tests.Telemetry
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["tel05-commit", "-m", "hi", "--target-name", "main"]);
+      int exitCode = await nuruApp.RunAsync(["tel05-commit", "-m", "hi", "--target-name", "main"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("hi/main").ShouldBeTrue();
-      recorder.Named("tel05-commit -m {message} --target-name {targetName?}").Length.ShouldBe(1);
+      testTerminal.OutputContains("hi/main").ShouldBeTrue();
+      tel05SpanRecorder.Named("tel05-commit -m {message} --target-name {targetName?}").Length.ShouldBe(1);
     }
   }
 
@@ -198,24 +198,24 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
   public sealed class Tel05SpanRecorder : IDisposable
   {
-    public static readonly ActivitySource HostSource = new("TimeWarp.Nuru.Tests.Tel05Host");
+    public static readonly ActivitySource HostActivitySource = new("TimeWarp.Nuru.Tests.Tel05Host");
 
-    private readonly ConcurrentQueue<Activity> Stopped = new();
-    private readonly ActivityListener Listener;
+    private readonly ConcurrentQueue<Activity> StoppedConcurrentQueue = new();
+    private readonly ActivityListener ActivityListener;
 
     public Tel05SpanRecorder()
     {
-      Listener = new ActivityListener
+      ActivityListener = new ActivityListener
       {
         ShouldListenTo = source => source.Name is "TimeWarp.Nuru.Behavior" or "TimeWarp.Nuru.Tests.Tel05Host",
         Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-        ActivityStopped = Stopped.Enqueue
+        ActivityStopped = StoppedConcurrentQueue.Enqueue
       };
-      ActivitySource.AddActivityListener(Listener);
+      ActivitySource.AddActivityListener(ActivityListener);
     }
 
-    public Activity[] Named(string name) => [.. Stopped.Where(a => a.DisplayName == name)];
+    public Activity[] Named(string name) => [.. StoppedConcurrentQueue.Where(a => a.DisplayName == name)];
 
-    public void Dispose() => Listener.Dispose();
+    public void Dispose() => ActivityListener.Dispose();
   }
 }

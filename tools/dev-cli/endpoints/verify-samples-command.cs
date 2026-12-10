@@ -67,8 +67,8 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
 
         try
         {
-          using StreamReader reader = new(csFile);
-          string? firstLine = await reader.ReadLineAsync(ct);
+          using StreamReader streamReader = new(csFile);
+          string? firstLine = await streamReader.ReadLineAsync(ct);
           if (firstLine?.StartsWith("#!", StringComparison.Ordinal) == true &&
               firstLine.Contains("dotnet", StringComparison.Ordinal))
           {
@@ -150,16 +150,16 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
       foreach (string project in sharedProjects)
       {
         string fullPath = Path.Combine(repoRoot, project);
-        CommandOutput output = await DotNet.Build()
+        CommandOutput commandOutput = await DotNet.Build()
           .WithProject(fullPath)
           .WithConfiguration("Release")
           .WithVerbosity("quiet")
           .WithNoValidation()
           .CaptureAsync(cancellationToken);
 
-        if (output.ExitCode != 0)
+        if (commandOutput.ExitCode != 0)
         {
-          string detail = FormatBuildFailure(output);
+          string detail = FormatBuildFailure(commandOutput);
           Terminal.WriteLine($"{project} ... FAILED");
           Terminal.WriteLine(detail);
           throw new InvalidOperationException($"Failed to build {project}");
@@ -178,16 +178,16 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
       foreach (string fullPath in sampleProjects)
       {
         string project = Path.GetRelativePath(repoRoot, fullPath);
-        CommandOutput output = await DotNet.Build()
+        CommandOutput commandOutput = await DotNet.Build()
           .WithProject(fullPath)
           .WithConfiguration("Release")
           .WithVerbosity("quiet")
           .WithNoValidation()
           .CaptureAsync(cancellationToken);
 
-        if (output.ExitCode != 0)
+        if (commandOutput.ExitCode != 0)
         {
-          string detail = FormatBuildFailure(output);
+          string detail = FormatBuildFailure(commandOutput);
           Terminal.WriteLine($"{project} ... FAILED");
           Terminal.WriteLine(detail);
           throw new InvalidOperationException($"Failed to build {project}");
@@ -211,13 +211,13 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
     {
       object writeLock = new();
       int completed = 0;
-      ParallelOptions options = new()
+      ParallelOptions parallelOptions = new()
       {
         MaxDegreeOfParallelism = parallelism,
         CancellationToken = cancellationToken
       };
 
-      await Parallel.ForEachAsync(samples, options, async (sample, token) =>
+      await Parallel.ForEachAsync(samples, parallelOptions, async (sample, token) =>
       {
         string relativePath = Path.GetRelativePath(repoRoot, sample);
         bool succeeded = false;
@@ -225,7 +225,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
 
         try
         {
-          CommandOutput output = await DotNet.Build()
+          CommandOutput commandOutput = await DotNet.Build()
             .WithProject(sample)
             .WithConfiguration("Release")
             .WithVerbosity("quiet")
@@ -234,15 +234,15 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
             .WithEnvironmentVariable("DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER", "1")
             .CaptureAsync(token);
 
-          succeeded = output.ExitCode == 0;
+          succeeded = commandOutput.ExitCode == 0;
           if (!succeeded)
           {
-            failureDetail = FormatBuildFailure(output);
+            failureDetail = FormatBuildFailure(commandOutput);
           }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-          failureDetail = ex.Message;
+          failureDetail = exception.Message;
         }
 
         int finished = Interlocked.Increment(ref completed);
@@ -267,17 +267,17 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
       });
     }
 
-    private static string FormatBuildFailure(CommandOutput output)
+    private static string FormatBuildFailure(CommandOutput commandOutput)
     {
       string detail = string.Join
       (
         Environment.NewLine,
-        new[] { output.Stdout, output.Stderr }.Where(static text => !string.IsNullOrWhiteSpace(text))
+        new[] { commandOutput.Stdout, commandOutput.Stderr }.Where(static text => !string.IsNullOrWhiteSpace(text))
       );
 
       if (string.IsNullOrWhiteSpace(detail))
       {
-        return $"  Error: exit code {output.ExitCode}";
+        return $"  Error: exit code {commandOutput.ExitCode}";
       }
 
       return detail;

@@ -26,9 +26,9 @@ public class KeyBindingConfigLoaderTests
     public bool IsKnownCommand(string token) => false;
   }
 
-  private static ReplConsoleReader CreateReader(TestTerminal terminal)
+  private static ReplConsoleReader CreateReader(TestTerminal testTerminal)
   {
-    ReplOptions options = new()
+    ReplOptions optionsReplOptions = new()
     {
       PersistHistory = false,
       EnableColors = false,
@@ -39,9 +39,9 @@ public class KeyBindingConfigLoaderTests
     (
       history: [],
       replRouteProvider: new EmptyRoutes(),
-      replOptions: options,
+      replOptions: optionsReplOptions,
       loggerFactory: null,
-      terminal: terminal
+      terminal: testTerminal
     );
   }
 
@@ -64,11 +64,11 @@ public class KeyBindingConfigLoaderTests
       ("ctrl + k", ConsoleKey.K, ConsoleModifiers.Control)
     ];
 
-    foreach ((string text, ConsoleKey key, ConsoleModifiers modifiers) in cases)
+    foreach ((string text, ConsoleKey consoleKey, ConsoleModifiers consoleModifiers) in cases)
     {
-      (ConsoleKey parsedKey, ConsoleModifiers parsedModifiers) = KeyBindingComboParser.Parse(text);
-      parsedKey.ShouldBe(key, text);
-      parsedModifiers.ShouldBe(modifiers, text);
+      (ConsoleKey parsedConsoleKey, ConsoleModifiers parsedConsoleModifiers) = KeyBindingComboParser.Parse(text);
+      parsedConsoleKey.ShouldBe(consoleKey, text);
+      parsedConsoleModifiers.ShouldBe(consoleModifiers, text);
     }
 
     await Task.CompletedTask;
@@ -173,21 +173,21 @@ public class KeyBindingConfigLoaderTests
 
   public static async Task Registry_should_create_handlers_for_parameterized_actions()
   {
-    using TestTerminal terminal = new();
-    ReplConsoleReader reader = CreateReader(terminal);
+    using TestTerminal testTerminal = new();
+    ReplConsoleReader replConsoleReader = CreateReader(testTerminal);
 
-    await KeyBindingActionRegistry.GetAction("DigitArgument:4", reader)().ConfigureAwait(false);
-    await KeyBindingActionRegistry.GetAction("TabComplete", reader)().ConfigureAwait(false);
-    await KeyBindingActionRegistry.GetAction("TabCompleteReverse", reader)().ConfigureAwait(false);
-    await KeyBindingActionRegistry.GetAction("TabComplete:reverse", reader)().ConfigureAwait(false);
+    await KeyBindingActionRegistry.GetAction("DigitArgument:4", replConsoleReader)().ConfigureAwait(false);
+    await KeyBindingActionRegistry.GetAction("TabComplete", replConsoleReader)().ConfigureAwait(false);
+    await KeyBindingActionRegistry.GetAction("TabCompleteReverse", replConsoleReader)().ConfigureAwait(false);
+    await KeyBindingActionRegistry.GetAction("TabComplete:reverse", replConsoleReader)().ConfigureAwait(false);
 
-    Should.Throw<KeyBindingConfigException>(() => KeyBindingActionRegistry.GetAction("Bell", reader));
+    Should.Throw<KeyBindingConfigException>(() => KeyBindingActionRegistry.GetAction("Bell", replConsoleReader));
   }
 
   public static async Task Loader_should_parse_json_and_apply_base_override_add_and_remove()
   {
-    using TestTerminal terminal = new();
-    ReplConsoleReader reader = CreateReader(terminal);
+    using TestTerminal testTerminal = new();
+    ReplConsoleReader replConsoleReader = CreateReader(testTerminal);
 
     string json =
       """
@@ -210,23 +210,23 @@ public class KeyBindingConfigLoaderTests
       }
       """;
 
-    CustomKeyBindingProfile profile = KeyBindingConfigLoader.LoadFromJson(json);
-    profile.Name.ShouldBe("Mine");
+    CustomKeyBindingProfile customKeyBindingProfile = KeyBindingConfigLoader.LoadFromJson(json);
+    customKeyBindingProfile.Name.ShouldBe("Mine");
 
-    Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> bindings = profile.GetBindings(reader);
+    Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> bindings = customKeyBindingProfile.GetBindings(replConsoleReader);
     bindings.ContainsKey((ConsoleKey.D, ConsoleModifiers.Control)).ShouldBeFalse("Ctrl+D was removed");
     bindings.ContainsKey((ConsoleKey.LeftArrow, ConsoleModifiers.None)).ShouldBeTrue("Left was added");
-    BindingMethod(bindings, ConsoleKey.K, ConsoleModifiers.Control, reader, "Escape")
+    BindingMethod(bindings, ConsoleKey.K, ConsoleModifiers.Control, replConsoleReader, "Escape")
       .ShouldBeTrue("Additions are applied after overrides");
-    BindingMethod(bindings, ConsoleKey.LeftArrow, ConsoleModifiers.None, reader, "BackwardChar")
+    BindingMethod(bindings, ConsoleKey.LeftArrow, ConsoleModifiers.None, replConsoleReader, "BackwardChar")
       .ShouldBeTrue("Left should run BackwardChar");
 
-    EmacsKeyBindingProfile emacs = new();
-    Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> emacsBindings = emacs.GetBindings(reader);
+    EmacsKeyBindingProfile emacsKeyBindingProfile = new();
+    Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> emacsBindings = emacsKeyBindingProfile.GetBindings(replConsoleReader);
     bindings[(ConsoleKey.A, ConsoleModifiers.Control)].Method
       .ShouldBe(emacsBindings[(ConsoleKey.A, ConsoleModifiers.Control)].Method, "Unchanged Emacs bindings are kept");
 
-    HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> exitKeys = profile.GetExitKeys();
+    HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> exitKeys = customKeyBindingProfile.GetExitKeys();
     exitKeys.Contains((ConsoleKey.Enter, ConsoleModifiers.None)).ShouldBeTrue("Base exit keys remain");
     exitKeys.Contains((ConsoleKey.Escape, ConsoleModifiers.None)).ShouldBeTrue("exitKeys marks Escape");
     await Task.CompletedTask;
@@ -234,14 +234,14 @@ public class KeyBindingConfigLoaderTests
 
   public static async Task Loader_should_name_a_base_only_profile_after_the_base()
   {
-    CustomKeyBindingProfile profile = KeyBindingConfigLoader.LoadFromJson("""{"baseProfile":"Emacs"}""");
-    profile.Name.ShouldBe("Emacs");
+    CustomKeyBindingProfile customKeyBindingProfile = KeyBindingConfigLoader.LoadFromJson("""{"baseProfile":"Emacs"}""");
+    customKeyBindingProfile.Name.ShouldBe("Emacs");
     await Task.CompletedTask;
   }
 
   public static async Task Loader_should_accept_comments_and_trailing_commas()
   {
-    CustomKeyBindingProfile profile = KeyBindingConfigLoader.LoadFromJson
+    CustomKeyBindingProfile customKeyBindingProfile = KeyBindingConfigLoader.LoadFromJson
     (
       """
       {
@@ -252,39 +252,39 @@ public class KeyBindingConfigLoaderTests
       """
     );
 
-    profile.Name.ShouldBe("Commented");
+    customKeyBindingProfile.Name.ShouldBe("Commented");
     await Task.CompletedTask;
   }
 
   public static async Task Loader_should_report_line_numbers_for_invalid_config()
   {
-    KeyBindingConfigException unknownAction = Should.Throw<KeyBindingConfigException>
+    KeyBindingConfigException unknownActionKeyBindingConfigException = Should.Throw<KeyBindingConfigException>
     (
       () => KeyBindingConfigLoader.LoadFromJson("{\n  \"overrides\": {\n    \"Ctrl+K\": \"Bell\"\n  }\n}\n")
     );
-    unknownAction.Message.ShouldContain("Line 3");
-    unknownAction.Message.ShouldContain("Bell");
+    unknownActionKeyBindingConfigException.Message.ShouldContain("Line 3");
+    unknownActionKeyBindingConfigException.Message.ShouldContain("Bell");
 
-    KeyBindingConfigException unknownKey = Should.Throw<KeyBindingConfigException>
+    KeyBindingConfigException unknownKeyBindingConfigException = Should.Throw<KeyBindingConfigException>
     (
       () => KeyBindingConfigLoader.LoadFromJson("{\n  \"removals\": [\"Ctrl+Nope\"]\n}\n")
     );
-    unknownKey.Message.ShouldContain("Line 2");
-    unknownKey.Message.ShouldContain("Ctrl+Nope");
+    unknownKeyBindingConfigException.Message.ShouldContain("Line 2");
+    unknownKeyBindingConfigException.Message.ShouldContain("Ctrl+Nope");
 
-    KeyBindingConfigException badBase = Should.Throw<KeyBindingConfigException>
+    KeyBindingConfigException badBaseKeyBindingConfigException = Should.Throw<KeyBindingConfigException>
     (
       () => KeyBindingConfigLoader.LoadFromJson("{\n  \"baseProfile\": \"Nope\"\n}\n")
     );
-    badBase.Message.ShouldContain("Line 2");
-    badBase.Message.ShouldContain("Nope");
+    badBaseKeyBindingConfigException.Message.ShouldContain("Line 2");
+    badBaseKeyBindingConfigException.Message.ShouldContain("Nope");
 
-    KeyBindingConfigException brokenJson = Should.Throw<KeyBindingConfigException>
+    KeyBindingConfigException brokenJsonKeyBindingConfigException = Should.Throw<KeyBindingConfigException>
     (
       () => KeyBindingConfigLoader.LoadFromJson("{\n  \"name\": \n")
     );
-    brokenJson.Message.ShouldContain("Invalid key binding JSON");
-    brokenJson.Message.ShouldContain("Line ");
+    brokenJsonKeyBindingConfigException.Message.ShouldContain("Invalid key binding JSON");
+    brokenJsonKeyBindingConfigException.Message.ShouldContain("Line ");
 
     Should.Throw<KeyBindingConfigException>(() => KeyBindingConfigLoader.LoadFromJson("""{"foo": true}"""));
     await Task.CompletedTask;
@@ -293,18 +293,18 @@ public class KeyBindingConfigLoaderTests
   private static bool BindingMethod
   (
     Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> bindings,
-    ConsoleKey key,
-    ConsoleModifiers modifiers,
-    ReplConsoleReader reader,
+    ConsoleKey consoleKey,
+    ConsoleModifiers consoleModifiers,
+    ReplConsoleReader replConsoleReader,
     string actionName
   )
   {
-    if (!bindings.TryGetValue((key, modifiers), out Func<Task>? actual))
+    if (!bindings.TryGetValue((consoleKey, consoleModifiers), out Func<Task>? actual))
     {
       return false;
     }
 
-    Func<Task> expected = KeyBindingActionRegistry.GetAction(actionName, reader);
+    Func<Task> expected = KeyBindingActionRegistry.GetAction(actionName, replConsoleReader);
     return actual.Method == expected.Method;
   }
 }

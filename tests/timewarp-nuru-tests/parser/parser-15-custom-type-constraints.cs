@@ -19,121 +19,121 @@ public class CustomTypeConstraintParsingTests
 
   public static async Task Should_parse_custom_type_constraint_lowercase()
   {
-    CompiledRoute route = PatternParser.Parse("process {file:fileinfo}");
+    CompiledRoute compiledRoute = PatternParser.Parse("process {file:fileinfo}");
 
-    route.ShouldNotBeNull();
-    route.PositionalMatchers.Count.ShouldBe(2);
-    route.OptionMatchers.Count.ShouldBe(0);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.PositionalMatchers.Count.ShouldBe(2);
+    compiledRoute.OptionMatchers.Count.ShouldBe(0);
 
-    route.PositionalMatchers[1].ShouldBeOfType<ParameterMatcher>();
-    ParameterMatcher param = (ParameterMatcher)route.PositionalMatchers[1];
-    param.Name.ShouldBe("file");
-    param.Constraint.ShouldBe("fileinfo");
-    param.IsOptional.ShouldBeFalse();
+    compiledRoute.PositionalMatchers[1].ShouldBeOfType<ParameterMatcher>();
+    ParameterMatcher parameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    parameterMatcher.Name.ShouldBe("file");
+    parameterMatcher.Constraint.ShouldBe("fileinfo");
+    parameterMatcher.IsOptional.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_custom_type_constraint_pascalcase()
   {
-    CompiledRoute route = PatternParser.Parse("load {data:MyCustomType}");
+    CompiledRoute compiledRoute = PatternParser.Parse("load {data:MyCustomType}");
 
-    route.ShouldNotBeNull();
-    ParameterMatcher param = (ParameterMatcher)route.PositionalMatchers[1];
-    param.Name.ShouldBe("data");
-    param.Constraint.ShouldBe("MyCustomType");
+    compiledRoute.ShouldNotBeNull();
+    ParameterMatcher parameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    parameterMatcher.Name.ShouldBe("data");
+    parameterMatcher.Constraint.ShouldBe("MyCustomType");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_custom_type_constraint_with_underscores()
   {
-    CompiledRoute route = PatternParser.Parse("parse {input:my_custom_type}");
+    CompiledRoute compiledRoute = PatternParser.Parse("parse {input:my_custom_type}");
 
-    route.ShouldNotBeNull();
-    ParameterMatcher param = (ParameterMatcher)route.PositionalMatchers[1];
-    param.Name.ShouldBe("input");
-    param.Constraint.ShouldBe("my_custom_type");
+    compiledRoute.ShouldNotBeNull();
+    ParameterMatcher parameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    parameterMatcher.Name.ShouldBe("input");
+    parameterMatcher.Constraint.ShouldBe("my_custom_type");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_custom_type_constraint_starting_with_underscore()
   {
-    CompiledRoute route = PatternParser.Parse("handle {value:_internal}");
+    CompiledRoute compiledRoute = PatternParser.Parse("handle {value:_internal}");
 
-    route.ShouldNotBeNull();
-    ParameterMatcher param = (ParameterMatcher)route.PositionalMatchers[1];
-    param.Name.ShouldBe("value");
-    param.Constraint.ShouldBe("_internal");
+    compiledRoute.ShouldNotBeNull();
+    ParameterMatcher parameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    parameterMatcher.Name.ShouldBe("value");
+    parameterMatcher.Constraint.ShouldBe("_internal");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_custom_type_constraint_with_numbers()
   {
-    CompiledRoute route = PatternParser.Parse("connect {addr:ipv4address}");
+    CompiledRoute compiledRoute = PatternParser.Parse("connect {addr:ipv4address}");
 
-    route.ShouldNotBeNull();
-    ParameterMatcher param = (ParameterMatcher)route.PositionalMatchers[1];
-    param.Name.ShouldBe("addr");
-    param.Constraint.ShouldBe("ipv4address");
+    compiledRoute.ShouldNotBeNull();
+    ParameterMatcher parameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    parameterMatcher.Name.ShouldBe("addr");
+    parameterMatcher.Constraint.ShouldBe("ipv4address");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_custom_type_starting_with_number()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("invalid {x:123type}")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors.Count.ShouldBeGreaterThan(0);
-    exception.ParseErrors[0].ToString().ShouldContain("123type");
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors.Count.ShouldBeGreaterThan(0);
+    patternException.ParseErrors[0].ToString().ShouldContain("123type");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_custom_type_with_special_characters()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("invalid {x:my-type}")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors.Count.ShouldBeGreaterThan(0);
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_multiple_custom_type_constraints()
   {
-    CompiledRoute route = PatternParser.Parse("copy {source:fileinfo} {dest:directoryinfo}");
+    CompiledRoute compiledRoute = PatternParser.Parse("copy {source:fileinfo} {dest:directoryinfo}");
 
-    route.ShouldNotBeNull();
-    route.PositionalMatchers.Count.ShouldBe(3);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.PositionalMatchers.Count.ShouldBe(3);
 
-    ParameterMatcher sourceParam = (ParameterMatcher)route.PositionalMatchers[1];
-    sourceParam.Name.ShouldBe("source");
-    sourceParam.Constraint.ShouldBe("fileinfo");
+    ParameterMatcher sourceParameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    sourceParameterMatcher.Name.ShouldBe("source");
+    sourceParameterMatcher.Constraint.ShouldBe("fileinfo");
 
-    ParameterMatcher destParam = (ParameterMatcher)route.PositionalMatchers[2];
-    destParam.Name.ShouldBe("dest");
-    destParam.Constraint.ShouldBe("directoryinfo");
+    ParameterMatcher destParameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[2];
+    destParameterMatcher.Name.ShouldBe("dest");
+    destParameterMatcher.Constraint.ShouldBe("directoryinfo");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_custom_type_with_optional_modifier()
   {
-    CompiledRoute route = PatternParser.Parse("load {config:fileinfo?}");
+    CompiledRoute compiledRoute = PatternParser.Parse("load {config:fileinfo?}");
 
-    route.ShouldNotBeNull();
-    ParameterMatcher param = (ParameterMatcher)route.PositionalMatchers[1];
-    param.Name.ShouldBe("config");
-    param.Constraint.ShouldBe("fileinfo?");
-    param.IsOptional.ShouldBeTrue();
+    compiledRoute.ShouldNotBeNull();
+    ParameterMatcher parameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    parameterMatcher.Name.ShouldBe("config");
+    parameterMatcher.Constraint.ShouldBe("fileinfo?");
+    parameterMatcher.IsOptional.ShouldBeTrue();
 
     await Task.CompletedTask;
   }

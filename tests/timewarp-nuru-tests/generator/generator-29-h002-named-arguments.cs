@@ -40,7 +40,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen29H002NamedArguments
 
     private static GeneratorDriverRunResult RunNuruGenerator(string source)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -49,15 +49,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen29H002NamedArguments
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "H002Repro",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      GeneratorDriver ran = driver.RunGenerators(compilation);
-      return ran.GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGenerators(cSharpCompilation);
+      return ranGeneratorDriver.GetRunResult();
     }
 
     public static async Task Should_not_report_H002_for_named_argument()
@@ -71,10 +71,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen29H002NamedArguments
           .Build();
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
-      result.Results[0].Exception.ShouldBeNull();
-      result.Diagnostics.Any(d => d.Id == "NURU_H002")
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_H002")
         .ShouldBeFalse("named argument 'format:' is not a closure");
 
       await Task.CompletedTask;
@@ -90,10 +90,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen29H002NamedArguments
           .Build();
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
-      result.Results[0].Exception.ShouldBeNull();
-      result.Diagnostics.Any(d => d.Id == "NURU_H002")
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_H002")
         .ShouldBeFalse("property pattern name 'Length' is not a closure");
 
       await Task.CompletedTask;
@@ -109,10 +109,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen29H002NamedArguments
           .Build();
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
-      result.Results[0].Exception.ShouldBeNull();
-      result.Diagnostics.Any(d => d.Id == "NURU_H002")
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_H002")
         .ShouldBeFalse("anonymous type member name 'Tag' is not a closure");
 
       await Task.CompletedTask;
@@ -130,10 +130,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen29H002NamedArguments
           .Build();
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
-      result.Results[0].Exception.ShouldBeNull();
-      result.Diagnostics.Any(d => d.Id == "NURU_H002")
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_H002")
         .ShouldBeTrue("capturing the outer local 'greeting' is a real closure");
 
       await Task.CompletedTask;

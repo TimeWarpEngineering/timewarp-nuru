@@ -25,110 +25,110 @@ public class CatchAllPositionTests
 
   public static async Task Should_allow_catchall_at_end()
   {
-    CompiledRoute route = PatternParser.Parse("docker run {*args}");
+    CompiledRoute compiledRoute = PatternParser.Parse("docker run {*args}");
 
-    route.ShouldNotBeNull();
-    route.HasCatchAll.ShouldBeTrue();
-    route.CatchAllParameterName.ShouldBe("args");
-    route.PositionalMatchers.Count.ShouldBe(3);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.CatchAllParameterName.ShouldBe("args");
+    compiledRoute.PositionalMatchers.Count.ShouldBe(3);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_allow_parameters_then_catchall()
   {
-    CompiledRoute route = PatternParser.Parse("execute {script} {*args}");
+    CompiledRoute compiledRoute = PatternParser.Parse("execute {script} {*args}");
 
-    route.ShouldNotBeNull();
-    route.HasCatchAll.ShouldBeTrue();
-    route.CatchAllParameterName.ShouldBe("args");
-    route.PositionalMatchers.Count.ShouldBe(3);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.CatchAllParameterName.ShouldBe("args");
+    compiledRoute.PositionalMatchers.Count.ShouldBe(3);
 
-    ParameterMatcher scriptParam = (ParameterMatcher)route.PositionalMatchers[1];
-    scriptParam.Name.ShouldBe("script");
-    scriptParam.IsCatchAll.ShouldBeFalse();
+    ParameterMatcher scriptParameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    scriptParameterMatcher.Name.ShouldBe("script");
+    scriptParameterMatcher.IsCatchAll.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_catchall_before_parameter()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {*args} {script}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors[0].ShouldBeOfType<CatchAllNotAtEndError>();
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors[0].ShouldBeOfType<CatchAllNotAtEndError>();
 
-    CatchAllNotAtEndError error = (CatchAllNotAtEndError)exception.SemanticErrors[0];
-    error.CatchAllParameter.ShouldBe("args");
-    error.FollowingSegment.ShouldContain("script");
+    CatchAllNotAtEndError catchAllNotAtEndError = (CatchAllNotAtEndError)patternException.SemanticErrors[0];
+    catchAllNotAtEndError.CatchAllParameter.ShouldBe("args");
+    catchAllNotAtEndError.FollowingSegment.ShouldContain("script");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_catchall_in_middle()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {script} {*args} {timeout}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors[0].ShouldBeOfType<CatchAllNotAtEndError>();
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors[0].ShouldBeOfType<CatchAllNotAtEndError>();
 
-    CatchAllNotAtEndError error = (CatchAllNotAtEndError)exception.SemanticErrors[0];
-    error.CatchAllParameter.ShouldBe("args");
-    error.FollowingSegment.ShouldContain("timeout");
+    CatchAllNotAtEndError catchAllNotAtEndError = (CatchAllNotAtEndError)patternException.SemanticErrors[0];
+    catchAllNotAtEndError.CatchAllParameter.ShouldBe("args");
+    catchAllNotAtEndError.FollowingSegment.ShouldContain("timeout");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_allow_catchall_with_options_after()
   {
-    CompiledRoute route = PatternParser.Parse("docker run {*args} --verbose");
+    CompiledRoute compiledRoute = PatternParser.Parse("docker run {*args} --verbose");
 
-    route.ShouldNotBeNull();
-    route.HasCatchAll.ShouldBeTrue();
-    route.CatchAllParameterName.ShouldBe("args");
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.CatchAllParameterName.ShouldBe("args");
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher verboseOption = route.OptionMatchers[0];
-    verboseOption.MatchPattern.ShouldBe("--verbose");
+    OptionMatcher verboseOptionMatcher = compiledRoute.OptionMatchers[0];
+    verboseOptionMatcher.MatchPattern.ShouldBe("--verbose");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_allow_multiple_params_then_catchall()
   {
-    CompiledRoute route = PatternParser.Parse("copy {source} {dest} {*options}");
+    CompiledRoute compiledRoute = PatternParser.Parse("copy {source} {dest} {*options}");
 
-    route.ShouldNotBeNull();
-    route.HasCatchAll.ShouldBeTrue();
-    route.PositionalMatchers.Count.ShouldBe(4);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.PositionalMatchers.Count.ShouldBe(4);
 
-    ParameterMatcher sourceParam = (ParameterMatcher)route.PositionalMatchers[1];
-    sourceParam.Name.ShouldBe("source");
-    sourceParam.IsCatchAll.ShouldBeFalse();
+    ParameterMatcher sourceParameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    sourceParameterMatcher.Name.ShouldBe("source");
+    sourceParameterMatcher.IsCatchAll.ShouldBeFalse();
 
-    ParameterMatcher destParam = (ParameterMatcher)route.PositionalMatchers[2];
-    destParam.Name.ShouldBe("dest");
-    destParam.IsCatchAll.ShouldBeFalse();
+    ParameterMatcher destParameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[2];
+    destParameterMatcher.Name.ShouldBe("dest");
+    destParameterMatcher.IsCatchAll.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_catchall_before_literal()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {*args} to server")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors[0].ShouldBeOfType<CatchAllNotAtEndError>();
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors[0].ShouldBeOfType<CatchAllNotAtEndError>();
 
-    CatchAllNotAtEndError error = (CatchAllNotAtEndError)exception.SemanticErrors[0];
-    error.CatchAllParameter.ShouldBe("args");
-    error.FollowingSegment.ShouldContain("to");
+    CatchAllNotAtEndError catchAllNotAtEndError = (CatchAllNotAtEndError)patternException.SemanticErrors[0];
+    catchAllNotAtEndError.CatchAllParameter.ShouldBe("args");
+    catchAllNotAtEndError.FollowingSegment.ShouldContain("to");
 
     await Task.CompletedTask;
   }

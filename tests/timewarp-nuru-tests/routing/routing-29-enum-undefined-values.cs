@@ -43,255 +43,255 @@ public class EnumUndefinedValueTests
 
   public static async Task Should_reject_undefined_numeric_enum_value_positional()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("set-priority {priority:Priority}")
         .WithHandler((Priority priority) => $"priority:{priority}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["set-priority", "999"]);
+    int exitCode = await nuruApp.RunAsync(["set-priority", "999"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Error").ShouldBeTrue();
+    testTerminal.ErrorContains("Error").ShouldBeTrue();
   }
 
   public static async Task Should_reject_undefined_numeric_enum_value_option()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("set-priority --priority {priority:Priority}")
         .WithHandler((Priority priority) => $"priority:{priority}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["set-priority", "--priority", "999"]);
+    int exitCode = await nuruApp.RunAsync(["set-priority", "--priority", "999"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Error").ShouldBeTrue();
+    testTerminal.ErrorContains("Error").ShouldBeTrue();
   }
 
   public static async Task Should_reject_undefined_numeric_between_defined_values()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("set-priority {priority:Priority}")
         .WithHandler((Priority priority) => $"priority:{priority}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["set-priority", "25"]);
+    int exitCode = await nuruApp.RunAsync(["set-priority", "25"]);
 
     exitCode.ShouldBe(1);
   }
 
   public static async Task Should_accept_numeric_string_mapping_to_defined_member()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("set-priority {priority:Priority}")
         .WithHandler((Priority priority) => $"priority:{priority}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["set-priority", "10"]);
+    int exitCode = await nuruApp.RunAsync(["set-priority", "10"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("priority:Normal").ShouldBeTrue();
+    testTerminal.OutputContains("priority:Normal").ShouldBeTrue();
   }
 
   public static async Task Should_accept_valid_enum_name()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("set-priority {priority:Priority}")
         .WithHandler((Priority priority) => $"priority:{priority}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["set-priority", "High"]);
+    int exitCode = await nuruApp.RunAsync(["set-priority", "High"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("priority:High").ShouldBeTrue();
+    testTerminal.OutputContains("priority:High").ShouldBeTrue();
   }
 
   public static async Task Should_accept_valid_enum_name_case_insensitive()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("set-priority {priority:Priority}")
         .WithHandler((Priority priority) => $"priority:{priority}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["set-priority", "HIGH"]);
+    int exitCode = await nuruApp.RunAsync(["set-priority", "HIGH"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("priority:High").ShouldBeTrue();
+    testTerminal.OutputContains("priority:High").ShouldBeTrue();
   }
 
   public static async Task Should_reject_non_parseable_enum_value()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("set-priority {priority:Priority}")
         .WithHandler((Priority priority) => $"priority:{priority}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["set-priority", "invalid"]);
+    int exitCode = await nuruApp.RunAsync(["set-priority", "invalid"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Error").ShouldBeTrue();
+    testTerminal.ErrorContains("Error").ShouldBeTrue();
   }
 
   public static async Task Should_show_valid_values_in_error_message()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("set-priority {priority:Priority}")
         .WithHandler((Priority priority) => $"priority:{priority}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["set-priority", "999"]);
+    int exitCode = await nuruApp.RunAsync(["set-priority", "999"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Low").ShouldBeTrue();
-    terminal.ErrorContains("Normal").ShouldBeTrue();
-    terminal.ErrorContains("High").ShouldBeTrue();
-    terminal.ErrorContains("Critical").ShouldBeTrue();
+    testTerminal.ErrorContains("Low").ShouldBeTrue();
+    testTerminal.ErrorContains("Normal").ShouldBeTrue();
+    testTerminal.ErrorContains("High").ShouldBeTrue();
+    testTerminal.ErrorContains("Critical").ShouldBeTrue();
   }
 
   public static async Task Should_accept_flags_single_name()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("grant --perm {perm:FilePermissions}")
         .WithHandler((FilePermissions perm) => $"perm:{perm}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["grant", "--perm", "Read"]);
+    int exitCode = await nuruApp.RunAsync(["grant", "--perm", "Read"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("perm:Read").ShouldBeTrue();
+    testTerminal.OutputContains("perm:Read").ShouldBeTrue();
   }
 
   public static async Task Should_accept_flags_comma_separated_names()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("grant --perm {perm:FilePermissions}")
         .WithHandler((FilePermissions perm) => $"perm:{perm}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["grant", "--perm", "Read,Write"]);
+    int exitCode = await nuruApp.RunAsync(["grant", "--perm", "Read,Write"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("perm:ReadWrite").ShouldBeTrue();
+    testTerminal.OutputContains("perm:ReadWrite").ShouldBeTrue();
   }
 
   public static async Task Should_accept_flags_combination_case_insensitive()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("grant --perm {perm:FilePermissions}")
         .WithHandler((FilePermissions perm) => $"perm:{perm}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["grant", "--perm", "read,write"]);
+    int exitCode = await nuruApp.RunAsync(["grant", "--perm", "read,write"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("perm:ReadWrite").ShouldBeTrue();
+    testTerminal.OutputContains("perm:ReadWrite").ShouldBeTrue();
   }
 
   public static async Task Should_accept_flags_combined_member_name()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("grant --perm {perm:FilePermissions}")
         .WithHandler((FilePermissions perm) => $"perm:{perm}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["grant", "--perm", "ReadWrite"]);
+    int exitCode = await nuruApp.RunAsync(["grant", "--perm", "ReadWrite"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("perm:ReadWrite").ShouldBeTrue();
+    testTerminal.OutputContains("perm:ReadWrite").ShouldBeTrue();
   }
 
   public static async Task Should_reject_flags_raw_numeric()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("grant --perm {perm:FilePermissions}")
         .WithHandler((FilePermissions perm) => $"perm:{perm}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["grant", "--perm", "12"]);
+    int exitCode = await nuruApp.RunAsync(["grant", "--perm", "12"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Error").ShouldBeTrue();
+    testTerminal.ErrorContains("Error").ShouldBeTrue();
   }
 
   public static async Task Should_reject_flags_comma_separated_numerics()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("grant --perm {perm:FilePermissions}")
         .WithHandler((FilePermissions perm) => $"perm:{perm}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["grant", "--perm", "1,2"]);
+    int exitCode = await nuruApp.RunAsync(["grant", "--perm", "1,2"]);
 
     exitCode.ShouldBe(1);
   }
 
   public static async Task Should_reject_flags_numeric_for_defined_combined_member()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("grant --perm {perm:FilePermissions}")
         .WithHandler((FilePermissions perm) => $"perm:{perm}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["grant", "--perm", "3"]);
+    int exitCode = await nuruApp.RunAsync(["grant", "--perm", "3"]);
 
     exitCode.ShouldBe(1);
   }

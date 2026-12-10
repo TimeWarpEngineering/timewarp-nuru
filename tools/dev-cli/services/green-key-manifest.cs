@@ -60,38 +60,38 @@ internal static class GreenKeyManifest
     return true;
   }
 
-  internal static string Build(GreenKeyParts parts)
+  internal static string Build(GreenKeyParts greenKeyParts)
   {
-    ArgumentNullException.ThrowIfNull(parts);
-    StringBuilder builder = new();
-    builder.Append(FormatId).Append('\n');
-    builder.Append("sdk ").Append(Sdk(parts.SdkVersion)).Append('\n');
-    builder.Append("global.json ").Append(parts.GlobalJsonBlob ?? "missing").Append('\n');
-    builder.Append("workflow ").Append(WorkflowPath).Append(' ').Append(parts.WorkflowBlob ?? "missing").Append('\n');
-    foreach (GreenKeyEntry script in Sorted(parts.Scripts))
+    ArgumentNullException.ThrowIfNull(greenKeyParts);
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append(FormatId).Append('\n');
+    stringBuilder.Append("sdk ").Append(Sdk(greenKeyParts.SdkVersion)).Append('\n');
+    stringBuilder.Append("global.json ").Append(greenKeyParts.GlobalJsonBlob ?? "missing").Append('\n');
+    stringBuilder.Append("workflow ").Append(WorkflowPath).Append(' ').Append(greenKeyParts.WorkflowBlob ?? "missing").Append('\n');
+    foreach (GreenKeyEntry scriptGreenKeyEntry in Sorted(greenKeyParts.Scripts))
     {
-      builder.Append("script ").Append(script.Path).Append(' ').Append(script.Blob).Append('\n');
+      stringBuilder.Append("script ").Append(scriptGreenKeyEntry.Path).Append(' ').Append(scriptGreenKeyEntry.Blob).Append('\n');
     }
 
-    builder.Append("runner ").Append(OneLine(string.IsNullOrWhiteSpace(parts.RunnerImage) ? "unknown" : parts.RunnerImage)).Append('\n');
-    if (parts.ImageLines.Count == 0)
+    stringBuilder.Append("runner ").Append(OneLine(string.IsNullOrWhiteSpace(greenKeyParts.RunnerImage) ? "unknown" : greenKeyParts.RunnerImage)).Append('\n');
+    if (greenKeyParts.ImageLines.Count == 0)
     {
-      builder.Append("images none\n");
+      stringBuilder.Append("images none\n");
     }
     else
     {
-      foreach (string image in parts.ImageLines.Order(StringComparer.Ordinal))
+      foreach (string image in greenKeyParts.ImageLines.Order(StringComparer.Ordinal))
       {
-        builder.Append("image ").Append(OneLine(image)).Append('\n');
+        stringBuilder.Append("image ").Append(OneLine(image)).Append('\n');
       }
     }
 
-    foreach (GreenKeyEntry entry in Sorted(parts.Tree))
+    foreach (GreenKeyEntry greenKeyEntry in Sorted(greenKeyParts.Tree))
     {
-      builder.Append("tree ").Append(entry.Path).Append(' ').Append(entry.Blob).Append('\n');
+      stringBuilder.Append("tree ").Append(greenKeyEntry.Path).Append(' ').Append(greenKeyEntry.Blob).Append('\n');
     }
 
-    return builder.ToString();
+    return stringBuilder.ToString();
   }
 
   internal static string Hash(string manifest)

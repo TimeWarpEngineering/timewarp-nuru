@@ -28,46 +28,46 @@ public class DevAuditTreeStampTests
 
   public static async Task Key_ignores_the_kanban_entry()
   {
-    DevAuditTreeStamp stamp = DevAuditTreeStamp.Create();
+    DevAuditTreeStamp devAuditTreeStamp = DevAuditTreeStamp.Create();
     string otherKanban = Listing.Replace("2222222222222222222222222222222222222222", "9999999999999999999999999999999999999999", StringComparison.Ordinal);
 
-    stamp.Compute(otherKanban, "11.0.100").ShouldBe(stamp.Compute(Listing, "11.0.100"));
+    devAuditTreeStamp.Compute(otherKanban, "11.0.100").ShouldBe(devAuditTreeStamp.Compute(Listing, "11.0.100"));
     await Task.CompletedTask;
   }
 
   public static async Task Key_changes_with_source_and_with_the_sdk()
   {
-    DevAuditTreeStamp stamp = DevAuditTreeStamp.Create();
-    string key = stamp.Compute(Listing, "11.0.100");
+    DevAuditTreeStamp devAuditTreeStamp = DevAuditTreeStamp.Create();
+    string key = devAuditTreeStamp.Compute(Listing, "11.0.100");
     string otherSource = Listing.Replace("3333333333333333333333333333333333333333", "8888888888888888888888888888888888888888", StringComparison.Ordinal);
 
-    stamp.Compute(otherSource, "11.0.100").ShouldNotBe(key);
-    stamp.Compute(Listing, "11.0.101").ShouldNotBe(key);
+    devAuditTreeStamp.Compute(otherSource, "11.0.100").ShouldNotBe(key);
+    devAuditTreeStamp.Compute(Listing, "11.0.101").ShouldNotBe(key);
     key.Length.ShouldBe(64);
     await Task.CompletedTask;
   }
 
   public static async Task Custom_ignored_entries_replace_the_default()
   {
-    DevAuditTreeStamp stamp = DevAuditTreeStamp.Create("docs");
+    DevAuditTreeStamp devAuditTreeStamp = DevAuditTreeStamp.Create("docs");
     string otherKanban = Listing.Replace("2222222222222222222222222222222222222222", "9999999999999999999999999999999999999999", StringComparison.Ordinal);
 
-    stamp.Compute(otherKanban, "11.0.100").ShouldNotBe(stamp.Compute(Listing, "11.0.100"));
-    stamp.OnlyIgnoredChanges("?? docs/readme.md\n").ShouldBeTrue();
-    stamp.OnlyIgnoredChanges("?? kanban/x.md\n").ShouldBeFalse();
+    devAuditTreeStamp.Compute(otherKanban, "11.0.100").ShouldNotBe(devAuditTreeStamp.Compute(Listing, "11.0.100"));
+    devAuditTreeStamp.OnlyIgnoredChanges("?? docs/readme.md\n").ShouldBeTrue();
+    devAuditTreeStamp.OnlyIgnoredChanges("?? kanban/x.md\n").ShouldBeFalse();
     await Task.CompletedTask;
   }
 
   public static async Task Only_kanban_changes_keep_a_key()
   {
-    DevAuditTreeStamp stamp = DevAuditTreeStamp.Create();
+    DevAuditTreeStamp devAuditTreeStamp = DevAuditTreeStamp.Create();
 
-    stamp.OnlyIgnoredChanges("").ShouldBeTrue();
-    stamp.OnlyIgnoredChanges(" M kanban/to-do/1/task.md\n?? kanban/new.md\n").ShouldBeTrue();
-    stamp.OnlyIgnoredChanges("R  kanban/a.md -> kanban/b.md\n").ShouldBeTrue();
-    stamp.OnlyIgnoredChanges(" M kanban/a.md\n M source/x.cs\n").ShouldBeFalse();
-    stamp.OnlyIgnoredChanges("R  kanban/a.md -> source/b.md\n").ShouldBeFalse();
-    stamp.OnlyIgnoredChanges("?? kanbanx/a.md\n").ShouldBeFalse();
+    devAuditTreeStamp.OnlyIgnoredChanges("").ShouldBeTrue();
+    devAuditTreeStamp.OnlyIgnoredChanges(" M kanban/to-do/1/task.md\n?? kanban/new.md\n").ShouldBeTrue();
+    devAuditTreeStamp.OnlyIgnoredChanges("R  kanban/a.md -> kanban/b.md\n").ShouldBeTrue();
+    devAuditTreeStamp.OnlyIgnoredChanges(" M kanban/a.md\n M source/x.cs\n").ShouldBeFalse();
+    devAuditTreeStamp.OnlyIgnoredChanges("R  kanban/a.md -> source/b.md\n").ShouldBeFalse();
+    devAuditTreeStamp.OnlyIgnoredChanges("?? kanbanx/a.md\n").ShouldBeFalse();
     await Task.CompletedTask;
   }
 
@@ -76,13 +76,13 @@ public class DevAuditTreeStampTests
     string root = Directory.CreateTempSubdirectory("dev-audit-stamp-").FullName;
     try
     {
-      DevAuditTreeStamp stamp = DevAuditTreeStamp.Create();
-      DevAuditContext context = new(root);
+      DevAuditTreeStamp devAuditTreeStamp = DevAuditTreeStamp.Create();
+      DevAuditContext devAuditContext = new(root);
 
-      stamp.HasPass(context, "k1").ShouldBeFalse();
-      stamp.RecordPass(context, "k1");
-      stamp.HasPass(context, "k1").ShouldBeTrue();
-      stamp.HasPass(context, "k2").ShouldBeFalse();
+      devAuditTreeStamp.HasPass(devAuditContext, "k1").ShouldBeFalse();
+      devAuditTreeStamp.RecordPass(devAuditContext, "k1");
+      devAuditTreeStamp.HasPass(devAuditContext, "k1").ShouldBeTrue();
+      devAuditTreeStamp.HasPass(devAuditContext, "k2").ShouldBeFalse();
       File.Exists(Path.Combine(root, DevAuditTreeStamp.RelativePath)).ShouldBeTrue();
     }
     finally
@@ -103,17 +103,17 @@ public class DevAuditTreeStampTests
       (await GitAsync(root, "add", "a.txt")).ShouldBe(0);
       (await GitAsync(root, "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "init")).ShouldBe(0);
 
-      DevAuditTreeStamp stamp = DevAuditTreeStamp.Create();
-      DevAuditContext context = new(root);
-      string? clean = await stamp.KeyAsync(context, CancellationToken.None);
+      DevAuditTreeStamp devAuditTreeStamp = DevAuditTreeStamp.Create();
+      DevAuditContext devAuditContext = new(root);
+      string? clean = await devAuditTreeStamp.KeyAsync(devAuditContext, CancellationToken.None);
       clean.ShouldNotBeNull();
 
       Directory.CreateDirectory(Path.Combine(root, "kanban"));
       await File.WriteAllTextAsync(Path.Combine(root, "kanban", "task.md"), "note");
-      (await stamp.KeyAsync(context, CancellationToken.None)).ShouldBe(clean);
+      (await devAuditTreeStamp.KeyAsync(devAuditContext, CancellationToken.None)).ShouldBe(clean);
 
       await File.WriteAllTextAsync(Path.Combine(root, "b.txt"), "b");
-      (await stamp.KeyAsync(context, CancellationToken.None)).ShouldBeNull();
+      (await devAuditTreeStamp.KeyAsync(devAuditContext, CancellationToken.None)).ShouldBeNull();
     }
     finally
     {

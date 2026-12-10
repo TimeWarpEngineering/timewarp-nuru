@@ -25,24 +25,24 @@ namespace TimeWarp.Nuru.Tests.Generator.OptionsValidation
 
     public static async Task Should_pass_validation_with_valid_options()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("test")
           .WithHandler(Handlers.TestHandler)
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["test"]);
+      int exitCode = await nuruApp.RunAsync(["test"]);
       exitCode.ShouldBe(0);
     }
 
     public static async Task Should_throw_when_port_invalid()
     {
       string[] testArgs = ["test", "--Test:Port=0"];
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("test")
           .WithHandler(Handlers.TestHandler)
           .Done()
@@ -50,21 +50,21 @@ namespace TimeWarp.Nuru.Tests.Generator.OptionsValidation
 
       try
       {
-        await app.RunAsync(testArgs);
+        await nuruApp.RunAsync(testArgs);
         throw new ShouldAssertException("Expected OptionsValidationException but none was thrown");
       }
-      catch (OptionsValidationException ex)
+      catch (OptionsValidationException optionsValidationException)
       {
-        ex.Message.ShouldContain("Port must be between");
+        optionsValidationException.Message.ShouldContain("Port must be between");
       }
     }
 
     public static async Task Should_throw_when_required_field_empty()
     {
       string[] testArgs = ["test", "--Test:Name="];
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("test")
           .WithHandler(Handlers.TestHandler)
           .Done()
@@ -72,21 +72,21 @@ namespace TimeWarp.Nuru.Tests.Generator.OptionsValidation
 
       try
       {
-        await app.RunAsync(testArgs);
+        await nuruApp.RunAsync(testArgs);
         throw new ShouldAssertException("Expected OptionsValidationException but none was thrown");
       }
-      catch (OptionsValidationException ex)
+      catch (OptionsValidationException optionsValidationException)
       {
-        ex.Message.ShouldContain("Name is required");
+        optionsValidationException.Message.ShouldContain("Name is required");
       }
     }
 
     public static async Task Should_report_multiple_validation_failures()
     {
       string[] testArgs = ["test", "--Test:Name=", "--Test:Port=0"];
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("test")
           .WithHandler(Handlers.TestHandler)
           .Done()
@@ -94,27 +94,27 @@ namespace TimeWarp.Nuru.Tests.Generator.OptionsValidation
 
       try
       {
-        await app.RunAsync(testArgs);
+        await nuruApp.RunAsync(testArgs);
         throw new ShouldAssertException("Expected OptionsValidationException but none was thrown");
       }
-      catch (OptionsValidationException ex)
+      catch (OptionsValidationException optionsValidationException)
       {
-        ex.Message.ShouldContain("Name is required");
-        ex.Message.ShouldContain("Port must be between");
+        optionsValidationException.Message.ShouldContain("Name is required");
+        optionsValidationException.Message.ShouldContain("Port must be between");
       }
     }
 
     public static async Task Should_work_without_validator()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("unvalidated")
           .WithHandler(Handlers.UnvalidatedHandler)
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["unvalidated"]);
+      int exitCode = await nuruApp.RunAsync(["unvalidated"]);
       exitCode.ShouldBe(0);
     }
   }

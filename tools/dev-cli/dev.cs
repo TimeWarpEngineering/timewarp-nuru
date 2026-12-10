@@ -19,7 +19,7 @@
 // DiscoverEndpoints; services use TimeWarp.Amuru for cross-platform shell work.
 #endregion
 
-NuruApp app = NuruApp.CreateBuilder()
+NuruApp nuruApp = NuruApp.CreateBuilder()
   .WithName("dev")
   .WithDescription("Development CLI for timewarp-nuru")
   .UseTelemetry(options => options.ServiceName = "timewarp-nuru-dev")
@@ -33,5 +33,5 @@ NuruApp app = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .Build();
 
-using IDisposable? incomingTrace = IncomingTraceContext.Restore();
-return await app.RunAsync(args);
+using IDisposable? incomingTraceDisposable = IncomingTraceContext.Restore();
+return await nuruApp.RunAsync(args);

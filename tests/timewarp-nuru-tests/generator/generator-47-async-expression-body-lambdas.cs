@@ -50,28 +50,28 @@ namespace TimeWarp.Nuru.Tests.Generator.AsyncExpressionBodyLambdas
 
     public static async Task Should_send_through_isender_with_await_expression_body_under_source_gen_di()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("gm47-send {name}")
           .WithHandler(async (string name, global::TimeWarp.Mediator.ISender s) => await s.Send(new Gm47GreetQuery(name)))
           .AsQuery()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gm47-send", "Static"]);
+      int exitCode = await nuruApp.RunAsync(["gm47-send", "Static"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Gm47 hello, Static!").ShouldBeTrue();
+      testTerminal.OutputContains("Gm47 hello, Static!").ShouldBeTrue();
     }
 
     public static async Task Should_send_through_isender_with_await_expression_body_under_runtime_di()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .Map("gm47-runtime-send {name}")
           .WithHandler(async (string name, global::TimeWarp.Mediator.ISender s) => await s.Send(new Gm47GreetQuery(name)))
@@ -79,18 +79,18 @@ namespace TimeWarp.Nuru.Tests.Generator.AsyncExpressionBodyLambdas
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gm47-runtime-send", "Runtime"]);
+      int exitCode = await nuruApp.RunAsync(["gm47-runtime-send", "Runtime"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Gm47 hello, Runtime!").ShouldBeTrue();
+      testTerminal.OutputContains("Gm47 hello, Runtime!").ShouldBeTrue();
     }
 
     public static async Task Should_support_configure_await_expression_body()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("gm47-configure-await {name}")
           .WithHandler(async (string name, global::TimeWarp.Mediator.ISender s) =>
             await s.Send(new Gm47GreetQuery(name)).ConfigureAwait(false))
@@ -98,18 +98,18 @@ namespace TimeWarp.Nuru.Tests.Generator.AsyncExpressionBodyLambdas
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gm47-configure-await", "Configured"]);
+      int exitCode = await nuruApp.RunAsync(["gm47-configure-await", "Configured"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Gm47 hello, Configured!").ShouldBeTrue();
+      testTerminal.OutputContains("Gm47 hello, Configured!").ShouldBeTrue();
     }
 
     public static async Task Should_support_parenthesized_await_expression_body()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("gm47-parenthesized {name}")
           .WithHandler(async (string name, global::TimeWarp.Mediator.ISender s) =>
             (await s.Send(new Gm47GreetQuery(name))).ToUpperInvariant())
@@ -117,18 +117,18 @@ namespace TimeWarp.Nuru.Tests.Generator.AsyncExpressionBodyLambdas
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gm47-parenthesized", "Paren"]);
+      int exitCode = await nuruApp.RunAsync(["gm47-parenthesized", "Paren"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("GM47 HELLO, PAREN!").ShouldBeTrue();
+      testTerminal.OutputContains("GM47 HELLO, PAREN!").ShouldBeTrue();
     }
 
     public static async Task Should_support_nested_await_expression_body()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("gm47-nested {name}")
           .WithHandler(async (string name, global::TimeWarp.Mediator.ISender s) =>
             await (await Task.FromResult(s)).Send(new Gm47GreetQuery(await Task.FromResult(name))))
@@ -136,18 +136,18 @@ namespace TimeWarp.Nuru.Tests.Generator.AsyncExpressionBodyLambdas
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gm47-nested", "Nested"]);
+      int exitCode = await nuruApp.RunAsync(["gm47-nested", "Nested"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Gm47 hello, Nested!").ShouldBeTrue();
+      testTerminal.OutputContains("Gm47 hello, Nested!").ShouldBeTrue();
     }
 
     public static async Task Should_support_await_inside_non_await_leading_expression_body()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("gm47-interpolated {name}")
           .WithHandler(async (string name, global::TimeWarp.Mediator.ISender s) =>
             $"[{await s.Send(new Gm47GreetQuery(name))}]")
@@ -155,19 +155,19 @@ namespace TimeWarp.Nuru.Tests.Generator.AsyncExpressionBodyLambdas
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gm47-interpolated", "Interp"]);
+      int exitCode = await nuruApp.RunAsync(["gm47-interpolated", "Interp"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("[Gm47 hello, Interp!]").ShouldBeTrue();
+      testTerminal.OutputContains("[Gm47 hello, Interp!]").ShouldBeTrue();
     }
 
     public static async Task Should_support_void_await_expression_body()
     {
       Gm47PingNotificationHandler.LastMessage = null;
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("gm47-publish {message}")
           .WithHandler(async (string message, global::TimeWarp.Mediator.IPublisher p) =>
             await p.Publish(new Gm47PingNotification(message)))
@@ -175,7 +175,7 @@ namespace TimeWarp.Nuru.Tests.Generator.AsyncExpressionBodyLambdas
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gm47-publish", "voided"]);
+      int exitCode = await nuruApp.RunAsync(["gm47-publish", "voided"]);
 
       exitCode.ShouldBe(0);
       Gm47PingNotificationHandler.LastMessage.ShouldBe("voided");
@@ -183,28 +183,28 @@ namespace TimeWarp.Nuru.Tests.Generator.AsyncExpressionBodyLambdas
 
     public static async Task Should_still_await_non_async_task_returning_expression_body()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("gm47-non-async {name}")
           .WithHandler((string name, global::TimeWarp.Mediator.ISender s) => s.Send(new Gm47GreetQuery(name)))
           .AsQuery()
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gm47-non-async", "Plain"]);
+      int exitCode = await nuruApp.RunAsync(["gm47-non-async", "Plain"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Gm47 hello, Plain!").ShouldBeTrue();
+      testTerminal.OutputContains("Gm47 hello, Plain!").ShouldBeTrue();
     }
 
     public static async Task Should_leave_async_block_body_unchanged()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("gm47-block {name}")
           .WithHandler(async (string name, global::TimeWarp.Mediator.ISender s) =>
           {
@@ -214,10 +214,10 @@ namespace TimeWarp.Nuru.Tests.Generator.AsyncExpressionBodyLambdas
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gm47-block", "Block"]);
+      int exitCode = await nuruApp.RunAsync(["gm47-block", "Block"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Gm47 hello, Block!").ShouldBeTrue();
+      testTerminal.OutputContains("Gm47 hello, Block!").ShouldBeTrue();
     }
   }
 }

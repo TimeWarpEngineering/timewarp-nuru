@@ -40,7 +40,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
 
     private static GeneratorDriverRunResult RunNuruGenerator(string source)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -49,27 +49,27 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "NuruR004ReplDefaultRouteRepro",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      GeneratorDriver ran = driver.RunGenerators(compilation);
-      return ran.GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGenerators(cSharpCompilation);
+      return ranGeneratorDriver.GetRunResult();
     }
 
-    private static bool HasR004(GeneratorDriverRunResult result) =>
-      result.Diagnostics.Any(d => d.Id == "NURU_R004")
-      || result.Results.SelectMany(r => r.Diagnostics).Any(d => d.Id == "NURU_R004");
+    private static bool HasR004(GeneratorDriverRunResult generatorDriverRunResult) =>
+      generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_R004")
+      || generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).Any(d => d.Id == "NURU_R004");
 
-    private static Diagnostic R004(GeneratorDriverRunResult result) =>
-      result.Diagnostics.FirstOrDefault(d => d.Id == "NURU_R004")
-      ?? result.Results.SelectMany(r => r.Diagnostics).First(d => d.Id == "NURU_R004");
+    private static Diagnostic R004(GeneratorDriverRunResult generatorDriverRunResult) =>
+      generatorDriverRunResult.Diagnostics.FirstOrDefault(d => d.Id == "NURU_R004")
+      ?? generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).First(d => d.Id == "NURU_R004");
 
-    private static string GeneratedSource(GeneratorDriverRunResult result) =>
-      string.Join("\n", result.Results.SelectMany(r => r.GeneratedSources).Select(g => g.SourceText.ToString()));
+    private static string GeneratedSource(GeneratorDriverRunResult generatorDriverRunResult) =>
+      string.Join("\n", generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Select(g => g.SourceText.ToString()));
 
     public static async Task Should_emit_nuru_r004_for_fluent_default_route()
     {
@@ -84,8 +84,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      Diagnostic diagnostic = R004(result);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      Diagnostic diagnostic = R004(generatorDriverRunResult);
 
       diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
       diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("AutoStartWhenEmpty");
@@ -122,9 +122,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      HasR004(result).ShouldBeTrue();
-      GeneratedSource(result).ShouldContain("R004AttributedDefault");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      HasR004(generatorDriverRunResult).ShouldBeTrue();
+      GeneratedSource(generatorDriverRunResult).ShouldContain("R004AttributedDefault");
 
       await Task.CompletedTask;
     }
@@ -157,9 +157,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      HasR004(result).ShouldBeTrue();
-      GeneratedSource(result).ShouldContain("R004DiscoveredDefault");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      HasR004(generatorDriverRunResult).ShouldBeTrue();
+      GeneratedSource(generatorDriverRunResult).ShouldContain("R004DiscoveredDefault");
 
       await Task.CompletedTask;
     }
@@ -182,9 +182,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      HasR004(result).ShouldBeFalse();
-      GeneratedSource(result).ShouldContain("grouped-fluent-default");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      HasR004(generatorDriverRunResult).ShouldBeFalse();
+      GeneratedSource(generatorDriverRunResult).ShouldContain("grouped-fluent-default");
 
       await Task.CompletedTask;
     }
@@ -220,9 +220,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      HasR004(result).ShouldBeFalse();
-      GeneratedSource(result).ShouldContain("R004GroupedDefault");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      HasR004(generatorDriverRunResult).ShouldBeFalse();
+      GeneratedSource(generatorDriverRunResult).ShouldContain("R004GroupedDefault");
 
       await Task.CompletedTask;
     }
@@ -240,9 +240,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      HasR004(result).ShouldBeFalse();
-      GeneratedSource(result).ShouldContain("autostart-off-default");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      HasR004(generatorDriverRunResult).ShouldBeFalse();
+      GeneratedSource(generatorDriverRunResult).ShouldContain("autostart-off-default");
 
       await Task.CompletedTask;
     }
@@ -259,9 +259,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      HasR004(result).ShouldBeFalse();
-      GeneratedSource(result).ShouldContain("no-repl-default");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      HasR004(generatorDriverRunResult).ShouldBeFalse();
+      GeneratedSource(generatorDriverRunResult).ShouldContain("no-repl-default");
 
       await Task.CompletedTask;
     }
@@ -298,9 +298,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      HasR004(result).ShouldBeFalse();
-      GeneratedSource(result).ShouldContain("R004RequiredParamDefault");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      HasR004(generatorDriverRunResult).ShouldBeFalse();
+      GeneratedSource(generatorDriverRunResult).ShouldContain("R004RequiredParamDefault");
 
       await Task.CompletedTask;
     }
@@ -337,9 +337,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      HasR004(result).ShouldBeTrue();
-      GeneratedSource(result).ShouldContain("R004OptionalParamDefault");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      HasR004(generatorDriverRunResult).ShouldBeTrue();
+      GeneratedSource(generatorDriverRunResult).ShouldContain("R004OptionalParamDefault");
 
       await Task.CompletedTask;
     }
@@ -377,8 +377,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      List<Diagnostic> r004 = DiagnosticsWithId(result, "NURU_R004");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      List<Diagnostic> r004 = DiagnosticsWithId(generatorDriverRunResult, "NURU_R004");
 
       List<string> spans = [];
       foreach (Diagnostic diagnostic in r004)
@@ -394,7 +394,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
       await Task.CompletedTask;
     }
 
-    private static List<Diagnostic> DiagnosticsWithId(GeneratorDriverRunResult result, string id) =>
-      [.. result.Diagnostics.Concat(result.Results.SelectMany(r => r.Diagnostics)).Where(d => d.Id == id).Distinct()];
+    private static List<Diagnostic> DiagnosticsWithId(GeneratorDriverRunResult generatorDriverRunResult, string id) =>
+      [.. generatorDriverRunResult.Diagnostics.Concat(generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics)).Where(d => d.Id == id).Distinct()];
   }
 }

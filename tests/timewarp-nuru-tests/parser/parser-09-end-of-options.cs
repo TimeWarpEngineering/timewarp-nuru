@@ -27,143 +27,143 @@ public class EndOfOptionsParserTests
 
   public static async Task Should_parse_end_of_options_with_catchall()
   {
-    CompiledRoute route = PatternParser.Parse("run -- {*args}");
+    CompiledRoute compiledRoute = PatternParser.Parse("run -- {*args}");
 
-    route.ShouldNotBeNull();
-    route.HasCatchAll.ShouldBeTrue();
-    route.CatchAllParameterName.ShouldBe("args");
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.CatchAllParameterName.ShouldBe("args");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_required_param_then_end_of_options()
   {
-    CompiledRoute route = PatternParser.Parse("execute {script} -- {*args}");
+    CompiledRoute compiledRoute = PatternParser.Parse("execute {script} -- {*args}");
 
-    route.ShouldNotBeNull();
-    route.HasCatchAll.ShouldBeTrue();
-    route.CatchAllParameterName.ShouldBe("args");
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.CatchAllParameterName.ShouldBe("args");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_end_of_options_without_catchall()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run --")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors.Count.ShouldBeGreaterThan(0);
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_options_after_end_of_options()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run -- {*args} --verbose")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors.Count.ShouldBeGreaterThan(0);
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_allow_options_before_end_of_options()
   {
-    CompiledRoute route = PatternParser.Parse("docker run --detach -- {*cmd}");
+    CompiledRoute compiledRoute = PatternParser.Parse("docker run --detach -- {*cmd}");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher detachOption = route.OptionMatchers[0];
-    detachOption.MatchPattern.ShouldBe("--detach");
-    route.HasCatchAll.ShouldBeTrue();
+    OptionMatcher detachOptionMatcher = compiledRoute.OptionMatchers[0];
+    detachOptionMatcher.MatchPattern.ShouldBe("--detach");
+    compiledRoute.HasCatchAll.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_non_catchall_after_end_of_options()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("exec -- {param}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors.Count.ShouldBeGreaterThan(0);
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_double_end_of_options()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("exec -- {*args} -- {*more}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors.Count.ShouldBeGreaterThan(0);
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_standalone_end_of_options()
   {
-    CompiledRoute route = PatternParser.Parse("-- {*args}");
+    CompiledRoute compiledRoute = PatternParser.Parse("-- {*args}");
 
-    route.ShouldNotBeNull();
-    route.HasCatchAll.ShouldBeTrue();
-    route.CatchAllParameterName.ShouldBe("args");
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.CatchAllParameterName.ShouldBe("args");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_optional_param_after_end_of_options()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("exec -- {param?}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors.Count.ShouldBeGreaterThan(0);
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_typed_param_after_end_of_options()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("exec -- {param:int}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors.Count.ShouldBeGreaterThan(0);
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_multiple_params_after_end_of_options()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("exec -- {*args} {other}")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors.Count.ShouldBeGreaterThan(0);
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_standalone_separator_without_catchall()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("--")
     );
 
-    exception.SemanticErrors.ShouldNotBeNull();
-    exception.SemanticErrors.Count.ShouldBeGreaterThan(0);
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }

@@ -19,153 +19,153 @@ namespace TimeWarp.Nuru.Tests.ReplTests.DisplayFormatting
 
   public static async Task Should_display_welcome_message()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options => options.WelcomeMessage = "Welcome to My App!")
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Welcome to My App!")
+    testTerminal.OutputContains("Welcome to My App!")
       .ShouldBeTrue("Welcome message should be displayed");
   }
 
   public static async Task Should_display_goodbye_message()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options => options.GoodbyeMessage = "Farewell!")
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Farewell!")
+    testTerminal.OutputContains("Farewell!")
       .ShouldBeTrue("Goodbye message should be displayed");
   }
 
   public static async Task Should_use_custom_prompt()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options => options.Prompt = ">>> ")
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains(">>>")
+    testTerminal.OutputContains(">>>")
       .ShouldBeTrue("Custom prompt should be used");
   }
 
   public static async Task Should_show_exit_code_when_enabled()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("status");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("status");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .AddRepl(options => options.ShowExitCode = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Exit code:")
+    testTerminal.OutputContains("Exit code:")
       .ShouldBeTrue("Exit code should be shown when enabled");
   }
 
   public static async Task Should_hide_exit_code_when_disabled()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("status");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("status");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .AddRepl(options => options.ShowExitCode = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Exit code:")
+    testTerminal.OutputContains("Exit code:")
       .ShouldBeFalse("Exit code should NOT be shown when disabled");
   }
 
   public static async Task Should_show_timing_when_enabled()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("status");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("status");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .AddRepl(options => options.ShowTiming = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ms)")
+    testTerminal.OutputContains("ms)")
       .ShouldBeTrue("Timing should be shown when enabled");
   }
 
   public static async Task Should_hide_timing_when_disabled()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("status");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("status");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .AddRepl(options => options.ShowTiming = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ms)")
+    testTerminal.OutputContains("ms)")
       .ShouldBeFalse("Timing should NOT be shown when disabled");
   }
 
   public static async Task Should_use_colors_when_enabled()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options => options.EnableColors = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("\x1b[")
+    testTerminal.OutputContains("\x1b[")
       .ShouldBeTrue("Colors should be enabled");
   }
 
   public static async Task Should_not_use_colors_when_disabled()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("\x1b[")
+    testTerminal.OutputContains("\x1b[")
       .ShouldBeFalse("Colors should NOT be used when disabled");
   }
   }

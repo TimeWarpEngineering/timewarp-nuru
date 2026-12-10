@@ -44,38 +44,38 @@ internal static class GreenKeyLog
 
   private static string Mode => GreenKeyShadow.Enabled ? " shadow=log-only" : " mode=skip";
 
-  private static readonly Regex Secret = new(
+  private static readonly Regex SecretRegex = new(
     @"(sig|token|password|Bearer)(\s*[=: ]\s*)([^&\s]+)",
     RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
     TimeSpan.FromSeconds(1));
 
   internal static string FormatObservation(
-    GreenKeyDisposition disposition,
+    GreenKeyDisposition greenKeyDisposition,
     string reason,
     string key,
     string runId,
     string commit,
     string? lookup,
-    GreenKeyMarker? marker)
+    GreenKeyMarker? greenKeyMarker)
   {
     ArgumentNullException.ThrowIfNull(reason);
     ArgumentNullException.ThrowIfNull(key);
     ArgumentNullException.ThrowIfNull(runId);
     ArgumentNullException.ThrowIfNull(commit);
-    string writer = disposition == GreenKeyDisposition.Candidate ? "yes" : "no";
-    if (disposition == GreenKeyDisposition.Excluded)
+    string writer = greenKeyDisposition == GreenKeyDisposition.Candidate ? "yes" : "no";
+    if (greenKeyDisposition == GreenKeyDisposition.Excluded)
     {
       return FormatId + Mode + " outcome=excluded reason=" + One(reason)
         + " key=" + One(key) + " run=" + One(runId) + " commit=" + One(commit);
     }
 
-    if (marker is not null)
+    if (greenKeyMarker is not null)
     {
       return FormatId + Mode + " outcome=hit key=" + One(key)
         + " run=" + One(runId) + " commit=" + One(commit)
-        + " marker_run=" + marker.RunId.ToString(CultureInfo.InvariantCulture)
-        + " marker_commit=" + One(marker.Commit)
-        + " marker_artifact=" + marker.ArtifactId.ToString(CultureInfo.InvariantCulture)
+        + " marker_run=" + greenKeyMarker.RunId.ToString(CultureInfo.InvariantCulture)
+        + " marker_commit=" + One(greenKeyMarker.Commit)
+        + " marker_artifact=" + greenKeyMarker.ArtifactId.ToString(CultureInfo.InvariantCulture)
         + " writer=" + writer;
     }
 
@@ -127,7 +127,7 @@ internal static class GreenKeyLog
     _ => GreenKeyRunKind.Full
   };
 
-  internal static string RunKindName(GreenKeyRunKind kind) => kind switch
+  internal static string RunKindName(GreenKeyRunKind greenKeyRunKind) => greenKeyRunKind switch
   {
     GreenKeyRunKind.Skip => RunSkip,
     GreenKeyRunKind.PackOnly => RunPackOnly,
@@ -135,12 +135,12 @@ internal static class GreenKeyLog
   };
 
   internal static string? FormatActed(
-    GreenKeyRunKind kind,
+    GreenKeyRunKind greenKeyRunKind,
     string reason,
     string key,
     string runId,
     string commit,
-    GreenKeyMarker? marker,
+    GreenKeyMarker? greenKeyMarker,
     long? carryRunId,
     string earlier)
   {
@@ -154,14 +154,14 @@ internal static class GreenKeyLog
       return null;
     }
 
-    if (kind == GreenKeyRunKind.Skip && marker is not null)
+    if (greenKeyRunKind == GreenKeyRunKind.Skip && greenKeyMarker is not null)
     {
-      return FormatSkip(key, runId, commit, marker, carryRunId, null);
+      return FormatSkip(key, runId, commit, greenKeyMarker, carryRunId, null);
     }
 
-    if (kind == GreenKeyRunKind.PackOnly && marker is not null)
+    if (greenKeyRunKind == GreenKeyRunKind.PackOnly && greenKeyMarker is not null)
     {
-      return FormatPackOnly(key, runId, commit, marker, reason);
+      return FormatPackOnly(key, runId, commit, greenKeyMarker, reason);
     }
 
     return FormatSkipDeclined(key, runId, commit, reason);
@@ -171,18 +171,18 @@ internal static class GreenKeyLog
     string key,
     string runId,
     string commit,
-    GreenKeyMarker trusted,
+    GreenKeyMarker trustedGreenKeyMarker,
     long? carryRunId,
     string? carryArtifact)
   {
     ArgumentNullException.ThrowIfNull(key);
     ArgumentNullException.ThrowIfNull(runId);
     ArgumentNullException.ThrowIfNull(commit);
-    ArgumentNullException.ThrowIfNull(trusted);
+    ArgumentNullException.ThrowIfNull(trustedGreenKeyMarker);
     string line = FormatId + " skip=yes key=" + One(key)
       + " run=" + One(runId) + " commit=" + One(commit)
-      + " trusted_run=" + trusted.RunId.ToString(CultureInfo.InvariantCulture)
-      + " trusted_commit=" + One(trusted.Commit);
+      + " trusted_run=" + trustedGreenKeyMarker.RunId.ToString(CultureInfo.InvariantCulture)
+      + " trusted_commit=" + One(trustedGreenKeyMarker.Commit);
     if (carryRunId is long carry)
     {
       line += " carry_run=" + carry.ToString(CultureInfo.InvariantCulture);
@@ -195,17 +195,17 @@ internal static class GreenKeyLog
     return line;
   }
 
-  internal static string FormatPackOnly(string key, string runId, string commit, GreenKeyMarker trusted, string carry)
+  internal static string FormatPackOnly(string key, string runId, string commit, GreenKeyMarker trustedGreenKeyMarker, string carry)
   {
     ArgumentNullException.ThrowIfNull(key);
     ArgumentNullException.ThrowIfNull(runId);
     ArgumentNullException.ThrowIfNull(commit);
-    ArgumentNullException.ThrowIfNull(trusted);
+    ArgumentNullException.ThrowIfNull(trustedGreenKeyMarker);
     ArgumentNullException.ThrowIfNull(carry);
     return FormatId + " skip=pack-only key=" + One(key)
       + " run=" + One(runId) + " commit=" + One(commit)
-      + " trusted_run=" + trusted.RunId.ToString(CultureInfo.InvariantCulture)
-      + " trusted_commit=" + One(trusted.Commit)
+      + " trusted_run=" + trustedGreenKeyMarker.RunId.ToString(CultureInfo.InvariantCulture)
+      + " trusted_commit=" + One(trustedGreenKeyMarker.Commit)
       + " carry=" + One(carry);
   }
 
@@ -285,16 +285,16 @@ internal static class GreenKeyLog
 
   internal static string FormatSummary(string observationLine, string? pipelineLine)
   {
-    StringBuilder builder = new();
-    builder.Append("### Green-key ledger\n\n");
-    builder.Append("- `").Append(observationLine).Append("`\n");
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append("### Green-key ledger\n\n");
+    stringBuilder.Append("- `").Append(observationLine).Append("`\n");
     if (!string.IsNullOrWhiteSpace(pipelineLine))
     {
-      builder.Append("- `").Append(pipelineLine).Append("`\n");
+      stringBuilder.Append("- `").Append(pipelineLine).Append("`\n");
     }
 
-    builder.Append('\n');
-    return builder.ToString();
+    stringBuilder.Append('\n');
+    return stringBuilder.ToString();
   }
 
   internal static string Redact(string? text)
@@ -305,7 +305,7 @@ internal static class GreenKeyLog
     }
 
     string shortened = text.Length <= 300 ? text : text[..300];
-    return Secret.Replace(shortened, "$1$2<redacted>");
+    return SecretRegex.Replace(shortened, "$1$2<redacted>");
   }
 
   private static string One(string value) => GreenKeyManifest.OneLine(value);

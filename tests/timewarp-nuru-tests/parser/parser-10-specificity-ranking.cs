@@ -30,100 +30,100 @@ public class SpecificityRankingTests
 
   public static async Task Git_commit_with_two_options_beats_one_option()
   {
-    CompiledRoute mostSpecific = PatternParser.Parse("git commit --message {msg} --amend");
-    CompiledRoute lessSpecific = PatternParser.Parse("git commit --message {msg}");
+    CompiledRoute mostSpecificCompiledRoute = PatternParser.Parse("git commit --message {msg} --amend");
+    CompiledRoute lessSpecificCompiledRoute = PatternParser.Parse("git commit --message {msg}");
 
-    mostSpecific.Specificity.ShouldBeGreaterThan(lessSpecific.Specificity);
+    mostSpecificCompiledRoute.Specificity.ShouldBeGreaterThan(lessSpecificCompiledRoute.Specificity);
 
     await Task.CompletedTask;
   }
 
   public static async Task Git_commit_with_two_options_beats_single_flag()
   {
-    CompiledRoute twoOptions = PatternParser.Parse("git commit --amend --no-edit");
-    CompiledRoute oneOption = PatternParser.Parse("git commit --amend");
+    CompiledRoute twoOptionsCompiledRoute = PatternParser.Parse("git commit --amend --no-edit");
+    CompiledRoute oneOptionCompiledRoute = PatternParser.Parse("git commit --amend");
 
-    twoOptions.Specificity.ShouldBeGreaterThan(oneOption.Specificity);
+    twoOptionsCompiledRoute.Specificity.ShouldBeGreaterThan(oneOptionCompiledRoute.Specificity);
 
     await Task.CompletedTask;
   }
 
   public static async Task Git_commit_with_option_beats_no_options()
   {
-    CompiledRoute withOption = PatternParser.Parse("git commit --amend");
-    CompiledRoute noOptions = PatternParser.Parse("git commit");
+    CompiledRoute withOptionCompiledRoute = PatternParser.Parse("git commit --amend");
+    CompiledRoute noOptionsCompiledRoute = PatternParser.Parse("git commit");
 
-    withOption.Specificity.ShouldBeGreaterThan(noOptions.Specificity);
+    withOptionCompiledRoute.Specificity.ShouldBeGreaterThan(noOptionsCompiledRoute.Specificity);
 
     await Task.CompletedTask;
   }
 
   public static async Task Git_with_literal_beats_catch_all()
   {
-    CompiledRoute specificGit = PatternParser.Parse("git commit");
-    CompiledRoute catchAllGit = PatternParser.Parse("git {*args}");
+    CompiledRoute specificGitCompiledRoute = PatternParser.Parse("git commit");
+    CompiledRoute catchAllGitCompiledRoute = PatternParser.Parse("git {*args}");
 
-    specificGit.Specificity.ShouldBeGreaterThan(catchAllGit.Specificity);
+    specificGitCompiledRoute.Specificity.ShouldBeGreaterThan(catchAllGitCompiledRoute.Specificity);
 
     await Task.CompletedTask;
   }
 
   public static async Task Git_catch_all_beats_universal_catch_all()
   {
-    CompiledRoute gitCatchAll = PatternParser.Parse("git {*args}");
-    CompiledRoute universalCatchAll = PatternParser.Parse("{*args}");
+    CompiledRoute gitCatchAllCompiledRoute = PatternParser.Parse("git {*args}");
+    CompiledRoute universalCatchAllCompiledRoute = PatternParser.Parse("{*args}");
 
-    gitCatchAll.Specificity.ShouldBeGreaterThan(universalCatchAll.Specificity);
+    gitCatchAllCompiledRoute.Specificity.ShouldBeGreaterThan(universalCatchAllCompiledRoute.Specificity);
 
     await Task.CompletedTask;
   }
 
   public static async Task Deploy_with_option_and_param_beats_just_param()
   {
-    CompiledRoute withOption = PatternParser.Parse("deploy {env} --dry-run");
-    CompiledRoute justParam = PatternParser.Parse("deploy {env}");
+    CompiledRoute withOptionCompiledRoute = PatternParser.Parse("deploy {env} --dry-run");
+    CompiledRoute justParamCompiledRoute = PatternParser.Parse("deploy {env}");
 
-    withOption.Specificity.ShouldBeGreaterThan(justParam.Specificity);
+    withOptionCompiledRoute.Specificity.ShouldBeGreaterThan(justParamCompiledRoute.Specificity);
 
     await Task.CompletedTask;
   }
 
   public static async Task Deploy_with_required_config_beats_optional_version()
   {
-    CompiledRoute requiredConfig = PatternParser.Parse("deploy {env} --config {cfg}");
-    CompiledRoute optionalVersion = PatternParser.Parse("deploy {env} --version? {ver?}");
+    CompiledRoute requiredConfigCompiledRoute = PatternParser.Parse("deploy {env} --config {cfg}");
+    CompiledRoute optionalVersionCompiledRoute = PatternParser.Parse("deploy {env} --version? {ver?}");
 
-    requiredConfig.Specificity.ShouldBeGreaterThanOrEqualTo(optionalVersion.Specificity);
+    requiredConfigCompiledRoute.Specificity.ShouldBeGreaterThanOrEqualTo(optionalVersionCompiledRoute.Specificity);
 
     await Task.CompletedTask;
   }
 
   public static async Task Literal_segment_beats_parameter_segment()
   {
-    CompiledRoute withLiteral = PatternParser.Parse("deploy production");
-    CompiledRoute withParam = PatternParser.Parse("deploy {env}");
+    CompiledRoute withLiteralCompiledRoute = PatternParser.Parse("deploy production");
+    CompiledRoute withParamCompiledRoute = PatternParser.Parse("deploy {env}");
 
-    withLiteral.Specificity.ShouldBeGreaterThan(withParam.Specificity);
+    withLiteralCompiledRoute.Specificity.ShouldBeGreaterThan(withParamCompiledRoute.Specificity);
 
     await Task.CompletedTask;
   }
 
   public static async Task Required_parameter_beats_optional_parameter()
   {
-    CompiledRoute required = PatternParser.Parse("greet {name}");
-    CompiledRoute optional = PatternParser.Parse("greet {name?}");
+    CompiledRoute requiredCompiledRoute = PatternParser.Parse("greet {name}");
+    CompiledRoute optionalCompiledRoute = PatternParser.Parse("greet {name?}");
 
-    required.Specificity.ShouldBeGreaterThanOrEqualTo(optional.Specificity);
+    requiredCompiledRoute.Specificity.ShouldBeGreaterThanOrEqualTo(optionalCompiledRoute.Specificity);
 
     await Task.CompletedTask;
   }
 
   public static async Task Typed_parameter_beats_untyped_parameter()
   {
-    CompiledRoute typed = PatternParser.Parse("delay {ms:int}");
-    CompiledRoute untyped = PatternParser.Parse("delay {ms}");
+    CompiledRoute typedCompiledRoute = PatternParser.Parse("delay {ms:int}");
+    CompiledRoute untypedCompiledRoute = PatternParser.Parse("delay {ms}");
 
-    typed.Specificity.ShouldBeGreaterThanOrEqualTo(untyped.Specificity);
+    typedCompiledRoute.Specificity.ShouldBeGreaterThanOrEqualTo(untypedCompiledRoute.Specificity);
 
     await Task.CompletedTask;
   }

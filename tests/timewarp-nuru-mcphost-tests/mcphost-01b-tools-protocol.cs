@@ -40,10 +40,10 @@ public class McpHostToolsProtocolTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<McpHostToolsProtocolTests>();
 
-  private static NuruApp CreateApp(TestTerminal terminal)
+  private static NuruApp CreateApp(TestTerminal testTerminal)
   {
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("mh-app")
       .WithDescription("McpHost test app")
       .Map("mh-greet {name}").WithHandler((string name) => $"Hello, {name}!").WithDescription("Greet someone").AsQuery().Done()
@@ -55,16 +55,16 @@ public class McpHostToolsProtocolTests
       .Map<MhProblemQuery>()
       .Map<MhSymbolQuery>()
       .Build();
-    return app;
+    return nuruApp;
   }
 
   public static async Task Should_suffix_colliding_tool_names()
   {
-    EndpointCapability first = Endpoint("deploy {env}", EndpointKind.Command);
-    EndpointCapability second = Endpoint("deploy {env} {tag}", EndpointKind.Command);
-    CapabilitiesResponse catalog = new() { Name = "x", Version = "1", Endpoints = [first, second] };
+    EndpointCapability firstEndpointCapability = Endpoint("deploy {env}", EndpointKind.Command);
+    EndpointCapability secondEndpointCapability = Endpoint("deploy {env} {tag}", EndpointKind.Command);
+    CapabilitiesResponse catalogCapabilitiesResponse = new() { Name = "x", Version = "1", Endpoints = [firstEndpointCapability, secondEndpointCapability] };
 
-    string[] names = [.. NuruMcpToolCatalog.CreateTools(catalog).Select(t => t.Tool.Name)];
+    string[] names = [.. NuruMcpToolCatalog.CreateTools(catalogCapabilitiesResponse).Select(t => t.Tool.Name)];
 
     names.ShouldBe(["deploy", "deploy_2"]);
     NuruMcpToolCatalog.GetToolName(Endpoint("", EndpointKind.Command)).ShouldBe(NuruMcpHostOptions.DefaultRouteToolName);
@@ -73,10 +73,10 @@ public class McpHostToolsProtocolTests
 
   public static async Task Should_publish_only_the_filtered_group()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
 
-    string[] names = [.. NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse, new NuruMcpHostOptions { GroupFilter = "MH-ADMIN" }).Select(t => t.Tool.Name)];
+    string[] names = [.. NuruMcpToolCatalog.CreateTools(nuruApp.CapabilitiesResponse, new NuruMcpHostOptions { GroupFilter = "MH-ADMIN" }).Select(t => t.Tool.Name)];
 
     names.ShouldBe(["mh-admin_reset"]);
     await Task.CompletedTask;
@@ -84,164 +84,164 @@ public class McpHostToolsProtocolTests
 
   public static async Task Should_filter_by_operation_group_without_renaming_the_tool()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
 
     foreach (string filter in new[] { "mh-symbols", "mh-symbols.read", "MH-SYMBOLS READ" })
     {
-      NuruMcpToolDefinition[] tools = [.. NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse, new NuruMcpHostOptions { GroupFilter = filter })];
+      NuruMcpToolDefinition[] tools = [.. NuruMcpToolCatalog.CreateTools(nuruApp.CapabilitiesResponse, new NuruMcpHostOptions { GroupFilter = filter })];
 
       tools.Select(t => t.Tool.Name).ShouldBe(["mh-get-symbol"]);
       tools[0].EndpointCapability.Pattern.ShouldBe("mh-get-symbol");
       tools[0].EndpointCapability.GroupPath.ShouldBe(["mh-symbols", "read"]);
     }
 
-    NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse, new NuruMcpHostOptions { GroupFilter = "mh-symbols.write" }).ShouldBeEmpty();
-    NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse).Select(t => t.Tool.Name).ShouldContain("mh-get-symbol");
+    NuruMcpToolCatalog.CreateTools(nuruApp.CapabilitiesResponse, new NuruMcpHostOptions { GroupFilter = "mh-symbols.write" }).ShouldBeEmpty();
+    NuruMcpToolCatalog.CreateTools(nuruApp.CapabilitiesResponse).Select(t => t.Tool.Name).ShouldContain("mh-get-symbol");
     await Task.CompletedTask;
   }
 
   public static async Task Should_build_instructions_from_description_and_app_text()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
 
-    NuruMcpToolCatalog.CreateInstructions(app.CapabilitiesResponse).ShouldBe("McpHost test app");
-    NuruMcpToolCatalog.CreateInstructions(app.CapabilitiesResponse, new NuruMcpHostOptions { Instructions = "Prefer mh-greet." })
+    NuruMcpToolCatalog.CreateInstructions(nuruApp.CapabilitiesResponse).ShouldBe("McpHost test app");
+    NuruMcpToolCatalog.CreateInstructions(nuruApp.CapabilitiesResponse, new NuruMcpHostOptions { Instructions = "Prefer mh-greet." })
       .ShouldBe("McpHost test app\n\nPrefer mh-greet.");
     await Task.CompletedTask;
   }
 
   public static async Task Should_list_and_call_tools_over_the_protocol()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    await using RawMcpSession session = new(app, new NuruMcpHostOptions { Instructions = "Prefer mh-greet." });
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    await using RawMcpSession rawMcpSession = new(nuruApp, new NuruMcpHostOptions { Instructions = "Prefer mh-greet." });
 
-    JsonElement init = await session.InitializeAsync();
+    JsonElement init = await rawMcpSession.InitializeAsync();
     init.GetProperty("serverInfo").GetProperty("name").GetString().ShouldBe("mh-app");
     init.GetProperty("instructions").GetString().ShouldBe("McpHost test app\n\nPrefer mh-greet.");
 
-    JsonElement list = await session.RequestAsync("tools/list", "{}");
+    JsonElement list = await rawMcpSession.RequestAsync("tools/list", "{}");
     JsonElement[] tools = [.. list.GetProperty("tools").EnumerateArray()];
     JsonElement greet = tools.Single(t => t.GetProperty("name").GetString() == "mh-greet");
     greet.GetProperty("description").GetString().ShouldBe("Greet someone");
     greet.GetProperty("annotations").GetProperty("readOnlyHint").GetBoolean().ShouldBeTrue();
     greet.GetProperty("inputSchema").GetProperty("required")[0].GetString().ShouldBe("name");
 
-    JsonElement hello = await session.RequestAsync("tools/call", """{"name":"mh-greet","arguments":{"name":"Ada"}}""");
+    JsonElement hello = await rawMcpSession.RequestAsync("tools/call", """{"name":"mh-greet","arguments":{"name":"Ada"}}""");
     IsError(hello).ShouldBeFalse();
     Text(hello).ShouldBe("Hello, Ada!");
 
-    JsonElement run = await session.RequestAsync("tools/call", """{"name":"mh-run","arguments":{"count":4,"verbose":true}}""");
+    JsonElement run = await rawMcpSession.RequestAsync("tools/call", """{"name":"mh-run","arguments":{"count":4,"verbose":true}}""");
     Text(run).ShouldBe("40");
 
-    JsonElement grouped = await session.RequestAsync("tools/call", """{"name":"mh-admin_reset","arguments":{}}""");
+    JsonElement grouped = await rawMcpSession.RequestAsync("tools/call", """{"name":"mh-admin_reset","arguments":{}}""");
     Text(grouped).ShouldBe("reset");
 
-    JsonElement repeated = await session.RequestAsync("tools/call", """{"name":"mh-tags","arguments":{"tag":["a","b"]}}""");
+    JsonElement repeated = await rawMcpSession.RequestAsync("tools/call", """{"name":"mh-tags","arguments":{"tag":["a","b"]}}""");
     Text(repeated).ShouldBe("a+b");
   }
 
   public static async Task Should_report_bind_errors_as_tool_errors()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    await using RawMcpSession session = new(app, new NuruMcpHostOptions());
-    await session.InitializeAsync();
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    await using RawMcpSession rawMcpSession = new(nuruApp, new NuruMcpHostOptions());
+    await rawMcpSession.InitializeAsync();
 
-    JsonElement unknown = await session.RequestAsync("tools/call", """{"name":"mh-greet","arguments":{"name":"Ada","nope":1}}""");
+    JsonElement unknown = await rawMcpSession.RequestAsync("tools/call", """{"name":"mh-greet","arguments":{"name":"Ada","nope":1}}""");
     IsError(unknown).ShouldBeTrue();
     Text(unknown).ShouldContain("Unknown key 'nope'");
 
-    JsonElement missing = await session.RequestAsync("tools/call", """{"name":"mh-greet","arguments":{}}""");
+    JsonElement missing = await rawMcpSession.RequestAsync("tools/call", """{"name":"mh-greet","arguments":{}}""");
     IsError(missing).ShouldBeTrue();
     Text(missing).ShouldContain("Missing required value 'name'");
 
-    JsonElement wrongType = await session.RequestAsync("tools/call", """{"name":"mh-run","arguments":{"count":"4"}}""");
+    JsonElement wrongType = await rawMcpSession.RequestAsync("tools/call", """{"name":"mh-run","arguments":{"count":"4"}}""");
     IsError(wrongType).ShouldBeTrue();
 
-    JsonElement problem = await session.RequestAsync("tools/call", """{"name":"mh-problem","arguments":{"fail":true}}""");
+    JsonElement problem = await rawMcpSession.RequestAsync("tools/call", """{"name":"mh-problem","arguments":{"fail":true}}""");
     IsError(problem).ShouldBeTrue();
     Text(problem).ShouldContain("Bad input");
   }
 
   public static async Task Should_match_json_args_messages_for_the_same_arguments()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    EndpointCapability greet = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mh-greet {name}");
-    using JsonDocument arguments = JsonDocument.Parse("""{"name":"Ada","nope":1}""");
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    EndpointCapability greetEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mh-greet {name}");
+    using JsonDocument argumentsJsonDocument = JsonDocument.Parse("""{"name":"Ada","nope":1}""");
 
-    app.TryBind(greet.Pattern, arguments.RootElement, out _, out NuruBindError? error).ShouldBeFalse();
-    NuruMcpToolInvoker invoker = new(app);
-    CallToolResult result = await invoker.CallAsync(greet, arguments.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone()));
+    nuruApp.TryBind(greetEndpointCapability.Pattern, argumentsJsonDocument.RootElement, out _, out NuruBindError? nuruBindError).ShouldBeFalse();
+    NuruMcpToolInvoker nuruMcpToolInvoker = new(nuruApp);
+    CallToolResult callToolResult = await nuruMcpToolInvoker.CallAsync(greetEndpointCapability, argumentsJsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone()));
 
-    result.IsError.ShouldBe(true);
-    ((TextContentBlock)result.Content[0]).Text.ShouldBe(error!.Message);
+    callToolResult.IsError.ShouldBe(true);
+    ((TextContentBlock)callToolResult.Content[0]).Text.ShouldBe(nuruBindError!.Message);
   }
 
   public static async Task Should_send_tool_calls_to_the_route_forwarder()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    EndpointCapability greet = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mh-greet {name}");
-    EndpointCapability run = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("mh-run", StringComparison.Ordinal));
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    EndpointCapability greetEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mh-greet {name}");
+    EndpointCapability runEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("mh-run", StringComparison.Ordinal));
 
-    McpRecordingForwarder forwarder = new(new NuruForwardResult(0, "", "", "Hello from server\n"));
-    app.NuruRouteForwarder = forwarder;
-    CallToolResult forwarded = await new NuruMcpToolInvoker(app).CallAsync(greet, Args("""{"name":"Ada"}"""));
-    forwarded.IsError.ShouldBe(false);
-    ((TextContentBlock)forwarded.Content[0]).Text.ShouldBe("Hello from server");
-    NuruForwardRequest request = forwarder.Requests.Single();
-    request.Route.ShouldBe(greet.Pattern);
-    request.Args.ShouldBeNull();
-    request.JsonArguments.ShouldBe("""{"name":"Ada"}""");
+    McpRecordingForwarder mcpRecordingForwarder = new(new NuruForwardResult(0, "", "", "Hello from server\n"));
+    nuruApp.NuruRouteForwarder = mcpRecordingForwarder;
+    CallToolResult forwardedCallToolResult = await new NuruMcpToolInvoker(nuruApp).CallAsync(greetEndpointCapability, Args("""{"name":"Ada"}"""));
+    forwardedCallToolResult.IsError.ShouldBe(false);
+    ((TextContentBlock)forwardedCallToolResult.Content[0]).Text.ShouldBe("Hello from server");
+    NuruForwardRequest nuruForwardRequest = mcpRecordingForwarder.Requests.Single();
+    nuruForwardRequest.Route.ShouldBe(greetEndpointCapability.Pattern);
+    nuruForwardRequest.Args.ShouldBeNull();
+    nuruForwardRequest.JsonArguments.ShouldBe("""{"name":"Ada"}""");
 
-    app.NuruRouteForwarder = new McpRecordingForwarder(new NuruForwardResult(0, "", "", "42\n"));
-    CallToolResult number = await new NuruMcpToolInvoker(app, new NuruMcpHostOptions { NuruMcpContentFormat = NuruMcpContentFormat.Json })
-      .CallAsync(run, Args("""{"count":42}"""));
-    number.StructuredContent!.Value.GetProperty("result").GetInt32().ShouldBe(42);
+    nuruApp.NuruRouteForwarder = new McpRecordingForwarder(new NuruForwardResult(0, "", "", "42\n"));
+    CallToolResult numberCallToolResult = await new NuruMcpToolInvoker(nuruApp, new NuruMcpHostOptions { NuruMcpContentFormat = NuruMcpContentFormat.Json })
+      .CallAsync(runEndpointCapability, Args("""{"count":42}"""));
+    numberCallToolResult.StructuredContent!.Value.GetProperty("result").GetInt32().ShouldBe(42);
 
-    app.NuruRouteForwarder = new McpRecordingForwarder(new NuruForwardResult(1, "", "Error: Unknown key 'nope' for 'mh-greet {name}'.\n"));
-    CallToolResult failed = await new NuruMcpToolInvoker(app).CallAsync(greet, Args("""{"nope":1}"""));
-    failed.IsError.ShouldBe(true);
-    ((TextContentBlock)failed.Content[0]).Text.ShouldBe("Error: Unknown key 'nope' for 'mh-greet {name}'.");
+    nuruApp.NuruRouteForwarder = new McpRecordingForwarder(new NuruForwardResult(1, "", "Error: Unknown key 'nope' for 'mh-greet {name}'.\n"));
+    CallToolResult failedCallToolResult = await new NuruMcpToolInvoker(nuruApp).CallAsync(greetEndpointCapability, Args("""{"nope":1}"""));
+    failedCallToolResult.IsError.ShouldBe(true);
+    ((TextContentBlock)failedCallToolResult.Content[0]).Text.ShouldBe("Error: Unknown key 'nope' for 'mh-greet {name}'.");
 
-    app.NuruRouteForwarder = new McpRecordingForwarder(null);
-    CallToolResult local = await new NuruMcpToolInvoker(app).CallAsync(greet, Args("""{"name":"Ada"}"""));
-    ((TextContentBlock)local.Content[0]).Text.ShouldBe("Hello, Ada!");
+    nuruApp.NuruRouteForwarder = new McpRecordingForwarder(null);
+    CallToolResult callToolResult = await new NuruMcpToolInvoker(nuruApp).CallAsync(greetEndpointCapability, Args("""{"name":"Ada"}"""));
+    ((TextContentBlock)callToolResult.Content[0]).Text.ShouldBe("Hello, Ada!");
   }
 
   public static async Task Should_capture_default_terminal_output_into_the_result()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map("mh-term").WithHandler(McpHostToolsProtocolTests.WriteViaTerminal).AsCommand().Done()
       .Build();
-    EndpointCapability endpoint = app.CapabilitiesResponse.Endpoints.Single();
+    EndpointCapability endpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single();
 
-    CallToolResult result = await new NuruMcpToolInvoker(app).CallAsync(endpoint, null);
+    CallToolResult callToolResult = await new NuruMcpToolInvoker(nuruApp).CallAsync(endpointCapability, null);
 
-    result.IsError.ShouldBe(false);
-    ((TextContentBlock)result.Content.Single()).Text.ShouldBe("via terminal");
+    callToolResult.IsError.ShouldBe(false);
+    ((TextContentBlock)callToolResult.Content.Single()).Text.ShouldBe("via terminal");
   }
 
   public static async Task Should_list_the_mcp_route_in_help_when_added()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("mh-help-only").WithHandler(() => "x").AsQuery().Done()
       .AddMcpRoute(instructions: "Use mh-help-only.", groupFilter: "none", nuruMcpContentFormat: NuruMcpContentFormat.Json)
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
 
     List<string> parts = [];
     bool inRow = false;
-    foreach (string line in terminal.Output.Split('\n'))
+    foreach (string line in testTerminal.Output.Split('\n'))
     {
       string visible = line.TrimEnd('\r').Trim();
       string[] cells = visible.StartsWith('│')
@@ -271,19 +271,19 @@ public class McpHostToolsProtocolTests
 
   internal static void WriteViaTerminal(ITerminal terminal) => terminal.WriteLine("via terminal");
 
-  private static EndpointCapability Endpoint(string pattern, EndpointKind kind) => new()
+  private static EndpointCapability Endpoint(string pattern, EndpointKind endpointKind) => new()
   {
     Pattern = pattern,
     GroupPath = [],
-    Kind = kind,
+    Kind = endpointKind,
     Parameters = [],
     Options = []
   };
 
   private static Dictionary<string, JsonElement> Args(string json)
   {
-    using JsonDocument document = JsonDocument.Parse(json);
-    return document.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    return jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
   }
 
   private static bool IsError(JsonElement result) =>
@@ -293,31 +293,31 @@ public class McpHostToolsProtocolTests
     string.Join("\n", result.GetProperty("content").EnumerateArray().Select(c => c.GetProperty("text").GetString()));
 }
 
-internal sealed class McpRecordingForwarder(NuruForwardResult? result) : INuruRouteForwarder
+internal sealed class McpRecordingForwarder(NuruForwardResult? nuruForwardResult) : INuruRouteForwarder
 {
   public List<NuruForwardRequest> Requests { get; } = [];
 
   public Task<NuruForwardResult?> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken)
   {
     Requests.Add(nuruForwardRequest);
-    return Task.FromResult(result);
+    return Task.FromResult(nuruForwardResult);
   }
 }
 
 internal sealed class RawMcpSession : IAsyncDisposable
 {
-  private readonly Pipe ToServer = new();
-  private readonly Pipe ToClient = new();
-  private readonly StreamWriter Writer;
-  private readonly StreamReader Reader;
+  private readonly Pipe ToServerPipe = new();
+  private readonly Pipe ToClientPipe = new();
+  private readonly StreamWriter StreamWriter;
+  private readonly StreamReader StreamReader;
   private readonly Task ServerTask;
   private int NextId;
 
-  public RawMcpSession(NuruApp app, NuruMcpHostOptions options)
+  public RawMcpSession(NuruApp nuruApp, NuruMcpHostOptions nuruMcpHostOptions)
   {
-    ServerTask = Task.Run(() => NuruMcpServer.RunAsync(app, ToServer.Reader.AsStream(), ToClient.Writer.AsStream(), options));
-    Writer = new StreamWriter(ToServer.Writer.AsStream()) { AutoFlush = true, NewLine = "\n" };
-    Reader = new StreamReader(ToClient.Reader.AsStream());
+    ServerTask = Task.Run(() => NuruMcpServer.RunAsync(nuruApp, ToServerPipe.Reader.AsStream(), ToClientPipe.Writer.AsStream(), nuruMcpHostOptions));
+    StreamWriter = new StreamWriter(ToServerPipe.Writer.AsStream()) { AutoFlush = true, NewLine = "\n" };
+    StreamReader = new StreamReader(ToClientPipe.Reader.AsStream());
   }
 
   public async Task<JsonElement> InitializeAsync()
@@ -325,37 +325,37 @@ internal sealed class RawMcpSession : IAsyncDisposable
     JsonElement result = await RequestAsync(
       "initialize",
       """{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"mh-test","version":"1.0.0"}}""");
-    await Writer.WriteLineAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
+    await StreamWriter.WriteLineAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
     return result;
   }
 
   public async Task<JsonElement> RequestAsync(string method, string paramsJson)
   {
     int id = ++NextId;
-    await Writer.WriteLineAsync($$"""{"jsonrpc":"2.0","id":{{id}},"method":"{{method}}","params":{{paramsJson}}}""");
+    await StreamWriter.WriteLineAsync($$"""{"jsonrpc":"2.0","id":{{id}},"method":"{{method}}","params":{{paramsJson}}}""");
 
-    using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(30));
+    using CancellationTokenSource timeoutCancellationTokenSource = new(TimeSpan.FromSeconds(30));
     while (true)
     {
-      string? line = await Reader.ReadLineAsync(timeout.Token) ?? throw new InvalidOperationException("Server closed the stream.");
-      using JsonDocument message = JsonDocument.Parse(line);
-      if (!message.RootElement.TryGetProperty("id", out JsonElement responseId) || responseId.ValueKind != JsonValueKind.Number || responseId.GetInt32() != id)
+      string? line = await StreamReader.ReadLineAsync(timeoutCancellationTokenSource.Token) ?? throw new InvalidOperationException("Server closed the stream.");
+      using JsonDocument messageJsonDocument = JsonDocument.Parse(line);
+      if (!messageJsonDocument.RootElement.TryGetProperty("id", out JsonElement responseId) || responseId.ValueKind != JsonValueKind.Number || responseId.GetInt32() != id)
         continue;
 
-      if (message.RootElement.TryGetProperty("error", out JsonElement error))
+      if (messageJsonDocument.RootElement.TryGetProperty("error", out JsonElement error))
         throw new InvalidOperationException($"JSON-RPC error: {error}");
 
-      return message.RootElement.GetProperty("result").Clone();
+      return messageJsonDocument.RootElement.GetProperty("result").Clone();
     }
   }
 
   public async ValueTask DisposeAsync()
   {
-    await ToServer.Writer.CompleteAsync();
+    await ToServerPipe.Writer.CompleteAsync();
     await ServerTask.WaitAsync(TimeSpan.FromSeconds(10));
-    await ToClient.Reader.CompleteAsync();
-    await Writer.DisposeAsync();
-    Reader.Dispose();
+    await ToClientPipe.Reader.CompleteAsync();
+    await StreamWriter.DisposeAsync();
+    StreamReader.Dispose();
   }
 }
 

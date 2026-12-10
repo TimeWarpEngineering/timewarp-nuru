@@ -23,82 +23,82 @@ public class MediatorMessageKindTests
 
   public static async Task Should_report_query_for_iquery()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder().UseTerminal(terminal).Map<MkQuery>().Build();
-    int exitCode = await app.RunAsync(["--capabilities"]);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder().UseTerminal(testTerminal).Map<MkQuery>().Build();
+    int exitCode = await nuruApp.RunAsync(["--capabilities"]);
     exitCode.ShouldBe(0);
-    string kind = GetKind(terminal.Output, "mk-query");
+    string kind = GetKind(testTerminal.Output, "mk-query");
     kind.ShouldBe("query");
   }
 
   public static async Task Should_report_command_for_icommand()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder().UseTerminal(terminal).Map<MkCommand>().Build();
-    int exitCode = await app.RunAsync(["--capabilities"]);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder().UseTerminal(testTerminal).Map<MkCommand>().Build();
+    int exitCode = await nuruApp.RunAsync(["--capabilities"]);
     exitCode.ShouldBe(0);
-    string kind = GetKind(terminal.Output, "mk-command");
+    string kind = GetKind(testTerminal.Output, "mk-command");
     kind.ShouldBe("command");
   }
 
   public static async Task Should_report_idempotent_command_for_iidempotentcommand()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder().UseTerminal(terminal).Map<MkIdempotentCommand>().Build();
-    int exitCode = await app.RunAsync(["--capabilities"]);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder().UseTerminal(testTerminal).Map<MkIdempotentCommand>().Build();
+    int exitCode = await nuruApp.RunAsync(["--capabilities"]);
     exitCode.ShouldBe(0);
-    string kind = GetKind(terminal.Output, "mk-idempotent");
+    string kind = GetKind(testTerminal.Output, "mk-idempotent");
     kind.ShouldBe("idempotentCommand");
   }
 
   public static async Task Should_report_idempotent_command_when_icommand_is_listed_first()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder().UseTerminal(terminal).Map<MkIdempotentCommandListedAfterCommand>().Build();
-    int exitCode = await app.RunAsync(["--capabilities"]);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder().UseTerminal(testTerminal).Map<MkIdempotentCommandListedAfterCommand>().Build();
+    int exitCode = await nuruApp.RunAsync(["--capabilities"]);
     exitCode.ShouldBe(0);
-    string kind = GetKind(terminal.Output, "mk-idempotent-after-command");
+    string kind = GetKind(testTerminal.Output, "mk-idempotent-after-command");
     kind.ShouldBe("idempotentCommand");
   }
 
   public static async Task Should_report_idempotent_command_for_icommand_with_iidempotent_marker()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder().UseTerminal(terminal).Map<MkIdempotentMarkerCommand>().Build();
-    int exitCode = await app.RunAsync(["--capabilities"]);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder().UseTerminal(testTerminal).Map<MkIdempotentMarkerCommand>().Build();
+    int exitCode = await nuruApp.RunAsync(["--capabilities"]);
     exitCode.ShouldBe(0);
-    string kind = GetKind(terminal.Output, "mk-idempotent-marker");
+    string kind = GetKind(testTerminal.Output, "mk-idempotent-marker");
     kind.ShouldBe("idempotentCommand");
   }
 
   public static async Task Should_report_query_when_icommand_is_also_implemented()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder().UseTerminal(terminal).Map<MkCommandAndQuery>().Build();
-    int exitCode = await app.RunAsync(["--capabilities"]);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder().UseTerminal(testTerminal).Map<MkCommandAndQuery>().Build();
+    int exitCode = await nuruApp.RunAsync(["--capabilities"]);
     exitCode.ShouldBe(0);
-    string kind = GetKind(terminal.Output, "mk-command-and-query");
+    string kind = GetKind(testTerminal.Output, "mk-command-and-query");
     kind.ShouldBe("query");
   }
 
   public static async Task Should_run_idempotent_command_handler()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<MkIdempotentCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["mk-idempotent"]);
+    int exitCode = await nuruApp.RunAsync(["mk-idempotent"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("mk-idempotent handled").ShouldBeTrue();
+    testTerminal.OutputContains("mk-idempotent handled").ShouldBeTrue();
   }
 
   private static string GetKind(string capabilitiesJson, string pattern)
   {
-    using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(capabilitiesJson);
-    foreach (System.Text.Json.JsonElement endpoint in doc.RootElement.GetProperty("endpoints").EnumerateArray())
+    using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(capabilitiesJson);
+    foreach (System.Text.Json.JsonElement endpoint in jsonDocument.RootElement.GetProperty("endpoints").EnumerateArray())
     {
       if (endpoint.GetProperty("pattern").GetString() == pattern)
         return endpoint.GetProperty("kind").GetString() ?? string.Empty;

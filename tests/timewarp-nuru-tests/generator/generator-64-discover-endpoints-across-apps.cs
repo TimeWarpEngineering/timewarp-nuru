@@ -94,19 +94,19 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63DiscoverEndpointsAcrossApps
           references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpParseOptions parseOptions = new(LanguageVersion.Preview);
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpParseOptions cSharpParseOptions = new(LanguageVersion.Preview);
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "Gen63DiscoverEndpoints",
-        syntaxTrees: [.. files.Select(file => CSharpSyntaxTree.ParseText(file.Source, parseOptions, path: file.Path))],
+        syntaxTrees: [.. files.Select(file => CSharpSyntaxTree.ParseText(file.Source, cSharpParseOptions, path: file.Path))],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication)
           .WithUsings("System", "System.Threading", "System.Threading.Tasks"));
 
-      GeneratorDriverRunResult result = CSharpGeneratorDriver.Create(new NuruGenerator())
-        .RunGenerators(compilation)
+      GeneratorDriverRunResult generatorDriverRunResult = CSharpGeneratorDriver.Create(new NuruGenerator())
+        .RunGenerators(cSharpCompilation)
         .GetRunResult();
 
-      return (compilation, [.. result.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU_A003")]);
+      return (cSharpCompilation, [.. generatorDriverRunResult.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU_A003")]);
     }
 
     public static async Task Should_warn_when_apps_are_built_in_more_than_one_file()
@@ -124,9 +124,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63DiscoverEndpointsAcrossApps
       message.ShouldContain("in 2 source files");
       message.ShouldContain("Map<TEndpoint>()");
 
-      FileLinePositionSpan span = diagnostic.Location.GetLineSpan();
-      span.Path.ShouldBe("program.cs");
-      span.StartLinePosition.Line.ShouldBe(3);
+      FileLinePositionSpan fileLinePositionSpan = diagnostic.Location.GetLineSpan();
+      fileLinePositionSpan.Path.ShouldBe("program.cs");
+      fileLinePositionSpan.StartLinePosition.Line.ShouldBe(3);
       diagnostic.Location.SourceTree.ShouldNotBeNull();
       diagnostic.Location.SourceTree!.ToString()
         .Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length)
@@ -219,13 +219,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63DiscoverEndpointsAcrossApps
         await app.RunAsync([]);
         """;
 
-      (CSharpCompilation compilation, ImmutableArray<Diagnostic> reported) = Run(
+      (CSharpCompilation cSharpCompilation, ImmutableArray<Diagnostic> reported) = Run(
         ("program.cs", SuppressedProgram),
         ("other-app.cs", OtherApp),
         ("endpoints.cs", Endpoints));
 
       reported.Length.ShouldBe(1);
-      ImmutableArray<Diagnostic> afterPragma = await compilation
+      ImmutableArray<Diagnostic> afterPragma = await cSharpCompilation
         .WithAnalyzers([new ReplayAnalyzer(reported)])
         .GetAnalyzerDiagnosticsAsync();
 
@@ -234,12 +234,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63DiscoverEndpointsAcrossApps
 
     public static async Task Should_survive_pragma_filter_without_pragma()
     {
-      (CSharpCompilation compilation, ImmutableArray<Diagnostic> reported) = Run(
+      (CSharpCompilation cSharpCompilation, ImmutableArray<Diagnostic> reported) = Run(
         ("program.cs", DiscoveringProgram),
         ("other-app.cs", OtherApp),
         ("endpoints.cs", Endpoints));
 
-      ImmutableArray<Diagnostic> afterPragma = await compilation
+      ImmutableArray<Diagnostic> afterPragma = await cSharpCompilation
         .WithAnalyzers([new ReplayAnalyzer(reported)])
         .GetAnalyzerDiagnosticsAsync();
 

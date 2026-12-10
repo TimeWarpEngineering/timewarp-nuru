@@ -28,113 +28,113 @@ public class ParameterOnlyRouteHelpTests
 
   public static async Task Should_show_help_not_execute_handler_for_single_parameter_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("getleads")
       .Map("{searchTerm}").WithHandler((string searchTerm) => $"Searching for: {searchTerm}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Searching for: --help").ShouldBeFalse("Handler should NOT execute with --help as parameter");
-    terminal.OutputContains("getleads").ShouldBeTrue("Help should show app name");
-    terminal.OutputContains("searchTerm").ShouldBeTrue("Help should show parameter name");
+    testTerminal.OutputContains("Searching for: --help").ShouldBeFalse("Handler should NOT execute with --help as parameter");
+    testTerminal.OutputContains("getleads").ShouldBeTrue("Help should show app name");
+    testTerminal.OutputContains("searchTerm").ShouldBeTrue("Help should show parameter name");
   }
 
   public static async Task Should_show_help_with_short_form_for_parameter_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("getleads")
       .Map("{searchTerm}").WithHandler((string searchTerm) => $"Searching for: {searchTerm}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["-h"]);
+    int exitCode = await nuruApp.RunAsync(["-h"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Searching for: -h").ShouldBeFalse("Handler should NOT execute with -h as parameter");
-    terminal.OutputContains("getleads").ShouldBeTrue("Help should show app name");
+    testTerminal.OutputContains("Searching for: -h").ShouldBeFalse("Handler should NOT execute with -h as parameter");
+    testTerminal.OutputContains("getleads").ShouldBeTrue("Help should show app name");
   }
 
   public static async Task Should_show_version_for_parameter_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("getleads")
       .Map("{searchTerm}").WithHandler((string searchTerm) => $"Searching for: {searchTerm}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--version"]);
+    int exitCode = await nuruApp.RunAsync(["--version"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Searching for: --version").ShouldBeFalse("Handler should NOT execute with --version as parameter");
+    testTerminal.OutputContains("Searching for: --version").ShouldBeFalse("Handler should NOT execute with --version as parameter");
   }
 
   public static async Task Should_execute_parameter_route_with_valid_arg()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("getleads")
       .Map("{searchTerm}").WithHandler((string searchTerm) => $"Searching for: {searchTerm}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["electricians"]);
+    int exitCode = await nuruApp.RunAsync(["electricians"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Searching for: electricians").ShouldBeTrue("Handler should execute with valid parameter");
+    testTerminal.OutputContains("Searching for: electricians").ShouldBeTrue("Handler should execute with valid parameter");
   }
 
   public static async Task Should_show_help_for_multiple_parameters_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("catalog")
       .Map("{category} {item}").WithHandler((string category, string item) => $"Category: {category}, Item: {item}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Category: --help").ShouldBeFalse("Handler should NOT execute");
-    terminal.OutputContains("catalog").ShouldBeTrue("Help should show app name");
+    testTerminal.OutputContains("Category: --help").ShouldBeFalse("Handler should NOT execute");
+    testTerminal.OutputContains("catalog").ShouldBeTrue("Help should show app name");
   }
 
   public static async Task Should_show_help_for_optional_parameter_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("search")
       .Map("{searchTerm?}").WithHandler((string? searchTerm) => $"Search: {searchTerm ?? "(none)"}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Search: --help").ShouldBeFalse("Handler should NOT execute");
-    terminal.OutputContains("search").ShouldBeTrue("Help should show app name");
+    testTerminal.OutputContains("Search: --help").ShouldBeFalse("Handler should NOT execute");
+    testTerminal.OutputContains("search").ShouldBeTrue("Help should show app name");
   }
 
   public static async Task Should_show_help_for_catch_all_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("passthru")
       .Map("{*args}").WithHandler((string[] args) => $"Args: {string.Join(" ", args)}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Args: --help").ShouldBeFalse("Handler should NOT execute");
-    terminal.OutputContains("passthru").ShouldBeTrue("Help should show app name");
+    testTerminal.OutputContains("Args: --help").ShouldBeFalse("Handler should NOT execute");
+    testTerminal.OutputContains("passthru").ShouldBeTrue("Help should show app name");
   }
 }
 

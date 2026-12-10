@@ -24,30 +24,30 @@ public class VersionRouteOverrideTests
 
   public static async Task Consumer_can_override_version_route()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("--version").WithHandler(() => "custom-version-output").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--version"]);
+    int exitCode = await nuruApp.RunAsync(["--version"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("custom-version-output").ShouldBeTrue();
+    testTerminal.OutputContains("custom-version-output").ShouldBeTrue();
   }
 
   public static async Task Consumer_can_override_version_route_with_short_alias()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("--version,-v").WithHandler(() => "custom-version-alias").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["-v"]);
+    int exitCode = await nuruApp.RunAsync(["-v"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("custom-version-alias").ShouldBeTrue();
+    testTerminal.OutputContains("custom-version-alias").ShouldBeTrue();
   }
 }
 

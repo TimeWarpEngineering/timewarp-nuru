@@ -22,14 +22,14 @@ public class ServicesPropertyTests
   public static Task Should_throw_directing_callers_to_configure_services()
   {
 #pragma warning disable CS0618
-    InvalidOperationException ex = Should.Throw<InvalidOperationException>(() =>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(() =>
     {
-      IServiceCollection unused = NuruApp.CreateBuilder().Services;
+      IServiceCollection unusedServiceCollection = NuruApp.CreateBuilder().Services;
     });
 #pragma warning restore CS0618
 
-    ex.Message.ShouldContain("ConfigureServices");
-    ex.Message.ShouldContain("UseMicrosoftDependencyInjection");
+    invalidOperationException.Message.ShouldContain("ConfigureServices");
+    invalidOperationException.Message.ShouldContain("UseMicrosoftDependencyInjection");
     return Task.CompletedTask;
   }
 }

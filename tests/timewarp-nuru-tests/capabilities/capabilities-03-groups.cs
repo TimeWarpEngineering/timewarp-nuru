@@ -20,30 +20,30 @@ public class CapabilitiesGroupTests
 
   public static async Task Should_include_group_path_when_route_has_group_prefix()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithGroupPrefix("admin")
         .Map("status").WithHandler(() => "admin status").Done()
         .Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    terminal.OutputContains("\"groupPath\":").ShouldBeTrue("Should contain groupPath array");
-    terminal.OutputContains("\"admin\"").ShouldBeTrue("Should contain admin in groupPath");
-    terminal.OutputContains("admin status").ShouldBeTrue("Should contain admin status pattern");
+    testTerminal.OutputContains("\"groupPath\":").ShouldBeTrue("Should contain groupPath array");
+    testTerminal.OutputContains("\"admin\"").ShouldBeTrue("Should contain admin in groupPath");
+    testTerminal.OutputContains("admin status").ShouldBeTrue("Should contain admin status pattern");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_include_multi_segment_group_path_for_nested_groups()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithGroupPrefix("admin")
         .WithGroupPrefix("config")
           .Map("get {key}").WithHandler((string key) => $"value-of-{key}").Done()
@@ -51,51 +51,51 @@ public class CapabilitiesGroupTests
         .Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    terminal.OutputContains("\"groupPath\":").ShouldBeTrue("Should contain groupPath array");
-    terminal.OutputContains("\"admin\"").ShouldBeTrue("Should contain admin in groupPath");
-    terminal.OutputContains("\"config\"").ShouldBeTrue("Should contain config in groupPath");
-    terminal.OutputContains("admin config get {key}").ShouldBeTrue("Should contain full pattern with prefix");
+    testTerminal.OutputContains("\"groupPath\":").ShouldBeTrue("Should contain groupPath array");
+    testTerminal.OutputContains("\"admin\"").ShouldBeTrue("Should contain admin in groupPath");
+    testTerminal.OutputContains("\"config\"").ShouldBeTrue("Should contain config in groupPath");
+    testTerminal.OutputContains("admin config get {key}").ShouldBeTrue("Should contain full pattern with prefix");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_place_ungrouped_commands_with_empty_group_path()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("version").WithHandler(() => "1.0.0").Done()
       .WithGroupPrefix("admin")
         .Map("status").WithHandler(() => "admin status").Done()
         .Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    terminal.OutputContains("\"pattern\": \"version\"").ShouldBeTrue("Should contain version pattern");
-    terminal.OutputContains("\"pattern\": \"admin status\"").ShouldBeTrue("Should contain admin status in group");
+    testTerminal.OutputContains("\"pattern\": \"version\"").ShouldBeTrue("Should contain version pattern");
+    testTerminal.OutputContains("\"pattern\": \"admin status\"").ShouldBeTrue("Should contain admin status in group");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_not_duplicate_grouped_commands()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithGroupPrefix("docker")
         .Map("run").WithHandler(() => "docker run").Done()
         .Map("ps").WithHandler(() => "docker ps").Done()
         .Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    string output = terminal.AllOutput;
+    string output = testTerminal.AllOutput;
 
     int runCount = CountOccurrences(output, "\"pattern\": \"docker run\"");
     runCount.ShouldBe(1, "docker run should appear exactly once");
@@ -108,10 +108,10 @@ public class CapabilitiesGroupTests
 
   public static async Task Should_support_three_level_group_path()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithGroupPrefix("admin")
         .WithGroupPrefix("config")
           .WithGroupPrefix("db")
@@ -121,22 +121,22 @@ public class CapabilitiesGroupTests
         .Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    terminal.OutputContains("\"admin\"").ShouldBeTrue("Should contain admin in groupPath");
-    terminal.OutputContains("\"config\"").ShouldBeTrue("Should contain config in groupPath");
-    terminal.OutputContains("\"db\"").ShouldBeTrue("Should contain db in groupPath");
-    terminal.OutputContains("admin config db status").ShouldBeTrue("Should contain full nested pattern");
+    testTerminal.OutputContains("\"admin\"").ShouldBeTrue("Should contain admin in groupPath");
+    testTerminal.OutputContains("\"config\"").ShouldBeTrue("Should contain config in groupPath");
+    testTerminal.OutputContains("\"db\"").ShouldBeTrue("Should contain db in groupPath");
+    testTerminal.OutputContains("admin config db status").ShouldBeTrue("Should contain full nested pattern");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_handle_mixed_grouped_and_ungrouped_commands()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("help").WithHandler(() => "help").Done()
       .Map("version").WithHandler(() => "version").Done()
       .WithGroupPrefix("config")
@@ -148,22 +148,22 @@ public class CapabilitiesGroupTests
         .Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    terminal.OutputContains("\"pattern\": \"help\"").ShouldBeTrue("Should contain help pattern");
-    terminal.OutputContains("\"pattern\": \"version\"").ShouldBeTrue("Should contain version pattern");
-    terminal.OutputContains("admin status").ShouldBeTrue("Should contain admin status");
-    terminal.OutputContains("config get {key}").ShouldBeTrue("Should contain config get");
+    testTerminal.OutputContains("\"pattern\": \"help\"").ShouldBeTrue("Should contain help pattern");
+    testTerminal.OutputContains("\"pattern\": \"version\"").ShouldBeTrue("Should contain version pattern");
+    testTerminal.OutputContains("admin status").ShouldBeTrue("Should contain admin status");
+    testTerminal.OutputContains("config get {key}").ShouldBeTrue("Should contain config get");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_include_endpoint_details_in_grouped_commands()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithGroupPrefix("deploy")
         .Map("{env} --dry-run,-d").WithHandler((string env, bool dryRun) => $"deploy {env} dryRun={dryRun}")
           .WithDescription("Deploy to environment")
@@ -171,16 +171,16 @@ public class CapabilitiesGroupTests
         .Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    terminal.OutputContains("\"groupPath\":").ShouldBeTrue("Should contain groupPath");
-    terminal.OutputContains("\"deploy\"").ShouldBeTrue("Should contain deploy in groupPath");
-    terminal.OutputContains("deploy {env}").ShouldBeTrue("Should contain pattern");
-    terminal.OutputContains("Deploy to environment").ShouldBeTrue("Should contain description");
-    terminal.OutputContains("\"kind\":").ShouldBeTrue("Should contain kind field");
-    terminal.OutputContains("\"name\": \"env\"").ShouldBeTrue("Should contain parameter name");
-    terminal.OutputContains("\"name\": \"dry-run\"").ShouldBeTrue("Should contain option name");
-    terminal.OutputContains("\"alias\": \"d\"").ShouldBeTrue("Should contain option alias");
+    testTerminal.OutputContains("\"groupPath\":").ShouldBeTrue("Should contain groupPath");
+    testTerminal.OutputContains("\"deploy\"").ShouldBeTrue("Should contain deploy in groupPath");
+    testTerminal.OutputContains("deploy {env}").ShouldBeTrue("Should contain pattern");
+    testTerminal.OutputContains("Deploy to environment").ShouldBeTrue("Should contain description");
+    testTerminal.OutputContains("\"kind\":").ShouldBeTrue("Should contain kind field");
+    testTerminal.OutputContains("\"name\": \"env\"").ShouldBeTrue("Should contain parameter name");
+    testTerminal.OutputContains("\"name\": \"dry-run\"").ShouldBeTrue("Should contain option name");
+    testTerminal.OutputContains("\"alias\": \"d\"").ShouldBeTrue("Should contain option alias");
 
     await Task.CompletedTask;
   }

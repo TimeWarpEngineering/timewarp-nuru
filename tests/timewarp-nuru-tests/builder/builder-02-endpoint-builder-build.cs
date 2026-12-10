@@ -22,44 +22,44 @@ public class EndpointBuilderBuildTests
 
   public static async Task Should_register_open_route_when_build_called_on_endpoint()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("ping").WithHandler(() => 0)
       .Build();
 
-    int exitCode = await app.RunAsync(["ping"]);
+    int exitCode = await nuruApp.RunAsync(["ping"]);
 
     exitCode.ShouldBe(0);
   }
 
   public static async Task Should_run_open_route_handler_when_build_called_on_endpoint()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("ping").WithHandler(() => "pong-open").AsQuery()
       .Build();
 
-    int exitCode = await app.RunAsync(["ping"]);
+    int exitCode = await nuruApp.RunAsync(["ping"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("pong-open").ShouldBeTrue();
+    testTerminal.OutputContains("pong-open").ShouldBeTrue();
   }
 
   public static async Task Should_register_route_once_when_done_then_build()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("ping").WithHandler(() => "pong-done").WithDescription("ping-once-marker").AsQuery()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Split("ping-once-marker").Length.ShouldBe(2);
+    testTerminal.Output.Split("ping-once-marker").Length.ShouldBe(2);
   }
 }
 

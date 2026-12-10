@@ -44,27 +44,27 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
 
     private static GeneratorDriverRunResult RunNuruGenerator(string source, params MetadataReference[] extraReferences)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source, path: "app.cs");
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, path: "app.cs");
       List<MetadataReference> references = BuildReferences();
       references.AddRange(extraReferences);
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "Em42App",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      GeneratorDriver ran = driver.RunGenerators(compilation);
-      return ran.GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGenerators(cSharpCompilation);
+      return ranGeneratorDriver.GetRunResult();
     }
 
     private static PortableExecutableReference EmitLibrary(string source, string assemblyName, bool metadataOnly)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source, path: assemblyName + ".cs");
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, path: assemblyName + ".cs");
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: assemblyName,
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: BuildReferences(),
         options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
@@ -73,7 +73,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
       EmitResult emitResult;
       using (FileStream fileStream = new(path, FileMode.Create, FileAccess.Write))
       {
-        emitResult = compilation.Emit(fileStream, options: emitOptions);
+        emitResult = cSharpCompilation.Emit(fileStream, options: emitOptions);
       }
 
       emitResult.Success.ShouldBeTrue(
@@ -114,7 +114,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
         }
         """;
 
-      MetadataReference library = EmitLibrary(Library, "Em42Lib", metadataOnly: false);
+      MetadataReference libraryMetadataReference = EmitLibrary(Library, "Em42Lib", metadataOnly: false);
 
       const string App = AppPreamble + """
         NuruApp app = NuruApp.CreateBuilder()
@@ -124,15 +124,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
         return await app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(App, library);
-      result.Results[0].Exception.ShouldBeNull();
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(App, libraryMetadataReference);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
-      Diagnostic[] nuru052 = [.. result.Diagnostics.Where(static d => d.Id == "NURU052")];
-      Diagnostic[] nuru050 = [.. result.Diagnostics.Where(static d => d.Id == "NURU050")];
+      Diagnostic[] nuru052 = [.. generatorDriverRunResult.Diagnostics.Where(static d => d.Id == "NURU052")];
+      Diagnostic[] nuru050 = [.. generatorDriverRunResult.Diagnostics.Where(static d => d.Id == "NURU050")];
       nuru052.ShouldBeEmpty();
       nuru050.ShouldBeEmpty();
 
-      string generated = string.Join("\n", result.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
+      string generated = string.Join("\n", generatorDriverRunResult.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
       generated.ShouldContain("Em42LibGreeter");
 
       await Task.CompletedTask;
@@ -156,7 +156,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
         }
         """;
 
-      MetadataReference library = EmitLibrary(Library, "Em42StubLib", metadataOnly: true);
+      MetadataReference libraryMetadataReference = EmitLibrary(Library, "Em42StubLib", metadataOnly: true);
 
       const string App = AppPreamble + """
         NuruApp app = NuruApp.CreateBuilder()
@@ -166,9 +166,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
         return await app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(App, library);
-      result.Results[0].Exception.ShouldBeNull();
-      result.Diagnostics.ShouldContain(static d => d.Id == "NURU052");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(App, libraryMetadataReference);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Diagnostics.ShouldContain(static d => d.Id == "NURU052");
 
       await Task.CompletedTask;
     }
@@ -198,11 +198,11 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
         }
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(App);
-      result.Results[0].Exception.ShouldBeNull();
-      result.Diagnostics.ShouldContain(static d => d.Id == "NURU052");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(App);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Diagnostics.ShouldContain(static d => d.Id == "NURU052");
 
-      string generated = string.Join("\n", result.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
+      string generated = string.Join("\n", generatorDriverRunResult.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
       generated.ShouldNotContain("Em42Impure");
 
       await Task.CompletedTask;
@@ -233,9 +233,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
         }
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(App);
-      result.Results[0].Exception.ShouldBeNull();
-      result.Diagnostics.ShouldContain(static d => d.Id == "NURU052");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(App);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Diagnostics.ShouldContain(static d => d.Id == "NURU052");
 
       await Task.CompletedTask;
     }
@@ -262,9 +262,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
         }
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(App);
-      result.Results[0].Exception.ShouldBeNull();
-      result.Diagnostics.Any(static d => d.Id == "NURU052" || d.Id == "NURU053").ShouldBeTrue();
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(App);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Diagnostics.Any(static d => d.Id == "NURU052" || d.Id == "NURU053").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
@@ -288,7 +288,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
         }
         """;
 
-      MetadataReference library = EmitLibrary(Library, "Em42HiddenLib", metadataOnly: false);
+      MetadataReference libraryMetadataReference = EmitLibrary(Library, "Em42HiddenLib", metadataOnly: false);
 
       const string App = AppPreamble + """
         NuruApp app = NuruApp.CreateBuilder()
@@ -298,12 +298,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
         return await app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(App, library);
-      result.Results[0].Exception.ShouldBeNull();
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(App, libraryMetadataReference);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
-      result.Diagnostics.ShouldContain(static d => d.Id == "NURU054");
+      generatorDriverRunResult.Diagnostics.ShouldContain(static d => d.Id == "NURU054");
 
-      string generated = string.Join("\n", result.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
+      string generated = string.Join("\n", generatorDriverRunResult.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
       generated.ShouldNotContain("new global::Em42Hidden");
       generated.ShouldNotContain("new Em42Hidden");
 
@@ -329,7 +329,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
         }
         """;
 
-      MetadataReference library = EmitLibrary(Library, "Em42HiddenCmdLib", metadataOnly: false);
+      MetadataReference libraryMetadataReference = EmitLibrary(Library, "Em42HiddenCmdLib", metadataOnly: false);
 
       const string App = AppPreamble + """
         NuruApp app = NuruApp.CreateBuilder()
@@ -356,11 +356,11 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
         }
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(App, library);
-      result.Results[0].Exception.ShouldBeNull();
-      result.Diagnostics.ShouldContain(static d => d.Id == "NURU054");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(App, libraryMetadataReference);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Diagnostics.ShouldContain(static d => d.Id == "NURU054");
 
-      string generated = string.Join("\n", result.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
+      string generated = string.Join("\n", generatorDriverRunResult.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
       generated.ShouldNotContain("new global::Em42HiddenCmdImpl");
       generated.ShouldNotContain("new Em42HiddenCmdImpl");
       generated.ShouldNotContain("__svc_Em42HiddenCmdImpl");
@@ -388,11 +388,11 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
         }
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(App);
-      result.Results[0].Exception.ShouldBeNull();
-      result.Diagnostics.ShouldNotContain(static d => d.Id == "NURU054");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(App);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Diagnostics.ShouldNotContain(static d => d.Id == "NURU054");
 
-      string generated = string.Join("\n", result.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
+      string generated = string.Join("\n", generatorDriverRunResult.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
       generated.ShouldContain("global::Em42Own");
 
       await Task.CompletedTask;
@@ -420,9 +420,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
         }
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(App);
-      result.Results[0].Exception.ShouldBeNull();
-      result.Diagnostics.ShouldContain(static d => d.Id == "NURU054");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(App);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Diagnostics.ShouldContain(static d => d.Id == "NURU054");
 
       await Task.CompletedTask;
     }
@@ -446,9 +446,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
         public sealed class Em42BuilderMsg : IEm42BuilderMsg { }
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(App);
-      Diagnostic nuru052 = result.Diagnostics.First(static d => d.Id == "NURU052");
-      string message = nuru052.GetMessage(CultureInfo.InvariantCulture);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(App);
+      Diagnostic nuru052Diagnostic = generatorDriverRunResult.Diagnostics.First(static d => d.Id == "NURU052");
+      string message = nuru052Diagnostic.GetMessage(CultureInfo.InvariantCulture);
       message.ShouldContain("UseMicrosoftDependencyInjection");
       message.ShouldContain("AddSingleton");
 

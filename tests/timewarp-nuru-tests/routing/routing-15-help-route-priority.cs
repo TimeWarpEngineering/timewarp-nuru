@@ -29,67 +29,67 @@ public class HelpRoutePriorityTests
 
   public static async Task Should_execute_user_route_not_help_when_optional_flag_omitted()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("recent --verbose?").WithHandler((bool verbose) => "user-executed").WithDescription("Show recent items").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["recent"]);
+    int exitCode = await nuruApp.RunAsync(["recent"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("user-executed").ShouldBeTrue();
+    testTerminal.OutputContains("user-executed").ShouldBeTrue();
   }
 
   public static async Task Should_show_help_when_help_flag_explicitly_provided()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("recent --verbose?").WithHandler((bool verbose) => "user-executed").WithDescription("Show recent items").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["recent", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["recent", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("user-executed").ShouldBeFalse();
-    terminal.OutputContains("Show recent items").ShouldBeTrue();
+    testTerminal.OutputContains("user-executed").ShouldBeFalse();
+    testTerminal.OutputContains("Show recent items").ShouldBeTrue();
   }
 
   public static async Task Should_execute_user_route_when_optional_flag_provided()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("recent --verbose?").WithHandler((bool verbose) => verbose ? "verbose-true" : "verbose-false").WithDescription("Show recent items").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["recent", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["recent", "--verbose"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("verbose-true").ShouldBeTrue();
+    testTerminal.OutputContains("verbose-true").ShouldBeTrue();
   }
 
   public static async Task Should_prefer_user_route_over_help_with_multiple_optional_flags()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("list --all? --verbose?").WithHandler((bool all, bool verbose) => "user-executed").WithDescription("List items").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["list"]);
+    int exitCode = await nuruApp.RunAsync(["list"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("user-executed").ShouldBeTrue();
+    testTerminal.OutputContains("user-executed").ShouldBeTrue();
   }
 
   public static async Task Help_routes_with_optional_marker_match_user_optional_specificity()
   {
-    CompiledRoute helpRoute = PatternParser.Parse("recent --help?");
-    CompiledRoute verboseRoute = PatternParser.Parse("recent --verbose?");
+    CompiledRoute helpCompiledRoute = PatternParser.Parse("recent --help?");
+    CompiledRoute verboseCompiledRoute = PatternParser.Parse("recent --verbose?");
 
-    helpRoute.Specificity.ShouldBe(verboseRoute.Specificity);
+    helpCompiledRoute.Specificity.ShouldBe(verboseCompiledRoute.Specificity);
 
     await Task.CompletedTask;
   }

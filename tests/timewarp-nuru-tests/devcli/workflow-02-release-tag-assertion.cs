@@ -26,29 +26,29 @@ public class ReleaseTagAssertionTests
 
   public static async Task Exact_match_passes()
   {
-    TagAssertionResult result = TagAssertion.Validate("v1.2.3", "1.2.3");
-    result.IsValid.ShouldBeTrue();
-    result.ExpectedTag.ShouldBe("v1.2.3");
-    result.Error.ShouldBeNull();
+    TagAssertionResult tagAssertionResult = TagAssertion.Validate("v1.2.3", "1.2.3");
+    tagAssertionResult.IsValid.ShouldBeTrue();
+    tagAssertionResult.ExpectedTag.ShouldBe("v1.2.3");
+    tagAssertionResult.Error.ShouldBeNull();
     await Task.CompletedTask;
   }
 
   public static async Task Mismatch_fails_with_both_values_in_error()
   {
-    TagAssertionResult result = TagAssertion.Validate("v1.2.3", "1.2.4");
-    result.IsValid.ShouldBeFalse();
-    result.ExpectedTag.ShouldBe("v1.2.4");
-    result.Error.ShouldNotBeNull();
-    result.Error.ShouldContain("v1.2.3");
-    result.Error.ShouldContain("v1.2.4");
+    TagAssertionResult tagAssertionResult = TagAssertion.Validate("v1.2.3", "1.2.4");
+    tagAssertionResult.IsValid.ShouldBeFalse();
+    tagAssertionResult.ExpectedTag.ShouldBe("v1.2.4");
+    tagAssertionResult.Error.ShouldNotBeNull();
+    tagAssertionResult.Error.ShouldContain("v1.2.3");
+    tagAssertionResult.Error.ShouldContain("v1.2.4");
     await Task.CompletedTask;
   }
 
   public static async Task Missing_leading_v_fails()
   {
-    TagAssertionResult result = TagAssertion.Validate("1.2.3", "1.2.3");
-    result.IsValid.ShouldBeFalse();
-    result.ExpectedTag.ShouldBe("v1.2.3");
+    TagAssertionResult tagAssertionResult = TagAssertion.Validate("1.2.3", "1.2.3");
+    tagAssertionResult.IsValid.ShouldBeFalse();
+    tagAssertionResult.ExpectedTag.ShouldBe("v1.2.3");
     await Task.CompletedTask;
   }
 
@@ -60,69 +60,69 @@ public class ReleaseTagAssertionTests
 
   public static async Task Null_ref_name_fails_with_env_message()
   {
-    TagAssertionResult result = TagAssertion.Validate(null, "1.2.3");
-    result.IsValid.ShouldBeFalse();
-    result.ExpectedTag.ShouldBe("v1.2.3");
-    result.Error.ShouldNotBeNull();
-    result.Error.ShouldContain("GITHUB_REF_NAME");
+    TagAssertionResult tagAssertionResult = TagAssertion.Validate(null, "1.2.3");
+    tagAssertionResult.IsValid.ShouldBeFalse();
+    tagAssertionResult.ExpectedTag.ShouldBe("v1.2.3");
+    tagAssertionResult.Error.ShouldNotBeNull();
+    tagAssertionResult.Error.ShouldContain("GITHUB_REF_NAME");
     await Task.CompletedTask;
   }
 
   public static async Task Empty_ref_name_fails_with_env_message()
   {
-    TagAssertionResult result = TagAssertion.Validate("", "1.2.3");
-    result.IsValid.ShouldBeFalse();
-    result.ExpectedTag.ShouldBe("v1.2.3");
-    result.Error.ShouldNotBeNull();
-    result.Error.ShouldContain("GITHUB_REF_NAME");
+    TagAssertionResult tagAssertionResult = TagAssertion.Validate("", "1.2.3");
+    tagAssertionResult.IsValid.ShouldBeFalse();
+    tagAssertionResult.ExpectedTag.ShouldBe("v1.2.3");
+    tagAssertionResult.Error.ShouldNotBeNull();
+    tagAssertionResult.Error.ShouldContain("GITHUB_REF_NAME");
     await Task.CompletedTask;
   }
 
   public static async Task Whitespace_ref_name_fails_with_env_message()
   {
-    TagAssertionResult result = TagAssertion.Validate("   ", "1.2.3");
-    result.IsValid.ShouldBeFalse();
-    result.ExpectedTag.ShouldBe("v1.2.3");
-    result.Error.ShouldNotBeNull();
-    result.Error.ShouldContain("GITHUB_REF_NAME");
+    TagAssertionResult tagAssertionResult = TagAssertion.Validate("   ", "1.2.3");
+    tagAssertionResult.IsValid.ShouldBeFalse();
+    tagAssertionResult.ExpectedTag.ShouldBe("v1.2.3");
+    tagAssertionResult.Error.ShouldNotBeNull();
+    tagAssertionResult.Error.ShouldContain("GITHUB_REF_NAME");
     await Task.CompletedTask;
   }
 
   public static async Task Null_props_version_fails_with_props_message()
   {
-    TagAssertionResult result = TagAssertion.Validate("v1.2.3", null);
-    result.IsValid.ShouldBeFalse();
-    result.ExpectedTag.ShouldBeNull();
-    result.Error.ShouldNotBeNull();
-    result.Error.ShouldContain("Directory.Build.props");
+    TagAssertionResult tagAssertionResult = TagAssertion.Validate("v1.2.3", null);
+    tagAssertionResult.IsValid.ShouldBeFalse();
+    tagAssertionResult.ExpectedTag.ShouldBeNull();
+    tagAssertionResult.Error.ShouldNotBeNull();
+    tagAssertionResult.Error.ShouldContain("Directory.Build.props");
     await Task.CompletedTask;
   }
 
   public static async Task Empty_props_version_fails_with_props_message()
   {
-    TagAssertionResult result = TagAssertion.Validate("v1.2.3", "");
-    result.IsValid.ShouldBeFalse();
-    result.ExpectedTag.ShouldBeNull();
-    result.Error.ShouldNotBeNull();
-    result.Error.ShouldContain("Directory.Build.props");
+    TagAssertionResult tagAssertionResult = TagAssertion.Validate("v1.2.3", "");
+    tagAssertionResult.IsValid.ShouldBeFalse();
+    tagAssertionResult.ExpectedTag.ShouldBeNull();
+    tagAssertionResult.Error.ShouldNotBeNull();
+    tagAssertionResult.Error.ShouldContain("Directory.Build.props");
     await Task.CompletedTask;
   }
 
   public static async Task Whitespace_props_version_fails_with_props_message()
   {
-    TagAssertionResult result = TagAssertion.Validate("v1.2.3", "   ");
-    result.IsValid.ShouldBeFalse();
-    result.ExpectedTag.ShouldBeNull();
-    result.Error.ShouldNotBeNull();
-    result.Error.ShouldContain("Directory.Build.props");
+    TagAssertionResult tagAssertionResult = TagAssertion.Validate("v1.2.3", "   ");
+    tagAssertionResult.IsValid.ShouldBeFalse();
+    tagAssertionResult.ExpectedTag.ShouldBeNull();
+    tagAssertionResult.Error.ShouldNotBeNull();
+    tagAssertionResult.Error.ShouldContain("Directory.Build.props");
     await Task.CompletedTask;
   }
 
   public static async Task Branch_name_master_fails()
   {
-    TagAssertionResult result = TagAssertion.Validate("master", "1.2.3");
-    result.IsValid.ShouldBeFalse();
-    result.ExpectedTag.ShouldBe("v1.2.3");
+    TagAssertionResult tagAssertionResult = TagAssertion.Validate("master", "1.2.3");
+    tagAssertionResult.IsValid.ShouldBeFalse();
+    tagAssertionResult.ExpectedTag.ShouldBe("v1.2.3");
     await Task.CompletedTask;
   }
 }

@@ -42,9 +42,9 @@ public class RuntimeParityTests
 
   public static async Task Should_reject_undefined_numeric_enum_via_registry()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("999", typeof(Priority), out object? result);
+    bool success = typeConverterRegistry.TryConvert("999", typeof(Priority), out object? result);
 
     success.ShouldBeFalse();
     result.ShouldBeNull();
@@ -54,9 +54,9 @@ public class RuntimeParityTests
 
   public static async Task Should_accept_defined_numeric_enum_via_registry()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("10", typeof(Priority), out object? result);
+    bool success = typeConverterRegistry.TryConvert("10", typeof(Priority), out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
@@ -68,9 +68,9 @@ public class RuntimeParityTests
 
   public static async Task Should_accept_enum_name_via_registry()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("High", typeof(Priority), out object? result);
+    bool success = typeConverterRegistry.TryConvert("High", typeof(Priority), out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
@@ -82,9 +82,9 @@ public class RuntimeParityTests
 
   public static async Task Should_reject_flags_raw_numeric_via_registry()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("12", typeof(FilePermissions), out object? result);
+    bool success = typeConverterRegistry.TryConvert("12", typeof(FilePermissions), out object? result);
 
     success.ShouldBeFalse();
     result.ShouldBeNull();
@@ -94,30 +94,30 @@ public class RuntimeParityTests
 
   public static async Task Should_accept_flags_comma_separated_names_via_registry()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("Read,Write", typeof(FilePermissions), out object? result);
+    bool success = typeConverterRegistry.TryConvert("Read,Write", typeof(FilePermissions), out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
-    FilePermissions permissions = (FilePermissions)result!;
-    permissions.ShouldBe(FilePermissions.ReadWrite);
+    FilePermissions filePermissions = (FilePermissions)result!;
+    filePermissions.ShouldBe(FilePermissions.ReadWrite);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_double_invariant_under_de_de_via_registry()
   {
-    CultureInfo originalCulture = CultureInfo.CurrentCulture;
-    CultureInfo originalUiCulture = CultureInfo.CurrentUICulture;
+    CultureInfo originalCultureInfo = CultureInfo.CurrentCulture;
+    CultureInfo originalUiCultureInfo = CultureInfo.CurrentUICulture;
     CultureInfo.CurrentCulture = new CultureInfo("de-DE");
     CultureInfo.CurrentUICulture = new CultureInfo("de-DE");
 
     try
     {
-      TypeConverterRegistry registry = new();
+      TypeConverterRegistry typeConverterRegistry = new();
 
-      bool success = registry.TryConvert("3.14", typeof(double), out object? result);
+      bool success = typeConverterRegistry.TryConvert("3.14", typeof(double), out object? result);
 
       success.ShouldBeTrue();
       result.ShouldNotBeNull();
@@ -126,8 +126,8 @@ public class RuntimeParityTests
     }
     finally
     {
-      CultureInfo.CurrentCulture = originalCulture;
-      CultureInfo.CurrentUICulture = originalUiCulture;
+      CultureInfo.CurrentCulture = originalCultureInfo;
+      CultureInfo.CurrentUICulture = originalUiCultureInfo;
     }
 
     await Task.CompletedTask;
@@ -135,16 +135,16 @@ public class RuntimeParityTests
 
   public static async Task Should_parse_comma_double_as_thousands_under_de_de_via_registry()
   {
-    CultureInfo originalCulture = CultureInfo.CurrentCulture;
-    CultureInfo originalUiCulture = CultureInfo.CurrentUICulture;
+    CultureInfo originalCultureInfo = CultureInfo.CurrentCulture;
+    CultureInfo originalUiCultureInfo = CultureInfo.CurrentUICulture;
     CultureInfo.CurrentCulture = new CultureInfo("de-DE");
     CultureInfo.CurrentUICulture = new CultureInfo("de-DE");
 
     try
     {
-      TypeConverterRegistry registry = new();
+      TypeConverterRegistry typeConverterRegistry = new();
 
-      bool success = registry.TryConvert("3,14", typeof(double), out object? result);
+      bool success = typeConverterRegistry.TryConvert("3,14", typeof(double), out object? result);
 
       success.ShouldBeTrue();
       result.ShouldNotBeNull();
@@ -153,8 +153,8 @@ public class RuntimeParityTests
     }
     finally
     {
-      CultureInfo.CurrentCulture = originalCulture;
-      CultureInfo.CurrentUICulture = originalUiCulture;
+      CultureInfo.CurrentCulture = originalCultureInfo;
+      CultureInfo.CurrentUICulture = originalUiCultureInfo;
     }
 
     await Task.CompletedTask;
@@ -162,16 +162,16 @@ public class RuntimeParityTests
 
   public static async Task Should_parse_datetime_invariant_under_de_de_via_registry()
   {
-    CultureInfo originalCulture = CultureInfo.CurrentCulture;
-    CultureInfo originalUiCulture = CultureInfo.CurrentUICulture;
+    CultureInfo originalCultureInfo = CultureInfo.CurrentCulture;
+    CultureInfo originalUiCultureInfo = CultureInfo.CurrentUICulture;
     CultureInfo.CurrentCulture = new CultureInfo("de-DE");
     CultureInfo.CurrentUICulture = new CultureInfo("de-DE");
 
     try
     {
-      TypeConverterRegistry registry = new();
+      TypeConverterRegistry typeConverterRegistry = new();
 
-      bool success = registry.TryConvert("2024-01-15", typeof(DateTime), out object? result);
+      bool success = typeConverterRegistry.TryConvert("2024-01-15", typeof(DateTime), out object? result);
 
       success.ShouldBeTrue();
       result.ShouldNotBeNull();
@@ -182,8 +182,8 @@ public class RuntimeParityTests
     }
     finally
     {
-      CultureInfo.CurrentCulture = originalCulture;
-      CultureInfo.CurrentUICulture = originalUiCulture;
+      CultureInfo.CurrentCulture = originalCultureInfo;
+      CultureInfo.CurrentUICulture = originalUiCultureInfo;
     }
 
     await Task.CompletedTask;
@@ -191,9 +191,9 @@ public class RuntimeParityTests
 
   public static async Task Should_accept_yes_via_registry()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("yes", typeof(bool), out object? result);
+    bool success = typeConverterRegistry.TryConvert("yes", typeof(bool), out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
@@ -205,9 +205,9 @@ public class RuntimeParityTests
 
   public static async Task Should_accept_no_via_registry()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("no", typeof(bool), out object? result);
+    bool success = typeConverterRegistry.TryConvert("no", typeof(bool), out object? result);
 
     success.ShouldBeTrue();
     result.ShouldNotBeNull();
@@ -219,9 +219,9 @@ public class RuntimeParityTests
 
   public static async Task Should_reject_invalid_bool_via_registry()
   {
-    TypeConverterRegistry registry = new();
+    TypeConverterRegistry typeConverterRegistry = new();
 
-    bool success = registry.TryConvert("maybe", typeof(bool), out object? result);
+    bool success = typeConverterRegistry.TryConvert("maybe", typeof(bool), out object? result);
 
     success.ShouldBeFalse();
     result.ShouldBeNull();

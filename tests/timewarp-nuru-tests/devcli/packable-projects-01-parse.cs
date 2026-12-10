@@ -329,16 +329,16 @@ public class PackableProjectParseTests
 
   public static async Task Duplicate_package_id_throws_naming_both_paths()
   {
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(() =>
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(() =>
       PackableProjectService.ValidateDerivedSet
       ([
         new PackableProject("source/a/a.csproj", "Same.Id"),
         new PackableProject("source/b/b.csproj", "Same.Id")
       ]));
 
-    exception.Message.ShouldContain("source/a/a.csproj");
-    exception.Message.ShouldContain("source/b/b.csproj");
-    exception.Message.ShouldContain("Same.Id");
+    invalidOperationException.Message.ShouldContain("source/a/a.csproj");
+    invalidOperationException.Message.ShouldContain("source/b/b.csproj");
+    invalidOperationException.Message.ShouldContain("Same.Id");
 
     await Task.CompletedTask;
   }

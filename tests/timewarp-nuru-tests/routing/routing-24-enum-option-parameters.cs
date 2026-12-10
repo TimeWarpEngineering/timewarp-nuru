@@ -40,175 +40,175 @@ public class EnumOptionParameterTests
 
   public static async Task Should_bind_enum_option_parameter()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env {env}")
         .WithHandler((Environment env) => $"env:{env}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--env", "Prod"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--env", "Prod"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("env:Prod").ShouldBeTrue();
+    testTerminal.OutputContains("env:Prod").ShouldBeTrue();
   }
 
   public static async Task Should_bind_enum_option_case_insensitive()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env {env}")
         .WithHandler((Environment env) => $"env:{env}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--env", "prod"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--env", "prod"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("env:Prod").ShouldBeTrue();
+    testTerminal.OutputContains("env:Prod").ShouldBeTrue();
   }
 
   public static async Task Should_bind_enum_option_with_equals_syntax()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env {env}")
         .WithHandler((Environment env) => $"env:{env}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--env=staging"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--env=staging"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("env:Staging").ShouldBeTrue();
+    testTerminal.OutputContains("env:Staging").ShouldBeTrue();
   }
 
   public static async Task Should_show_error_for_invalid_enum_value()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env {env}")
         .WithHandler((Environment env) => $"env:{env}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--env", "invalid"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--env", "invalid"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Error").ShouldBeTrue();
-    terminal.ErrorContains("Dev").ShouldBeTrue("Should show valid values");
-    terminal.ErrorContains("Staging").ShouldBeTrue("Should show valid values");
-    terminal.ErrorContains("Prod").ShouldBeTrue("Should show valid values");
+    testTerminal.ErrorContains("Error").ShouldBeTrue();
+    testTerminal.ErrorContains("Dev").ShouldBeTrue("Should show valid values");
+    testTerminal.ErrorContains("Staging").ShouldBeTrue("Should show valid values");
+    testTerminal.ErrorContains("Prod").ShouldBeTrue("Should show valid values");
   }
 
   public static async Task Should_bind_optional_enum_option_when_provided()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env? {env?}")
         .WithHandler((Environment? env) => $"env:{env?.ToString() ?? "null"}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--env", "Dev"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--env", "Dev"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("env:Dev").ShouldBeTrue();
+    testTerminal.OutputContains("env:Dev").ShouldBeTrue();
   }
 
   public static async Task Should_bind_optional_enum_option_when_not_provided()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env? {env?}")
         .WithHandler((Environment? env) => $"env:{env?.ToString() ?? "null"}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy"]);
+    int exitCode = await nuruApp.RunAsync(["deploy"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("env:null").ShouldBeTrue();
+    testTerminal.OutputContains("env:null").ShouldBeTrue();
   }
 
   public static async Task Should_bind_enum_option_with_positional_params()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {name} --env {env}")
         .WithHandler((string name, Environment env) => $"name:{name}|env:{env}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "myapp", "--env", "Staging"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "myapp", "--env", "Staging"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("name:myapp|env:Staging").ShouldBeTrue();
+    testTerminal.OutputContains("name:myapp|env:Staging").ShouldBeTrue();
   }
 
   public static async Task Should_bind_enum_option_with_flag()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env {env} --verbose")
         .WithHandler((Environment env, bool verbose) => $"env:{env}|verbose:{verbose}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--env", "Prod", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--env", "Prod", "--verbose"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("env:Prod|verbose:True").ShouldBeTrue();
+    testTerminal.OutputContains("env:Prod|verbose:True").ShouldBeTrue();
   }
 
   public static async Task Should_bind_multiple_enum_options()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env {env} --log {level}")
         .WithHandler((Environment env, LogLevel level) => $"env:{env}|log:{level}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--env", "Staging", "--log", "Debug"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--env", "Staging", "--log", "Debug"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("env:Staging|log:Debug").ShouldBeTrue();
+    testTerminal.OutputContains("env:Staging|log:Debug").ShouldBeTrue();
   }
 
   public static async Task Should_bind_enum_option_with_short_form()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env,-e {env}")
         .WithHandler((Environment env) => $"env:{env}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "-e", "Dev"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "-e", "Dev"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("env:Dev").ShouldBeTrue();
+    testTerminal.OutputContains("env:Dev").ShouldBeTrue();
   }
 }
 

@@ -26,115 +26,115 @@ public class StringTypeConstraintTests
 
   public static async Task Should_bind_string_typed_parameter()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {message:string}").WithHandler((string message) => $"message:{message}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["echo", "hello"]);
+    int exitCode = await nuruApp.RunAsync(["echo", "hello"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("message:hello").ShouldBeTrue();
+    testTerminal.OutputContains("message:hello").ShouldBeTrue();
   }
 
   public static async Task Should_bind_string_typed_parameter_with_uppercase_constraint()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("shout {message:String}").WithHandler((string message) => $"shout:{message}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["shout", "hey"]);
+    int exitCode = await nuruApp.RunAsync(["shout", "hey"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("shout:hey").ShouldBeTrue();
+    testTerminal.OutputContains("shout:hey").ShouldBeTrue();
   }
 
   public static async Task Should_bind_optional_string_typed_parameter_when_provided()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name:string?}").WithHandler((string? name) => $"name:{name ?? "NULL"}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["greet", "Ada"]);
+    int exitCode = await nuruApp.RunAsync(["greet", "Ada"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("name:Ada").ShouldBeTrue();
+    testTerminal.OutputContains("name:Ada").ShouldBeTrue();
   }
 
   public static async Task Should_bind_optional_string_typed_parameter_as_null_when_omitted()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name:string?}").WithHandler((string? name) => $"name:{name ?? "NULL"}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["greet"]);
+    int exitCode = await nuruApp.RunAsync(["greet"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("name:NULL").ShouldBeTrue();
+    testTerminal.OutputContains("name:NULL").ShouldBeTrue();
   }
 
   public static async Task Should_bind_string_typed_parameter_next_to_int_typed_parameter()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("repeat {text:string} {count:int}")
         .WithHandler((string text, int count) => $"text:{text},count:{count}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["repeat", "abc", "3"]);
+    int exitCode = await nuruApp.RunAsync(["repeat", "abc", "3"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("text:abc,count:3").ShouldBeTrue();
+    testTerminal.OutputContains("text:abc,count:3").ShouldBeTrue();
   }
 
   public static async Task Should_bind_string_typed_option()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("tag --label {label:string}").WithHandler((string label) => $"label:{label}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["tag", "--label", "release"]);
+    int exitCode = await nuruApp.RunAsync(["tag", "--label", "release"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("label:release").ShouldBeTrue();
+    testTerminal.OutputContains("label:release").ShouldBeTrue();
   }
 
   public static async Task Should_bind_optional_string_typed_option_when_provided()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("note --title? {title:string?}").WithHandler((string? title) => $"title:{title ?? "NULL"}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["note", "--title", "draft"]);
+    int exitCode = await nuruApp.RunAsync(["note", "--title", "draft"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("title:draft").ShouldBeTrue();
+    testTerminal.OutputContains("title:draft").ShouldBeTrue();
   }
 
   public static async Task Should_bind_optional_string_typed_option_as_null_when_omitted()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("note --title? {title:string?}").WithHandler((string? title) => $"title:{title ?? "NULL"}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["note"]);
+    int exitCode = await nuruApp.RunAsync(["note"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("title:NULL").ShouldBeTrue();
+    testTerminal.OutputContains("title:NULL").ShouldBeTrue();
   }
 }
 

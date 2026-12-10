@@ -48,62 +48,62 @@ public class NestedRouteGroupTests
 
   public static async Task Should_concatenate_two_level_nested_group_prefixes()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Issue160TwoLevelCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["issue160-level1", "two-level-action"]);
+    int exitCode = await nuruApp.RunAsync(["issue160-level1", "two-level-action"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Two-level action executed").ShouldBeTrue();
+    testTerminal.OutputContains("Two-level action executed").ShouldBeTrue();
   }
 
   public static async Task Should_concatenate_three_level_nested_group_prefixes()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Issue160PeekCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["issue160-ccc1-demo", "queue", "peek"]);
+    int exitCode = await nuruApp.RunAsync(["issue160-ccc1-demo", "queue", "peek"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Peeking at queue").ShouldBeTrue();
+    testTerminal.OutputContains("Peeking at queue").ShouldBeTrue();
   }
 
   public static async Task Should_concatenate_four_level_nested_group_prefixes()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Issue160UploadCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["issue160-cloud", "azure", "storage", "upload", "myfile.txt"]);
+    int exitCode = await nuruApp.RunAsync(["issue160-cloud", "azure", "storage", "upload", "myfile.txt"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Uploading: myfile.txt").ShouldBeTrue();
+    testTerminal.OutputContains("Uploading: myfile.txt").ShouldBeTrue();
   }
 
   public static async Task Should_skip_ancestors_without_route_group_attribute()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<Issue160MixedCommand>()
       .Build();
 
-    int exitCode = await app.RunAsync(["issue160-root", "mixed-action"]);
+    int exitCode = await nuruApp.RunAsync(["issue160-root", "mixed-action"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Mixed inheritance action executed").ShouldBeTrue();
+    testTerminal.OutputContains("Mixed inheritance action executed").ShouldBeTrue();
   }
 }
 

@@ -37,9 +37,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandlerConstructors
       IReadOnlyDictionary<string, string>? config = null,
       string assemblyName = "NuruH008MissingHandler")
     {
-      CSharpGeneratorDriver driver = CreateDriver(source, config, assemblyName, out CSharpCompilation compilation);
-      GeneratorDriver ran = driver.RunGenerators(compilation);
-      return ran.GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CreateDriver(source, config, assemblyName, out CSharpCompilation cSharpCompilation);
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGenerators(cSharpCompilation);
+      return ranGeneratorDriver.GetRunResult();
     }
 
     private static CSharpCompilation UpdateCompilation(
@@ -48,25 +48,25 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandlerConstructors
       out string generated,
       out IEnumerable<Diagnostic> diagnostics)
     {
-      CSharpGeneratorDriver driver = CreateDriver(source, config, "NuruMediatorDispatch", out CSharpCompilation compilation);
-      GeneratorDriver ran = driver.RunGeneratorsAndUpdateCompilation(
-        compilation,
-        out Compilation updated,
+      CSharpGeneratorDriver cSharpGeneratorDriver = CreateDriver(source, config, "NuruMediatorDispatch", out CSharpCompilation cSharpCompilation);
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(
+        cSharpCompilation,
+        out Compilation updatedCompilation,
         out System.Collections.Immutable.ImmutableArray<Diagnostic> generatorDiagnostics);
       generated = string.Join(
         "\n",
-        ran.GetRunResult().Results.SelectMany(generator => generator.GeneratedSources).Select(sourceText => sourceText.SourceText.ToString()));
-      diagnostics = generatorDiagnostics.Concat(updated.GetDiagnostics());
-      return (CSharpCompilation)updated;
+        ranGeneratorDriver.GetRunResult().Results.SelectMany(generator => generator.GeneratedSources).Select(sourceText => sourceText.SourceText.ToString()));
+      diagnostics = generatorDiagnostics.Concat(updatedCompilation.GetDiagnostics());
+      return (CSharpCompilation)updatedCompilation;
     }
 
     private static CSharpGeneratorDriver CreateDriver(
       string source,
       IReadOnlyDictionary<string, string>? config,
       string assemblyName,
-      out CSharpCompilation compilation)
+      out CSharpCompilation cSharpCompilation)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
@@ -75,33 +75,33 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandlerConstructors
           references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      compilation = CSharpCompilation.Create(
+      cSharpCompilation = CSharpCompilation.Create(
         assemblyName: assemblyName,
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
       if (config is null)
-        return driver;
+        return cSharpGeneratorDriver;
 
-      return (CSharpGeneratorDriver)driver.WithUpdatedAnalyzerConfigOptions(new MapConfig(config));
+      return (CSharpGeneratorDriver)cSharpGeneratorDriver.WithUpdatedAnalyzerConfigOptions(new MapConfig(config));
     }
 
     private sealed class MapConfig : AnalyzerConfigOptionsProvider
     {
-      private readonly MapOptions Options;
+      private readonly MapOptions OptionsMapOptions;
 
       public MapConfig(IReadOnlyDictionary<string, string> values)
       {
-        Options = new MapOptions(values);
+        OptionsMapOptions = new MapOptions(values);
       }
 
-      public override AnalyzerConfigOptions GlobalOptions => Options;
+      public override AnalyzerConfigOptions GlobalOptions => OptionsMapOptions;
 
-      public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => Options;
+      public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => OptionsMapOptions;
 
-      public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => Options;
+      public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => OptionsMapOptions;
 
       private sealed class MapOptions : AnalyzerConfigOptions
       {
@@ -117,8 +117,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandlerConstructors
       }
     }
 
-    private static string GeneratedText(GeneratorDriverRunResult result) =>
-      string.Join("\n", result.Results.SelectMany(generator => generator.GeneratedSources).Select(source => source.SourceText.ToString()));
+    private static string GeneratedText(GeneratorDriverRunResult generatorDriverRunResult) =>
+      string.Join("\n", generatorDriverRunResult.Results.SelectMany(generator => generator.GeneratedSources).Select(source => source.SourceText.ToString()));
 
     public static async Task Should_report_nuru_h009_when_the_endpoint_has_no_callable_constructor()
     {
@@ -149,13 +149,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandlerConstructors
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      Diagnostic diagnostic = result.Diagnostics
-        .Concat(result.Results.SelectMany(generator => generator.Diagnostics))
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      Diagnostic diagnostic = generatorDriverRunResult.Diagnostics
+        .Concat(generatorDriverRunResult.Results.SelectMany(generator => generator.Diagnostics))
         .First(item => item.Id == "NURU_H009");
       diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
       diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("no accessible parameterless constructor");
-      GeneratedText(result).ShouldNotContain("T508BadCtorQuery __command");
+      GeneratedText(generatorDriverRunResult).ShouldNotContain("T508BadCtorQuery __command");
       await Task.CompletedTask;
     }
 
@@ -225,12 +225,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandlerConstructors
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      result.Diagnostics
-        .Concat(result.Results.SelectMany(generator => generator.Diagnostics))
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      generatorDriverRunResult.Diagnostics
+        .Concat(generatorDriverRunResult.Results.SelectMany(generator => generator.Diagnostics))
         .Any(item => item.Id == "NURU_H009")
         .ShouldBeTrue();
-      GeneratedText(result).ShouldNotContain("T508HiddenCtorQuery __command");
+      GeneratedText(generatorDriverRunResult).ShouldNotContain("T508HiddenCtorQuery __command");
       await Task.CompletedTask;
     }
 
@@ -269,12 +269,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandlerConstructors
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      result.Diagnostics
-        .Concat(result.Results.SelectMany(generator => generator.Diagnostics))
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      generatorDriverRunResult.Diagnostics
+        .Concat(generatorDriverRunResult.Results.SelectMany(generator => generator.Diagnostics))
         .Any(item => item.Id == "NURU_H009")
         .ShouldBeFalse();
-      GeneratedText(result).ShouldContain("T508OptionalCtorQuery __command = new()");
+      GeneratedText(generatorDriverRunResult).ShouldContain("T508OptionalCtorQuery __command = new()");
       await Task.CompletedTask;
     }
 
@@ -298,9 +298,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandlerConstructors
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      Diagnostic diagnostic = result.Diagnostics
-        .Concat(result.Results.SelectMany(generator => generator.Diagnostics))
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      Diagnostic diagnostic = generatorDriverRunResult.Diagnostics
+        .Concat(generatorDriverRunResult.Results.SelectMany(generator => generator.Diagnostics))
         .First(item => item.Id == "NURU_H009");
       diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("it is abstract");
       await Task.CompletedTask;

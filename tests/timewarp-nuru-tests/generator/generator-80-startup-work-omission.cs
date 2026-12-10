@@ -41,9 +41,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen80StartupWorkOmission
 
     private static GeneratorRun Run(string source)
     {
-      CSharpParseOptions parseOptions = CSharpParseOptions.Default
+      CSharpParseOptions cSharpParseOptions = CSharpParseOptions.Default
         .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "TimeWarp.Nuru.Generated")]);
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source, parseOptions, path: "app.cs");
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, cSharpParseOptions, path: "app.cs");
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -54,19 +54,19 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen80StartupWorkOmission
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "Gen80App",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(
         generators: [new NuruGenerator().AsSourceGenerator()],
-        parseOptions: parseOptions);
-      _ = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out _);
+        parseOptions: cSharpParseOptions);
+      _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out _);
 
-      string generated = string.Join("\n", output.SyntaxTrees.Where(t => t != tree).Select(static t => t.ToString()));
-      ImmutableArray<Diagnostic> errors = [.. output.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      string generated = string.Join("\n", outputCompilation.SyntaxTrees.Where(t => t != syntaxTree).Select(static t => t.ToString()));
+      ImmutableArray<Diagnostic> errors = [.. outputCompilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
       return new GeneratorRun(errors, generated);
     }
 
@@ -97,12 +97,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen80StartupWorkOmission
 
     public static async Task Plain_app_should_build_no_configuration()
     {
-      GeneratorRun run = Run(PlainApp);
+      GeneratorRun generatorRun = Run(PlainApp);
 
-      run.CompileErrors.ShouldBeEmpty(Describe(run.CompileErrors));
-      run.GeneratedSource.ShouldNotContain("ConfigurationBuilder()");
-      run.GeneratedSource.ShouldNotContain(MinimalMarker);
-      run.GeneratedSource.ShouldContain("EnsureServicesInitialized(app, null);");
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      generatorRun.GeneratedSource.ShouldNotContain("ConfigurationBuilder()");
+      generatorRun.GeneratedSource.ShouldNotContain(MinimalMarker);
+      generatorRun.GeneratedSource.ShouldContain("EnsureServicesInitialized(app, null);");
       await Task.CompletedTask;
     }
 
@@ -122,28 +122,28 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen80StartupWorkOmission
         return await app.RunAsync(args);
         """;
 
-      GeneratorRun run = Run(Source);
+      GeneratorRun generatorRun = Run(Source);
 
-      run.CompileErrors.ShouldBeEmpty(Describe(run.CompileErrors));
-      run.GeneratedSource.ShouldContain(MinimalMarker);
-      run.GeneratedSource.ShouldNotContain("EnsureServicesInitialized(app, null)");
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      generatorRun.GeneratedSource.ShouldContain(MinimalMarker);
+      generatorRun.GeneratedSource.ShouldNotContain("EnsureServicesInitialized(app, null)");
       await Task.CompletedTask;
     }
 
     public static async Task Json_args_and_invocation_dispatch_should_run_in_their_own_methods()
     {
-      GeneratorRun run = Run(PlainApp);
+      GeneratorRun generatorRun = Run(PlainApp);
 
-      run.CompileErrors.ShouldBeEmpty(Describe(run.CompileErrors));
-      string body = ExecuteRouteAsyncBody(run.GeneratedSource);
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      string body = ExecuteRouteAsyncBody(generatorRun.GeneratedSource);
       body.ShouldNotContain("JsonDocument.Parse");
       body.ShouldNotContain("__jsonMap");
       body.ShouldNotContain("switch (__invocation.NuruBoundRequest)");
       body.ShouldContain("__ReadJsonArgsAsync(app, __jsonArgsValue, fromRepl, cancellationToken)");
       body.ShouldContain("return await __DispatchInvocationAsync(app, args, routeArgs, cancellationToken, fromRepl, null, __invocation)");
       body.ShouldContain("return await __DispatchJsonArgsAsync(app, args, routeArgs, cancellationToken, fromRepl, null, __jsonDoc)");
-      run.GeneratedSource.ShouldContain("private static async Task<int> __DispatchJsonArgsAsync");
-      run.GeneratedSource.ShouldContain("private static async Task<int> __DispatchInvocationAsync");
+      generatorRun.GeneratedSource.ShouldContain("private static async Task<int> __DispatchJsonArgsAsync");
+      generatorRun.GeneratedSource.ShouldContain("private static async Task<int> __DispatchInvocationAsync");
       await Task.CompletedTask;
     }
 
@@ -164,10 +164,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen80StartupWorkOmission
         return await app.RunAsync(args);
         """;
 
-      GeneratorRun run = Run(Source);
+      GeneratorRun generatorRun = Run(Source);
 
-      run.CompileErrors.ShouldBeEmpty(Describe(run.CompileErrors));
-      string body = ExecuteRouteAsyncBody(run.GeneratedSource);
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      string body = ExecuteRouteAsyncBody(generatorRun.GeneratedSource);
       body.ShouldContain("fromRepl, configuration, __invocation)");
       body.ShouldContain("fromRepl, configuration, __jsonDoc)");
       await Task.CompletedTask;

@@ -126,9 +126,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
       }
       """;
 
-    private static readonly Lazy<MetadataReference> LibraryReference = new(() => EmitLibrary(Library, "RefContractsLib"));
+    private static readonly Lazy<MetadataReference> LibraryReferenceLazy = new(() => EmitLibrary(Library, "RefContractsLib"));
 
-    private static readonly Lazy<MetadataReference> LibraryCompilationReference =
+    private static readonly Lazy<MetadataReference> LibraryCompilationReferenceLazy =
       new(() => CompileLibrary(Library, "RefContractsLib").ToMetadataReference());
 
     public static async Task Should_extract_a_referenced_operation_mapped_with_map_of_t()
@@ -222,18 +222,18 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
 
     public static async Task Should_require_a_record_parameter_only_on_the_called_constructor()
     {
-      Output record = Generate(MapApp("RefRecordQuery"));
+      Output recordOutput = Generate(MapApp("RefRecordQuery"));
 
-      record.Errors.ShouldBeEmpty();
-      record.Generated.ShouldContain("ref-record --Name {name} [--Count {count}]");
-      record.Generated.ShouldContain("Missing required value 'Name'");
+      recordOutput.Errors.ShouldBeEmpty();
+      recordOutput.Generated.ShouldContain("ref-record --Name {name} [--Count {count}]");
+      recordOutput.Generated.ShouldContain("Missing required value 'Name'");
 
-      foreach (Output note in new[] { Generate(MapApp("RefNoteQuery")), Generate(MapApp("RefNoteQuery"), LibraryCompilationReference.Value) })
+      foreach (Output noteOutput in new[] { Generate(MapApp("RefNoteQuery")), Generate(MapApp("RefNoteQuery"), LibraryCompilationReferenceLazy.Value) })
       {
-        note.Errors.ShouldBeEmpty();
-        note.Generated.ShouldContain("ref-note [--Title {title}]");
-        note.Generated.ShouldContain("__commandDefaults.Title");
-        note.Generated.ShouldNotContain("Missing required value 'Title'");
+        noteOutput.Errors.ShouldBeEmpty();
+        noteOutput.Generated.ShouldContain("ref-note [--Title {title}]");
+        noteOutput.Generated.ShouldContain("__commandDefaults.Title");
+        noteOutput.Generated.ShouldNotContain("Missing required value 'Title'");
       }
 
       await Task.CompletedTask;
@@ -241,12 +241,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
 
     public static async Task Should_report_at_the_map_call_for_a_compilation_reference()
     {
-      Output output = Generate(MapApp("RefHiddenHandlerQuery"), LibraryCompilationReference.Value);
+      Output output = Generate(MapApp("RefHiddenHandlerQuery"), LibraryCompilationReferenceLazy.Value);
 
       output.Errors.ShouldBeEmpty();
       output.Generated.ShouldContain("\"ref-hidden\"");
-      Diagnostic h008 = output.Diagnostics.Single(static d => d.Id == "NURU_H008");
-      h008.Location.SourceTree?.FilePath.ShouldBe("app.cs");
+      Diagnostic h008Diagnostic = output.Diagnostics.Single(static d => d.Id == "NURU_H008");
+      h008Diagnostic.Location.SourceTree?.FilePath.ShouldBe("app.cs");
       await Task.CompletedTask;
     }
 
@@ -307,15 +307,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
 
     public static async Task Should_keep_a_mapped_referenced_endpoint_out_of_discovery()
     {
-      Output discovering = Generate(TwoApps(".DiscoverEndpoints()"));
-      Output plain = Generate(TwoApps(""));
+      Output discoveringOutput = Generate(TwoApps(".DiscoverEndpoints()"));
+      Output plainOutput = Generate(TwoApps(""));
 
-      discovering.Errors.ShouldBeEmpty();
-      plain.Errors.ShouldBeEmpty();
-      discovering.Generated.ShouldContain("\"local\"");
+      discoveringOutput.Errors.ShouldBeEmpty();
+      plainOutput.Errors.ShouldBeEmpty();
+      discoveringOutput.Generated.ShouldContain("\"local\"");
 
-      CountOccurrences(discovering.Generated, "__JsonRouteWords_").ShouldBe(CountOccurrences(plain.Generated, "__JsonRouteWords_"));
-      CountOccurrences(discovering.Generated, "[\"ref-add\"]").ShouldBe(1);
+      CountOccurrences(discoveringOutput.Generated, "__JsonRouteWords_").ShouldBe(CountOccurrences(plainOutput.Generated, "__JsonRouteWords_"));
+      CountOccurrences(discoveringOutput.Generated, "[\"ref-add\"]").ShouldBe(1);
       await Task.CompletedTask;
     }
 
@@ -362,31 +362,31 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
 
     private sealed record Output(string Generated, ImmutableArray<Diagnostic> Diagnostics, string[] Errors);
 
-    private static Output Generate(string app, MetadataReference? library = null)
+    private static Output Generate(string app, MetadataReference? libraryMetadataReference = null)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(app, path: "app.cs");
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(app, path: "app.cs");
       List<MetadataReference> references = BuildReferences();
-      references.Add(library ?? LibraryReference.Value);
+      references.Add(libraryMetadataReference ?? LibraryReferenceLazy.Value);
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "Gen59App",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      GeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator())
-        .RunGeneratorsAndUpdateCompilation(compilation, out Compilation updated, out ImmutableArray<Diagnostic> generatorDiagnostics);
-      GeneratorDriverRunResult result = driver.GetRunResult();
-      result.Results.Length.ShouldBe(1);
-      result.Results[0].Exception.ShouldBeNull();
+      GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(new NuruGenerator())
+        .RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation updatedCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
+      GeneratorDriverRunResult generatorDriverRunResult = generatorDriver.GetRunResult();
+      generatorDriverRunResult.Results.Length.ShouldBe(1);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
       string generated = string.Join(
         "\n",
-        result.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
 
       string[] errors =
       [
-        .. generatorDiagnostics.Concat(updated.GetDiagnostics())
+        .. generatorDiagnostics.Concat(updatedCompilation.GetDiagnostics())
           .Where(static d => d.Severity == DiagnosticSeverity.Error && d.Id != "CS9137")
           .Select(static d => d.ToString())
       ];
@@ -394,7 +394,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
       return new Output(generated, generatorDiagnostics, errors);
     }
 
-    private static readonly Lazy<ImmutableArray<MetadataReference>> PlatformReferences = new(static () =>
+    private static readonly Lazy<ImmutableArray<MetadataReference>> PlatformReferencesLazy = new(static () =>
     {
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       return
@@ -405,29 +405,29 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
       ];
     });
 
-    private static List<MetadataReference> BuildReferences() => [.. PlatformReferences.Value];
+    private static List<MetadataReference> BuildReferences() => [.. PlatformReferencesLazy.Value];
 
     private static CSharpCompilation CompileLibrary(string source, string assemblyName)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source, path: assemblyName + ".cs");
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, path: assemblyName + ".cs");
       return CSharpCompilation.Create(
         assemblyName: assemblyName,
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: BuildReferences(),
         options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
     }
 
     private static PortableExecutableReference EmitLibrary(string source, string assemblyName)
     {
-      CSharpCompilation compilation = CompileLibrary(source, assemblyName);
+      CSharpCompilation cSharpCompilation = CompileLibrary(source, assemblyName);
 
-      using MemoryStream stream = new();
-      EmitResult emitResult = compilation.Emit(stream);
+      using MemoryStream memoryStream = new();
+      EmitResult emitResult = cSharpCompilation.Emit(memoryStream);
       emitResult.Success.ShouldBeTrue(
         string.Join("\n", emitResult.Diagnostics.Select(static d => d.ToString())));
 
-      stream.Position = 0;
-      return MetadataReference.CreateFromStream(stream);
+      memoryStream.Position = 0;
+      return MetadataReference.CreateFromStream(memoryStream);
     }
   }
 }

@@ -16,10 +16,10 @@ static void ConfigureMyServices(IServiceCollection services)
   services.AddSingleton<ILfc17Service, Lfc17Service>();
 }
 
-using TestTerminal terminal = new();
+using TestTerminal testTerminal = new();
 
-NuruApp app = NuruApp.CreateBuilder()
-  .UseTerminal(terminal)
+NuruApp nuruApp = NuruApp.CreateBuilder()
+  .UseTerminal(testTerminal)
   .UseMicrosoftDependencyInjection()
   .ConfigureServices(ConfigureMyServices)
   .Map("lfc17-test")
@@ -28,13 +28,13 @@ NuruApp app = NuruApp.CreateBuilder()
     .Done()
   .Build();
 
-int exitCode = await app.RunAsync(["lfc17-test"]);
+int exitCode = await nuruApp.RunAsync(["lfc17-test"]);
 
 if (exitCode != 0)
   throw new InvalidOperationException($"Exit code was {exitCode}");
 
-if (!terminal.OutputContains("Local function service works!"))
-  throw new InvalidOperationException($"Output was '{terminal.Output}'");
+if (!testTerminal.OutputContains("Local function service works!"))
+  throw new InvalidOperationException($"Output was '{testTerminal.Output}'");
 
 return 0;
 

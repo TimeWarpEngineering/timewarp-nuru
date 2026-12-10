@@ -25,24 +25,24 @@ public class KillRingTests
 
   public static async Task Should_add_text_to_kill_ring()
   {
-    KillRing ring = new();
+    KillRing killRing = new();
 
-    ring.Add("hello");
+    killRing.Add("hello");
 
-    ring.ItemCount.ShouldBe(1);
-    ring.IsEmpty.ShouldBeFalse();
+    killRing.ItemCount.ShouldBe(1);
+    killRing.IsEmpty.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_yank_most_recent_text()
   {
-    KillRing ring = new();
-    ring.Add("first");
-    ring.Add("second");
-    ring.Add("third");
+    KillRing killRing = new();
+    killRing.Add("first");
+    killRing.Add("second");
+    killRing.Add("third");
 
-    string? yanked = ring.Yank();
+    string? yanked = killRing.Yank();
 
     yanked.ShouldBe("third");
 
@@ -51,127 +51,127 @@ public class KillRingTests
 
   public static async Task Should_cycle_through_ring_with_yank_pop()
   {
-    KillRing ring = new();
-    ring.Add("first");
-    ring.Add("second");
-    ring.Add("third");
-    ring.Yank();
+    KillRing killRing = new();
+    killRing.Add("first");
+    killRing.Add("second");
+    killRing.Add("third");
+    killRing.Yank();
 
-    ring.YankPop().ShouldBe("second");
-    ring.YankPop().ShouldBe("first");
-    ring.YankPop().ShouldBe("third");
+    killRing.YankPop().ShouldBe("second");
+    killRing.YankPop().ShouldBe("first");
+    killRing.YankPop().ShouldBe("third");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_append_to_last_entry_when_consecutive_kills()
   {
-    KillRing ring = new();
-    ring.Add("hello");
+    KillRing killRing = new();
+    killRing.Add("hello");
 
-    ring.AppendToLast(" world", prepend: false);
+    killRing.AppendToLast(" world", prepend: false);
 
-    ring.Yank().ShouldBe("hello world");
+    killRing.Yank().ShouldBe("hello world");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_prepend_to_last_entry_for_backward_kills()
   {
-    KillRing ring = new();
-    ring.Add("world");
+    KillRing killRing = new();
+    killRing.Add("world");
 
-    ring.AppendToLast("hello ", prepend: true);
+    killRing.AppendToLast("hello ", prepend: true);
 
-    ring.Yank().ShouldBe("hello world");
+    killRing.Yank().ShouldBe("hello world");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_not_allow_yank_pop_without_prior_yank()
   {
-    KillRing ring = new();
-    ring.Add("text");
+    KillRing killRing = new();
+    killRing.Add("text");
 
-    string? result = ring.YankPop();
+    string? result = killRing.YankPop();
 
     result.ShouldBeNull();
-    ring.CanYankPop.ShouldBeFalse();
+    killRing.CanYankPop.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_respect_ring_capacity()
   {
-    KillRing ring = new(capacity: 3);
+    KillRing killRing = new(capacity: 3);
 
-    ring.Add("first");
-    ring.Add("second");
-    ring.Add("third");
-    ring.Add("fourth");
+    killRing.Add("first");
+    killRing.Add("second");
+    killRing.Add("third");
+    killRing.Add("fourth");
 
-    ring.ItemCount.ShouldBe(3);
-    ring.Yank().ShouldBe("fourth");
-    ring.YankPop().ShouldBe("third");
-    ring.YankPop().ShouldBe("second");
-    ring.YankPop().ShouldBe("fourth");
+    killRing.ItemCount.ShouldBe(3);
+    killRing.Yank().ShouldBe("fourth");
+    killRing.YankPop().ShouldBe("third");
+    killRing.YankPop().ShouldBe("second");
+    killRing.YankPop().ShouldBe("fourth");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_return_null_from_empty_ring()
   {
-    KillRing ring = new();
+    KillRing killRing = new();
 
-    ring.Yank().ShouldBeNull();
-    ring.YankPop().ShouldBeNull();
-    ring.IsEmpty.ShouldBeTrue();
+    killRing.Yank().ShouldBeNull();
+    killRing.YankPop().ShouldBeNull();
+    killRing.IsEmpty.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_ignore_empty_text_on_add()
   {
-    KillRing ring = new();
+    KillRing killRing = new();
 
-    ring.Add("");
-    ring.Add(null!);
+    killRing.Add("");
+    killRing.Add(null!);
 
-    ring.IsEmpty.ShouldBeTrue();
+    killRing.IsEmpty.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_clear_ring()
   {
-    KillRing ring = new();
-    ring.Add("text");
-    ring.Yank();
+    KillRing killRing = new();
+    killRing.Add("text");
+    killRing.Yank();
 
-    ring.Clear();
+    killRing.Clear();
 
-    ring.IsEmpty.ShouldBeTrue();
-    ring.CanYankPop.ShouldBeFalse();
+    killRing.IsEmpty.ShouldBeTrue();
+    killRing.CanYankPop.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_kill_line_to_end_with_ctrl_k()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.Home);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.K, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello world");
+    testTerminal.QueueKey(ConsoleKey.Home);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.K, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hello")
         .WithHandler(() => "Success!")
         .AsQuery()
@@ -179,9 +179,9 @@ public class KillRingTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Success!")
+    testTerminal.OutputContains("Success!")
       .ShouldBeTrue("KillLine should remove text after cursor");
 
     await Task.CompletedTask;
@@ -189,21 +189,21 @@ public class KillRingTests
 
   public static async Task Should_kill_backward_to_line_start_with_ctrl_u()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.Home);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.RightArrow);
-    terminal.QueueKey(ConsoleKey.U, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello world");
+    testTerminal.QueueKey(ConsoleKey.Home);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.RightArrow);
+    testTerminal.QueueKey(ConsoleKey.U, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("world")
         .WithHandler(() => "Success!")
         .AsQuery()
@@ -211,9 +211,9 @@ public class KillRingTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Success!")
+    testTerminal.OutputContains("Success!")
       .ShouldBeTrue("BackwardKillInput should remove text before cursor");
 
     await Task.CompletedTask;
@@ -221,16 +221,16 @@ public class KillRingTests
 
   public static async Task Should_kill_word_backward_with_ctrl_w()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello world");
-    terminal.QueueKey(ConsoleKey.W, ctrl: true);
-    terminal.QueueKey(ConsoleKey.W, ctrl: true);
-    terminal.QueueKeys("greeting");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello world");
+    testTerminal.QueueKey(ConsoleKey.W, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.W, ctrl: true);
+    testTerminal.QueueKeys("greeting");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greeting")
         .WithHandler(() => "Success!")
         .AsQuery()
@@ -238,9 +238,9 @@ public class KillRingTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Success!")
+    testTerminal.OutputContains("Success!")
       .ShouldBeTrue("UnixWordRubout should delete words backward");
 
     await Task.CompletedTask;
@@ -248,16 +248,16 @@ public class KillRingTests
 
   public static async Task Should_yank_killed_text_with_ctrl_y()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello");
-    terminal.QueueKey(ConsoleKey.Home);
-    terminal.QueueKey(ConsoleKey.K, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Y, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello");
+    testTerminal.QueueKey(ConsoleKey.Home);
+    testTerminal.QueueKey(ConsoleKey.K, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Y, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hello")
         .WithHandler(() => "Success!")
         .AsQuery()
@@ -265,9 +265,9 @@ public class KillRingTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Success!")
+    testTerminal.OutputContains("Success!")
       .ShouldBeTrue("Yank should restore killed text");
 
     await Task.CompletedTask;
@@ -275,22 +275,22 @@ public class KillRingTests
 
   public static async Task Should_cycle_kill_ring_with_alt_y()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("first");
-    terminal.QueueKey(ConsoleKey.U, ctrl: true);
-    terminal.QueueKeys("second");
-    terminal.QueueKey(ConsoleKey.U, ctrl: true);
-    terminal.QueueKeys("third");
-    terminal.QueueKey(ConsoleKey.U, ctrl: true);
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("first");
+    testTerminal.QueueKey(ConsoleKey.U, ctrl: true);
+    testTerminal.QueueKeys("second");
+    testTerminal.QueueKey(ConsoleKey.U, ctrl: true);
+    testTerminal.QueueKeys("third");
+    testTerminal.QueueKey(ConsoleKey.U, ctrl: true);
 
-    terminal.QueueKey(ConsoleKey.Y, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Y, alt: true);
-    terminal.QueueKey(ConsoleKey.Y, alt: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    testTerminal.QueueKey(ConsoleKey.Y, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Y, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Y, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("first")
         .WithHandler(() => "Success!")
         .AsQuery()
@@ -298,9 +298,9 @@ public class KillRingTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Success!")
+    testTerminal.OutputContains("Success!")
       .ShouldBeTrue("YankPop should cycle through kill ring entries");
 
     await Task.CompletedTask;
@@ -308,16 +308,16 @@ public class KillRingTests
 
   public static async Task Should_append_consecutive_kills_to_same_entry()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("one two three");
-    terminal.QueueKey(ConsoleKey.Home);
-    terminal.QueueKey(ConsoleKey.K, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Y, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("one two three");
+    testTerminal.QueueKey(ConsoleKey.Home);
+    testTerminal.QueueKey(ConsoleKey.K, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Y, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("one two three")
         .WithHandler(() => "Success!")
         .AsQuery()
@@ -325,9 +325,9 @@ public class KillRingTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Success!")
+    testTerminal.OutputContains("Success!")
       .ShouldBeTrue("Consecutive kills should be combined when yanked");
 
     await Task.CompletedTask;
@@ -335,18 +335,18 @@ public class KillRingTests
 
   public static async Task Should_reset_kill_tracking_on_character_input()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("hello");
-    terminal.QueueKey(ConsoleKey.U, ctrl: true);
-    terminal.QueueKeys("x");
-    terminal.QueueKey(ConsoleKey.U, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Y, ctrl: true);
-    terminal.QueueKey(ConsoleKey.Y, alt: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("hello");
+    testTerminal.QueueKey(ConsoleKey.U, ctrl: true);
+    testTerminal.QueueKeys("x");
+    testTerminal.QueueKey(ConsoleKey.U, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Y, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Y, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hello")
         .WithHandler(() => "Got hello!")
         .AsQuery()
@@ -354,9 +354,9 @@ public class KillRingTests
       .AddRepl(options => options.EnableArrowHistory = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Got hello!")
+    testTerminal.OutputContains("Got hello!")
       .ShouldBeTrue("Character input should start new kill ring entry");
 
     await Task.CompletedTask;

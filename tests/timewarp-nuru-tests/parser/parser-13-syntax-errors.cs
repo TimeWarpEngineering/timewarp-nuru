@@ -26,72 +26,72 @@ public class SyntaxErrorTests
 
   public static async Task Should_reject_identifier_starting_with_number()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("build {123abc}")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors.Count.ShouldBeGreaterThan(0);
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_incomplete_parameter_with_only_opening_brace()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors.Count.ShouldBeGreaterThan(0);
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_empty_parameter_braces()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("test { }")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors.Count.ShouldBeGreaterThan(0);
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_incomplete_option_parameter()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("build --config {")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors.Count.ShouldBeGreaterThan(0);
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_unexpected_closing_brace()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("test }")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors.Count.ShouldBeGreaterThan(0);
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_combined_catchall_and_optional_modifiers()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("deploy {*files?}")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors.Count.ShouldBeGreaterThan(0);
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }

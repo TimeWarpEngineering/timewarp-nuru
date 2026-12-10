@@ -14,6 +14,8 @@
 //   the user's delegate at runtime.
 // - A ConfigureServices method group argument is inlined by finding its declaration (local function or static
 //   method); only a static method can fall back to being called by name.
+// - The emitted __ConfigureServices wrapper names its parameter `services`. An inlined body whose delegate
+//   parameter has another name gets a local of that name bound to `services`, so the body compiles unchanged.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -218,12 +220,12 @@ public sealed partial class DslInterpreter
 
       if (bodyCSharpSyntaxNode is BlockSyntax blockSyntax)
       {
-        return blockSyntax.ToFullString();
+        return BindServicesParameter(blockSyntax.ToFullString(), parameterName);
       }
 
       if (bodyCSharpSyntaxNode is ExpressionSyntax expressionSyntax)
       {
-        return $"{{ {expressionSyntax.ToFullString()}; }}";
+        return BindServicesParameter($"{{ {expressionSyntax.ToFullString()}; }}", parameterName);
       }
     }
 
@@ -231,7 +233,8 @@ public sealed partial class DslInterpreter
     {
       if (anonymousMethodExpressionSyntax.Block is not null)
       {
-        return anonymousMethodExpressionSyntax.Block.ToFullString();
+        string? anonymousParameterName = anonymousMethodExpressionSyntax.ParameterList?.Parameters.FirstOrDefault()?.Identifier.Text;
+        return BindServicesParameter(anonymousMethodExpressionSyntax.Block.ToFullString(), anonymousParameterName);
       }
     }
 
@@ -243,6 +246,7 @@ public sealed partial class DslInterpreter
 
       if (methodSymbol is not null)
       {
+        string? methodParameterName = methodSymbol.Parameters.FirstOrDefault()?.Name;
         foreach (SyntaxReference syntaxReference in methodSymbol.DeclaringSyntaxReferences)
         {
           RoslynSyntaxNode syntaxNode = syntaxReference.GetSyntax();
@@ -251,12 +255,12 @@ public sealed partial class DslInterpreter
           {
             if (localFunctionStatementSyntax.Body is not null)
             {
-              return localFunctionStatementSyntax.Body.ToFullString();
+              return BindServicesParameter(localFunctionStatementSyntax.Body.ToFullString(), methodParameterName);
             }
 
             if (localFunctionStatementSyntax.ExpressionBody is not null)
             {
-              return $"{{ {localFunctionStatementSyntax.ExpressionBody.Expression.ToFullString()}; }}";
+              return BindServicesParameter($"{{ {localFunctionStatementSyntax.ExpressionBody.Expression.ToFullString()}; }}", methodParameterName);
             }
           }
 
@@ -264,12 +268,12 @@ public sealed partial class DslInterpreter
           {
             if (methodDeclarationSyntax.Body is not null)
             {
-              return methodDeclarationSyntax.Body.ToFullString();
+              return BindServicesParameter(methodDeclarationSyntax.Body.ToFullString(), methodParameterName);
             }
 
             if (methodDeclarationSyntax.ExpressionBody is not null)
             {
-              return $"{{ {methodDeclarationSyntax.ExpressionBody.Expression.ToFullString()}; }}";
+              return BindServicesParameter($"{{ {methodDeclarationSyntax.ExpressionBody.Expression.ToFullString()}; }}", methodParameterName);
             }
           }
         }
@@ -283,5 +287,13 @@ public sealed partial class DslInterpreter
     }
 
     return null;
+  }
+
+  private static string BindServicesParameter(string body, string? parameterName)
+  {
+    if (parameterName is null or "services" or "@services" or "_")
+      return body;
+
+    return $"{{ global::Microsoft.Extensions.DependencyInjection.IServiceCollection {parameterName} = services; {body} }}";
   }
 }

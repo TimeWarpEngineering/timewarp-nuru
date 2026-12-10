@@ -27,23 +27,23 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
     [ModuleInitializer]
     internal static void Register() => RegisterTests<ShouldIgnoreCommandTests>();
 
-  private static ReplSessionHelper? Helper;
+  private static ReplSessionHelper? ReplSessionHelper;
 
   public static async Task Setup()
   {
-    Helper = new ReplSessionHelper();
+    ReplSessionHelper = new ReplSessionHelper();
     await Task.CompletedTask;
   }
 
   public static async Task CleanUp()
   {
-    Helper = null;
+    ReplSessionHelper = null;
     await Task.CompletedTask;
   }
 
   public static async Task Should_block_common_secrets_with_default_patterns()
   {
-    ReplOptions options = new();
+    ReplOptions replOptions = new();
     List<string> testCommands =
     [
       "login --password secret123",
@@ -60,7 +60,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
     foreach (string cmd in testCommands)
     {
-      bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
+      bool isBlocked = ReplSessionHelper!.ShouldIgnoreCommand(cmd, replOptions);
       isBlocked.ShouldBeTrue($"Command should be blocked: {cmd}");
     }
 
@@ -73,9 +73,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
   [Input("PaSsWoRd=000")]
   public static async Task Should_match_case_insensitive_patterns(string caseVariant)
   {
-    ReplOptions options = new();
+    ReplOptions replOptions = new();
 
-    bool isBlocked = Helper!.ShouldIgnoreCommand(caseVariant, options);
+    bool isBlocked = ReplSessionHelper!.ShouldIgnoreCommand(caseVariant, replOptions);
 
     isBlocked.ShouldBeTrue($"Case variant should be blocked: {caseVariant}");
 
@@ -84,19 +84,19 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_match_wildcard_asterisk_patterns()
   {
-    ReplOptions options = new() { HistoryIgnorePatterns = ["*secret*"] };
+    ReplOptions replOptions = new() { HistoryIgnorePatterns = ["*secret*"] };
     string[] shouldMatch = ["secret", "mysecret", "secretvalue", "has_secret_in_middle"];
     string[] shouldNotMatch = ["secure", "secrecy", "sacred"];
 
     foreach (string cmd in shouldMatch)
     {
-      bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
+      bool isBlocked = ReplSessionHelper!.ShouldIgnoreCommand(cmd, replOptions);
       isBlocked.ShouldBeTrue($"Should match '*secret*': {cmd}");
     }
 
     foreach (string cmd in shouldNotMatch)
     {
-      bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
+      bool isBlocked = ReplSessionHelper!.ShouldIgnoreCommand(cmd, replOptions);
       isBlocked.ShouldBeFalse($"Should NOT match '*secret*': {cmd}");
     }
 
@@ -105,19 +105,19 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_match_wildcard_question_mark_patterns()
   {
-    ReplOptions options = new() { HistoryIgnorePatterns = ["log?n"] };
+    ReplOptions replOptions = new() { HistoryIgnorePatterns = ["log?n"] };
     string[] shouldMatch = ["login", "log1n", "logXn", "loggn"];
     string[] shouldNotMatch = ["logiin", "lon", "log123n", "logn"];
 
     foreach (string cmd in shouldMatch)
     {
-      bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
+      bool isBlocked = ReplSessionHelper!.ShouldIgnoreCommand(cmd, replOptions);
       isBlocked.ShouldBeTrue($"Should match 'log?n': {cmd}");
     }
 
     foreach (string cmd in shouldNotMatch)
     {
-      bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
+      bool isBlocked = ReplSessionHelper!.ShouldIgnoreCommand(cmd, replOptions);
       isBlocked.ShouldBeFalse($"Should NOT match 'log?n': {cmd}");
     }
 
@@ -126,7 +126,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_filter_with_custom_patterns()
   {
-    ReplOptions options = new()
+    ReplOptions replOptions = new()
     {
       HistoryIgnorePatterns = ["deploy prod*", "*staging*", "test-*-command"]
     };
@@ -150,13 +150,13 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
     foreach (string cmd in shouldBlock)
     {
-      bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
+      bool isBlocked = ReplSessionHelper!.ShouldIgnoreCommand(cmd, replOptions);
       isBlocked.ShouldBeTrue($"Should block: {cmd}");
     }
 
     foreach (string cmd in shouldAllow)
     {
-      bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
+      bool isBlocked = ReplSessionHelper!.ShouldIgnoreCommand(cmd, replOptions);
       isBlocked.ShouldBeFalse($"Should allow: {cmd}");
     }
 
@@ -165,11 +165,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_allow_all_commands_with_null_or_empty_patterns()
   {
-    ReplOptions nullOptions = new() { HistoryIgnorePatterns = null };
-    bool nullBlocks = Helper!.ShouldIgnoreCommand("password=123", nullOptions);
+    ReplOptions nullReplOptions = new() { HistoryIgnorePatterns = null };
+    bool nullBlocks = ReplSessionHelper!.ShouldIgnoreCommand("password=123", nullReplOptions);
 
-    ReplOptions emptyOptions = new() { HistoryIgnorePatterns = [] };
-    bool emptyBlocks = Helper!.ShouldIgnoreCommand("secret=456", emptyOptions);
+    ReplOptions emptyReplOptions = new() { HistoryIgnorePatterns = [] };
+    bool emptyBlocks = ReplSessionHelper!.ShouldIgnoreCommand("secret=456", emptyReplOptions);
 
     nullBlocks.ShouldBeFalse("Null patterns should allow all commands");
     emptyBlocks.ShouldBeFalse("Empty patterns should allow all commands");
@@ -179,7 +179,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_escape_special_regex_characters()
   {
-    ReplOptions options = new() { HistoryIgnorePatterns = ["login.*", "test[123]", "end$"] };
+    ReplOptions replOptions = new() { HistoryIgnorePatterns = ["login.*", "test[123]", "end$"] };
 
     string[] shouldMatchExact = ["login.*", "test[123]", "end$"];
 
@@ -187,13 +187,13 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
     foreach (string cmd in shouldMatchExact)
     {
-      bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
+      bool isBlocked = ReplSessionHelper!.ShouldIgnoreCommand(cmd, replOptions);
       isBlocked.ShouldBeTrue($"Should match exactly: {cmd}");
     }
 
     foreach (string cmd in shouldNotMatch)
     {
-      bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
+      bool isBlocked = ReplSessionHelper!.ShouldIgnoreCommand(cmd, replOptions);
       isBlocked.ShouldBeFalse($"Should NOT match: {cmd}");
     }
 
@@ -203,7 +203,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
   [Timeout(5000)]
   public static async Task Should_perform_pattern_matching_efficiently()
   {
-    ReplOptions options = new()
+    ReplOptions replOptions = new()
     {
       HistoryIgnorePatterns =
     [
@@ -215,8 +215,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
     Stopwatch stopwatch = Stopwatch.StartNew();
     for (int i = 0; i < 1000; i++)
     {
-      _ = Helper!.ShouldIgnoreCommand($"command{i}", options);
-      _ = Helper!.ShouldIgnoreCommand($"password{i}", options);
+      _ = ReplSessionHelper!.ShouldIgnoreCommand($"command{i}", replOptions);
+      _ = ReplSessionHelper!.ShouldIgnoreCommand($"password{i}", replOptions);
     }
 
     stopwatch.Stop();
@@ -229,7 +229,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_match_combined_wildcard_patterns()
   {
-    ReplOptions options = new() { HistoryIgnorePatterns = ["deploy?prod*", "*-secret-*"] };
+    ReplOptions replOptions = new() { HistoryIgnorePatterns = ["deploy?prod*", "*-secret-*"] };
 
     string[] shouldMatch =
     [
@@ -250,13 +250,13 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
     foreach (string cmd in shouldMatch)
     {
-      bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
+      bool isBlocked = ReplSessionHelper!.ShouldIgnoreCommand(cmd, replOptions);
       isBlocked.ShouldBeTrue($"Should match pattern: {cmd}");
     }
 
     foreach (string cmd in shouldNotMatch)
     {
-      bool isBlocked = Helper!.ShouldIgnoreCommand(cmd, options);
+      bool isBlocked = ReplSessionHelper!.ShouldIgnoreCommand(cmd, replOptions);
       isBlocked.ShouldBeFalse($"Should NOT match pattern: {cmd}");
     }
 
@@ -265,7 +265,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_have_correct_default_patterns()
   {
-    ReplOptions defaultOptions = new();
+    ReplOptions defaultReplOptions = new();
     string[] expectedDefaults =
     [
       "*password*",
@@ -281,11 +281,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
       "clear-history"
     ];
 
-    defaultOptions.HistoryIgnorePatterns.ShouldNotBeNull("Default patterns should not be null");
+    defaultReplOptions.HistoryIgnorePatterns.ShouldNotBeNull("Default patterns should not be null");
 
     foreach (string pattern in expectedDefaults)
     {
-      defaultOptions.HistoryIgnorePatterns.ShouldContain(pattern,
+      defaultReplOptions.HistoryIgnorePatterns.ShouldContain(pattern,
           $"Default patterns should contain: {pattern}");
     }
 
@@ -294,9 +294,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   public static async Task Should_block_clear_history_command()
   {
-    ReplOptions options = new();
+    ReplOptions replOptions = new();
 
-    bool isBlocked = Helper!.ShouldIgnoreCommand("clear-history", options);
+    bool isBlocked = ReplSessionHelper!.ShouldIgnoreCommand("clear-history", replOptions);
 
     isBlocked.ShouldBeTrue("clear-history command should be blocked from history");
 
@@ -310,9 +310,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
       return;
     }
 
-    const UnixFileMode ownerOnlyDirectory =
+    const UnixFileMode ownerOnlyDirectoryUnixFileMode =
       UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
-    const UnixFileMode ownerOnlyFile =
+    const UnixFileMode ownerOnlyUnixFileMode =
       UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
     string root = Path.Combine(Path.GetTempPath(), $"nuru-repl-03b-{Guid.NewGuid():N}");
@@ -322,27 +322,27 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
     try
     {
-      ReplOptions options = new()
+      ReplOptions replOptions = new()
       {
         HistoryFilePath = historyPath,
         HistoryIgnorePatterns = []
       };
-      ReplHistory history = new(options, Helper!.Terminal);
-      history.Add("echo hello");
-      history.Save();
+      ReplHistory replHistory = new(replOptions, ReplSessionHelper!.Terminal);
+      replHistory.Add("echo hello");
+      replHistory.Save();
 
       Directory.Exists(nuruDir).ShouldBeTrue();
       Directory.Exists(historyDir).ShouldBeTrue();
       File.Exists(historyPath).ShouldBeTrue();
-      File.GetUnixFileMode(nuruDir).ShouldBe(ownerOnlyDirectory);
-      File.GetUnixFileMode(historyDir).ShouldBe(ownerOnlyDirectory);
-      File.GetUnixFileMode(historyPath).ShouldBe(ownerOnlyFile);
+      File.GetUnixFileMode(nuruDir).ShouldBe(ownerOnlyDirectoryUnixFileMode);
+      File.GetUnixFileMode(historyDir).ShouldBe(ownerOnlyDirectoryUnixFileMode);
+      File.GetUnixFileMode(historyPath).ShouldBe(ownerOnlyUnixFileMode);
 
       File.SetUnixFileMode(historyPath, UnixFileMode.UserRead | UnixFileMode.UserWrite |
         UnixFileMode.GroupRead | UnixFileMode.OtherRead);
-      history.Add("echo again");
-      history.Save();
-      File.GetUnixFileMode(historyPath).ShouldBe(ownerOnlyFile);
+      replHistory.Add("echo again");
+      replHistory.Save();
+      File.GetUnixFileMode(historyPath).ShouldBe(ownerOnlyUnixFileMode);
     }
     finally
     {
@@ -355,20 +355,20 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
 
   internal sealed class ReplSessionHelper
   {
-    private readonly NuruApp App;
-    private readonly ILoggerFactory LoggerFactoryInstance;
+    private readonly NuruApp NuruApp;
+    private readonly ILoggerFactory SessionLoggerFactory;
 
-    public ITerminal Terminal => App.Terminal;
+    public ITerminal Terminal => NuruApp.Terminal;
 
     public ReplSessionHelper()
     {
-      App = NuruApp.CreateBuilder().Build();
-      LoggerFactoryInstance = LoggerFactory.Create(_ => { });
+      NuruApp = NuruApp.CreateBuilder().Build();
+      SessionLoggerFactory = LoggerFactory.Create(_ => { });
     }
 
-    public bool ShouldIgnoreCommand(string command, ReplOptions options)
+    public bool ShouldIgnoreCommand(string command, ReplOptions replOptions)
     {
-      ReplHistory replHistory = new(options, App.Terminal);
+      ReplHistory replHistory = new(replOptions, NuruApp.Terminal);
       return replHistory.ShouldIgnore(command);
     }
   }

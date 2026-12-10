@@ -58,73 +58,73 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public static async Task Should_leave_grpc_endpoint_unchanged()
     {
-      Uri endpoint = new("http://collector:4317");
-      NuruOtlpEndpoint.ForSignal(endpoint, OtlpExportProtocol.Grpc, NuruOtlpEndpoint.Traces).ShouldBe(endpoint);
-      NuruOtlpEndpoint.ForSignal(endpoint, OtlpExportProtocol.Grpc, NuruOtlpEndpoint.Metrics).ShouldBe(endpoint);
-      NuruOtlpEndpoint.ForSignal(endpoint, OtlpExportProtocol.Grpc, NuruOtlpEndpoint.Logs).ShouldBe(endpoint);
+      Uri endpointUri = new("http://collector:4317");
+      NuruOtlpEndpoint.ForSignal(endpointUri, OtlpExportProtocol.Grpc, NuruOtlpEndpoint.Traces).ShouldBe(endpointUri);
+      NuruOtlpEndpoint.ForSignal(endpointUri, OtlpExportProtocol.Grpc, NuruOtlpEndpoint.Metrics).ShouldBe(endpointUri);
+      NuruOtlpEndpoint.ForSignal(endpointUri, OtlpExportProtocol.Grpc, NuruOtlpEndpoint.Logs).ShouldBe(endpointUri);
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_resolve_code_endpoint_as_base_url()
     {
-      using Tel04Environment environment = new();
+      using Tel04Environment tel04Environment = new();
 
-      OtlpExporterOptions http = new() { Protocol = OtlpExportProtocol.HttpProtobuf };
-      NuruOtlpEndpoint.Configure(http, "https://otlp.timewarp.work/", NuruOtlpEndpoint.Metrics);
-      http.Endpoint.AbsoluteUri.ShouldBe("https://otlp.timewarp.work/v1/metrics");
+      OtlpExporterOptions httpOtlpExporterOptions = new() { Protocol = OtlpExportProtocol.HttpProtobuf };
+      NuruOtlpEndpoint.Configure(httpOtlpExporterOptions, "https://otlp.timewarp.work/", NuruOtlpEndpoint.Metrics);
+      httpOtlpExporterOptions.Endpoint.AbsoluteUri.ShouldBe("https://otlp.timewarp.work/v1/metrics");
 
-      OtlpExporterOptions grpc = new() { Protocol = OtlpExportProtocol.Grpc };
-      NuruOtlpEndpoint.Configure(grpc, "http://collector:4317", NuruOtlpEndpoint.Metrics);
-      grpc.Endpoint.AbsoluteUri.ShouldBe("http://collector:4317/");
+      OtlpExporterOptions grpcOtlpExporterOptions = new() { Protocol = OtlpExportProtocol.Grpc };
+      NuruOtlpEndpoint.Configure(grpcOtlpExporterOptions, "http://collector:4317", NuruOtlpEndpoint.Metrics);
+      grpcOtlpExporterOptions.Endpoint.AbsoluteUri.ShouldBe("http://collector:4317/");
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_prefer_code_endpoint_over_signal_env_endpoint()
     {
-      using Tel04Environment environment = new();
+      using Tel04Environment tel04Environment = new();
       Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "http://env-collector:4318/custom/traces");
 
-      OtlpExporterOptions options = new() { Protocol = OtlpExportProtocol.HttpProtobuf };
-      NuruOtlpEndpoint.Configure(options, "http://code-collector:4318", NuruOtlpEndpoint.Traces);
+      OtlpExporterOptions otlpExporterOptions = new() { Protocol = OtlpExportProtocol.HttpProtobuf };
+      NuruOtlpEndpoint.Configure(otlpExporterOptions, "http://code-collector:4318", NuruOtlpEndpoint.Traces);
 
-      options.Endpoint.AbsoluteUri.ShouldBe("http://code-collector:4318/v1/traces");
+      otlpExporterOptions.Endpoint.AbsoluteUri.ShouldBe("http://code-collector:4318/v1/traces");
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_apply_signal_env_endpoint_and_protocol_as_is()
     {
-      using Tel04Environment environment = new();
+      using Tel04Environment tel04Environment = new();
       Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", "http://base:4317");
       Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_PROTOCOL", "grpc");
       Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "http://logs:4318/custom/logs");
       Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_LOGS_PROTOCOL", "http/protobuf");
 
-      OtlpExporterOptions logs = new();
-      NuruOtlpEndpoint.Configure(logs, codeEndpoint: null, NuruOtlpEndpoint.Logs);
-      logs.Endpoint.AbsoluteUri.ShouldBe("http://logs:4318/custom/logs");
-      logs.Protocol.ShouldBe(OtlpExportProtocol.HttpProtobuf);
+      OtlpExporterOptions logsOtlpExporterOptions = new();
+      NuruOtlpEndpoint.Configure(logsOtlpExporterOptions, codeEndpoint: null, NuruOtlpEndpoint.Logs);
+      logsOtlpExporterOptions.Endpoint.AbsoluteUri.ShouldBe("http://logs:4318/custom/logs");
+      logsOtlpExporterOptions.Protocol.ShouldBe(OtlpExportProtocol.HttpProtobuf);
 
-      OtlpExporterOptions traces = new();
-      NuruOtlpEndpoint.Configure(traces, codeEndpoint: null, NuruOtlpEndpoint.Traces);
-      traces.Endpoint.AbsoluteUri.ShouldBe("http://base:4317/");
-      traces.Protocol.ShouldBe(OtlpExportProtocol.Grpc);
+      OtlpExporterOptions tracesOtlpExporterOptions = new();
+      NuruOtlpEndpoint.Configure(tracesOtlpExporterOptions, codeEndpoint: null, NuruOtlpEndpoint.Traces);
+      tracesOtlpExporterOptions.Endpoint.AbsoluteUri.ShouldBe("http://base:4317/");
+      tracesOtlpExporterOptions.Protocol.ShouldBe(OtlpExportProtocol.Grpc);
 
       await Task.CompletedTask;
     }
 
     public static async Task Should_export_http_signals_to_v1_paths_for_base_env_endpoint()
     {
-      using Tel04Environment environment = new();
-      using Tel04OtlpSink sink = new();
-      Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", sink.Prefix);
+      using Tel04Environment tel04Environment = new();
+      using Tel04OtlpSink tel04OtlpSink = new();
+      Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", tel04OtlpSink.Prefix);
       Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
       await Tel04Capture.RunProbeAsync();
 
-      string[] paths = await sink.WaitForPathsAsync("/v1/traces", "/v1/metrics", "/v1/logs");
+      string[] paths = await tel04OtlpSink.WaitForPathsAsync("/v1/traces", "/v1/metrics", "/v1/logs");
       paths.ShouldContain("/v1/traces");
       paths.ShouldContain("/v1/metrics");
       paths.ShouldContain("/v1/logs");
@@ -133,28 +133,28 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public static async Task Should_export_command_span_from_UseTelemetry_alone()
     {
-      using Tel04Environment environment = new();
-      using Tel04OtlpSink sink = new();
-      Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", sink.Prefix);
+      using Tel04Environment tel04Environment = new();
+      using Tel04OtlpSink tel04OtlpSink = new();
+      Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", tel04OtlpSink.Prefix);
       Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 
       await Tel04Capture.RunProbeAsync();
 
-      string[] paths = await sink.WaitForPathsAsync("/v1/traces");
+      string[] paths = await tel04OtlpSink.WaitForPathsAsync("/v1/traces");
       paths.ShouldContain("/v1/traces");
     }
 
     public static async Task Should_export_to_signal_env_endpoint_when_set()
     {
-      using Tel04Environment environment = new();
-      using Tel04OtlpSink sink = new();
-      Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", sink.Prefix);
+      using Tel04Environment tel04Environment = new();
+      using Tel04OtlpSink tel04OtlpSink = new();
+      Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", tel04OtlpSink.Prefix);
       Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
-      Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", sink.Prefix + "custom/traces");
+      Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", tel04OtlpSink.Prefix + "custom/traces");
 
       await Tel04Capture.RunProbeAsync();
 
-      string[] paths = await sink.WaitForPathsAsync("/custom/traces", "/v1/metrics", "/v1/logs");
+      string[] paths = await tel04OtlpSink.WaitForPathsAsync("/custom/traces", "/v1/metrics", "/v1/logs");
       paths.ShouldContain("/custom/traces");
       paths.ShouldContain("/v1/metrics");
       paths.ShouldContain("/v1/logs");
@@ -189,25 +189,25 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public void Dispose()
     {
-      foreach (KeyValuePair<string, string?> entry in Saved)
+      foreach (KeyValuePair<string, string?> entryKeyValuePair in Saved)
       {
-        Environment.SetEnvironmentVariable(entry.Key, entry.Value);
+        Environment.SetEnvironmentVariable(entryKeyValuePair.Key, entryKeyValuePair.Value);
       }
     }
   }
 
   public sealed class Tel04OtlpSink : IDisposable
   {
-    private readonly HttpListener Listener = new();
-    private readonly ConcurrentQueue<string> Paths = new();
+    private readonly HttpListener HttpListener = new();
+    private readonly ConcurrentQueue<string> PathsConcurrentQueue = new();
     private readonly Task Loop;
 
     public Tel04OtlpSink()
     {
       int port = FreePort();
       Prefix = $"http://127.0.0.1:{port}/";
-      Listener.Prefixes.Add(Prefix);
-      Listener.Start();
+      HttpListener.Prefixes.Add(Prefix);
+      HttpListener.Start();
       Loop = Task.Run(ServeAsync);
     }
 
@@ -215,17 +215,17 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public async Task<string[]> WaitForPathsAsync(params string[] expected)
     {
-      for (int attempt = 0; attempt < 200 && !expected.All(Paths.Contains); attempt++)
+      for (int attempt = 0; attempt < 200 && !expected.All(PathsConcurrentQueue.Contains); attempt++)
       {
         await Task.Delay(50);
       }
 
-      return [.. Paths];
+      return [.. PathsConcurrentQueue];
     }
 
     public void Dispose()
     {
-      Listener.Close();
+      HttpListener.Close();
       try
       {
         Loop.Wait(TimeSpan.FromSeconds(5));
@@ -237,31 +237,31 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     private async Task ServeAsync()
     {
-      while (Listener.IsListening)
+      while (HttpListener.IsListening)
       {
-        HttpListenerContext context;
+        HttpListenerContext httpListenerContext;
         try
         {
-          context = await Listener.GetContextAsync();
+          httpListenerContext = await HttpListener.GetContextAsync();
         }
         catch (Exception exception) when (exception is HttpListenerException or ObjectDisposedException)
         {
           return;
         }
 
-        Paths.Enqueue(context.Request.Url!.AbsolutePath);
-        await context.Request.InputStream.CopyToAsync(Stream.Null);
-        context.Response.StatusCode = 200;
-        context.Response.Close();
+        PathsConcurrentQueue.Enqueue(httpListenerContext.Request.Url!.AbsolutePath);
+        await httpListenerContext.Request.InputStream.CopyToAsync(Stream.Null);
+        httpListenerContext.Response.StatusCode = 200;
+        httpListenerContext.Response.Close();
       }
     }
 
     private static int FreePort()
     {
-      using TcpListener probe = new(IPAddress.Loopback, 0);
-      probe.Start();
-      int port = ((IPEndPoint)probe.LocalEndpoint).Port;
-      probe.Stop();
+      using TcpListener probeTcpListener = new(IPAddress.Loopback, 0);
+      probeTcpListener.Start();
+      int port = ((IPEndPoint)probeTcpListener.LocalEndpoint).Port;
+      probeTcpListener.Stop();
       return port;
     }
   }
@@ -271,13 +271,13 @@ namespace TimeWarp.Nuru.Tests.Telemetry
     private static readonly Action<ILogger, Exception?> LogProbe =
       LoggerMessage.Define(LogLevel.Information, new EventId(1, "Tel04Probe"), "tel04 probe ran");
 
-    public static NuruApp? App { get; set; }
+    public static NuruApp? NuruApp { get; set; }
 
     public static async Task RunProbeAsync()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseTelemetry()
         .Map("tel04-probe")
           .WithHandler(Probe)
@@ -285,22 +285,22 @@ namespace TimeWarp.Nuru.Tests.Telemetry
           .Done()
         .Build();
 
-      App = app;
+      NuruApp = nuruApp;
       try
       {
-        int exitCode = await app.RunAsync(["tel04-probe"]);
+        int exitCode = await nuruApp.RunAsync(["tel04-probe"]);
         exitCode.ShouldBe(0);
-        terminal.OutputContains("ok").ShouldBeTrue();
+        testTerminal.OutputContains("ok").ShouldBeTrue();
       }
       finally
       {
-        App = null;
+        NuruApp = null;
       }
     }
 
     public static string Probe()
     {
-      ILogger? logger = App?.LoggerFactory?.CreateLogger("Tel04");
+      ILogger? logger = NuruApp?.LoggerFactory?.CreateLogger("Tel04");
       if (logger is not null)
         LogProbe(logger, null);
       return "ok";

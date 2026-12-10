@@ -118,59 +118,59 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen37IncrementalityCaching
 
     public static async Task Model_and_enum_info_cache_on_unrelated_edit()
     {
-      SyntaxTree appTree = CSharpSyntaxTree.ParseText(AppSource);
-      SyntaxTree unrelatedV1 = CSharpSyntaxTree.ParseText(UnrelatedSource("v1"));
+      SyntaxTree appSyntaxTree = CSharpSyntaxTree.ParseText(AppSource);
+      SyntaxTree unrelatedV1SyntaxTree = CSharpSyntaxTree.ParseText(UnrelatedSource("v1"));
 
-      CSharpCompilation compilation1 = CSharpCompilation.Create(
+      CSharpCompilation compilation1CSharpCompilation = CSharpCompilation.Create(
         assemblyName: "NuruIncrementalRepro",
-        syntaxTrees: [appTree, unrelatedV1],
+        syntaxTrees: [appSyntaxTree, unrelatedV1SyntaxTree],
         references: BuildReferences(),
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
-      AssertNoCompileErrors(compilation1);
+      AssertNoCompileErrors(compilation1CSharpCompilation);
 
-      GeneratorDriver driver = CreateTrackingDriver();
+      GeneratorDriver generatorDriver = CreateTrackingDriver();
 
-      driver = driver.RunGenerators(compilation1);
+      generatorDriver = generatorDriver.RunGenerators(compilation1CSharpCompilation);
 
-      SyntaxTree unrelatedV2 = CSharpSyntaxTree.ParseText(UnrelatedSource("v2"));
-      Compilation compilation2 = compilation1.ReplaceSyntaxTree(unrelatedV1, unrelatedV2);
-      driver = driver.RunGenerators(compilation2);
+      SyntaxTree unrelatedV2SyntaxTree = CSharpSyntaxTree.ParseText(UnrelatedSource("v2"));
+      Compilation compilation2Compilation = compilation1CSharpCompilation.ReplaceSyntaxTree(unrelatedV1SyntaxTree, unrelatedV2SyntaxTree);
+      generatorDriver = generatorDriver.RunGenerators(compilation2Compilation);
 
-      GeneratorRunResult runResult = driver.GetRunResult().Results[0];
-      runResult.Exception.ShouldBeNull();
-      runResult.GeneratedSources.ShouldNotBeEmpty();
+      GeneratorRunResult generatorRunResult = generatorDriver.GetRunResult().Results[0];
+      generatorRunResult.Exception.ShouldBeNull();
+      generatorRunResult.GeneratedSources.ShouldNotBeEmpty();
 
-      AssertStepsCachedOrUnchanged(runResult, "NuruGeneratorModel");
-      AssertStepsCachedOrUnchanged(runResult, "NuruEnumInfo");
+      AssertStepsCachedOrUnchanged(generatorRunResult, "NuruGeneratorModel");
+      AssertStepsCachedOrUnchanged(generatorRunResult, "NuruEnumInfo");
 
       await Task.CompletedTask;
     }
 
     public static async Task Model_caches_when_app_file_is_reparsed_unchanged()
     {
-      SyntaxTree unrelatedTree = CSharpSyntaxTree.ParseText(UnrelatedSource("stable"));
-      SyntaxTree appV1 = CSharpSyntaxTree.ParseText(AppSource);
+      SyntaxTree unrelatedSyntaxTree = CSharpSyntaxTree.ParseText(UnrelatedSource("stable"));
+      SyntaxTree appV1SyntaxTree = CSharpSyntaxTree.ParseText(AppSource);
 
-      CSharpCompilation compilation1 = CSharpCompilation.Create(
+      CSharpCompilation compilation1CSharpCompilation = CSharpCompilation.Create(
         assemblyName: "NuruIncrementalReproCosmetic",
-        syntaxTrees: [appV1, unrelatedTree],
+        syntaxTrees: [appV1SyntaxTree, unrelatedSyntaxTree],
         references: BuildReferences(),
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
-      AssertNoCompileErrors(compilation1);
+      AssertNoCompileErrors(compilation1CSharpCompilation);
 
-      GeneratorDriver driver = CreateTrackingDriver();
-      driver = driver.RunGenerators(compilation1);
+      GeneratorDriver generatorDriver = CreateTrackingDriver();
+      generatorDriver = generatorDriver.RunGenerators(compilation1CSharpCompilation);
 
-      SyntaxTree appV2 = CSharpSyntaxTree.ParseText(AppSource);
-      Compilation compilation2 = compilation1.ReplaceSyntaxTree(appV1, appV2);
-      driver = driver.RunGenerators(compilation2);
+      SyntaxTree appV2SyntaxTree = CSharpSyntaxTree.ParseText(AppSource);
+      Compilation compilation2Compilation = compilation1CSharpCompilation.ReplaceSyntaxTree(appV1SyntaxTree, appV2SyntaxTree);
+      generatorDriver = generatorDriver.RunGenerators(compilation2Compilation);
 
-      GeneratorRunResult runResult = driver.GetRunResult().Results[0];
-      runResult.Exception.ShouldBeNull();
-      runResult.GeneratedSources.ShouldNotBeEmpty();
+      GeneratorRunResult generatorRunResult = generatorDriver.GetRunResult().Results[0];
+      generatorRunResult.Exception.ShouldBeNull();
+      generatorRunResult.GeneratedSources.ShouldNotBeEmpty();
 
-      AssertStepsCachedOrUnchanged(runResult, "NuruGeneratorModel");
-      AssertStepsCachedOrUnchanged(runResult, "NuruEnumInfo");
+      AssertStepsCachedOrUnchanged(generatorRunResult, "NuruGeneratorModel");
+      AssertStepsCachedOrUnchanged(generatorRunResult, "NuruEnumInfo");
 
       await Task.CompletedTask;
     }
@@ -178,36 +178,36 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen37IncrementalityCaching
     public static async Task Model_caches_with_opaque_extension_call_when_reparsed_unchanged()
     {
       const string AppPath = "gen37-opaque-app.cs";
-      SyntaxTree unrelatedTree = CSharpSyntaxTree.ParseText(UnrelatedSource("stable"));
-      SyntaxTree appV1 = CSharpSyntaxTree.ParseText(OpaqueAddXAppSource, path: AppPath);
+      SyntaxTree unrelatedSyntaxTree = CSharpSyntaxTree.ParseText(UnrelatedSource("stable"));
+      SyntaxTree appV1SyntaxTree = CSharpSyntaxTree.ParseText(OpaqueAddXAppSource, path: AppPath);
 
-      CSharpCompilation compilation1 = CSharpCompilation.Create(
+      CSharpCompilation compilation1CSharpCompilation = CSharpCompilation.Create(
         assemblyName: "NuruIncrementalReproOpaqueAddX",
-        syntaxTrees: [appV1, unrelatedTree],
+        syntaxTrees: [appV1SyntaxTree, unrelatedSyntaxTree],
         references: BuildReferences(),
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
-      AssertNoCompileErrors(compilation1);
+      AssertNoCompileErrors(compilation1CSharpCompilation);
 
-      GeneratorDriver driver = CreateTrackingDriver();
-      driver = driver.RunGenerators(compilation1);
+      GeneratorDriver generatorDriver = CreateTrackingDriver();
+      generatorDriver = generatorDriver.RunGenerators(compilation1CSharpCompilation);
 
-      SyntaxTree appV2 = CSharpSyntaxTree.ParseText(OpaqueAddXAppSource, path: AppPath);
-      Compilation compilation2 = compilation1.ReplaceSyntaxTree(appV1, appV2);
-      driver = driver.RunGenerators(compilation2);
+      SyntaxTree appV2SyntaxTree = CSharpSyntaxTree.ParseText(OpaqueAddXAppSource, path: AppPath);
+      Compilation compilation2Compilation = compilation1CSharpCompilation.ReplaceSyntaxTree(appV1SyntaxTree, appV2SyntaxTree);
+      generatorDriver = generatorDriver.RunGenerators(compilation2Compilation);
 
-      GeneratorDriverRunResult driverResult = driver.GetRunResult();
-      GeneratorRunResult runResult = driverResult.Results[0];
-      runResult.Exception.ShouldBeNull();
-      runResult.GeneratedSources.ShouldNotBeEmpty();
+      GeneratorDriverRunResult generatorDriverRunResult = generatorDriver.GetRunResult();
+      GeneratorRunResult generatorRunResult = generatorDriverRunResult.Results[0];
+      generatorRunResult.Exception.ShouldBeNull();
+      generatorRunResult.GeneratedSources.ShouldNotBeEmpty();
 
-      AssertStepsCachedOrUnchanged(runResult, "NuruGeneratorModel");
+      AssertStepsCachedOrUnchanged(generatorRunResult, "NuruGeneratorModel");
 
-      Diagnostic? nuru052 = driverResult.Diagnostics.FirstOrDefault(static d => d.Id == "NURU052");
-      nuru052.ShouldNotBeNull(string.Join("\n", driverResult.Diagnostics));
-      nuru052!.Location.IsInSource.ShouldBeTrue();
-      nuru052.Location.SourceTree!.FilePath.ShouldBe(AppPath);
-      Microsoft.CodeAnalysis.Text.SourceText text = await nuru052.Location.SourceTree.GetTextAsync();
-      text.ToString(nuru052.Location.SourceSpan).ShouldContain("AddGen37Opaque");
+      Diagnostic? nuru052Diagnostic = generatorDriverRunResult.Diagnostics.FirstOrDefault(static d => d.Id == "NURU052");
+      nuru052Diagnostic.ShouldNotBeNull(string.Join("\n", generatorDriverRunResult.Diagnostics));
+      nuru052Diagnostic!.Location.IsInSource.ShouldBeTrue();
+      nuru052Diagnostic.Location.SourceTree!.FilePath.ShouldBe(AppPath);
+      Microsoft.CodeAnalysis.Text.SourceText sourceText = await nuru052Diagnostic.Location.SourceTree.GetTextAsync();
+      sourceText.ToString(nuru052Diagnostic.Location.SourceSpan).ShouldContain("AddGen37Opaque");
     }
 
     private static void AssertNoCompileErrors(Compilation compilation)
@@ -217,14 +217,14 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen37IncrementalityCaching
       errors.ShouldBe(string.Empty);
     }
 
-    private static void AssertStepsCachedOrUnchanged(GeneratorRunResult runResult, string trackingName)
+    private static void AssertStepsCachedOrUnchanged(GeneratorRunResult generatorRunResult, string trackingName)
     {
-      runResult.TrackedSteps.ContainsKey(trackingName).ShouldBeTrue();
+      generatorRunResult.TrackedSteps.ContainsKey(trackingName).ShouldBeTrue();
 
       List<string> offenders = [];
-      foreach (IncrementalGeneratorRunStep step in runResult.TrackedSteps[trackingName])
+      foreach (IncrementalGeneratorRunStep incrementalGeneratorRunStep in generatorRunResult.TrackedSteps[trackingName])
       {
-        foreach ((object Value, IncrementalStepRunReason Reason) output in step.Outputs)
+        foreach ((object Value, IncrementalStepRunReason Reason) output in incrementalGeneratorRunStep.Outputs)
         {
           if (output.Reason is not (IncrementalStepRunReason.Cached or IncrementalStepRunReason.Unchanged))
             offenders.Add($"{trackingName} -> {output.Reason}");

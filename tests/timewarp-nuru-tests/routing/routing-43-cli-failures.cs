@@ -28,32 +28,32 @@ public class CliFailureTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<CliFailureTests>();
 
-  private static TaskCompletionSource CommandStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
-  private static TaskCompletionSource Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
-  private static TaskCompletionSource HandlerFinished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  private static TaskCompletionSource CommandStartedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  private static TaskCompletionSource GateTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  private static TaskCompletionSource HandlerFinishedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
   private static bool TokenWasCancelled;
 
   public static Task Setup()
   {
-    CommandStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-    Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-    HandlerFinished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    CommandStartedTaskCompletionSource = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    GateTaskCompletionSource = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    HandlerFinishedTaskCompletionSource = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     TokenWasCancelled = false;
     return Task.CompletedTask;
   }
 
   internal static async Task CancellableHandler(CancellationToken cancellationToken)
   {
-    CommandStarted.TrySetResult();
+    CommandStartedTaskCompletionSource.TrySetResult();
     await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
   }
 
   internal static async Task IgnoreCancellationHandler(CancellationToken cancellationToken)
   {
-    CommandStarted.TrySetResult();
-    await Gate.Task.ConfigureAwait(false);
+    CommandStartedTaskCompletionSource.TrySetResult();
+    await GateTaskCompletionSource.Task.ConfigureAwait(false);
     TokenWasCancelled = cancellationToken.IsCancellationRequested;
-    HandlerFinished.TrySetResult();
+    HandlerFinishedTaskCompletionSource.TrySetResult();
   }
 
   internal static int ThrowHandler() =>
@@ -64,78 +64,78 @@ public class CliFailureTests
 
   public static async Task Should_write_an_invalid_option_value_to_stderr()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("set --count {count:int}")
         .WithHandler((int count) => $"count:{count}")
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["set", "--count", "bogus"]);
+    int exitCode = await nuruApp.RunAsync(["set", "--count", "bogus"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Error: Invalid value 'bogus' for option '--count'").ShouldBeTrue();
-    terminal.OutputContains("Error:").ShouldBeFalse();
-    terminal.OutputContains("count:").ShouldBeFalse();
+    testTerminal.ErrorContains("Error: Invalid value 'bogus' for option '--count'").ShouldBeTrue();
+    testTerminal.OutputContains("Error:").ShouldBeFalse();
+    testTerminal.OutputContains("count:").ShouldBeFalse();
   }
 
   public static async Task Should_return_1_when_a_handler_throws()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("boom").WithHandler(ThrowHandler).AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["boom"]);
+    int exitCode = await nuruApp.RunAsync(["boom"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("handler failed").ShouldBeTrue();
-    terminal.ErrorContains("at TimeWarp").ShouldBeFalse();
-    terminal.OutputContains("handler failed").ShouldBeFalse();
+    testTerminal.ErrorContains("handler failed").ShouldBeTrue();
+    testTerminal.ErrorContains("at TimeWarp").ShouldBeFalse();
+    testTerminal.OutputContains("handler failed").ShouldBeFalse();
   }
 
   public static async Task Should_let_a_handler_exception_escape_execute_async()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("boom").WithHandler(ThrowHandler).AsCommand().Done()
       .Build();
 
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>(
-      async () => await app.ExecuteAsync(["boom"]));
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
+      async () => await nuruApp.ExecuteAsync(["boom"]));
 
-    exception.Message.ShouldContain("handler failed");
+    invalidOperationException.Message.ShouldContain("handler failed");
   }
 
   public static async Task Should_return_1_for_an_unrelated_task_cancellation()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("timeout").WithHandler(ThrowUnrelatedCancellation).AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["timeout"]);
+    int exitCode = await nuruApp.RunAsync(["timeout"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("simulated timeout").ShouldBeTrue();
+    testTerminal.ErrorContains("simulated timeout").ShouldBeTrue();
   }
 
   public static async Task Should_cancel_the_handler_token_on_ctrl_c()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hang").WithHandler(CancellableHandler).AsCommand().Done()
       .Build();
 
-    Task<int> run = app.RunAsync(["hang"]);
-    await CommandStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
-    terminal.SimulateCancelKeyPress();
+    Task<int> run = nuruApp.RunAsync(["hang"]);
+    await CommandStartedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    testTerminal.SimulateCancelKeyPress();
 
     int exitCode = await run.WaitAsync(TimeSpan.FromSeconds(10));
     exitCode.ShouldBe(130);
@@ -143,58 +143,58 @@ public class CliFailureTests
 
   public static async Task Should_return_130_when_the_handler_ignores_ctrl_c_until_the_timeout()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("ignore").WithHandler(IgnoreCancellationHandler).AsCommand().Done()
       .Build();
-    app.ProcessTerminationTimeout = TimeSpan.FromMilliseconds(200);
+    nuruApp.ProcessTerminationTimeout = TimeSpan.FromMilliseconds(200);
 
     try
     {
-      Task<int> run = app.RunAsync(["ignore"]);
-      await CommandStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
-      terminal.SimulateCancelKeyPress();
+      Task<int> run = nuruApp.RunAsync(["ignore"]);
+      await CommandStartedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(10));
+      testTerminal.SimulateCancelKeyPress();
 
       int exitCode = await run.WaitAsync(TimeSpan.FromSeconds(10));
       exitCode.ShouldBe(130);
-      Gate.Task.IsCompleted.ShouldBeFalse();
+      GateTaskCompletionSource.Task.IsCompleted.ShouldBeFalse();
     }
     finally
     {
-      Gate.TrySetResult();
+      GateTaskCompletionSource.TrySetResult();
     }
 
-    await HandlerFinished.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    await HandlerFinishedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(10));
     TokenWasCancelled.ShouldBeTrue();
   }
 
   public static async Task Should_not_cancel_when_process_termination_timeout_is_null()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("ignore").WithHandler(IgnoreCancellationHandler).AsCommand().Done()
       .Build();
-    app.ProcessTerminationTimeout = null;
+    nuruApp.ProcessTerminationTimeout = null;
 
     try
     {
-      Task<int> run = app.RunAsync(["ignore"]);
-      await CommandStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
-      terminal.SimulateCancelKeyPress();
+      Task<int> run = nuruApp.RunAsync(["ignore"]);
+      await CommandStartedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(10));
+      testTerminal.SimulateCancelKeyPress();
       run.IsCompleted.ShouldBeFalse();
-      Gate.TrySetResult();
+      GateTaskCompletionSource.TrySetResult();
 
       int exitCode = await run.WaitAsync(TimeSpan.FromSeconds(10));
       exitCode.ShouldBe(0);
     }
     finally
     {
-      Gate.TrySetResult();
+      GateTaskCompletionSource.TrySetResult();
     }
 
-    await HandlerFinished.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    await HandlerFinishedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(10));
     TokenWasCancelled.ShouldBeFalse();
   }
 }

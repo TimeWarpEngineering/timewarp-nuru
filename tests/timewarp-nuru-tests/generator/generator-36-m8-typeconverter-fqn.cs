@@ -34,7 +34,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen36TypeConverterFqn
 
     private static GeneratorDriverRunResult RunNuruGenerator(string source)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -43,15 +43,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen36TypeConverterFqn
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "TypeConverterFqnRepro",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      GeneratorDriver ran = driver.RunGenerators(compilation);
-      return ran.GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGenerators(cSharpCompilation);
+      return ranGeneratorDriver.GetRunResult();
     }
 
     public static async Task Should_emit_fully_qualified_converter_type_name()
@@ -90,17 +90,17 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen36TypeConverterFqn
         }
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
-      result.Results.Length.ShouldBe(1);
-      result.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Results.Length.ShouldBe(1);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
-      Diagnostic[] s009 = [.. result.Diagnostics.Where(d => d.Id == "NURU_S009")];
+      Diagnostic[] s009 = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Id == "NURU_S009")];
       s009.ShouldBeEmpty();
 
       string generatedSource = string.Join(
         "\n",
-        result.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
 
       generatedSource.ShouldContain("new global::Gen36Converters.EmailConverter()");
 
@@ -123,17 +123,17 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen36TypeConverterFqn
         return await app.RunAsync(args);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
-      result.Results.Length.ShouldBe(1);
-      result.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Results.Length.ShouldBe(1);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
-      Diagnostic[] s009 = [.. result.Diagnostics.Where(d => d.Id == "NURU_S009")];
+      Diagnostic[] s009 = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Id == "NURU_S009")];
       s009.Length.ShouldBe(1);
 
       string generatedSource = string.Join(
         "\n",
-        result.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
 
       generatedSource.ShouldNotContain("MissingConverter");
 

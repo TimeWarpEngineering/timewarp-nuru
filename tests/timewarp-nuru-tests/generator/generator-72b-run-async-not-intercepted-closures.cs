@@ -42,9 +42,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
 
     private static GeneratorRun Run(string source)
     {
-      CSharpParseOptions parseOptions = CSharpParseOptions.Default
+      CSharpParseOptions cSharpParseOptions = CSharpParseOptions.Default
         .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "TimeWarp.Nuru.Generated")]);
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source, parseOptions, path: "app.cs");
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, cSharpParseOptions, path: "app.cs");
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -55,23 +55,23 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "Gen72App",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(
         generators: [new NuruGenerator().AsSourceGenerator()],
-        parseOptions: parseOptions);
-      _ = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out ImmutableArray<Diagnostic> generatorDiagnostics);
+        parseOptions: cSharpParseOptions);
+      _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
 
-      ImmutableArray<Diagnostic> errors = [.. output.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      ImmutableArray<Diagnostic> errors = [.. outputCompilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
       return new GeneratorRun(generatorDiagnostics, errors);
     }
 
-    private static Diagnostic[] I001(GeneratorRun run) =>
-      [.. run.GeneratorDiagnostics.Where(static d => d.Id == "NURU_I001")];
+    private static Diagnostic[] I001(GeneratorRun generatorRun) =>
+      [.. generatorRun.GeneratorDiagnostics.Where(static d => d.Id == "NURU_I001")];
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
       string.Join("\n", diagnostics.Select(static d => d.ToString()));
@@ -97,10 +97,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
         return await rebuild();
         """;
 
-      GeneratorRun run = Run(Source);
+      GeneratorRun generatorRun = Run(Source);
 
-      run.CompileErrors.ShouldBeEmpty(Describe(run.CompileErrors));
-      I001(run).ShouldBeEmpty(Describe(run.GeneratorDiagnostics));
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      I001(generatorRun).ShouldBeEmpty(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }
@@ -123,11 +123,11 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
         return await run();
         """;
 
-      GeneratorRun run = Run(Source);
+      GeneratorRun generatorRun = Run(Source);
 
-      run.CompileErrors.ShouldBeEmpty(Describe(run.CompileErrors));
-      Diagnostic[] i001 = I001(run);
-      i001.Length.ShouldBe(1, Describe(run.GeneratorDiagnostics));
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      Diagnostic[] i001 = I001(generatorRun);
+      i001.Length.ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
       i001[0].Location.GetLineSpan().StartLinePosition.Line.ShouldBe(8);
 
       await Task.CompletedTask;
@@ -152,11 +152,11 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
         static int Check(Task<int> task) => task.GetAwaiter().GetResult();
         """;
 
-      GeneratorRun run = Run(Source);
+      GeneratorRun generatorRun = Run(Source);
 
-      run.CompileErrors.ShouldBeEmpty(Describe(run.CompileErrors));
-      Diagnostic[] i001 = I001(run);
-      i001.Length.ShouldBe(1, Describe(run.GeneratorDiagnostics));
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      Diagnostic[] i001 = I001(generatorRun);
+      i001.Length.ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
       i001[0].Location.GetLineSpan().StartLinePosition.Line.ShouldBe(7);
 
       await Task.CompletedTask;
@@ -175,10 +175,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
         return await run();
         """;
 
-      GeneratorRun run = Run(Source);
+      GeneratorRun generatorRun = Run(Source);
 
-      run.CompileErrors.ShouldBeEmpty(Describe(run.CompileErrors));
-      I001(run).ShouldBeEmpty(Describe(run.GeneratorDiagnostics));
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      I001(generatorRun).ShouldBeEmpty(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }
@@ -208,10 +208,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
           return await run();
           """;
 
-        GeneratorRun run = Run(source);
+        GeneratorRun generatorRun = Run(source);
 
-        run.CompileErrors.ShouldBeEmpty($"{nullWrite}\n{Describe(run.CompileErrors)}");
-        I001(run).ShouldBeEmpty($"{nullWrite}\n{Describe(run.GeneratorDiagnostics)}");
+        generatorRun.CompileErrors.ShouldBeEmpty($"{nullWrite}\n{Describe(generatorRun.CompileErrors)}");
+        I001(generatorRun).ShouldBeEmpty($"{nullWrite}\n{Describe(generatorRun.GeneratorDiagnostics)}");
       }
 
       await Task.CompletedTask;
@@ -231,10 +231,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
         return await run(["gen72-work"]);
         """;
 
-      GeneratorRun run = Run(Source);
+      GeneratorRun generatorRun = Run(Source);
 
-      run.CompileErrors.ShouldBeEmpty(Describe(run.CompileErrors));
-      I001(run).ShouldBeEmpty(Describe(run.GeneratorDiagnostics));
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      I001(generatorRun).ShouldBeEmpty(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }
@@ -251,10 +251,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
         return await app.RunAsync(["gen72-work"]);
         """;
 
-      GeneratorRun run = Run(Source);
+      GeneratorRun generatorRun = Run(Source);
 
-      run.GeneratorDiagnostics.ShouldContain(static d => d.Severity == DiagnosticSeverity.Error, Describe(run.GeneratorDiagnostics));
-      I001(run).ShouldBeEmpty(Describe(run.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.ShouldContain(static d => d.Severity == DiagnosticSeverity.Error, Describe(generatorRun.GeneratorDiagnostics));
+      I001(generatorRun).ShouldBeEmpty(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }
@@ -286,11 +286,11 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
         }
         """;
 
-      GeneratorRun run = Run(Source);
+      GeneratorRun generatorRun = Run(Source);
 
-      run.GeneratorDiagnostics.ShouldContain(static d => d.Severity == DiagnosticSeverity.Error, Describe(run.GeneratorDiagnostics));
-      Diagnostic[] i001 = I001(run);
-      i001.Length.ShouldBe(1, Describe(run.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.ShouldContain(static d => d.Severity == DiagnosticSeverity.Error, Describe(generatorRun.GeneratorDiagnostics));
+      Diagnostic[] i001 = I001(generatorRun);
+      i001.Length.ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
       i001[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'target'");
 
       await Task.CompletedTask;

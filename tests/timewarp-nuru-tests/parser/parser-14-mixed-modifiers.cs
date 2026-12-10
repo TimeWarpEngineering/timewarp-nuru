@@ -25,179 +25,179 @@ public class MixedModifiersTests
 
   public static async Task Should_parse_optional_flag_with_repeated_param()
   {
-    CompiledRoute route = PatternParser.Parse("docker --env? {var}*");
+    CompiledRoute compiledRoute = PatternParser.Parse("docker --env? {var}*");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher envOption = route.OptionMatchers[0];
-    envOption.MatchPattern.ShouldBe("--env");
-    envOption.IsOptional.ShouldBeTrue();
-    envOption.ExpectsValue.ShouldBeTrue();
-    envOption.ParameterName.ShouldBe("var");
-    envOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher envOptionMatcher = compiledRoute.OptionMatchers[0];
+    envOptionMatcher.MatchPattern.ShouldBe("--env");
+    envOptionMatcher.IsOptional.ShouldBeTrue();
+    envOptionMatcher.ExpectsValue.ShouldBeTrue();
+    envOptionMatcher.ParameterName.ShouldBe("var");
+    envOptionMatcher.IsRepeated.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_optional_flag_with_optional_repeated_param()
   {
-    CompiledRoute route = PatternParser.Parse("deploy --env? {var?}*");
+    CompiledRoute compiledRoute = PatternParser.Parse("deploy --env? {var?}*");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher envOption = route.OptionMatchers[0];
-    envOption.MatchPattern.ShouldBe("--env");
-    envOption.IsOptional.ShouldBeTrue();
-    envOption.ExpectsValue.ShouldBeTrue();
-    envOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher envOptionMatcher = compiledRoute.OptionMatchers[0];
+    envOptionMatcher.MatchPattern.ShouldBe("--env");
+    envOptionMatcher.IsOptional.ShouldBeTrue();
+    envOptionMatcher.ExpectsValue.ShouldBeTrue();
+    envOptionMatcher.IsRepeated.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_optional_repeated_typed_param()
   {
-    CompiledRoute route = PatternParser.Parse("run --port? {p:int}*");
+    CompiledRoute compiledRoute = PatternParser.Parse("run --port? {p:int}*");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(1);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(1);
 
-    OptionMatcher portOption = route.OptionMatchers[0];
-    portOption.MatchPattern.ShouldBe("--port");
-    portOption.IsOptional.ShouldBeTrue();
-    portOption.IsRepeated.ShouldBeTrue();
-    portOption.ParameterName.ShouldBe("p");
+    OptionMatcher portOptionMatcher = compiledRoute.OptionMatchers[0];
+    portOptionMatcher.MatchPattern.ShouldBe("--port");
+    portOptionMatcher.IsOptional.ShouldBeTrue();
+    portOptionMatcher.IsRepeated.ShouldBeTrue();
+    portOptionMatcher.ParameterName.ShouldBe("p");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_multiple_optional_repeated_options()
   {
-    CompiledRoute route = PatternParser.Parse("deploy --label? {l}* --env? {e}*");
+    CompiledRoute compiledRoute = PatternParser.Parse("deploy --label? {l}* --env? {e}*");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(2);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(2);
 
-    OptionMatcher labelOption = route.OptionMatchers[0];
-    labelOption.MatchPattern.ShouldBe("--label");
-    labelOption.IsOptional.ShouldBeTrue();
-    labelOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher labelOptionMatcher = compiledRoute.OptionMatchers[0];
+    labelOptionMatcher.MatchPattern.ShouldBe("--label");
+    labelOptionMatcher.IsOptional.ShouldBeTrue();
+    labelOptionMatcher.IsRepeated.ShouldBeTrue();
 
-    OptionMatcher envOption = route.OptionMatchers[1];
-    envOption.MatchPattern.ShouldBe("--env");
-    envOption.IsOptional.ShouldBeTrue();
-    envOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher envOptionMatcher = compiledRoute.OptionMatchers[1];
+    envOptionMatcher.MatchPattern.ShouldBe("--env");
+    envOptionMatcher.IsOptional.ShouldBeTrue();
+    envOptionMatcher.IsRepeated.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_real_world_docker_pattern()
   {
-    CompiledRoute route = PatternParser.Parse("docker run {img} --env? {e}* --volume? {v}* --detach?");
+    CompiledRoute compiledRoute = PatternParser.Parse("docker run {img} --env? {e}* --volume? {v}* --detach?");
 
-    route.ShouldNotBeNull();
-    route.OptionMatchers.Count.ShouldBe(3);
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.OptionMatchers.Count.ShouldBe(3);
 
-    ParameterMatcher? imgParam = route.PositionalMatchers.OfType<ParameterMatcher>()
+    ParameterMatcher? imgParameterMatcher = compiledRoute.PositionalMatchers.OfType<ParameterMatcher>()
       .FirstOrDefault(p => p.Name == "img");
-    imgParam.ShouldNotBeNull();
+    imgParameterMatcher.ShouldNotBeNull();
 
-    OptionMatcher? envOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--env");
-    envOption.ShouldNotBeNull();
-    envOption.IsOptional.ShouldBeTrue();
-    envOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher? envOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--env");
+    envOptionMatcher.ShouldNotBeNull();
+    envOptionMatcher.IsOptional.ShouldBeTrue();
+    envOptionMatcher.IsRepeated.ShouldBeTrue();
 
-    OptionMatcher? volumeOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--volume");
-    volumeOption.ShouldNotBeNull();
-    volumeOption.IsOptional.ShouldBeTrue();
-    volumeOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher? volumeOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--volume");
+    volumeOptionMatcher.ShouldNotBeNull();
+    volumeOptionMatcher.IsOptional.ShouldBeTrue();
+    volumeOptionMatcher.IsRepeated.ShouldBeTrue();
 
-    OptionMatcher? detachOption = route.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--detach");
-    detachOption.ShouldNotBeNull();
-    detachOption.IsOptional.ShouldBeTrue();
-    detachOption.ExpectsValue.ShouldBeFalse();
+    OptionMatcher? detachOptionMatcher = compiledRoute.OptionMatchers.FirstOrDefault(o => o.MatchPattern == "--detach");
+    detachOptionMatcher.ShouldNotBeNull();
+    detachOptionMatcher.IsOptional.ShouldBeTrue();
+    detachOptionMatcher.ExpectsValue.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_mixed_modifiers_with_catchall()
   {
-    CompiledRoute route = PatternParser.Parse("exec {cmd} --env? {e}* {*args}");
+    CompiledRoute compiledRoute = PatternParser.Parse("exec {cmd} --env? {e}* {*args}");
 
-    route.ShouldNotBeNull();
-    route.HasCatchAll.ShouldBeTrue();
-    route.CatchAllParameterName.ShouldBe("args");
+    compiledRoute.ShouldNotBeNull();
+    compiledRoute.HasCatchAll.ShouldBeTrue();
+    compiledRoute.CatchAllParameterName.ShouldBe("args");
 
-    ParameterMatcher? cmdParam = route.PositionalMatchers.OfType<ParameterMatcher>()
+    ParameterMatcher? cmdParameterMatcher = compiledRoute.PositionalMatchers.OfType<ParameterMatcher>()
       .FirstOrDefault(p => p.Name == "cmd");
-    cmdParam.ShouldNotBeNull();
-    cmdParam.IsCatchAll.ShouldBeFalse();
+    cmdParameterMatcher.ShouldNotBeNull();
+    cmdParameterMatcher.IsCatchAll.ShouldBeFalse();
 
-    OptionMatcher envOption = route.OptionMatchers[0];
-    envOption.MatchPattern.ShouldBe("--env");
-    envOption.IsOptional.ShouldBeTrue();
-    envOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher envOptionMatcher = compiledRoute.OptionMatchers[0];
+    envOptionMatcher.MatchPattern.ShouldBe("--env");
+    envOptionMatcher.IsOptional.ShouldBeTrue();
+    envOptionMatcher.IsRepeated.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_optional_repeated_with_required_and_optional_positionals()
   {
-    CompiledRoute route = PatternParser.Parse("cmd {pos1} {pos2?} --opt? {val}*");
+    CompiledRoute compiledRoute = PatternParser.Parse("cmd {pos1} {pos2?} --opt? {val}*");
 
-    route.ShouldNotBeNull();
+    compiledRoute.ShouldNotBeNull();
 
-    ParameterMatcher? pos1 = route.PositionalMatchers.OfType<ParameterMatcher>()
+    ParameterMatcher? pos1ParameterMatcher = compiledRoute.PositionalMatchers.OfType<ParameterMatcher>()
       .FirstOrDefault(p => p.Name == "pos1");
-    pos1.ShouldNotBeNull();
-    pos1.IsOptional.ShouldBeFalse();
+    pos1ParameterMatcher.ShouldNotBeNull();
+    pos1ParameterMatcher.IsOptional.ShouldBeFalse();
 
-    ParameterMatcher? pos2 = route.PositionalMatchers.OfType<ParameterMatcher>()
+    ParameterMatcher? pos2ParameterMatcher = compiledRoute.PositionalMatchers.OfType<ParameterMatcher>()
       .FirstOrDefault(p => p.Name == "pos2");
-    pos2.ShouldNotBeNull();
-    pos2.IsOptional.ShouldBeTrue();
+    pos2ParameterMatcher.ShouldNotBeNull();
+    pos2ParameterMatcher.IsOptional.ShouldBeTrue();
 
-    OptionMatcher optOption = route.OptionMatchers[0];
-    optOption.MatchPattern.ShouldBe("--opt");
-    optOption.IsOptional.ShouldBeTrue();
-    optOption.IsRepeated.ShouldBeTrue();
+    OptionMatcher optionMatcher = compiledRoute.OptionMatchers[0];
+    optionMatcher.MatchPattern.ShouldBe("--opt");
+    optionMatcher.IsOptional.ShouldBeTrue();
+    optionMatcher.IsRepeated.ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_wrong_modifier_order_on_parameter()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("build --define {key}*?")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors.Count.ShouldBeGreaterThan(0);
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_wrong_modifier_order_on_flag()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("docker --env*?")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors.Count.ShouldBeGreaterThan(0);
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_reject_modifiers_on_flag_not_param()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("test --tag?* {t}")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors.Count.ShouldBeGreaterThan(0);
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors.Count.ShouldBeGreaterThan(0);
 
     await Task.CompletedTask;
   }

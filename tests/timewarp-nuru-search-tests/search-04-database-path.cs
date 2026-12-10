@@ -28,8 +28,8 @@ public class DatabasePathTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<DatabasePathTests>();
 
-  private const UnixFileMode OwnerOnlyDirectory = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
-  private const UnixFileMode OwnerOnlyFile = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+  private const UnixFileMode OwnerOnlyDirectoryUnixFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+  private const UnixFileMode OwnerOnlyFileUnixFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
   private static string NewTempRoot() =>
     Path.Combine(Path.GetTempPath(), $"nuru-search-tests-{Guid.NewGuid():N}");
@@ -70,7 +70,7 @@ public class DatabasePathTests
     {
       DatabasePath.EnsureIndexPath(nuruDir);
 
-      File.GetUnixFileMode(nuruDir).ShouldBe(OwnerOnlyDirectory);
+      File.GetUnixFileMode(nuruDir).ShouldBe(OwnerOnlyDirectoryUnixFileMode);
     }
     finally
     {
@@ -94,7 +94,7 @@ public class DatabasePathTests
     {
       string indexPath = DatabasePath.EnsureIndexPath(nuruDir);
 
-      File.GetUnixFileMode(indexPath).ShouldBe(OwnerOnlyFile);
+      File.GetUnixFileMode(indexPath).ShouldBe(OwnerOnlyFileUnixFileMode);
     }
     finally
     {
@@ -134,11 +134,11 @@ public class DatabasePathTests
     {
       string indexPath = DatabasePath.EnsureIndexPath(nuruDir);
 
-      await using Microsoft.Data.Sqlite.SqliteConnection connection = new($"Data Source={indexPath}");
-      await connection.OpenAsync();
-      await using Microsoft.Data.Sqlite.SqliteCommand cmd = connection.CreateCommand();
-      cmd.CommandText = "CREATE TABLE t (x INTEGER); INSERT INTO t VALUES (42); SELECT x FROM t";
-      object? value = await cmd.ExecuteScalarAsync();
+      await using Microsoft.Data.Sqlite.SqliteConnection sqliteConnection = new($"Data Source={indexPath}");
+      await sqliteConnection.OpenAsync();
+      await using Microsoft.Data.Sqlite.SqliteCommand sqliteCommand = sqliteConnection.CreateCommand();
+      sqliteCommand.CommandText = "CREATE TABLE t (x INTEGER); INSERT INTO t VALUES (42); SELECT x FROM t";
+      object? value = await sqliteCommand.ExecuteScalarAsync();
 
       value.ShouldBe(42L);
     }

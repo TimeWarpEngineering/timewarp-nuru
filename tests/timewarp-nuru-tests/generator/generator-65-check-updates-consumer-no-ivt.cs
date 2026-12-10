@@ -40,9 +40,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen65CheckUpdatesConsumerNoIvt
 
     private static ImmutableArray<Diagnostic> CompileWithGenerator(string source)
     {
-      CSharpParseOptions parseOptions = CSharpParseOptions.Default
+      CSharpParseOptions cSharpParseOptions = CSharpParseOptions.Default
         .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "TimeWarp.Nuru.Generated")]);
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source, parseOptions, path: "app.cs");
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, cSharpParseOptions, path: "app.cs");
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -53,20 +53,20 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen65CheckUpdatesConsumerNoIvt
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: ConsumerAssemblyName,
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(
         generators: [new NuruGenerator().AsSourceGenerator()],
-        parseOptions: parseOptions);
-      _ = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out ImmutableArray<Diagnostic> generatorDiagnostics);
+        parseOptions: cSharpParseOptions);
+      _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
 
       generatorDiagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
-      output.SyntaxTrees.Count().ShouldBeGreaterThan(1);
-      return output.GetDiagnostics();
+      outputCompilation.SyntaxTrees.Count().ShouldBeGreaterThan(1);
+      return outputCompilation.GetDiagnostics();
     }
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>

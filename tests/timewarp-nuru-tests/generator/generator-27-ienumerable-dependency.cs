@@ -72,10 +72,10 @@ public class Gen27Processor : IGen27Processor
   public string ProcessAll(string input)
   {
     List<string> results = [];
-    foreach (IGen27Handler handler in _handlers)
+    foreach (IGen27Handler gen27Handler in _handlers)
     {
-      int result = handler.Execute(input);
-      results.Add($"{handler.Name}={result}");
+      int result = gen27Handler.Execute(input);
+      results.Add($"{gen27Handler.Name}={result}");
     }
 
     return string.Join(", ", results);
@@ -111,9 +111,9 @@ public class Gen27PluginHost : IGen27PluginHost
       return "No plugins registered";
     }
 
-    foreach (IGen27OptionalPlugin plugin in _plugins)
+    foreach (IGen27OptionalPlugin gen27OptionalPlugin in _plugins)
     {
-      plugin.Apply();
+      gen27OptionalPlugin.Apply();
     }
 
     return $"Executed {_plugins.Count()} plugins";
@@ -248,10 +248,10 @@ namespace TimeWarp.Nuru.Tests.Generator.IEnumerableDependency
 
     public static async Task Should_resolve_all_implementations_as_ienumerable()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -266,11 +266,11 @@ namespace TimeWarp.Nuru.Tests.Generator.IEnumerableDependency
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen27-process", "test"]);
+      int exitCode = await nuruApp.RunAsync(["gen27-process", "test"]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("HandlerA=4").ShouldBeTrue();
-      terminal.OutputContains("HandlerB=8").ShouldBeTrue();
-      terminal.OutputContains("HandlerC=12").ShouldBeTrue();
+      testTerminal.OutputContains("HandlerA=4").ShouldBeTrue();
+      testTerminal.OutputContains("HandlerB=8").ShouldBeTrue();
+      testTerminal.OutputContains("HandlerC=12").ShouldBeTrue();
     }
   }
 
@@ -284,10 +284,10 @@ namespace TimeWarp.Nuru.Tests.Generator.IEnumerableDependency
 
     public static async Task Should_enumerate_all_registered_implementations()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -301,10 +301,10 @@ namespace TimeWarp.Nuru.Tests.Generator.IEnumerableDependency
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen27-count"]);
+      int exitCode = await nuruApp.RunAsync(["gen27-count"]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("HandlerA=2").ShouldBeTrue();
-      terminal.OutputContains("HandlerB=4").ShouldBeTrue();
+      testTerminal.OutputContains("HandlerA=2").ShouldBeTrue();
+      testTerminal.OutputContains("HandlerB=4").ShouldBeTrue();
     }
   }
 
@@ -318,10 +318,10 @@ namespace TimeWarp.Nuru.Tests.Generator.IEnumerableDependency
 
     public static async Task Should_receive_empty_collection_when_no_implementations()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -333,17 +333,17 @@ namespace TimeWarp.Nuru.Tests.Generator.IEnumerableDependency
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen27-empty"]);
+      int exitCode = await nuruApp.RunAsync(["gen27-empty"]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("No plugins registered").ShouldBeTrue();
+      testTerminal.OutputContains("No plugins registered").ShouldBeTrue();
     }
 
     public static async Task Should_report_zero_plugin_count()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -355,9 +355,9 @@ namespace TimeWarp.Nuru.Tests.Generator.IEnumerableDependency
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen27-count"]);
+      int exitCode = await nuruApp.RunAsync(["gen27-count"]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("0").ShouldBeTrue();
+      testTerminal.OutputContains("0").ShouldBeTrue();
     }
   }
 
@@ -374,10 +374,10 @@ namespace TimeWarp.Nuru.Tests.Generator.IEnumerableDependency
       Gen27SingletonCore.Reset();
       Gen27TransientCore.Reset();
 
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -391,10 +391,10 @@ namespace TimeWarp.Nuru.Tests.Generator.IEnumerableDependency
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen27-mixed"]);
+      int exitCode = await nuruApp.RunAsync(["gen27-mixed"]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Singleton").ShouldBeTrue();
-      terminal.OutputContains("Transient").ShouldBeTrue();
+      testTerminal.OutputContains("Singleton").ShouldBeTrue();
+      testTerminal.OutputContains("Transient").ShouldBeTrue();
     }
 
     public static async Task Should_maintain_singleton_instance_across_resolutions()
@@ -402,10 +402,10 @@ namespace TimeWarp.Nuru.Tests.Generator.IEnumerableDependency
       Gen27SingletonCore.Reset();
       Gen27TransientCore.Reset();
 
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -419,12 +419,12 @@ namespace TimeWarp.Nuru.Tests.Generator.IEnumerableDependency
           .Done()
         .Build();
 
-      await app.RunAsync(["gen27-ids"]);
-      string firstOutput = terminal.Output;
-      terminal.ClearOutput();
+      await nuruApp.RunAsync(["gen27-ids"]);
+      string firstOutput = testTerminal.Output;
+      testTerminal.ClearOutput();
 
-      await app.RunAsync(["gen27-ids"]);
-      string secondOutput = terminal.Output;
+      await nuruApp.RunAsync(["gen27-ids"]);
+      string secondOutput = testTerminal.Output;
 
       firstOutput.ShouldContain("Singleton=1");
       secondOutput.ShouldContain("Singleton=1");
@@ -441,10 +441,10 @@ namespace TimeWarp.Nuru.Tests.Generator.IEnumerableDependency
 
     public static async Task Should_preserve_registration_order()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -459,9 +459,9 @@ namespace TimeWarp.Nuru.Tests.Generator.IEnumerableDependency
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen27-pipeline"]);
+      int exitCode = await nuruApp.RunAsync(["gen27-pipeline"]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Step1 -> Step2 -> Step3").ShouldBeTrue();
+      testTerminal.OutputContains("Step1 -> Step2 -> Step3").ShouldBeTrue();
     }
   }
 }

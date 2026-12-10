@@ -28,9 +28,9 @@ public class PackableProjectParallelTests
 
   public static async Task Parallel_completions_still_sort_by_package_id()
   {
-    StringWriter progress = new();
+    StringWriter progressStringWriter = new();
 
-    TaskCompletionSource aAndMReturned = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    TaskCompletionSource aAndMReturnedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     int finishedEarly = 0;
 
     IReadOnlyList<PackableProject> result = await PackableProjectService.EvaluateProjectsAsync
@@ -42,7 +42,7 @@ public class PackableProjectParallelTests
         if (path.Contains("/z/", StringComparison.Ordinal))
         {
           packageId = "Z";
-          await aAndMReturned.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+          await aAndMReturnedTaskCompletionSource.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
         else if (path.Contains("/m/", StringComparison.Ordinal))
         {
@@ -53,29 +53,29 @@ public class PackableProjectParallelTests
           packageId = "A";
         }
 
-        CommandOutput output = Packable(packageId);
+        CommandOutput commandOutput = Packable(packageId);
         if (packageId != "Z" && Interlocked.Increment(ref finishedEarly) == 2)
         {
-          aAndMReturned.SetResult();
+          aAndMReturnedTaskCompletionSource.SetResult();
         }
 
-        return output;
+        return commandOutput;
       },
-      progress.WriteLine,
+      progressStringWriter.WriteLine,
       CancellationToken.None,
       maxDegreeOfParallelism: 3
     ).ConfigureAwait(false);
 
     result.Select(project => project.PackageId).ShouldBe(["A", "M", "Z"]);
-    progress.ToString().ShouldContain("Evaluating 3 projects for IsPackable…");
+    progressStringWriter.ToString().ShouldContain("Evaluating 3 projects for IsPackable…");
   }
 
   public static async Task Duplicate_package_id_names_paths_in_input_order_when_the_first_finishes_last()
   {
-    TaskCompletionSource aStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    TaskCompletionSource bFinished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    TaskCompletionSource aStartedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    TaskCompletionSource bFinishedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>
     (
       async () => await PackableProjectService.EvaluateProjectsAsync
       (
@@ -84,13 +84,13 @@ public class PackableProjectParallelTests
         {
           if (path.EndsWith("a.csproj", StringComparison.Ordinal))
           {
-            aStarted.TrySetResult();
-            await bFinished.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            aStartedTaskCompletionSource.TrySetResult();
+            await bFinishedTaskCompletionSource.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
           }
           else
           {
-            await aStarted.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
-            bFinished.TrySetResult();
+            await aStartedTaskCompletionSource.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            bFinishedTaskCompletionSource.TrySetResult();
           }
 
           return Packable("Same.Id");
@@ -101,14 +101,14 @@ public class PackableProjectParallelTests
       ).ConfigureAwait(false)
     ).ConfigureAwait(false);
 
-    exception.Message.ShouldContain("both 'source/a/a.csproj' and 'source/b/b.csproj'");
+    invalidOperationException.Message.ShouldContain("both 'source/a/a.csproj' and 'source/b/b.csproj'");
   }
 
   public static async Task Failing_project_throws_invalid_operation_naming_the_project()
   {
-    StringWriter progress = new();
+    StringWriter progressStringWriter = new();
 
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>
     (
       async () => await PackableProjectService.EvaluateProjectsAsync
       (
@@ -122,20 +122,20 @@ public class PackableProjectParallelTests
 
           return Task.FromResult(NotPackable());
         },
-        progress.WriteLine,
+        progressStringWriter.WriteLine,
         CancellationToken.None,
         maxDegreeOfParallelism: 2
       ).ConfigureAwait(false)
     ).ConfigureAwait(false);
 
-    exception.Message.ShouldContain("source/bad/bad.csproj");
-    exception.Message.ShouldContain("exit code 1");
-    progress.ToString().ShouldContain("Evaluating 2 projects for IsPackable…");
+    invalidOperationException.Message.ShouldContain("source/bad/bad.csproj");
+    invalidOperationException.Message.ShouldContain("exit code 1");
+    progressStringWriter.ToString().ShouldContain("Evaluating 2 projects for IsPackable…");
   }
 
   public static async Task Two_failing_projects_throw_naming_both()
   {
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>
     (
       async () => await PackableProjectService.EvaluateProjectsAsync
       (
@@ -147,17 +147,17 @@ public class PackableProjectParallelTests
       ).ConfigureAwait(false)
     ).ConfigureAwait(false);
 
-    exception.Message.ShouldContain("source/a/a.csproj");
-    exception.Message.ShouldContain("source/b/b.csproj");
-    AggregateException aggregate = exception.InnerException.ShouldBeOfType<AggregateException>();
-    aggregate.InnerExceptions.Count.ShouldBe(2);
-    aggregate.InnerExceptions.ShouldContain(failure => failure.Message.Contains("source/a/a.csproj", StringComparison.Ordinal));
-    aggregate.InnerExceptions.ShouldContain(failure => failure.Message.Contains("source/b/b.csproj", StringComparison.Ordinal));
+    invalidOperationException.Message.ShouldContain("source/a/a.csproj");
+    invalidOperationException.Message.ShouldContain("source/b/b.csproj");
+    AggregateException aggregateException = invalidOperationException.InnerException.ShouldBeOfType<AggregateException>();
+    aggregateException.InnerExceptions.Count.ShouldBe(2);
+    aggregateException.InnerExceptions.ShouldContain(failure => failure.Message.Contains("source/a/a.csproj", StringComparison.Ordinal));
+    aggregateException.InnerExceptions.ShouldContain(failure => failure.Message.Contains("source/b/b.csproj", StringComparison.Ordinal));
   }
 
   public static async Task Unparseable_output_throws_naming_the_project()
   {
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>
     (
       async () => await PackableProjectService.EvaluateProjectsAsync
       (
@@ -169,13 +169,13 @@ public class PackableProjectParallelTests
       ).ConfigureAwait(false)
     ).ConfigureAwait(false);
 
-    exception.Message.ShouldContain("source/odd/odd.csproj");
-    exception.Message.ShouldContain("unparseable");
+    invalidOperationException.Message.ShouldContain("source/odd/odd.csproj");
+    invalidOperationException.Message.ShouldContain("unparseable");
   }
 
   public static async Task Blank_package_id_throws_naming_the_project()
   {
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>
     (
       async () => await PackableProjectService.EvaluateProjectsAsync
       (
@@ -187,8 +187,8 @@ public class PackableProjectParallelTests
       ).ConfigureAwait(false)
     ).ConfigureAwait(false);
 
-    exception.Message.ShouldContain("source/blank/blank.csproj");
-    exception.Message.ShouldContain("empty PackageId");
+    invalidOperationException.Message.ShouldContain("source/blank/blank.csproj");
+    invalidOperationException.Message.ShouldContain("empty PackageId");
   }
 
   public static async Task Not_packable_projects_are_excluded()
@@ -207,18 +207,18 @@ public class PackableProjectParallelTests
 
   public static async Task No_projects_writes_no_progress_and_returns_empty()
   {
-    StringWriter progress = new();
+    StringWriter progressStringWriter = new();
 
     IReadOnlyList<PackableProject> result = await PackableProjectService.EvaluateProjectsAsync
     (
       [],
       (_, _) => Task.FromResult(NotPackable()),
-      progress.WriteLine,
+      progressStringWriter.WriteLine,
       CancellationToken.None
     ).ConfigureAwait(false);
 
     result.ShouldBeEmpty();
-    progress.ToString().ShouldBeEmpty();
+    progressStringWriter.ToString().ShouldBeEmpty();
   }
 
   private static CommandOutput Packable(string packageId) =>

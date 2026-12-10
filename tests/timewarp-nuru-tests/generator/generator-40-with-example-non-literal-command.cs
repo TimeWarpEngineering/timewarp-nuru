@@ -45,7 +45,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen40WithExampleNonLiteralCommand
 
     private static GeneratorDriverRunResult RunNuruGenerator(string source)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -54,15 +54,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen40WithExampleNonLiteralCommand
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "WithExampleNonLiteralCommandRepro",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      GeneratorDriver ran = driver.RunGenerators(compilation);
-      return ran.GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGenerators(cSharpCompilation);
+      return ranGeneratorDriver.GetRunResult();
     }
 
     public static async Task Should_emit_nuru_s999_for_non_literal_example_command()
@@ -81,18 +81,18 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen40WithExampleNonLiteralCommand
         }
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
-      result.Results.Length.ShouldBe(1);
-      result.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Results.Length.ShouldBe(1);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
-      Diagnostic[] s999Diagnostics = [.. result.Diagnostics.Where(d => d.Id == "NURU_S999")];
+      Diagnostic[] s999Diagnostics = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Id == "NURU_S999")];
       s999Diagnostics.Length.ShouldBe(1);
       string message = s999Diagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture);
       message.ShouldContain("WithExample");
       message.ShouldContain("command string literal");
 
-      Diagnostic[] h005Diagnostics = [.. result.Diagnostics.Where(d => d.Id == "NURU_H005")];
+      Diagnostic[] h005Diagnostics = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Id == "NURU_H005")];
       h005Diagnostics.Length.ShouldBe(1);
 
       await Task.CompletedTask;

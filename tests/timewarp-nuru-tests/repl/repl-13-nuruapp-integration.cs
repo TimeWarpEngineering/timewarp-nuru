@@ -19,45 +19,45 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NuruAppIntegration
 
   public static async Task Should_use_AddReplSupport_extension()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("AddReplSupport extension should work");
   }
 
   public static async Task Should_register_repl_routes()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("help");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("help");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("REPL routes should be registered");
   }
 
   public static async Task Should_share_type_converters()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("add 5 10");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("add 5 10");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("add {a:int} {b:int}")
         .WithHandler((int a, int b) => $"{a + b}")
         .AsCommand()
@@ -65,90 +65,90 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NuruAppIntegration
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Type converters should be shared");
   }
 
   public static async Task Should_access_all_endpoints()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("cmd1");
-    terminal.QueueLine("cmd2");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("cmd1");
+    testTerminal.QueueLine("cmd2");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("cmd1").WithHandler(() => "Command 1").AsCommand().Done()
       .Map("cmd2").WithHandler(() => "Command 2").AsCommand().Done()
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("All endpoints should be accessible");
   }
 
   public static async Task Should_support_fluent_chaining()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .Map("version").WithHandler(() => "1.0.0").AsQuery().Done()
       .AddRepl(options => options.Prompt = ">>> ")
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Fluent chaining should work");
   }
 
   public static async Task Should_run_repl_directly()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Direct REPL start should work");
   }
 
   public static async Task Should_use_app_logger()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("App logger should be used");
   }
 
   public static async Task Should_execute_app_routes_in_repl()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet World");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet World");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -156,9 +156,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NuruAppIntegration
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("App routes should execute in REPL");
   }
   }

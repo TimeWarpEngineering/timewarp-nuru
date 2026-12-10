@@ -30,9 +30,9 @@ public class UnicodeNewlineEscapesTests
 
   public static async Task Should_render_fluent_route_description_with_line_separator()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("h09fluentdesc")
       .Map("h09-fluent-ls")
         .WithHandler(() => "ok")
@@ -41,71 +41,71 @@ public class UnicodeNewlineEscapesTests
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--help"]);
+    int exitCode = await nuruApp.RunAsync(["--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("before\u2028after").ShouldBeTrue("Route description with U+2028 should render raw character");
+    testTerminal.OutputContains("before\u2028after").ShouldBeTrue("Route description with U+2028 should render raw character");
   }
 
   public static async Task Should_render_fluent_example_with_unicode_newlines()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("h09-fluent-ex")
         .WithHandler(() => "ok")
         .WithExample("h09-fluent-ex\u2028cmd", "ex\u0085desc\u2029end")
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["h09-fluent-ex", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["h09-fluent-ex", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Examples:").ShouldBeTrue();
-    terminal.OutputContains("h09-fluent-ex\u2028cmd").ShouldBeTrue("Example command with U+2028 should render raw character");
-    terminal.OutputContains("ex\u0085desc\u2029end").ShouldBeTrue("Example description with U+0085/U+2029 should render raw characters");
+    testTerminal.OutputContains("Examples:").ShouldBeTrue();
+    testTerminal.OutputContains("h09-fluent-ex\u2028cmd").ShouldBeTrue("Example command with U+2028 should render raw character");
+    testTerminal.OutputContains("ex\u0085desc\u2029end").ShouldBeTrue("Example description with U+0085/U+2029 should render raw characters");
   }
 
   public static async Task Should_render_endpoint_route_help_with_unicode_newlines()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<H09UnicodeEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["h09-endpoint", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["h09-endpoint", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("route\u2028desc").ShouldBeTrue("Route description with U+2028 should render raw character");
-    terminal.OutputContains("Examples:").ShouldBeTrue();
-    terminal.OutputContains("h09-endpoint\u2028run").ShouldBeTrue("Example command with U+2028 should render raw character");
-    terminal.OutputContains("nel\u0085sep\u2029para").ShouldBeTrue("Example description with U+0085/U+2029 should render raw characters");
+    testTerminal.OutputContains("route\u2028desc").ShouldBeTrue("Route description with U+2028 should render raw character");
+    testTerminal.OutputContains("Examples:").ShouldBeTrue();
+    testTerminal.OutputContains("h09-endpoint\u2028run").ShouldBeTrue("Example command with U+2028 should render raw character");
+    testTerminal.OutputContains("nel\u0085sep\u2029para").ShouldBeTrue("Example description with U+0085/U+2029 should render raw characters");
   }
 
   public static async Task Should_roundtrip_unicode_newlines_via_capabilities_json()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<H09UnicodeEndpoint>()
       .Build();
 
-    int exitCode = await app.RunAsync(["--capabilities"]);
+    int exitCode = await nuruApp.RunAsync(["--capabilities"]);
 
-    string output = terminal.AllOutput;
-    CapabilitiesResponse? response = System.Text.Json.JsonSerializer.Deserialize(
+    string output = testTerminal.AllOutput;
+    CapabilitiesResponse? capabilitiesResponse = System.Text.Json.JsonSerializer.Deserialize(
       output,
       CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
     exitCode.ShouldBe(0);
-    response.ShouldNotBeNull();
-    EndpointCapability endpoint = response.Endpoints.First(e => e.Pattern.Contains("h09-endpoint"));
-    endpoint.Description.ShouldBe("route\u2028desc");
-    endpoint.Examples.ShouldNotBeNull();
-    endpoint.Examples!.Count.ShouldBe(1);
-    endpoint.Examples[0].Command.ShouldBe("h09-endpoint\u2028run");
-    endpoint.Examples[0].Description.ShouldBe("nel\u0085sep\u2029para");
+    capabilitiesResponse.ShouldNotBeNull();
+    EndpointCapability endpointCapability = capabilitiesResponse.Endpoints.First(e => e.Pattern.Contains("h09-endpoint"));
+    endpointCapability.Description.ShouldBe("route\u2028desc");
+    endpointCapability.Examples.ShouldNotBeNull();
+    endpointCapability.Examples!.Count.ShouldBe(1);
+    endpointCapability.Examples[0].Command.ShouldBe("h09-endpoint\u2028run");
+    endpointCapability.Examples[0].Description.ShouldBe("nel\u0085sep\u2029para");
   }
 }
 

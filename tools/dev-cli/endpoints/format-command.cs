@@ -59,16 +59,16 @@ public sealed class FormatCommand : ICommand<Unit>
         args.Add("--verify-no-changes");
       }
 
-      CommandResult formatResult = DotNet.Builder()
+      CommandResult formatCommandResult = DotNet.Builder()
         .WithArguments([.. args])
         .Build();
 
       if (command.Verbose)
       {
-        Terminal.WriteLine(formatResult.ToCommandString());
+        Terminal.WriteLine(formatCommandResult.ToCommandString());
       }
 
-      int exitCode = await formatResult.RunAsync();
+      int exitCode = await formatCommandResult.RunAsync();
 
       if (exitCode != 0)
       {

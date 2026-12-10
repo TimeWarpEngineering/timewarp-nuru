@@ -37,15 +37,15 @@ public interface IRdi15Greeter
 
 public class Rdi15Greeter : IRdi15Greeter
 {
-  private readonly IRdi15Formatter _formatter;
+  private readonly IRdi15Formatter Rdi15Formatter;
 
-  public Rdi15Greeter(IRdi15Formatter formatter)
+  public Rdi15Greeter(IRdi15Formatter rdi15Formatter)
   {
-    _formatter = formatter;
+    Rdi15Formatter = rdi15Formatter;
   }
 
   public string Greet(string name)
-    => _formatter.Format("Hello, {0}!", name);
+    => Rdi15Formatter.Format("Hello, {0}!", name);
 }
 
 public interface IRdi15FancyGreeter
@@ -55,19 +55,19 @@ public interface IRdi15FancyGreeter
 
 public class Rdi15FancyGreeter : IRdi15FancyGreeter
 {
-  private readonly IRdi15Greeter _greeter;
-  private readonly IRdi15Formatter _formatter;
+  private readonly IRdi15Greeter Rdi15Greeter;
+  private readonly IRdi15Formatter Rdi15Formatter;
 
   public Rdi15FancyGreeter(
-    IRdi15Greeter greeter,
-    IRdi15Formatter formatter)
+    IRdi15Greeter rdi15Greeter,
+    IRdi15Formatter rdi15Formatter)
   {
-    _greeter = greeter;
-    _formatter = formatter;
+    Rdi15Greeter = rdi15Greeter;
+    Rdi15Formatter = rdi15Formatter;
   }
 
   public string FancyGreet(string name)
-    => _formatter.Format("*** {0} ***", _greeter.Greet(name));
+    => Rdi15Formatter.Format("*** {0} ***", Rdi15Greeter.Greet(name));
 }
 
 public interface IRdi15ServiceWithLogger
@@ -78,33 +78,33 @@ public interface IRdi15ServiceWithLogger
 #pragma warning disable CA1848 // Use LoggerMessage delegates
 public class Rdi15ServiceWithLogger : IRdi15ServiceWithLogger
 {
-  private readonly ILogger<Rdi15ServiceWithLogger> _logger;
+  private readonly ILogger<Rdi15ServiceWithLogger> Logger;
 
   public Rdi15ServiceWithLogger(ILogger<Rdi15ServiceWithLogger> logger)
   {
-    _logger = logger;
+    Logger = logger;
   }
 
   public void DoSomething()
   {
-    _logger.LogInformation("Rdi15ServiceWithLogger.DoSomething called!");
+    Logger.LogInformation("Rdi15ServiceWithLogger.DoSomething called!");
   }
 }
 #pragma warning restore CA1848
 
 public static class Rdi15ConfigureServicesHelper
 {
-  public static void ConfigureServicesMethodGroup(IServiceCollection services)
+  public static void ConfigureServicesMethodGroup(IServiceCollection serviceCollection)
   {
-    services.AddSingleton<IRdi15Formatter, Rdi15Formatter>();
-    services.AddSingleton<IRdi15Greeter, Rdi15Greeter>();
+    serviceCollection.AddSingleton<IRdi15Formatter, Rdi15Formatter>();
+    serviceCollection.AddSingleton<IRdi15Greeter, Rdi15Greeter>();
   }
 
 #pragma warning disable CA1848 // Use LoggerMessage delegates
-  public static void ConfigureServicesWithLogging(IServiceCollection services)
+  public static void ConfigureServicesWithLogging(IServiceCollection serviceCollection)
   {
-    services.AddLogging(builder => builder.AddConsole());
-    services.AddSingleton<IRdi15ServiceWithLogger, Rdi15ServiceWithLogger>();
+    serviceCollection.AddLogging(builder => builder.AddConsole());
+    serviceCollection.AddSingleton<IRdi15ServiceWithLogger, Rdi15ServiceWithLogger>();
   }
 #pragma warning restore CA1848
 }
@@ -122,10 +122,10 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
 
     public static async Task Should_resolve_service_with_constructor_dependency()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -138,18 +138,18 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["rdi15-greet", "World"]);
+      int exitCode = await nuruApp.RunAsync(["rdi15-greet", "World"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Hello, World!").ShouldBeTrue();
+      testTerminal.OutputContains("Hello, World!").ShouldBeTrue();
     }
 
     public static async Task Should_resolve_two_level_dependency_chain()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -163,18 +163,18 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["rdi15-fancy", "Alice"]);
+      int exitCode = await nuruApp.RunAsync(["rdi15-fancy", "Alice"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("*** Hello, Alice! ***").ShouldBeTrue();
+      testTerminal.OutputContains("*** Hello, Alice! ***").ShouldBeTrue();
     }
 
     public static async Task Should_inject_multiple_services_with_dependencies()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -194,18 +194,18 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["rdi15-both", "Bob"]);
+      int exitCode = await nuruApp.RunAsync(["rdi15-both", "Bob"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Formatted: Hello, Bob!").ShouldBeTrue();
+      testTerminal.OutputContains("Formatted: Hello, Bob!").ShouldBeTrue();
     }
 
     public static async Task Should_support_method_group_reference()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(Rdi15ConfigureServicesHelper.ConfigureServicesMethodGroup)
         .Map("rdi15-method-group {name}")
@@ -214,18 +214,18 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["rdi15-method-group", "MethodGroup"]);
+      int exitCode = await nuruApp.RunAsync(["rdi15-method-group", "MethodGroup"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Hello, MethodGroup!").ShouldBeTrue();
+      testTerminal.OutputContains("Hello, MethodGroup!").ShouldBeTrue();
     }
 
     public static async Task Should_resolve_service_with_transitive_ilogger_dependency()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -242,18 +242,18 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["rdi15-transitive-logger"]);
+      int exitCode = await nuruApp.RunAsync(["rdi15-transitive-logger"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Done").ShouldBeTrue();
+      testTerminal.OutputContains("Done").ShouldBeTrue();
     }
 
     public static async Task Should_resolve_method_group_with_transitive_ilogger()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(Rdi15ConfigureServicesHelper.ConfigureServicesWithLogging)
         .Map("rdi15-method-logger")
@@ -266,18 +266,18 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["rdi15-method-logger"]);
+      int exitCode = await nuruApp.RunAsync(["rdi15-method-logger"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Method group with logger works!").ShouldBeTrue();
+      testTerminal.OutputContains("Method group with logger works!").ShouldBeTrue();
     }
 
     public static async Task Should_support_anonymous_method_syntax()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -290,10 +290,10 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["rdi15-anon-method", "Delegate"]);
+      int exitCode = await nuruApp.RunAsync(["rdi15-anon-method", "Delegate"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Hello, Delegate!").ShouldBeTrue();
+      testTerminal.OutputContains("Hello, Delegate!").ShouldBeTrue();
     }
   }
 }

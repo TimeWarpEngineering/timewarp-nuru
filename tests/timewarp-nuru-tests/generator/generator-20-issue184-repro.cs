@@ -25,20 +25,20 @@ namespace TimeWarp.Nuru.Tests.Generator.Issue184
 
     public static async Task FilterByRepoGroupBase_StripsRepoPrefix()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .DiscoverEndpoints(typeof(RepoGroupBase))
         .Build();
 
-      int exitCode = await app.RunAsync(["base", "sync"]);
+      int exitCode = await nuruApp.RunAsync(["base", "sync"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Syncing base branch...").ShouldBeTrue();
+      testTerminal.OutputContains("Syncing base branch...").ShouldBeTrue();
 
-      terminal.ClearOutput();
-      exitCode = await app.RunAsync(["repo", "base", "sync"]);
+      testTerminal.ClearOutput();
+      exitCode = await nuruApp.RunAsync(["repo", "base", "sync"]);
 
       exitCode.ShouldBe(1);
     }

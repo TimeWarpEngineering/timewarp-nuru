@@ -44,14 +44,14 @@ public sealed class DfRemoteEndpointQuery : IQuery<string>
   }
 }
 
-public sealed class RecordingForwarder(NuruForwardResult? result) : INuruRouteForwarder
+public sealed class RecordingForwarder(NuruForwardResult? nuruForwardResult) : INuruRouteForwarder
 {
-  public System.Collections.ObjectModel.Collection<NuruForwardRequest> Requests { get; } = [];
+  public System.Collections.ObjectModel.Collection<NuruForwardRequest> RequestsCollection { get; } = [];
 
   public Task<NuruForwardResult?> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken)
   {
-    Requests.Add(nuruForwardRequest);
-    return Task.FromResult(result);
+    RequestsCollection.Add(nuruForwardRequest);
+    return Task.FromResult(nuruForwardResult);
   }
 }
 
@@ -61,12 +61,12 @@ public class DaemonForwardingTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<DaemonForwardingTests>();
 
-  private static readonly NuruForwardResult ServerResult = new(7, "from server\n", "server warning\n");
+  private static readonly NuruForwardResult ServerNuruForwardResult = new(7, "from server\n", "server warning\n");
 
-  private static NuruApp CreateApp(TestTerminal terminal)
+  private static NuruApp CreateApp(TestTerminal testTerminal)
   {
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("df-app")
       .Map("df-greet {name}").WithHandler((string name) => $"local {name}").AsQuery().Done()
       .Map("df-count {n:int}").WithHandler((int n) => n * 2).AsQuery().Done()
@@ -75,177 +75,177 @@ public class DaemonForwardingTests
       .Map<DfRemoteEndpointQuery>()
       .AddServeRoute()
       .Build();
-    return app;
+    return nuruApp;
   }
 
   public static async Task Should_attach_the_daemon_client()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    app.NuruRouteForwarder.ShouldBeOfType<NuruDaemonClient>();
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    nuruApp.NuruRouteForwarder.ShouldBeOfType<NuruDaemonClient>();
     await Task.CompletedTask;
   }
 
   public static async Task Should_forward_a_matched_route_and_print_the_server_result()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    RecordingForwarder forwarder = new(ServerResult);
-    app.NuruRouteForwarder = forwarder;
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    RecordingForwarder recordingForwarder = new(ServerNuruForwardResult);
+    nuruApp.NuruRouteForwarder = recordingForwarder;
 
-    int exitCode = await app.ExecuteAsync(["df-greet", "bob"]);
+    int exitCode = await nuruApp.ExecuteAsync(["df-greet", "bob"]);
 
     exitCode.ShouldBe(7);
-    terminal.Output.ShouldContain("from server");
-    terminal.Output.ShouldNotContain("local bob");
-    terminal.ErrorOutput.ShouldContain("server warning");
-    forwarder.Requests.Count.ShouldBe(1);
-    NuruForwardRequest request = forwarder.Requests[0];
-    request.Route.ShouldBe("df-greet {name}");
-    request.Args.ShouldBe(["df-greet", "bob"]);
-    request.JsonArguments.ShouldBeNull();
-    request.NuruForwardMode.ShouldBe(NuruForwardMode.Auto);
+    testTerminal.Output.ShouldContain("from server");
+    testTerminal.Output.ShouldNotContain("local bob");
+    testTerminal.ErrorOutput.ShouldContain("server warning");
+    recordingForwarder.RequestsCollection.Count.ShouldBe(1);
+    NuruForwardRequest nuruForwardRequest = recordingForwarder.RequestsCollection[0];
+    nuruForwardRequest.Route.ShouldBe("df-greet {name}");
+    nuruForwardRequest.Args.ShouldBe(["df-greet", "bob"]);
+    nuruForwardRequest.JsonArguments.ShouldBeNull();
+    nuruForwardRequest.NuruForwardMode.ShouldBe(NuruForwardMode.Auto);
   }
 
   public static async Task Should_forward_endpoint_routes()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    RecordingForwarder forwarder = new(ServerResult);
-    app.NuruRouteForwarder = forwarder;
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    RecordingForwarder recordingForwarder = new(ServerNuruForwardResult);
+    nuruApp.NuruRouteForwarder = recordingForwarder;
 
-    (await app.ExecuteAsync(["df-remote-endpoint", "x"])).ShouldBe(7);
-    forwarder.Requests.Single().Route.ShouldBe(app.CapabilitiesResponse.Endpoints.Single(e => e.Description == "Endpoint that forwards").Pattern);
+    (await nuruApp.ExecuteAsync(["df-remote-endpoint", "x"])).ShouldBe(7);
+    recordingForwarder.RequestsCollection.Single().Route.ShouldBe(nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Description == "Endpoint that forwards").Pattern);
   }
 
   public static async Task Should_run_locally_when_the_forwarder_declines()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    RecordingForwarder forwarder = new(result: null);
-    app.NuruRouteForwarder = forwarder;
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    RecordingForwarder recordingForwarder = new(nuruForwardResult: null);
+    nuruApp.NuruRouteForwarder = recordingForwarder;
 
-    (await app.ExecuteAsync(["df-greet", "bob"])).ShouldBe(0);
-    terminal.Output.ShouldContain("local bob");
-    forwarder.Requests.Count.ShouldBe(1);
+    (await nuruApp.ExecuteAsync(["df-greet", "bob"])).ShouldBe(0);
+    testTerminal.Output.ShouldContain("local bob");
+    recordingForwarder.RequestsCollection.Count.ShouldBe(1);
   }
 
   public static async Task Should_pass_require_mode_for_daemon_flag_and_remove_it()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    RecordingForwarder forwarder = new(ServerResult);
-    app.NuruRouteForwarder = forwarder;
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    RecordingForwarder recordingForwarder = new(ServerNuruForwardResult);
+    nuruApp.NuruRouteForwarder = recordingForwarder;
 
-    (await app.ExecuteAsync(["--daemon", "df-greet", "bob"])).ShouldBe(7);
-    NuruForwardRequest request = forwarder.Requests.Single();
-    request.NuruForwardMode.ShouldBe(NuruForwardMode.Require);
-    request.Args.ShouldBe(["df-greet", "bob"]);
+    (await nuruApp.ExecuteAsync(["--daemon", "df-greet", "bob"])).ShouldBe(7);
+    NuruForwardRequest nuruForwardRequest = recordingForwarder.RequestsCollection.Single();
+    nuruForwardRequest.NuruForwardMode.ShouldBe(NuruForwardMode.Require);
+    nuruForwardRequest.Args.ShouldBe(["df-greet", "bob"]);
   }
 
   public static async Task Should_run_locally_with_no_daemon_flag()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    RecordingForwarder forwarder = new(ServerResult);
-    app.NuruRouteForwarder = forwarder;
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    RecordingForwarder recordingForwarder = new(ServerNuruForwardResult);
+    nuruApp.NuruRouteForwarder = recordingForwarder;
 
-    (await app.ExecuteAsync(["df-greet", "--no-daemon", "bob"])).ShouldBe(0);
-    terminal.Output.ShouldContain("local bob");
-    forwarder.Requests.ShouldBeEmpty();
+    (await nuruApp.ExecuteAsync(["df-greet", "--no-daemon", "bob"])).ShouldBe(0);
+    testTerminal.Output.ShouldContain("local bob");
+    recordingForwarder.RequestsCollection.ShouldBeEmpty();
   }
 
   public static async Task Should_never_forward_local_only_routes_or_built_ins()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    RecordingForwarder forwarder = new(ServerResult);
-    app.NuruRouteForwarder = forwarder;
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    RecordingForwarder recordingForwarder = new(ServerNuruForwardResult);
+    nuruApp.NuruRouteForwarder = recordingForwarder;
 
-    (await app.ExecuteAsync(["df-here"])).ShouldBe(0);
-    (await app.ExecuteAsync(["df-local-endpoint"])).ShouldBe(0);
-    (await app.ExecuteAsync(["--version"])).ShouldBe(0);
-    (await app.ExecuteAsync(["--capabilities"])).ShouldBe(0);
-    (await app.ExecuteAsync(["--help"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["df-here"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["df-local-endpoint"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["--version"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["--capabilities"])).ShouldBe(0);
+    (await nuruApp.ExecuteAsync(["--help"])).ShouldBe(0);
 
-    forwarder.Requests.ShouldBeEmpty();
-    terminal.Output.ShouldContain("here");
-    terminal.Output.ShouldContain("local endpoint");
+    recordingForwarder.RequestsCollection.ShouldBeEmpty();
+    testTerminal.Output.ShouldContain("here");
+    testTerminal.Output.ShouldContain("local endpoint");
   }
 
   public static async Task Should_keep_parse_errors_local()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    RecordingForwarder forwarder = new(ServerResult);
-    app.NuruRouteForwarder = forwarder;
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    RecordingForwarder recordingForwarder = new(ServerNuruForwardResult);
+    nuruApp.NuruRouteForwarder = recordingForwarder;
 
-    (await app.ExecuteAsync(["df-count", "abc"])).ShouldNotBe(0);
-    forwarder.Requests.ShouldBeEmpty();
+    (await nuruApp.ExecuteAsync(["df-count", "abc"])).ShouldNotBe(0);
+    recordingForwarder.RequestsCollection.ShouldBeEmpty();
   }
 
   public static async Task Should_forward_json_args_with_the_resolved_object()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    RecordingForwarder forwarder = new(ServerResult);
-    app.NuruRouteForwarder = forwarder;
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    RecordingForwarder recordingForwarder = new(ServerNuruForwardResult);
+    nuruApp.NuruRouteForwarder = recordingForwarder;
 
-    (await app.ExecuteAsync(["df-greet", "--json-args", """{"name":"amy"}"""])).ShouldBe(7);
-    NuruForwardRequest request = forwarder.Requests.Single();
-    request.Route.ShouldBe("df-greet {name}");
-    request.JsonArguments.ShouldBe("""{"name":"amy"}""");
-    request.Args.ShouldBe(["df-greet", "--json-args", """{"name":"amy"}"""]);
+    (await nuruApp.ExecuteAsync(["df-greet", "--json-args", """{"name":"amy"}"""])).ShouldBe(7);
+    NuruForwardRequest nuruForwardRequest = recordingForwarder.RequestsCollection.Single();
+    nuruForwardRequest.Route.ShouldBe("df-greet {name}");
+    nuruForwardRequest.JsonArguments.ShouldBe("""{"name":"amy"}""");
+    nuruForwardRequest.Args.ShouldBe(["df-greet", "--json-args", """{"name":"amy"}"""]);
   }
 
   public static async Task Should_run_every_route_locally_when_the_forwarder_is_removed()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    app.NuruRouteForwarder = null;
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    nuruApp.NuruRouteForwarder = null;
 
-    (await app.ExecuteAsync(["df-greet", "bob"])).ShouldBe(0);
-    terminal.Output.ShouldContain("local bob");
-    app.NuruRouteForwarder.ShouldBeNull();
+    (await nuruApp.ExecuteAsync(["df-greet", "bob"])).ShouldBe(0);
+    testTerminal.Output.ShouldContain("local bob");
+    nuruApp.NuruRouteForwarder.ShouldBeNull();
   }
 
   public static async Task Should_carry_local_only_in_the_catalog()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    CapabilitiesResponse catalog = app.CapabilitiesResponse;
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    CapabilitiesResponse catalogCapabilitiesResponse = nuruApp.CapabilitiesResponse;
 
-    catalog.Endpoints.Single(e => e.Pattern == "df-here").LocalOnly.ShouldBe(true);
-    catalog.Endpoints.Single(e => e.Pattern == "df-local-endpoint").LocalOnly.ShouldBe(true);
-    catalog.Endpoints.Single(e => e.Pattern == "df-greet {name}").LocalOnly.ShouldBeNull();
-    catalog.Endpoints.Single(e => e.Pattern == "df-remote-endpoint").LocalOnly.ShouldBeNull();
+    catalogCapabilitiesResponse.Endpoints.Single(e => e.Pattern == "df-here").LocalOnly.ShouldBe(true);
+    catalogCapabilitiesResponse.Endpoints.Single(e => e.Pattern == "df-local-endpoint").LocalOnly.ShouldBe(true);
+    catalogCapabilitiesResponse.Endpoints.Single(e => e.Pattern == "df-greet {name}").LocalOnly.ShouldBeNull();
+    catalogCapabilitiesResponse.Endpoints.Single(e => e.Pattern == "df-remote-endpoint").LocalOnly.ShouldBeNull();
 
-    (await app.ExecuteAsync(["--capabilities"])).ShouldBe(0);
-    terminal.Output.ShouldContain("\"localOnly\": true");
+    (await nuruApp.ExecuteAsync(["--capabilities"])).ShouldBe(0);
+    testTerminal.Output.ShouldContain("\"localOnly\": true");
   }
 
   public static async Task Should_list_the_serve_routes_in_help()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    (await app.ExecuteAsync(["--help"])).ShouldBe(0);
-    terminal.Output.ShouldContain("serve --status | --stop");
-    terminal.Output.ShouldContain("--daemon | --no-daemon");
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    (await nuruApp.ExecuteAsync(["--help"])).ShouldBe(0);
+    testTerminal.Output.ShouldContain("serve --status | --stop");
+    testTerminal.Output.ShouldContain("--daemon | --no-daemon");
   }
 
   public static async Task Should_report_a_stopped_server_from_the_serve_routes()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
     string socket = Path.Combine(Directory.CreateTempSubdirectory("nuru-df-").FullName, "df.sock");
     string? previous = Environment.GetEnvironmentVariable(NuruDaemonOptions.SocketPathEnvironmentVariable);
     Environment.SetEnvironmentVariable(NuruDaemonOptions.SocketPathEnvironmentVariable, socket);
     try
     {
-      (await app.ExecuteAsync(["serve", "--status"])).ShouldBe(1);
-      terminal.Output.ShouldContain("df-app server is not running");
-      (await app.ExecuteAsync(["serve", "--stop"])).ShouldBe(0);
-      terminal.Output.ShouldContain("df-app server is not running.");
+      (await nuruApp.ExecuteAsync(["serve", "--status"])).ShouldBe(1);
+      testTerminal.Output.ShouldContain("df-app server is not running");
+      (await nuruApp.ExecuteAsync(["serve", "--stop"])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("df-app server is not running.");
     }
     finally
     {
@@ -255,14 +255,14 @@ public class DaemonForwardingTests
 
   public static async Task Should_peel_forwarding_flags_before_the_separator_only()
   {
-    NuruForwarding.PeelFlags(["a", "--daemon", "b"], out NuruForwardMode require).ShouldBe(["a", "b"]);
-    require.ShouldBe(NuruForwardMode.Require);
+    NuruForwarding.PeelFlags(["a", "--daemon", "b"], out NuruForwardMode requireNuruForwardMode).ShouldBe(["a", "b"]);
+    requireNuruForwardMode.ShouldBe(NuruForwardMode.Require);
 
-    NuruForwarding.PeelFlags(["--daemon", "a", "--no-daemon"], out NuruForwardMode never).ShouldBe(["a"]);
-    never.ShouldBe(NuruForwardMode.Never);
+    NuruForwarding.PeelFlags(["--daemon", "a", "--no-daemon"], out NuruForwardMode neverNuruForwardMode).ShouldBe(["a"]);
+    neverNuruForwardMode.ShouldBe(NuruForwardMode.Never);
 
-    NuruForwarding.PeelFlags(["a", "--", "--daemon"], out NuruForwardMode auto).ShouldBe(["a", "--", "--daemon"]);
-    auto.ShouldBe(NuruForwardMode.Auto);
+    NuruForwarding.PeelFlags(["a", "--", "--daemon"], out NuruForwardMode autoNuruForwardMode).ShouldBe(["a", "--", "--daemon"]);
+    autoNuruForwardMode.ShouldBe(NuruForwardMode.Auto);
     await Task.CompletedTask;
   }
 }

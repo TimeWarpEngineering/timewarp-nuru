@@ -36,7 +36,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
     [ModuleInitializer]
     internal static void Register() => RegisterTests<MemberAndTypeNameTests>();
 
-    private static readonly Regex ShortMode = new(
+    private static readonly Regex ShortModeRegex = new(
       @"(?<![:.\w])Mode(?=\s+(?!{)|\)|>|,)",
       RegexOptions.CultureInvariant);
 
@@ -47,10 +47,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
 
     private static CompileResult Compile(string source)
     {
-      CSharpParseOptions parseOptions = CSharpParseOptions.Default
+      CSharpParseOptions cSharpParseOptions = CSharpParseOptions.Default
         .WithLanguageVersion(LanguageVersion.Preview)
         .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "TimeWarp.Nuru.Generated")]);
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source, parseOptions, path: "app.cs");
+      SyntaxTree treeSyntaxTree = CSharpSyntaxTree.ParseText(source, cSharpParseOptions, path: "app.cs");
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -62,42 +62,42 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "Gen78MemberAndTypeNames",
-        syntaxTrees: [tree],
+        syntaxTrees: [treeSyntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(
         generators: [new NuruGenerator().AsSourceGenerator()],
-        parseOptions: parseOptions);
-      _ = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out ImmutableArray<Diagnostic> generatorDiagnostics);
+        parseOptions: cSharpParseOptions);
+      _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
 
       string generated = string.Join(
         "\n",
-        output.SyntaxTrees
+        outputCompilation.SyntaxTrees
           .Where(static syntaxTree => syntaxTree.FilePath.Contains("NuruGenerator", StringComparison.Ordinal))
           .Select(static syntaxTree => syntaxTree.GetText().ToString()));
-      return new CompileResult(generatorDiagnostics, output.GetDiagnostics(), generated);
+      return new CompileResult(generatorDiagnostics, outputCompilation.GetDiagnostics(), generated);
     }
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
       string.Join("\n", diagnostics.Select(static diagnostic =>
       {
-        SyntaxTree? tree = diagnostic.Location.SourceTree;
-        if (tree is null || !diagnostic.Location.IsInSource)
+        SyntaxTree? syntaxTree = diagnostic.Location.SourceTree;
+        if (syntaxTree is null || !diagnostic.Location.IsInSource)
           return diagnostic.ToString();
 
         int line = diagnostic.Location.GetLineSpan().StartLinePosition.Line;
-        return diagnostic + "\n    > " + tree.GetText().Lines[line].ToString().Trim();
+        return diagnostic + "\n    > " + syntaxTree.GetText().Lines[line].ToString().Trim();
       }));
 
-    private static void ShouldCompile(CompileResult result)
+    private static void ShouldCompile(CompileResult compileResult)
     {
-      Diagnostic[] generatorErrors = [.. result.GeneratorDiagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
+      Diagnostic[] generatorErrors = [.. compileResult.GeneratorDiagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
       generatorErrors.ShouldBeEmpty(Describe(generatorErrors));
 
-      Diagnostic[] compileErrors = [.. result.CompileDiagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
+      Diagnostic[] compileErrors = [.. compileResult.CompileDiagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
       compileErrors.ShouldBeEmpty(Describe(compileErrors));
     }
 
@@ -159,15 +159,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
         }
         """;
 
-      CompileResult result = Compile(Source);
-      ShouldCompile(result);
+      CompileResult compileResult = Compile(Source);
+      ShouldCompile(compileResult);
 
-      result.Generated.ShouldContain("@type");
-      result.Generated.ShouldContain("__enumConverter_type_");
-      result.Generated.ShouldContain("__type_parsed_");
-      result.Generated.ShouldContain("__i_type_");
-      result.Generated.ShouldNotContain("_@");
-      result.Generated.ShouldNotContain("@type_");
+      compileResult.Generated.ShouldContain("@type");
+      compileResult.Generated.ShouldContain("__enumConverter_type_");
+      compileResult.Generated.ShouldContain("__type_parsed_");
+      compileResult.Generated.ShouldContain("__i_type_");
+      compileResult.Generated.ShouldNotContain("_@");
+      compileResult.Generated.ShouldNotContain("@type_");
 
       await Task.CompletedTask;
     }
@@ -198,16 +198,16 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
         }
         """;
 
-      CompileResult result = Compile(Source);
-      ShouldCompile(result);
+      CompileResult compileResult = Compile(Source);
+      ShouldCompile(compileResult);
 
-      result.Generated.ShouldContain("global::Ns1.Mode result");
-      result.Generated.ShouldContain("global::Ns2.Mode result");
-      result.Generated.ShouldContain("global::System.Threading.Tasks.Task<global::Ns1.Mode>");
+      compileResult.Generated.ShouldContain("global::Ns1.Mode result");
+      compileResult.Generated.ShouldContain("global::Ns2.Mode result");
+      compileResult.Generated.ShouldContain("global::System.Threading.Tasks.Task<global::Ns1.Mode>");
       List<string> shortNames = [];
-      foreach (string line in result.Generated.Split('\n'))
+      foreach (string line in compileResult.Generated.Split('\n'))
       {
-        if (ShortMode.IsMatch(line))
+        if (ShortModeRegex.IsMatch(line))
           shortNames.Add(line.Trim());
       }
 
@@ -230,10 +230,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
         return await app.RunAsync(args);
         """;
 
-      CompileResult result = Compile(Source);
-      ShouldCompile(result);
-      result.Generated.ShouldContain("global::TimeWarp.Mediator.Unit result");
-      result.Generated.ShouldNotContain("\n    Unit result");
+      CompileResult compileResult = Compile(Source);
+      ShouldCompile(compileResult);
+      compileResult.Generated.ShouldContain("global::TimeWarp.Mediator.Unit result");
+      compileResult.Generated.ShouldNotContain("\n    Unit result");
 
       await Task.CompletedTask;
     }

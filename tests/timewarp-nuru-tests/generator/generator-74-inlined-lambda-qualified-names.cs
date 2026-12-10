@@ -31,64 +31,64 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen74InlinedLambdaQualifiedNames
 
     public static async Task Should_resolve_a_namespace_type_in_an_expression_body_under_a_behavior()
     {
-      Gen74Trace.Calls.Clear();
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      Gen74Trace.CallsCollection.Clear();
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddBehavior(typeof(Gen74Behavior))
         .Map("gen74-probe").WithHandler(() => Gen74Probe.Ping()).AsQuery().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen74-probe"]);
+      int exitCode = await nuruApp.RunAsync(["gen74-probe"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("pong").ShouldBeTrue();
-      Gen74Trace.Calls.ShouldContain("behavior:gen74-probe");
+      testTerminal.OutputContains("pong").ShouldBeTrue();
+      Gen74Trace.CallsCollection.ShouldContain("behavior:gen74-probe");
     }
 
     public static async Task Should_resolve_a_namespace_type_in_an_expression_body_without_behaviors()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("gen74-plain {name}").WithHandler((string name) => Gen74Format.Shout(name)).AsQuery().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen74-plain", "ada"]);
+      int exitCode = await nuruApp.RunAsync(["gen74-plain", "ada"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("ADA!").ShouldBeTrue();
+      testTerminal.OutputContains("ADA!").ShouldBeTrue();
     }
 
     public static async Task Should_resolve_types_static_members_and_extensions_in_a_block_body()
     {
-      Gen74Trace.Calls.Clear();
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      Gen74Trace.CallsCollection.Clear();
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddBehavior(typeof(Gen74Behavior))
         .Map("gen74-block {count:int}").WithHandler((int count) =>
         {
-          Gen74Kind kind = count > 1 ? Gen74Kind.Many : Gen74Kind.One;
+          Gen74Kind gen74Kind = count > 1 ? Gen74Kind.Many : Gen74Kind.One;
           List<Gen74Probe.Reading> readings = [new Gen74Probe.Reading(count)];
-          Gen74Trace.Calls.Add(typeof(Gen74Format).Name);
-          return $"{kind}:{readings[0].Value}:{"x".Gen74Twice()}:{Gen74Probe.Limit}";
+          Gen74Trace.CallsCollection.Add(typeof(Gen74Format).Name);
+          return $"{gen74Kind}:{readings[0].Value}:{"x".Gen74Twice()}:{Gen74Probe.Limit}";
         }).AsCommand().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen74-block", "3"]);
+      int exitCode = await nuruApp.RunAsync(["gen74-block", "3"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Many:3:xx:10").ShouldBeTrue();
-      Gen74Trace.Calls.ShouldContain("Gen74Format");
-      Gen74Trace.Calls.ShouldContain("behavior:gen74-block {count:int}");
+      testTerminal.OutputContains("Many:3:xx:10").ShouldBeTrue();
+      Gen74Trace.CallsCollection.ShouldContain("Gen74Format");
+      Gen74Trace.CallsCollection.ShouldContain("behavior:gen74-block {count:int}");
     }
 
     public static async Task Should_resolve_a_namespace_type_in_a_handler_that_takes_a_service()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services => services.AddSingleton<IGen74Greeter, Gen74Greeter>())
         .AddBehavior(typeof(Gen74Behavior))
         .Map("gen74-greet {name}")
@@ -97,10 +97,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen74InlinedLambdaQualifiedNames
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen74-greet", "ada"]);
+      int exitCode = await nuruApp.RunAsync(["gen74-greet", "ada"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("HELLO ADA!").ShouldBeTrue();
+      testTerminal.OutputContains("HELLO ADA!").ShouldBeTrue();
     }
 
     public static async Task Should_resolve_an_unqualified_static_member_of_the_enclosing_class()
@@ -120,15 +120,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen74InlinedLambdaQualifiedNames
 
     public static async Task<(int ExitCode, string Output)> RunInnerAsync()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddBehavior(typeof(Gen74Behavior))
         .Map("gen74-inner").WithHandler(() => Ping()).AsQuery().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen74-inner"]);
-      return (exitCode, terminal.Output);
+      int exitCode = await nuruApp.RunAsync(["gen74-inner"]);
+      return (exitCode, testTerminal.Output);
     }
 
     public sealed record Reading(int Value);
@@ -142,7 +142,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen74InlinedLambdaQualifiedNames
 
   public static class Gen74Trace
   {
-    public static System.Collections.ObjectModel.Collection<string> Calls { get; } = [];
+    public static System.Collections.ObjectModel.Collection<string> CallsCollection { get; } = [];
   }
 
   public interface IGen74Greeter
@@ -162,7 +162,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen74InlinedLambdaQualifiedNames
       ArgumentNullException.ThrowIfNull(behaviorContext);
       ArgumentNullException.ThrowIfNull(proceed);
 
-      Gen74Trace.Calls.Add($"behavior:{behaviorContext.CommandName}");
+      Gen74Trace.CallsCollection.Add($"behavior:{behaviorContext.CommandName}");
       await proceed();
     }
   }

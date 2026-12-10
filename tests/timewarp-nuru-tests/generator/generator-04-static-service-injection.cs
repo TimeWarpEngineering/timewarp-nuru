@@ -44,10 +44,10 @@ namespace TimeWarp.Nuru.Tests.Generator.StaticServiceInjection
 
     public static async Task Should_inject_singleton_service()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .ConfigureServices(services =>
         {
@@ -59,18 +59,18 @@ namespace TimeWarp.Nuru.Tests.Generator.StaticServiceInjection
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["svc04-greet", "World"]);
+      int exitCode = await nuruApp.RunAsync(["svc04-greet", "World"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Hello, World!").ShouldBeTrue();
+      testTerminal.OutputContains("Hello, World!").ShouldBeTrue();
     }
 
     public static async Task Should_inject_transient_service()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .ConfigureServices(services =>
         {
@@ -82,18 +82,18 @@ namespace TimeWarp.Nuru.Tests.Generator.StaticServiceInjection
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["svc04-format", "hello"]);
+      int exitCode = await nuruApp.RunAsync(["svc04-format", "hello"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("HELLO").ShouldBeTrue();
+      testTerminal.OutputContains("HELLO").ShouldBeTrue();
     }
 
     public static async Task Should_inject_multiple_services()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddConfiguration()
         .ConfigureServices(services =>
         {
@@ -107,18 +107,18 @@ namespace TimeWarp.Nuru.Tests.Generator.StaticServiceInjection
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["svc04-greet-formatted", "World"]);
+      int exitCode = await nuruApp.RunAsync(["svc04-greet-formatted", "World"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("HELLO, WORLD!").ShouldBeTrue();
+      testTerminal.OutputContains("HELLO, WORLD!").ShouldBeTrue();
     }
 
     public static async Task Should_inject_iterminal_builtin_service()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("svc04-terminal-test")
           .WithHandler((ITerminal t) =>
           {
@@ -129,10 +129,10 @@ namespace TimeWarp.Nuru.Tests.Generator.StaticServiceInjection
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["svc04-terminal-test"]);
+      int exitCode = await nuruApp.RunAsync(["svc04-terminal-test"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Terminal injection works!").ShouldBeTrue();
+      testTerminal.OutputContains("Terminal injection works!").ShouldBeTrue();
     }
   }
 }

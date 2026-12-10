@@ -27,15 +27,15 @@ public class InteractiveHistorySearchTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<InteractiveHistorySearchTests>();
 
-  private static TestTerminal? Terminal;
-  private static NuruApp? App;
+  private static TestTerminal? TestTerminal;
+  private static NuruApp? NuruApp;
 
   public static async Task Setup()
   {
-    Terminal = new TestTerminal();
+    TestTerminal = new TestTerminal();
 
-    App =NuruApp.CreateBuilder()
-      .UseTerminal(Terminal)
+    NuruApp =NuruApp.CreateBuilder()
+      .UseTerminal(TestTerminal)
       .Map("deploy prod")
         .WithHandler(() => "Deployed to prod!")
         .AsCommand()
@@ -72,226 +72,226 @@ public class InteractiveHistorySearchTests
 
   public static async Task CleanUp()
   {
-    Terminal?.Dispose();
-    Terminal = null;
-    App = null;
+    TestTerminal?.Dispose();
+    TestTerminal = null;
+    NuruApp = null;
     await Task.CompletedTask;
   }
 
   public static async Task Should_enter_search_mode_with_ctrl_r()
   {
-    Terminal!.QueueLine("deploy prod");
-    Terminal!.QueueLine("deploy staging");
-    Terminal!.QueueLine("status");
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKeys("dep");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("deploy prod");
+    TestTerminal!.QueueLine("deploy staging");
+    TestTerminal!.QueueLine("status");
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKeys("dep");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+R should enter search mode");
-    Terminal.OutputContains("reverse-i-search").ShouldBeTrue("Should display reverse search prompt");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+R should enter search mode");
+    TestTerminal.OutputContains("reverse-i-search").ShouldBeTrue("Should display reverse search prompt");
   }
 
   public static async Task Should_find_matching_history_entry_with_ctrl_r()
   {
-    Terminal!.QueueLine("deploy prod");
-    Terminal!.QueueLine("status");
-    Terminal!.QueueLine("greet Alice");
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKeys("deploy");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("deploy prod");
+    TestTerminal!.QueueLine("status");
+    TestTerminal!.QueueLine("greet Alice");
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKeys("deploy");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Deployed to prod!").ShouldBeTrue("Should find and execute matching history entry");
+    TestTerminal.OutputContains("Deployed to prod!").ShouldBeTrue("Should find and execute matching history entry");
   }
 
   public static async Task Should_cycle_through_matches_with_repeated_ctrl_r()
   {
-    Terminal!.QueueLine("deploy dev");
-    Terminal!.QueueLine("deploy staging");
-    Terminal!.QueueLine("deploy prod");
-    Terminal!.QueueLine("status");
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKeys("deploy");
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("deploy dev");
+    TestTerminal!.QueueLine("deploy staging");
+    TestTerminal!.QueueLine("deploy prod");
+    TestTerminal!.QueueLine("status");
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKeys("deploy");
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Deployed to dev!").ShouldBeTrue("Repeated Ctrl+R should cycle to older matches");
+    TestTerminal.OutputContains("Deployed to dev!").ShouldBeTrue("Repeated Ctrl+R should cycle to older matches");
   }
 
   public static async Task Should_cancel_search_with_escape()
   {
-    Terminal!.QueueLine("deploy prod");
-    Terminal!.QueueLine("status");
-    Terminal.QueueKeys("hello");
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKeys("deploy");
-    Terminal.QueueKey(ConsoleKey.Escape);
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("deploy prod");
+    TestTerminal!.QueueLine("status");
+    TestTerminal.QueueKeys("hello");
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKeys("deploy");
+    TestTerminal.QueueKey(ConsoleKey.Escape);
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Hello!").ShouldBeTrue("Escape should cancel search and restore original input");
+    TestTerminal.OutputContains("Hello!").ShouldBeTrue("Escape should cancel search and restore original input");
   }
 
   public static async Task Should_update_search_incrementally()
   {
-    Terminal!.QueueLine("deploy dev");
-    Terminal!.QueueLine("deploy staging");
-    Terminal!.QueueLine("greet Alice");
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKeys("d");
-    Terminal.QueueKeys("eploy s");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("deploy dev");
+    TestTerminal!.QueueLine("deploy staging");
+    TestTerminal!.QueueLine("greet Alice");
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKeys("d");
+    TestTerminal.QueueKeys("eploy s");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Deployed to staging!").ShouldBeTrue("Search should update incrementally");
+    TestTerminal.OutputContains("Deployed to staging!").ShouldBeTrue("Search should update incrementally");
   }
 
   public static async Task Should_handle_backspace_in_search_pattern()
   {
-    Terminal!.QueueLine("deploy prod");
-    Terminal!.QueueLine("status");
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKeys("sta");
-    Terminal.QueueKey(ConsoleKey.Backspace);
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("deploy prod");
+    TestTerminal!.QueueLine("status");
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKeys("sta");
+    TestTerminal.QueueKey(ConsoleKey.Backspace);
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Status OK").ShouldBeTrue("Backspace should remove from search pattern");
+    TestTerminal.OutputContains("Status OK").ShouldBeTrue("Backspace should remove from search pattern");
   }
 
   public static async Task Should_enter_forward_search_mode_with_ctrl_s()
   {
-    Terminal!.QueueLine("deploy prod");
-    Terminal!.QueueLine("deploy staging");
-    Terminal!.QueueLine("status");
-    Terminal.QueueKey(ConsoleKey.S, ctrl: true);
-    Terminal.QueueKeys("deploy");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("deploy prod");
+    TestTerminal!.QueueLine("deploy staging");
+    TestTerminal!.QueueLine("status");
+    TestTerminal.QueueKey(ConsoleKey.S, ctrl: true);
+    TestTerminal.QueueKeys("deploy");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+S should enter forward search mode");
-    Terminal.OutputContains("forward-i-search").ShouldBeTrue("Should display forward search prompt");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("Ctrl+S should enter forward search mode");
+    TestTerminal.OutputContains("forward-i-search").ShouldBeTrue("Should display forward search prompt");
   }
 
   public static async Task Should_switch_direction_from_reverse_to_forward()
   {
-    Terminal!.QueueLine("deploy dev");
-    Terminal!.QueueLine("deploy staging");
-    Terminal!.QueueLine("deploy prod");
-    Terminal!.QueueLine("status");
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKeys("deploy");
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKey(ConsoleKey.S, ctrl: true);
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("deploy dev");
+    TestTerminal!.QueueLine("deploy staging");
+    TestTerminal!.QueueLine("deploy prod");
+    TestTerminal!.QueueLine("status");
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKeys("deploy");
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKey(ConsoleKey.S, ctrl: true);
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Deployed to prod!").ShouldBeTrue("Ctrl+S should switch to forward search");
+    TestTerminal.OutputContains("Deployed to prod!").ShouldBeTrue("Ctrl+S should switch to forward search");
   }
 
   public static async Task Should_handle_empty_history()
   {
-    Terminal!.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKeys("deploy");
-    Terminal.QueueKey(ConsoleKey.Escape);
-    Terminal.QueueLine("status");
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKeys("deploy");
+    TestTerminal.QueueKey(ConsoleKey.Escape);
+    TestTerminal.QueueLine("status");
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Status OK").ShouldBeTrue("Should handle empty history gracefully");
+    TestTerminal.OutputContains("Status OK").ShouldBeTrue("Should handle empty history gracefully");
   }
 
   public static async Task Should_handle_no_matches()
   {
-    Terminal!.QueueLine("status");
-    Terminal!.QueueLine("hello");
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKeys("xyz");
-    Terminal.QueueKey(ConsoleKey.Escape);
-    Terminal.QueueLine("status");
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("status");
+    TestTerminal!.QueueLine("hello");
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKeys("xyz");
+    TestTerminal.QueueKey(ConsoleKey.Escape);
+    TestTerminal.QueueLine("status");
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Goodbye!").ShouldBeTrue("Should handle no matches gracefully");
+    TestTerminal.OutputContains("Goodbye!").ShouldBeTrue("Should handle no matches gracefully");
   }
 
   public static async Task Should_handle_empty_search_pattern()
   {
-    Terminal!.QueueLine("deploy prod");
-    Terminal!.QueueLine("status");
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("deploy prod");
+    TestTerminal!.QueueLine("status");
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Status OK").ShouldBeTrue("Empty pattern should match most recent history entry");
+    TestTerminal.OutputContains("Status OK").ShouldBeTrue("Empty pattern should match most recent history entry");
   }
 
   public static async Task Should_perform_case_insensitive_search()
   {
-    Terminal!.QueueLine("Deploy Prod");
-    Terminal!.QueueLine("status");
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKeys("deploy");
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("Deploy Prod");
+    TestTerminal!.QueueLine("status");
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKeys("deploy");
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("reverse-i-search").ShouldBeTrue("Search should be case-insensitive");
+    TestTerminal.OutputContains("reverse-i-search").ShouldBeTrue("Search should be case-insensitive");
   }
 
   public static async Task Should_cancel_with_ctrl_g()
   {
-    Terminal!.QueueLine("deploy prod");
-    Terminal.QueueKeys("hello");
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKeys("deploy");
-    Terminal.QueueKey(ConsoleKey.G, ctrl: true);
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("deploy prod");
+    TestTerminal.QueueKeys("hello");
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKeys("deploy");
+    TestTerminal.QueueKey(ConsoleKey.G, ctrl: true);
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Hello!").ShouldBeTrue("Ctrl+G should cancel search like Escape");
+    TestTerminal.OutputContains("Hello!").ShouldBeTrue("Ctrl+G should cancel search like Escape");
   }
 
   public static async Task Should_accept_and_process_other_keys()
   {
-    Terminal!.QueueLine("deploy prod");
-    Terminal!.QueueLine("status");
-    Terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    Terminal.QueueKeys("deploy");
-    Terminal.QueueKey(ConsoleKey.Home);
-    Terminal.QueueKey(ConsoleKey.End);
-    Terminal.QueueKey(ConsoleKey.Enter);
-    Terminal.QueueLine("exit");
+    TestTerminal!.QueueLine("deploy prod");
+    TestTerminal!.QueueLine("status");
+    TestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    TestTerminal.QueueKeys("deploy");
+    TestTerminal.QueueKey(ConsoleKey.Home);
+    TestTerminal.QueueKey(ConsoleKey.End);
+    TestTerminal.QueueKey(ConsoleKey.Enter);
+    TestTerminal.QueueLine("exit");
 
-    await App!.RunReplAsync();
+    await NuruApp!.RunReplAsync();
 
-    Terminal.OutputContains("Deployed to prod!").ShouldBeTrue("Other keys should accept match and be processed");
+    TestTerminal.OutputContains("Deployed to prod!").ShouldBeTrue("Other keys should accept match and be processed");
   }
 }
 

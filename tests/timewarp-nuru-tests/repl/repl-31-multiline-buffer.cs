@@ -27,22 +27,22 @@ public class MultilineBufferTests
 
   public static async Task Should_initialize_with_empty_line()
   {
-    MultilineBuffer buffer = new();
+    MultilineBuffer multilineBuffer = new();
 
-    buffer.LineCount.ShouldBe(1, "Should start with one empty line");
-    buffer.Lines[0].ShouldBe("", "First line should be empty");
-    buffer.MultilineCursor.Line.ShouldBe(0, "Cursor should be on line 0");
-    buffer.MultilineCursor.Column.ShouldBe(0, "Cursor should be at column 0");
-    buffer.IsMultiline.ShouldBeFalse("Should not be multiline initially");
+    multilineBuffer.LineCount.ShouldBe(1, "Should start with one empty line");
+    multilineBuffer.Lines[0].ShouldBe("", "First line should be empty");
+    multilineBuffer.MultilineCursor.Line.ShouldBe(0, "Cursor should be on line 0");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(0, "Cursor should be at column 0");
+    multilineBuffer.IsMultiline.ShouldBeFalse("Should not be multiline initially");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_return_empty_string_for_full_text_when_empty()
   {
-    MultilineBuffer buffer = new();
+    MultilineBuffer multilineBuffer = new();
 
-    string fullText = buffer.GetFullText();
+    string fullText = multilineBuffer.GetFullText();
 
     fullText.ShouldBe("", "Full text should be empty string");
 
@@ -51,232 +51,232 @@ public class MultilineBufferTests
 
   public static async Task Should_set_single_line_text()
   {
-    MultilineBuffer buffer = new();
+    MultilineBuffer multilineBuffer = new();
 
-    buffer.SetText("hello world");
+    multilineBuffer.SetText("hello world");
 
-    buffer.LineCount.ShouldBe(1, "Should have one line");
-    buffer.Lines[0].ShouldBe("hello world", "Line content should match");
-    buffer.MultilineCursor.Line.ShouldBe(0, "Cursor should be on line 0");
-    buffer.MultilineCursor.Column.ShouldBe(11, "Cursor should be at end of line");
+    multilineBuffer.LineCount.ShouldBe(1, "Should have one line");
+    multilineBuffer.Lines[0].ShouldBe("hello world", "Line content should match");
+    multilineBuffer.MultilineCursor.Line.ShouldBe(0, "Cursor should be on line 0");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(11, "Cursor should be at end of line");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_set_multiline_text()
   {
-    MultilineBuffer buffer = new();
+    MultilineBuffer multilineBuffer = new();
 
-    buffer.SetText("line one\nline two\nline three");
+    multilineBuffer.SetText("line one\nline two\nline three");
 
-    buffer.LineCount.ShouldBe(3, "Should have three lines");
-    buffer.Lines[0].ShouldBe("line one", "First line should match");
-    buffer.Lines[1].ShouldBe("line two", "Second line should match");
-    buffer.Lines[2].ShouldBe("line three", "Third line should match");
-    buffer.IsMultiline.ShouldBeTrue("Should be multiline");
-    buffer.MultilineCursor.Line.ShouldBe(2, "Cursor should be on last line");
-    buffer.MultilineCursor.Column.ShouldBe(10, "Cursor should be at end of last line");
+    multilineBuffer.LineCount.ShouldBe(3, "Should have three lines");
+    multilineBuffer.Lines[0].ShouldBe("line one", "First line should match");
+    multilineBuffer.Lines[1].ShouldBe("line two", "Second line should match");
+    multilineBuffer.Lines[2].ShouldBe("line three", "Third line should match");
+    multilineBuffer.IsMultiline.ShouldBeTrue("Should be multiline");
+    multilineBuffer.MultilineCursor.Line.ShouldBe(2, "Cursor should be on last line");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(10, "Cursor should be at end of last line");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_handle_windows_line_endings()
   {
-    MultilineBuffer buffer = new();
+    MultilineBuffer multilineBuffer = new();
 
-    buffer.SetText("line one\r\nline two");
+    multilineBuffer.SetText("line one\r\nline two");
 
-    buffer.LineCount.ShouldBe(2, "Should handle CRLF");
-    buffer.Lines[0].ShouldBe("line one", "First line should match");
-    buffer.Lines[1].ShouldBe("line two", "Second line should match");
+    multilineBuffer.LineCount.ShouldBe(2, "Should handle CRLF");
+    multilineBuffer.Lines[0].ShouldBe("line one", "First line should match");
+    multilineBuffer.Lines[1].ShouldBe("line two", "Second line should match");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_insert_character_at_cursor()
   {
-    MultilineBuffer buffer = new();
+    MultilineBuffer multilineBuffer = new();
 
-    buffer.InsertCharacter('h');
-    buffer.InsertCharacter('i');
+    multilineBuffer.InsertCharacter('h');
+    multilineBuffer.InsertCharacter('i');
 
-    buffer.Lines[0].ShouldBe("hi", "Characters should be inserted");
-    buffer.MultilineCursor.Column.ShouldBe(2, "Cursor should advance");
+    multilineBuffer.Lines[0].ShouldBe("hi", "Characters should be inserted");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(2, "Cursor should advance");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_insert_character_in_middle_of_line()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("hllo");
-    buffer.SetCursor(0, 1);
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("hllo");
+    multilineBuffer.SetCursor(0, 1);
 
-    buffer.InsertCharacter('e');
+    multilineBuffer.InsertCharacter('e');
 
-    buffer.Lines[0].ShouldBe("hello", "Character inserted in middle");
-    buffer.MultilineCursor.Column.ShouldBe(2, "Cursor should be after inserted char");
+    multilineBuffer.Lines[0].ShouldBe("hello", "Character inserted in middle");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(2, "Cursor should be after inserted char");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_add_new_line_at_end()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("first line");
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("first line");
 
-    buffer.AddLine();
+    multilineBuffer.AddLine();
 
-    buffer.LineCount.ShouldBe(2, "Should have two lines");
-    buffer.Lines[0].ShouldBe("first line", "First line unchanged");
-    buffer.Lines[1].ShouldBe("", "Second line is empty");
-    buffer.MultilineCursor.Line.ShouldBe(1, "Cursor on new line");
-    buffer.MultilineCursor.Column.ShouldBe(0, "Cursor at start of new line");
+    multilineBuffer.LineCount.ShouldBe(2, "Should have two lines");
+    multilineBuffer.Lines[0].ShouldBe("first line", "First line unchanged");
+    multilineBuffer.Lines[1].ShouldBe("", "Second line is empty");
+    multilineBuffer.MultilineCursor.Line.ShouldBe(1, "Cursor on new line");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(0, "Cursor at start of new line");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_split_line_at_cursor()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("hello world");
-    buffer.SetCursor(0, 5);
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("hello world");
+    multilineBuffer.SetCursor(0, 5);
 
-    buffer.AddLine();
+    multilineBuffer.AddLine();
 
-    buffer.LineCount.ShouldBe(2, "Should have two lines");
-    buffer.Lines[0].ShouldBe("hello", "First line is before cursor");
-    buffer.Lines[1].ShouldBe(" world", "Second line is after cursor");
-    buffer.MultilineCursor.Line.ShouldBe(1, "Cursor on new line");
-    buffer.MultilineCursor.Column.ShouldBe(0, "Cursor at start of new line");
+    multilineBuffer.LineCount.ShouldBe(2, "Should have two lines");
+    multilineBuffer.Lines[0].ShouldBe("hello", "First line is before cursor");
+    multilineBuffer.Lines[1].ShouldBe(" world", "Second line is after cursor");
+    multilineBuffer.MultilineCursor.Line.ShouldBe(1, "Cursor on new line");
+    multilineBuffer.MultilineCursor.Column.ShouldBe(0, "Cursor at start of new line");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_add_line_at_start()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("existing line");
-    buffer.SetCursor(0, 0);
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("existing line");
+    multilineBuffer.SetCursor(0, 0);
 
-    buffer.AddLine();
+    multilineBuffer.AddLine();
 
-    buffer.LineCount.ShouldBe(2, "Should have two lines");
-    buffer.Lines[0].ShouldBe("", "First line is empty");
-    buffer.Lines[1].ShouldBe("existing line", "Original content on second line");
+    multilineBuffer.LineCount.ShouldBe(2, "Should have two lines");
+    multilineBuffer.Lines[0].ShouldBe("", "First line is empty");
+    multilineBuffer.Lines[1].ShouldBe("existing line", "Original content on second line");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_insert_single_line_text_at_cursor()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("hello");
-    buffer.SetCursor(0, 5);
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("hello");
+    multilineBuffer.SetCursor(0, 5);
 
-    buffer.InsertText(" world");
+    multilineBuffer.InsertText(" world");
 
-    buffer.LineCount.ShouldBe(1);
-    buffer.Lines[0].ShouldBe("hello world");
-    buffer.MultilineCursor.Line.ShouldBe(0);
-    buffer.MultilineCursor.Column.ShouldBe(11);
+    multilineBuffer.LineCount.ShouldBe(1);
+    multilineBuffer.Lines[0].ShouldBe("hello world");
+    multilineBuffer.MultilineCursor.Line.ShouldBe(0);
+    multilineBuffer.MultilineCursor.Column.ShouldBe(11);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_insert_lf_multiline_without_blank_line()
   {
-    MultilineBuffer buffer = new();
+    MultilineBuffer multilineBuffer = new();
 
-    buffer.InsertText("line one\nline two");
+    multilineBuffer.InsertText("line one\nline two");
 
-    buffer.LineCount.ShouldBe(2, "LF is one break");
-    buffer.Lines[0].ShouldBe("line one");
-    buffer.Lines[1].ShouldBe("line two");
-    buffer.MultilineCursor.Line.ShouldBe(1);
-    buffer.MultilineCursor.Column.ShouldBe(8);
+    multilineBuffer.LineCount.ShouldBe(2, "LF is one break");
+    multilineBuffer.Lines[0].ShouldBe("line one");
+    multilineBuffer.Lines[1].ShouldBe("line two");
+    multilineBuffer.MultilineCursor.Line.ShouldBe(1);
+    multilineBuffer.MultilineCursor.Column.ShouldBe(8);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_insert_crlf_as_one_break_not_blank_line()
   {
-    MultilineBuffer buffer = new();
+    MultilineBuffer multilineBuffer = new();
 
-    buffer.InsertText("line one\r\nline two");
+    multilineBuffer.InsertText("line one\r\nline two");
 
-    buffer.LineCount.ShouldBe(2, "CRLF must split like SetText, not insert a blank line");
-    buffer.Lines[0].ShouldBe("line one");
-    buffer.Lines[1].ShouldBe("line two");
-    buffer.IsMultiline.ShouldBeTrue();
-    buffer.GetFullText().ShouldBe("line one\nline two");
-    buffer.MultilineCursor.Line.ShouldBe(1);
-    buffer.MultilineCursor.Column.ShouldBe(8);
-    buffer.CursorToPosition(buffer.MultilineCursor).ShouldBe(buffer.TotalLength);
-    buffer.TotalLength.ShouldBe(buffer.GetFullText().Length);
+    multilineBuffer.LineCount.ShouldBe(2, "CRLF must split like SetText, not insert a blank line");
+    multilineBuffer.Lines[0].ShouldBe("line one");
+    multilineBuffer.Lines[1].ShouldBe("line two");
+    multilineBuffer.IsMultiline.ShouldBeTrue();
+    multilineBuffer.GetFullText().ShouldBe("line one\nline two");
+    multilineBuffer.MultilineCursor.Line.ShouldBe(1);
+    multilineBuffer.MultilineCursor.Column.ShouldBe(8);
+    multilineBuffer.CursorToPosition(multilineBuffer.MultilineCursor).ShouldBe(multilineBuffer.TotalLength);
+    multilineBuffer.TotalLength.ShouldBe(multilineBuffer.GetFullText().Length);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_insert_bare_cr_as_one_break()
   {
-    MultilineBuffer buffer = new();
+    MultilineBuffer multilineBuffer = new();
 
-    buffer.InsertText("line one\rline two");
+    multilineBuffer.InsertText("line one\rline two");
 
-    buffer.LineCount.ShouldBe(2, "Bare CR is one break");
-    buffer.Lines[0].ShouldBe("line one");
-    buffer.Lines[1].ShouldBe("line two");
-    buffer.GetFullText().ShouldBe("line one\nline two");
+    multilineBuffer.LineCount.ShouldBe(2, "Bare CR is one break");
+    multilineBuffer.Lines[0].ShouldBe("line one");
+    multilineBuffer.Lines[1].ShouldBe("line two");
+    multilineBuffer.GetFullText().ShouldBe("line one\nline two");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_insert_crlf_in_middle_of_line_keeping_remainder()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("hello world");
-    buffer.SetCursor(0, 5);
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("hello world");
+    multilineBuffer.SetCursor(0, 5);
 
-    buffer.InsertText("A\r\nB");
+    multilineBuffer.InsertText("A\r\nB");
 
-    buffer.LineCount.ShouldBe(2);
-    buffer.Lines[0].ShouldBe("helloA");
-    buffer.Lines[1].ShouldBe("B world");
-    buffer.MultilineCursor.Line.ShouldBe(1);
-    buffer.MultilineCursor.Column.ShouldBe(1);
-    buffer.GetFullText().ShouldBe("helloA\nB world");
+    multilineBuffer.LineCount.ShouldBe(2);
+    multilineBuffer.Lines[0].ShouldBe("helloA");
+    multilineBuffer.Lines[1].ShouldBe("B world");
+    multilineBuffer.MultilineCursor.Line.ShouldBe(1);
+    multilineBuffer.MultilineCursor.Column.ShouldBe(1);
+    multilineBuffer.GetFullText().ShouldBe("helloA\nB world");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_insert_trailing_crlf_without_extra_blank_line()
   {
-    MultilineBuffer buffer = new();
+    MultilineBuffer multilineBuffer = new();
 
-    buffer.InsertText("line\r\n");
+    multilineBuffer.InsertText("line\r\n");
 
-    buffer.LineCount.ShouldBe(2, "Trailing CRLF adds one empty line, not two");
-    buffer.Lines[0].ShouldBe("line");
-    buffer.Lines[1].ShouldBe("");
-    buffer.MultilineCursor.Line.ShouldBe(1);
-    buffer.MultilineCursor.Column.ShouldBe(0);
+    multilineBuffer.LineCount.ShouldBe(2, "Trailing CRLF adds one empty line, not two");
+    multilineBuffer.Lines[0].ShouldBe("line");
+    multilineBuffer.Lines[1].ShouldBe("");
+    multilineBuffer.MultilineCursor.Line.ShouldBe(1);
+    multilineBuffer.MultilineCursor.Column.ShouldBe(0);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_keep_linear_domain_in_sync_after_crlf_insert()
   {
-    MultilineBuffer buffer = new();
-    buffer.SetText("prefix");
-    buffer.SetCursor(0, 6);
+    MultilineBuffer multilineBuffer = new();
+    multilineBuffer.SetText("prefix");
+    multilineBuffer.SetCursor(0, 6);
 
-    buffer.InsertText("a\r\nb\r\nc");
+    multilineBuffer.InsertText("a\r\nb\r\nc");
 
-    string fullText = buffer.GetFullText();
+    string fullText = multilineBuffer.GetFullText();
     fullText.ShouldBe("prefixa\nb\nc");
-    buffer.TotalLength.ShouldBe(fullText.Length);
-    buffer.CursorToPosition(buffer.MultilineCursor).ShouldBe(fullText.Length, "Cursor must sit at end of inserted text in the \\n domain");
+    multilineBuffer.TotalLength.ShouldBe(fullText.Length);
+    multilineBuffer.CursorToPosition(multilineBuffer.MultilineCursor).ShouldBe(fullText.Length, "Cursor must sit at end of inserted text in the \\n domain");
     fullText.Contains('\r').ShouldBeFalse("GetFullText must not retain CR after CRLF insert");
 
     await Task.CompletedTask;

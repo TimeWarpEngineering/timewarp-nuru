@@ -123,15 +123,15 @@ string[] sharedProjects =
 
 foreach (string sharedProject in sharedProjects)
 {
-  CommandOutput sharedBuild = await DotNet.Build(Path.Combine(ciRepoRoot, sharedProject))
+  CommandOutput sharedBuildCommandOutput = await DotNet.Build(Path.Combine(ciRepoRoot, sharedProject))
     .WithConfiguration("Debug")
     .WithVerbosity("quiet")
     .WithNoValidation()
     .CaptureAsync();
-  if (sharedBuild.ExitCode != 0)
+  if (sharedBuildCommandOutput.ExitCode != 0)
   {
-    WriteLine(sharedBuild.Stdout);
-    WriteLine(sharedBuild.Stderr);
+    WriteLine(sharedBuildCommandOutput.Stdout);
+    WriteLine(sharedBuildCommandOutput.Stderr);
     WriteLine($"❌ Shared project build failed: {sharedProject}");
     return 1;
   }
@@ -139,7 +139,7 @@ foreach (string sharedProject in sharedProjects)
 
 int standaloneFailures = 0;
 object writeLock = new();
-Stopwatch standaloneExecute = Stopwatch.StartNew();
+Stopwatch standaloneExecuteStopwatch = Stopwatch.StartNew();
 await Parallel.ForEachAsync
 (
   standaloneTests,
@@ -148,7 +148,7 @@ await Parallel.ForEachAsync
   {
     string fullPath = Path.GetFullPath(testFile);
     string name = Path.GetFileName(fullPath);
-    CommandOutput result = await DotNet.Run()
+    CommandOutput commandOutput = await DotNet.Run()
       .WithFile(fullPath)
       .WithProperty("BuildProjectReferences", "false")
       .WithWorkingDirectory(Path.GetDirectoryName(fullPath)!)
@@ -160,20 +160,20 @@ await Parallel.ForEachAsync
     {
       WriteLine();
       WriteLine($"Running standalone: {name}");
-      WriteLine(result.Stdout);
-      if (result.ExitCode != 0)
+      WriteLine(commandOutput.Stdout);
+      if (commandOutput.ExitCode != 0)
       {
         standaloneFailures++;
-        WriteLine(result.Stderr);
-        WriteLine($"❌ {name} failed with exit code {result.ExitCode}");
+        WriteLine(commandOutput.Stderr);
+        WriteLine($"❌ {name} failed with exit code {commandOutput.ExitCode}");
       }
     }
   }
 );
-standaloneExecute.Stop();
+standaloneExecuteStopwatch.Stop();
 WriteLine
 (
-  $"Standalone finished in {standaloneExecute.Elapsed.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}s ({standaloneFailures} failed)"
+  $"Standalone finished in {standaloneExecuteStopwatch.Elapsed.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}s ({standaloneFailures} failed)"
 );
 
 return standaloneFailures > 0 ? 1 : 0;

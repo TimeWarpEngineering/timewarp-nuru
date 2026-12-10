@@ -29,7 +29,7 @@ public class RunSelectionOrderingTests
 
   private const string HeadSha = "b2eea2c9acdd5f1a0cd3f1a07af36ed1658409b1";
 
-  private static readonly CiRunSummary PushRun = new()
+  private static readonly CiRunSummary PushCiRunSummary = new()
   {
     DatabaseId = 27553073284,
     Event = "push",
@@ -37,7 +37,7 @@ public class RunSelectionOrderingTests
     CreatedAt = "2026-06-15T14:23:42Z"
   };
 
-  private static readonly CiRunSummary ReleaseRun = new()
+  private static readonly CiRunSummary ReleaseCiRunSummary = new()
   {
     DatabaseId = 27553776617,
     Event = "release",
@@ -47,59 +47,59 @@ public class RunSelectionOrderingTests
 
   public static async Task Push_preferred_over_release_at_same_sha_despite_earlier_createdAt()
   {
-    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([ReleaseRun, PushRun], HeadSha);
+    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([ReleaseCiRunSummary, PushCiRunSummary], HeadSha);
 
     ordered.Count.ShouldBe(2);
-    ordered[0].DatabaseId.ShouldBe(PushRun.DatabaseId);
-    ordered[1].DatabaseId.ShouldBe(ReleaseRun.DatabaseId);
+    ordered[0].DatabaseId.ShouldBe(PushCiRunSummary.DatabaseId);
+    ordered[1].DatabaseId.ShouldBe(ReleaseCiRunSummary.DatabaseId);
 
     await Task.CompletedTask;
   }
 
   public static async Task Push_preferred_regardless_of_input_order()
   {
-    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([PushRun, ReleaseRun], HeadSha);
+    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([PushCiRunSummary, ReleaseCiRunSummary], HeadSha);
 
-    ordered[0].DatabaseId.ShouldBe(PushRun.DatabaseId);
-    ordered[1].DatabaseId.ShouldBe(ReleaseRun.DatabaseId);
+    ordered[0].DatabaseId.ShouldBe(PushCiRunSummary.DatabaseId);
+    ordered[1].DatabaseId.ShouldBe(ReleaseCiRunSummary.DatabaseId);
 
     await Task.CompletedTask;
   }
 
   public static async Task Newest_first_within_same_event()
   {
-    CiRunSummary older = new() { DatabaseId = 100, Event = "push", HeadSha = HeadSha, CreatedAt = "2026-06-15T10:00:00Z" };
-    CiRunSummary newer = new() { DatabaseId = 200, Event = "push", HeadSha = HeadSha, CreatedAt = "2026-06-15T11:00:00Z" };
+    CiRunSummary olderCiRunSummary = new() { DatabaseId = 100, Event = "push", HeadSha = HeadSha, CreatedAt = "2026-06-15T10:00:00Z" };
+    CiRunSummary newerCiRunSummary = new() { DatabaseId = 200, Event = "push", HeadSha = HeadSha, CreatedAt = "2026-06-15T11:00:00Z" };
 
-    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([older, newer], HeadSha);
+    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([olderCiRunSummary, newerCiRunSummary], HeadSha);
 
-    ordered[0].DatabaseId.ShouldBe(newer.DatabaseId);
-    ordered[1].DatabaseId.ShouldBe(older.DatabaseId);
+    ordered[0].DatabaseId.ShouldBe(newerCiRunSummary.DatabaseId);
+    ordered[1].DatabaseId.ShouldBe(olderCiRunSummary.DatabaseId);
 
     await Task.CompletedTask;
   }
 
   public static async Task Higher_database_id_wins_tie_on_createdAt()
   {
-    CiRunSummary lower = new() { DatabaseId = 100, Event = "push", HeadSha = HeadSha, CreatedAt = "2026-06-15T10:00:00Z" };
-    CiRunSummary higher = new() { DatabaseId = 200, Event = "push", HeadSha = HeadSha, CreatedAt = "2026-06-15T10:00:00Z" };
+    CiRunSummary lowerCiRunSummary = new() { DatabaseId = 100, Event = "push", HeadSha = HeadSha, CreatedAt = "2026-06-15T10:00:00Z" };
+    CiRunSummary higherCiRunSummary = new() { DatabaseId = 200, Event = "push", HeadSha = HeadSha, CreatedAt = "2026-06-15T10:00:00Z" };
 
-    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([lower, higher], HeadSha);
+    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([lowerCiRunSummary, higherCiRunSummary], HeadSha);
 
-    ordered[0].DatabaseId.ShouldBe(higher.DatabaseId);
-    ordered[1].DatabaseId.ShouldBe(lower.DatabaseId);
+    ordered[0].DatabaseId.ShouldBe(higherCiRunSummary.DatabaseId);
+    ordered[1].DatabaseId.ShouldBe(lowerCiRunSummary.DatabaseId);
 
     await Task.CompletedTask;
   }
 
   public static async Task Runs_at_a_foreign_sha_are_filtered_out()
   {
-    CiRunSummary foreign = new() { DatabaseId = 999, Event = "push", HeadSha = "0000000000000000000000000000000000000f", CreatedAt = PushRun.CreatedAt };
+    CiRunSummary foreignCiRunSummary = new() { DatabaseId = 999, Event = "push", HeadSha = "0000000000000000000000000000000000000f", CreatedAt = PushCiRunSummary.CreatedAt };
 
-    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([PushRun, foreign], HeadSha);
+    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([PushCiRunSummary, foreignCiRunSummary], HeadSha);
 
     ordered.Count.ShouldBe(1);
-    ordered[0].DatabaseId.ShouldBe(PushRun.DatabaseId);
+    ordered[0].DatabaseId.ShouldBe(PushCiRunSummary.DatabaseId);
 
     await Task.CompletedTask;
   }
@@ -114,9 +114,9 @@ public class RunSelectionOrderingTests
 
   public static async Task No_runs_at_the_target_sha_yields_empty_result()
   {
-    CiRunSummary foreign = new() { DatabaseId = PushRun.DatabaseId, Event = PushRun.Event, HeadSha = "0000000000000000000000000000000000000f", CreatedAt = PushRun.CreatedAt };
+    CiRunSummary foreignCiRunSummary = new() { DatabaseId = PushCiRunSummary.DatabaseId, Event = PushCiRunSummary.Event, HeadSha = "0000000000000000000000000000000000000f", CreatedAt = PushCiRunSummary.CreatedAt };
 
-    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([foreign], HeadSha);
+    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([foreignCiRunSummary], HeadSha);
     ordered.ShouldBeEmpty();
 
     await Task.CompletedTask;
@@ -124,9 +124,9 @@ public class RunSelectionOrderingTests
 
   public static async Task Sha_comparison_is_case_sensitive_ordinal()
   {
-    CiRunSummary upperCaseSha = new() { DatabaseId = PushRun.DatabaseId, Event = PushRun.Event, HeadSha = HeadSha.ToUpperInvariant(), CreatedAt = PushRun.CreatedAt };
+    CiRunSummary upperCaseShaCiRunSummary = new() { DatabaseId = PushCiRunSummary.DatabaseId, Event = PushCiRunSummary.Event, HeadSha = HeadSha.ToUpperInvariant(), CreatedAt = PushCiRunSummary.CreatedAt };
 
-    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([upperCaseSha], HeadSha);
+    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([upperCaseShaCiRunSummary], HeadSha);
     ordered.ShouldBeEmpty();
 
     await Task.CompletedTask;
@@ -134,9 +134,9 @@ public class RunSelectionOrderingTests
 
   public static async Task Pull_request_event_run_is_excluded_even_when_it_is_the_only_candidate()
   {
-    CiRunSummary pullRequestRun = new() { DatabaseId = 555, Event = "pull_request", HeadSha = HeadSha, CreatedAt = "2026-06-15T14:00:00Z" };
+    CiRunSummary pullRequestCiRunSummary = new() { DatabaseId = 555, Event = "pull_request", HeadSha = HeadSha, CreatedAt = "2026-06-15T14:00:00Z" };
 
-    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([pullRequestRun], HeadSha);
+    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([pullRequestCiRunSummary], HeadSha);
 
     ordered.ShouldBeEmpty();
 
@@ -145,12 +145,12 @@ public class RunSelectionOrderingTests
 
   public static async Task Mixed_pull_request_and_push_at_same_sha_only_considers_push()
   {
-    CiRunSummary pullRequestRun = new() { DatabaseId = 555, Event = "pull_request", HeadSha = HeadSha, CreatedAt = "2026-06-15T14:00:00Z" };
+    CiRunSummary pullRequestCiRunSummary = new() { DatabaseId = 555, Event = "pull_request", HeadSha = HeadSha, CreatedAt = "2026-06-15T14:00:00Z" };
 
-    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([pullRequestRun, PushRun], HeadSha);
+    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([pullRequestCiRunSummary, PushCiRunSummary], HeadSha);
 
     ordered.Count.ShouldBe(1);
-    ordered[0].DatabaseId.ShouldBe(PushRun.DatabaseId);
+    ordered[0].DatabaseId.ShouldBe(PushCiRunSummary.DatabaseId);
     ordered[0].Event.ShouldBe("push");
 
     await Task.CompletedTask;
@@ -158,13 +158,13 @@ public class RunSelectionOrderingTests
 
   public static async Task Pull_request_release_and_push_all_at_same_sha_orders_push_first_and_excludes_pull_request()
   {
-    CiRunSummary pullRequestRun = new() { DatabaseId = 555, Event = "pull_request", HeadSha = HeadSha, CreatedAt = "2026-06-15T14:40:00Z" };
+    CiRunSummary pullRequestCiRunSummary = new() { DatabaseId = 555, Event = "pull_request", HeadSha = HeadSha, CreatedAt = "2026-06-15T14:40:00Z" };
 
-    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([pullRequestRun, ReleaseRun, PushRun], HeadSha);
+    IReadOnlyList<CiRunSummary> ordered = CiRunPromotion.OrderCandidateRuns([pullRequestCiRunSummary, ReleaseCiRunSummary, PushCiRunSummary], HeadSha);
 
     ordered.Count.ShouldBe(2);
-    ordered[0].DatabaseId.ShouldBe(PushRun.DatabaseId);
-    ordered[1].DatabaseId.ShouldBe(ReleaseRun.DatabaseId);
+    ordered[0].DatabaseId.ShouldBe(PushCiRunSummary.DatabaseId);
+    ordered[1].DatabaseId.ShouldBe(ReleaseCiRunSummary.DatabaseId);
 
     await Task.CompletedTask;
   }

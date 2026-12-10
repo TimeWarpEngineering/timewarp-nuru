@@ -57,7 +57,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen58Nuru056PerRunScoped
         app.RunAsync([]);
         """;
 
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
       foreach (string path in tpa.Split(Path.PathSeparator))
@@ -66,17 +66,17 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen58Nuru056PerRunScoped
           references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "Gen58Nuru056",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      GeneratorDriverRunResult result = CSharpGeneratorDriver.Create(new NuruGenerator())
-        .RunGenerators(compilation)
+      GeneratorDriverRunResult generatorDriverRunResult = CSharpGeneratorDriver.Create(new NuruGenerator())
+        .RunGenerators(cSharpCompilation)
         .GetRunResult();
 
-      return [.. result.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU056")];
+      return [.. generatorDriverRunResult.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU056")];
     }
 
     public static async Task Should_warn_when_a_singleton_injects_a_scoped_service_over_a_command_service()

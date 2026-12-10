@@ -44,14 +44,14 @@ public class LowSevSweepTests
     {
       await File.WriteAllLinesAsync(path, ["cmd-a", "cmd-b"]);
 
-      using TestTerminal terminal = new();
-      ReplOptions options = new() { HistoryFilePath = path, PersistHistory = true };
-      ReplHistory history = new(options, terminal);
+      using TestTerminal testTerminal = new();
+      ReplOptions replOptions = new() { HistoryFilePath = path, PersistHistory = true };
+      ReplHistory replHistory = new(replOptions, testTerminal);
 
-      history.Load();
-      history.Load();
+      replHistory.Load();
+      replHistory.Load();
 
-      history.Count.ShouldBe(2, "a second Load must not duplicate the loaded entries");
+      replHistory.Count.ShouldBe(2, "a second Load must not duplicate the loaded entries");
     }
     finally
     {
@@ -64,15 +64,15 @@ public class LowSevSweepTests
     string path = TempHistoryPath();
     try
     {
-      using TestTerminal terminal = new();
-      ReplOptions options = new() { HistoryFilePath = path, PersistHistory = true };
-      ReplHistory history = new(options, terminal);
-      history.Add("mine-1");
-      history.Add("mine-2");
+      using TestTerminal testTerminal = new();
+      ReplOptions replOptions = new() { HistoryFilePath = path, PersistHistory = true };
+      ReplHistory replHistory = new(replOptions, testTerminal);
+      replHistory.Add("mine-1");
+      replHistory.Add("mine-2");
 
       await File.WriteAllLinesAsync(path, ["other-1", "other-2"]);
 
-      history.Save();
+      replHistory.Save();
 
       string[] saved = await File.ReadAllLinesAsync(path);
       saved.ShouldContain("other-1");
@@ -113,13 +113,13 @@ public class LowSevSweepTests
 
   public static async Task Repl_survives_unexpected_handler_exception()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("boom");
-    terminal.QueueLine("ok");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("boom");
+    testTerminal.QueueLine("ok");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("boom")
         .WithHandler(ThrowBoom)
         .AsCommand()
@@ -136,9 +136,9 @@ public class LowSevSweepTests
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("OK-RAN")
+    testTerminal.OutputContains("OK-RAN")
       .ShouldBeTrue("REPL must catch an unexpected handler exception and continue to the next command");
   }
 }

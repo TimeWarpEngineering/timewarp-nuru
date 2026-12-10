@@ -44,7 +44,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
 
     private static GeneratorDriverRunResult RunNuruGenerator(string source)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -53,15 +53,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "NuruR003OverlapRepro",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      GeneratorDriver ran = driver.RunGenerators(compilation);
-      return ran.GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGenerators(cSharpCompilation);
+      return ranGeneratorDriver.GetRunResult();
     }
 
     public static async Task Should_not_emit_nuru_r003_for_unbound_flag_discriminator()
@@ -77,10 +77,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
-      bool hasR003 = result.Diagnostics.Any(d => d.Id == "NURU_R003")
-        || result.Results.SelectMany(r => r.Diagnostics).Any(d => d.Id == "NURU_R003");
+      bool hasR003 = generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_R003")
+        || generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).Any(d => d.Id == "NURU_R003");
       hasR003.ShouldBeFalse();
 
       await Task.CompletedTask;
@@ -99,17 +99,17 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
-      bool hasR003 = result.Diagnostics.Any(d => d.Id == "NURU_R003")
-        || result.Results.SelectMany(r => r.Diagnostics).Any(d => d.Id == "NURU_R003");
+      bool hasR003 = generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_R003")
+        || generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).Any(d => d.Id == "NURU_R003");
       hasR003.ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
-    private static List<Diagnostic> DiagnosticsWithId(GeneratorDriverRunResult result, string id) =>
-      [.. result.Diagnostics.Concat(result.Results.SelectMany(r => r.Diagnostics)).Where(d => d.Id == id).Distinct()];
+    private static List<Diagnostic> DiagnosticsWithId(GeneratorDriverRunResult generatorDriverRunResult, string id) =>
+      [.. generatorDriverRunResult.Diagnostics.Concat(generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics)).Where(d => d.Id == id).Distinct()];
 
     public static async Task Should_anchor_nuru_r002_at_optional_route_string_with_parseable_pattern()
     {
@@ -124,8 +124,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      List<Diagnostic> r002 = DiagnosticsWithId(result, "NURU_R002");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      List<Diagnostic> r002 = DiagnosticsWithId(generatorDriverRunResult, "NURU_R002");
 
       r002.Count.ShouldBeGreaterThan(0);
       Diagnostic diagnostic = r002[0];
@@ -153,8 +153,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      List<Diagnostic> overlap = [.. DiagnosticsWithId(result, "NURU_R001"), .. DiagnosticsWithId(result, "NURU_R003")];
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      List<Diagnostic> overlap = [.. DiagnosticsWithId(generatorDriverRunResult, "NURU_R001"), .. DiagnosticsWithId(generatorDriverRunResult, "NURU_R003")];
 
       overlap.Count.ShouldBeGreaterThan(0);
       foreach (Diagnostic diagnostic in overlap)
@@ -174,13 +174,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
 
     public static async Task Should_render_optional_parameter_pattern_syntax_in_parser_form()
     {
-      ParameterDefinition untyped = new(0, "tag", null, null, IsOptional: true, IsCatchAll: false, null);
-      ParameterDefinition typedSuffix = new(0, "tag", "int?", null, IsOptional: true, IsCatchAll: false, null);
-      ParameterDefinition typedPrefix = new(0, "tag", "int", null, IsOptional: true, IsCatchAll: false, null);
+      ParameterDefinition untypedParameterDefinition = new(0, "tag", null, null, IsOptional: true, IsCatchAll: false, null);
+      ParameterDefinition typedSuffixParameterDefinition = new(0, "tag", "int?", null, IsOptional: true, IsCatchAll: false, null);
+      ParameterDefinition typedPrefixParameterDefinition = new(0, "tag", "int", null, IsOptional: true, IsCatchAll: false, null);
 
-      untyped.PatternSyntax.ShouldBe("{tag?}");
-      typedSuffix.PatternSyntax.ShouldBe("{tag:int?}");
-      typedPrefix.PatternSyntax.ShouldBe("{tag:int?}");
+      untypedParameterDefinition.PatternSyntax.ShouldBe("{tag?}");
+      typedSuffixParameterDefinition.PatternSyntax.ShouldBe("{tag:int?}");
+      typedPrefixParameterDefinition.PatternSyntax.ShouldBe("{tag:int?}");
 
       await Task.CompletedTask;
     }

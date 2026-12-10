@@ -42,13 +42,13 @@ public class McpHostConcurrencyTests
 
   private static NuruApp CreateApp()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .WithName("mcc-app")
       .Map("mcc-hold {name}").WithHandler(async (string name, ITerminal terminal, CancellationToken cancellationToken) =>
       {
         await terminal.WriteLineAsync($"start {name}");
         await CcConsole.WriteLineAsync($"console {name}");
-        await CcRendezvous.Current.EnterAsync(name, cancellationToken);
+        await CcRendezvous.CurrentCcRendezvous.EnterAsync(name, cancellationToken);
         return $"done {name}";
       }).AsQuery().Done()
       .Map("mcc-wait {name}").WithHandler(async (string name, CancellationToken cancellationToken) =>
@@ -59,58 +59,58 @@ public class McpHostConcurrencyTests
         }
         catch (OperationCanceledException)
         {
-          CcRendezvous.Current.Cancelled(name);
+          CcRendezvous.CurrentCcRendezvous.Cancelled(name);
           throw;
         }
       }).AsCommand().Done()
-      .Map("mcc-free {n:int}").WithHandler((int n) => CcTracker.Current.RunAsync(n)).AsQuery().Done()
+      .Map("mcc-free {n:int}").WithHandler((int n) => CcTracker.CurrentCcTracker.RunAsync(n)).AsQuery().Done()
       .Map<MccCodeQuery>()
       .Build();
-    return app;
+    return nuruApp;
   }
 
   private static CallToolRequestParams Call(string name, string argumentsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(argumentsJson);
+    using JsonDocument jsonDocument = JsonDocument.Parse(argumentsJson);
     return new CallToolRequestParams
     {
       Name = name,
-      Arguments = document.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone())
+      Arguments = jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone())
     };
   }
 
-  private static string Text(CallToolResult result) =>
-    string.Join("\n", result.Content.OfType<TextContentBlock>().Select(c => c.Text));
+  private static string Text(CallToolResult callToolResult) =>
+    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(c => c.Text));
 
   public static async Task Should_run_tool_calls_concurrently_over_one_session()
   {
-    NuruApp app = CreateApp();
-    CcRendezvous.Current = new CcRendezvous(expected: 2);
-    await using McpSession session = await McpSession.StartAsync(app, new NuruMcpHostOptions());
+    NuruApp nuruApp = CreateApp();
+    CcRendezvous.CurrentCcRendezvous = new CcRendezvous(expected: 2);
+    await using McpSession mcpSession = await McpSession.StartAsync(nuruApp, new NuruMcpHostOptions());
 
-    Task<CallToolResult> a = session.Client.CallToolAsync(Call("mcc-hold", """{"name":"a"}""")).AsTask();
-    Task<CallToolResult> b = session.Client.CallToolAsync(Call("mcc-hold", """{"name":"b"}""")).AsTask();
-    await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
-    CcRendezvous.Current.ReleaseAll();
+    Task<CallToolResult> a = mcpSession.McpClient.CallToolAsync(Call("mcc-hold", """{"name":"a"}""")).AsTask();
+    Task<CallToolResult> b = mcpSession.McpClient.CallToolAsync(Call("mcc-hold", """{"name":"b"}""")).AsTask();
+    await CcRendezvous.CurrentCcRendezvous.AllEntered.WaitAsync(Limit);
+    CcRendezvous.CurrentCcRendezvous.ReleaseAll();
 
-    CallToolResult resultA = await a.WaitAsync(Limit);
-    CallToolResult resultB = await b.WaitAsync(Limit);
-    resultA.IsError.ShouldBe(false);
-    resultB.IsError.ShouldBe(false);
-    Text(resultA).ShouldBe("start a\nconsole a\ndone a");
-    Text(resultB).ShouldBe("start b\nconsole b\ndone b");
+    CallToolResult aCallToolResult = await a.WaitAsync(Limit);
+    CallToolResult bCallToolResult = await b.WaitAsync(Limit);
+    aCallToolResult.IsError.ShouldBe(false);
+    bCallToolResult.IsError.ShouldBe(false);
+    Text(aCallToolResult).ShouldBe("start a\nconsole a\ndone a");
+    Text(bCallToolResult).ShouldBe("start b\nconsole b\ndone b");
   }
 
   public static async Task Should_return_each_tool_call_the_exit_code_its_handler_set()
   {
-    NuruApp app = CreateApp();
-    CcRendezvous.Current = new CcRendezvous(expected: 2);
-    await using MccRawSession session = await MccRawSession.StartAsync(app);
+    NuruApp nuruApp = CreateApp();
+    CcRendezvous.CurrentCcRendezvous = new CcRendezvous(expected: 2);
+    await using MccRawSession mccRawSession = await MccRawSession.StartAsync(nuruApp);
 
-    Task<JsonElement> a = session.CallAsync(30, "mcc-code", """{"name":"a","code":0}""");
-    Task<JsonElement> b = session.CallAsync(31, "mcc-code", """{"name":"b","code":7}""");
-    await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
-    CcRendezvous.Current.ReleaseAll();
+    Task<JsonElement> a = mccRawSession.CallAsync(30, "mcc-code", """{"name":"a","code":0}""");
+    Task<JsonElement> b = mccRawSession.CallAsync(31, "mcc-code", """{"name":"b","code":7}""");
+    await CcRendezvous.CurrentCcRendezvous.AllEntered.WaitAsync(Limit);
+    CcRendezvous.CurrentCcRendezvous.ReleaseAll();
 
     JsonElement resultA = await a.WaitAsync(Limit);
     JsonElement resultB = await b.WaitAsync(Limit);
@@ -122,29 +122,29 @@ public class McpHostConcurrencyTests
 
   public static async Task Should_return_each_forwarded_tool_call_the_exit_code_its_handler_set()
   {
-    NuruApp served = CreateApp();
-    NuruDaemonOptions options = new()
+    NuruApp servedNuruApp = CreateApp();
+    NuruDaemonOptions nuruDaemonOptions = new()
     {
       SocketPath = Path.Combine(Directory.CreateTempSubdirectory("nuru-mcc-").FullName, "mcc.sock"),
       IdleTimeout = TimeSpan.Zero
     };
-    using CancellationTokenSource stop = new();
-    Task<int> server = Task.Run(() => NuruDaemonServer.RunAsync(served, options, stop.Token));
-    NuruDaemonClient daemon = new(options);
-    for (int i = 0; i < 100 && await daemon.PingAsync(served) is null; i++)
+    using CancellationTokenSource stopCancellationTokenSource = new();
+    Task<int> server = Task.Run(() => NuruDaemonServer.RunAsync(servedNuruApp, nuruDaemonOptions, stopCancellationTokenSource.Token));
+    NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
+    for (int i = 0; i < 100 && await nuruDaemonClient.PingAsync(servedNuruApp) is null; i++)
       await Task.Delay(50);
 
     try
     {
-      NuruApp host = CreateApp();
-      host.NuruRouteForwarder = daemon;
-      CcRendezvous.Current = new CcRendezvous(expected: 2);
-      await using MccRawSession session = await MccRawSession.StartAsync(host);
+      NuruApp hostNuruApp = CreateApp();
+      hostNuruApp.NuruRouteForwarder = nuruDaemonClient;
+      CcRendezvous.CurrentCcRendezvous = new CcRendezvous(expected: 2);
+      await using MccRawSession mccRawSession = await MccRawSession.StartAsync(hostNuruApp);
 
-      Task<JsonElement> a = session.CallAsync(40, "mcc-code", """{"name":"a","code":7}""");
-      Task<JsonElement> b = session.CallAsync(41, "mcc-code", """{"name":"b","code":0}""");
-      await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
-      CcRendezvous.Current.ReleaseAll();
+      Task<JsonElement> a = mccRawSession.CallAsync(40, "mcc-code", """{"name":"a","code":7}""");
+      Task<JsonElement> b = mccRawSession.CallAsync(41, "mcc-code", """{"name":"b","code":0}""");
+      await CcRendezvous.CurrentCcRendezvous.AllEntered.WaitAsync(Limit);
+      CcRendezvous.CurrentCcRendezvous.ReleaseAll();
 
       JsonElement resultA = await a.WaitAsync(Limit);
       JsonElement resultB = await b.WaitAsync(Limit);
@@ -155,97 +155,97 @@ public class McpHostConcurrencyTests
     }
     finally
     {
-      await stop.CancelAsync();
+      await stopCancellationTokenSource.CancelAsync();
       (await server.WaitAsync(TimeSpan.FromSeconds(10))).ShouldBe(0);
     }
   }
 
   public static async Task Should_cancel_only_the_call_the_client_cancelled()
   {
-    NuruApp app = CreateApp();
-    CcRendezvous.Current = new CcRendezvous(expected: 2);
-    await using MccRawSession session = await MccRawSession.StartAsync(app);
+    NuruApp nuruApp = CreateApp();
+    CcRendezvous.CurrentCcRendezvous = new CcRendezvous(expected: 2);
+    await using MccRawSession mccRawSession = await MccRawSession.StartAsync(nuruApp);
 
-    Task<JsonElement> a = session.CallAsync(10, "mcc-wait", """{"name":"a"}""");
-    Task<JsonElement> b = session.CallAsync(11, "mcc-hold", """{"name":"b"}""");
-    await CcRendezvous.Current.EnteredAtLeast(1).WaitAsync(Limit);
+    Task<JsonElement> a = mccRawSession.CallAsync(10, "mcc-wait", """{"name":"a"}""");
+    Task<JsonElement> b = mccRawSession.CallAsync(11, "mcc-hold", """{"name":"b"}""");
+    await CcRendezvous.CurrentCcRendezvous.EnteredAtLeast(1).WaitAsync(Limit);
     await Task.Delay(100);
 
-    await session.CancelAsync(10);
-    await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
-    CcRendezvous.Current.CancelledNames.ShouldBe(["a"]);
+    await mccRawSession.CancelAsync(10);
+    await CcRendezvous.CurrentCcRendezvous.AllEntered.WaitAsync(Limit);
+    CcRendezvous.CurrentCcRendezvous.CancelledNames.ShouldBe(["a"]);
     b.IsCompleted.ShouldBeFalse();
 
-    CcRendezvous.Current.ReleaseAll();
+    CcRendezvous.CurrentCcRendezvous.ReleaseAll();
     MccRawSession.Text(await b.WaitAsync(Limit)).ShouldBe("start b\nconsole b\ndone b");
     _ = a;
   }
 
   public static async Task Should_serialize_in_process_calls_with_exclusive_calls()
   {
-    NuruApp app = CreateApp();
-    EndpointCapability free = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mcc-free {n:int}");
+    NuruApp nuruApp = CreateApp();
+    EndpointCapability freeEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mcc-free {n:int}");
 
-    CcTracker.Current = new CcTracker();
-    NuruMcpToolInvoker concurrent = new(app);
-    CallToolResult[] results = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => concurrent.CallAsync(free, Args($$"""{"n":{{i}}}""")))).WaitAsync(Limit);
+    CcTracker.CurrentCcTracker = new CcTracker();
+    NuruMcpToolInvoker concurrentNuruMcpToolInvoker = new(nuruApp);
+    CallToolResult[] results = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => concurrentNuruMcpToolInvoker.CallAsync(freeEndpointCapability, Args($$"""{"n":{{i}}}""")))).WaitAsync(Limit);
     results.ShouldAllBe(result => result.IsError != true);
-    CcTracker.Current.MaxActive.ShouldBeGreaterThan(1);
+    CcTracker.CurrentCcTracker.MaxActive.ShouldBeGreaterThan(1);
 
-    CcTracker.Current = new CcTracker();
-    NuruMcpToolInvoker serial = new(app, new NuruMcpHostOptions { ExclusiveCalls = true });
-    results = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => serial.CallAsync(free, Args($$"""{"n":{{i}}}""")))).WaitAsync(Limit);
+    CcTracker.CurrentCcTracker = new CcTracker();
+    NuruMcpToolInvoker serialNuruMcpToolInvoker = new(nuruApp, new NuruMcpHostOptions { ExclusiveCalls = true });
+    results = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => serialNuruMcpToolInvoker.CallAsync(freeEndpointCapability, Args($$"""{"n":{{i}}}""")))).WaitAsync(Limit);
     results.ShouldAllBe(result => result.IsError != true);
-    CcTracker.Current.MaxActive.ShouldBe(1);
+    CcTracker.CurrentCcTracker.MaxActive.ShouldBe(1);
   }
 
   public static async Task Should_run_forwarded_tool_calls_concurrently_and_cancel_them_alone()
   {
-    NuruApp served = CreateApp();
-    NuruDaemonOptions options = new()
+    NuruApp servedNuruApp = CreateApp();
+    NuruDaemonOptions nuruDaemonOptions = new()
     {
       SocketPath = Path.Combine(Directory.CreateTempSubdirectory("nuru-mcc-").FullName, "mcc.sock"),
       IdleTimeout = TimeSpan.Zero
     };
-    using CancellationTokenSource stop = new();
-    Task<int> server = Task.Run(() => NuruDaemonServer.RunAsync(served, options, stop.Token));
-    NuruDaemonClient daemon = new(options);
-    for (int i = 0; i < 100 && await daemon.PingAsync(served) is null; i++)
+    using CancellationTokenSource stopCancellationTokenSource = new();
+    Task<int> server = Task.Run(() => NuruDaemonServer.RunAsync(servedNuruApp, nuruDaemonOptions, stopCancellationTokenSource.Token));
+    NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
+    for (int i = 0; i < 100 && await nuruDaemonClient.PingAsync(servedNuruApp) is null; i++)
       await Task.Delay(50);
 
     try
     {
-      NuruApp host = CreateApp();
-      host.NuruRouteForwarder = daemon;
-      CcRendezvous.Current = new CcRendezvous(expected: 3);
-      await using MccRawSession session = await MccRawSession.StartAsync(host);
+      NuruApp hostNuruApp = CreateApp();
+      hostNuruApp.NuruRouteForwarder = nuruDaemonClient;
+      CcRendezvous.CurrentCcRendezvous = new CcRendezvous(expected: 3);
+      await using MccRawSession mccRawSession = await MccRawSession.StartAsync(hostNuruApp);
 
-      Task<JsonElement> a = session.CallAsync(20, "mcc-hold", """{"name":"a"}""");
-      Task<JsonElement> b = session.CallAsync(21, "mcc-hold", """{"name":"b"}""");
-      Task<JsonElement> c = session.CallAsync(22, "mcc-wait", """{"name":"c"}""");
-      await CcRendezvous.Current.EnteredAtLeast(2).WaitAsync(Limit);
+      Task<JsonElement> a = mccRawSession.CallAsync(20, "mcc-hold", """{"name":"a"}""");
+      Task<JsonElement> b = mccRawSession.CallAsync(21, "mcc-hold", """{"name":"b"}""");
+      Task<JsonElement> c = mccRawSession.CallAsync(22, "mcc-wait", """{"name":"c"}""");
+      await CcRendezvous.CurrentCcRendezvous.EnteredAtLeast(2).WaitAsync(Limit);
       await Task.Delay(100);
 
-      await session.CancelAsync(22);
-      await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
-      CcRendezvous.Current.CancelledNames.ShouldBe(["c"]);
+      await mccRawSession.CancelAsync(22);
+      await CcRendezvous.CurrentCcRendezvous.AllEntered.WaitAsync(Limit);
+      CcRendezvous.CurrentCcRendezvous.CancelledNames.ShouldBe(["c"]);
 
-      CcRendezvous.Current.ReleaseAll();
+      CcRendezvous.CurrentCcRendezvous.ReleaseAll();
       MccRawSession.Text(await a.WaitAsync(Limit)).ShouldBe("start a\nconsole a\ndone a");
       MccRawSession.Text(await b.WaitAsync(Limit)).ShouldBe("start b\nconsole b\ndone b");
       _ = c;
     }
     finally
     {
-      await stop.CancelAsync();
+      await stopCancellationTokenSource.CancelAsync();
       (await server.WaitAsync(TimeSpan.FromSeconds(10))).ShouldBe(0);
     }
   }
 
   private static Dictionary<string, JsonElement> Args(string json)
   {
-    using JsonDocument document = JsonDocument.Parse(json);
-    return document.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    return jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
   }
 }
 
@@ -263,7 +263,7 @@ public sealed class MccCodeQuery : IQuery<CcPathResult>
     public async ValueTask<CcPathResult> Handle(MccCodeQuery query, CancellationToken cancellationToken)
     {
       ArgumentNullException.ThrowIfNull(query);
-      await CcRendezvous.Current.EnterAsync(query.Name, cancellationToken);
+      await CcRendezvous.CurrentCcRendezvous.EnterAsync(query.Name, cancellationToken);
       NuruCallContext.CurrentExitCode = query.Code;
       return new CcPathResult(query.Name);
     }
@@ -272,54 +272,54 @@ public sealed class MccCodeQuery : IQuery<CcPathResult>
 
 internal sealed class McpSession : IAsyncDisposable
 {
-  private readonly Pipe ToServer = new();
-  private readonly Pipe ToClient = new();
-  private readonly CancellationTokenSource Stop = new();
+  private readonly Pipe ToServerPipe = new();
+  private readonly Pipe ToClientPipe = new();
+  private readonly CancellationTokenSource StopCancellationTokenSource = new();
   private Task ServerTask = Task.CompletedTask;
 
-  public McpClient Client { get; private set; } = null!;
+  public McpClient McpClient { get; private set; } = null!;
 
-  public static async Task<McpSession> StartAsync(NuruApp app, NuruMcpHostOptions options)
+  public static async Task<McpSession> StartAsync(NuruApp nuruApp, NuruMcpHostOptions nuruMcpHostOptions)
   {
-    McpSession session = new();
-    session.ServerTask = Task.Run(() => NuruMcpServer.RunAsync(app, session.ToServer.Reader.AsStream(), session.ToClient.Writer.AsStream(), options, session.Stop.Token));
-    StreamClientTransport transport = new(session.ToServer.Writer.AsStream(), session.ToClient.Reader.AsStream());
-    using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(30));
-    session.Client = await McpClient.CreateAsync(transport, cancellationToken: timeout.Token);
-    return session;
+    McpSession mcpSession = new();
+    mcpSession.ServerTask = Task.Run(() => NuruMcpServer.RunAsync(nuruApp, mcpSession.ToServerPipe.Reader.AsStream(), mcpSession.ToClientPipe.Writer.AsStream(), nuruMcpHostOptions, mcpSession.StopCancellationTokenSource.Token));
+    StreamClientTransport streamClientTransport = new(mcpSession.ToServerPipe.Writer.AsStream(), mcpSession.ToClientPipe.Reader.AsStream());
+    using CancellationTokenSource timeoutCancellationTokenSource = new(TimeSpan.FromSeconds(30));
+    mcpSession.McpClient = await McpClient.CreateAsync(streamClientTransport, cancellationToken: timeoutCancellationTokenSource.Token);
+    return mcpSession;
   }
 
   public async ValueTask DisposeAsync()
   {
-    await Client.DisposeAsync();
-    await ToServer.Writer.CompleteAsync();
-    await Stop.CancelAsync();
+    await McpClient.DisposeAsync();
+    await ToServerPipe.Writer.CompleteAsync();
+    await StopCancellationTokenSource.CancelAsync();
     await ServerTask.WaitAsync(TimeSpan.FromSeconds(10));
-    await ToClient.Reader.CompleteAsync();
-    Stop.Dispose();
+    await ToClientPipe.Reader.CompleteAsync();
+    StopCancellationTokenSource.Dispose();
   }
 }
 
 internal sealed class MccRawSession : IAsyncDisposable
 {
-  private readonly Pipe ToServer = new();
-  private readonly Pipe ToClient = new();
-  private readonly CancellationTokenSource Stop = new();
+  private readonly Pipe ToServerPipe = new();
+  private readonly Pipe ToClientPipe = new();
+  private readonly CancellationTokenSource StopCancellationTokenSource = new();
   private readonly ConcurrentDictionary<int, TaskCompletionSource<JsonElement>> Pending = new();
-  private readonly SemaphoreSlim WriteLock = new(1, 1);
-  private StreamWriter Writer = null!;
+  private readonly SemaphoreSlim WriteLockSemaphoreSlim = new(1, 1);
+  private StreamWriter StreamWriter = null!;
   private Task ServerTask = Task.CompletedTask;
   private Task ReaderTask = Task.CompletedTask;
 
-  public static async Task<MccRawSession> StartAsync(NuruApp app)
+  public static async Task<MccRawSession> StartAsync(NuruApp nuruApp)
   {
-    MccRawSession session = new();
-    session.ServerTask = Task.Run(() => NuruMcpServer.RunAsync(app, session.ToServer.Reader.AsStream(), session.ToClient.Writer.AsStream(), new NuruMcpHostOptions(), session.Stop.Token));
-    session.Writer = new StreamWriter(session.ToServer.Writer.AsStream()) { AutoFlush = true, NewLine = "\n" };
-    session.ReaderTask = Task.Run(session.ReadLoopAsync);
-    await session.RequestAsync(1, "initialize", """{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"mcc-test","version":"1.0.0"}}""");
-    await session.WriteAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
-    return session;
+    MccRawSession mccRawSession = new();
+    mccRawSession.ServerTask = Task.Run(() => NuruMcpServer.RunAsync(nuruApp, mccRawSession.ToServerPipe.Reader.AsStream(), mccRawSession.ToClientPipe.Writer.AsStream(), new NuruMcpHostOptions(), mccRawSession.StopCancellationTokenSource.Token));
+    mccRawSession.StreamWriter = new StreamWriter(mccRawSession.ToServerPipe.Writer.AsStream()) { AutoFlush = true, NewLine = "\n" };
+    mccRawSession.ReaderTask = Task.Run(mccRawSession.ReadLoopAsync);
+    await mccRawSession.RequestAsync(1, "initialize", """{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"mcc-test","version":"1.0.0"}}""");
+    await mccRawSession.WriteAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
+    return mccRawSession;
   }
 
   public static string Text(JsonElement result) =>
@@ -333,53 +333,53 @@ internal sealed class MccRawSession : IAsyncDisposable
 
   public async ValueTask DisposeAsync()
   {
-    await Stop.CancelAsync();
-    await ToServer.Writer.CompleteAsync();
+    await StopCancellationTokenSource.CancelAsync();
+    await ToServerPipe.Writer.CompleteAsync();
     await ServerTask.WaitAsync(TimeSpan.FromSeconds(10));
-    await ToClient.Writer.CompleteAsync();
+    await ToClientPipe.Writer.CompleteAsync();
     await ReaderTask.WaitAsync(TimeSpan.FromSeconds(10));
-    await Writer.DisposeAsync();
-    Stop.Dispose();
-    WriteLock.Dispose();
+    await StreamWriter.DisposeAsync();
+    StopCancellationTokenSource.Dispose();
+    WriteLockSemaphoreSlim.Dispose();
   }
 
   private async Task<JsonElement> RequestAsync(int id, string method, string paramsJson)
   {
-    TaskCompletionSource<JsonElement> response = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    Pending[id] = response;
+    TaskCompletionSource<JsonElement> responseTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    Pending[id] = responseTaskCompletionSource;
     await WriteAsync($$"""{"jsonrpc":"2.0","id":{{id}},"method":"{{method}}","params":{{paramsJson}}}""");
-    return await response.Task;
+    return await responseTaskCompletionSource.Task;
   }
 
   private async Task WriteAsync(string line)
   {
-    await WriteLock.WaitAsync();
+    await WriteLockSemaphoreSlim.WaitAsync();
     try
     {
-      await Writer.WriteLineAsync(line);
+      await StreamWriter.WriteLineAsync(line);
     }
     finally
     {
-      WriteLock.Release();
+      WriteLockSemaphoreSlim.Release();
     }
   }
 
   private async Task ReadLoopAsync()
   {
-    using StreamReader reader = new(ToClient.Reader.AsStream());
-    while (await reader.ReadLineAsync() is string line)
+    using StreamReader streamReader = new(ToClientPipe.Reader.AsStream());
+    while (await streamReader.ReadLineAsync() is string line)
     {
-      using JsonDocument message = JsonDocument.Parse(line);
-      if (!message.RootElement.TryGetProperty("id", out JsonElement id) || id.ValueKind != JsonValueKind.Number
-        || !Pending.TryRemove(id.GetInt32(), out TaskCompletionSource<JsonElement>? response))
+      using JsonDocument messageJsonDocument = JsonDocument.Parse(line);
+      if (!messageJsonDocument.RootElement.TryGetProperty("id", out JsonElement id) || id.ValueKind != JsonValueKind.Number
+        || !Pending.TryRemove(id.GetInt32(), out TaskCompletionSource<JsonElement>? responseTaskCompletionSource))
       {
         continue;
       }
 
-      if (message.RootElement.TryGetProperty("result", out JsonElement result))
-        response.TrySetResult(result.Clone());
+      if (messageJsonDocument.RootElement.TryGetProperty("result", out JsonElement result))
+        responseTaskCompletionSource.TrySetResult(result.Clone());
       else
-        response.TrySetException(new InvalidOperationException(message.RootElement.ToString()));
+        responseTaskCompletionSource.TrySetException(new InvalidOperationException(messageJsonDocument.RootElement.ToString()));
     }
   }
 }

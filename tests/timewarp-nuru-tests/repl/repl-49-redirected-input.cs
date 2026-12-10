@@ -25,10 +25,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
 
     public static async Task Should_execute_piped_lines_then_exit_at_eof()
     {
-      using KeyReadFailingTerminal terminal = new("greet x\nstatus\n", inputRedirected: true);
+      using KeyReadFailingTerminal keyReadFailingTerminal = new("greet x\nstatus\n", inputRedirected: true);
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(keyReadFailingTerminal)
         .Map("greet {name}")
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
@@ -40,19 +40,19 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
         .AddRepl(options => options.EnableArrowHistory = true)
         .Build();
 
-      int exitCode = await app.RunAsync(["--interactive"]);
+      int exitCode = await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("Hello, x!").ShouldBeTrue("First piped command should run");
-      terminal.OutputContains("all-good").ShouldBeTrue("Second piped command should run");
+      keyReadFailingTerminal.OutputContains("Hello, x!").ShouldBeTrue("First piped command should run");
+      keyReadFailingTerminal.OutputContains("all-good").ShouldBeTrue("Second piped command should run");
       exitCode.ShouldBe(0);
     }
 
     public static async Task Should_run_exit_command_from_piped_input()
     {
-      using KeyReadFailingTerminal terminal = new("greet y\nexit\n", inputRedirected: true);
+      using KeyReadFailingTerminal keyReadFailingTerminal = new("greet y\nexit\n", inputRedirected: true);
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(keyReadFailingTerminal)
         .Map("greet {name}")
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
@@ -60,19 +60,19 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
         .AddRepl(options => options.EnableArrowHistory = true)
         .Build();
 
-      int exitCode = await app.RunAsync(["--interactive"]);
+      int exitCode = await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("Hello, y!").ShouldBeTrue("Piped command should run");
-      terminal.OutputContains("Goodbye!").ShouldBeTrue("exit should end the session with the goodbye message");
+      keyReadFailingTerminal.OutputContains("Hello, y!").ShouldBeTrue("Piped command should run");
+      keyReadFailingTerminal.OutputContains("Goodbye!").ShouldBeTrue("exit should end the session with the goodbye message");
       exitCode.ShouldBe(0);
     }
 
     public static async Task Should_keep_last_command_exit_code_when_eof_follows_a_failure()
     {
-      using KeyReadFailingTerminal terminal = new("greet z\nnope\n", inputRedirected: true);
+      using KeyReadFailingTerminal keyReadFailingTerminal = new("greet z\nnope\n", inputRedirected: true);
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(keyReadFailingTerminal)
         .Map("greet {name}")
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
@@ -80,18 +80,18 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
         .AddRepl(options => options.EnableArrowHistory = true)
         .Build();
 
-      int exitCode = await app.RunAsync(["--interactive"]);
+      int exitCode = await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("Hello, z!").ShouldBeTrue("First piped command should run");
+      keyReadFailingTerminal.OutputContains("Hello, z!").ShouldBeTrue("First piped command should run");
       exitCode.ShouldNotBe(0, "A failing last command must surface as the process exit code even when EOF follows it");
     }
 
     public static async Task Should_not_throw_when_arrow_history_disabled_and_redirected()
     {
-      using KeyReadFailingTerminal terminal = new("greet z\nexit\n", inputRedirected: true);
+      using KeyReadFailingTerminal keyReadFailingTerminal = new("greet z\nexit\n", inputRedirected: true);
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(keyReadFailingTerminal)
         .Map("greet {name}")
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
@@ -99,17 +99,17 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
         .AddRepl(options => options.EnableArrowHistory = false)
         .Build();
 
-      int exitCode = await app.RunAsync(["--interactive"]);
+      int exitCode = await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("Hello, z!").ShouldBeTrue("Piped command should run");
+      keyReadFailingTerminal.OutputContains("Hello, z!").ShouldBeTrue("Piped command should run");
       exitCode.ShouldBe(0);
     }
     public static async Task Should_report_one_stderr_line_when_console_input_is_unusable()
     {
-      using KeyReadFailingTerminal terminal = new("greet w\n", inputRedirected: false);
+      using KeyReadFailingTerminal keyReadFailingTerminal = new("greet w\n", inputRedirected: false);
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(keyReadFailingTerminal)
         .Map("greet {name}")
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
@@ -117,20 +117,20 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
         .AddRepl(options => options.EnableArrowHistory = true)
         .Build();
 
-      int exitCode = await app.RunAsync(["--interactive"]);
+      int exitCode = await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.ErrorContains("interactive input is unavailable")
+      keyReadFailingTerminal.ErrorContains("interactive input is unavailable")
         .ShouldBeTrue("Unusable console should produce one stderr line instead of an exception");
-      terminal.OutputContains("Hello, w!").ShouldBeFalse("No command should run");
+      keyReadFailingTerminal.OutputContains("Hello, w!").ShouldBeFalse("No command should run");
       exitCode.ShouldBe(1);
     }
 
     public static async Task Should_return_one_from_run_repl_async_when_console_input_is_unusable()
     {
-      using KeyReadFailingTerminal terminal = new("greet w\n", inputRedirected: false);
+      using KeyReadFailingTerminal keyReadFailingTerminal = new("greet w\n", inputRedirected: false);
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(keyReadFailingTerminal)
         .Map("greet {name}")
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
@@ -138,7 +138,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
         .AddRepl(options => options.EnableArrowHistory = true)
         .Build();
 
-      int exitCode = await app.RunReplAsync();
+      int exitCode = await nuruApp.RunReplAsync();
 
       exitCode.ShouldBe(1);
     }
@@ -146,68 +146,68 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
 
   internal sealed class KeyReadFailingTerminal : ITerminal, IDisposable
   {
-    private readonly TestTerminal Inner;
+    private readonly TestTerminal InnerTestTerminal;
     private readonly bool InputRedirected;
 
     public KeyReadFailingTerminal(string input, bool inputRedirected)
     {
-      Inner = new TestTerminal(input);
+      InnerTestTerminal = new TestTerminal(input);
       InputRedirected = inputRedirected;
     }
 
-    public bool OutputContains(string text) => Inner.OutputContains(text);
-    public bool ErrorContains(string text) => Inner.ErrorContains(text);
-    public void Dispose() => Inner.Dispose();
+    public bool OutputContains(string text) => InnerTestTerminal.OutputContains(text);
+    public bool ErrorContains(string text) => InnerTestTerminal.ErrorContains(text);
+    public void Dispose() => InnerTestTerminal.Dispose();
 
     public ConsoleKeyInfo ReadKey() => throw new InvalidOperationException("Cannot read keys when console input has been redirected.");
     public ConsoleKeyInfo ReadKey(bool intercept) => ReadKey();
     public bool IsInputRedirected => InputRedirected;
 
-    public int CursorLeft { get => Inner.CursorLeft; set => Inner.CursorLeft = value; }
-    public int CursorTop { get => Inner.CursorTop; set => Inner.CursorTop = value; }
-    public bool CursorVisible { get => Inner.CursorVisible; set => Inner.CursorVisible = value; }
-    public int WindowWidth => Inner.WindowWidth;
-    public int WindowHeight => Inner.WindowHeight;
-    public int BufferWidth => Inner.BufferWidth;
-    public int BufferHeight => Inner.BufferHeight;
-    public bool IsInteractive => Inner.IsInteractive;
-    public bool SupportsColor => Inner.SupportsColor;
-    public bool SupportsHyperlinks => Inner.SupportsHyperlinks;
-    public ConsoleColor ForegroundColor { get => Inner.ForegroundColor; set => Inner.ForegroundColor = value; }
-    public ConsoleColor BackgroundColor { get => Inner.BackgroundColor; set => Inner.BackgroundColor = value; }
-    public bool TreatControlCAsInput { get => Inner.TreatControlCAsInput; set => Inner.TreatControlCAsInput = value; }
-    public string Title { get => Inner.Title; set => Inner.Title = value; }
-    public bool KeyAvailable => Inner.KeyAvailable;
-    public event ConsoleCancelEventHandler? CancelKeyPress { add => Inner.CancelKeyPress += value; remove => Inner.CancelKeyPress -= value; }
-    public System.Text.Encoding InputEncoding { get => Inner.InputEncoding; set => Inner.InputEncoding = value; }
-    public System.Text.Encoding OutputEncoding { get => Inner.OutputEncoding; set => Inner.OutputEncoding = value; }
-    public bool IsOutputRedirected => Inner.IsOutputRedirected;
-    public bool IsErrorRedirected => Inner.IsErrorRedirected;
-    public TextReader In => Inner.In;
-    public TextWriter Out => Inner.Out;
-    public TextWriter Error => Inner.Error;
+    public int CursorLeft { get => InnerTestTerminal.CursorLeft; set => InnerTestTerminal.CursorLeft = value; }
+    public int CursorTop { get => InnerTestTerminal.CursorTop; set => InnerTestTerminal.CursorTop = value; }
+    public bool CursorVisible { get => InnerTestTerminal.CursorVisible; set => InnerTestTerminal.CursorVisible = value; }
+    public int WindowWidth => InnerTestTerminal.WindowWidth;
+    public int WindowHeight => InnerTestTerminal.WindowHeight;
+    public int BufferWidth => InnerTestTerminal.BufferWidth;
+    public int BufferHeight => InnerTestTerminal.BufferHeight;
+    public bool IsInteractive => InnerTestTerminal.IsInteractive;
+    public bool SupportsColor => InnerTestTerminal.SupportsColor;
+    public bool SupportsHyperlinks => InnerTestTerminal.SupportsHyperlinks;
+    public ConsoleColor ForegroundColor { get => InnerTestTerminal.ForegroundColor; set => InnerTestTerminal.ForegroundColor = value; }
+    public ConsoleColor BackgroundColor { get => InnerTestTerminal.BackgroundColor; set => InnerTestTerminal.BackgroundColor = value; }
+    public bool TreatControlCAsInput { get => InnerTestTerminal.TreatControlCAsInput; set => InnerTestTerminal.TreatControlCAsInput = value; }
+    public string Title { get => InnerTestTerminal.Title; set => InnerTestTerminal.Title = value; }
+    public bool KeyAvailable => InnerTestTerminal.KeyAvailable;
+    public event ConsoleCancelEventHandler? CancelKeyPress { add => InnerTestTerminal.CancelKeyPress += value; remove => InnerTestTerminal.CancelKeyPress -= value; }
+    public System.Text.Encoding InputEncoding { get => InnerTestTerminal.InputEncoding; set => InnerTestTerminal.InputEncoding = value; }
+    public System.Text.Encoding OutputEncoding { get => InnerTestTerminal.OutputEncoding; set => InnerTestTerminal.OutputEncoding = value; }
+    public bool IsOutputRedirected => InnerTestTerminal.IsOutputRedirected;
+    public bool IsErrorRedirected => InnerTestTerminal.IsErrorRedirected;
+    public TextReader In => InnerTestTerminal.In;
+    public TextWriter Out => InnerTestTerminal.Out;
+    public TextWriter Error => InnerTestTerminal.Error;
 
-    public ITerminal Write(string message) { Inner.Write(message); return this; }
-    public ITerminal WriteLine(string? message = null) { Inner.WriteLine(message); return this; }
-    public ITerminal WriteErrorLine(string? message = null) { Inner.WriteErrorLine(message); return this; }
+    public ITerminal Write(string message) { InnerTestTerminal.Write(message); return this; }
+    public ITerminal WriteLine(string? message = null) { InnerTestTerminal.WriteLine(message); return this; }
+    public ITerminal WriteErrorLine(string? message = null) { InnerTestTerminal.WriteErrorLine(message); return this; }
     IConsole IConsole.Write(string message) => Write(message);
     IConsole IConsole.WriteLine(string? message) => WriteLine(message);
     IConsole IConsole.WriteErrorLine(string? message) => WriteErrorLine(message);
-    public Task WriteLineAsync(string? message = null) => Inner.WriteLineAsync(message);
-    public Task WriteErrorLineAsync(string? message = null) => Inner.WriteErrorLineAsync(message);
-    public string? ReadLine() => Inner.ReadLine();
-    public int Read() => Inner.Read();
-    public Stream OpenStandardInput() => Inner.OpenStandardInput();
-    public Stream OpenStandardOutput() => Inner.OpenStandardOutput();
-    public Stream OpenStandardError() => Inner.OpenStandardError();
-    public void SetIn(TextReader reader) => Inner.SetIn(reader);
-    public void SetOut(TextWriter writer) => Inner.SetOut(writer);
-    public void SetError(TextWriter writer) => Inner.SetError(writer);
-    public void SetCursorPosition(int left, int top) => Inner.SetCursorPosition(left, top);
-    public (int Left, int Top) GetCursorPosition() => Inner.GetCursorPosition();
-    public void ResetColor() => Inner.ResetColor();
-    public void Clear() => Inner.Clear();
-    public void Beep() => Inner.Beep();
-    public void Beep(int frequency, int duration) => Inner.Beep(frequency, duration);
+    public Task WriteLineAsync(string? message = null) => InnerTestTerminal.WriteLineAsync(message);
+    public Task WriteErrorLineAsync(string? message = null) => InnerTestTerminal.WriteErrorLineAsync(message);
+    public string? ReadLine() => InnerTestTerminal.ReadLine();
+    public int Read() => InnerTestTerminal.Read();
+    public Stream OpenStandardInput() => InnerTestTerminal.OpenStandardInput();
+    public Stream OpenStandardOutput() => InnerTestTerminal.OpenStandardOutput();
+    public Stream OpenStandardError() => InnerTestTerminal.OpenStandardError();
+    public void SetIn(TextReader reader) => InnerTestTerminal.SetIn(reader);
+    public void SetOut(TextWriter writer) => InnerTestTerminal.SetOut(writer);
+    public void SetError(TextWriter writer) => InnerTestTerminal.SetError(writer);
+    public void SetCursorPosition(int left, int top) => InnerTestTerminal.SetCursorPosition(left, top);
+    public (int Left, int Top) GetCursorPosition() => InnerTestTerminal.GetCursorPosition();
+    public void ResetColor() => InnerTestTerminal.ResetColor();
+    public void Clear() => InnerTestTerminal.Clear();
+    public void Beep() => InnerTestTerminal.Beep();
+    public void Beep(int frequency, int duration) => InnerTestTerminal.Beep(frequency, duration);
   }
 }

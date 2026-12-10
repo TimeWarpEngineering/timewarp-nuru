@@ -21,7 +21,7 @@ WriteLine("Testing TimeWarp.Nuru.Mcp Server...\n");
 string mcpPath = Path.GetFullPath(Path.Combine("..", "..", "Source", "TimeWarp.Nuru.Mcp"));
 WriteLine($"Starting MCP server from: {mcpPath}");
 
-ProcessStartInfo psi = new()
+ProcessStartInfo psiProcessStartInfo = new()
 {
   FileName = "dotnet",
   Arguments = $"run --project \"{mcpPath}\" -c Release",
@@ -32,7 +32,7 @@ ProcessStartInfo psi = new()
   CreateNoWindow = true
 };
 
-using Process? process = Process.Start(psi);
+using Process? process = Process.Start(psiProcessStartInfo);
 if (process is null)
 {
   WriteLine("❌ Failed to start MCP server");
@@ -53,13 +53,13 @@ try
   await process.StandardInput.FlushAsync();
 
   string? response = null;
-  using (CancellationTokenSource cts = new(TimeSpan.FromSeconds(5)))
+  using (CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromSeconds(5)))
   {
     Task<string?> readTask = Task.Run(() => process.StandardOutput.ReadLineAsync());
 
     try
     {
-      response = await readTask.WaitAsync(cts.Token);
+      response = await readTask.WaitAsync(cancellationTokenSource.Token);
     }
     catch (OperationCanceledException)
     {
@@ -75,9 +75,9 @@ try
 
     try
     {
-      JsonDocument json = JsonDocument.Parse(response);
+      JsonDocument jsonDocument = JsonDocument.Parse(response);
 
-      if (json.RootElement.TryGetProperty("result", out JsonElement result))
+      if (jsonDocument.RootElement.TryGetProperty("result", out JsonElement result))
       {
         WriteLine("\n✅ Server initialized successfully!");
 
@@ -91,13 +91,13 @@ try
         await process.StandardInput.WriteLineAsync(listToolsRequest);
         await process.StandardInput.FlushAsync();
 
-        using (CancellationTokenSource toolCts = new(TimeSpan.FromSeconds(5)))
+        using (CancellationTokenSource toolCancellationTokenSource = new(TimeSpan.FromSeconds(5)))
         {
           Task<string?> toolReadTask = Task.Run(() => process.StandardOutput.ReadLineAsync());
 
           try
           {
-            string? toolResponse = await toolReadTask.WaitAsync(toolCts.Token);
+            string? toolResponse = await toolReadTask.WaitAsync(toolCancellationTokenSource.Token);
             if (toolResponse is not null)
             {
               WriteLine("\n✅ Got tools/list response!");
@@ -114,13 +114,13 @@ try
               await process.StandardInput.WriteLineAsync(listExamplesRequest);
               await process.StandardInput.FlushAsync();
 
-              using (CancellationTokenSource listCts = new(TimeSpan.FromSeconds(5)))
+              using (CancellationTokenSource listCancellationTokenSource = new(TimeSpan.FromSeconds(5)))
               {
                 Task<string?> listReadTask = Task.Run(() => process.StandardOutput.ReadLineAsync());
 
                 try
                 {
-                  string? listResponse = await listReadTask.WaitAsync(listCts.Token);
+                  string? listResponse = await listReadTask.WaitAsync(listCancellationTokenSource.Token);
                   if (listResponse is not null)
                   {
                     WriteLine("\n✅ Got list_examples response!");
@@ -147,13 +147,13 @@ try
               await process.StandardInput.WriteLineAsync(getExampleRequest);
               await process.StandardInput.FlushAsync();
 
-              using (CancellationTokenSource getCts = new(TimeSpan.FromSeconds(5)))
+              using (CancellationTokenSource getCancellationTokenSource = new(TimeSpan.FromSeconds(5)))
               {
                 Task<string?> getReadTask = Task.Run(() => process.StandardOutput.ReadLineAsync());
 
                 try
                 {
-                  string? getResponse = await getReadTask.WaitAsync(getCts.Token);
+                  string? getResponse = await getReadTask.WaitAsync(getCancellationTokenSource.Token);
                   if (getResponse is not null)
                   {
                     WriteLine("\n✅ Got get_example response!");
@@ -180,21 +180,21 @@ try
               await process.StandardInput.WriteLineAsync(cacheStatusRequest);
               await process.StandardInput.FlushAsync();
 
-              using (CancellationTokenSource statusCts = new(TimeSpan.FromSeconds(5)))
+              using (CancellationTokenSource statusCancellationTokenSource = new(TimeSpan.FromSeconds(5)))
               {
                 Task<string?> statusReadTask = Task.Run(() => process.StandardOutput.ReadLineAsync());
 
                 try
                 {
-                  string? statusResponse = await statusReadTask.WaitAsync(statusCts.Token);
+                  string? statusResponse = await statusReadTask.WaitAsync(statusCancellationTokenSource.Token);
                   if (statusResponse is not null)
                   {
                     WriteLine("\n✅ Got cache_status response!");
                     WriteLine("\nCache Status Response:");
                     try
                     {
-                      JsonDocument statusJson = JsonDocument.Parse(statusResponse);
-                      if (statusJson.RootElement.TryGetProperty("result", out JsonElement statusResult) &&
+                      JsonDocument statusJsonDocument = JsonDocument.Parse(statusResponse);
+                      if (statusJsonDocument.RootElement.TryGetProperty("result", out JsonElement statusResult) &&
                           statusResult.TryGetProperty("content", out JsonElement statusContent))
                       {
                         foreach (JsonElement item in statusContent.EnumerateArray())
@@ -228,21 +228,21 @@ try
               await process.StandardInput.WriteLineAsync(clearCacheRequest);
               await process.StandardInput.FlushAsync();
 
-              using (CancellationTokenSource clearCts = new(TimeSpan.FromSeconds(5)))
+              using (CancellationTokenSource clearCancellationTokenSource = new(TimeSpan.FromSeconds(5)))
               {
                 Task<string?> clearReadTask = Task.Run(() => process.StandardOutput.ReadLineAsync());
 
                 try
                 {
-                  string? clearResponse = await clearReadTask.WaitAsync(clearCts.Token);
+                  string? clearResponse = await clearReadTask.WaitAsync(clearCancellationTokenSource.Token);
                   if (clearResponse is not null)
                   {
                     WriteLine("\n✅ Got clear_cache response!");
                     WriteLine("\nClear Cache Response:");
                     try
                     {
-                      JsonDocument clearJson = JsonDocument.Parse(clearResponse);
-                      if (clearJson.RootElement.TryGetProperty("result", out JsonElement clearResult) &&
+                      JsonDocument clearJsonDocument = JsonDocument.Parse(clearResponse);
+                      if (clearJsonDocument.RootElement.TryGetProperty("result", out JsonElement clearResult) &&
                           clearResult.TryGetProperty("content", out JsonElement clearContent))
                       {
                         foreach (JsonElement item in clearContent.EnumerateArray())
@@ -274,9 +274,9 @@ try
         }
       }
     }
-    catch (Exception ex)
+    catch (Exception exception)
     {
-      WriteLine($"⚠️ Could not parse response as JSON: {ex.Message}");
+      WriteLine($"⚠️ Could not parse response as JSON: {exception.Message}");
     }
   }
   else

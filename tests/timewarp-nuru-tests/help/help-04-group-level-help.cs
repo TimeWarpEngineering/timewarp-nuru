@@ -29,9 +29,9 @@ public class GroupLevelHelpTests
 
   public static async Task Should_show_group_level_help()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithGroupPrefix("worktree")
         .Map("add {path}").WithHandler((string path) => "Added " + path).WithDescription("Add a new worktree").Done()
         .Map("list").WithHandler(() => "Listed").WithDescription("List all worktrees").Done()
@@ -39,80 +39,80 @@ public class GroupLevelHelpTests
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["worktree", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["worktree", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("worktree commands:").ShouldBeTrue("Should show group header");
-    terminal.OutputContains("add").ShouldBeTrue("Should list add command");
-    terminal.OutputContains("list").ShouldBeTrue("Should list list command");
-    terminal.OutputContains("remove").ShouldBeTrue("Should list remove command");
-    terminal.OutputContains("Add a new worktree").ShouldBeTrue("Should show add description");
-    terminal.OutputContains("List all worktrees").ShouldBeTrue("Should show list description");
+    testTerminal.OutputContains("worktree commands:").ShouldBeTrue("Should show group header");
+    testTerminal.OutputContains("add").ShouldBeTrue("Should list add command");
+    testTerminal.OutputContains("list").ShouldBeTrue("Should list list command");
+    testTerminal.OutputContains("remove").ShouldBeTrue("Should list remove command");
+    testTerminal.OutputContains("Add a new worktree").ShouldBeTrue("Should show add description");
+    testTerminal.OutputContains("List all worktrees").ShouldBeTrue("Should show list description");
   }
 
   public static async Task Should_show_group_level_help_with_short_form()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithGroupPrefix("config")
         .Map("set {key} {value}").WithHandler((string key, string value) => "Set").WithDescription("Set a config value").Done()
         .Map("get {key}").WithHandler((string key) => "Got").WithDescription("Get a config value").Done()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["config", "-h"]);
+    int exitCode = await nuruApp.RunAsync(["config", "-h"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("config commands:").ShouldBeTrue("Should show group header");
-    terminal.OutputContains("set").ShouldBeTrue("Should list set command");
-    terminal.OutputContains("get").ShouldBeTrue("Should list get command");
+    testTerminal.OutputContains("config commands:").ShouldBeTrue("Should show group header");
+    testTerminal.OutputContains("set").ShouldBeTrue("Should list set command");
+    testTerminal.OutputContains("get").ShouldBeTrue("Should list get command");
   }
 
   public static async Task Should_not_intercept_per_route_help()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithGroupPrefix("worktree")
         .Map("add {path} --force,-f?").WithHandler((string path, bool force) => "Added").WithDescription("Add a new worktree").Done()
         .Map("list").WithHandler(() => "Listed").WithDescription("List all worktrees").Done()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["worktree", "add", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["worktree", "add", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("worktree commands:").ShouldBeFalse("Should NOT show group header");
-    terminal.OutputContains("Add a new worktree").ShouldBeTrue("Should show route description");
-    terminal.OutputContains("--force").ShouldBeTrue("Should show route options");
-    terminal.OutputContains("path").ShouldBeTrue("Should show route parameters");
+    testTerminal.OutputContains("worktree commands:").ShouldBeFalse("Should NOT show group header");
+    testTerminal.OutputContains("Add a new worktree").ShouldBeTrue("Should show route description");
+    testTerminal.OutputContains("--force").ShouldBeTrue("Should show route options");
+    testTerminal.OutputContains("path").ShouldBeTrue("Should show route parameters");
   }
 
   public static async Task Should_show_help_for_multi_word_group_prefix()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithGroupPrefix("remote origin")
         .Map("push").WithHandler(() => "Pushed").WithDescription("Push to remote origin").Done()
         .Map("pull").WithHandler(() => "Pulled").WithDescription("Pull from remote origin").Done()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["remote", "origin", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["remote", "origin", "--help"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("remote origin commands:").ShouldBeTrue("Should show multi-word group header");
-    terminal.OutputContains("push").ShouldBeTrue("Should list push command");
-    terminal.OutputContains("pull").ShouldBeTrue("Should list pull command");
+    testTerminal.OutputContains("remote origin commands:").ShouldBeTrue("Should show multi-word group header");
+    testTerminal.OutputContains("push").ShouldBeTrue("Should list push command");
+    testTerminal.OutputContains("pull").ShouldBeTrue("Should list pull command");
   }
 
   public static async Task Should_handle_multiple_groups()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithGroupPrefix("worktree")
         .Map("add {path}").WithHandler((string path) => "Added").WithDescription("Add worktree").Done()
         .Map("remove {path}").WithHandler((string path) => "Removed").WithDescription("Remove worktree").Done()
@@ -123,27 +123,27 @@ public class GroupLevelHelpTests
       .Done()
       .Build();
 
-    int worktreeExitCode = await app.RunAsync(["worktree", "--help"]);
+    int worktreeExitCode = await nuruApp.RunAsync(["worktree", "--help"]);
 
     worktreeExitCode.ShouldBe(0);
-    terminal.OutputContains("worktree commands:").ShouldBeTrue("Should show worktree group header");
-    terminal.OutputContains("Add worktree").ShouldBeTrue("Should show worktree commands");
-    terminal.OutputContains("Create branch").ShouldBeFalse("Should NOT show branch commands in worktree help");
+    testTerminal.OutputContains("worktree commands:").ShouldBeTrue("Should show worktree group header");
+    testTerminal.OutputContains("Add worktree").ShouldBeTrue("Should show worktree commands");
+    testTerminal.OutputContains("Create branch").ShouldBeFalse("Should NOT show branch commands in worktree help");
   }
 
   public static async Task Should_not_execute_handlers_when_group_help_requested()
   {
     GroupHelpHandlerFlags.HandlerExecuted = false;
 
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithGroupPrefix("dangerous")
         .Map("destroy").WithHandler(GroupHelpHandlerFlags.DangerousHandler).WithDescription("Destroy everything").Done()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["dangerous", "--help"]);
+    int exitCode = await nuruApp.RunAsync(["dangerous", "--help"]);
 
     exitCode.ShouldBe(0);
     GroupHelpHandlerFlags.HandlerExecuted.ShouldBeFalse("Handler should NOT be executed when group help is requested");

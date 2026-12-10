@@ -44,9 +44,9 @@ public class DoubleTabBugTests
   [Timeout(5000)]
   public static async Task Should_stay_in_git_commit_context_after_double_tab()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("git status")
         .WithHandler(() => { })
         .AsQuery()
@@ -66,13 +66,13 @@ public class DoubleTabBugTests
       })
       .Build();
 
-    terminal.QueueKeys("git commit");
-    terminal.QueueKey(ConsoleKey.Tab);
-    terminal.QueueKey(ConsoleKey.Tab);
-    terminal.QueueKey(ConsoleKey.Escape);
-    terminal.QueueLine("exit");
+    testTerminal.QueueKeys("git commit");
+    testTerminal.QueueKey(ConsoleKey.Tab);
+    testTerminal.QueueKey(ConsoleKey.Tab);
+    testTerminal.QueueKey(ConsoleKey.Escape);
+    testTerminal.QueueLine("exit");
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
     await Task.CompletedTask;
   }

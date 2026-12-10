@@ -107,9 +107,9 @@ public class WrappedLineRedrawTests
       token.Equals("start", StringComparison.OrdinalIgnoreCase);
   }
 
-  private static ReplConsoleReader CreateReader(TestTerminal terminal, IReplRouteProvider? routeProvider = null)
+  private static ReplConsoleReader CreateReader(TestTerminal testTerminal, IReplRouteProvider? routeProviderReplRouteProvider = null)
   {
-    ReplOptions options = new()
+    ReplOptions optionsReplOptions = new()
     {
       Prompt = "> ",
       EnableColors = false,
@@ -118,122 +118,122 @@ public class WrappedLineRedrawTests
 
     return new(
       history: [],
-      replRouteProvider: routeProvider ?? new EmptyRouteProvider(),
-      replOptions: options,
+      replRouteProvider: routeProviderReplRouteProvider ?? new EmptyRouteProvider(),
+      replOptions: optionsReplOptions,
       loggerFactory: null,
-      terminal: terminal);
+      terminal: testTerminal);
   }
 
   public static async Task Cursor_at_end_of_wrapped_line_maps_beyond_the_first_row()
   {
-    using TestTerminal terminal = new();
-    terminal.WindowWidth = 20;
-    terminal.QueueKeys(new string('a', 25));
-    terminal.QueueKey(ConsoleKey.Enter);
+    using TestTerminal testTerminal = new();
+    testTerminal.WindowWidth = 20;
+    testTerminal.QueueKeys(new string('a', 25));
+    testTerminal.QueueKey(ConsoleKey.Enter);
 
-    ReplConsoleReader reader = CreateReader(terminal);
-    string? line = await reader.ReadLineAsync("> ");
+    ReplConsoleReader replConsoleReader = CreateReader(testTerminal);
+    string? line = await replConsoleReader.ReadLineAsync("> ");
 
     line.ShouldBe(new string('a', 25));
-    terminal.CursorLeft.ShouldBe(7);
-    terminal.CursorTop.ShouldBe(1);
+    testTerminal.CursorLeft.ShouldBe(7);
+    testTerminal.CursorTop.ShouldBe(1);
   }
 
   public static async Task Cursor_at_exact_window_width_is_positioned_not_skipped()
   {
-    using TestTerminal terminal = new();
-    terminal.WindowWidth = 20;
-    terminal.QueueKeys(new string('a', 18));
-    terminal.QueueKey(ConsoleKey.Enter);
+    using TestTerminal testTerminal = new();
+    testTerminal.WindowWidth = 20;
+    testTerminal.QueueKeys(new string('a', 18));
+    testTerminal.QueueKey(ConsoleKey.Enter);
 
-    ReplConsoleReader reader = CreateReader(terminal);
-    string? line = await reader.ReadLineAsync("> ");
+    ReplConsoleReader replConsoleReader = CreateReader(testTerminal);
+    string? line = await replConsoleReader.ReadLineAsync("> ");
 
     line.ShouldBe(new string('a', 18));
-    terminal.CursorLeft.ShouldBe(0);
-    terminal.CursorTop.ShouldBe(1);
+    testTerminal.CursorLeft.ShouldBe(0);
+    testTerminal.CursorTop.ShouldBe(1);
   }
 
   public static async Task Home_after_wrap_returns_cursor_to_prompt_row()
   {
-    using TestTerminal terminal = new();
-    terminal.WindowWidth = 20;
-    terminal.QueueKeys(new string('a', 25));
-    terminal.QueueKey(ConsoleKey.Home);
-    terminal.QueueKey(ConsoleKey.Enter);
+    using TestTerminal testTerminal = new();
+    testTerminal.WindowWidth = 20;
+    testTerminal.QueueKeys(new string('a', 25));
+    testTerminal.QueueKey(ConsoleKey.Home);
+    testTerminal.QueueKey(ConsoleKey.Enter);
 
-    ReplConsoleReader reader = CreateReader(terminal);
-    string? line = await reader.ReadLineAsync("> ");
+    ReplConsoleReader replConsoleReader = CreateReader(testTerminal);
+    string? line = await replConsoleReader.ReadLineAsync("> ");
 
     line.ShouldBe(new string('a', 25));
-    terminal.CursorLeft.ShouldBe(2);
-    terminal.CursorTop.ShouldBe(0);
+    testTerminal.CursorLeft.ShouldBe(2);
+    testTerminal.CursorTop.ShouldBe(0);
   }
 
   public static async Task End_after_home_on_wrapped_line_restores_end_coordinates()
   {
-    using TestTerminal terminal = new();
-    terminal.WindowWidth = 20;
-    terminal.QueueKeys(new string('a', 25));
-    terminal.QueueKey(ConsoleKey.Home);
-    terminal.QueueKey(ConsoleKey.End);
-    terminal.QueueKey(ConsoleKey.Enter);
+    using TestTerminal testTerminal = new();
+    testTerminal.WindowWidth = 20;
+    testTerminal.QueueKeys(new string('a', 25));
+    testTerminal.QueueKey(ConsoleKey.Home);
+    testTerminal.QueueKey(ConsoleKey.End);
+    testTerminal.QueueKey(ConsoleKey.Enter);
 
-    ReplConsoleReader reader = CreateReader(terminal);
-    string? line = await reader.ReadLineAsync("> ");
+    ReplConsoleReader replConsoleReader = CreateReader(testTerminal);
+    string? line = await replConsoleReader.ReadLineAsync("> ");
 
     line.ShouldBe(new string('a', 25));
-    terminal.CursorLeft.ShouldBe(7);
-    terminal.CursorTop.ShouldBe(1);
+    testTerminal.CursorLeft.ShouldBe(7);
+    testTerminal.CursorTop.ShouldBe(1);
   }
 
   public static async Task Shrinking_below_window_width_moves_cursor_back_to_the_prompt_row()
   {
-    using TestTerminal terminal = new();
-    terminal.WindowWidth = 20;
-    terminal.QueueKeys(new string('a', 25));
+    using TestTerminal testTerminal = new();
+    testTerminal.WindowWidth = 20;
+    testTerminal.QueueKeys(new string('a', 25));
     for (int i = 0; i < 10; i++)
-      terminal.QueueKey(ConsoleKey.Backspace);
+      testTerminal.QueueKey(ConsoleKey.Backspace);
 
-    terminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueKey(ConsoleKey.Enter);
 
-    ReplConsoleReader reader = CreateReader(terminal);
-    string? line = await reader.ReadLineAsync("> ");
+    ReplConsoleReader replConsoleReader = CreateReader(testTerminal);
+    string? line = await replConsoleReader.ReadLineAsync("> ");
 
     line.ShouldBe(new string('a', 15));
-    terminal.CursorLeft.ShouldBe(17);
-    terminal.CursorTop.ShouldBe(0);
+    testTerminal.CursorLeft.ShouldBe(17);
+    testTerminal.CursorTop.ShouldBe(0);
   }
 
   public static async Task Escape_after_wrap_clears_input_and_parks_cursor_after_the_prompt()
   {
-    using TestTerminal terminal = new();
-    terminal.WindowWidth = 20;
-    terminal.QueueKeys(new string('a', 25));
-    terminal.QueueKey(ConsoleKey.Escape);
-    terminal.QueueKey(ConsoleKey.Enter);
+    using TestTerminal testTerminal = new();
+    testTerminal.WindowWidth = 20;
+    testTerminal.QueueKeys(new string('a', 25));
+    testTerminal.QueueKey(ConsoleKey.Escape);
+    testTerminal.QueueKey(ConsoleKey.Enter);
 
-    ReplConsoleReader reader = CreateReader(terminal);
-    string? line = await reader.ReadLineAsync("> ");
+    ReplConsoleReader replConsoleReader = CreateReader(testTerminal);
+    string? line = await replConsoleReader.ReadLineAsync("> ");
 
     line.ShouldBe(string.Empty);
-    terminal.CursorLeft.ShouldBe(2);
-    terminal.CursorTop.ShouldBe(0);
+    testTerminal.CursorLeft.ShouldBe(2);
+    testTerminal.CursorTop.ShouldBe(0);
   }
 
   public static async Task Narrow_window_long_input_then_backspace_still_executes_shortened_command()
   {
-    using TestTerminal terminal = new();
-    terminal.WindowWidth = 20;
-    terminal.QueueKeys("echo " + new string('x', 30));
+    using TestTerminal testTerminal = new();
+    testTerminal.WindowWidth = 20;
+    testTerminal.QueueKeys("echo " + new string('x', 30));
     for (int i = 0; i < 26; i++)
-      terminal.QueueKey(ConsoleKey.Backspace);
+      testTerminal.QueueKey(ConsoleKey.Backspace);
 
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {text}")
         .WithHandler((string text) => $"ECHO:{text}")
         .AsCommand()
@@ -246,43 +246,43 @@ public class WrappedLineRedrawTests
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ECHO:xxxx").ShouldBeTrue("shortened wrapped input must still execute");
+    testTerminal.OutputContains("ECHO:xxxx").ShouldBeTrue("shortened wrapped input must still execute");
   }
 
   public static async Task Home_after_alt_equals_on_wrapped_line_parks_at_prompt_column()
   {
-    using TestTerminal terminal = new();
-    terminal.WindowWidth = 20;
-    terminal.QueueKeys("s" + new string('a', 24));
-    terminal.QueueKey(ConsoleKey.Oem7, alt: true);
-    terminal.QueueKey(ConsoleKey.Home);
-    terminal.QueueKey(ConsoleKey.Enter);
+    using TestTerminal testTerminal = new();
+    testTerminal.WindowWidth = 20;
+    testTerminal.QueueKeys("s" + new string('a', 24));
+    testTerminal.QueueKey(ConsoleKey.Oem7, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Home);
+    testTerminal.QueueKey(ConsoleKey.Enter);
 
-    ReplConsoleReader reader = CreateReader(terminal, new PrefixSRouteProvider());
-    string? line = await reader.ReadLineAsync("> ");
+    ReplConsoleReader replConsoleReader = CreateReader(testTerminal, new PrefixSRouteProvider());
+    string? line = await replConsoleReader.ReadLineAsync("> ");
 
     line.ShouldBe("s" + new string('a', 24));
-    terminal.OutputContains("Available completions").ShouldBeTrue();
-    terminal.CursorLeft.ShouldBe(2);
+    testTerminal.OutputContains("Available completions").ShouldBeTrue();
+    testTerminal.CursorLeft.ShouldBe(2);
   }
 
   public static async Task Home_after_alt_equals_on_non_wrapped_line_parks_at_prompt_column()
   {
-    using TestTerminal terminal = new();
-    terminal.WindowWidth = 80;
-    terminal.QueueKeys("s");
-    terminal.QueueKey(ConsoleKey.Oem7, alt: true);
-    terminal.QueueKey(ConsoleKey.Home);
-    terminal.QueueKey(ConsoleKey.Enter);
+    using TestTerminal testTerminal = new();
+    testTerminal.WindowWidth = 80;
+    testTerminal.QueueKeys("s");
+    testTerminal.QueueKey(ConsoleKey.Oem7, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Home);
+    testTerminal.QueueKey(ConsoleKey.Enter);
 
-    ReplConsoleReader reader = CreateReader(terminal, new PrefixSRouteProvider());
-    string? line = await reader.ReadLineAsync("> ");
+    ReplConsoleReader replConsoleReader = CreateReader(testTerminal, new PrefixSRouteProvider());
+    string? line = await replConsoleReader.ReadLineAsync("> ");
 
     line.ShouldBe("s");
-    terminal.OutputContains("Available completions").ShouldBeTrue();
-    terminal.CursorLeft.ShouldBe(2);
+    testTerminal.OutputContains("Available completions").ShouldBeTrue();
+    testTerminal.CursorLeft.ShouldBe(2);
   }
 }
 

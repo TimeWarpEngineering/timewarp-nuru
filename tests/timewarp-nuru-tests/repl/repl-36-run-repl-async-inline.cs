@@ -21,11 +21,11 @@ public class RunReplAsyncInlineTests
 
   public static async Task Should_intercept_run_repl_async_inline()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("hello")
         .WithHandler(() => "Hello!")
         .AsQuery()
@@ -33,9 +33,9 @@ public class RunReplAsyncInlineTests
       .AddRepl()
       .Build();
 
-    await app.RunReplAsync();
+    await nuruApp.RunReplAsync();
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("RunReplAsync should be intercepted when called inline");
   }
 }

@@ -33,7 +33,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen31ParamMismatch
 
     private static GeneratorDriverRunResult RunNuruGenerator(string source)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -42,15 +42,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen31ParamMismatch
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "ParamMismatchRepro",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      GeneratorDriver ran = driver.RunGenerators(compilation);
-      return ran.GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGenerators(cSharpCompilation);
+      return ranGeneratorDriver.GetRunResult();
     }
 
     public static async Task Should_emit_h005_and_keep_sibling_route()
@@ -64,12 +64,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen31ParamMismatch
           .Build();
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
-      result.Results.Length.ShouldBe(1);
-      result.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Results.Length.ShouldBe(1);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
-      Diagnostic[] diagnostics = [.. result.Diagnostics.Where(d => d.Id == "NURU_H005")];
+      Diagnostic[] diagnostics = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Id == "NURU_H005")];
       diagnostics.Length.ShouldBe(1);
       string message = diagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture);
       message.ShouldContain("name");

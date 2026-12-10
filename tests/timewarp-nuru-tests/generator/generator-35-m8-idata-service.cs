@@ -36,7 +36,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen35IDataService
 
     private static GeneratorDriverRunResult RunNuruGenerator(string source)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -45,15 +45,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen35IDataService
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "IDataServiceRepro",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      GeneratorDriver ran = driver.RunGenerators(compilation);
-      return ran.GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGenerators(cSharpCompilation);
+      return ranGeneratorDriver.GetRunResult();
     }
 
     public static async Task Should_bind_user_interface_as_service_and_keep_route_parameter()
@@ -83,20 +83,20 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen35IDataService
         return await app.RunAsync(args);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
-      result.Results.Length.ShouldBe(1);
-      result.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Results.Length.ShouldBe(1);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
-      Diagnostic[] h005 = [.. result.Diagnostics.Where(d => d.Id == "NURU_H005")];
+      Diagnostic[] h005 = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Id == "NURU_H005")];
       h005.ShouldBeEmpty();
 
-      Diagnostic[] errors = [.. result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)];
+      Diagnostic[] errors = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)];
       errors.ShouldBeEmpty();
 
       string generatedSource = string.Join(
         "\n",
-        result.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
 
       generatedSource.ShouldContain("global::IData svc = __Resolve__svc_DataImpl();");
 

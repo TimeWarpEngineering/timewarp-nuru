@@ -43,14 +43,14 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen81RawCatchAllDiagnostic
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = Run(Source);
-      Diagnostic? diagnostic = DiagnosticWithId(result, "NURU_S011");
+      GeneratorDriverRunResult generatorDriverRunResult = Run(Source);
+      Diagnostic? diagnostic = DiagnosticWithId(generatorDriverRunResult, "NURU_S011");
       diagnostic.ShouldNotBeNull();
       diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
       diagnostic.Descriptor.Category.ShouldBe("RoutePattern.Semantic");
       diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("args");
 
-      string generated = Generated(result);
+      string generated = Generated(generatorDriverRunResult);
       generated.ShouldContain("// Route: greet {name}");
       generated.ShouldNotContain("// Route: tail {**args} --verbose");
 
@@ -99,12 +99,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen81RawCatchAllDiagnostic
         app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = Run(Source);
-      string generated = Generated(result);
+      GeneratorDriverRunResult generatorDriverRunResult = Run(Source);
+      string generated = Generated(generatorDriverRunResult);
       generated.ShouldContain("// Route: raw-tail");
       generated.ShouldContain("routeArgs = __rawRouteArgs;");
       generated.ShouldContain("{**args}");
-      DiagnosticWithId(result, "NURU_S011").ShouldBeNull();
+      DiagnosticWithId(generatorDriverRunResult, "NURU_S011").ShouldBeNull();
 
       await Task.CompletedTask;
     }
@@ -203,9 +203,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen81RawCatchAllDiagnostic
       await Task.CompletedTask;
     }
 
-    private static Diagnostic? DiagnosticWithId(GeneratorDriverRunResult result, string id)
+    private static Diagnostic? DiagnosticWithId(GeneratorDriverRunResult generatorDriverRunResult, string id)
     {
-      foreach (Diagnostic diagnostic in result.Diagnostics)
+      foreach (Diagnostic diagnostic in generatorDriverRunResult.Diagnostics)
       {
         if (diagnostic.Id == id)
           return diagnostic;
@@ -214,12 +214,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen81RawCatchAllDiagnostic
       return null;
     }
 
-    private static string Generated(GeneratorDriverRunResult result) =>
-      string.Concat(result.Results.SelectMany(run => run.GeneratedSources).Select(source => source.SourceText.ToString()));
+    private static string Generated(GeneratorDriverRunResult generatorDriverRunResult) =>
+      string.Concat(generatorDriverRunResult.Results.SelectMany(run => run.GeneratedSources).Select(source => source.SourceText.ToString()));
 
     private static GeneratorDriverRunResult Run(string source)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
       string trusted = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
       foreach (string path in trusted.Split(Path.PathSeparator))
@@ -228,14 +228,14 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen81RawCatchAllDiagnostic
           references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "NuruRawCatchAll",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      return driver.RunGenerators(compilation).GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      return cSharpGeneratorDriver.RunGenerators(cSharpCompilation).GetRunResult();
     }
   }
 }

@@ -40,12 +40,12 @@ public class CallContextTests
 
   private static NuruApp CreateApp()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map("rcc-hold {name}").WithHandler(async (string name, ITerminal terminal, CancellationToken cancellationToken) =>
       {
         await terminal.WriteLineAsync($"start {name}");
         await CcConsole.WriteLineAsync($"console {name}");
-        await CcRendezvous.Current.EnterAsync(name, cancellationToken);
+        await CcRendezvous.CurrentCcRendezvous.EnterAsync(name, cancellationToken);
         NuruCallContext.CurrentExitCode = name == "a" ? 3 : 4;
         return $"{name}@{NuruCallContext.CurrentDirectory}|{NuruCallContext.GetFullPath("f.txt")}";
       }).AsCommand().Done()
@@ -57,59 +57,59 @@ public class CallContextTests
         }
         catch (OperationCanceledException)
         {
-          CcRendezvous.Current.Cancelled(name);
+          CcRendezvous.CurrentCcRendezvous.Cancelled(name);
           throw;
         }
       }).AsCommand().Done()
-      .Map("rcc-excl {n:int}").WithHandler((int n) => CcTracker.Current.RunAsync(n)).AsCommand().Exclusive().Done()
+      .Map("rcc-excl {n:int}").WithHandler((int n) => CcTracker.CurrentCcTracker.RunAsync(n)).AsCommand().Exclusive().Done()
       .Map<RccExclusiveCommand>()
       .Map("rcc-free {name}").WithHandler(async (string name, CancellationToken cancellationToken) =>
       {
-        await CcTracker.Current.RunAsync(0);
-        await CcRendezvous.Current.EnterAsync(name, cancellationToken);
+        await CcTracker.CurrentCcTracker.RunAsync(0);
+        await CcRendezvous.CurrentCcRendezvous.EnterAsync(name, cancellationToken);
       }).AsCommand().Done()
       .Build();
-    return app;
+    return nuruApp;
   }
 
   private static (NuruCallContext Context, TestTerminal Terminal) NewCall(string? directory = null)
   {
-    TestTerminal terminal = new();
-    return (new NuruCallContext(terminal, directory) { CaptureConsole = true }, terminal);
+    TestTerminal testTerminal = new();
+    return (new NuruCallContext(testTerminal, directory) { CaptureConsole = true }, testTerminal);
   }
 
   public static async Task Should_give_concurrent_calls_their_own_output_exit_code_and_directory()
   {
-    NuruApp app = CreateApp();
-    CcRendezvous.Current = new CcRendezvous(expected: 2);
+    NuruApp nuruApp = CreateApp();
+    CcRendezvous.CurrentCcRendezvous = new CcRendezvous(expected: 2);
     string dirA = Directory.CreateTempSubdirectory("rcc-a-").FullName;
     string dirB = Directory.CreateTempSubdirectory("rcc-b-").FullName;
     string processDirectory = Environment.CurrentDirectory;
     Environment.ExitCode = 0;
-    (NuruCallContext contextA, TestTerminal terminalA) = NewCall(dirA);
-    (NuruCallContext contextB, TestTerminal terminalB) = NewCall(dirB);
-    using (terminalA)
-    using (terminalB)
+    (NuruCallContext aNuruCallContext, TestTerminal aTestTerminal) = NewCall(dirA);
+    (NuruCallContext bNuruCallContext, TestTerminal bTestTerminal) = NewCall(dirB);
+    using (aTestTerminal)
+    using (bTestTerminal)
     {
-      Task<int> a = app.ExecuteAsync(["rcc-hold", "a"], contextA);
-      Task<int> b = app.ExecuteAsync(["rcc-hold", "b"], contextB);
+      Task<int> a = nuruApp.ExecuteAsync(["rcc-hold", "a"], aNuruCallContext);
+      Task<int> b = nuruApp.ExecuteAsync(["rcc-hold", "b"], bNuruCallContext);
 
-      await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
-      CcRendezvous.Current.ReleaseAll();
+      await CcRendezvous.CurrentCcRendezvous.AllEntered.WaitAsync(Limit);
+      CcRendezvous.CurrentCcRendezvous.ReleaseAll();
 
       (await a.WaitAsync(Limit)).ShouldBe(3);
       (await b.WaitAsync(Limit)).ShouldBe(4);
-      contextA.ExitCode.ShouldBe(3);
-      contextB.ExitCode.ShouldBe(4);
+      aNuruCallContext.ExitCode.ShouldBe(3);
+      bNuruCallContext.ExitCode.ShouldBe(4);
 
-      terminalA.Output.ShouldContain("start a");
-      terminalA.Output.ShouldContain("console a");
-      terminalA.Output.ShouldContain($"a@{dirA}|{Path.Combine(dirA, "f.txt")}");
-      terminalA.Output.ShouldNotContain(" b");
-      terminalB.Output.ShouldContain("start b");
-      terminalB.Output.ShouldContain("console b");
-      terminalB.Output.ShouldContain($"b@{dirB}|{Path.Combine(dirB, "f.txt")}");
-      terminalB.Output.ShouldNotContain(" a");
+      aTestTerminal.Output.ShouldContain("start a");
+      aTestTerminal.Output.ShouldContain("console a");
+      aTestTerminal.Output.ShouldContain($"a@{dirA}|{Path.Combine(dirA, "f.txt")}");
+      aTestTerminal.Output.ShouldNotContain(" b");
+      bTestTerminal.Output.ShouldContain("start b");
+      bTestTerminal.Output.ShouldContain("console b");
+      bTestTerminal.Output.ShouldContain($"b@{dirB}|{Path.Combine(dirB, "f.txt")}");
+      bTestTerminal.Output.ShouldNotContain(" a");
     }
 
     Environment.ExitCode.ShouldBe(0);
@@ -120,27 +120,27 @@ public class CallContextTests
 
   public static async Task Should_carry_the_invoked_calls_exit_code_and_directory_into_render()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .Map<RccCodeQuery>()
       .Build();
     string directory = Directory.CreateTempSubdirectory("rcc-render-").FullName;
     Environment.ExitCode = 0;
-    using JsonDocument arguments = JsonDocument.Parse("""{"name":"f.txt","code":9}""");
-    app.TryBind("rcc-code", arguments.RootElement, out NuruBoundRequest? request, out _).ShouldBeTrue();
+    using JsonDocument argumentsJsonDocument = JsonDocument.Parse("""{"name":"f.txt","code":9}""");
+    nuruApp.TryBind("rcc-code", argumentsJsonDocument.RootElement, out NuruBoundRequest? nuruBoundRequest, out _).ShouldBeTrue();
 
-    (NuruCallContext context, TestTerminal terminal) = NewCall(directory);
-    using (terminal)
+    (NuruCallContext nuruCallContext, TestTerminal testTerminal) = NewCall(directory);
+    using (testTerminal)
     {
-      object? result = await app.InvokeAsync(request!, context);
-      context.ExitCode.ShouldBe(9);
+      object? result = await nuruApp.InvokeAsync(nuruBoundRequest!, nuruCallContext);
+      nuruCallContext.ExitCode.ShouldBe(9);
 
-      using TestTerminal rendered = new();
-      (await app.RenderAsync(request!, result, rendered, context)).ShouldBe(9);
-      context.ExitCode.ShouldBe(9);
-      rendered.Output.ShouldBe($"f.txt->{Path.Combine(directory, "f.txt")}\n");
+      using TestTerminal renderedTestTerminal = new();
+      (await nuruApp.RenderAsync(nuruBoundRequest!, result, renderedTestTerminal, nuruCallContext)).ShouldBe(9);
+      nuruCallContext.ExitCode.ShouldBe(9);
+      renderedTestTerminal.Output.ShouldBe($"f.txt->{Path.Combine(directory, "f.txt")}\n");
 
-      using TestTerminal standalone = new();
-      (await app.RenderAsync(request!, result, standalone)).ShouldBe(0);
+      using TestTerminal standaloneTestTerminal = new();
+      (await nuruApp.RenderAsync(nuruBoundRequest!, result, standaloneTestTerminal)).ShouldBe(0);
     }
 
     Environment.ExitCode.ShouldBe(0);
@@ -148,12 +148,12 @@ public class CallContextTests
 
   public static async Task Should_set_the_process_exit_code_for_a_plain_run()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("rcc-exit {code:int}").WithHandler((int code) => { NuruCallContext.CurrentExitCode = code; }).AsCommand().Done()
       .Build();
-    int exitCode = await app.RunAsync(["rcc-exit", "5"]);
+    int exitCode = await nuruApp.RunAsync(["rcc-exit", "5"]);
     int processExitCode = Environment.ExitCode;
     Environment.ExitCode = 0;
 
@@ -163,67 +163,67 @@ public class CallContextTests
 
   public static async Task Should_serialize_exclusive_routes_and_run_the_others_concurrently()
   {
-    NuruApp app = CreateApp();
-    CcTracker.Current = new CcTracker();
+    NuruApp nuruApp = CreateApp();
+    CcTracker.CurrentCcTracker = new CcTracker();
     List<Task<int>> exclusive = [];
     List<TestTerminal> terminals = [];
     for (int i = 0; i < 6; i++)
     {
-      (NuruCallContext context, TestTerminal terminal) = NewCall();
-      terminals.Add(terminal);
+      (NuruCallContext nuruCallContext, TestTerminal testTerminal) = NewCall();
+      terminals.Add(testTerminal);
       string[] args = i % 2 == 0 ? ["rcc-excl", "1"] : ["rcc-excl-attr", "1"];
-      exclusive.Add(app.ExecuteAsync(args, context));
+      exclusive.Add(nuruApp.ExecuteAsync(args, nuruCallContext));
     }
 
     int[] exits = await Task.WhenAll(exclusive).WaitAsync(Limit);
     exits.ShouldAllBe(code => code == 0);
-    CcTracker.Current.MaxActive.ShouldBe(1);
-    CcTracker.Current.Runs.ShouldBe(6);
+    CcTracker.CurrentCcTracker.MaxActive.ShouldBe(1);
+    CcTracker.CurrentCcTracker.Runs.ShouldBe(6);
 
-    CcTracker.Current = new CcTracker();
-    CcRendezvous.Current = new CcRendezvous(expected: 4);
+    CcTracker.CurrentCcTracker = new CcTracker();
+    CcRendezvous.CurrentCcRendezvous = new CcRendezvous(expected: 4);
     List<Task<int>> free = [];
     for (int i = 0; i < 4; i++)
     {
-      (NuruCallContext context, TestTerminal terminal) = NewCall();
-      terminals.Add(terminal);
-      free.Add(app.ExecuteAsync(["rcc-free", $"f{i}"], context));
+      (NuruCallContext nuruCallContext, TestTerminal testTerminal) = NewCall();
+      terminals.Add(testTerminal);
+      free.Add(nuruApp.ExecuteAsync(["rcc-free", $"f{i}"], nuruCallContext));
     }
 
-    await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
-    CcRendezvous.Current.ReleaseAll();
+    await CcRendezvous.CurrentCcRendezvous.AllEntered.WaitAsync(Limit);
+    CcRendezvous.CurrentCcRendezvous.ReleaseAll();
     (await Task.WhenAll(free).WaitAsync(Limit)).ShouldAllBe(code => code == 0);
-    foreach (TestTerminal terminal in terminals)
-      terminal.Dispose();
+    foreach (TestTerminal terminalTestTerminal in terminals)
+      terminalTestTerminal.Dispose();
   }
 
   public static async Task Should_cancel_only_the_cancelled_call()
   {
-    NuruApp app = CreateApp();
-    CcRendezvous.Current = new CcRendezvous(expected: 1);
-    (NuruCallContext contextA, TestTerminal terminalA) = NewCall();
-    (NuruCallContext contextB, TestTerminal terminalB) = NewCall();
-    using (terminalA)
-    using (terminalB)
-    using (CancellationTokenSource cancelA = new())
+    NuruApp nuruApp = CreateApp();
+    CcRendezvous.CurrentCcRendezvous = new CcRendezvous(expected: 1);
+    (NuruCallContext aNuruCallContext, TestTerminal aTestTerminal) = NewCall();
+    (NuruCallContext bNuruCallContext, TestTerminal bTestTerminal) = NewCall();
+    using (aTestTerminal)
+    using (bTestTerminal)
+    using (CancellationTokenSource cancelACancellationTokenSource = new())
     {
-      Task<int> a = app.ExecuteAsync(["rcc-wait", "a"], contextA, cancelA.Token);
-      Task<int> b = app.ExecuteAsync(["rcc-hold", "b"], contextB);
-      await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
+      Task<int> a = nuruApp.ExecuteAsync(["rcc-wait", "a"], aNuruCallContext, cancelACancellationTokenSource.Token);
+      Task<int> b = nuruApp.ExecuteAsync(["rcc-hold", "b"], bNuruCallContext);
+      await CcRendezvous.CurrentCcRendezvous.AllEntered.WaitAsync(Limit);
 
-      await cancelA.CancelAsync();
+      await cancelACancellationTokenSource.CancelAsync();
       await Should.ThrowAsync<OperationCanceledException>(() => a.WaitAsync(Limit));
-      CcRendezvous.Current.CancelledNames.ShouldBe(["a"]);
+      CcRendezvous.CurrentCcRendezvous.CancelledNames.ShouldBe(["a"]);
       b.IsCompleted.ShouldBeFalse();
 
-      CcRendezvous.Current.ReleaseAll();
+      CcRendezvous.CurrentCcRendezvous.ReleaseAll();
       (await b.WaitAsync(Limit)).ShouldBe(4);
     }
   }
 
   public static async Task Should_give_each_concurrent_call_its_own_service_scope()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .ConfigureServices(services =>
       {
         services.AddScoped<IRccScoped, RccScoped>();
@@ -232,17 +232,17 @@ public class CallContextTests
       })
       .Map("rcc-scope {name}").WithHandler(async (string name, IRccScoped scoped, IRccCommand command, IRccSession session, CancellationToken cancellationToken) =>
       {
-        await CcRendezvous.Current.EnterAsync(name, cancellationToken);
+        await CcRendezvous.CurrentCcRendezvous.EnterAsync(name, cancellationToken);
         return $"{scoped.Id}:{command.Id}:{session.Id}:{scoped.Disposed}{command.Disposed}{session.Disposed}";
       }).AsQuery().Done()
       .Build();
 
-    await AssertScopesAsync(app);
+    await AssertScopesAsync(nuruApp);
   }
 
   public static async Task Should_give_each_concurrent_call_its_own_service_scope_with_runtime_di()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseMicrosoftDependencyInjection()
       .ConfigureServices(services =>
       {
@@ -252,34 +252,34 @@ public class CallContextTests
       })
       .Map("rcc-scope {name}").WithHandler(async (string name, IRccScoped scoped, IRccCommand command, IRccSession session, CancellationToken cancellationToken) =>
       {
-        await CcRendezvous.Current.EnterAsync(name, cancellationToken);
+        await CcRendezvous.CurrentCcRendezvous.EnterAsync(name, cancellationToken);
         return $"{scoped.Id}:{command.Id}:{session.Id}:{scoped.Disposed}{command.Disposed}{session.Disposed}";
       }).AsQuery().Done()
       .Build();
 
-    await AssertScopesAsync(app);
+    await AssertScopesAsync(nuruApp);
   }
 
-  private static async Task AssertScopesAsync(NuruApp app)
+  private static async Task AssertScopesAsync(NuruApp nuruApp)
   {
     RccProbe.Reset();
-    CcRendezvous.Current = new CcRendezvous(expected: 2);
-    (NuruCallContext contextA, TestTerminal terminalA) = NewCall();
-    (NuruCallContext contextB, TestTerminal terminalB) = NewCall();
-    using (terminalA)
-    using (terminalB)
+    CcRendezvous.CurrentCcRendezvous = new CcRendezvous(expected: 2);
+    (NuruCallContext aNuruCallContext, TestTerminal aTestTerminal) = NewCall();
+    (NuruCallContext bNuruCallContext, TestTerminal bTestTerminal) = NewCall();
+    using (aTestTerminal)
+    using (bTestTerminal)
     {
-      Task<int> a = app.ExecuteAsync(["rcc-scope", "a"], contextA);
-      Task<int> b = app.ExecuteAsync(["rcc-scope", "b"], contextB);
-      await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
+      Task<int> a = nuruApp.ExecuteAsync(["rcc-scope", "a"], aNuruCallContext);
+      Task<int> b = nuruApp.ExecuteAsync(["rcc-scope", "b"], bNuruCallContext);
+      await CcRendezvous.CurrentCcRendezvous.AllEntered.WaitAsync(Limit);
 
-      CcRendezvous.Current.Release("a");
-      (await a.WaitAsync(Limit)).ShouldBe(0, terminalA.ErrorOutput);
-      CcRendezvous.Current.Release("b");
-      (await b.WaitAsync(Limit)).ShouldBe(0, terminalB.ErrorOutput);
+      CcRendezvous.CurrentCcRendezvous.Release("a");
+      (await a.WaitAsync(Limit)).ShouldBe(0, aTestTerminal.ErrorOutput);
+      CcRendezvous.CurrentCcRendezvous.Release("b");
+      (await b.WaitAsync(Limit)).ShouldBe(0, bTestTerminal.ErrorOutput);
 
-      string[] partsA = terminalA.Output.Trim().Split(':');
-      string[] partsB = terminalB.Output.Trim().Split(':');
+      string[] partsA = aTestTerminal.Output.Trim().Split(':');
+      string[] partsB = bTestTerminal.Output.Trim().Split(':');
       partsA[0].ShouldNotBe(partsB[0]);
       partsA[1].ShouldNotBe(partsB[1]);
       partsA[2].ShouldNotBe(partsB[2]);
@@ -304,7 +304,7 @@ public sealed class RccExclusiveCommand : ICommand<Unit>
     public async ValueTask<Unit> Handle(RccExclusiveCommand command, CancellationToken cancellationToken)
     {
       ArgumentNullException.ThrowIfNull(command);
-      await CcTracker.Current.RunAsync(command.N);
+      await CcTracker.CurrentCcTracker.RunAsync(command.N);
       return Unit.Value;
     }
   }

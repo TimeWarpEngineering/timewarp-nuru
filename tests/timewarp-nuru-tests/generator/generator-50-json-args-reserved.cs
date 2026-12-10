@@ -27,7 +27,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen50JsonArgsReserved
 
     private static GeneratorDriverRunResult RunNuruGenerator(string source)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -36,20 +36,20 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen50JsonArgsReserved
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "NuruR005JsonArgsRepro",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      GeneratorDriver ran = driver.RunGenerators(compilation);
-      return ran.GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGenerators(cSharpCompilation);
+      return ranGeneratorDriver.GetRunResult();
     }
 
-    private static bool HasR005(GeneratorDriverRunResult result) =>
-      result.Diagnostics.Any(d => d.Id == "NURU_R005")
-      || result.Results.SelectMany(r => r.Diagnostics).Any(d => d.Id == "NURU_R005");
+    private static bool HasR005(GeneratorDriverRunResult generatorDriverRunResult) =>
+      generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_R005")
+      || generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).Any(d => d.Id == "NURU_R005");
 
     public static async Task Should_emit_nuru_r005_when_an_option_long_form_is_json_args()
     {

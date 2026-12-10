@@ -64,78 +64,78 @@ public class CliKeyTests
 
   public static async Task Should_find_cli_by_app_name_and_by_executable_name()
   {
-    await using SearchIndex index = new(NullLogger<SearchIndex>.Instance, ":memory:");
-    await index.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()], $"/opt/tools/{ExecutableName}");
+    await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
+    await searchIndex.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()], $"/opt/tools/{ExecutableName}");
 
-    (await index.SearchAsync("integers", AppName)).Single().CliName.ShouldBe(AppName);
-    (await index.SearchAsync("integers", ExecutableName)).Single().CliName.ShouldBe(AppName);
-    (await index.SearchAsync("integers", "no-such-cli")).Count.ShouldBe(0);
+    (await searchIndex.SearchAsync("integers", AppName)).Single().CliName.ShouldBe(AppName);
+    (await searchIndex.SearchAsync("integers", ExecutableName)).Single().CliName.ShouldBe(AppName);
+    (await searchIndex.SearchAsync("integers", "no-such-cli")).Count.ShouldBe(0);
   }
 
   public static async Task Should_match_executable_name_without_extension()
   {
-    await using SearchIndex index = new(NullLogger<SearchIndex>.Instance, ":memory:");
-    await index.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()], $"/opt/tools/{ExecutableName}.exe");
+    await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
+    await searchIndex.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()], $"/opt/tools/{ExecutableName}.exe");
 
-    (await index.ResolveCliNamesAsync(ExecutableName)).ShouldBe([AppName]);
-    (await index.ResolveCliNamesAsync($"{ExecutableName}.exe")).ShouldBe([AppName]);
+    (await searchIndex.ResolveCliNamesAsync(ExecutableName)).ShouldBe([AppName]);
+    (await searchIndex.ResolveCliNamesAsync($"{ExecutableName}.exe")).ShouldBe([AppName]);
   }
 
   public static async Task Should_prefer_exact_app_name_over_executable_name()
   {
-    await using SearchIndex index = new(NullLogger<SearchIndex>.Instance, ":memory:");
+    await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
 
-    await index.IndexCliAsync("tool", "1.0.0", "{}", [AddEndpoint()], "/opt/tools/tool-exe");
-    await index.IndexCliAsync("other", "1.0.0", "{}", [AddEndpoint()], "/opt/tools/tool");
+    await searchIndex.IndexCliAsync("tool", "1.0.0", "{}", [AddEndpoint()], "/opt/tools/tool-exe");
+    await searchIndex.IndexCliAsync("other", "1.0.0", "{}", [AddEndpoint()], "/opt/tools/tool");
 
-    (await index.ResolveCliNamesAsync("tool")).ShouldBe(["tool"]);
-    (await index.SearchAsync("integers", "tool")).Single().CliName.ShouldBe("tool");
+    (await searchIndex.ResolveCliNamesAsync("tool")).ShouldBe(["tool"]);
+    (await searchIndex.SearchAsync("integers", "tool")).Single().CliName.ShouldBe("tool");
   }
 
   public static async Task Should_match_every_cli_sharing_an_executable_name()
   {
-    await using SearchIndex index = new(NullLogger<SearchIndex>.Instance, ":memory:");
-    await index.IndexCliAsync("alpha", "1.0.0", "{}", [AddEndpoint()], "/a/bin/tool");
-    await index.IndexCliAsync("beta", "1.0.0", "{}", [AddEndpoint()], "/b/bin/tool");
-    await index.IndexCliAsync("gamma", "1.0.0", "{}", [AddEndpoint()], "/c/bin/other");
+    await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
+    await searchIndex.IndexCliAsync("alpha", "1.0.0", "{}", [AddEndpoint()], "/a/bin/tool");
+    await searchIndex.IndexCliAsync("beta", "1.0.0", "{}", [AddEndpoint()], "/b/bin/tool");
+    await searchIndex.IndexCliAsync("gamma", "1.0.0", "{}", [AddEndpoint()], "/c/bin/other");
 
-    (await index.ResolveCliNamesAsync("tool")).OrderBy(n => n, StringComparer.Ordinal).ShouldBe(["alpha", "beta"]);
-    (await index.SearchAsync("integers", "tool")).Count.ShouldBe(2);
+    (await searchIndex.ResolveCliNamesAsync("tool")).OrderBy(n => n, StringComparer.Ordinal).ShouldBe(["alpha", "beta"]);
+    (await searchIndex.SearchAsync("integers", "tool")).Count.ShouldBe(2);
   }
 
   public static async Task Should_not_match_rows_without_a_stored_path_by_executable_name()
   {
-    await using SearchIndex index = new(NullLogger<SearchIndex>.Instance, ":memory:");
-    await index.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()]);
+    await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
+    await searchIndex.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()]);
 
-    (await index.ResolveCliNamesAsync(ExecutableName)).Count.ShouldBe(0);
-    (await index.ResolveCliNamesAsync(AppName)).ShouldBe([AppName]);
+    (await searchIndex.ResolveCliNamesAsync(ExecutableName)).Count.ShouldBe(0);
+    (await searchIndex.ResolveCliNamesAsync(AppName)).ShouldBe([AppName]);
   }
 
   public static async Task Should_clear_cli_by_executable_name()
   {
-    await using SearchIndex index = new(NullLogger<SearchIndex>.Instance, ":memory:");
-    await index.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()], $"/opt/tools/{ExecutableName}");
-    using TestTerminal terminal = new();
-    IndexClearCommand.Handler handler = new(index, terminal);
+    await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
+    await searchIndex.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()], $"/opt/tools/{ExecutableName}");
+    using TestTerminal testTerminal = new();
+    IndexClearCommand.Handler handler = new(searchIndex, testTerminal);
 
     await handler.Handle(new IndexClearCommand { Cli = ExecutableName, Force = true }, CancellationToken.None);
 
-    terminal.OutputContains($"Cleared index for CLI: {AppName}").ShouldBeTrue(terminal.Output);
-    (await index.ListClisAsync()).Count.ShouldBe(0);
+    testTerminal.OutputContains($"Cleared index for CLI: {AppName}").ShouldBeTrue(testTerminal.Output);
+    (await searchIndex.ListClisAsync()).Count.ShouldBe(0);
   }
 
   public static async Task Should_report_no_match_when_clearing_unknown_cli()
   {
-    await using SearchIndex index = new(NullLogger<SearchIndex>.Instance, ":memory:");
-    await index.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()], $"/opt/tools/{ExecutableName}");
-    using TestTerminal terminal = new();
-    IndexClearCommand.Handler handler = new(index, terminal);
+    await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
+    await searchIndex.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()], $"/opt/tools/{ExecutableName}");
+    using TestTerminal testTerminal = new();
+    IndexClearCommand.Handler handler = new(searchIndex, testTerminal);
 
     await handler.Handle(new IndexClearCommand { Cli = "no-such-cli", Force = true }, CancellationToken.None);
 
-    terminal.OutputContains("No indexed CLI matches: no-such-cli").ShouldBeTrue(terminal.Output);
-    (await index.ListClisAsync()).Count.ShouldBe(1);
+    testTerminal.OutputContains("No indexed CLI matches: no-such-cli").ShouldBeTrue(testTerminal.Output);
+    (await searchIndex.ListClisAsync()).Count.ShouldBe(1);
   }
 
   public static async Task Should_auto_index_by_executable_name_then_search_by_either_name()
@@ -156,17 +156,17 @@ public class CliKeyTests
       WriteFakeCli(bin);
       string path = $"{bin}{Path.PathSeparator}{Environment.GetEnvironmentVariable("PATH")}";
 
-      CommandOutput first = await RunSearchAsync(home, path, "--cli", ExecutableName, "integers");
-      first.Stdout.ShouldContain($"Auto-indexed {AppName} v1.0.0 (1 endpoints)");
-      first.Stdout.ShouldContain($"  add {{x:int}} {{y:int}} [{AppName}]");
+      CommandOutput firstCommandOutput = await RunSearchAsync(home, path, "--cli", ExecutableName, "integers");
+      firstCommandOutput.Stdout.ShouldContain($"Auto-indexed {AppName} v1.0.0 (1 endpoints)");
+      firstCommandOutput.Stdout.ShouldContain($"  add {{x:int}} {{y:int}} [{AppName}]");
 
-      CommandOutput second = await RunSearchAsync(home, path, "--cli", ExecutableName, "integers");
-      second.Stdout.ShouldNotContain("Auto-indexed");
-      second.Stdout.ShouldContain($"  add {{x:int}} {{y:int}} [{AppName}]");
+      CommandOutput secondCommandOutput = await RunSearchAsync(home, path, "--cli", ExecutableName, "integers");
+      secondCommandOutput.Stdout.ShouldNotContain("Auto-indexed");
+      secondCommandOutput.Stdout.ShouldContain($"  add {{x:int}} {{y:int}} [{AppName}]");
 
-      CommandOutput byAppName = await RunSearchAsync(home, path, "--cli", AppName, "integers");
-      byAppName.Stdout.ShouldNotContain("Auto-indexed");
-      byAppName.Stdout.ShouldContain($"  add {{x:int}} {{y:int}} [{AppName}]");
+      CommandOutput byAppNameCommandOutput = await RunSearchAsync(home, path, "--cli", AppName, "integers");
+      byAppNameCommandOutput.Stdout.ShouldNotContain("Auto-indexed");
+      byAppNameCommandOutput.Stdout.ShouldContain($"  add {{x:int}} {{y:int}} [{AppName}]");
     }
     finally
     {
@@ -178,7 +178,7 @@ public class CliKeyTests
   {
     string searchDll = Path.Combine(AppContext.BaseDirectory, "TimeWarp.Nuru.Search.dll");
 
-    CommandOutput output = await DotNet.Builder()
+    CommandOutput commandOutput = await DotNet.Builder()
       .WithArguments([searchDll, "search", .. arguments])
       .WithEnvironmentVariable("HOME", home)
       .WithEnvironmentVariable("USERPROFILE", home)
@@ -186,8 +186,8 @@ public class CliKeyTests
       .WithNoValidation()
       .CaptureAsync();
 
-    output.Success.ShouldBeTrue($"nuru search exited {output.ExitCode}: {output.Stderr}");
-    return output;
+    commandOutput.Success.ShouldBeTrue($"nuru search exited {commandOutput.ExitCode}: {commandOutput.Stderr}");
+    return commandOutput;
   }
 }
 

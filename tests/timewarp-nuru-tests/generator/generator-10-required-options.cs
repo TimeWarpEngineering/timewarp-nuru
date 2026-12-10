@@ -22,9 +22,9 @@ public sealed class RequiredOptionsTests
 
   public static async Task Should_match_route_without_option_when_option_not_provided()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("round {value:double} --mode {mode}")
         .WithHandler((double value, string mode) => $"WITH MODE: {value} -> {mode}")
         .Done()
@@ -33,16 +33,16 @@ public sealed class RequiredOptionsTests
         .Done()
       .Build();
 
-    await app.RunAsync(["round", "2.5"]);
+    await nuruApp.RunAsync(["round", "2.5"]);
 
-    terminal.OutputContains("NO MODE: 2.5").ShouldBeTrue();
+    testTerminal.OutputContains("NO MODE: 2.5").ShouldBeTrue();
   }
 
   public static async Task Should_match_route_with_option_when_option_provided()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("round {value:double} --mode {mode}")
         .WithHandler((double value, string mode) => $"WITH MODE: {value} -> {mode}")
         .Done()
@@ -51,9 +51,9 @@ public sealed class RequiredOptionsTests
         .Done()
       .Build();
 
-    await app.RunAsync(["round", "2.5", "--mode", "up"]);
+    await nuruApp.RunAsync(["round", "2.5", "--mode", "up"]);
 
-    terminal.OutputContains("WITH MODE: 2.5 -> up").ShouldBeTrue();
+    testTerminal.OutputContains("WITH MODE: 2.5 -> up").ShouldBeTrue();
   }
 }
 

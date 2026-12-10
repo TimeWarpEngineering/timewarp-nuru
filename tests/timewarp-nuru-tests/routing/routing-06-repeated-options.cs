@@ -19,121 +19,121 @@ public class RepeatedOptionsTests
 
   public static async Task Should_match_basic_repeated_option_docker_run_env_A_B_C()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("docker run --env {e}*")
       .WithHandler((string[] e) => $"e:[{string.Join(",", e)}]|len:{e.Length}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["docker", "run", "--env", "A", "--env", "B", "--env", "C"]);
+    int exitCode = await nuruApp.RunAsync(["docker", "run", "--env", "A", "--env", "B", "--env", "C"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("e:[A,B,C]").ShouldBeTrue();
-    terminal.OutputContains("len:3").ShouldBeTrue();
+    testTerminal.OutputContains("e:[A,B,C]").ShouldBeTrue();
+    testTerminal.OutputContains("len:3").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_empty_repeated_option_docker_run()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("docker run --env {e}*")
       .WithHandler((string[] e) => $"e:[{string.Join(",", e)}]|len:{e.Length}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["docker", "run"]);
+    int exitCode = await nuruApp.RunAsync(["docker", "run"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("e:[]").ShouldBeTrue();
-    terminal.OutputContains("len:0").ShouldBeTrue();
+    testTerminal.OutputContains("e:[]").ShouldBeTrue();
+    testTerminal.OutputContains("len:0").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_typed_repeated_option_process_id_1_2_3()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("process --id {id:int}*")
       .WithHandler((int[] id) => $"id:[{string.Join(",", id)}]|len:{id.Length}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["process", "--id", "1", "--id", "2", "--id", "3"]);
+    int exitCode = await nuruApp.RunAsync(["process", "--id", "1", "--id", "2", "--id", "3"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("id:[1,2,3]").ShouldBeTrue();
-    terminal.OutputContains("len:3").ShouldBeTrue();
+    testTerminal.OutputContains("id:[1,2,3]").ShouldBeTrue();
+    testTerminal.OutputContains("len:3").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_repeated_option_with_alias_docker_run_env_A_e_B_env_C()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("docker run --env,-e {e}*")
       .WithHandler((string[] e) => $"e:[{string.Join(",", e)}]|len:{e.Length}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["docker", "run", "--env", "A", "-e", "B", "--env", "C"]);
+    int exitCode = await nuruApp.RunAsync(["docker", "run", "--env", "A", "-e", "B", "--env", "C"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("e:[A,B,C]").ShouldBeTrue();
-    terminal.OutputContains("len:3").ShouldBeTrue();
+    testTerminal.OutputContains("e:[A,B,C]").ShouldBeTrue();
+    testTerminal.OutputContains("len:3").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_mixed_repeated_single_deploy_env_prod_tag_v1_v2_verbose()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy --env {e} --tag {t}* --verbose")
       .WithHandler((string e, string[] t, bool verbose) => $"e:{e}|t:[{string.Join(",", t)}]|verbose:{verbose}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["deploy", "--env", "prod", "--tag", "v1", "--tag", "v2", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["deploy", "--env", "prod", "--tag", "v1", "--tag", "v2", "--verbose"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("e:prod").ShouldBeTrue();
-    terminal.OutputContains("t:[v1,v2]").ShouldBeTrue();
-    terminal.OutputContains("verbose:True").ShouldBeTrue();
+    testTerminal.OutputContains("e:prod").ShouldBeTrue();
+    testTerminal.OutputContains("t:[v1,v2]").ShouldBeTrue();
+    testTerminal.OutputContains("verbose:True").ShouldBeTrue();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_match_single_value_repeated_option_run_flag_X()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("run --flag {f}*")
       .WithHandler((string[] f) => $"f:[{string.Join(",", f)}]|len:{f.Length}")
       .AsCommand()
       .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["run", "--flag", "X"]);
+    int exitCode = await nuruApp.RunAsync(["run", "--flag", "X"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("f:[X]").ShouldBeTrue();
-    terminal.OutputContains("len:1").ShouldBeTrue();
+    testTerminal.OutputContains("f:[X]").ShouldBeTrue();
+    testTerminal.OutputContains("len:1").ShouldBeTrue();
 
     await Task.CompletedTask;
   }

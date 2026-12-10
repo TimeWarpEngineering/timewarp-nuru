@@ -23,17 +23,17 @@ public class AdjacentParametersTests
 
   public static async Task Should_error_on_adjacent_parameters_no_whitespace()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {a}{b}")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors.Count.ShouldBeGreaterThan(0);
-    exception.ParseErrors.ShouldContain(e => e is AdjacentParametersError);
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors.Count.ShouldBeGreaterThan(0);
+    patternException.ParseErrors.ShouldContain(e => e is AdjacentParametersError);
 
-    AdjacentParametersError adjacent = exception.ParseErrors.OfType<AdjacentParametersError>().Single();
-    adjacent.Position.ShouldBe(7);
-    adjacent.Length.ShouldBe(3);
+    AdjacentParametersError adjacentParametersError = patternException.ParseErrors.OfType<AdjacentParametersError>().Single();
+    adjacentParametersError.Position.ShouldBe(7);
+    adjacentParametersError.Length.ShouldBe(3);
 
     await Task.CompletedTask;
   }
@@ -54,15 +54,15 @@ public class AdjacentParametersTests
 
   public static async Task Should_error_on_three_adjacent_parameters_reports_each_adjacency()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run {a}{b}{c}")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    int adjacentErrorCount = exception.ParseErrors.Count(e => e is AdjacentParametersError);
+    patternException.ParseErrors.ShouldNotBeNull();
+    int adjacentErrorCount = patternException.ParseErrors.Count(e => e is AdjacentParametersError);
     adjacentErrorCount.ShouldBeGreaterThanOrEqualTo(2);
 
-    AdjacentParametersError[] adjacentErrors = [.. exception.ParseErrors.OfType<AdjacentParametersError>()];
+    AdjacentParametersError[] adjacentErrors = [.. patternException.ParseErrors.OfType<AdjacentParametersError>()];
     adjacentErrors.Length.ShouldBe(2);
     adjacentErrors[0].Position.ShouldBe(7);
     adjacentErrors[0].Length.ShouldBe(3);
@@ -74,16 +74,16 @@ public class AdjacentParametersTests
 
   public static async Task Should_error_on_adjacent_option_parameter_then_top_parameter()
   {
-    PatternException exception = Should.Throw<PatternException>(() =>
+    PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("run --opt {a}{b}")
     );
 
-    exception.ParseErrors.ShouldNotBeNull();
-    exception.ParseErrors.ShouldContain(e => e is AdjacentParametersError);
+    patternException.ParseErrors.ShouldNotBeNull();
+    patternException.ParseErrors.ShouldContain(e => e is AdjacentParametersError);
 
-    AdjacentParametersError adjacent = exception.ParseErrors.OfType<AdjacentParametersError>().Single();
-    adjacent.Position.ShouldBe(13);
-    adjacent.Length.ShouldBe(3);
+    AdjacentParametersError adjacentParametersError = patternException.ParseErrors.OfType<AdjacentParametersError>().Single();
+    adjacentParametersError.Position.ShouldBe(13);
+    adjacentParametersError.Length.ShouldBe(3);
 
     await Task.CompletedTask;
   }

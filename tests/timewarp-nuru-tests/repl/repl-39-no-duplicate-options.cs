@@ -47,13 +47,13 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
       ];
 
       Dictionary<string, int> optionCounts = [];
-      foreach (CompletionCandidate c in completions)
+      foreach (CompletionCandidate cCompletionCandidate in completions)
       {
-        if (c.CompletionType == CompletionType.Option)
+        if (cCompletionCandidate.CompletionType == CompletionType.Option)
         {
-          if (!optionCounts.TryAdd(c.Value, 1))
+          if (!optionCounts.TryAdd(cCompletionCandidate.Value, 1))
           {
-            optionCounts[c.Value]++;
+            optionCounts[cCompletionCandidate.Value]++;
           }
         }
       }
@@ -61,20 +61,20 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
       global::System.Collections.Generic.HashSet<string> yielded = new(global::System.StringComparer.OrdinalIgnoreCase);
       List<CompletionCandidate> deduplicated = [];
 
-      foreach (CompletionCandidate c in completions)
+      foreach (CompletionCandidate c2CompletionCandidate in completions)
       {
-        if (c.CompletionType == CompletionType.Option && yielded.Add(c.Value))
+        if (c2CompletionCandidate.CompletionType == CompletionType.Option && yielded.Add(c2CompletionCandidate.Value))
         {
-          deduplicated.Add(c);
+          deduplicated.Add(c2CompletionCandidate);
         }
       }
 
       Dictionary<string, int> dedupCounts = [];
-      foreach (CompletionCandidate c in deduplicated)
+      foreach (CompletionCandidate c3CompletionCandidate in deduplicated)
       {
-        if (!dedupCounts.TryAdd(c.Value, 1))
+        if (!dedupCounts.TryAdd(c3CompletionCandidate.Value, 1))
         {
-          dedupCounts[c.Value]++;
+          dedupCounts[c3CompletionCandidate.Value]++;
         }
       }
 
@@ -87,14 +87,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
     [Timeout(5000)]
     public static async Task Should_show_unique_options_for_deploy()
     {
-      using TestTerminal terminal = new();
-      terminal.QueueKeys("deploy --");
-      terminal.QueueKey(ConsoleKey.Tab);
-      terminal.QueueKey(ConsoleKey.Escape);
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueKeys("deploy --");
+      testTerminal.QueueKey(ConsoleKey.Tab);
+      testTerminal.QueueKey(ConsoleKey.Escape);
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("deploy --force,-f --verbose,-v")
           .WithHandler((bool force, bool verbose) => force ? "Force!" : verbose ? "Verbose!" : "Normal!")
           .AsCommand()
@@ -102,9 +102,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
         .AddRepl(options => options.EnableArrowHistory = true)
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("Goodbye!").ShouldBeTrue("Should complete options without duplicates");
+      testTerminal.OutputContains("Goodbye!").ShouldBeTrue("Should complete options without duplicates");
 
       await Task.CompletedTask;
     }
@@ -112,14 +112,14 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
     [Timeout(5000)]
     public static async Task Should_show_unique_short_options()
     {
-      using TestTerminal terminal = new();
-      terminal.QueueKeys("deploy -");
-      terminal.QueueKey(ConsoleKey.Tab);
-      terminal.QueueKey(ConsoleKey.Escape);
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueKeys("deploy -");
+      testTerminal.QueueKey(ConsoleKey.Tab);
+      testTerminal.QueueKey(ConsoleKey.Escape);
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("deploy --force,-f --verbose,-v")
           .WithHandler((bool force, bool verbose) => force ? "Force!" : verbose ? "Verbose!" : "Normal!")
           .AsCommand()
@@ -127,9 +127,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
         .AddRepl(options => options.EnableArrowHistory = true)
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("Goodbye!").ShouldBeTrue("Should complete short options without duplicates");
+      testTerminal.OutputContains("Goodbye!").ShouldBeTrue("Should complete short options without duplicates");
 
       await Task.CompletedTask;
     }

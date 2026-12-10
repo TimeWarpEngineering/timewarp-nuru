@@ -33,27 +33,27 @@ public class KeyBindingConfigSearchTests
       await File.WriteAllTextAsync(userFile, """{"name":"User","baseProfile":"Emacs"}""");
       await File.WriteAllTextAsync(environmentFile, """{"name":"Env","baseProfile":"VSCode"}""");
 
-      IKeyBindingProfile? environmentProfile = Load(new KeyBindingConfigSearch(environmentFile, project, user));
-      environmentProfile.Name.ShouldBe("Env");
+      IKeyBindingProfile? environmentKeyBindingProfile = Load(new KeyBindingConfigSearch(environmentFile, project, user));
+      environmentKeyBindingProfile.Name.ShouldBe("Env");
 
-      IKeyBindingProfile? projectProfile = Load
+      IKeyBindingProfile? projectKeyBindingProfile = Load
       (
         new KeyBindingConfigSearch(Path.Combine(root, "missing.json"), project, user)
       );
-      projectProfile.Name.ShouldBe("Project");
+      projectKeyBindingProfile.Name.ShouldBe("Project");
 
       File.Delete(projectFile);
-      IKeyBindingProfile? userProfile = Load(new KeyBindingConfigSearch(null, project, user));
-      userProfile.Name.ShouldBe("User");
+      IKeyBindingProfile? userKeyBindingProfile = Load(new KeyBindingConfigSearch(null, project, user));
+      userKeyBindingProfile.Name.ShouldBe("User");
 
       File.Delete(userFile);
       bool found = KeyBindingConfigLoader.TryLoad
       (
         new KeyBindingConfigSearch(null, project, user),
-        out IKeyBindingProfile? none
+        out IKeyBindingProfile? noneKeyBindingProfile
       );
       found.ShouldBeFalse();
-      none.ShouldBeNull();
+      noneKeyBindingProfile.ShouldBeNull();
 
       Should.Throw<KeyBindingConfigException>
       (
@@ -62,7 +62,7 @@ public class KeyBindingConfigSearchTests
 
       await File.WriteAllTextAsync(environmentFile, "{");
       await File.WriteAllTextAsync(projectFile, """{"name":"Project","baseProfile":"Vi"}""");
-      KeyBindingConfigException invalid = Should.Throw<KeyBindingConfigException>
+      KeyBindingConfigException invalidKeyBindingConfigException = Should.Throw<KeyBindingConfigException>
       (
         () => KeyBindingConfigLoader.TryLoad
         (
@@ -70,8 +70,8 @@ public class KeyBindingConfigSearchTests
           out IKeyBindingProfile? _
         )
       );
-      invalid.Message.ShouldContain(environmentFile);
-      invalid.Message.ShouldContain("Invalid key binding JSON");
+      invalidKeyBindingConfigException.Message.ShouldContain(environmentFile);
+      invalidKeyBindingConfigException.Message.ShouldContain("Invalid key binding JSON");
     }
     finally
     {
@@ -92,32 +92,32 @@ public class KeyBindingConfigSearchTests
       Directory.CreateDirectory(root);
       string environmentFile = Path.Combine(root, "env.json");
       await File.WriteAllTextAsync(environmentFile, """{"name":"FromFile","baseProfile":"Emacs"}""");
-      KeyBindingConfigSearch search = new(environmentFile, root, root);
+      KeyBindingConfigSearch keyBindingConfigSearch = new(environmentFile, root, root);
 
-      CustomKeyBindingProfile explicitProfile = new CustomKeyBindingProfile().WithName("Explicit");
-      IKeyBindingProfile chosen = KeyBindingConfigLoader.ResolveStartupProfile
+      CustomKeyBindingProfile explicitCustomKeyBindingProfile = new CustomKeyBindingProfile().WithName("Explicit");
+      IKeyBindingProfile chosenKeyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile
       (
-        explicitProfile,
+        explicitCustomKeyBindingProfile,
         "Vi",
-        search
+        keyBindingConfigSearch
       );
-      chosen.ShouldBeSameAs(explicitProfile);
+      chosenKeyBindingProfile.ShouldBeSameAs(explicitCustomKeyBindingProfile);
 
-      IKeyBindingProfile named = KeyBindingConfigLoader.ResolveStartupProfile(null, "Emacs", search);
-      (named is EmacsKeyBindingProfile).ShouldBeTrue("An explicit profile name skips config files");
-      named.Name.ShouldBe("Emacs");
+      IKeyBindingProfile namedKeyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile(null, "Emacs", keyBindingConfigSearch);
+      (namedKeyBindingProfile is EmacsKeyBindingProfile).ShouldBeTrue("An explicit profile name skips config files");
+      namedKeyBindingProfile.Name.ShouldBe("Emacs");
 
       await File.WriteAllTextAsync(environmentFile, "{");
-      IKeyBindingProfile stillNamed = KeyBindingConfigLoader.ResolveStartupProfile(null, "Vi", search);
-      (stillNamed is ViKeyBindingProfile).ShouldBeTrue("A bad config file is not read when the name is explicit");
+      IKeyBindingProfile stillNamedKeyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile(null, "Vi", keyBindingConfigSearch);
+      (stillNamedKeyBindingProfile is ViKeyBindingProfile).ShouldBeTrue("A bad config file is not read when the name is explicit");
 
       await File.WriteAllTextAsync(environmentFile, """{"name":"FromFile","baseProfile":"VSCode"}""");
-      IKeyBindingProfile discovered = KeyBindingConfigLoader.ResolveStartupProfile(null, "Default", search);
-      discovered.Name.ShouldBe("FromFile");
+      IKeyBindingProfile discoveredKeyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile(null, "Default", keyBindingConfigSearch);
+      discoveredKeyBindingProfile.Name.ShouldBe("FromFile");
 
       File.Delete(environmentFile);
-      IKeyBindingProfile fallback = KeyBindingConfigLoader.ResolveStartupProfile(null, "Default", search);
-      (fallback is DefaultKeyBindingProfile).ShouldBeTrue();
+      IKeyBindingProfile fallbackKeyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile(null, "Default", keyBindingConfigSearch);
+      (fallbackKeyBindingProfile is DefaultKeyBindingProfile).ShouldBeTrue();
     }
     finally
     {
@@ -143,8 +143,8 @@ public class KeyBindingConfigSearchTests
     string[] names = ["EmacsEnhanced", "ViEnhanced", "Minimal"];
     for (int index = 0; index < samples.Length; index++)
     {
-      CustomKeyBindingProfile profile = KeyBindingConfigLoader.LoadFromFile(samples[index]);
-      profile.Name.ShouldBe(names[index], samples[index]);
+      CustomKeyBindingProfile customKeyBindingProfile = KeyBindingConfigLoader.LoadFromFile(samples[index]);
+      customKeyBindingProfile.Name.ShouldBe(names[index], samples[index]);
     }
 
     await Task.CompletedTask;
@@ -152,13 +152,13 @@ public class KeyBindingConfigSearchTests
 
   public static async Task CreateDefaultSearch_should_use_the_process_locations()
   {
-    KeyBindingConfigSearch search = KeyBindingConfigLoader.CreateDefaultSearch();
-    search.ProjectDirectory.ShouldBe(Directory.GetCurrentDirectory());
-    search.EnvironmentVariablePath.ShouldBe
+    KeyBindingConfigSearch keyBindingConfigSearch = KeyBindingConfigLoader.CreateDefaultSearch();
+    keyBindingConfigSearch.ProjectDirectory.ShouldBe(Directory.GetCurrentDirectory());
+    keyBindingConfigSearch.EnvironmentVariablePath.ShouldBe
     (
       Environment.GetEnvironmentVariable(KeyBindingConfigLoader.EnvironmentVariableName)
     );
-    search.UserProfileDirectory.ShouldBe
+    keyBindingConfigSearch.UserProfileDirectory.ShouldBe
     (
       Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
     );
@@ -168,36 +168,36 @@ public class KeyBindingConfigSearchTests
   [Timeout(5000)]
   public static async Task Loaded_profile_should_run_in_the_repl()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    CustomKeyBindingProfile profile = KeyBindingConfigLoader.LoadFromJson
+    CustomKeyBindingProfile customKeyBindingProfile = KeyBindingConfigLoader.LoadFromJson
     (
       """
       {"name":"FromJson","baseProfile":"Default"}
       """
     );
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options =>
       {
-        options.KeyBindingProfile = profile;
+        options.KeyBindingProfile = customKeyBindingProfile;
         options.WelcomeMessage = null;
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!").ShouldBeTrue("A JSON profile should drive the REPL");
+    testTerminal.OutputContains("Goodbye!").ShouldBeTrue("A JSON profile should drive the REPL");
   }
 
-  private static IKeyBindingProfile Load(KeyBindingConfigSearch search)
+  private static IKeyBindingProfile Load(KeyBindingConfigSearch keyBindingConfigSearch)
   {
-    bool found = KeyBindingConfigLoader.TryLoad(search, out IKeyBindingProfile? profile);
+    bool found = KeyBindingConfigLoader.TryLoad(keyBindingConfigSearch, out IKeyBindingProfile? keyBindingProfile);
     found.ShouldBeTrue();
-    profile.ShouldNotBeNull();
-    return profile!;
+    keyBindingProfile.ShouldNotBeNull();
+    return keyBindingProfile!;
   }
 
   private static string FindRepoRoot()

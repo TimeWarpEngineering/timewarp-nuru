@@ -26,12 +26,12 @@ public class OperationEndpointDerivationInitializerTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<OperationEndpointDerivationInitializerTests>();
 
-  private static NuruApp App = null!;
+  private static NuruApp NuruApp = null!;
 
-  private static void CreateApp(TestTerminal terminal)
+  private static void CreateApp(TestTerminal testTerminal)
   {
-    App = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T508JsonRequiredQuery>()
       .Map<T508ScalarQuery>()
       .Map<T508DefaultQuery>()
@@ -45,10 +45,10 @@ public class OperationEndpointDerivationInitializerTests
 
   public static async Task Should_bind_the_wider_scalar_set()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(
+    int exitCode = await NuruApp.RunAsync(
     [
       "t508scalars",
       "--Narrow", "-2",
@@ -63,160 +63,160 @@ public class OperationEndpointDerivationInitializerTests
     ]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("signed:-2|words:4|ticks:8|huge:16|day:2020-01-02|clock:13:45|big:99|more:1,2").ShouldBeTrue();
+    testTerminal.OutputContains("signed:-2|words:4|ticks:8|huge:16|day:2020-01-02|clock:13:45|big:99|more:1,2").ShouldBeTrue();
   }
 
   public static async Task Should_keep_decimal_float_const_bool_and_skip_unrepresentable_defaults()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t508defaults"]);
+    int exitCode = await NuruApp.RunAsync(["t508defaults"]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("price:1.5|ratio:2|const:true|items:set|delay:30|token:set").ShouldBeTrue();
+    testTerminal.OutputContains("price:1.5|ratio:2|const:true|items:set|delay:30|token:set").ShouldBeTrue();
 
-    using TestTerminal jsonTerminal = new();
-    CreateApp(jsonTerminal);
-    int jsonCode = await App.RunAsync(["t508defaults", "--json-args", "{}"]);
+    using TestTerminal jsonTestTerminal = new();
+    CreateApp(jsonTestTerminal);
+    int jsonCode = await NuruApp.RunAsync(["t508defaults", "--json-args", "{}"]);
     jsonCode.ShouldBe(0);
-    jsonTerminal.OutputContains("price:1.5|ratio:2|const:true|items:set|delay:30|token:set").ShouldBeTrue();
+    jsonTestTerminal.OutputContains("price:1.5|ratio:2|const:true|items:set|delay:30|token:set").ShouldBeTrue();
 
-    using TestTerminal describedTerminal = new();
-    CreateApp(describedTerminal);
-    int described = await App.RunAsync(["--capabilities"]);
+    using TestTerminal describedTestTerminal = new();
+    CreateApp(describedTestTerminal);
+    int described = await NuruApp.RunAsync(["--capabilities"]);
     described.ShouldBe(0);
-    JsonElement price = FindOption(FindEndpoint(describedTerminal.Output, "t508defaults"), "Price");
+    JsonElement price = FindOption(FindEndpoint(describedTestTerminal.Output, "t508defaults"), "Price");
     price.GetProperty("defaultValue").GetString().ShouldBe("1.5");
-    JsonElement ratio = FindOption(FindEndpoint(describedTerminal.Output, "t508defaults"), "Ratio");
+    JsonElement ratio = FindOption(FindEndpoint(describedTestTerminal.Output, "t508defaults"), "Ratio");
     ratio.GetProperty("defaultValue").GetString().ShouldBe("2");
-    JsonElement flag = FindOption(FindEndpoint(describedTerminal.Output, "t508defaults"), "ConstFlag");
+    JsonElement flag = FindOption(FindEndpoint(describedTestTerminal.Output, "t508defaults"), "ConstFlag");
     flag.GetProperty("defaultValue").GetString().ShouldBe("true");
     flag.GetProperty("isFlag").GetBoolean().ShouldBeFalse();
-    FindOption(FindEndpoint(describedTerminal.Output, "t508defaults"), "Items").TryGetProperty("defaultValue", out _).ShouldBeFalse();
-    FindOption(FindEndpoint(describedTerminal.Output, "t508defaults"), "Delay").TryGetProperty("defaultValue", out _).ShouldBeFalse();
-    FindOption(FindEndpoint(describedTerminal.Output, "t508defaults"), "Token").TryGetProperty("defaultValue", out _).ShouldBeFalse();
+    FindOption(FindEndpoint(describedTestTerminal.Output, "t508defaults"), "Items").TryGetProperty("defaultValue", out _).ShouldBeFalse();
+    FindOption(FindEndpoint(describedTestTerminal.Output, "t508defaults"), "Delay").TryGetProperty("defaultValue", out _).ShouldBeFalse();
+    FindOption(FindEndpoint(describedTestTerminal.Output, "t508defaults"), "Token").TryGetProperty("defaultValue", out _).ShouldBeFalse();
   }
 
   public static async Task Should_use_a_supplied_value_over_an_initializer_the_generator_cannot_copy()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
-    int argv = await App.RunAsync(["t508defaults", "--Delay", "00:00:05"]);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
+    int argv = await NuruApp.RunAsync(["t508defaults", "--Delay", "00:00:05"]);
     argv.ShouldBe(0);
-    terminal.OutputContains("delay:5|token:set").ShouldBeTrue();
+    testTerminal.OutputContains("delay:5|token:set").ShouldBeTrue();
 
-    using TestTerminal jsonTerminal = new();
-    CreateApp(jsonTerminal);
-    int json = await App.RunAsync(["t508defaults", "--json-args", """{"Delay":"00:00:05"}"""]);
+    using TestTerminal jsonTestTerminal = new();
+    CreateApp(jsonTestTerminal);
+    int json = await NuruApp.RunAsync(["t508defaults", "--json-args", """{"Delay":"00:00:05"}"""]);
     json.ShouldBe(0);
-    jsonTerminal.OutputContains("delay:5|token:set").ShouldBeTrue();
+    jsonTestTerminal.OutputContains("delay:5|token:set").ShouldBeTrue();
 
-    using TestTerminal initTerminal = new();
-    CreateApp(initTerminal);
-    int init = await App.RunAsync(["t508init", "--Name", "ada", "--Extra", "5"]);
+    using TestTerminal initTestTerminal = new();
+    CreateApp(initTestTerminal);
+    int init = await NuruApp.RunAsync(["t508init", "--Name", "ada", "--Extra", "5"]);
     init.ShouldBe(0);
-    initTerminal.OutputContains("name:ada|extra:5").ShouldBeTrue();
+    initTestTerminal.OutputContains("name:ada|extra:5").ShouldBeTrue();
   }
 
   public static async Task Should_keep_or_replace_many_init_only_initializers()
   {
-    using TestTerminal omitted = new();
-    CreateApp(omitted);
-    (await App.RunAsync(["t508initmany"])).ShouldBe(0);
-    omitted.OutputContains("wait:4|seed:41|token:set|label:null|note:n").ShouldBeTrue();
+    using TestTerminal omittedTestTerminal = new();
+    CreateApp(omittedTestTerminal);
+    (await NuruApp.RunAsync(["t508initmany"])).ShouldBe(0);
+    omittedTestTerminal.OutputContains("wait:4|seed:41|token:set|label:null|note:n").ShouldBeTrue();
 
-    using TestTerminal supplied = new();
-    CreateApp(supplied);
-    (await App.RunAsync(["t508initmany", "--Wait", "00:00:09", "--Seed", "5", "--Label", "x", "--Note", "m"])).ShouldBe(0);
-    supplied.OutputContains("wait:9|seed:5|token:set|label:x|note:m").ShouldBeTrue();
+    using TestTerminal suppliedTestTerminal = new();
+    CreateApp(suppliedTestTerminal);
+    (await NuruApp.RunAsync(["t508initmany", "--Wait", "00:00:09", "--Seed", "5", "--Label", "x", "--Note", "m"])).ShouldBe(0);
+    suppliedTestTerminal.OutputContains("wait:9|seed:5|token:set|label:x|note:m").ShouldBeTrue();
 
-    using TestTerminal jsonOmitted = new();
-    CreateApp(jsonOmitted);
-    (await App.RunAsync(["t508initmany", "--json-args", "{}"])).ShouldBe(0);
-    jsonOmitted.OutputContains("wait:4|seed:41|token:set|label:null|note:n").ShouldBeTrue();
+    using TestTerminal jsonOmittedTestTerminal = new();
+    CreateApp(jsonOmittedTestTerminal);
+    (await NuruApp.RunAsync(["t508initmany", "--json-args", "{}"])).ShouldBe(0);
+    jsonOmittedTestTerminal.OutputContains("wait:4|seed:41|token:set|label:null|note:n").ShouldBeTrue();
 
-    using TestTerminal jsonSupplied = new();
-    CreateApp(jsonSupplied);
-    (await App.RunAsync(["t508initmany", "--json-args", """{"Wait":"00:00:09","Seed":5,"Label":"x"}"""])).ShouldBe(0);
-    jsonSupplied.OutputContains("wait:9|seed:5|token:set|label:x|note:n").ShouldBeTrue();
+    using TestTerminal jsonSuppliedTestTerminal = new();
+    CreateApp(jsonSuppliedTestTerminal);
+    (await NuruApp.RunAsync(["t508initmany", "--json-args", """{"Wait":"00:00:09","Seed":5,"Label":"x"}"""])).ShouldBe(0);
+    jsonSuppliedTestTerminal.OutputContains("wait:9|seed:5|token:set|label:x|note:n").ShouldBeTrue();
 
-    using TestTerminal described = new();
-    CreateApp(described);
-    (await App.RunAsync(["--capabilities"])).ShouldBe(0);
-    JsonElement endpoint = FindEndpoint(described.Output, "t508initmany");
+    using TestTerminal describedTestTerminal = new();
+    CreateApp(describedTestTerminal);
+    (await NuruApp.RunAsync(["--capabilities"])).ShouldBe(0);
+    JsonElement endpoint = FindEndpoint(describedTestTerminal.Output, "t508initmany");
     FindOption(endpoint, "Label").TryGetProperty("defaultValue", out _).ShouldBeFalse();
     FindOption(endpoint, "Seed").TryGetProperty("defaultValue", out _).ShouldBeFalse();
   }
 
   public static async Task Should_always_set_a_required_member_with_an_initializer_the_generator_cannot_copy()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
-    int exitCode = await App.RunAsync(
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
+    int exitCode = await NuruApp.RunAsync(
       ["t508reqdefault", "--json-args", """{"Wait":"00:00:02","Tag":"t","Body":{"Name":"ada"}}"""]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("wait:2|tag:t|body:ada").ShouldBeTrue();
+    testTerminal.OutputContains("wait:2|tag:t|body:ada").ShouldBeTrue();
   }
 
   public static async Task Should_bind_a_mixed_case_option_pair_with_a_non_copyable_initializer()
   {
-    using TestTerminal flag = new();
-    CreateApp(flag);
-    (await App.RunAsync(["t508case", "--Mute"])).ShouldBe(0);
-    flag.OutputContains("level:seed|mute:True").ShouldBeTrue();
+    using TestTerminal flagTestTerminal = new();
+    CreateApp(flagTestTerminal);
+    (await NuruApp.RunAsync(["t508case", "--Mute"])).ShouldBe(0);
+    flagTestTerminal.OutputContains("level:seed|mute:True").ShouldBeTrue();
 
-    using TestTerminal level = new();
-    CreateApp(level);
-    (await App.RunAsync(["t508case", "--mute", "loud"])).ShouldBe(0);
-    level.OutputContains("level:loud|mute:False").ShouldBeTrue();
+    using TestTerminal levelTestTerminal = new();
+    CreateApp(levelTestTerminal);
+    (await NuruApp.RunAsync(["t508case", "--mute", "loud"])).ShouldBe(0);
+    levelTestTerminal.OutputContains("level:loud|mute:False").ShouldBeTrue();
 
-    using TestTerminal json = new();
-    CreateApp(json);
-    (await App.RunAsync(["t508case", "--json-args", """{"Mute":true}"""])).ShouldBe(0);
-    json.OutputContains("level:seed|mute:True").ShouldBeTrue();
+    using TestTerminal jsonTestTerminal = new();
+    CreateApp(jsonTestTerminal);
+    (await NuruApp.RunAsync(["t508case", "--json-args", """{"Mute":true}"""])).ShouldBe(0);
+    jsonTestTerminal.OutputContains("level:seed|mute:True").ShouldBeTrue();
 
-    using TestTerminal jsonLevel = new();
-    CreateApp(jsonLevel);
-    (await App.RunAsync(["t508case", "--json-args", """{"mute":"loud"}"""])).ShouldBe(0);
-    jsonLevel.OutputContains("level:loud|mute:False").ShouldBeTrue();
+    using TestTerminal jsonLevelTestTerminal = new();
+    CreateApp(jsonLevelTestTerminal);
+    (await NuruApp.RunAsync(["t508case", "--json-args", """{"mute":"loud"}"""])).ShouldBe(0);
+    jsonLevelTestTerminal.OutputContains("level:loud|mute:False").ShouldBeTrue();
   }
 
   public static async Task Should_construct_a_positional_record_and_a_required_init_member()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int recordExit = await App.RunAsync(["t508user", "--Id", "7"]);
+    int recordExit = await NuruApp.RunAsync(["t508user", "--Id", "7"]);
     recordExit.ShouldBe(0);
-    terminal.OutputContains("id:7").ShouldBeTrue();
+    testTerminal.OutputContains("id:7").ShouldBeTrue();
 
-    int initExit = await App.RunAsync(["t508init", "--Name", "ada"]);
+    int initExit = await NuruApp.RunAsync(["t508init", "--Name", "ada"]);
     initExit.ShouldBe(0);
-    terminal.OutputContains("name:ada|extra:3").ShouldBeTrue();
+    testTerminal.OutputContains("name:ada|extra:3").ShouldBeTrue();
   }
 
   public static async Task Should_reject_argv_for_a_required_json_member()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int argv = await App.RunAsync(["t508jsonreq", "--Body", "nope"]);
+    int argv = await NuruApp.RunAsync(["t508jsonreq", "--Body", "nope"]);
     argv.ShouldBe(1);
-    terminal.ErrorContains("--Body is JSON. Pass it with --json-args.").ShouldBeTrue();
+    testTerminal.ErrorContains("--Body is JSON. Pass it with --json-args.").ShouldBeTrue();
 
-    int missing = await App.RunAsync(["t508jsonreq"]);
+    int missing = await NuruApp.RunAsync(["t508jsonreq"]);
     missing.ShouldBe(1);
-    terminal.ErrorContains("Error: pass --Body via --json-args.").ShouldBeTrue();
+    testTerminal.ErrorContains("Error: pass --Body via --json-args.").ShouldBeTrue();
 
-    int exitCode = await App.RunAsync(["t508jsonreq", "--json-args", """{"Body":{"Name":"ada"}}"""]);
+    int exitCode = await NuruApp.RunAsync(["t508jsonreq", "--json-args", """{"Body":{"Name":"ada"}}"""]);
     exitCode.ShouldBe(0);
-    terminal.OutputContains("body:ada").ShouldBeTrue();
+    testTerminal.OutputContains("body:ada").ShouldBeTrue();
   }
 
   private static JsonElement FindEndpoint(string json, string pattern)
   {
-    using JsonDocument document = JsonDocument.Parse(json);
-    foreach (JsonElement endpoint in document.RootElement.GetProperty("endpoints").EnumerateArray())
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    foreach (JsonElement endpoint in jsonDocument.RootElement.GetProperty("endpoints").EnumerateArray())
     {
       if (endpoint.GetProperty("pattern").GetString() == pattern)
         return endpoint.Clone();
@@ -252,6 +252,7 @@ internal sealed class T508ScalarQuery : IQuery<string>
 
   public TimeOnly Clock { get; set; }
 
+  [TypeStemIdentifier("CLI option name derived from the property")]
   public BigInteger Big { get; set; }
 
   public ushort[] More { get; set; } = [];
@@ -292,6 +293,7 @@ internal sealed class T508DefaultQuery : IQuery<string>
 
   public bool ConstFlag { get; set; } = T508Const.On;
 
+  [TypeStemIdentifier("CLI option name derived from the property")]
   public T508Fresh? Items { get; set; } = new();
 
   public TimeSpan Delay { get; set; } = TimeSpan.FromSeconds(30);
@@ -324,6 +326,7 @@ internal sealed class T508Body
 [Operation("t508jsonreq")]
 internal sealed class T508JsonRequiredQuery : IQuery<string>
 {
+  [TypeStemIdentifier("JSON member name of the operation body that the test sends")]
   public required T508Body Body { get; set; }
 
   public sealed class Handler : IRequestHandler<T508JsonRequiredQuery, string>
@@ -409,6 +412,7 @@ internal sealed class T508RequiredDefaultQuery : IQuery<string>
 
   public required string Tag { get; init; } = null!;
 
+  [TypeStemIdentifier("JSON member name of the operation body that the test sends")]
   public required T508Body Body { get; set; } = new();
 
   public sealed class Handler : IRequestHandler<T508RequiredDefaultQuery, string>

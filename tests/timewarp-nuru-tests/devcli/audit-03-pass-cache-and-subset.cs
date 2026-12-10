@@ -29,134 +29,134 @@ public class DevAuditPassCacheAndSubsetTests
 
   public static async Task Context_reaches_every_check()
   {
-    using TestTerminal terminal = new();
-    DevAuditContext context = new("/repo", Force: true, Verbose: true);
-    ContextCheck first = new("first", DevAuditCheckResult.Pass());
-    ContextCheck second = new("second", DevAuditCheckResult.Pass());
+    using TestTerminal testTerminal = new();
+    DevAuditContext devAuditContext = new("/repo", Force: true, Verbose: true);
+    ContextCheck firstContextCheck = new("first", DevAuditCheckResult.Pass());
+    ContextCheck secondContextCheck = new("second", DevAuditCheckResult.Pass());
 
-    await DevAuditRunner.RunAsync([first, second], context, terminal, devAuditPassCache: null, CancellationToken.None);
+    await DevAuditRunner.RunAsync([firstContextCheck, secondContextCheck], devAuditContext, testTerminal, devAuditPassCache: null, CancellationToken.None);
 
-    first.Seen.ShouldBe(context);
-    second.Seen.ShouldBe(context);
-    second.Seen!.Force.ShouldBeTrue();
-    second.Seen.Verbose.ShouldBeTrue();
+    firstContextCheck.SeenDevAuditContext.ShouldBe(devAuditContext);
+    secondContextCheck.SeenDevAuditContext.ShouldBe(devAuditContext);
+    secondContextCheck.SeenDevAuditContext!.Force.ShouldBeTrue();
+    secondContextCheck.SeenDevAuditContext.Verbose.ShouldBeTrue();
   }
 
   public static async Task Recorded_pass_skips_every_check()
   {
-    using TestTerminal terminal = new();
-    MemoryPassCache cache = new("abcdef0123456789");
-    cache.RecordPass(new DevAuditContext("/repo"), "abcdef0123456789");
-    ContextCheck check = new("only", DevAuditCheckResult.Pass());
+    using TestTerminal testTerminal = new();
+    MemoryPassCache memoryPassCache = new("abcdef0123456789");
+    memoryPassCache.RecordPass(new DevAuditContext("/repo"), "abcdef0123456789");
+    ContextCheck contextCheck = new("only", DevAuditCheckResult.Pass());
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync(
-      [check], new DevAuditContext("/repo"), terminal, cache, CancellationToken.None);
+    DevAuditSummary devAuditSummary = await DevAuditRunner.RunAsync(
+      [contextCheck], new DevAuditContext("/repo"), testTerminal, memoryPassCache, CancellationToken.None);
 
-    summary.Skipped.ShouldBeTrue();
-    summary.ExitCode.ShouldBe(0);
-    check.Seen.ShouldBeNull();
-    terminal.OutputContains($"{DevAuditRunner.SkippedLine} (abcdef012345)").ShouldBeTrue();
-    terminal.OutputContains("--force runs every check").ShouldBeTrue();
+    devAuditSummary.Skipped.ShouldBeTrue();
+    devAuditSummary.ExitCode.ShouldBe(0);
+    contextCheck.SeenDevAuditContext.ShouldBeNull();
+    testTerminal.OutputContains($"{DevAuditRunner.SkippedLine} (abcdef012345)").ShouldBeTrue();
+    testTerminal.OutputContains("--force runs every check").ShouldBeTrue();
   }
 
   public static async Task Force_runs_every_check_despite_a_recorded_pass()
   {
-    using TestTerminal terminal = new();
-    MemoryPassCache cache = new("key-1");
-    cache.RecordPass(new DevAuditContext("/repo"), "key-1");
-    ContextCheck check = new("only", DevAuditCheckResult.Pass());
+    using TestTerminal testTerminal = new();
+    MemoryPassCache memoryPassCache = new("key-1");
+    memoryPassCache.RecordPass(new DevAuditContext("/repo"), "key-1");
+    ContextCheck contextCheck = new("only", DevAuditCheckResult.Pass());
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync(
-      [check], new DevAuditContext("/repo", Force: true), terminal, cache, CancellationToken.None);
+    DevAuditSummary devAuditSummary = await DevAuditRunner.RunAsync(
+      [contextCheck], new DevAuditContext("/repo", Force: true), testTerminal, memoryPassCache, CancellationToken.None);
 
-    summary.Skipped.ShouldBeFalse();
-    summary.Passed.ShouldBe(1);
-    check.Seen.ShouldNotBeNull();
-    terminal.OutputContains(DevAuditRunner.SkippedLine).ShouldBeFalse();
+    devAuditSummary.Skipped.ShouldBeFalse();
+    devAuditSummary.Passed.ShouldBe(1);
+    contextCheck.SeenDevAuditContext.ShouldNotBeNull();
+    testTerminal.OutputContains(DevAuditRunner.SkippedLine).ShouldBeFalse();
   }
 
   public static async Task All_passing_run_records_the_key()
   {
-    using TestTerminal terminal = new();
-    MemoryPassCache cache = new("key-2");
+    using TestTerminal testTerminal = new();
+    MemoryPassCache memoryPassCache = new("key-2");
 
     await DevAuditRunner.RunAsync(
       [new ContextCheck("a", DevAuditCheckResult.Pass()), new ContextCheck("b", DevAuditCheckResult.Pass())],
-      new DevAuditContext("/repo"), terminal, cache, CancellationToken.None);
+      new DevAuditContext("/repo"), testTerminal, memoryPassCache, CancellationToken.None);
 
-    cache.Recorded.ShouldBe("key-2");
+    memoryPassCache.Recorded.ShouldBe("key-2");
 
-    using TestTerminal again = new();
-    DevAuditSummary second = await DevAuditRunner.RunAsync(
-      [new ContextCheck("a", DevAuditCheckResult.Pass())], new DevAuditContext("/repo"), again, cache, CancellationToken.None);
-    second.Skipped.ShouldBeTrue();
+    using TestTerminal againTestTerminal = new();
+    DevAuditSummary secondDevAuditSummary = await DevAuditRunner.RunAsync(
+      [new ContextCheck("a", DevAuditCheckResult.Pass())], new DevAuditContext("/repo"), againTestTerminal, memoryPassCache, CancellationToken.None);
+    secondDevAuditSummary.Skipped.ShouldBeTrue();
   }
 
   public static async Task Failed_run_records_nothing()
   {
-    using TestTerminal terminal = new();
-    MemoryPassCache cache = new("key-3");
+    using TestTerminal testTerminal = new();
+    MemoryPassCache memoryPassCache = new("key-3");
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync(
+    DevAuditSummary devAuditSummary = await DevAuditRunner.RunAsync(
       [new ContextCheck("a", DevAuditCheckResult.Pass()), new ContextCheck("b", DevAuditCheckResult.Fail("broken"))],
-      new DevAuditContext("/repo"), terminal, cache, CancellationToken.None);
+      new DevAuditContext("/repo"), testTerminal, memoryPassCache, CancellationToken.None);
 
-    summary.ExitCode.ShouldBe(1);
-    cache.Recorded.ShouldBeNull();
+    devAuditSummary.ExitCode.ShouldBe(1);
+    memoryPassCache.Recorded.ShouldBeNull();
   }
 
   public static async Task Forced_failed_run_keeps_the_earlier_pass_untouched()
   {
-    using TestTerminal terminal = new();
-    MemoryPassCache cache = new("key-4");
-    cache.RecordPass(new DevAuditContext("/repo"), "older-key");
+    using TestTerminal testTerminal = new();
+    MemoryPassCache memoryPassCache = new("key-4");
+    memoryPassCache.RecordPass(new DevAuditContext("/repo"), "older-key");
 
     await DevAuditRunner.RunAsync(
       [new ContextCheck("b", DevAuditCheckResult.Fail("broken"))],
-      new DevAuditContext("/repo", Force: true), terminal, cache, CancellationToken.None);
+      new DevAuditContext("/repo", Force: true), testTerminal, memoryPassCache, CancellationToken.None);
 
-    cache.Recorded.ShouldBe("older-key");
+    memoryPassCache.Recorded.ShouldBe("older-key");
   }
 
   public static async Task No_key_runs_every_check_and_records_nothing()
   {
-    using TestTerminal terminal = new();
-    MemoryPassCache cache = new(key: null);
-    ContextCheck check = new("only", DevAuditCheckResult.Pass());
+    using TestTerminal testTerminal = new();
+    MemoryPassCache memoryPassCache = new(key: null);
+    ContextCheck contextCheck = new("only", DevAuditCheckResult.Pass());
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync(
-      [check], new DevAuditContext("/repo"), terminal, cache, CancellationToken.None);
+    DevAuditSummary devAuditSummary = await DevAuditRunner.RunAsync(
+      [contextCheck], new DevAuditContext("/repo"), testTerminal, memoryPassCache, CancellationToken.None);
 
-    summary.Passed.ShouldBe(1);
-    check.Seen.ShouldNotBeNull();
-    cache.Recorded.ShouldBeNull();
+    devAuditSummary.Passed.ShouldBe(1);
+    contextCheck.SeenDevAuditContext.ShouldNotBeNull();
+    memoryPassCache.Recorded.ShouldBeNull();
   }
 
   public static async Task Throwing_cache_runs_every_check_and_says_so_when_verbose()
   {
-    using TestTerminal terminal = new();
-    ContextCheck check = new("only", DevAuditCheckResult.Pass());
+    using TestTerminal testTerminal = new();
+    ContextCheck contextCheck = new("only", DevAuditCheckResult.Pass());
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync(
-      [check], new DevAuditContext("/repo", Verbose: true), terminal, new ThrowingPassCache(), CancellationToken.None);
+    DevAuditSummary devAuditSummary = await DevAuditRunner.RunAsync(
+      [contextCheck], new DevAuditContext("/repo", Verbose: true), testTerminal, new ThrowingPassCache(), CancellationToken.None);
 
-    summary.Passed.ShouldBe(1);
-    check.Seen.ShouldNotBeNull();
-    terminal.OutputContains("pass cache unavailable").ShouldBeTrue();
-    terminal.OutputContains("IOException: git missing").ShouldBeTrue();
+    devAuditSummary.Passed.ShouldBe(1);
+    contextCheck.SeenDevAuditContext.ShouldNotBeNull();
+    testTerminal.OutputContains("pass cache unavailable").ShouldBeTrue();
+    testTerminal.OutputContains("IOException: git missing").ShouldBeTrue();
   }
 
   public static async Task Empty_check_list_never_reads_the_cache()
   {
-    using TestTerminal terminal = new();
-    ThrowingPassCache cache = new();
+    using TestTerminal testTerminal = new();
+    ThrowingPassCache throwingPassCache = new();
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync(
-      [], new DevAuditContext("/repo"), terminal, cache, CancellationToken.None);
+    DevAuditSummary devAuditSummary = await DevAuditRunner.RunAsync(
+      [], new DevAuditContext("/repo"), testTerminal, throwingPassCache, CancellationToken.None);
 
-    summary.ExitCode.ShouldBe(0);
-    cache.Asked.ShouldBeFalse();
-    terminal.OutputContains(DevAuditRunner.NothingToRunLine).ShouldBeTrue();
+    devAuditSummary.ExitCode.ShouldBe(0);
+    throwingPassCache.Asked.ShouldBeFalse();
+    testTerminal.OutputContains(DevAuditRunner.NothingToRunLine).ShouldBeTrue();
   }
 
   public static async Task Select_returns_named_checks_in_registry_order()
@@ -178,11 +178,11 @@ public class DevAuditPassCacheAndSubsetTests
   {
     IDevAuditCheck[] registry = [new ContextCheck("deps-check", DevAuditCheckResult.Pass())];
 
-    ArgumentException exception = Should.Throw<ArgumentException>(
+    ArgumentException argumentException = Should.Throw<ArgumentException>(
       () => DevAuditChecks.Select(registry, ["deps-chek"]));
 
-    exception.Message.ShouldContain("no check named deps-chek");
-    exception.Message.ShouldContain("registered: deps-check");
+    argumentException.Message.ShouldContain("no check named deps-chek");
+    argumentException.Message.ShouldContain("registered: deps-check");
     await Task.CompletedTask;
   }
 
@@ -196,18 +196,18 @@ public class DevAuditPassCacheAndSubsetTests
 
   public static async Task Subset_runs_in_process_without_the_cache()
   {
-    using TestTerminal terminal = new();
-    ContextCheck deps = new("deps-check", DevAuditCheckResult.Pass());
-    ContextCheck pair = new("pair-test", DevAuditCheckResult.Pass());
-    IReadOnlyList<IDevAuditCheck> subset = DevAuditChecks.Select([deps, pair], ["deps-check"]);
+    using TestTerminal testTerminal = new();
+    ContextCheck depsContextCheck = new("deps-check", DevAuditCheckResult.Pass());
+    ContextCheck pairContextCheck = new("pair-test", DevAuditCheckResult.Pass());
+    IReadOnlyList<IDevAuditCheck> subset = DevAuditChecks.Select([depsContextCheck, pairContextCheck], ["deps-check"]);
 
-    DevAuditSummary summary = await DevAuditRunner.RunAsync(
-      subset, new DevAuditContext("/repo"), terminal, devAuditPassCache: null, CancellationToken.None);
+    DevAuditSummary devAuditSummary = await DevAuditRunner.RunAsync(
+      subset, new DevAuditContext("/repo"), testTerminal, devAuditPassCache: null, CancellationToken.None);
 
-    summary.Passed.ShouldBe(1);
-    deps.Seen.ShouldNotBeNull();
-    pair.Seen.ShouldBeNull();
-    terminal.OutputContains("dev audit: 1 passed, 0 failed").ShouldBeTrue();
+    devAuditSummary.Passed.ShouldBe(1);
+    depsContextCheck.SeenDevAuditContext.ShouldNotBeNull();
+    pairContextCheck.SeenDevAuditContext.ShouldBeNull();
+    testTerminal.OutputContains("dev audit: 1 passed, 0 failed").ShouldBeTrue();
   }
 
   public static async Task Empty_registry_sets_no_pass_cache()
@@ -216,16 +216,16 @@ public class DevAuditPassCacheAndSubsetTests
     await Task.CompletedTask;
   }
 
-  private sealed class ContextCheck(string name, DevAuditCheckResult result) : IDevAuditCheck
+  private sealed class ContextCheck(string name, DevAuditCheckResult devAuditCheckResult) : IDevAuditCheck
   {
     public string Name { get; } = name;
 
-    public DevAuditContext? Seen { get; private set; }
+    public DevAuditContext? SeenDevAuditContext { get; private set; }
 
     public ValueTask<DevAuditCheckResult> RunAsync(DevAuditContext context, CancellationToken cancellationToken)
     {
-      Seen = context;
-      return ValueTask.FromResult(result);
+      SeenDevAuditContext = context;
+      return ValueTask.FromResult(devAuditCheckResult);
     }
   }
 

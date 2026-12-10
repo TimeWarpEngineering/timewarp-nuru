@@ -15,12 +15,12 @@ namespace DevCli;
 
 internal static class GreenKeyRunnerImage
 {
-  private static readonly Regex ImagePull = new(
+  private static readonly Regex ImagePullRegex = new(
     @"^\s*(?:docker|podman|nerdctl)\s+pull\s+(?:--?\S+\s+)*(\S+)",
     RegexOptions.CultureInvariant | RegexOptions.Multiline,
     TimeSpan.FromSeconds(1));
 
-  private static readonly Regex JobImage = new(
+  private static readonly Regex JobImageRegex = new(
     @"^\s*image:\s*['""]?([^\s'""#]+)",
     RegexOptions.CultureInvariant | RegexOptions.Multiline,
     TimeSpan.FromSeconds(1));
@@ -51,8 +51,8 @@ internal static class GreenKeyRunnerImage
   {
     ArgumentNullException.ThrowIfNull(text);
     HashSet<string> found = [];
-    Collect(ImagePull, text, found);
-    Collect(JobImage, text, found);
+    Collect(ImagePullRegex, text, found);
+    Collect(JobImageRegex, text, found);
     List<string> tags = [.. found];
     tags.Sort(StringComparer.Ordinal);
     return tags;
@@ -78,9 +78,9 @@ internal static class GreenKeyRunnerImage
     return lines;
   }
 
-  private static void Collect(Regex pattern, string text, HashSet<string> found)
+  private static void Collect(Regex patternRegex, string text, HashSet<string> found)
   {
-    foreach (Match match in pattern.Matches(text))
+    foreach (Match match in patternRegex.Matches(text))
     {
       if (match.Groups.Count < 2)
       {

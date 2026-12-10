@@ -32,13 +32,13 @@ public class QuotedStringTests
     // Double-quoted strings preserve spaces within the argument.
     // This mirrors PSReadLine behavior where "a message" becomes a single argument.
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("echo \"a message with spaces\"");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("echo \"a message with spaces\"");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {message}")
         .WithHandler((string message) => $"ECHO:'{message}'")
         .AsCommand()
@@ -46,9 +46,9 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ECHO:'a message with spaces'").ShouldBeTrue(
+    testTerminal.OutputContains("ECHO:'a message with spaces'").ShouldBeTrue(
       "Double-quoted string should be single argument with spaces preserved");
   }
 
@@ -57,13 +57,13 @@ public class QuotedStringTests
     #region Purpose
     // Multiple quoted strings on the command line should each be parsed correctly.
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("send \"first message\" \"second message\"");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("send \"first message\" \"second message\"");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("send {first} {second}")
         .WithHandler((string first, string second) => $"SEND:first='{first}' second='{second}'")
         .AsCommand()
@@ -71,10 +71,10 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("first='first message'").ShouldBeTrue("First quoted arg preserved");
-    terminal.OutputContains("second='second message'").ShouldBeTrue("Second quoted arg preserved");
+    testTerminal.OutputContains("first='first message'").ShouldBeTrue("First quoted arg preserved");
+    testTerminal.OutputContains("second='second message'").ShouldBeTrue("Second quoted arg preserved");
   }
 
   public static async Task Should_parse_single_quoted_string_with_spaces()
@@ -82,13 +82,13 @@ public class QuotedStringTests
     #region Purpose
     // Single-quoted strings also preserve spaces (alternative to double quotes).
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("echo 'hello world'");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("echo 'hello world'");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {message}")
         .WithHandler((string message) => $"ECHO:'{message}'")
         .AsCommand()
@@ -96,9 +96,9 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ECHO:'hello world'").ShouldBeTrue(
+    testTerminal.OutputContains("ECHO:'hello world'").ShouldBeTrue(
       "Single-quoted string should be single argument with spaces preserved");
   }
 
@@ -107,13 +107,13 @@ public class QuotedStringTests
     #region Purpose
     // Mix of quoted and unquoted arguments should parse correctly.
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("send user \"a message here\" urgent");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("send user \"a message here\" urgent");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("send {recipient} {message} {priority}")
         .WithHandler((string recipient, string message, string priority) =>
           $"SEND:to='{recipient}' msg='{message}' pri='{priority}'")
@@ -122,11 +122,11 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("to='user'").ShouldBeTrue("Unquoted arg preserved");
-    terminal.OutputContains("msg='a message here'").ShouldBeTrue("Quoted arg preserved");
-    terminal.OutputContains("pri='urgent'").ShouldBeTrue("Unquoted arg preserved");
+    testTerminal.OutputContains("to='user'").ShouldBeTrue("Unquoted arg preserved");
+    testTerminal.OutputContains("msg='a message here'").ShouldBeTrue("Quoted arg preserved");
+    testTerminal.OutputContains("pri='urgent'").ShouldBeTrue("Unquoted arg preserved");
   }
 
   public static async Task Should_handle_quoted_last_argument()
@@ -134,13 +134,13 @@ public class QuotedStringTests
     #region Purpose
     // Quoted string as the last argument.
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("send message \"final argument\"");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("send message \"final argument\"");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("send {action} {arg}")
         .WithHandler((string action, string arg) => $"SEND:action='{action}' arg='{arg}'")
         .AsCommand()
@@ -148,10 +148,10 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("action='message'").ShouldBeTrue("First arg preserved");
-    terminal.OutputContains("arg='final argument'").ShouldBeTrue("Quoted last arg preserved");
+    testTerminal.OutputContains("action='message'").ShouldBeTrue("First arg preserved");
+    testTerminal.OutputContains("arg='final argument'").ShouldBeTrue("Quoted last arg preserved");
   }
 
   public static async Task Should_handle_single_quote_inside_double_quotes()
@@ -159,13 +159,13 @@ public class QuotedStringTests
     #region Purpose
     // Single quotes inside double-quoted strings should be preserved.
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("echo \"it's working\"");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("echo \"it's working\"");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {message}")
         .WithHandler((string message) => $"ECHO:'{message}'")
         .AsCommand()
@@ -173,9 +173,9 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ECHO:'it's working'").ShouldBeTrue(
+    testTerminal.OutputContains("ECHO:'it's working'").ShouldBeTrue(
       "Single quote inside double quotes should be preserved");
   }
 
@@ -184,13 +184,13 @@ public class QuotedStringTests
     #region Purpose
     // Double quotes inside single-quoted strings should be preserved.
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("echo 'say \"hello\"'");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("echo 'say \"hello\"'");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {message}")
         .WithHandler((string message) => $"ECHO:'{message}'")
         .AsCommand()
@@ -198,9 +198,9 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ECHO:'say \"hello\"'").ShouldBeTrue(
+    testTerminal.OutputContains("ECHO:'say \"hello\"'").ShouldBeTrue(
       "Double quote inside single quotes should be preserved");
   }
 
@@ -209,13 +209,13 @@ public class QuotedStringTests
     #region Purpose
     // Escaped quotes (\") inside double-quoted strings should result in a literal quote.
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("echo \"Hello \\\"World\\\"\"");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("echo \"Hello \\\"World\\\"\"");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {message}")
         .WithHandler((string message) => $"ECHO:'{message}'")
         .AsCommand()
@@ -223,9 +223,9 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ECHO:'Hello \"World\"'").ShouldBeTrue(
+    testTerminal.OutputContains("ECHO:'Hello \"World\"'").ShouldBeTrue(
       "Escaped quotes should become literal quotes");
   }
 
@@ -234,13 +234,13 @@ public class QuotedStringTests
     #region Purpose
     // Escaped single quotes (\') inside single-quoted strings should result in a literal quote.
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("echo 'It\\'s working'");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("echo 'It\\'s working'");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {message}")
         .WithHandler((string message) => $"ECHO:'{message}'")
         .AsCommand()
@@ -248,9 +248,9 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ECHO:'It's working'").ShouldBeTrue(
+    testTerminal.OutputContains("ECHO:'It's working'").ShouldBeTrue(
       "Escaped single quote should become literal single quote");
   }
 
@@ -259,13 +259,13 @@ public class QuotedStringTests
     #region Purpose
     // Empty double-quoted strings should result in empty string argument.
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("send \"\"");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("send \"\"");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("send {message}")
         .WithHandler((string message) => $"SEND:empty={message.Length == 0}")
         .AsCommand()
@@ -273,9 +273,9 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("SEND:empty=True").ShouldBeTrue(
+    testTerminal.OutputContains("SEND:empty=True").ShouldBeTrue(
       "Empty quoted string should result in empty string argument");
   }
 
@@ -284,13 +284,13 @@ public class QuotedStringTests
     #region Purpose
     // Empty single-quoted strings should result in empty string argument.
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("send ''");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("send ''");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("send {message}")
         .WithHandler((string message) => $"SEND:empty={message.Length == 0}")
         .AsCommand()
@@ -298,9 +298,9 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("SEND:empty=True").ShouldBeTrue(
+    testTerminal.OutputContains("SEND:empty=True").ShouldBeTrue(
       "Empty single-quoted string should result in empty string argument");
   }
 
@@ -310,17 +310,17 @@ public class QuotedStringTests
     // Newlines inside double-quoted strings should be preserved as part of the argument.
     // This is PSReadLine behavior - quotes protect content from line-based splitting.
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("echo");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("\"hello");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("world\"");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("echo");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("\"hello");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("world\"");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {message}")
         .WithHandler((string message) => $"ECHO:msg='{message}'")
         .AsCommand()
@@ -328,10 +328,10 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ECHO:msg='hello").ShouldBeTrue("First part preserved");
-    terminal.OutputContains("world'").ShouldBeTrue("Second part preserved (newline between)");
+    testTerminal.OutputContains("ECHO:msg='hello").ShouldBeTrue("First part preserved");
+    testTerminal.OutputContains("world'").ShouldBeTrue("Second part preserved (newline between)");
   }
 
   public static async Task Should_preserve_newline_inside_single_quoted_string()
@@ -339,17 +339,17 @@ public class QuotedStringTests
     #region Purpose
     // Newlines inside single-quoted strings should also be preserved.
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("echo");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("'line1");
-    terminal.QueueKey(ConsoleKey.Enter, shift: true);
-    terminal.QueueKeys("line2'");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("echo");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("'line1");
+    testTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    testTerminal.QueueKeys("line2'");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {message}")
         .WithHandler((string message) => $"ECHO:msg='{message}'")
         .AsCommand()
@@ -357,10 +357,10 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ECHO:msg='line1").ShouldBeTrue("First part preserved");
-    terminal.OutputContains("line2'").ShouldBeTrue("Second part preserved");
+    testTerminal.OutputContains("ECHO:msg='line1").ShouldBeTrue("First part preserved");
+    testTerminal.OutputContains("line2'").ShouldBeTrue("Second part preserved");
   }
 
   public static async Task Should_handle_escaped_backslash_in_quoted_string()
@@ -368,13 +368,13 @@ public class QuotedStringTests
     #region Purpose
     // Escaped backslashes (\\) inside quoted strings should result in a single backslash.
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("echo \"path\\\\to\\\\file\"");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("echo \"path\\\\to\\\\file\"");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {path}")
         .WithHandler((string path) => $"ECHO:'{path}'")
         .AsCommand()
@@ -382,9 +382,9 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ECHO:'path\\to\\file'").ShouldBeTrue(
+    testTerminal.OutputContains("ECHO:'path\\to\\file'").ShouldBeTrue(
       "Escaped backslashes should become single backslashes");
   }
 
@@ -396,15 +396,15 @@ public class QuotedStringTests
     // Literal tab insertion requires Ctrl+V followed by Tab (verbatim mode).
     // This test is skipped as literal tab via Tab key is not supported.
     #endregion
-    using TestTerminal terminal = new();
-    terminal.QueueKeys("echo \"hello");
-    terminal.QueueKey(ConsoleKey.Tab);
-    terminal.QueueKeys("world\"");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("echo \"hello");
+    testTerminal.QueueKey(ConsoleKey.Tab);
+    testTerminal.QueueKeys("world\"");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {message}")
         .WithHandler((string message) => $"ECHO:'{message}'")
         .AsCommand()
@@ -412,9 +412,9 @@ public class QuotedStringTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ECHO:'hello\tworld'").ShouldBeTrue(
+    testTerminal.OutputContains("ECHO:'hello\tworld'").ShouldBeTrue(
       "Tab character inside quotes should be preserved");
   }
 }

@@ -34,96 +34,96 @@ namespace TimeWarp.Nuru.Tests.Generator.GroupFiltering
 
     public static async Task FilterBySingleType_IncludesDescendants()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .DiscoverEndpoints(typeof(TestKanbanGroup))
         .Build();
 
-      int exitCode = await app.RunAsync(["kanban", "add", "Test Task"]);
+      int exitCode = await nuruApp.RunAsync(["kanban", "add", "Test Task"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Added: Test Task").ShouldBeTrue();
+      testTerminal.OutputContains("Added: Test Task").ShouldBeTrue();
 
-      terminal.ClearOutput();
-      exitCode = await app.RunAsync(["kanban", "list"]);
+      testTerminal.ClearOutput();
+      exitCode = await nuruApp.RunAsync(["kanban", "list"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Kanban list").ShouldBeTrue();
+      testTerminal.OutputContains("Kanban list").ShouldBeTrue();
     }
 
     public static async Task FilterByMultipleTypes_IncludesBothGroups()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .DiscoverEndpoints(typeof(TestKanbanGroup), typeof(TestGitGroup))
         .Build();
 
-      int exitCode = await app.RunAsync(["kanban", "add", "Task"]);
+      int exitCode = await nuruApp.RunAsync(["kanban", "add", "Task"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Added: Task").ShouldBeTrue();
+      testTerminal.OutputContains("Added: Task").ShouldBeTrue();
 
-      terminal.ClearOutput();
-      exitCode = await app.RunAsync(["git", "commit", "-m", "test message"]);
+      testTerminal.ClearOutput();
+      exitCode = await nuruApp.RunAsync(["git", "commit", "-m", "test message"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Committed: test message").ShouldBeTrue();
+      testTerminal.OutputContains("Committed: test message").ShouldBeTrue();
     }
 
     public static async Task FilterByType_StripsParentPrefix()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .DiscoverEndpoints(typeof(TestKanbanGroup))
         .Build();
 
-      int exitCode = await app.RunAsync(["kanban", "add", "Stripped Prefix"]);
+      int exitCode = await nuruApp.RunAsync(["kanban", "add", "Stripped Prefix"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Added: Stripped Prefix").ShouldBeTrue();
+      testTerminal.OutputContains("Added: Stripped Prefix").ShouldBeTrue();
 
-      terminal.ClearOutput();
-      exitCode = await app.RunAsync(["testapp", "kanban", "add", "Wont Work"]);
+      testTerminal.ClearOutput();
+      exitCode = await nuruApp.RunAsync(["testapp", "kanban", "add", "Wont Work"]);
 
       exitCode.ShouldBe(1);
     }
 
     public static async Task FilterByRootType_StripsRootPrefix()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .DiscoverEndpoints(typeof(TestTopGroup))
         .Build();
 
-      int exitCode = await app.RunAsync(["kanban", "add", "Root Filter Test"]);
+      int exitCode = await nuruApp.RunAsync(["kanban", "add", "Root Filter Test"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Added: Root Filter Test").ShouldBeTrue();
+      testTerminal.OutputContains("Added: Root Filter Test").ShouldBeTrue();
 
-      terminal.ClearOutput();
-      exitCode = await app.RunAsync(["testapp", "kanban", "add", "Wont Work"]);
+      testTerminal.ClearOutput();
+      exitCode = await nuruApp.RunAsync(["testapp", "kanban", "add", "Wont Work"]);
 
       exitCode.ShouldBe(1);
     }
 
     public static async Task FilterActive_ExcludesUngrouped()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .DiscoverEndpoints(typeof(TestKanbanGroup))
         .Build();
 
-      int exitCode = await app.RunAsync(["ungrouped"]);
+      int exitCode = await nuruApp.RunAsync(["ungrouped"]);
 
       exitCode.ShouldBe(1);
     }
@@ -131,44 +131,44 @@ namespace TimeWarp.Nuru.Tests.Generator.GroupFiltering
 #if !JARIBU_MULTI
     public static async Task NoFilter_IncludesAll()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .DiscoverEndpoints()
         .Build();
 
-      int exitCode = await app.RunAsync(["testapp", "kanban", "add", "No Filter"]);
+      int exitCode = await nuruApp.RunAsync(["testapp", "kanban", "add", "No Filter"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Added: No Filter").ShouldBeTrue();
+      testTerminal.OutputContains("Added: No Filter").ShouldBeTrue();
 
-      terminal.ClearOutput();
-      exitCode = await app.RunAsync(["ungrouped"]);
+      testTerminal.ClearOutput();
+      exitCode = await nuruApp.RunAsync(["ungrouped"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Ungrouped command executed").ShouldBeTrue();
+      testTerminal.OutputContains("Ungrouped command executed").ShouldBeTrue();
 
-      terminal.ClearOutput();
-      exitCode = await app.RunAsync(["testapp", "git", "commit", "-m", "all"]); exitCode.ShouldBe(0);
-      terminal.OutputContains("Committed: all").ShouldBeTrue();
+      testTerminal.ClearOutput();
+      exitCode = await nuruApp.RunAsync(["testapp", "git", "commit", "-m", "all"]); exitCode.ShouldBe(0);
+      testTerminal.OutputContains("Committed: all").ShouldBeTrue();
     }
 #endif
 
     public static async Task FilterByNonExistentType_ReturnsEmpty()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .DiscoverEndpoints(typeof(NonExistentGroup))
         .Build();
 
-      int exitCode = await app.RunAsync(["testapp", "kanban", "add", "test"]);
+      int exitCode = await nuruApp.RunAsync(["testapp", "kanban", "add", "test"]);
 
       exitCode.ShouldBe(1);
 
-      exitCode = await app.RunAsync(["ungrouped"]);
+      exitCode = await nuruApp.RunAsync(["ungrouped"]);
 
       exitCode.ShouldBe(1);
     }

@@ -35,6 +35,7 @@ public sealed class HbcWebApplicationBuilder(string[] args)
 {
   public int ArgCount { get; } = args.Length;
 
+  [TypeStemIdentifier("mirrors WebApplicationBuilder.Services, the call shape this test reproduces")]
   public IServiceCollection Services { get; } = new ServiceCollection();
 
   public ServiceProvider Build() => Services.BuildServiceProvider();
@@ -53,12 +54,12 @@ public class McpHostHostBuilderChainTests
       .Map("hbc-greet {name}").WithHandler((string name) => $"Hello, {name}").AsQuery().Done()
       .Build();
 
-    HbcWebApplicationBuilder builder = HbcWebApplication.CreateBuilder([]);
-    builder.Services.AddMcpServer()
+    HbcWebApplicationBuilder hbcWebApplicationBuilder = HbcWebApplication.CreateBuilder([]);
+    hbcWebApplicationBuilder.Services.AddMcpServer()
       .WithNuruTools(nuruApp);
 
-    await using ServiceProvider web = builder.Build();
-    string[] toolNames = [.. web.GetServices<McpServerTool>().Select(tool => tool.ProtocolTool.Name)];
+    await using ServiceProvider webServiceProvider = hbcWebApplicationBuilder.Build();
+    string[] toolNames = [.. webServiceProvider.GetServices<McpServerTool>().Select(tool => tool.ProtocolTool.Name)];
 
     toolNames.ShouldContain("hbc-ping");
     toolNames.ShouldContain("hbc-greet");
@@ -66,20 +67,20 @@ public class McpHostHostBuilderChainTests
 
   public static async Task Should_still_dispatch_the_nuru_app_built_beside_the_host_builder()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+      .UseTerminal(testTerminal)
       .Map("hbc-run").WithHandler(() => "ran").AsQuery().Done()
       .Build();
 
-    HbcWebApplicationBuilder builder = HbcWebApplication.CreateBuilder([]);
-    builder.Services.AddMcpServer().WithNuruTools(nuruApp);
-    await using ServiceProvider web = builder.Build();
+    HbcWebApplicationBuilder hbcWebApplicationBuilder = HbcWebApplication.CreateBuilder([]);
+    hbcWebApplicationBuilder.Services.AddMcpServer().WithNuruTools(nuruApp);
+    await using ServiceProvider webServiceProvider = hbcWebApplicationBuilder.Build();
 
     int exitCode = await nuruApp.RunAsync(["hbc-run"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.ShouldContain("ran");
+    testTerminal.Output.ShouldContain("ran");
   }
 }
 

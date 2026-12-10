@@ -41,7 +41,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen53InvalidRoutePatterns
         app.RunAsync([]);
         """";
 
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -50,28 +50,28 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen53InvalidRoutePatterns
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "NuruInvalidPatternRepro",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      GeneratorDriver ran = driver.RunGenerators(compilation);
-      return ran.GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGenerators(cSharpCompilation);
+      return ranGeneratorDriver.GetRunResult();
     }
 
-    private static Diagnostic[] AllDiagnostics(GeneratorDriverRunResult result) =>
-      [.. result.Diagnostics, .. result.Results.SelectMany(r => r.Diagnostics)];
+    private static Diagnostic[] AllDiagnostics(GeneratorDriverRunResult generatorDriverRunResult) =>
+      [.. generatorDriverRunResult.Diagnostics, .. generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics)];
 
-    private static string GeneratedCode(GeneratorDriverRunResult result) =>
-      string.Join("\n", result.Results.SelectMany(r => r.GeneratedSources).Select(static g => g.SourceText.ToString()));
+    private static string GeneratedCode(GeneratorDriverRunResult generatorDriverRunResult) =>
+      string.Join("\n", generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Select(static g => g.SourceText.ToString()));
 
     private static void AssertDiagnosedAndNotEmitted(string pattern, string expectedId, string? messageFragment = null)
     {
-      GeneratorDriverRunResult result = RunNuruGenerator(pattern);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(pattern);
 
-      Diagnostic? diagnostic = AllDiagnostics(result).FirstOrDefault(d => d.Id == expectedId);
+      Diagnostic? diagnostic = AllDiagnostics(generatorDriverRunResult).FirstOrDefault(d => d.Id == expectedId);
       diagnostic.ShouldNotBeNull();
       diagnostic!.Severity.ShouldBe(DiagnosticSeverity.Error);
       diagnostic.Descriptor.Category.ShouldBe("RoutePattern.Syntax");
@@ -82,7 +82,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen53InvalidRoutePatterns
         message.ShouldContain(messageFragment);
       }
 
-      string generated = GeneratedCode(result);
+      string generated = GeneratedCode(generatorDriverRunResult);
       generated.ShouldContain("// Route: greet {name}");
       generated.ShouldNotContain($"// Route: {pattern}");
     }
@@ -112,19 +112,19 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen53InvalidRoutePatterns
 
     public static async Task Should_still_diagnose_unbalanced_brace_and_not_emit_route()
     {
-      GeneratorDriverRunResult result = RunNuruGenerator("greet {name");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator("greet {name");
 
-      AllDiagnostics(result).ShouldContain(d => d.Id.StartsWith("NURU_P", StringComparison.Ordinal));
-      GeneratedCode(result).ShouldNotContain("// Route: greet {name\n");
+      AllDiagnostics(generatorDriverRunResult).ShouldContain(d => d.Id.StartsWith("NURU_P", StringComparison.Ordinal));
+      GeneratedCode(generatorDriverRunResult).ShouldNotContain("// Route: greet {name\n");
       await Task.CompletedTask;
     }
 
     public static async Task Should_still_diagnose_bad_option_and_not_emit_route()
     {
-      GeneratorDriverRunResult result = RunNuruGenerator("deploy --{x}");
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator("deploy --{x}");
 
-      AllDiagnostics(result).ShouldContain(d => d.Id.StartsWith("NURU_P", StringComparison.Ordinal));
-      GeneratedCode(result).ShouldNotContain("// Route: deploy --{x}");
+      AllDiagnostics(generatorDriverRunResult).ShouldContain(d => d.Id.StartsWith("NURU_P", StringComparison.Ordinal));
+      GeneratedCode(generatorDriverRunResult).ShouldNotContain("// Route: deploy --{x}");
       await Task.CompletedTask;
     }
   }

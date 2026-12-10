@@ -40,60 +40,60 @@ static async Task<int> RunHarnessAsync()
   const string ExpectedParentSpanId = "00f067aa0ba902b7";
   string traceparent = $"00-{ExpectedTraceId}-{ExpectedParentSpanId}-01";
 
-  using ProofSink sink = new();
-  sink.TakeTraces();
-  ProofRun command = await RunCommandAsync(
+  using ProofSink proofSink = new();
+  proofSink.TakeTraces();
+  ProofRun commandProofRun = await RunCommandAsync(
     repoRoot,
     "dotnet",
     [devPath, "workflow", "--mode", "not-a-mode"],
     new Dictionary<string, string>(StringComparer.Ordinal)
     {
-      ["OTEL_EXPORTER_OTLP_ENDPOINT"] = sink.Prefix,
+      ["OTEL_EXPORTER_OTLP_ENDPOINT"] = proofSink.Prefix,
       ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "http/protobuf",
       ["TRACEPARENT"] = traceparent,
     },
     TimeSpan.FromMinutes(10));
 
-  if (command.ExitCode == 0)
+  if (commandProofRun.ExitCode == 0)
   {
     Terminal.WriteErrorLine("dev workflow --mode not-a-mode exited 0.");
-    Terminal.WriteErrorLine(Tail(command.Stderr));
+    Terminal.WriteErrorLine(Tail(commandProofRun.Stderr));
     return 1;
   }
 
-  List<byte[]> commandBodies = sink.TakeTraces();
+  List<byte[]> commandBodies = proofSink.TakeTraces();
   if (commandBodies.Count == 0)
   {
     Terminal.WriteErrorLine("endpoint set: no /v1/traces post");
-    Terminal.WriteErrorLine(Tail(command.Stdout));
-    Terminal.WriteErrorLine(Tail(command.Stderr));
+    Terminal.WriteErrorLine(Tail(commandProofRun.Stdout));
+    Terminal.WriteErrorLine(Tail(commandProofRun.Stderr));
     return 1;
   }
 
   List<ProofSpan> commandSpans = DecodeAll(commandBodies);
-  ProofSpan workflow = ExpectSingle(commandSpans, "workflow");
-  Expect(string.Equals(workflow.TraceId, ExpectedTraceId, StringComparison.Ordinal), $"trace id {workflow.TraceId}");
-  Expect(string.Equals(workflow.ParentSpanId, ExpectedParentSpanId, StringComparison.Ordinal), $"parent span id {workflow.ParentSpanId}");
-  Expect(string.Equals(workflow.ServiceName, "timewarp-nuru-dev", StringComparison.Ordinal), $"service {workflow.ServiceName}");
-  Expect(workflow.StatusCode == 2, $"command status {workflow.StatusCode}");
-  Expect(string.Equals(Attribute(workflow, "error.type"), "ArgumentException", StringComparison.Ordinal), "error.type");
-  Expect(string.IsNullOrEmpty(workflow.StatusMessage), "command status message");
-  RejectSecrets(workflow);
+  ProofSpan workflowProofSpan = ExpectSingle(commandSpans, "workflow");
+  Expect(string.Equals(workflowProofSpan.TraceId, ExpectedTraceId, StringComparison.Ordinal), $"trace id {workflowProofSpan.TraceId}");
+  Expect(string.Equals(workflowProofSpan.ParentSpanId, ExpectedParentSpanId, StringComparison.Ordinal), $"parent span id {workflowProofSpan.ParentSpanId}");
+  Expect(string.Equals(workflowProofSpan.ServiceName, "timewarp-nuru-dev", StringComparison.Ordinal), $"service {workflowProofSpan.ServiceName}");
+  Expect(workflowProofSpan.StatusCode == 2, $"command status {workflowProofSpan.StatusCode}");
+  Expect(string.Equals(Attribute(workflowProofSpan, "error.type"), "ArgumentException", StringComparison.Ordinal), "error.type");
+  Expect(string.IsNullOrEmpty(workflowProofSpan.StatusMessage), "command status message");
+  RejectSecrets(workflowProofSpan);
   Terminal.WriteLine("command span: one workflow span, parented to TRACEPARENT, error.type ArgumentException");
 
-  ProofRun silent = await RunCommandAsync(
+  ProofRun silentProofRun = await RunCommandAsync(
     repoRoot,
     "dotnet",
     [devPath, "workflow", "--mode", "not-a-mode"],
     new Dictionary<string, string>(StringComparer.Ordinal),
     TimeSpan.FromMinutes(3));
-  if (silent.ExitCode == 0)
+  if (silentProofRun.ExitCode == 0)
   {
     Terminal.WriteErrorLine("unset-endpoint run exited 0.");
     return 1;
   }
 
-  List<byte[]> silentBodies = sink.TakeTraces();
+  List<byte[]> silentBodies = proofSink.TakeTraces();
   if (silentBodies.Count != 0)
   {
     Terminal.WriteErrorLine($"unset endpoint exported {silentBodies.Count} trace post(s).");
@@ -102,44 +102,44 @@ static async Task<int> RunHarnessAsync()
 
   Terminal.WriteLine("unset endpoint: no trace export");
 
-  ProofRun stages = await RunCommandAsync(
+  ProofRun stagesProofRun = await RunCommandAsync(
     repoRoot,
     "dotnet",
     [proofPath, "stages"],
     new Dictionary<string, string>(StringComparer.Ordinal)
     {
-      ["OTEL_EXPORTER_OTLP_ENDPOINT"] = sink.Prefix,
+      ["OTEL_EXPORTER_OTLP_ENDPOINT"] = proofSink.Prefix,
       ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "http/protobuf",
     },
     TimeSpan.FromMinutes(10));
-  if (stages.ExitCode != 0)
+  if (stagesProofRun.ExitCode != 0)
   {
     Terminal.WriteErrorLine("stage app failed");
-    Terminal.WriteErrorLine(Tail(stages.Stdout));
-    Terminal.WriteErrorLine(Tail(stages.Stderr));
+    Terminal.WriteErrorLine(Tail(stagesProofRun.Stdout));
+    Terminal.WriteErrorLine(Tail(stagesProofRun.Stderr));
     return 1;
   }
 
-  List<byte[]> stageBodies = sink.TakeTraces();
+  List<byte[]> stageBodies = proofSink.TakeTraces();
   if (stageBodies.Count == 0)
   {
     Terminal.WriteErrorLine("stage app exported no traces");
-    Terminal.WriteErrorLine(Tail(stages.Stdout));
-    Terminal.WriteErrorLine(Tail(stages.Stderr));
+    Terminal.WriteErrorLine(Tail(stagesProofRun.Stdout));
+    Terminal.WriteErrorLine(Tail(stagesProofRun.Stderr));
     return 1;
   }
 
   List<ProofSpan> stageSpans = DecodeAll(stageBodies);
-  ProofSpan pipeline = ExpectSingle(stageSpans, "workflow");
-  Expect(string.Equals(pipeline.ServiceName, "timewarp-nuru-dev", StringComparison.Ordinal), $"stage service {pipeline.ServiceName}");
-  Expect(string.Equals(Attribute(pipeline, "ProcessorCount"), Environment.ProcessorCount.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal), "ProcessorCount");
-  Expect(pipeline.StatusCode == 1, $"pipeline status {pipeline.StatusCode}");
+  ProofSpan pipelineProofSpan = ExpectSingle(stageSpans, "workflow");
+  Expect(string.Equals(pipelineProofSpan.ServiceName, "timewarp-nuru-dev", StringComparison.Ordinal), $"stage service {pipelineProofSpan.ServiceName}");
+  Expect(string.Equals(Attribute(pipelineProofSpan, "ProcessorCount"), Environment.ProcessorCount.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal), "ProcessorCount");
+  Expect(pipelineProofSpan.StatusCode == 1, $"pipeline status {pipelineProofSpan.StatusCode}");
 
   string[] prStages = ["attestation", "clean", "build", "verify-samples", "test"];
   string[] releaseStages = ["tag-gate", "check-version", "locate-run", "download-artifact", "verify", "push"];
   Expect(stageSpans.Count == 1 + prStages.Length + releaseStages.Length, $"span count {stageSpans.Count}");
-  ExpectChildren(stageSpans, pipeline, "pr", prStages, failingStage: null);
-  ExpectChildren(stageSpans, pipeline, "release", releaseStages, failingStage: "push");
+  ExpectChildren(stageSpans, pipelineProofSpan, "pr", prStages, failingStage: null);
+  ExpectChildren(stageSpans, pipelineProofSpan, "release", releaseStages, failingStage: "push");
   Terminal.WriteLine("stage spans: workflow parent plus one child per pr and release stage");
   Terminal.WriteLine("proof ok");
   return 0;
@@ -147,7 +147,7 @@ static async Task<int> RunHarnessAsync()
 
 static Task<int> RunStagesAppAsync()
 {
-  NuruApp app = NuruApp.CreateBuilder()
+  NuruApp nuruApp = NuruApp.CreateBuilder()
     .UseTelemetry(options => options.ServiceName = "timewarp-nuru-dev")
     .Map("workflow")
       .WithHandler(static () =>
@@ -160,30 +160,30 @@ static Task<int> RunStagesAppAsync()
       .Done()
     .Build();
 
-  return app.RunAsync(["workflow"]);
+  return nuruApp.RunAsync(["workflow"]);
 }
 
 static void ExpectChildren(List<ProofSpan> spans, ProofSpan pipeline, string mode, string[] stages, string? failingStage)
 {
   foreach (string stage in stages)
   {
-    ProofSpan span = spans.Single(candidate =>
+    ProofSpan proofSpan = spans.Single(candidate =>
       string.Equals(candidate.Name, stage, StringComparison.Ordinal)
       && string.Equals(Attribute(candidate, "ci.mode"), mode, StringComparison.Ordinal));
-    Expect(string.Equals(span.TraceId, pipeline.TraceId, StringComparison.Ordinal), $"{stage} trace");
-    Expect(string.Equals(span.ParentSpanId, pipeline.SpanId, StringComparison.Ordinal), $"{stage} parent");
-    Expect(string.Equals(Attribute(span, "ci.stage"), stage, StringComparison.Ordinal), $"{stage} ci.stage");
-    RejectSecrets(span);
+    Expect(string.Equals(proofSpan.TraceId, pipeline.TraceId, StringComparison.Ordinal), $"{stage} trace");
+    Expect(string.Equals(proofSpan.ParentSpanId, pipeline.SpanId, StringComparison.Ordinal), $"{stage} parent");
+    Expect(string.Equals(Attribute(proofSpan, "ci.stage"), stage, StringComparison.Ordinal), $"{stage} ci.stage");
+    RejectSecrets(proofSpan);
     if (string.Equals(stage, failingStage, StringComparison.Ordinal))
     {
-      Expect(span.StatusCode == 2, $"{stage} status");
-      Expect(string.Equals(Attribute(span, "error.type"), "PipelineAbort", StringComparison.Ordinal), $"{stage} error.type");
-      Expect(string.IsNullOrEmpty(span.StatusMessage), $"{stage} status message");
+      Expect(proofSpan.StatusCode == 2, $"{stage} status");
+      Expect(string.Equals(Attribute(proofSpan, "error.type"), "PipelineAbort", StringComparison.Ordinal), $"{stage} error.type");
+      Expect(string.IsNullOrEmpty(proofSpan.StatusMessage), $"{stage} status message");
     }
     else
     {
-      Expect(span.StatusCode == 1, $"{stage} status {span.StatusCode}");
-      Expect(!span.Attributes.ContainsKey("error.type"), $"{stage} error.type");
+      Expect(proofSpan.StatusCode == 1, $"{stage} status {proofSpan.StatusCode}");
+      Expect(!proofSpan.Attributes.ContainsKey("error.type"), $"{stage} error.type");
     }
   }
 }
@@ -203,14 +203,14 @@ static string? Attribute(ProofSpan span, string key)
 
 static void RejectSecrets(ProofSpan span)
 {
-  foreach (KeyValuePair<string, string> attribute in span.Attributes)
+  foreach (KeyValuePair<string, string> attributeKeyValuePair in span.Attributes)
   {
-    Expect(!string.Equals(attribute.Key, "error.message", StringComparison.Ordinal), "error.message");
-    Expect(!attribute.Key.Contains("api", StringComparison.OrdinalIgnoreCase), attribute.Key);
-    Expect(!attribute.Key.Contains("token", StringComparison.OrdinalIgnoreCase), attribute.Key);
-    Expect(!attribute.Key.Contains("argv", StringComparison.OrdinalIgnoreCase), attribute.Key);
-    Expect(!attribute.Value.Contains("not-a-mode", StringComparison.Ordinal), attribute.Key);
-    Expect(!attribute.Value.Contains("4bf92f3577b34da6a3ce929d0e0e4736", StringComparison.Ordinal), attribute.Key);
+    Expect(!string.Equals(attributeKeyValuePair.Key, "error.message", StringComparison.Ordinal), "error.message");
+    Expect(!attributeKeyValuePair.Key.Contains("api", StringComparison.OrdinalIgnoreCase), attributeKeyValuePair.Key);
+    Expect(!attributeKeyValuePair.Key.Contains("token", StringComparison.OrdinalIgnoreCase), attributeKeyValuePair.Key);
+    Expect(!attributeKeyValuePair.Key.Contains("argv", StringComparison.OrdinalIgnoreCase), attributeKeyValuePair.Key);
+    Expect(!attributeKeyValuePair.Value.Contains("not-a-mode", StringComparison.Ordinal), attributeKeyValuePair.Key);
+    Expect(!attributeKeyValuePair.Value.Contains("4bf92f3577b34da6a3ce929d0e0e4736", StringComparison.Ordinal), attributeKeyValuePair.Key);
   }
 }
 
@@ -246,42 +246,42 @@ static async Task<int> RunAotHarnessAsync()
   const string ExpectedTraceId = "4bf92f3577b34da6a3ce929d0e0e4736";
   const string ExpectedParentSpanId = "00f067aa0ba902b7";
   string traceparent = $"00-{ExpectedTraceId}-{ExpectedParentSpanId}-01";
-  using ProofSink sink = new();
-  sink.TakeTraces();
-  ProofRun command = await RunCommandAsync(
+  using ProofSink proofSink = new();
+  proofSink.TakeTraces();
+  ProofRun commandProofRun = await RunCommandAsync(
     repoRoot,
     devBinary,
     ["workflow", "--mode", "not-a-mode"],
     new Dictionary<string, string>(StringComparer.Ordinal)
     {
-      ["OTEL_EXPORTER_OTLP_ENDPOINT"] = sink.Prefix,
+      ["OTEL_EXPORTER_OTLP_ENDPOINT"] = proofSink.Prefix,
       ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "http/protobuf",
       ["TRACEPARENT"] = traceparent,
     },
     TimeSpan.FromMinutes(2));
 
-  if (command.ExitCode == 0)
+  if (commandProofRun.ExitCode == 0)
   {
     Terminal.WriteErrorLine("bin/dev exited 0.");
-    Terminal.WriteErrorLine(Tail(command.Stderr));
+    Terminal.WriteErrorLine(Tail(commandProofRun.Stderr));
     return 1;
   }
 
-  List<ProofSpan> commandSpans = DecodeAll(sink.TakeTraces());
-  ProofSpan workflow = ExpectSingle(commandSpans, "workflow");
-  Expect(string.Equals(workflow.TraceId, ExpectedTraceId, StringComparison.Ordinal), $"aot trace id {workflow.TraceId}");
-  Expect(string.Equals(workflow.ParentSpanId, ExpectedParentSpanId, StringComparison.Ordinal), $"aot parent span id {workflow.ParentSpanId}");
-  Expect(string.Equals(workflow.ServiceName, "timewarp-nuru-dev", StringComparison.Ordinal), $"aot service {workflow.ServiceName}");
-  Expect(string.Equals(Attribute(workflow, "error.type"), "ArgumentException", StringComparison.Ordinal), "aot error.type");
-  RejectSecrets(workflow);
+  List<ProofSpan> commandSpans = DecodeAll(proofSink.TakeTraces());
+  ProofSpan workflowProofSpan = ExpectSingle(commandSpans, "workflow");
+  Expect(string.Equals(workflowProofSpan.TraceId, ExpectedTraceId, StringComparison.Ordinal), $"aot trace id {workflowProofSpan.TraceId}");
+  Expect(string.Equals(workflowProofSpan.ParentSpanId, ExpectedParentSpanId, StringComparison.Ordinal), $"aot parent span id {workflowProofSpan.ParentSpanId}");
+  Expect(string.Equals(workflowProofSpan.ServiceName, "timewarp-nuru-dev", StringComparison.Ordinal), $"aot service {workflowProofSpan.ServiceName}");
+  Expect(string.Equals(Attribute(workflowProofSpan, "error.type"), "ArgumentException", StringComparison.Ordinal), "aot error.type");
+  RejectSecrets(workflowProofSpan);
 
-  ProofRun silent = await RunCommandAsync(
+  ProofRun silentProofRun = await RunCommandAsync(
     repoRoot,
     devBinary,
     ["workflow", "--mode", "not-a-mode"],
     new Dictionary<string, string>(StringComparer.Ordinal),
     TimeSpan.FromMinutes(1));
-  if (silent.ExitCode == 0 || sink.TakeTraces().Count != 0)
+  if (silentProofRun.ExitCode == 0 || proofSink.TakeTraces().Count != 0)
   {
     Terminal.WriteErrorLine("aot unset endpoint exported or exited 0.");
     return 1;
@@ -298,37 +298,37 @@ static async Task<ProofRun> RunCommandAsync(
   Dictionary<string, string> environment,
   TimeSpan timeout)
 {
-  ShellBuilder command = Shell.Builder(executable)
+  ShellBuilder commandShellBuilder = Shell.Builder(executable)
     .WithArguments([.. arguments])
     .WithWorkingDirectory(repoRoot)
     .WithNoValidation()
     .WithTimeout(timeout);
 
-  foreach (System.Collections.DictionaryEntry entry in Environment.GetEnvironmentVariables())
+  foreach (System.Collections.DictionaryEntry dictionaryEntry in Environment.GetEnvironmentVariables())
   {
-    if (entry.Key is not string key)
+    if (dictionaryEntry.Key is not string key)
     {
       continue;
     }
 
     if (key.StartsWith("OTEL_", StringComparison.Ordinal) || key is "TRACEPARENT" or "TRACESTATE")
     {
-      command = command.WithEnvironmentVariable(key, null);
+      commandShellBuilder = commandShellBuilder.WithEnvironmentVariable(key, null);
     }
   }
 
-  foreach (KeyValuePair<string, string> pair in environment)
+  foreach (KeyValuePair<string, string> keyValuePair in environment)
   {
-    command = command.WithEnvironmentVariable(pair.Key, pair.Value);
+    commandShellBuilder = commandShellBuilder.WithEnvironmentVariable(keyValuePair.Key, keyValuePair.Value);
   }
 
-  CommandOutput output = await command.CaptureAsync();
-  if (output.TimedOut)
+  CommandOutput commandOutput = await commandShellBuilder.CaptureAsync();
+  if (commandOutput.TimedOut)
   {
     throw new InvalidOperationException($"timed out: {executable} {string.Join(' ', arguments)}");
   }
 
-  return new ProofRun(output.ExitCode, output.Stdout, output.Stderr, []);
+  return new ProofRun(commandOutput.ExitCode, commandOutput.Stdout, commandOutput.Stderr, []);
 }
 
 static string Tail(string text)
@@ -375,19 +375,19 @@ sealed class ProofSpan
 
 sealed class ProofSink : IDisposable
 {
-  private readonly HttpListener Listener = new();
+  private readonly HttpListener HttpListener = new();
   private readonly List<byte[]> Bodies = [];
   private readonly Task Loop;
 
   internal ProofSink()
   {
-    using TcpListener probe = new(IPAddress.Loopback, 0);
-    probe.Start();
-    int port = ((IPEndPoint)probe.LocalEndpoint).Port;
-    probe.Stop();
+    using TcpListener probeTcpListener = new(IPAddress.Loopback, 0);
+    probeTcpListener.Start();
+    int port = ((IPEndPoint)probeTcpListener.LocalEndpoint).Port;
+    probeTcpListener.Stop();
     Prefix = $"http://127.0.0.1:{port}/";
-    Listener.Prefixes.Add(Prefix);
-    Listener.Start();
+    HttpListener.Prefixes.Add(Prefix);
+    HttpListener.Start();
     Loop = Task.Run(ServeAsync);
   }
 
@@ -406,7 +406,7 @@ sealed class ProofSink : IDisposable
 
   public void Dispose()
   {
-    Listener.Close();
+    HttpListener.Close();
     try
     {
       Loop.Wait(TimeSpan.FromSeconds(2));
@@ -418,20 +418,20 @@ sealed class ProofSink : IDisposable
 
   private async Task ServeAsync()
   {
-    while (Listener.IsListening)
+    while (HttpListener.IsListening)
     {
-      HttpListenerContext context;
+      HttpListenerContext httpListenerContext;
       try
       {
-        context = await Listener.GetContextAsync();
+        httpListenerContext = await HttpListener.GetContextAsync();
       }
       catch (Exception exception) when (exception is HttpListenerException or ObjectDisposedException)
       {
         return;
       }
 
-      byte[] body = await ReadBodyAsync(context.Request);
-      if (string.Equals(context.Request.Url?.AbsolutePath, "/v1/traces", StringComparison.Ordinal))
+      byte[] body = await ReadBodyAsync(httpListenerContext.Request);
+      if (string.Equals(httpListenerContext.Request.Url?.AbsolutePath, "/v1/traces", StringComparison.Ordinal))
       {
         lock (Bodies)
         {
@@ -439,8 +439,8 @@ sealed class ProofSink : IDisposable
         }
       }
 
-      context.Response.StatusCode = 200;
-      context.Response.Close();
+      httpListenerContext.Response.StatusCode = 200;
+      httpListenerContext.Response.Close();
     }
   }
 
@@ -454,20 +454,20 @@ sealed class ProofSink : IDisposable
     }
   }
 
-  private static async Task<byte[]> ReadBodyAsync(HttpListenerRequest request)
+  private static async Task<byte[]> ReadBodyAsync(HttpListenerRequest httpListenerRequest)
   {
-    using MemoryStream raw = new();
-    await request.InputStream.CopyToAsync(raw);
-    byte[] body = raw.ToArray();
-    if (!string.Equals(request.Headers["Content-Encoding"], "gzip", StringComparison.OrdinalIgnoreCase))
+    using MemoryStream rawMemoryStream = new();
+    await httpListenerRequest.InputStream.CopyToAsync(rawMemoryStream);
+    byte[] body = rawMemoryStream.ToArray();
+    if (!string.Equals(httpListenerRequest.Headers["Content-Encoding"], "gzip", StringComparison.OrdinalIgnoreCase))
     {
       return body;
     }
 
-    using MemoryStream source = new(body);
-    using System.IO.Compression.GZipStream gzip = new(source, System.IO.Compression.CompressionMode.Decompress);
-    using MemoryStream decoded = new();
-    gzip.CopyTo(decoded);
-    return decoded.ToArray();
+    using MemoryStream sourceMemoryStream = new(body);
+    using System.IO.Compression.GZipStream gZipStream = new(sourceMemoryStream, System.IO.Compression.CompressionMode.Decompress);
+    using MemoryStream decodedMemoryStream = new();
+    gZipStream.CopyTo(decodedMemoryStream);
+    return decodedMemoryStream.ToArray();
   }
 }

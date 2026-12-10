@@ -33,14 +33,14 @@ public interface IGen26ChainB
 
 public class Gen26ChainB : IGen26ChainB
 {
-  private readonly IGen26ChainC _chainC;
+  private readonly IGen26ChainC Gen26ChainC;
 
-  public Gen26ChainB(IGen26ChainC chainC)
+  public Gen26ChainB(IGen26ChainC gen26ChainC)
   {
-    _chainC = chainC;
+    Gen26ChainC = gen26ChainC;
   }
 
-  public string GetChainB() => $"ChainB({_chainC.GetChainC()})";
+  public string GetChainB() => $"ChainB({Gen26ChainC.GetChainC()})";
 }
 
 public interface IGen26ChainA
@@ -50,14 +50,14 @@ public interface IGen26ChainA
 
 public class Gen26ChainA : IGen26ChainA
 {
-  private readonly IGen26ChainB _chainB;
+  private readonly IGen26ChainB Gen26ChainB;
 
-  public Gen26ChainA(IGen26ChainB chainB)
+  public Gen26ChainA(IGen26ChainB gen26ChainB)
   {
-    _chainB = chainB;
+    Gen26ChainB = gen26ChainB;
   }
 
-  public string GetChainA() => $"ChainA({_chainB.GetChainB()})";
+  public string GetChainA() => $"ChainA({Gen26ChainB.GetChainB()})";
 }
 
 public interface IGen26DiamondD
@@ -77,14 +77,14 @@ public interface IGen26DiamondB
 
 public class Gen26DiamondB : IGen26DiamondB
 {
-  private readonly IGen26DiamondD _diamondD;
+  private readonly IGen26DiamondD Gen26DiamondD;
 
-  public Gen26DiamondB(IGen26DiamondD diamondD)
+  public Gen26DiamondB(IGen26DiamondD gen26DiamondD)
   {
-    _diamondD = diamondD;
+    Gen26DiamondD = gen26DiamondD;
   }
 
-  public string GetDiamondB() => $"B({_diamondD.GetDiamondD()})";
+  public string GetDiamondB() => $"B({Gen26DiamondD.GetDiamondD()})";
 }
 
 public interface IGen26DiamondC
@@ -94,14 +94,14 @@ public interface IGen26DiamondC
 
 public class Gen26DiamondC : IGen26DiamondC
 {
-  private readonly IGen26DiamondD _diamondD;
+  private readonly IGen26DiamondD Gen26DiamondD;
 
-  public Gen26DiamondC(IGen26DiamondD diamondD)
+  public Gen26DiamondC(IGen26DiamondD gen26DiamondD)
   {
-    _diamondD = diamondD;
+    Gen26DiamondD = gen26DiamondD;
   }
 
-  public string GetDiamondC() => $"C({_diamondD.GetDiamondD()})";
+  public string GetDiamondC() => $"C({Gen26DiamondD.GetDiamondD()})";
 }
 
 public interface IGen26DiamondA
@@ -111,16 +111,16 @@ public interface IGen26DiamondA
 
 public class Gen26DiamondA : IGen26DiamondA
 {
-  private readonly IGen26DiamondB _diamondB;
-  private readonly IGen26DiamondC _diamondC;
+  private readonly IGen26DiamondB Gen26DiamondB;
+  private readonly IGen26DiamondC Gen26DiamondC;
 
-  public Gen26DiamondA(IGen26DiamondB diamondB, IGen26DiamondC diamondC)
+  public Gen26DiamondA(IGen26DiamondB gen26DiamondB, IGen26DiamondC gen26DiamondC)
   {
-    _diamondB = diamondB;
-    _diamondC = diamondC;
+    Gen26DiamondB = gen26DiamondB;
+    Gen26DiamondC = gen26DiamondC;
   }
 
-  public string GetDiamondA() => $"A({_diamondB.GetDiamondB()}, {_diamondC.GetDiamondC()})";
+  public string GetDiamondA() => $"A({Gen26DiamondB.GetDiamondB()}, {Gen26DiamondC.GetDiamondC()})";
 }
 
 public interface IGen26CircularX
@@ -172,14 +172,14 @@ public interface IGen26SingletonWithTransient
 
 public class Gen26SingletonWithTransient : IGen26SingletonWithTransient
 {
-  private readonly IGen26TransientDep _transientDep;
+  private readonly IGen26TransientDep Gen26TransientDep;
 
-  public Gen26SingletonWithTransient(IGen26TransientDep transientDep)
+  public Gen26SingletonWithTransient(IGen26TransientDep gen26TransientDep)
   {
-    _transientDep = transientDep;
+    Gen26TransientDep = gen26TransientDep;
   }
 
-  public int GetTransientInstanceId() => _transientDep.GetInstanceId();
+  public int GetTransientInstanceId() => Gen26TransientDep.GetInstanceId();
 }
 
 namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolutionGraphs
@@ -195,10 +195,10 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolutionGraphs
 
     public static async Task Should_resolve_multi_level_chain()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services =>
         {
           services.AddTransient<IGen26ChainC, Gen26ChainC>();
@@ -211,9 +211,9 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolutionGraphs
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen26-chain"]);
+      int exitCode = await nuruApp.RunAsync(["gen26-chain"]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("ChainA(ChainB(ChainC))").ShouldBeTrue();
+      testTerminal.OutputContains("ChainA(ChainB(ChainC))").ShouldBeTrue();
     }
   }
 
@@ -228,10 +228,10 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolutionGraphs
 
     public static async Task Should_resolve_diamond_pattern()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services =>
         {
           services.AddSingleton<IGen26DiamondD, Gen26DiamondD>();
@@ -245,9 +245,9 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolutionGraphs
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen26-diamond"]);
+      int exitCode = await nuruApp.RunAsync(["gen26-diamond"]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("A(B(D), C(D))").ShouldBeTrue();
+      testTerminal.OutputContains("A(B(D), C(D))").ShouldBeTrue();
     }
   }
 
@@ -262,10 +262,10 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolutionGraphs
 
     public static async Task Should_use_default_value_for_optional_parameter_with_runtime_di()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(services =>
         {
@@ -277,9 +277,9 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolutionGraphs
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["gen26-optional"]);
+      int exitCode = await nuruApp.RunAsync(["gen26-optional"]);
       exitCode.ShouldBe(0);
-      terminal.OutputContains("DEFAULT-Value").ShouldBeTrue();
+      testTerminal.OutputContains("DEFAULT-Value").ShouldBeTrue();
     }
   }
 
@@ -295,11 +295,11 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolutionGraphs
     public static async Task Should_warn_on_singleton_depending_on_transient()
     {
       Gen26TransientDep.Reset();
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
 #pragma warning disable NURU056 // Singleton depends on Transient - intentional for test
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(services =>
         {
           services.AddTransient<IGen26TransientDep, Gen26TransientDep>();
@@ -312,9 +312,9 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolutionGraphs
         .Build();
 #pragma warning restore NURU056
 
-      int exitCode = await app.RunAsync(["gen26-lifetime"]);
+      int exitCode = await nuruApp.RunAsync(["gen26-lifetime"]);
       exitCode.ShouldBe(0);
-      terminal.Output.ShouldNotBeEmpty();
+      testTerminal.Output.ShouldNotBeEmpty();
     }
   }
 }

@@ -24,13 +24,13 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EdgeCases
 
   public static async Task Should_handle_very_long_input()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
     string longArg = new('x', 1000);
-    terminal.QueueLine($"echo {longArg}");
-    terminal.QueueLine("exit");
+    testTerminal.QueueLine($"echo {longArg}");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {text}")
         .WithHandler((string text) => text)
         .AsCommand()
@@ -38,72 +38,72 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EdgeCases
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle very long input");
   }
 
   public static async Task Should_handle_unicode_input()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle unicode characters");
   }
 
   public static async Task Should_handle_empty_input()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("");
-    terminal.QueueLine("");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("");
+    testTerminal.QueueLine("");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle empty input");
   }
 
   public static async Task Should_handle_whitespace_only_input()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("   ");
-    terminal.QueueLine("\t");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("   ");
+    testTerminal.QueueLine("\t");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle whitespace-only input");
   }
 
   public static async Task Should_handle_special_characters_in_commands()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("echo \"Hello!@#$%^&*()\"");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("echo \"Hello!@#$%^&*()\"");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {text}")
         .WithHandler((string text) => text)
         .AsCommand()
@@ -111,68 +111,68 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EdgeCases
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle special characters");
   }
 
   public static async Task Should_handle_rapid_commands()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
     for (int i = 0; i < 50; i++)
     {
-      terminal.QueueLine("noop");
+      testTerminal.QueueLine("noop");
     }
 
-    terminal.QueueLine("exit");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("noop").WithHandler(() => "OK").AsCommand().Done()
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle rapid commands");
   }
 
   public static async Task Should_handle_window_width_edge_cases()
   {
-    using TestTerminal terminal = new();
-    terminal.WindowWidth = 10;
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.WindowWidth = 10;
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle narrow window");
   }
 
   public static async Task Should_handle_zero_max_history()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("cmd1");
-    terminal.QueueLine("cmd2");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("cmd1");
+    testTerminal.QueueLine("cmd2");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("cmd{n}").WithHandler((string n) => n).AsCommand().Done()
       .AddRepl(options => options.MaxHistorySize = 0)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Should handle zero max history");
   }
   }

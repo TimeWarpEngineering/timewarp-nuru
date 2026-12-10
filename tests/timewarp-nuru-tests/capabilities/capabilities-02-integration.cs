@@ -20,152 +20,152 @@ public class CapabilitiesIntegrationTests
 
   public static async Task Should_output_valid_json_for_capabilities_route()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("mycommand").WithHandler(() => "ok").Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--capabilities"]);
+    int exitCode = await nuruApp.RunAsync(["--capabilities"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("\"endpoints\":").ShouldBeTrue("Should contain endpoints array");
-    terminal.OutputContains("\"pattern\":").ShouldBeTrue("Should contain pattern field");
-    terminal.OutputContains("\"kind\":").ShouldBeTrue("Should contain kind field");
+    testTerminal.OutputContains("\"endpoints\":").ShouldBeTrue("Should contain endpoints array");
+    testTerminal.OutputContains("\"pattern\":").ShouldBeTrue("Should contain pattern field");
+    testTerminal.OutputContains("\"kind\":").ShouldBeTrue("Should contain kind field");
   }
 
   public static async Task Should_include_user_commands_in_capabilities()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}").WithHandler((string env) => $"Deployed to {env}").WithDescription("Deploy to environment").Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    terminal.OutputContains("deploy {env}").ShouldBeTrue("Should contain user command pattern");
-    terminal.OutputContains("Deploy to environment").ShouldBeTrue("Should contain user command description");
+    testTerminal.OutputContains("deploy {env}").ShouldBeTrue("Should contain user command pattern");
+    testTerminal.OutputContains("Deploy to environment").ShouldBeTrue("Should contain user command description");
   }
 
   public static async Task Should_exclude_hidden_routes_from_capabilities()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("mycommand").WithHandler(() => "user command").WithDescription("User command").Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    terminal.OutputContains("\"--capabilities\"").ShouldBeFalse("Should not contain --capabilities");
-    terminal.OutputContains("\"--help\"").ShouldBeFalse("Should not contain --help");
-    terminal.OutputContains("\"--version,-v\"").ShouldBeFalse("Should not contain --version");
-    terminal.OutputContains("\"exit\"").ShouldBeFalse("Should not contain exit");
-    terminal.OutputContains("\"quit\"").ShouldBeFalse("Should not contain quit");
-    terminal.OutputContains("\"__complete\"").ShouldBeFalse("Should not contain __complete");
+    testTerminal.OutputContains("\"--capabilities\"").ShouldBeFalse("Should not contain --capabilities");
+    testTerminal.OutputContains("\"--help\"").ShouldBeFalse("Should not contain --help");
+    testTerminal.OutputContains("\"--version,-v\"").ShouldBeFalse("Should not contain --version");
+    testTerminal.OutputContains("\"exit\"").ShouldBeFalse("Should not contain exit");
+    testTerminal.OutputContains("\"quit\"").ShouldBeFalse("Should not contain quit");
+    testTerminal.OutputContains("\"__complete\"").ShouldBeFalse("Should not contain __complete");
 
-    terminal.OutputContains("mycommand").ShouldBeTrue("Should contain user command");
+    testTerminal.OutputContains("mycommand").ShouldBeTrue("Should contain user command");
   }
 
   public static async Task Should_show_correct_kind_for_query_command()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "status").WithDescription("Show status").AsQuery().Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    terminal.OutputContains("\"kind\": \"query\"").ShouldBeTrue("Should show query kind");
+    testTerminal.OutputContains("\"kind\": \"query\"").ShouldBeTrue("Should show query kind");
   }
 
   public static async Task Should_show_correct_kind_for_idempotent_command()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("set {key} {value}").WithHandler((string key, string value) => $"{key}={value}").WithDescription("Set a configuration value").AsIdempotentCommand().Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    terminal.OutputContains("\"kind\": \"idempotentCommand\"").ShouldBeTrue("Should show idempotentCommand kind");
+    testTerminal.OutputContains("\"kind\": \"idempotentCommand\"").ShouldBeTrue("Should show idempotentCommand kind");
   }
 
   public static async Task Should_include_typed_parameter_info()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("listen {port:int}").WithHandler((int port) => $"Listening on {port}").WithDescription("Listen on port").Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    terminal.OutputContains("\"name\": \"port\"").ShouldBeTrue("Should contain parameter name");
-    terminal.OutputContains("\"type\": \"int\"").ShouldBeTrue("Should contain parameter type");
+    testTerminal.OutputContains("\"name\": \"port\"").ShouldBeTrue("Should contain parameter name");
+    testTerminal.OutputContains("\"type\": \"int\"").ShouldBeTrue("Should contain parameter type");
   }
 
   public static async Task Should_include_option_info_with_alias()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("build --output,-o {path}").WithHandler((string path) => $"Output to {path}").WithDescription("Build project").Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    terminal.OutputContains("\"name\": \"output\"").ShouldBeTrue("Should contain option name");
-    terminal.OutputContains("\"alias\": \"o\"").ShouldBeTrue("Should contain option alias");
+    testTerminal.OutputContains("\"name\": \"output\"").ShouldBeTrue("Should contain option name");
+    testTerminal.OutputContains("\"alias\": \"o\"").ShouldBeTrue("Should contain option alias");
   }
 
   public static async Task Should_output_capabilities_with_valid_structure()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("test").WithHandler(() => "ok").Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["--capabilities"]);
+    int exitCode = await nuruApp.RunAsync(["--capabilities"]);
 
     exitCode.ShouldBe(0);
 
-    terminal.OutputContains("\"name\":").ShouldBeTrue("Should contain name field");
-    terminal.OutputContains("\"endpoints\":").ShouldBeTrue("Should contain endpoints array");
+    testTerminal.OutputContains("\"name\":").ShouldBeTrue("Should contain name field");
+    testTerminal.OutputContains("\"endpoints\":").ShouldBeTrue("Should contain endpoints array");
 
-    terminal.OutputContains("\"version\":").ShouldBeTrue("Should contain version field");
+    testTerminal.OutputContains("\"version\":").ShouldBeTrue("Should contain version field");
   }
 
   public static async Task Should_parse_output_as_valid_json()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "ok").AsQuery().Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    string output = terminal.AllOutput;
+    string output = testTerminal.AllOutput;
 
-    using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(output);
-    doc.RootElement.GetProperty("name").GetString().ShouldNotBeNullOrEmpty();
-    doc.RootElement.GetProperty("version").GetString().ShouldNotBeNullOrEmpty();
-    doc.RootElement.GetProperty("endpoints").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Array);
-    System.Text.Json.JsonElement invocation = doc.RootElement.GetProperty("invocation");
+    using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(output);
+    jsonDocument.RootElement.GetProperty("name").GetString().ShouldNotBeNullOrEmpty();
+    jsonDocument.RootElement.GetProperty("version").GetString().ShouldNotBeNullOrEmpty();
+    jsonDocument.RootElement.GetProperty("endpoints").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Array);
+    System.Text.Json.JsonElement invocation = jsonDocument.RootElement.GetProperty("invocation");
     invocation.GetProperty("jsonArgs").GetString().ShouldBe("--json-args");
     invocation.GetProperty("stdin").GetString().ShouldBe("-");
     invocation.GetProperty("filePrefix").GetString().ShouldBe("@");
@@ -175,37 +175,37 @@ public class CapabilitiesIntegrationTests
 
   public static async Task Should_deserialize_output_to_capabilities_response()
   {
-    using TestTerminal terminal = new();
+    using TestTerminal testTerminal = new();
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}").WithHandler((string name) => $"Hello {name}").WithDescription("Greet someone").AsQuery().Done()
       .Build();
 
-    await app.RunAsync(["--capabilities"]);
+    await nuruApp.RunAsync(["--capabilities"]);
 
-    string output = terminal.AllOutput;
-    CapabilitiesResponse? response = System.Text.Json.JsonSerializer.Deserialize(output, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    string output = testTerminal.AllOutput;
+    CapabilitiesResponse? capabilitiesResponse = System.Text.Json.JsonSerializer.Deserialize(output, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    response.ShouldNotBeNull();
-    response.Endpoints.Count.ShouldBeGreaterThan(0);
-    AssertStandardInvocation(response.Invocation);
+    capabilitiesResponse.ShouldNotBeNull();
+    capabilitiesResponse.Endpoints.Count.ShouldBeGreaterThan(0);
+    AssertStandardInvocation(capabilitiesResponse.Invocation);
 
-    EndpointCapability greet = response.Endpoints.First(e => e.Pattern.Contains("greet"));
-    greet.Kind.ShouldBe(EndpointKind.Query);
-    greet.Description.ShouldBe("Greet someone");
-    greet.Parameters.Count.ShouldBe(1);
-    greet.Parameters[0].Name.ShouldBe("name");
+    EndpointCapability greetEndpointCapability = capabilitiesResponse.Endpoints.First(e => e.Pattern.Contains("greet"));
+    greetEndpointCapability.Kind.ShouldBe(EndpointKind.Query);
+    greetEndpointCapability.Description.ShouldBe("Greet someone");
+    greetEndpointCapability.Parameters.Count.ShouldBe(1);
+    greetEndpointCapability.Parameters[0].Name.ShouldBe("name");
   }
 
-  private static void AssertStandardInvocation(InvocationCapability? invocation)
+  private static void AssertStandardInvocation(InvocationCapability? invocationCapability)
   {
-    invocation.ShouldNotBeNull();
-    invocation.JsonArgs.ShouldBe("--json-args");
-    invocation.Stdin.ShouldBe("-");
-    invocation.FilePrefix.ShouldBe("@");
-    invocation.Merge.ShouldBe("argvOverridesJson");
-    invocation.UnknownKeys.ShouldBe("error");
+    invocationCapability.ShouldNotBeNull();
+    invocationCapability.JsonArgs.ShouldBe("--json-args");
+    invocationCapability.Stdin.ShouldBe("-");
+    invocationCapability.FilePrefix.ShouldBe("@");
+    invocationCapability.Merge.ShouldBe("argvOverridesJson");
+    invocationCapability.UnknownKeys.ShouldBe("error");
   }
 }
 

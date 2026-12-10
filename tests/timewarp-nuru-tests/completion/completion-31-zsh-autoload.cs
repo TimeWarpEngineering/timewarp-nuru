@@ -234,12 +234,12 @@ public class ZshAutoloadTests
       string driverPath = Path.Combine(dir, "driver.zsh");
       await File.WriteAllTextAsync(driverPath, driver);
 
-      CommandOutput output = await Shell.Builder("zsh")
+      CommandOutput commandOutput = await Shell.Builder("zsh")
         .WithArguments("-f", driverPath, dir)
         .WithEnvironmentVariable("ZDOTDIR", dir)
         .WithNoValidation()
         .CaptureAsync();
-      return (output.ExitCode, output.Stdout, output.Stderr);
+      return (commandOutput.ExitCode, commandOutput.Stdout, commandOutput.Stderr);
     }
     finally
     {

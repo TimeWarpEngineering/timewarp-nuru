@@ -42,13 +42,13 @@ public class DaemonConcurrencyTests
 
   private static NuruApp CreateApp()
   {
-    NuruApp app = NuruApp.CreateBuilder()
+    NuruApp nuruApp = NuruApp.CreateBuilder()
       .WithName("dcc-app")
       .Map("dcc-hold {name}").WithHandler(async (string name, ITerminal terminal, CancellationToken cancellationToken) =>
       {
         await terminal.WriteLineAsync($"start {name}");
         await CcConsole.WriteLineAsync($"console {name}");
-        await CcRendezvous.Current.EnterAsync(name, cancellationToken);
+        await CcRendezvous.CurrentCcRendezvous.EnterAsync(name, cancellationToken);
         NuruCallContext.CurrentExitCode = name == "a" ? 3 : 4;
         return $"{name}@{NuruCallContext.CurrentDirectory}";
       }).AsCommand().Done()
@@ -60,16 +60,16 @@ public class DaemonConcurrencyTests
         }
         catch (OperationCanceledException)
         {
-          CcRendezvous.Current.Cancelled(name);
+          CcRendezvous.CurrentCcRendezvous.Cancelled(name);
           throw;
         }
       }).AsCommand().Done()
-      .Map("dcc-excl {n:int}").WithHandler((int n) => CcTracker.Current.RunAsync(n)).AsQuery().Exclusive().Done()
-      .Map("dcc-free {n:int}").WithHandler((int n) => CcTracker.Current.RunAsync(n)).AsQuery().Done()
+      .Map("dcc-excl {n:int}").WithHandler((int n) => CcTracker.CurrentCcTracker.RunAsync(n)).AsQuery().Exclusive().Done()
+      .Map("dcc-free {n:int}").WithHandler((int n) => CcTracker.CurrentCcTracker.RunAsync(n)).AsQuery().Done()
       .Map<DccSoakQuery>()
       .Map<DccCodeQuery>()
       .Build();
-    return app;
+    return nuruApp;
   }
 
   private static NuruDaemonOptions CreateOptions(TimeSpan? idleTimeout = null, bool exclusiveCalls = false) => new()
@@ -79,47 +79,47 @@ public class DaemonConcurrencyTests
     ExclusiveCalls = exclusiveCalls
   };
 
-  private static async Task<(Task<int> Server, CancellationTokenSource Stop)> StartAsync(NuruApp app, NuruDaemonOptions options)
+  private static async Task<(Task<int> Server, CancellationTokenSource Stop)> StartAsync(NuruApp nuruApp, NuruDaemonOptions nuruDaemonOptions)
   {
-    CancellationTokenSource stop = new();
-    Task<int> server = Task.Run(() => NuruDaemonServer.RunAsync(app, options, stop.Token));
-    NuruDaemonClient client = new(options);
-    for (int i = 0; i < 100 && await client.PingAsync(app) is null; i++)
+    CancellationTokenSource stopCancellationTokenSource = new();
+    Task<int> server = Task.Run(() => NuruDaemonServer.RunAsync(nuruApp, nuruDaemonOptions, stopCancellationTokenSource.Token));
+    NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
+    for (int i = 0; i < 100 && await nuruDaemonClient.PingAsync(nuruApp) is null; i++)
       await Task.Delay(50);
-    return (server, stop);
+    return (server, stopCancellationTokenSource);
   }
 
-  private static async Task StopAsync(Task<int> server, CancellationTokenSource stop)
+  private static async Task StopAsync(Task<int> server, CancellationTokenSource stopCancellationTokenSource)
   {
-    await stop.CancelAsync();
+    await stopCancellationTokenSource.CancelAsync();
     (await server.WaitAsync(TimeSpan.FromSeconds(10))).ShouldBe(0);
-    stop.Dispose();
+    stopCancellationTokenSource.Dispose();
   }
 
   private static async Task<(int ExitCode, string Stdout, string Stderr)> RunInAsync(string socketPath, string workingDirectory, params string[] args)
   {
     using Socket socket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
     await socket.ConnectAsync(new UnixDomainSocketEndPoint(socketPath));
-    await using NetworkStream stream = new(socket);
-    using MemoryStream request = new();
-    using (Utf8JsonWriter writer = new(request))
+    await using NetworkStream networkStream = new(socket);
+    using MemoryStream requestMemoryStream = new();
+    using (Utf8JsonWriter utf8JsonWriter = new(requestMemoryStream))
     {
-      writer.WriteStartObject();
-      writer.WriteNumber("v", 1);
-      writer.WriteString("op", "run");
-      writer.WriteStartArray("args");
+      utf8JsonWriter.WriteStartObject();
+      utf8JsonWriter.WriteNumber("v", 1);
+      utf8JsonWriter.WriteString("op", "run");
+      utf8JsonWriter.WriteStartArray("args");
       foreach (string arg in args)
-        writer.WriteStringValue(arg);
-      writer.WriteEndArray();
-      writer.WriteString("cwd", workingDirectory);
-      writer.WriteEndObject();
+        utf8JsonWriter.WriteStringValue(arg);
+      utf8JsonWriter.WriteEndArray();
+      utf8JsonWriter.WriteString("cwd", workingDirectory);
+      utf8JsonWriter.WriteEndObject();
     }
 
-    request.WriteByte((byte)'\n');
-    await stream.WriteAsync(request.ToArray());
-    using StreamReader reader = new(stream, Encoding.UTF8, leaveOpen: true);
-    using JsonDocument response = JsonDocument.Parse(await reader.ReadLineAsync() ?? "{}");
-    JsonElement root = response.RootElement;
+    requestMemoryStream.WriteByte((byte)'\n');
+    await networkStream.WriteAsync(requestMemoryStream.ToArray());
+    using StreamReader streamReader = new(networkStream, Encoding.UTF8, leaveOpen: true);
+    using JsonDocument responseJsonDocument = JsonDocument.Parse(await streamReader.ReadLineAsync() ?? "{}");
+    JsonElement root = responseJsonDocument.RootElement;
     return (root.GetProperty("exitCode").GetInt32(), root.GetProperty("stdout").GetString()!, root.GetProperty("stderr").GetString()!);
   }
 
@@ -127,43 +127,43 @@ public class DaemonConcurrencyTests
   {
     using Socket socket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
     await socket.ConnectAsync(new UnixDomainSocketEndPoint(socketPath));
-    await using NetworkStream stream = new(socket);
-    using JsonDocument arguments = JsonDocument.Parse(argumentsJson);
-    using MemoryStream request = new();
-    using (Utf8JsonWriter writer = new(request))
+    await using NetworkStream networkStream = new(socket);
+    using JsonDocument argumentsJsonDocument = JsonDocument.Parse(argumentsJson);
+    using MemoryStream requestMemoryStream = new();
+    using (Utf8JsonWriter utf8JsonWriter = new(requestMemoryStream))
     {
-      writer.WriteStartObject();
-      writer.WriteNumber("v", 1);
-      writer.WriteString("op", "invoke");
-      writer.WriteString("route", route);
-      writer.WritePropertyName("arguments");
-      arguments.RootElement.WriteTo(writer);
-      writer.WriteString("cwd", workingDirectory);
-      writer.WriteEndObject();
+      utf8JsonWriter.WriteStartObject();
+      utf8JsonWriter.WriteNumber("v", 1);
+      utf8JsonWriter.WriteString("op", "invoke");
+      utf8JsonWriter.WriteString("route", route);
+      utf8JsonWriter.WritePropertyName("arguments");
+      argumentsJsonDocument.RootElement.WriteTo(utf8JsonWriter);
+      utf8JsonWriter.WriteString("cwd", workingDirectory);
+      utf8JsonWriter.WriteEndObject();
     }
 
-    request.WriteByte((byte)'\n');
-    await stream.WriteAsync(request.ToArray());
-    using StreamReader reader = new(stream, Encoding.UTF8, leaveOpen: true);
-    using JsonDocument response = JsonDocument.Parse(await reader.ReadLineAsync() ?? "{}");
-    JsonElement root = response.RootElement;
+    requestMemoryStream.WriteByte((byte)'\n');
+    await networkStream.WriteAsync(requestMemoryStream.ToArray());
+    using StreamReader streamReader = new(networkStream, Encoding.UTF8, leaveOpen: true);
+    using JsonDocument responseJsonDocument = JsonDocument.Parse(await streamReader.ReadLineAsync() ?? "{}");
+    JsonElement root = responseJsonDocument.RootElement;
     return (root.GetProperty("exitCode").GetInt32(), root.GetProperty("rendered").GetString()!, root.GetProperty("stderr").GetString()!);
   }
 
   public static async Task Should_return_the_exit_code_and_directory_of_each_invoked_call_through_render()
   {
-    NuruApp app = CreateApp();
-    NuruDaemonOptions options = CreateOptions();
-    CcRendezvous.Current = new CcRendezvous(expected: 2);
+    NuruApp nuruApp = CreateApp();
+    NuruDaemonOptions nuruDaemonOptions = CreateOptions();
+    CcRendezvous.CurrentCcRendezvous = new CcRendezvous(expected: 2);
     string dirA = Directory.CreateTempSubdirectory("dcc-ia-").FullName;
     string dirB = Directory.CreateTempSubdirectory("dcc-ib-").FullName;
-    (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
+    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
     try
     {
-      Task<(int ExitCode, string Rendered, string Stderr)> a = InvokeInAsync(options.SocketPath!, dirA, "dcc-code", """{"name":"a","code":5}""");
-      Task<(int ExitCode, string Rendered, string Stderr)> b = InvokeInAsync(options.SocketPath!, dirB, "dcc-code", """{"name":"b","code":6}""");
-      await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
-      CcRendezvous.Current.ReleaseAll();
+      Task<(int ExitCode, string Rendered, string Stderr)> a = InvokeInAsync(nuruDaemonOptions.SocketPath!, dirA, "dcc-code", """{"name":"a","code":5}""");
+      Task<(int ExitCode, string Rendered, string Stderr)> b = InvokeInAsync(nuruDaemonOptions.SocketPath!, dirB, "dcc-code", """{"name":"b","code":6}""");
+      await CcRendezvous.CurrentCcRendezvous.AllEntered.WaitAsync(Limit);
+      CcRendezvous.CurrentCcRendezvous.ReleaseAll();
 
       (int ExitCode, string Rendered, string Stderr) resultA = await a.WaitAsync(Limit);
       (int ExitCode, string Rendered, string Stderr) resultB = await b.WaitAsync(Limit);
@@ -174,27 +174,27 @@ public class DaemonConcurrencyTests
     }
     finally
     {
-      await StopAsync(server, stop);
+      await StopAsync(server, stopCancellationTokenSource);
     }
   }
 
   public static async Task Should_run_forwarded_calls_concurrently_each_with_its_own_output_exit_code_and_directory()
   {
-    NuruApp app = CreateApp();
-    NuruDaemonOptions options = CreateOptions();
-    CcRendezvous.Current = new CcRendezvous(expected: 2);
+    NuruApp nuruApp = CreateApp();
+    NuruDaemonOptions nuruDaemonOptions = CreateOptions();
+    CcRendezvous.CurrentCcRendezvous = new CcRendezvous(expected: 2);
     string dirA = Directory.CreateTempSubdirectory("dcc-a-").FullName;
     string dirB = Directory.CreateTempSubdirectory("dcc-b-").FullName;
     string processDirectory = Environment.CurrentDirectory;
-    (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
+    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
     try
     {
-      Task<(int ExitCode, string Stdout, string Stderr)> a = RunInAsync(options.SocketPath!, dirA, "dcc-hold", "a");
-      Task<(int ExitCode, string Stdout, string Stderr)> b = RunInAsync(options.SocketPath!, dirB, "dcc-hold", "b");
+      Task<(int ExitCode, string Stdout, string Stderr)> a = RunInAsync(nuruDaemonOptions.SocketPath!, dirA, "dcc-hold", "a");
+      Task<(int ExitCode, string Stdout, string Stderr)> b = RunInAsync(nuruDaemonOptions.SocketPath!, dirB, "dcc-hold", "b");
 
-      await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
-      (await new NuruDaemonClient(options).PingAsync(app)).ShouldNotBeNull();
-      CcRendezvous.Current.ReleaseAll();
+      await CcRendezvous.CurrentCcRendezvous.AllEntered.WaitAsync(Limit);
+      (await new NuruDaemonClient(nuruDaemonOptions).PingAsync(nuruApp)).ShouldNotBeNull();
+      CcRendezvous.CurrentCcRendezvous.ReleaseAll();
 
       (int ExitCode, string Stdout, string Stderr) resultA = await a.WaitAsync(Limit);
       (int ExitCode, string Stdout, string Stderr) resultB = await b.WaitAsync(Limit);
@@ -209,101 +209,101 @@ public class DaemonConcurrencyTests
     }
     finally
     {
-      await StopAsync(server, stop);
+      await StopAsync(server, stopCancellationTokenSource);
     }
   }
 
   public static async Task Should_serialize_exclusive_routes_and_every_call_with_exclusive_calls()
   {
-    NuruApp app = CreateApp();
-    NuruDaemonOptions options = CreateOptions();
-    (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
+    NuruApp nuruApp = CreateApp();
+    NuruDaemonOptions nuruDaemonOptions = CreateOptions();
+    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
     try
     {
-      NuruDaemonClient client = new(options);
-      CcTracker.Current = new CcTracker();
-      NuruForwardResult[] exclusive = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => client.RunAsync(app, ["dcc-excl", $"{i}"]))).WaitAsync(Limit);
+      NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
+      CcTracker.CurrentCcTracker = new CcTracker();
+      NuruForwardResult[] exclusive = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => nuruDaemonClient.RunAsync(nuruApp, ["dcc-excl", $"{i}"]))).WaitAsync(Limit);
       exclusive.ShouldAllBe(result => result.ExitCode == 0);
-      CcTracker.Current.MaxActive.ShouldBe(1);
+      CcTracker.CurrentCcTracker.MaxActive.ShouldBe(1);
 
-      CcTracker.Current = new CcTracker();
-      NuruForwardResult[] free = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => client.RunAsync(app, ["dcc-free", $"{i}"]))).WaitAsync(Limit);
+      CcTracker.CurrentCcTracker = new CcTracker();
+      NuruForwardResult[] free = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => nuruDaemonClient.RunAsync(nuruApp, ["dcc-free", $"{i}"]))).WaitAsync(Limit);
       free.ShouldAllBe(result => result.ExitCode == 0);
-      CcTracker.Current.MaxActive.ShouldBeGreaterThan(1);
+      CcTracker.CurrentCcTracker.MaxActive.ShouldBeGreaterThan(1);
     }
     finally
     {
-      await StopAsync(server, stop);
+      await StopAsync(server, stopCancellationTokenSource);
     }
 
-    NuruDaemonOptions serialOptions = CreateOptions(exclusiveCalls: true);
-    (server, stop) = await StartAsync(app, serialOptions);
+    NuruDaemonOptions serialNuruDaemonOptions = CreateOptions(exclusiveCalls: true);
+    (server, stopCancellationTokenSource) = await StartAsync(nuruApp, serialNuruDaemonOptions);
     try
     {
-      NuruDaemonClient client = new(serialOptions);
-      CcTracker.Current = new CcTracker();
-      NuruForwardResult[] free = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => client.RunAsync(app, ["dcc-free", $"{i}"]))).WaitAsync(Limit);
+      NuruDaemonClient nuruDaemonClient = new(serialNuruDaemonOptions);
+      CcTracker.CurrentCcTracker = new CcTracker();
+      NuruForwardResult[] free = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => nuruDaemonClient.RunAsync(nuruApp, ["dcc-free", $"{i}"]))).WaitAsync(Limit);
       free.ShouldAllBe(result => result.ExitCode == 0);
-      CcTracker.Current.MaxActive.ShouldBe(1);
+      CcTracker.CurrentCcTracker.MaxActive.ShouldBe(1);
 
-      CcTracker.Current = new CcTracker();
-      (await client.RunAsync(app, ["dcc-excl", "1"]).WaitAsync(Limit)).ExitCode.ShouldBe(0);
+      CcTracker.CurrentCcTracker = new CcTracker();
+      (await nuruDaemonClient.RunAsync(nuruApp, ["dcc-excl", "1"]).WaitAsync(Limit)).ExitCode.ShouldBe(0);
     }
     finally
     {
-      await StopAsync(server, stop);
+      await StopAsync(server, stopCancellationTokenSource);
     }
   }
 
   public static async Task Should_cancel_only_the_call_whose_client_went_away()
   {
-    NuruApp app = CreateApp();
-    NuruDaemonOptions options = CreateOptions();
-    CcRendezvous.Current = new CcRendezvous(expected: 2);
-    (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
+    NuruApp nuruApp = CreateApp();
+    NuruDaemonOptions nuruDaemonOptions = CreateOptions();
+    CcRendezvous.CurrentCcRendezvous = new CcRendezvous(expected: 2);
+    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
     try
     {
-      NuruDaemonClient client = new(options);
-      using CancellationTokenSource cancelA = new();
-      Task<NuruForwardResult> a = client.RunAsync(app, ["dcc-wait", "a"], cancelA.Token);
-      Task<NuruForwardResult> b = client.RunAsync(app, ["dcc-hold", "b"]);
-      await CcRendezvous.Current.EnteredAtLeast(1).WaitAsync(Limit);
+      NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
+      using CancellationTokenSource cancelACancellationTokenSource = new();
+      Task<NuruForwardResult> a = nuruDaemonClient.RunAsync(nuruApp, ["dcc-wait", "a"], cancelACancellationTokenSource.Token);
+      Task<NuruForwardResult> b = nuruDaemonClient.RunAsync(nuruApp, ["dcc-hold", "b"]);
+      await CcRendezvous.CurrentCcRendezvous.EnteredAtLeast(1).WaitAsync(Limit);
       await Task.Delay(100);
 
-      await cancelA.CancelAsync();
+      await cancelACancellationTokenSource.CancelAsync();
       await Should.ThrowAsync<OperationCanceledException>(() => a.WaitAsync(Limit));
-      await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
-      CcRendezvous.Current.CancelledNames.ShouldBe(["a"]);
+      await CcRendezvous.CurrentCcRendezvous.AllEntered.WaitAsync(Limit);
+      CcRendezvous.CurrentCcRendezvous.CancelledNames.ShouldBe(["a"]);
       b.IsCompleted.ShouldBeFalse();
 
-      CcRendezvous.Current.ReleaseAll();
-      NuruForwardResult resultB = await b.WaitAsync(Limit);
-      resultB.ExitCode.ShouldBe(4);
-      resultB.Output.ShouldContain("b@");
+      CcRendezvous.CurrentCcRendezvous.ReleaseAll();
+      NuruForwardResult bNuruForwardResult = await b.WaitAsync(Limit);
+      bNuruForwardResult.ExitCode.ShouldBe(4);
+      bNuruForwardResult.Output.ShouldContain("b@");
     }
     finally
     {
-      await StopAsync(server, stop);
+      await StopAsync(server, stopCancellationTokenSource);
     }
   }
 
   public static async Task Should_not_stop_for_idle_while_a_call_runs()
   {
-    NuruApp app = CreateApp();
-    NuruDaemonOptions options = CreateOptions(TimeSpan.FromSeconds(1));
-    CcRendezvous.Current = new CcRendezvous(expected: 1);
-    (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
-    using (stop)
+    NuruApp nuruApp = CreateApp();
+    NuruDaemonOptions nuruDaemonOptions = CreateOptions(TimeSpan.FromSeconds(1));
+    CcRendezvous.CurrentCcRendezvous = new CcRendezvous(expected: 1);
+    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
+    using (stopCancellationTokenSource)
     {
-      NuruDaemonClient client = new(options);
-      Task<NuruForwardResult> call = client.RunAsync(app, ["dcc-hold", "b"]);
-      await CcRendezvous.Current.AllEntered.WaitAsync(Limit);
+      NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
+      Task<NuruForwardResult> call = nuruDaemonClient.RunAsync(nuruApp, ["dcc-hold", "b"]);
+      await CcRendezvous.CurrentCcRendezvous.AllEntered.WaitAsync(Limit);
 
       await Task.Delay(TimeSpan.FromSeconds(2.5));
       server.IsCompleted.ShouldBeFalse();
-      (await client.PingAsync(app)).ShouldNotBeNull();
+      (await nuruDaemonClient.PingAsync(nuruApp)).ShouldNotBeNull();
 
-      CcRendezvous.Current.ReleaseAll();
+      CcRendezvous.CurrentCcRendezvous.ReleaseAll();
       (await call.WaitAsync(Limit)).ExitCode.ShouldBe(4);
 
       (await server.WaitAsync(TimeSpan.FromSeconds(10))).ShouldBe(0);
@@ -313,53 +313,53 @@ public class DaemonConcurrencyTests
   public static async Task Should_return_every_caller_its_own_result_under_load()
   {
     const int Calls = 64;
-    NuruApp app = CreateApp();
-    NuruDaemonOptions options = CreateOptions();
-    (Task<int> server, CancellationTokenSource stop) = await StartAsync(app, options);
+    NuruApp nuruApp = CreateApp();
+    NuruDaemonOptions nuruDaemonOptions = CreateOptions();
+    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
     try
     {
-      NuruDaemonClient client = new(options);
+      NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
       Task<(int N, bool Invoked, NuruForwardResult Result)>[] calls =
       [
         .. Enumerable.Range(0, Calls).Select(async n =>
         {
           bool invoked = n % 4 >= 2;
-          NuruForwardResult result;
+          NuruForwardResult nuruForwardResult;
           if (invoked)
           {
-            using JsonDocument arguments = JsonDocument.Parse($$"""{"n":{{n}}}""");
-            result = await client.InvokeAsync(app, "dcc-soak", arguments.RootElement);
+            using JsonDocument argumentsJsonDocument = JsonDocument.Parse($$"""{"n":{{n}}}""");
+            nuruForwardResult = await nuruDaemonClient.InvokeAsync(nuruApp, "dcc-soak", argumentsJsonDocument.RootElement);
           }
           else
           {
-            result = await client.RunAsync(app, ["dcc-soak", "--n", $"{n}"]);
+            nuruForwardResult = await nuruDaemonClient.RunAsync(nuruApp, ["dcc-soak", "--n", $"{n}"]);
           }
 
-          return (n, invoked, result);
+          return (n, invoked, nuruForwardResult);
         })
       ];
 
-      foreach ((int n, bool invoked, NuruForwardResult result) in await Task.WhenAll(calls).WaitAsync(Limit))
+      foreach ((int n, bool invoked, NuruForwardResult resultNuruForwardResult) in await Task.WhenAll(calls).WaitAsync(Limit))
       {
-        string text = invoked ? result.RenderedOutput : result.Output;
+        string text = invoked ? resultNuruForwardResult.RenderedOutput : resultNuruForwardResult.Output;
         if (n % 2 == 0)
         {
-          result.ExitCode.ShouldBe(0, $"call {n}: {result.ErrorOutput}");
+          resultNuruForwardResult.ExitCode.ShouldBe(0, $"call {n}: {resultNuruForwardResult.ErrorOutput}");
           text.TrimEnd().ShouldBe($"soak {n}");
-          result.ErrorOutput.ShouldBeEmpty();
+          resultNuruForwardResult.ErrorOutput.ShouldBeEmpty();
         }
         else
         {
-          result.ExitCode.ShouldBe(DccSoakQuery.StatusFor(n), $"call {n}");
-          result.ErrorOutput.ShouldContain($"Soak {n} failed");
-          result.ErrorOutput.ShouldContain($"odd {n}");
+          resultNuruForwardResult.ExitCode.ShouldBe(DccSoakQuery.StatusFor(n), $"call {n}");
+          resultNuruForwardResult.ErrorOutput.ShouldContain($"Soak {n} failed");
+          resultNuruForwardResult.ErrorOutput.ShouldContain($"odd {n}");
           text.ShouldBeEmpty();
         }
       }
     }
     finally
     {
-      await StopAsync(server, stop);
+      await StopAsync(server, stopCancellationTokenSource);
     }
   }
 }
@@ -398,7 +398,7 @@ public sealed class DccCodeQuery : IQuery<CcPathResult>
     public async ValueTask<CcPathResult> Handle(DccCodeQuery query, CancellationToken cancellationToken)
     {
       ArgumentNullException.ThrowIfNull(query);
-      await CcRendezvous.Current.EnterAsync(query.Name, cancellationToken);
+      await CcRendezvous.CurrentCcRendezvous.EnterAsync(query.Name, cancellationToken);
       NuruCallContext.CurrentExitCode = query.Code;
       return new CcPathResult(query.Name);
     }

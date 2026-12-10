@@ -25,169 +25,169 @@ public class NegativeNumberTests
 
   public static async Task Should_accept_negative_integer_parameter()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("add {x:int} {y:int}").WithHandler((int x, int y) => $"x:{x}|y:{y}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["add", "5", "-3"]);
+    int exitCode = await nuruApp.RunAsync(["add", "5", "-3"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("x:5|y:-3").ShouldBeTrue();
+    testTerminal.OutputContains("x:5|y:-3").ShouldBeTrue();
   }
 
   public static async Task Should_accept_negative_double_parameter()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("multiply {x:double} {y:double}").WithHandler((double x, double y) => $"x:{x}|y:{y}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["multiply", "2.5", "-3.14"]);
+    int exitCode = await nuruApp.RunAsync(["multiply", "2.5", "-3.14"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("x:2.5|y:-3.14").ShouldBeTrue();
+    testTerminal.OutputContains("x:2.5|y:-3.14").ShouldBeTrue();
   }
 
   public static async Task Should_accept_multiple_negative_parameters()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("calc {a:int} {b:int} {c:int}").WithHandler((int a, int b, int c) => $"a:{a}|b:{b}|c:{c}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["calc", "-1", "2", "-3"]);
+    int exitCode = await nuruApp.RunAsync(["calc", "-1", "2", "-3"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("a:-1|b:2|c:-3").ShouldBeTrue();
+    testTerminal.OutputContains("a:-1|b:2|c:-3").ShouldBeTrue();
   }
 
   public static async Task Should_accept_negative_number_alongside_option()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("test {value:int} --flag").WithHandler((int value, bool flag) => $"value:{value}|flag:{flag}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["test", "-5", "--flag"]);
+    int exitCode = await nuruApp.RunAsync(["test", "-5", "--flag"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("value:-5|flag:True").ShouldBeTrue();
+    testTerminal.OutputContains("value:-5|flag:True").ShouldBeTrue();
   }
 
   public static async Task Should_accept_negative_decimal_parameter()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("price {amount:decimal}").WithHandler((decimal amount) => $"amount:{amount}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["price", "-42.99"]);
+    int exitCode = await nuruApp.RunAsync(["price", "-42.99"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("amount:-42.99").ShouldBeTrue();
+    testTerminal.OutputContains("amount:-42.99").ShouldBeTrue();
   }
 
   public static async Task Should_reject_dash_prefixed_text_as_unknown_option()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {text}").WithHandler((string text) => $"text:{text}")
       .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["echo", "-sometext"]);
+    int exitCode = await nuruApp.RunAsync(["echo", "-sometext"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '-sometext'").ShouldBeTrue();
-    terminal.OutputContains("text:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '-sometext'").ShouldBeTrue();
+    testTerminal.OutputContains("text:").ShouldBeFalse();
   }
 
   public static async Task Should_accept_dash_prefixed_text_after_separator()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("echo {text}").WithHandler((string text) => $"text:{text}")
       .AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["echo", "--", "-sometext"]);
+    int exitCode = await nuruApp.RunAsync(["echo", "--", "-sometext"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("text:-sometext").ShouldBeTrue();
+    testTerminal.OutputContains("text:-sometext").ShouldBeTrue();
   }
 
   public static async Task Should_still_match_defined_options()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("test --verbose").WithHandler((bool verbose) => $"verbose:{verbose}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["test", "--verbose"]);
+    int exitCode = await nuruApp.RunAsync(["test", "--verbose"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("verbose:True").ShouldBeTrue();
+    testTerminal.OutputContains("verbose:True").ShouldBeTrue();
   }
 
   public static async Task Should_reject_undefined_options()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("test --verbose").WithHandler((bool verbose) => $"verbose:{verbose}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["test", "--other"]);
+    int exitCode = await nuruApp.RunAsync(["test", "--other"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("Unknown option '--other'").ShouldBeTrue();
-    terminal.OutputContains("verbose:").ShouldBeFalse();
+    testTerminal.ErrorContains("Unknown option '--other'").ShouldBeTrue();
+    testTerminal.OutputContains("verbose:").ShouldBeFalse();
   }
 
   public static async Task Should_accept_scientific_notation_negative()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("calc {value:double}").WithHandler((double value) => $"value:{value}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["calc", "-1.5e10"]);
+    int exitCode = await nuruApp.RunAsync(["calc", "-1.5e10"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("value:-15000000000").ShouldBeTrue();
+    testTerminal.OutputContains("value:-15000000000").ShouldBeTrue();
   }
 
   public static async Task Should_accept_negative_number_as_option_value()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("calc --amount {amount:int}").WithHandler((int amount) => $"amount:{amount}")
       .AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["calc", "--amount", "-5"]);
+    int exitCode = await nuruApp.RunAsync(["calc", "--amount", "-5"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("amount:-5").ShouldBeTrue();
+    testTerminal.OutputContains("amount:-5").ShouldBeTrue();
   }
 }
 

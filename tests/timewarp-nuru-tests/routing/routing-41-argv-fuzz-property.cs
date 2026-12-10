@@ -109,25 +109,25 @@ public class ArgvFuzzPropertyTests
 
   static string Code(int codePoint) => char.ConvertFromUtf32(codePoint);
 
-  static readonly Gen<string> UnknownOption =
+  static readonly Gen<string> UnknownOptionGen =
     Gen.String[Gen.Char["abcdefghijklmnopqrstuvwxyz-"], 1, 10]
       .Select(Gen.Bool, static (name, longForm) => (longForm ? "--" : "-") + name);
 
-  static readonly Gen<string> IntToken =
+  static readonly Gen<string> IntTokenGen =
     Gen.Int[-1000, 1000].Select(static i => i.ToString(CultureInfo.InvariantCulture));
 
-  public static readonly Gen<string> Token = Gen.Frequency(
+  public static readonly Gen<string> TokenGen = Gen.Frequency(
     (6, Gen.OneOf(KnownWords)),
     (5, Gen.OneOf(KnownOptions)),
     (5, Gen.OneOf(ValueTokens)),
     (2, Gen.OneOf(BuiltInTokens)),
-    (2, UnknownOption),
+    (2, UnknownOptionGen),
     (2, Gen.OneOf(UnicodeTokens)),
-    (2, IntToken),
+    (2, IntTokenGen),
     (1, Gen.String.AlphaNumeric),
     (1, Gen.String[0, 6]));
 
-  public static readonly Gen<string[]> Argv = Token.Array[0, 10].Select(WithoutKnownFindings);
+  public static readonly Gen<string[]> ArgvGen = TokenGen.Array[0, 10].Select(WithoutKnownFindings);
 
   static string[] WithoutKnownFindings(string[] argv)
   {
@@ -144,7 +144,7 @@ public class ArgvFuzzPropertyTests
     return argv;
   }
 
-  static readonly Gen<string> Value =
+  static readonly Gen<string> ValueGen =
     Gen.Frequency(
       (3, Gen.String.AlphaNumeric),
       (2, Gen.OneOf(UnicodeTokens)),
@@ -152,9 +152,9 @@ public class ArgvFuzzPropertyTests
       (1, Gen.String[0, 8]))
     .Select(static value => value.StartsWith('-') || value.StartsWith('/') ? "v" + value : value);
 
-  static readonly Gen<int> Int = Gen.Int[-1000, 1000];
+  static readonly Gen<int> IntGen = Gen.Int[-1000, 1000];
 
-  static readonly Gen<(string Token, Stage Stage)> StageToken = Gen.OneOf(
+  static readonly Gen<(string Token, Stage Stage)> StageTokenGen = Gen.OneOf(
     ("Dev", Stage.Dev), ("dev", Stage.Dev), ("DEV", Stage.Dev),
     ("Staging", Stage.Staging), ("staging", Stage.Staging),
     ("Prod", Stage.Prod), ("prod", Stage.Prod), ("PROD", Stage.Prod));
@@ -164,81 +164,81 @@ public class ArgvFuzzPropertyTests
   static string[] Join(string[] head, bool reverse, params string[][] groups) =>
     [.. head, .. (reverse ? groups.Reverse() : groups).SelectMany(static group => group)];
 
-  static readonly Gen<Command> Status =
+  static readonly Gen<Command> StatusGen =
     Gen.Const(new Command(["status"], "status:ok"));
 
-  static readonly Gen<Command> Greet =
-    Value.Select(static name => new Command(["greet", name], $"greet:{name}"));
+  static readonly Gen<Command> GreetGen =
+    ValueGen.Select(static name => new Command(["greet", name], $"greet:{name}"));
 
-  static readonly Gen<Command> Delay =
-    Int.Select(static ms => new Command(["delay", Text(ms)], $"delay:{Text(ms)}"));
+  static readonly Gen<Command> DelayGen =
+    IntGen.Select(static ms => new Command(["delay", Text(ms)], $"delay:{Text(ms)}"));
 
-  static readonly Gen<Command> Deploy =
-    Gen.Select(Value, Value, Gen.Bool, static (env, tag, hasTag) => hasTag
+  static readonly Gen<Command> DeployGen =
+    Gen.Select(ValueGen, ValueGen, Gen.Bool, static (env, tag, hasTag) => hasTag
       ? new Command(["deploy", env, tag], $"deploy:{env}|{tag}")
       : new Command(["deploy", env], $"deploy:{env}|"));
 
-  static readonly Gen<Command> Build =
-    Gen.Select(Value, Gen.Int[0, 2], Gen.Bool, static (mode, verbose, reverse) => new Command(
+  static readonly Gen<Command> BuildGen =
+    Gen.Select(ValueGen, Gen.Int[0, 2], Gen.Bool, static (mode, verbose, reverse) => new Command(
       Join(["build"], reverse, ["--config", mode], verbose switch { 1 => ["--verbose"], 2 => ["-v"], _ => [] }),
       $"build:{mode}|{verbose != 0}"));
 
-  static readonly Gen<Command> Copy =
-    Gen.Select(Value, Value, Gen.Int[0, 2], Gen.Int[-1, 1000], Gen.Bool,
+  static readonly Gen<Command> CopyGen =
+    Gen.Select(ValueGen, ValueGen, Gen.Int[0, 2], Gen.Int[-1, 1000], Gen.Bool,
       static (source, dest, force, retries, reverse) => new Command(
         Join(["copy", source, dest], reverse,
           force switch { 1 => ["--force"], 2 => ["-f"], _ => [] },
           retries < 0 ? [] : ["--retries", Text(retries)]),
         $"copy:{source}|{dest}|{force != 0}|{(retries < 0 ? "" : Text(retries))}"));
 
-  static readonly Gen<Command> Docker =
-    Value.Array[0, 5].Select(static args => new Command(["docker", .. args], $"docker:{args.Length}"));
+  static readonly Gen<Command> DockerGen =
+    ValueGen.Array[0, 5].Select(static args => new Command(["docker", .. args], $"docker:{args.Length}"));
 
-  static readonly Gen<Command> Scale =
-    Gen.Select(Int, Gen.Int[-1, 100], static (replicas, ratio) => ratio < 0
+  static readonly Gen<Command> ScaleGen =
+    Gen.Select(IntGen, Gen.Int[-1, 100], static (replicas, ratio) => ratio < 0
       ? new Command(["scale", Text(replicas)], $"scale:{Text(replicas)}|")
       : new Command(["scale", Text(replicas), "--ratio", Text(ratio)], $"scale:{Text(replicas)}|{Text(ratio)}"));
 
-  static readonly Gen<Command> Sum =
-    Int.Array[0, 6].Select(static numbers => new Command(
+  static readonly Gen<Command> SumGen =
+    IntGen.Array[0, 6].Select(static numbers => new Command(
       ["sum", .. numbers.Select(Text)], $"sum:{Text(numbers.Sum())}"));
 
-  static readonly Gen<Command> Commit =
-    Gen.Select(Value, Gen.Bool, Gen.Bool, static (message, amend, reverse) => new Command(
+  static readonly Gen<Command> CommitGen =
+    Gen.Select(ValueGen, Gen.Bool, Gen.Bool, static (message, amend, reverse) => new Command(
       Join(["git", "commit"], reverse, ["-m", message], amend ? ["--amend"] : []),
       $"commit:{message}|{amend}"));
 
-  static readonly Gen<Command> Process =
-    Int.Array[1, 4].Select(static ids => new Command(
+  static readonly Gen<Command> ProcessGen =
+    IntGen.Array[1, 4].Select(static ids => new Command(
       ["process", .. ids.SelectMany(static id => new[] { "--id", Text(id) })], $"process:{ids.Length}"));
 
-  static readonly Gen<Command> Release =
-    Gen.Select(StageToken, Gen.Bool, Gen.Bool, Gen.Bool, static (stage, shortForm, dryRun, reverse) => new Command(
+  static readonly Gen<Command> ReleaseGen =
+    Gen.Select(StageTokenGen, Gen.Bool, Gen.Bool, Gen.Bool, static (stage, shortForm, dryRun, reverse) => new Command(
       Join(["release"], reverse, [shortForm ? "-s" : "--stage", stage.Token], dryRun ? ["--dry-run"] : []),
       $"release:{stage.Stage}|{dryRun}"));
 
-  static readonly Gen<Command> Run =
-    Gen.Select(Value.Array[1, 3], Value, Gen.Bool, Gen.Bool, static (envs, label, hasLabel, reverse) => new Command(
+  static readonly Gen<Command> RunGen =
+    Gen.Select(ValueGen.Array[1, 3], ValueGen, Gen.Bool, Gen.Bool, static (envs, label, hasLabel, reverse) => new Command(
       Join(["run"], reverse, [.. envs.SelectMany(static env => new[] { "--env", env })], hasLabel ? ["--label", label] : []),
       $"run:{envs.Length}|{(hasLabel ? label : "")}"));
 
-  static readonly Gen<Command> Log =
-    Gen.Select(Value, Value.Array[0, 4], static (level, rest) => new Command(
+  static readonly Gen<Command> LogGen =
+    Gen.Select(ValueGen, ValueGen.Array[0, 4], static (level, rest) => new Command(
       ["log", level, .. rest], $"log:{level}|{rest.Length}"));
 
-  internal static readonly Gen<Command> WellFormed = Gen.OneOf(
-    Status, Greet, Delay, Deploy, Build, Copy, Docker, Scale, Sum, Commit, Process, Release, Run, Log);
+  internal static readonly Gen<Command> WellFormedGen = Gen.OneOf(
+    StatusGen, GreetGen, DelayGen, DeployGen, BuildGen, CopyGen, DockerGen, ScaleGen, SumGen, CommitGen, ProcessGen, ReleaseGen, RunGen, LogGen);
 
   public static async Task Random_argv_never_throws_and_exits_with_defined_code()
   {
-    int successCount = await WalkAsync(Argv, static argv => argv, static (_, result) => CheckDefinedOutcome(result));
+    int successCount = await WalkAsync(ArgvGen, static argv => argv, static (_, result) => CheckDefinedOutcome(result));
 
     successCount.ShouldBeGreaterThan(0, "no random argv reached a handler");
   }
 
   public static async Task Well_formed_argv_reaches_its_handler()
   {
-    int successCount = await WalkAsync(WellFormed, static command => command.Argv, CheckWellFormed);
+    int successCount = await WalkAsync(WellFormedGen, static command => command.Argv, CheckWellFormed);
     successCount.ShouldBe(PinnedCaseCount);
   }
 
@@ -250,13 +250,13 @@ public class ArgvFuzzPropertyTests
       return;
     }
 
-    await Argv.SampleAsync(
+    await ArgvGen.SampleAsync(
       static async argv => Fail(CheckDefinedOutcome(await RunArgvAsync(argv))),
       writeLine: static line => global::TimeWarp.Terminal.Terminal.WriteLine(line),
       threads: 1,
       print: Describe);
 
-    await WellFormed.SampleAsync(
+    await WellFormedGen.SampleAsync(
       static async command => Fail(CheckWellFormed(command, await RunArgvAsync(command.Argv))),
       writeLine: static line => global::TimeWarp.Terminal.Terminal.WriteLine(line),
       threads: 1,
@@ -266,64 +266,64 @@ public class ArgvFuzzPropertyTests
   [Skip("Task 497 finding: option value conversion runs before literal matching, so another route's --ratio:double rejects a valid zoom command")]
   public static async Task Option_value_error_on_another_route_does_not_block_a_valid_command()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("scale {replicas:int} --ratio? {ratio:double?}")
         .WithHandler((int replicas, double? ratio) => $"scale:{replicas}|{ratio}")
         .AsCommand().Done()
       .Map("zoom --ratio {level}").WithHandler((string level) => $"zoom:{level}").AsCommand().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["zoom", "--ratio", "fast"]);
+    int exitCode = await nuruApp.RunAsync(["zoom", "--ratio", "fast"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("zoom:fast").ShouldBeTrue();
+    testTerminal.OutputContains("zoom:fast").ShouldBeTrue();
   }
 
   [Skip("Task 497 finding: AddCommandLine throws FormatException for -v=true out of RunAsync when configuration is on")]
   public static async Task Short_option_with_equals_does_not_crash_a_configured_app()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddConfiguration()
       .Map("greet {name}").WithHandler((string name) => $"greet:{name}").AsQuery().Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["greet", "x", "-v=true"]);
+    int exitCode = await nuruApp.RunAsync(["greet", "x", "-v=true"]);
 
     exitCode.ShouldBe(1);
-    terminal.ErrorContains("-v").ShouldBeTrue();
+    testTerminal.ErrorContains("-v").ShouldBeTrue();
   }
 
-  static string? CheckDefinedOutcome(RunResult result)
+  static string? CheckDefinedOutcome(RunResult runResult)
   {
-    if (result.Exception is not null)
-      return $"RunAsync threw {result.Exception}";
+    if (runResult.Exception is not null)
+      return $"RunAsync threw {runResult.Exception}";
 
-    return result.ExitCode switch
+    return runResult.ExitCode switch
     {
       0 => null,
-      1 when string.IsNullOrWhiteSpace(result.Output) && string.IsNullOrWhiteSpace(result.ErrorOutput) =>
+      1 when string.IsNullOrWhiteSpace(runResult.Output) && string.IsNullOrWhiteSpace(runResult.ErrorOutput) =>
         "exit 1 with no message",
       1 => null,
-      _ => $"exit {result.ExitCode} is outside the defined set (0, 1)"
+      _ => $"exit {runResult.ExitCode} is outside the defined set (0, 1)"
     };
   }
 
-  static string? CheckWellFormed(Command command, RunResult result)
+  static string? CheckWellFormed(Command command, RunResult runResult)
   {
-    string? undefined = CheckDefinedOutcome(result);
+    string? undefined = CheckDefinedOutcome(runResult);
     if (undefined is not null)
       return undefined;
 
-    if (result.ExitCode != 0)
-      return $"exit {result.ExitCode}: \"{Excerpt(result.Output + result.ErrorOutput)}\"";
+    if (runResult.ExitCode != 0)
+      return $"exit {runResult.ExitCode}: \"{Excerpt(runResult.Output + runResult.ErrorOutput)}\"";
 
-    return result.Output.Contains(command.Expected, StringComparison.Ordinal)
+    return runResult.Output.Contains(command.Expected, StringComparison.Ordinal)
       ? null
-      : $"expected \"{Excerpt(command.Expected)}\" in stdout, got \"{Excerpt(result.Output)}\"";
+      : $"expected \"{Excerpt(command.Expected)}\" in stdout, got \"{Excerpt(runResult.Output)}\"";
   }
 
   static void Fail(string? failure)
@@ -344,11 +344,11 @@ public class ArgvFuzzPropertyTests
       string caseSeed = pcg.ToString(pcg.State);
       T value = gen.Generate(pcg, null, out _);
       string[] argv = argvOf(value);
-      RunResult result = await RunArgvAsync(argv);
-      if (result.ExitCode == 0)
+      RunResult runResult = await RunArgvAsync(argv);
+      if (runResult.ExitCode == 0)
         successCount++;
 
-      string? failure = check(value, result);
+      string? failure = check(value, runResult);
       if (failure is not null)
         failures.Add($"CsCheck_Seed={caseSeed} argv={Describe(argv)}: {failure}");
     }
@@ -370,9 +370,9 @@ public class ArgvFuzzPropertyTests
 
   static async Task<RunResult> RunArgvAsync(string[] argv)
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddConfiguration()
       .Map("status").WithHandler(() => "status:ok").AsQuery().Done()
       .Map("greet {name}").WithHandler((string name) => $"greet:{name}").AsQuery().Done()
@@ -396,12 +396,12 @@ public class ArgvFuzzPropertyTests
 
     try
     {
-      int exitCode = await app.RunAsync(argv);
-      return new RunResult(exitCode, terminal.Output, terminal.ErrorOutput, null);
+      int exitCode = await nuruApp.RunAsync(argv);
+      return new RunResult(exitCode, testTerminal.Output, testTerminal.ErrorOutput, null);
     }
     catch (Exception exception)
     {
-      return new RunResult(-1, terminal.Output, terminal.ErrorOutput, $"{exception.GetType().Name}: {exception.Message}");
+      return new RunResult(-1, testTerminal.Output, testTerminal.ErrorOutput, $"{exception.GetType().Name}: {exception.Message}");
     }
   }
 
@@ -412,18 +412,18 @@ public class ArgvFuzzPropertyTests
 
   static string Escape(string token)
   {
-    System.Text.StringBuilder builder = new();
+    System.Text.StringBuilder stringBuilder = new();
     foreach (char character in token)
     {
       if (character is '"' or '\\')
-        builder.Append('\\').Append(character);
+        stringBuilder.Append('\\').Append(character);
       else if (char.IsControl(character) || char.IsSurrogate(character) || character > '~')
-        builder.Append(CultureInfo.InvariantCulture, $"\\u{(int)character:X4}");
+        stringBuilder.Append(CultureInfo.InvariantCulture, $"\\u{(int)character:X4}");
       else
-        builder.Append(character);
+        stringBuilder.Append(character);
     }
 
-    return builder.ToString();
+    return stringBuilder.ToString();
   }
 }
 

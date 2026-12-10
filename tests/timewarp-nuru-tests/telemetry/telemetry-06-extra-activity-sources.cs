@@ -36,13 +36,13 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public static async Task Should_export_spans_and_metrics_from_configured_sources()
     {
-      using Tel06Environment environment = new();
-      using Tel06OtlpCollector collector = new();
-      Tel06Environment.PointAt(collector.Prefix);
+      using Tel06Environment tel06Environment = new();
+      using Tel06OtlpCollector tel06OtlpCollector = new();
+      Tel06Environment.PointAt(tel06OtlpCollector.Prefix);
 
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseTelemetry(options =>
         {
           options.EnableLogging = false;
@@ -55,25 +55,25 @@ namespace TimeWarp.Nuru.Tests.Telemetry
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["tel06-walk"]);
+      int exitCode = await nuruApp.RunAsync(["tel06-walk"]);
 
       exitCode.ShouldBe(0);
-      string traces = await collector.WaitForBodyAsync("/v1/traces", Tel06Library.SpanName);
+      string traces = await tel06OtlpCollector.WaitForBodyAsync("/v1/traces", Tel06Library.SpanName);
       traces.ShouldContain(Tel06Library.SpanName);
       traces.ShouldContain(Tel06Library.SourceName);
-      string metrics = await collector.WaitForBodyAsync("/v1/metrics", Tel06Library.CounterName);
+      string metrics = await tel06OtlpCollector.WaitForBodyAsync("/v1/metrics", Tel06Library.CounterName);
       metrics.ShouldContain(Tel06Library.CounterName);
     }
 
     public static async Task Should_not_export_library_span_without_option()
     {
-      using Tel06Environment environment = new();
-      using Tel06OtlpCollector collector = new();
-      Tel06Environment.PointAt(collector.Prefix);
+      using Tel06Environment tel06Environment = new();
+      using Tel06OtlpCollector tel06OtlpCollector = new();
+      Tel06Environment.PointAt(tel06OtlpCollector.Prefix);
 
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseTelemetry(options => options.EnableLogging = false)
         .Map("tel06-plain")
           .WithHandler(Tel06Library.Walk)
@@ -81,10 +81,10 @@ namespace TimeWarp.Nuru.Tests.Telemetry
           .Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["tel06-plain"]);
+      int exitCode = await nuruApp.RunAsync(["tel06-plain"]);
 
       exitCode.ShouldBe(0);
-      string traces = await collector.WaitForBodyAsync("/v1/traces", "tel06-plain");
+      string traces = await tel06OtlpCollector.WaitForBodyAsync("/v1/traces", "tel06-plain");
       traces.ShouldContain("tel06-plain");
       traces.Contains(Tel06Library.SpanName, StringComparison.Ordinal).ShouldBeFalse();
     }
@@ -97,14 +97,14 @@ namespace TimeWarp.Nuru.Tests.Telemetry
     public const string SpanName = "tel06-library-walk-node";
     public const string CounterName = "tel06_library_walk_nodes";
 
-    private static readonly ActivitySource Source = new(SourceName);
+    private static readonly ActivitySource ActivitySource = new(SourceName);
     private static readonly Meter LibraryMeter = new(MeterName);
-    private static readonly Counter<long> WalkNodes = LibraryMeter.CreateCounter<long>(CounterName);
+    private static readonly Counter<long> WalkNodesCounter = LibraryMeter.CreateCounter<long>(CounterName);
 
     public static string Walk()
     {
-      using Activity? activity = Source.StartActivity(SpanName);
-      WalkNodes.Add(1);
+      using Activity? activity = ActivitySource.StartActivity(SpanName);
+      WalkNodesCounter.Add(1);
       return "walked";
     }
   }
@@ -142,25 +142,25 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public void Dispose()
     {
-      foreach (KeyValuePair<string, string?> entry in Saved)
+      foreach (KeyValuePair<string, string?> entryKeyValuePair in Saved)
       {
-        Environment.SetEnvironmentVariable(entry.Key, entry.Value);
+        Environment.SetEnvironmentVariable(entryKeyValuePair.Key, entryKeyValuePair.Value);
       }
     }
   }
 
   public sealed class Tel06OtlpCollector : IDisposable
   {
-    private readonly HttpListener Listener = new();
-    private readonly ConcurrentQueue<(string Path, string Body)> Requests = new();
+    private readonly HttpListener HttpListener = new();
+    private readonly ConcurrentQueue<(string Path, string Body)> RequestsConcurrentQueue = new();
     private readonly Task Loop;
 
     public Tel06OtlpCollector()
     {
       int port = FreePort();
       Prefix = $"http://127.0.0.1:{port}/";
-      Listener.Prefixes.Add(Prefix);
-      Listener.Start();
+      HttpListener.Prefixes.Add(Prefix);
+      HttpListener.Start();
       Loop = Task.Run(ServeAsync);
     }
 
@@ -178,7 +178,7 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public void Dispose()
     {
-      Listener.Close();
+      HttpListener.Close();
       try
       {
         Loop.Wait(TimeSpan.FromSeconds(5));
@@ -189,36 +189,36 @@ namespace TimeWarp.Nuru.Tests.Telemetry
     }
 
     private string Bodies(string path) =>
-      string.Join("\n", Requests.Where(r => r.Path == path).Select(static r => r.Body));
+      string.Join("\n", RequestsConcurrentQueue.Where(r => r.Path == path).Select(static r => r.Body));
 
     private async Task ServeAsync()
     {
-      while (Listener.IsListening)
+      while (HttpListener.IsListening)
       {
-        HttpListenerContext context;
+        HttpListenerContext httpListenerContext;
         try
         {
-          context = await Listener.GetContextAsync();
+          httpListenerContext = await HttpListener.GetContextAsync();
         }
         catch (Exception exception) when (exception is HttpListenerException or ObjectDisposedException)
         {
           return;
         }
 
-        using MemoryStream body = new();
-        await context.Request.InputStream.CopyToAsync(body);
-        Requests.Enqueue((context.Request.Url!.AbsolutePath, Encoding.Latin1.GetString(body.ToArray())));
-        context.Response.StatusCode = 200;
-        context.Response.Close();
+        using MemoryStream bodyMemoryStream = new();
+        await httpListenerContext.Request.InputStream.CopyToAsync(bodyMemoryStream);
+        RequestsConcurrentQueue.Enqueue((httpListenerContext.Request.Url!.AbsolutePath, Encoding.Latin1.GetString(bodyMemoryStream.ToArray())));
+        httpListenerContext.Response.StatusCode = 200;
+        httpListenerContext.Response.Close();
       }
     }
 
     private static int FreePort()
     {
-      using TcpListener probe = new(IPAddress.Loopback, 0);
-      probe.Start();
-      int port = ((IPEndPoint)probe.LocalEndpoint).Port;
-      probe.Stop();
+      using TcpListener probeTcpListener = new(IPAddress.Loopback, 0);
+      probeTcpListener.Start();
+      int port = ((IPEndPoint)probeTcpListener.LocalEndpoint).Port;
+      probeTcpListener.Stop();
       return port;
     }
   }

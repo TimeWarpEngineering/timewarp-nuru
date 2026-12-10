@@ -28,88 +28,88 @@ namespace TimeWarp.Nuru.Tests.Generator.EndpointHandlerIOptions
 
     public static async Task Should_bind_endpoint_constructor_options_from_convention_section()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = ["e591-show-db", "--E591Database:Host=myhost", "--E591Database:Port=3306"];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<E591ShowDatabaseCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Host: myhost").ShouldBeTrue();
-      terminal.OutputContains("Port: 3306").ShouldBeTrue();
+      testTerminal.OutputContains("Host: myhost").ShouldBeTrue();
+      testTerminal.OutputContains("Port: 3306").ShouldBeTrue();
     }
 
     public static async Task Should_bind_endpoint_constructor_options_from_attribute_section()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = ["e591-show-api", "--E591Api:Endpoint=https://test.com", "--E591Api:TimeoutSeconds=60"];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<E591ShowApiCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Endpoint: https://test.com").ShouldBeTrue();
-      terminal.OutputContains("Timeout: 60").ShouldBeTrue();
+      testTerminal.OutputContains("Endpoint: https://test.com").ShouldBeTrue();
+      testTerminal.OutputContains("Timeout: 60").ShouldBeTrue();
     }
 
     public static async Task Should_use_default_when_endpoint_constructor_section_missing()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<E591ShowDatabaseCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(["e591-show-db"]);
+      int exitCode = await nuruApp.RunAsync(["e591-show-db"]);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Host: localhost").ShouldBeTrue();
-      terminal.OutputContains("Port: 5432").ShouldBeTrue();
+      testTerminal.OutputContains("Host: localhost").ShouldBeTrue();
+      testTerminal.OutputContains("Port: 5432").ShouldBeTrue();
     }
 
     public static async Task Should_throw_when_endpoint_constructor_options_fail_validation()
     {
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<E591ValidatedCommand>()
         .Build();
 
       try
       {
-        await app.RunAsync(["e591-validated", "--E591Checked:Port=0"]);
+        await nuruApp.RunAsync(["e591-validated", "--E591Checked:Port=0"]);
         throw new ShouldAssertException("Expected OptionsValidationException but none was thrown");
       }
-      catch (OptionsValidationException ex)
+      catch (OptionsValidationException optionsValidationException)
       {
-        ex.Message.ShouldContain("Port must be between");
+        optionsValidationException.Message.ShouldContain("Port must be between");
       }
     }
 
     public static async Task Should_bind_endpoint_constructor_options_on_direct_invoke()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       string[] testArgs = ["e591-direct-db", "--E591Database:Host=direct-host"];
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseDirectInvoke()
         .Map<E591DirectDatabaseCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(testArgs);
+      int exitCode = await nuruApp.RunAsync(testArgs);
 
       exitCode.ShouldBe(0);
-      terminal.OutputContains("Host: direct-host").ShouldBeTrue();
+      testTerminal.OutputContains("Host: direct-host").ShouldBeTrue();
     }
   }
 }

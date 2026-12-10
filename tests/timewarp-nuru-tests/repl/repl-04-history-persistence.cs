@@ -27,13 +27,13 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
     string historyPath = GetTestHistoryPath();
     try
     {
-      using TestTerminal terminal = new();
-      terminal.QueueLine("greet Alice");
-      terminal.QueueLine("greet Bob");
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("greet Alice");
+      testTerminal.QueueLine("greet Bob");
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("greet {name}")
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
@@ -45,7 +45,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
         })
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
       File.Exists(historyPath).ShouldBeTrue("History file should be created");
       string[] lines = await File.ReadAllLinesAsync(historyPath);
@@ -64,12 +64,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
     {
       await File.WriteAllLinesAsync(historyPath, ["previous-command-1", "previous-command-2"]);
 
-      using TestTerminal terminal = new();
-      terminal.QueueLine("history");
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("history");
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddRepl(options =>
         {
           options.PersistHistory = true;
@@ -77,9 +77,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
         })
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("previous-command-1")
+      testTerminal.OutputContains("previous-command-1")
         .ShouldBeTrue("Previous history should be loaded");
     }
     finally
@@ -90,15 +90,15 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
 
   public static async Task Should_use_default_history_location()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options => options.PersistHistory = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
     string expectedDir = Path.Combine(
       System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile),
@@ -115,12 +115,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
 
     try
     {
-      using TestTerminal terminal = new();
-      terminal.QueueLine("test-command");
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("test-command");
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("test-command")
           .WithHandler(() => "OK")
           .AsCommand()
@@ -132,7 +132,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
         })
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
       File.Exists(historyPath).ShouldBeTrue("History file should be created even in nested directory");
     }
@@ -148,11 +148,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
       ? "Z:\\nonexistent\\invalid\\path\\history.txt"
       : "/nonexistent/invalid/path/history.txt";
 
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options =>
       {
         options.PersistHistory = true;
@@ -160,9 +160,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
       })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should continue despite file error");
   }
 
@@ -174,11 +174,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
       string[] manyCommands = [.. Enumerable.Range(1, 200).Select(i => $"command-{i}")];
       await File.WriteAllLinesAsync(historyPath, manyCommands);
 
-      using TestTerminal terminal = new();
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddRepl(options =>
         {
           options.PersistHistory = true;
@@ -187,9 +187,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
         })
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("Goodbye!")
+      testTerminal.OutputContains("Goodbye!")
         .ShouldBeTrue("Session should complete normally with trimmed history");
     }
     finally
@@ -203,12 +203,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
     string historyPath = GetTestHistoryPath();
     try
     {
-      using TestTerminal terminal = new();
-      terminal.QueueLine("test-command");
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("test-command");
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map("test-command")
           .WithHandler(() => "OK")
           .AsCommand()
@@ -220,7 +220,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
         })
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
       File.Exists(historyPath).ShouldBeFalse("History file should NOT be created when persistence is disabled");
     }
@@ -237,11 +237,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
     {
       await File.WriteAllTextAsync(historyPath, "valid-command-1\n\0\0\0binary-junk\nvalid-command-2\n");
 
-      using TestTerminal terminal = new();
-      terminal.QueueLine("exit");
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("exit");
 
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .AddRepl(options =>
         {
           options.PersistHistory = true;
@@ -249,9 +249,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
         })
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
-      terminal.OutputContains("Goodbye!")
+      testTerminal.OutputContains("Goodbye!")
         .ShouldBeTrue("Session should start normally despite corrupted history");
     }
     finally

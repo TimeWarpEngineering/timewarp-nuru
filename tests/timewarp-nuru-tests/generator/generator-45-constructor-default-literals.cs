@@ -34,7 +34,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen45ConstructorDefaultLiterals
 
     private static GeneratorDriverRunResult RunNuruGenerator(string source)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source);
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -43,24 +43,24 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen45ConstructorDefaultLiterals
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "ConstructorDefaultLiteralRepro",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      GeneratorDriver ran = driver.RunGenerators(compilation);
-      return ran.GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGenerators(cSharpCompilation);
+      return ranGeneratorDriver.GetRunResult();
     }
 
-    private static string GeneratedSource(GeneratorDriverRunResult result)
+    private static string GeneratedSource(GeneratorDriverRunResult generatorDriverRunResult)
     {
-      result.Results.Length.ShouldBe(1);
-      result.Results[0].Exception.ShouldBeNull();
+      generatorDriverRunResult.Results.Length.ShouldBe(1);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
       return string.Join(
         "\n",
-        result.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
     }
 
     public static async Task Should_emit_escaped_string_and_qualified_enum_defaults()
@@ -103,8 +103,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen45ConstructorDefaultLiterals
         return await app.RunAsync(args);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      string generatedSource = GeneratedSource(result);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      string generatedSource = GeneratedSource(generatorDriverRunResult);
 
       string expectedLiteral = SymbolDisplay.FormatLiteral("a\"b\\c\n", quote: true);
       string expectedCall =
@@ -160,8 +160,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen45ConstructorDefaultLiterals
         return await app.RunAsync(args);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      string generatedSource = GeneratedSource(result);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      string generatedSource = GeneratedSource(generatorDriverRunResult);
 
       AssertConstructorCatch(generatedSource, "new global::System.IO.FileInfo(");
       AssertConstructorCatch(generatedSource, "new global::System.IO.DirectoryInfo(");

@@ -43,96 +43,96 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public static async Task Should_export_and_return_without_grace_delay_when_export_succeeds()
     {
-      using Tel07TimeoutVariable variable = new(null);
-      Tel07CountingExporter exporter = new();
+      using Tel07TimeoutVariable tel07TimeoutVariable = new(null);
+      Tel07CountingExporter tel07CountingExporter = new();
       using ActivitySource activitySource = new(SourceName);
-      NuruApp app = new() { TracerProvider = BuildTracerProvider(exporter) };
+      NuruApp nuruApp = new() { TracerProvider = BuildTracerProvider(tel07CountingExporter) };
 
       using (activitySource.StartActivity("tel07-span"))
       {
       }
 
-      exporter.ExportedCount.ShouldBe(0);
+      tel07CountingExporter.ExportedCount.ShouldBe(0);
 
       Stopwatch stopwatch = Stopwatch.StartNew();
-      await app.FlushTelemetryAsync();
+      await nuruApp.FlushTelemetryAsync();
       stopwatch.Stop();
 
-      exporter.ExportedCount.ShouldBe(1);
-      exporter.ShutdownCalled.ShouldBeTrue();
-      app.TracerProvider.ShouldBeNull();
+      tel07CountingExporter.ExportedCount.ShouldBe(1);
+      tel07CountingExporter.ShutdownCalled.ShouldBeTrue();
+      nuruApp.TracerProvider.ShouldBeNull();
       stopwatch.ElapsedMilliseconds.ShouldBeLessThan(500);
     }
 
     public static async Task Should_return_after_timeout_when_export_hangs()
     {
-      using Tel07TimeoutVariable variable = new(null);
-      using Tel07HangingExporter exporter = new();
+      using Tel07TimeoutVariable tel07TimeoutVariable = new(null);
+      using Tel07HangingExporter tel07HangingExporter = new();
       using ActivitySource activitySource = new(SourceName);
-      NuruApp app = new() { TracerProvider = BuildTracerProvider(exporter) };
+      NuruApp nuruApp = new() { TracerProvider = BuildTracerProvider(tel07HangingExporter) };
 
       using (activitySource.StartActivity("tel07-span"))
       {
       }
 
       Stopwatch stopwatch = Stopwatch.StartNew();
-      await app.FlushTelemetryAsync(timeoutMs: 300);
+      await nuruApp.FlushTelemetryAsync(timeoutMs: 300);
       stopwatch.Stop();
 
-      exporter.ExportStarted.ShouldBeTrue();
-      app.TracerProvider.ShouldBeNull();
+      tel07HangingExporter.ExportStarted.ShouldBeTrue();
+      nuruApp.TracerProvider.ShouldBeNull();
       stopwatch.ElapsedMilliseconds.ShouldBeGreaterThanOrEqualTo(250);
       stopwatch.ElapsedMilliseconds.ShouldBeLessThan(1500);
     }
 
     public static async Task Should_use_otlp_timeout_variable_when_no_timeout_is_passed()
     {
-      using Tel07TimeoutVariable variable = new("400");
-      using Tel07HangingExporter exporter = new();
+      using Tel07TimeoutVariable tel07TimeoutVariable = new("400");
+      using Tel07HangingExporter tel07HangingExporter = new();
       using ActivitySource activitySource = new(SourceName);
-      NuruApp app = new() { TracerProvider = BuildTracerProvider(exporter) };
+      NuruApp nuruApp = new() { TracerProvider = BuildTracerProvider(tel07HangingExporter) };
 
       using (activitySource.StartActivity("tel07-span"))
       {
       }
 
       Stopwatch stopwatch = Stopwatch.StartNew();
-      await app.FlushTelemetryAsync();
+      await nuruApp.FlushTelemetryAsync();
       stopwatch.Stop();
 
-      exporter.ExportStarted.ShouldBeTrue();
+      tel07HangingExporter.ExportStarted.ShouldBeTrue();
       stopwatch.ElapsedMilliseconds.ShouldBeGreaterThanOrEqualTo(350);
       stopwatch.ElapsedMilliseconds.ShouldBeLessThan(1500);
     }
 
     public static async Task Should_bound_logger_factory_dispose_by_timeout()
     {
-      using Tel07HangingLoggerProvider provider = new();
-      NuruApp app = new()
+      using Tel07HangingLoggerProvider tel07HangingLoggerProvider = new();
+      NuruApp nuruApp = new()
       {
-        LoggerFactory = LoggerFactory.Create(builder => builder.Services.AddSingleton<ILoggerProvider>(_ => provider))
+        LoggerFactory = LoggerFactory.Create(builder => builder.Services.AddSingleton<ILoggerProvider>(_ => tel07HangingLoggerProvider))
       };
 
       Stopwatch stopwatch = Stopwatch.StartNew();
-      await app.FlushTelemetryAsync(timeoutMs: 300);
+      await nuruApp.FlushTelemetryAsync(timeoutMs: 300);
       stopwatch.Stop();
 
-      app.LoggerFactory.ShouldBeNull();
+      nuruApp.LoggerFactory.ShouldBeNull();
       stopwatch.ElapsedMilliseconds.ShouldBeGreaterThanOrEqualTo(250);
       stopwatch.ElapsedMilliseconds.ShouldBeLessThan(1500);
     }
 
     public static async Task Should_reject_timeout_below_infinite()
     {
-      NuruApp app = new();
+      NuruApp nuruApp = new();
 
-      await Should.ThrowAsync<ArgumentOutOfRangeException>(() => app.FlushTelemetryAsync(timeoutMs: -2));
+      await Should.ThrowAsync<ArgumentOutOfRangeException>(() => nuruApp.FlushTelemetryAsync(timeoutMs: -2));
     }
 
-    private static TracerProvider BuildTracerProvider(BaseExporter<Activity> exporter) =>
+    private static TracerProvider BuildTracerProvider(BaseExporter<Activity> baseExporter) =>
       Sdk.CreateTracerProviderBuilder()
         .AddSource(SourceName)
-        .AddProcessor(new BatchActivityExportProcessor(exporter, scheduledDelayMilliseconds: 60_000))
+        .AddProcessor(new BatchActivityExportProcessor(baseExporter, scheduledDelayMilliseconds: 60_000))
         .Build();
   }
 
@@ -172,7 +172,7 @@ public sealed class Tel07CountingExporter : OpenTelemetry.BaseExporter<System.Di
 
 public sealed class Tel07HangingExporter : OpenTelemetry.BaseExporter<System.Diagnostics.Activity>
 {
-  private readonly TaskCompletionSource Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  private readonly TaskCompletionSource GateTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
   private int Started;
 
   public bool ExportStarted => Volatile.Read(ref Started) == 1;
@@ -180,20 +180,20 @@ public sealed class Tel07HangingExporter : OpenTelemetry.BaseExporter<System.Dia
   public override OpenTelemetry.ExportResult Export(in OpenTelemetry.Batch<System.Diagnostics.Activity> batch)
   {
     Volatile.Write(ref Started, 1);
-    Gate.Task.Wait(TimeSpan.FromSeconds(10));
+    GateTaskCompletionSource.Task.Wait(TimeSpan.FromSeconds(10));
     return OpenTelemetry.ExportResult.Failure;
   }
 
   protected override void Dispose(bool disposing)
   {
-    Gate.TrySetResult();
+    GateTaskCompletionSource.TrySetResult();
     base.Dispose(disposing);
   }
 }
 
 public sealed class Tel07HangingLoggerProvider : Microsoft.Extensions.Logging.ILoggerProvider
 {
-  private readonly TaskCompletionSource Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  private readonly TaskCompletionSource GateTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
   private int DisposeCount;
 
   public Microsoft.Extensions.Logging.ILogger CreateLogger(string categoryName) =>
@@ -202,8 +202,8 @@ public sealed class Tel07HangingLoggerProvider : Microsoft.Extensions.Logging.IL
   public void Dispose()
   {
     if (Interlocked.Increment(ref DisposeCount) == 1)
-      Gate.Task.Wait(TimeSpan.FromSeconds(10));
+      GateTaskCompletionSource.Task.Wait(TimeSpan.FromSeconds(10));
     else
-      Gate.TrySetResult();
+      GateTaskCompletionSource.TrySetResult();
   }
 }

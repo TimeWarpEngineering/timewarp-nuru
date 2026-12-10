@@ -28,14 +28,14 @@ public class YankArgumentNthAndEdgeTests
 
   public static async Task Should_yank_first_argument_with_alt_ctrl_y()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("git push origin main");
-    terminal.QueueKey(ConsoleKey.Y, ctrl: true, alt: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("git push origin main");
+    testTerminal.QueueKey(ConsoleKey.Y, ctrl: true, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("git push origin main")
         .WithHandler(() => "Pushed!")
         .AsCommand()
@@ -47,22 +47,22 @@ public class YankArgumentNthAndEdgeTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Got: push").ShouldBeTrue("Alt+Ctrl+Y should yank first argument (index 1)");
+    testTerminal.OutputContains("Got: push").ShouldBeTrue("Alt+Ctrl+Y should yank first argument (index 1)");
   }
 
   public static async Task Should_yank_command_name_with_alt_0_alt_period()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("git push origin main");
-    terminal.QueueKey(ConsoleKey.D0, alt: true);
-    terminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("git push origin main");
+    testTerminal.QueueKey(ConsoleKey.D0, alt: true);
+    testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("git push origin main")
         .WithHandler(() => "Pushed!")
         .AsCommand()
@@ -78,23 +78,23 @@ public class YankArgumentNthAndEdgeTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    (terminal.OutputContains("Git command!") || terminal.OutputContains("Got: git"))
+    (testTerminal.OutputContains("Git command!") || testTerminal.OutputContains("Got: git"))
       .ShouldBeTrue("Alt+0 Alt+. should yank command name (index 0)");
   }
 
   public static async Task Should_yank_specific_argument_with_digit_prefix()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("git push origin main");
-    terminal.QueueKey(ConsoleKey.D3, alt: true);
-    terminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("git push origin main");
+    testTerminal.QueueKey(ConsoleKey.D3, alt: true);
+    testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("git push origin main")
         .WithHandler(() => "Pushed!")
         .AsCommand()
@@ -106,22 +106,22 @@ public class YankArgumentNthAndEdgeTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Got: main").ShouldBeTrue("Alt+3 Alt+. should yank argument at index 3");
+    testTerminal.OutputContains("Got: main").ShouldBeTrue("Alt+3 Alt+. should yank argument at index 3");
   }
 
   public static async Task Should_handle_single_word_command()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("status");
-    terminal.QueueKeys("echo ");
-    terminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("status");
+    testTerminal.QueueKeys("echo ");
+    testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("status")
         .WithHandler(() => "OK")
         .AsQuery()
@@ -133,26 +133,26 @@ public class YankArgumentNthAndEdgeTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Echo: status").ShouldBeTrue("Alt+. should yank single word command as argument");
+    testTerminal.OutputContains("Echo: status").ShouldBeTrue("Alt+. should yank single word command as argument");
   }
 
   public static async Task Should_reset_cycle_after_other_key()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet Alice");
-    terminal.QueueLine("greet Bob");
-    terminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
-    terminal.QueueKeys(" ");
-    terminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
-    terminal.QueueKey(ConsoleKey.U, ctrl: true);
-    terminal.QueueKeys("done");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet Alice");
+    testTerminal.QueueLine("greet Bob");
+    testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+    testTerminal.QueueKeys(" ");
+    testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+    testTerminal.QueueKey(ConsoleKey.U, ctrl: true);
+    testTerminal.QueueKeys("done");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -168,22 +168,22 @@ public class YankArgumentNthAndEdgeTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Done!").ShouldBeTrue("Typing should reset yank-arg cycle");
+    testTerminal.OutputContains("Done!").ShouldBeTrue("Typing should reset yank-arg cycle");
   }
 
   public static async Task Should_insert_at_cursor_position()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet World");
-    terminal.QueueKeys("hello ");
-    terminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet World");
+    testTerminal.QueueKeys("hello ");
+    testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -195,9 +195,9 @@ public class YankArgumentNthAndEdgeTests
       .AddRepl(options => options.EnableColors = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Hi, World!").ShouldBeTrue("Alt+. should insert at cursor position");
+    testTerminal.OutputContains("Hi, World!").ShouldBeTrue("Alt+. should insert at cursor position");
   }
 }
 

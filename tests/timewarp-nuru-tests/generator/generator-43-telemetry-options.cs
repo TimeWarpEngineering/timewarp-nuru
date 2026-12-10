@@ -39,7 +39,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
 
     private static GeneratorDriverRunResult RunNuruGenerator(string source)
     {
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(source, path: "app.cs");
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, path: "app.cs");
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -48,25 +48,25 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: "Tel43App",
-        syntaxTrees: [tree],
+        syntaxTrees: [syntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(new NuruGenerator());
-      GeneratorDriver ran = driver.RunGenerators(compilation);
-      return ran.GetRunResult();
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(new NuruGenerator());
+      GeneratorDriver ranGeneratorDriver = cSharpGeneratorDriver.RunGenerators(cSharpCompilation);
+      return ranGeneratorDriver.GetRunResult();
     }
 
-    private static Diagnostic[] TelemetryDiagnostics(GeneratorDriverRunResult result) =>
-      [.. result.Diagnostics.Where(static d => d.Id.StartsWith("NURU_T", StringComparison.Ordinal))];
+    private static Diagnostic[] TelemetryDiagnostics(GeneratorDriverRunResult generatorDriverRunResult) =>
+      [.. generatorDriverRunResult.Diagnostics.Where(static d => d.Id.StartsWith("NURU_T", StringComparison.Ordinal))];
 
-    private static string GeneratedSource(GeneratorDriverRunResult result)
+    private static string GeneratedSource(GeneratorDriverRunResult generatorDriverRunResult)
     {
-      result.Results.Length.ShouldBe(1);
-      result.Results[0].Exception.ShouldBeNull();
-      return string.Join("\n", result.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
+      generatorDriverRunResult.Results.Length.ShouldBe(1);
+      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
+      return string.Join("\n", generatorDriverRunResult.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
     }
 
     public static async Task Should_emit_service_name_and_otlp_endpoint_literals()
@@ -86,9 +86,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
         return await app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      string generated = GeneratedSource(result);
-      TelemetryDiagnostics(result).ShouldBeEmpty();
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      string generated = GeneratedSource(generatorDriverRunResult);
+      TelemetryDiagnostics(generatorDriverRunResult).ShouldBeEmpty();
 
       generated.ShouldContain("tel43-cli");
       generated.ShouldContain("http://127.0.0.1:4318");
@@ -132,9 +132,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
         return await app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      string generated = GeneratedSource(result);
-      TelemetryDiagnostics(result).ShouldBeEmpty();
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      string generated = GeneratedSource(generatorDriverRunResult);
+      TelemetryDiagnostics(generatorDriverRunResult).ShouldBeEmpty();
 
       generated.ShouldContain("GetEnvironmentVariable(\"OTEL_EXPORTER_OTLP_ENDPOINT\")");
       generated.ShouldContain("string? __otlpCodeEndpoint = null;");
@@ -166,10 +166,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
         }
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      string generated = GeneratedSource(result);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      string generated = GeneratedSource(generatorDriverRunResult);
 
-      TelemetryDiagnostics(result).ShouldBeEmpty();
+      TelemetryDiagnostics(generatorDriverRunResult).ShouldBeEmpty();
       generated.ShouldContain("string? __otlpEndpoint = \"http://127.0.0.1:4318\";");
       generated.ShouldContain("string? __otlpEndpoint = \"https://collector.example.test:4318/\";");
 
@@ -189,9 +189,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
         return await app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      string generated = GeneratedSource(result);
-      Diagnostic[] diagnostics = TelemetryDiagnostics(result);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      string generated = GeneratedSource(generatorDriverRunResult);
+      Diagnostic[] diagnostics = TelemetryDiagnostics(generatorDriverRunResult);
 
       diagnostics.Length.ShouldBe(1);
       diagnostics[0].Id.ShouldBe("NURU_T001");
@@ -233,9 +233,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
         }
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      string generated = GeneratedSource(result);
-      Diagnostic[] diagnostics = TelemetryDiagnostics(result);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      string generated = GeneratedSource(generatorDriverRunResult);
+      Diagnostic[] diagnostics = TelemetryDiagnostics(generatorDriverRunResult);
 
       diagnostics.Select(static d => d.Id).Distinct().ShouldBe(["NURU_T001"]);
       string[] messages = [.. diagnostics.Select(static d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture))];
@@ -265,9 +265,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
         return await app.RunAsync([]);
         """;
 
-      GeneratorDriverRunResult result = RunNuruGenerator(Source);
-      _ = GeneratedSource(result);
-      Diagnostic[] diagnostics = TelemetryDiagnostics(result);
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      _ = GeneratedSource(generatorDriverRunResult);
+      Diagnostic[] diagnostics = TelemetryDiagnostics(generatorDriverRunResult);
 
       diagnostics.Length.ShouldBe(1);
       diagnostics[0].Id.ShouldBe("NURU_T002");

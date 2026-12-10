@@ -36,59 +36,59 @@ public class NupkgLayoutReleaseConfigurationTests
 
   private static byte[] EmitAssembly(string configuration, int debuggableFlags)
   {
-    MetadataBuilder metadata = new();
-    metadata.AddModule(0, metadata.GetOrAddString("ConfigFixture.dll"), metadata.GetOrAddGuid(Guid.NewGuid()), default, default);
-    AssemblyDefinitionHandle assemblyHandle = metadata.AddAssembly(
-      metadata.GetOrAddString("ConfigFixture"), new Version(1, 0, 0, 0), default, default, 0, AssemblyHashAlgorithm.None);
-    AssemblyReferenceHandle runtimeRef = metadata.AddAssemblyReference(
-      metadata.GetOrAddString("System.Runtime"), new Version(10, 0, 0, 0), default, default, 0, default);
+    MetadataBuilder metadataBuilder = new();
+    metadataBuilder.AddModule(0, metadataBuilder.GetOrAddString("ConfigFixture.dll"), metadataBuilder.GetOrAddGuid(Guid.NewGuid()), default, default);
+    AssemblyDefinitionHandle assemblyDefinitionHandle = metadataBuilder.AddAssembly(
+      metadataBuilder.GetOrAddString("ConfigFixture"), new Version(1, 0, 0, 0), default, default, 0, AssemblyHashAlgorithm.None);
+    AssemblyReferenceHandle runtimeRefAssemblyReferenceHandle = metadataBuilder.AddAssemblyReference(
+      metadataBuilder.GetOrAddString("System.Runtime"), new Version(10, 0, 0, 0), default, default, 0, default);
 
-    metadata.AddTypeDefinition(
-      default, default, metadata.GetOrAddString("<Module>"), default,
+    metadataBuilder.AddTypeDefinition(
+      default, default, metadataBuilder.GetOrAddString("<Module>"), default,
       MetadataTokens.FieldDefinitionHandle(1), MetadataTokens.MethodDefinitionHandle(1));
 
-    TypeReferenceHandle configType = metadata.AddTypeReference(
-      runtimeRef, metadata.GetOrAddString("System.Reflection"), metadata.GetOrAddString("AssemblyConfigurationAttribute"));
-    TypeReferenceHandle debuggableType = metadata.AddTypeReference(
-      runtimeRef, metadata.GetOrAddString("System.Diagnostics"), metadata.GetOrAddString("DebuggableAttribute"));
+    TypeReferenceHandle configTypeReferenceHandle = metadataBuilder.AddTypeReference(
+      runtimeRefAssemblyReferenceHandle, metadataBuilder.GetOrAddString("System.Reflection"), metadataBuilder.GetOrAddString("AssemblyConfigurationAttribute"));
+    TypeReferenceHandle debuggableTypeReferenceHandle = metadataBuilder.AddTypeReference(
+      runtimeRefAssemblyReferenceHandle, metadataBuilder.GetOrAddString("System.Diagnostics"), metadataBuilder.GetOrAddString("DebuggableAttribute"));
 
-    BlobBuilder stringCtorSig = new();
-    new BlobEncoder(stringCtorSig).MethodSignature(isInstanceMethod: true)
+    BlobBuilder stringCtorSigBlobBuilder = new();
+    new BlobEncoder(stringCtorSigBlobBuilder).MethodSignature(isInstanceMethod: true)
       .Parameters(1, returnType => returnType.Void(), parameters => parameters.AddParameter().Type().String());
-    BlobBuilder intCtorSig = new();
-    new BlobEncoder(intCtorSig).MethodSignature(isInstanceMethod: true)
+    BlobBuilder intCtorSigBlobBuilder = new();
+    new BlobEncoder(intCtorSigBlobBuilder).MethodSignature(isInstanceMethod: true)
       .Parameters(1, returnType => returnType.Void(), parameters => parameters.AddParameter().Type().Int32());
 
-    MemberReferenceHandle configCtor = metadata.AddMemberReference(configType, metadata.GetOrAddString(".ctor"), metadata.GetOrAddBlob(stringCtorSig));
-    MemberReferenceHandle debuggableCtor = metadata.AddMemberReference(debuggableType, metadata.GetOrAddString(".ctor"), metadata.GetOrAddBlob(intCtorSig));
+    MemberReferenceHandle configCtorMemberReferenceHandle = metadataBuilder.AddMemberReference(configTypeReferenceHandle, metadataBuilder.GetOrAddString(".ctor"), metadataBuilder.GetOrAddBlob(stringCtorSigBlobBuilder));
+    MemberReferenceHandle debuggableCtorMemberReferenceHandle = metadataBuilder.AddMemberReference(debuggableTypeReferenceHandle, metadataBuilder.GetOrAddString(".ctor"), metadataBuilder.GetOrAddBlob(intCtorSigBlobBuilder));
 
-    BlobBuilder configBlob = new();
-    configBlob.WriteUInt16(1);
-    configBlob.WriteSerializedString(configuration);
-    configBlob.WriteUInt16(0);
-    metadata.AddCustomAttribute(assemblyHandle, configCtor, metadata.GetOrAddBlob(configBlob));
+    BlobBuilder configBlobBuilder = new();
+    configBlobBuilder.WriteUInt16(1);
+    configBlobBuilder.WriteSerializedString(configuration);
+    configBlobBuilder.WriteUInt16(0);
+    metadataBuilder.AddCustomAttribute(assemblyDefinitionHandle, configCtorMemberReferenceHandle, metadataBuilder.GetOrAddBlob(configBlobBuilder));
 
-    BlobBuilder debuggableBlob = new();
-    debuggableBlob.WriteUInt16(1);
-    debuggableBlob.WriteInt32(debuggableFlags);
-    debuggableBlob.WriteUInt16(0);
-    metadata.AddCustomAttribute(assemblyHandle, debuggableCtor, metadata.GetOrAddBlob(debuggableBlob));
+    BlobBuilder debuggableBlobBuilder = new();
+    debuggableBlobBuilder.WriteUInt16(1);
+    debuggableBlobBuilder.WriteInt32(debuggableFlags);
+    debuggableBlobBuilder.WriteUInt16(0);
+    metadataBuilder.AddCustomAttribute(assemblyDefinitionHandle, debuggableCtorMemberReferenceHandle, metadataBuilder.GetOrAddBlob(debuggableBlobBuilder));
 
-    ManagedPEBuilder peBuilder = new(
-      PEHeaderBuilder.CreateLibraryHeader(), new MetadataRootBuilder(metadata), new BlobBuilder());
-    BlobBuilder peBlob = new();
-    peBuilder.Serialize(peBlob);
-    return peBlob.ToArray();
+    ManagedPEBuilder managedPEBuilder = new(
+      PEHeaderBuilder.CreateLibraryHeader(), new MetadataRootBuilder(metadataBuilder), new BlobBuilder());
+    BlobBuilder peBlobBuilder = new();
+    managedPEBuilder.Serialize(peBlobBuilder);
+    return peBlobBuilder.ToArray();
   }
 
   private static string MakeNupkg(byte[] assemblyBytes)
   {
     string dir = Directory.CreateTempSubdirectory("nupkg-config-test-").FullName;
     string path = Path.Combine(dir, "test.nupkg");
-    using (ZipArchive zip = ZipFile.Open(path, ZipArchiveMode.Create))
+    using (ZipArchive zipArchive = ZipFile.Open(path, ZipArchiveMode.Create))
     {
-      ZipArchiveEntry entry = zip.CreateEntry(EntryName);
-      using Stream entryStream = entry.Open();
+      ZipArchiveEntry zipArchiveEntry = zipArchive.CreateEntry(EntryName);
+      using Stream entryStream = zipArchiveEntry.Open();
       entryStream.Write(assemblyBytes);
     }
 
@@ -100,10 +100,10 @@ public class NupkgLayoutReleaseConfigurationTests
     string nupkg = MakeNupkg(EmitAssembly("Release", 0x2));
     try
     {
-      AssemblyBuildInfo info = NupkgLayoutCheck.ReadPackedAssemblyBuildInfo(nupkg, EntryName);
-      info.Configuration.ShouldBe("Release");
-      info.DebuggableFlags.ShouldBe(0x2);
-      info.IsOptimized.ShouldBeTrue();
+      AssemblyBuildInfo assemblyBuildInfo = NupkgLayoutCheck.ReadPackedAssemblyBuildInfo(nupkg, EntryName);
+      assemblyBuildInfo.Configuration.ShouldBe("Release");
+      assemblyBuildInfo.DebuggableFlags.ShouldBe(0x2);
+      assemblyBuildInfo.IsOptimized.ShouldBeTrue();
     }
     finally { Directory.Delete(Path.GetDirectoryName(nupkg)!, recursive: true); }
 
@@ -115,10 +115,10 @@ public class NupkgLayoutReleaseConfigurationTests
     string nupkg = MakeNupkg(EmitAssembly("Debug", 0x107));
     try
     {
-      AssemblyBuildInfo info = NupkgLayoutCheck.ReadPackedAssemblyBuildInfo(nupkg, EntryName);
-      info.Configuration.ShouldBe("Debug");
-      info.DebuggableFlags.ShouldBe(0x107);
-      info.IsOptimized.ShouldBeFalse();
+      AssemblyBuildInfo assemblyBuildInfo = NupkgLayoutCheck.ReadPackedAssemblyBuildInfo(nupkg, EntryName);
+      assemblyBuildInfo.Configuration.ShouldBe("Debug");
+      assemblyBuildInfo.DebuggableFlags.ShouldBe(0x107);
+      assemblyBuildInfo.IsOptimized.ShouldBeFalse();
     }
     finally { Directory.Delete(Path.GetDirectoryName(nupkg)!, recursive: true); }
 

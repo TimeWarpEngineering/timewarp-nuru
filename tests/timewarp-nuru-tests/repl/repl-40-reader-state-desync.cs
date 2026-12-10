@@ -74,16 +74,16 @@ public class ReaderStateDesyncTests
 
   public static async Task Second_alt_period_with_no_older_entry_keeps_the_yanked_arg()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("deploy prod");
-    terminal.QueueKeys("run ");
-    terminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
-    terminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("deploy prod");
+    testTerminal.QueueKeys("run ");
+    testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+    testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("deploy {env}")
         .WithHandler((string env) => $"DEPLOYED:{env}")
         .AsCommand()
@@ -95,24 +95,24 @@ public class ReaderStateDesyncTests
       .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("RAN:prod").ShouldBeTrue("2nd Alt+. must not drop the yanked argument");
+    testTerminal.OutputContains("RAN:prod").ShouldBeTrue("2nd Alt+. must not drop the yanked argument");
   }
 
   public static async Task Extending_search_pattern_keeps_current_match_when_it_still_matches()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("git push");
-    terminal.QueueLine("git status");
-    terminal.QueueKey(ConsoleKey.R, ctrl: true);
-    terminal.QueueKeys("gi");
-    terminal.QueueKeys("t");
-    terminal.QueueKey(ConsoleKey.Enter);
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("git push");
+    testTerminal.QueueLine("git status");
+    testTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    testTerminal.QueueKeys("gi");
+    testTerminal.QueueKeys("t");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("git push")
         .WithHandler(() => "EXEC-PUSH")
         .AsCommand()
@@ -124,11 +124,11 @@ public class ReaderStateDesyncTests
       .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    CountOccurrences(terminal.Output, "EXEC-STATUS")
+    CountOccurrences(testTerminal.Output, "EXEC-STATUS")
       .ShouldBe(2, "refining the pattern must keep 'git status' selected (seed + search)");
-    CountOccurrences(terminal.Output, "EXEC-PUSH")
+    CountOccurrences(testTerminal.Output, "EXEC-PUSH")
       .ShouldBe(1, "search must NOT advance to older 'git push' while 'git status' still matches");
   }
 }

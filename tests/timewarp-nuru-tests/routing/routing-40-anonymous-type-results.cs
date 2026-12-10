@@ -28,26 +28,26 @@ public class AnonymousTypeResultTests
 
   public static async Task Should_print_anonymous_query_result()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("atr-info")
         .WithHandler(() => new { Name = "MyApp", Version = "1.0.0" })
         .AsQuery()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["atr-info"]);
+    int exitCode = await nuruApp.RunAsync(["atr-info"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("{ Name = MyApp, Version = 1.0.0 }");
+    testTerminal.Output.Trim().ShouldBe("{ Name = MyApp, Version = 1.0.0 }");
   }
 
   public static async Task Should_print_async_anonymous_result()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("atr-async {count:int}")
         .WithHandler(async (int count) =>
         {
@@ -58,51 +58,51 @@ public class AnonymousTypeResultTests
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["atr-async", "2"]);
+    int exitCode = await nuruApp.RunAsync(["atr-async", "2"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("{ Count = 2 }");
+    testTerminal.Output.Trim().ShouldBe("{ Count = 2 }");
   }
 
   public static async Task Should_build_a_list_of_anonymous_values()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("atr-list")
         .WithHandler(() => new[] { new { Id = 1 } }.ToList())
         .AsQuery()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["atr-list"]);
+    int exitCode = await nuruApp.RunAsync(["atr-list"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.ShouldContain("List");
+    testTerminal.Output.ShouldContain("List");
   }
 
   public static async Task Should_print_anonymous_command_result()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("atr-cmd")
         .WithHandler(() => new { Ok = true })
         .AsCommand()
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["atr-cmd"]);
+    int exitCode = await nuruApp.RunAsync(["atr-cmd"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBe("{ Ok = True }");
+    testTerminal.Output.Trim().ShouldBe("{ Ok = True }");
   }
 
   public static async Task Should_write_nothing_for_null_anonymous_result()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("atr-none")
         .WithHandler(() =>
         {
@@ -113,10 +113,10 @@ public class AnonymousTypeResultTests
         .Done()
       .Build();
 
-    int exitCode = await app.RunAsync(["atr-none"]);
+    int exitCode = await nuruApp.RunAsync(["atr-none"]);
 
     exitCode.ShouldBe(0);
-    terminal.Output.Trim().ShouldBeEmpty();
+    testTerminal.Output.Trim().ShouldBeEmpty();
   }
 }
 

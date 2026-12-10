@@ -78,10 +78,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
 
     private static (ImmutableArray<Diagnostic> Diagnostics, string Generated) CompileWithGenerator(string source, string[] jsonTypes, string[] jsonMemberTypes)
     {
-      CSharpParseOptions parseOptions = CSharpParseOptions.Default
+      CSharpParseOptions cSharpParseOptions = CSharpParseOptions.Default
         .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "TimeWarp.Nuru.Generated")]);
-      SyntaxTree tree = CSharpSyntaxTree.ParseText(Usings + source, parseOptions, path: "app.cs");
-      SyntaxTree jsonContexts = CSharpSyntaxTree.ParseText(BuildTaskJsonContexts(jsonTypes, jsonMemberTypes), parseOptions, path: "NuruUserTypesJsonContext.g.cs");
+      SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(Usings + source, cSharpParseOptions, path: "app.cs");
+      SyntaxTree jsonContextsSyntaxTree = CSharpSyntaxTree.ParseText(BuildTaskJsonContexts(jsonTypes, jsonMemberTypes), cSharpParseOptions, path: "NuruUserTypesJsonContext.g.cs");
 
       string tpa = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
       List<MetadataReference> references = [];
@@ -92,40 +92,40 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
         references.Add(MetadataReference.CreateFromFile(path));
       }
 
-      CSharpCompilation compilation = CSharpCompilation.Create(
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
         assemblyName: ConsumerAssemblyName,
-        syntaxTrees: [tree, jsonContexts],
+        syntaxTrees: [syntaxTree, jsonContextsSyntaxTree],
         references: references,
         options: new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
 
-      CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(
+      CSharpGeneratorDriver cSharpGeneratorDriver = CSharpGeneratorDriver.Create(
         generators: [new NuruGenerator().AsSourceGenerator(), .. LoadSystemTextJsonGenerators()],
-        parseOptions: parseOptions);
-      _ = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out ImmutableArray<Diagnostic> generatorDiagnostics);
+        parseOptions: cSharpParseOptions);
+      _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
 
       generatorDiagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error).ShouldBeEmpty(Describe(generatorDiagnostics));
-      output.SyntaxTrees.Count().ShouldBeGreaterThan(2);
+      outputCompilation.SyntaxTrees.Count().ShouldBeGreaterThan(2);
       string generated = string.Join(
         "\n",
-        output.SyntaxTrees
+        outputCompilation.SyntaxTrees
           .Where(static t => t.FilePath.Contains("NuruGenerator", StringComparison.Ordinal))
           .Select(static t => t.GetText().ToString()));
-      return (output.GetDiagnostics(), generated);
+      return (outputCompilation.GetDiagnostics(), generated);
     }
 
     private static string BuildTaskJsonContexts(string[] jsonTypes, string[] jsonMemberTypes)
     {
-      System.Text.StringBuilder sb = new();
-      sb.AppendLine("namespace TimeWarp.Nuru.Generated;");
+      System.Text.StringBuilder stringBuilder = new();
+      stringBuilder.AppendLine("namespace TimeWarp.Nuru.Generated;");
       foreach (string type in jsonTypes)
-        sb.Append("[global::System.Text.Json.Serialization.JsonSerializable(typeof(").Append(type).AppendLine("))]");
+        stringBuilder.Append("[global::System.Text.Json.Serialization.JsonSerializable(typeof(").Append(type).AppendLine("))]");
       if (jsonTypes.Length > 0)
-        sb.AppendLine("internal partial class NuruUserTypesJsonContext : global::System.Text.Json.Serialization.JsonSerializerContext;");
+        stringBuilder.AppendLine("internal partial class NuruUserTypesJsonContext : global::System.Text.Json.Serialization.JsonSerializerContext;");
       foreach (string type in jsonMemberTypes)
-        sb.Append("[global::System.Text.Json.Serialization.JsonSerializable(typeof(").Append(type).AppendLine("))]");
+        stringBuilder.Append("[global::System.Text.Json.Serialization.JsonSerializable(typeof(").Append(type).AppendLine("))]");
       if (jsonMemberTypes.Length > 0)
-        sb.AppendLine("internal partial class NuruJsonMemberContext : global::System.Text.Json.Serialization.JsonSerializerContext;");
-      return sb.ToString();
+        stringBuilder.AppendLine("internal partial class NuruJsonMemberContext : global::System.Text.Json.Serialization.JsonSerializerContext;");
+      return stringBuilder.ToString();
     }
 
     private static IEnumerable<ISourceGenerator> LoadSystemTextJsonGenerators()
@@ -149,12 +149,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
       string.Join("\n", diagnostics.Select(static d =>
       {
-        SyntaxTree? tree = d.Location.SourceTree;
-        if (tree is null || !d.Location.IsInSource)
+        SyntaxTree? syntaxTree = d.Location.SourceTree;
+        if (syntaxTree is null || !d.Location.IsInSource)
           return d.ToString();
 
         int line = d.Location.GetLineSpan().StartLinePosition.Line;
-        return d + "\n    > " + tree.GetText().Lines[line].ToString().Trim();
+        return d + "\n    > " + syntaxTree.GetText().Lines[line].ToString().Trim();
       }));
 
     private static void ShouldCompileAsConsumer(string source, string[] jsonTypes, string[] jsonMemberTypes, string[] markers)

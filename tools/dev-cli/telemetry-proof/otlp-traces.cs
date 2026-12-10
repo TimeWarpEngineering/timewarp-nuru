@@ -8,17 +8,17 @@ static class OtlpTraces
   internal static List<ProofSpan> Read(byte[] payload)
   {
     List<ProofSpan> spans = [];
-    ProtoReader reader = new(payload);
-    while (reader.Remaining > 0)
+    ProtoReader protoReader = new(payload);
+    while (protoReader.Remaining > 0)
     {
-      (int field, int wire) = reader.ReadTag();
+      (int field, int wire) = protoReader.ReadTag();
       if (field == 1 && wire == 2)
       {
-        ReadResourceSpans(reader.ReadBytes(), spans);
+        ReadResourceSpans(protoReader.ReadBytes(), spans);
       }
       else
       {
-        reader.Skip(wire);
+        protoReader.Skip(wire);
       }
     }
 
@@ -28,22 +28,22 @@ static class OtlpTraces
   private static void ReadResourceSpans(byte[] payload, List<ProofSpan> spans)
   {
     string serviceName = "";
-    ProtoReader reader = new(payload);
+    ProtoReader protoReader = new(payload);
     List<byte[]> scopes = [];
-    while (reader.Remaining > 0)
+    while (protoReader.Remaining > 0)
     {
-      (int field, int wire) = reader.ReadTag();
+      (int field, int wire) = protoReader.ReadTag();
       if (field == 1 && wire == 2)
       {
-        serviceName = ReadServiceName(reader.ReadBytes());
+        serviceName = ReadServiceName(protoReader.ReadBytes());
       }
       else if (field == 2 && wire == 2)
       {
-        scopes.Add(reader.ReadBytes());
+        scopes.Add(protoReader.ReadBytes());
       }
       else
       {
-        reader.Skip(wire);
+        protoReader.Skip(wire);
       }
     }
 
@@ -55,13 +55,13 @@ static class OtlpTraces
 
   private static string ReadServiceName(byte[] payload)
   {
-    ProtoReader reader = new(payload);
-    while (reader.Remaining > 0)
+    ProtoReader protoReader = new(payload);
+    while (protoReader.Remaining > 0)
     {
-      (int field, int wire) = reader.ReadTag();
+      (int field, int wire) = protoReader.ReadTag();
       if (field == 1 && wire == 2)
       {
-        Dictionary<string, string> attributes = ReadKeyValue(reader.ReadBytes());
+        Dictionary<string, string> attributes = ReadKeyValue(protoReader.ReadBytes());
         if (string.Equals(attributes.GetValueOrDefault("key"), "service.name", StringComparison.Ordinal))
         {
           return attributes.GetValueOrDefault("value") ?? "";
@@ -69,7 +69,7 @@ static class OtlpTraces
       }
       else
       {
-        reader.Skip(wire);
+        protoReader.Skip(wire);
       }
     }
 
@@ -78,17 +78,17 @@ static class OtlpTraces
 
   private static void ReadScopeSpans(byte[] payload, string serviceName, List<ProofSpan> spans)
   {
-    ProtoReader reader = new(payload);
-    while (reader.Remaining > 0)
+    ProtoReader protoReader = new(payload);
+    while (protoReader.Remaining > 0)
     {
-      (int field, int wire) = reader.ReadTag();
+      (int field, int wire) = protoReader.ReadTag();
       if (field == 2 && wire == 2)
       {
-        spans.Add(ReadSpan(reader.ReadBytes(), serviceName));
+        spans.Add(ReadSpan(protoReader.ReadBytes(), serviceName));
       }
       else
       {
-        reader.Skip(wire);
+        protoReader.Skip(wire);
       }
     }
   }
@@ -102,26 +102,26 @@ static class OtlpTraces
     Dictionary<string, string> attributes = [];
     int statusCode = 0;
     string statusMessage = "";
-    ProtoReader reader = new(payload);
-    while (reader.Remaining > 0)
+    ProtoReader protoReader = new(payload);
+    while (protoReader.Remaining > 0)
     {
-      (int field, int wire) = reader.ReadTag();
+      (int field, int wire) = protoReader.ReadTag();
       switch (field)
       {
         case 1 when wire == 2:
-          traceId = Convert.ToHexString(reader.ReadBytes()).ToLowerInvariant();
+          traceId = Convert.ToHexString(protoReader.ReadBytes()).ToLowerInvariant();
           break;
         case 2 when wire == 2:
-          spanId = Convert.ToHexString(reader.ReadBytes()).ToLowerInvariant();
+          spanId = Convert.ToHexString(protoReader.ReadBytes()).ToLowerInvariant();
           break;
         case 4 when wire == 2:
-          parentSpanId = Convert.ToHexString(reader.ReadBytes()).ToLowerInvariant();
+          parentSpanId = Convert.ToHexString(protoReader.ReadBytes()).ToLowerInvariant();
           break;
         case 5 when wire == 2:
-          name = Encoding.UTF8.GetString(reader.ReadBytes());
+          name = Encoding.UTF8.GetString(protoReader.ReadBytes());
           break;
         case 9 when wire == 2:
-          Dictionary<string, string> attribute = ReadKeyValue(reader.ReadBytes());
+          Dictionary<string, string> attribute = ReadKeyValue(protoReader.ReadBytes());
           if (attribute.TryGetValue("key", out string? key) && attribute.TryGetValue("value", out string? value))
           {
             attributes[key] = value;
@@ -129,10 +129,10 @@ static class OtlpTraces
 
           break;
         case 15 when wire == 2:
-          (statusCode, statusMessage) = ReadStatus(reader.ReadBytes());
+          (statusCode, statusMessage) = ReadStatus(protoReader.ReadBytes());
           break;
         default:
-          reader.Skip(wire);
+          protoReader.Skip(wire);
           break;
       }
     }
@@ -155,26 +155,26 @@ static class OtlpTraces
     int code = 0;
     string message = "";
     bool sawCode = false;
-    ProtoReader reader = new(payload);
-    while (reader.Remaining > 0)
+    ProtoReader protoReader = new(payload);
+    while (protoReader.Remaining > 0)
     {
-      (int field, int wire) = reader.ReadTag();
+      (int field, int wire) = protoReader.ReadTag();
       if (field == 2 && wire == 2)
       {
-        message = Encoding.UTF8.GetString(reader.ReadBytes());
+        message = Encoding.UTF8.GetString(protoReader.ReadBytes());
       }
       else if (field == 3 && wire == 0)
       {
-        code = (int)reader.ReadVarint();
+        code = (int)protoReader.ReadVarint();
         sawCode = true;
       }
       else if (field == 1 && wire == 0 && !sawCode)
       {
-        code = (int)reader.ReadVarint();
+        code = (int)protoReader.ReadVarint();
       }
       else
       {
-        reader.Skip(wire);
+        protoReader.Skip(wire);
       }
     }
 
@@ -184,21 +184,21 @@ static class OtlpTraces
   private static Dictionary<string, string> ReadKeyValue(byte[] payload)
   {
     Dictionary<string, string> result = [];
-    ProtoReader reader = new(payload);
-    while (reader.Remaining > 0)
+    ProtoReader protoReader = new(payload);
+    while (protoReader.Remaining > 0)
     {
-      (int field, int wire) = reader.ReadTag();
+      (int field, int wire) = protoReader.ReadTag();
       if (field == 1 && wire == 2)
       {
-        result["key"] = Encoding.UTF8.GetString(reader.ReadBytes());
+        result["key"] = Encoding.UTF8.GetString(protoReader.ReadBytes());
       }
       else if (field == 2 && wire == 2)
       {
-        result["value"] = ReadAny(reader.ReadBytes());
+        result["value"] = ReadAny(protoReader.ReadBytes());
       }
       else
       {
-        reader.Skip(wire);
+        protoReader.Skip(wire);
       }
     }
 
@@ -207,26 +207,26 @@ static class OtlpTraces
 
   private static string ReadAny(byte[] payload)
   {
-    ProtoReader reader = new(payload);
-    while (reader.Remaining > 0)
+    ProtoReader protoReader = new(payload);
+    while (protoReader.Remaining > 0)
     {
-      (int field, int wire) = reader.ReadTag();
+      (int field, int wire) = protoReader.ReadTag();
       if (field == 1 && wire == 2)
       {
-        return Encoding.UTF8.GetString(reader.ReadBytes());
+        return Encoding.UTF8.GetString(protoReader.ReadBytes());
       }
 
       if (field == 3 && wire == 0)
       {
-        return reader.ReadVarint().ToString(CultureInfo.InvariantCulture);
+        return protoReader.ReadVarint().ToString(CultureInfo.InvariantCulture);
       }
 
       if (field == 2 && wire == 0)
       {
-        return reader.ReadVarint() == 0 ? "false" : "true";
+        return protoReader.ReadVarint() == 0 ? "false" : "true";
       }
 
-      reader.Skip(wire);
+      protoReader.Skip(wire);
     }
 
     return "";

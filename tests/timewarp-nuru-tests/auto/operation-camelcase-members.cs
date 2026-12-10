@@ -39,12 +39,12 @@ public class OperationCamelCaseMemberTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<OperationCamelCaseMemberTests>();
 
-  private static NuruApp App = null!;
+  private static NuruApp NuruApp = null!;
 
-  private static void CreateApp(TestTerminal terminal)
+  private static void CreateApp(TestTerminal testTerminal)
   {
-    App = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map<T5086CamelQuery>()
       .Map<T5086GetSymbol.Query>()
       .Map<T5086GetMembers.Query>()
@@ -54,77 +54,77 @@ public class OperationCamelCaseMemberTests
 
   public static async Task Should_bind_camel_case_members_from_argv()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(
+    int exitCode = await NuruApp.RunAsync(
       ["t5086camel", "--solutionId", "s1", "--symbolName", "Foo", "--maxDepth", "3", "--checkOnly", "--class", "k"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("solutionId:s1|symbolName:Foo|maxDepth:3|checkOnly:True|class:k").ShouldBeTrue();
+    testTerminal.OutputContains("solutionId:s1|symbolName:Foo|maxDepth:3|checkOnly:True|class:k").ShouldBeTrue();
   }
 
   public static async Task Should_keep_camel_case_initializers_when_members_are_omitted()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(["t5086camel", "--solutionId", "s1"]);
+    int exitCode = await NuruApp.RunAsync(["t5086camel", "--solutionId", "s1"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("solutionId:s1|symbolName:plain|maxDepth:41|checkOnly:False|class:<null>").ShouldBeTrue();
+    testTerminal.OutputContains("solutionId:s1|symbolName:plain|maxDepth:41|checkOnly:False|class:<null>").ShouldBeTrue();
   }
 
   public static async Task Should_bind_camel_case_members_from_json_args()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(
+    int exitCode = await NuruApp.RunAsync(
       ["t5086camel", "--json-args", """{"solutionId":"s2","maxDepth":7,"checkOnly":true}"""]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("solutionId:s2|symbolName:plain|maxDepth:7|checkOnly:True|class:<null>").ShouldBeTrue();
+    testTerminal.OutputContains("solutionId:s2|symbolName:plain|maxDepth:7|checkOnly:True|class:<null>").ShouldBeTrue();
   }
 
   public static async Task Should_bind_camel_case_members_through_try_bind()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    using JsonDocument doc = JsonDocument.Parse("""{"solutionId":"s3","symbolName":"Bar","class":"c"}""");
-    App.TryBind("t5086camel", doc.RootElement, out NuruBoundRequest? request, out NuruBindError? error)
-      .ShouldBeTrue(error?.Message);
-    object? result = await App.InvokeAsync(request);
+    using JsonDocument jsonDocument = JsonDocument.Parse("""{"solutionId":"s3","symbolName":"Bar","class":"c"}""");
+    NuruApp.TryBind("t5086camel", jsonDocument.RootElement, out NuruBoundRequest? nuruBoundRequest, out NuruBindError? nuruBindError)
+      .ShouldBeTrue(nuruBindError?.Message);
+    object? result = await NuruApp.InvokeAsync(nuruBoundRequest);
 
     result.ShouldBe("solutionId:s3|symbolName:Bar|maxDepth:41|checkOnly:False|class:c");
   }
 
   public static async Task Should_bind_nested_json_members_ignoring_case()
   {
-    using TestTerminal terminal = new();
-    CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
 
-    int exitCode = await App.RunAsync(
+    int exitCode = await NuruApp.RunAsync(
       ["t5086multi", "--json-args", """{"operations":[{"tool":"get_symbol","arguments":"a"},{"Tool":"find","Arguments":"b"}]}"""]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("get_symbol(a);find(b)").ShouldBeTrue();
+    testTerminal.OutputContains("get_symbol(a);find(b)").ShouldBeTrue();
   }
 
   public static async Task Should_serialize_two_nested_response_types_that_share_a_name()
   {
-    using TestTerminal symbol = new();
-    CreateApp(symbol);
-    (await App.RunAsync(["t5086symbol", "--symbolName", "Foo"])).ShouldBe(0);
-    symbol.OutputContains("\"name\":\"Foo\"").ShouldBeTrue();
-    symbol.OutputContains("\"kind\":\"method\"").ShouldBeTrue();
+    using TestTerminal symbolTestTerminal = new();
+    CreateApp(symbolTestTerminal);
+    (await NuruApp.RunAsync(["t5086symbol", "--symbolName", "Foo"])).ShouldBe(0);
+    symbolTestTerminal.OutputContains("\"name\":\"Foo\"").ShouldBeTrue();
+    symbolTestTerminal.OutputContains("\"kind\":\"method\"").ShouldBeTrue();
 
-    using TestTerminal members = new();
-    CreateApp(members);
-    (await App.RunAsync(["t5086members", "--typeName", "Bar"])).ShouldBe(0);
-    members.OutputContains("\"count\":2").ShouldBeTrue();
-    members.OutputContains("\"order\":5").ShouldBeTrue();
+    using TestTerminal membersTestTerminal = new();
+    CreateApp(membersTestTerminal);
+    (await NuruApp.RunAsync(["t5086members", "--typeName", "Bar"])).ShouldBe(0);
+    membersTestTerminal.OutputContains("\"count\":2").ShouldBeTrue();
+    membersTestTerminal.OutputContains("\"order\":5").ShouldBeTrue();
   }
 }
 

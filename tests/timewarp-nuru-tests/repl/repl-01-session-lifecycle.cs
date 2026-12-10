@@ -24,110 +24,110 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SessionLifecycle
 
   public static async Task Should_start_session_and_display_welcome_message()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    await app.RunReplAsync();
+    await nuruApp.RunReplAsync();
 
-    terminal.OutputContains("TimeWarp.Nuru REPL Mode")
+    testTerminal.OutputContains("TimeWarp.Nuru REPL Mode")
       .ShouldBeTrue("Welcome message should be displayed");
-    terminal.OutputContains("Type 'help' for commands")
+    testTerminal.OutputContains("Type 'help' for commands")
       .ShouldBeTrue("Help hint should be in welcome message");
   }
 
   public static async Task Should_display_custom_welcome_message()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options => options.WelcomeMessage = "Custom Welcome!")
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Custom Welcome!")
+    testTerminal.OutputContains("Custom Welcome!")
       .ShouldBeTrue("Custom welcome message should be displayed");
   }
 
   public static async Task Should_exit_cleanly_via_exit_command()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Goodbye message should be displayed on exit");
   }
 
   public static async Task Should_exit_via_quit_command()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("quit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("quit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Goodbye message should be displayed on quit");
   }
 
   public static async Task Should_exit_via_q_shortcut()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("q");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("q");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Goodbye message should be displayed on q");
   }
 
   public static async Task Should_display_custom_goodbye_message()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .AddRepl(options => options.GoodbyeMessage = "See you later!")
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("See you later!")
+    testTerminal.OutputContains("See you later!")
       .ShouldBeTrue("Custom goodbye message should be displayed");
   }
 
   public static async Task Should_execute_command_and_continue()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet Alice");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet Alice");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -135,21 +135,21 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SessionLifecycle
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should continue after command and exit cleanly");
   }
 
   public static async Task Should_execute_multiple_commands()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet Alice");
-    terminal.QueueLine("greet Bob");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet Alice");
+    testTerminal.QueueLine("greet Bob");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -157,20 +157,20 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SessionLifecycle
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should execute multiple commands and exit cleanly");
   }
 
   public static async Task Should_show_timing_when_enabled()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet World");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet World");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -178,20 +178,20 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SessionLifecycle
       .AddRepl(options => options.ShowTiming = true)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ms)")
+    testTerminal.OutputContains("ms)")
       .ShouldBeTrue("Timing information should be displayed when enabled");
   }
 
   public static async Task Should_not_show_timing_when_disabled()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("greet World");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("greet World");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -199,20 +199,20 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SessionLifecycle
       .AddRepl(options => options.ShowTiming = false)
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("ms)")
+    testTerminal.OutputContains("ms)")
       .ShouldBeFalse("Timing information should NOT be displayed when disabled");
   }
 
   public static async Task Should_show_help_command()
   {
-    using TestTerminal terminal = new();
-    terminal.QueueLine("help");
-    terminal.QueueLine("exit");
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("help");
+    testTerminal.QueueLine("exit");
 
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("greet {name}")
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
@@ -220,9 +220,9 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SessionLifecycle
       .AddRepl()
       .Build();
 
-    await app.RunAsync(["--interactive"]);
+    await nuruApp.RunAsync(["--interactive"]);
 
-    terminal.OutputContains("Goodbye!")
+    testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should process help and exit cleanly");
   }
   }

@@ -37,10 +37,10 @@ public class McpHostSchemaFidelityTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<McpHostSchemaFidelityTests>();
 
-  private static NuruApp CreateApp(TestTerminal terminal)
+  private static NuruApp CreateApp(TestTerminal testTerminal)
   {
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .WithName("mf-app")
       .Map("mf-limit --count {count:int} --mode {mode?}").WithHandler((int count, string? mode) => $"{count}:{mode ?? "none"}").AsQuery().Done()
       .Map("mf-level --level {level:int?}").WithHandler((int? level) => level?.ToString(CultureInfo.InvariantCulture) ?? "none").AsQuery().Done()
@@ -49,14 +49,14 @@ public class McpHostSchemaFidelityTests
       .Map<MfAppendCommand>()
       .Map<MfPlainCommand>()
       .Build();
-    return app;
+    return nuruApp;
   }
 
   public static async Task Should_publish_the_schema_of_json_members()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    JsonElement properties = Schema(app, "mf-batch").GetProperty("properties");
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    JsonElement properties = Schema(nuruApp, "mf-batch").GetProperty("properties");
 
     JsonElement operations = properties.GetProperty("Operations");
     operations.GetProperty("type").GetString().ShouldBe("array");
@@ -77,49 +77,49 @@ public class McpHostSchemaFidelityTests
     TypeNames(options).ShouldBe(["object"]);
     TypeNames(properties.GetProperty("Context")).ShouldBe(["object", "null"]);
 
-    Required(Schema(app, "mf-batch")).ShouldBe(["Operations", "Options"]);
+    Required(Schema(nuruApp, "mf-batch")).ShouldBe(["Operations", "Options"]);
     await Task.CompletedTask;
   }
 
   public static async Task Should_bind_json_values_and_reject_json_in_a_string()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    EndpointCapability batch = Endpoint(app, "mf-batch");
-    NuruMcpToolInvoker invoker = new(app);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    EndpointCapability batchEndpointCapability = Endpoint(nuruApp, "mf-batch");
+    NuruMcpToolInvoker nuruMcpToolInvoker = new(nuruApp);
 
-    CallToolResult ok = await invoker.CallAsync(batch, Args("""
+    CallToolResult okCallToolResult = await nuruMcpToolInvoker.CallAsync(batchEndpointCapability, Args("""
       {"Operations":[{"Tool":"a","Weight":1.5,"Mode":"Thorough"},{"tool":"b"}],"Options":{"Limits":{"Max":3}},"Context":null}
       """));
-    ok.IsError.ShouldBe(false, Text(ok));
-    Text(ok).ShouldBe("a:1.5:Thorough,b:0:Fast|max:3|context:none");
+    okCallToolResult.IsError.ShouldBe(false, Text(okCallToolResult));
+    Text(okCallToolResult).ShouldBe("a:1.5:Thorough,b:0:Fast|max:3|context:none");
 
-    CallToolResult asString = await invoker.CallAsync(batch, Args("""{"Operations":"[{\"Tool\":\"a\"}]","Options":{}}"""));
-    asString.IsError.ShouldBe(true);
-    Text(asString).ShouldContain("wrong JSON type");
+    CallToolResult asStringCallToolResult = await nuruMcpToolInvoker.CallAsync(batchEndpointCapability, Args("""{"Operations":"[{\"Tool\":\"a\"}]","Options":{}}"""));
+    asStringCallToolResult.IsError.ShouldBe(true);
+    Text(asStringCallToolResult).ShouldContain("wrong JSON type");
   }
 
   public static async Task Should_carry_contract_annotations_and_let_the_host_override_them()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
 
-    EndpointCapability purge = Endpoint(app, "mf-purge");
-    purge.Destructive.ShouldBe(true);
-    purge.OpenWorld.ShouldBe(true);
-    purge.Title.ShouldBe("Purge the store");
+    EndpointCapability purgeEndpointCapability = Endpoint(nuruApp, "mf-purge");
+    purgeEndpointCapability.Destructive.ShouldBe(true);
+    purgeEndpointCapability.OpenWorld.ShouldBe(true);
+    purgeEndpointCapability.Title.ShouldBe("Purge the store");
 
-    EndpointCapability append = Endpoint(app, "mf-append");
-    append.Destructive.ShouldBe(false);
-    append.OpenWorld.ShouldBe(false);
-    append.Title.ShouldBeNull();
+    EndpointCapability appendEndpointCapability = Endpoint(nuruApp, "mf-append");
+    appendEndpointCapability.Destructive.ShouldBe(false);
+    appendEndpointCapability.OpenWorld.ShouldBe(false);
+    appendEndpointCapability.Title.ShouldBeNull();
 
-    EndpointCapability plain = Endpoint(app, "mf-plain");
-    plain.Destructive.ShouldBeNull();
-    plain.OpenWorld.ShouldBeNull();
-    plain.Title.ShouldBeNull();
+    EndpointCapability plainEndpointCapability = Endpoint(nuruApp, "mf-plain");
+    plainEndpointCapability.Destructive.ShouldBeNull();
+    plainEndpointCapability.OpenWorld.ShouldBeNull();
+    plainEndpointCapability.Title.ShouldBeNull();
 
-    IReadOnlyList<NuruMcpToolDefinition> tools = NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse);
+    IReadOnlyList<NuruMcpToolDefinition> tools = NuruMcpToolCatalog.CreateTools(nuruApp.CapabilitiesResponse);
     Tool purgeTool = tools.Single(t => t.Tool.Name == "mf-purge").Tool;
     purgeTool.Title.ShouldBe("Purge the store");
     purgeTool.Annotations!.Title.ShouldBe("Purge the store");
@@ -127,38 +127,38 @@ public class McpHostSchemaFidelityTests
     purgeTool.Annotations.OpenWorldHint.ShouldBe(true);
     purgeTool.Annotations.ReadOnlyHint.ShouldBe(false);
 
-    ToolAnnotations appendHints = tools.Single(t => t.Tool.Name == "mf-append").Tool.Annotations!;
-    appendHints.DestructiveHint.ShouldBe(false);
-    appendHints.OpenWorldHint.ShouldBe(false);
+    ToolAnnotations appendHintsToolAnnotations = tools.Single(t => t.Tool.Name == "mf-append").Tool.Annotations!;
+    appendHintsToolAnnotations.DestructiveHint.ShouldBe(false);
+    appendHintsToolAnnotations.OpenWorldHint.ShouldBe(false);
 
-    ToolAnnotations plainHints = tools.Single(t => t.Tool.Name == "mf-plain").Tool.Annotations!;
-    plainHints.DestructiveHint.ShouldBeNull();
-    plainHints.OpenWorldHint.ShouldBeNull();
-    plainHints.Title.ShouldBeNull();
+    ToolAnnotations plainHintsToolAnnotations = tools.Single(t => t.Tool.Name == "mf-plain").Tool.Annotations!;
+    plainHintsToolAnnotations.DestructiveHint.ShouldBeNull();
+    plainHintsToolAnnotations.OpenWorldHint.ShouldBeNull();
+    plainHintsToolAnnotations.Title.ShouldBeNull();
 
-    NuruMcpHostOptions options = new();
-    options.ToolAnnotations["mf-purge"] = new ToolAnnotations { Title = "Wipe", OpenWorldHint = false };
-    options.ToolAnnotations["mf-plain"] = new ToolAnnotations { DestructiveHint = true, IdempotentHint = true };
-    IReadOnlyList<NuruMcpToolDefinition> overridden = NuruMcpToolCatalog.CreateTools(app.CapabilitiesResponse, options);
+    NuruMcpHostOptions nuruMcpHostOptions = new();
+    nuruMcpHostOptions.ToolAnnotations["mf-purge"] = new ToolAnnotations { Title = "Wipe", OpenWorldHint = false };
+    nuruMcpHostOptions.ToolAnnotations["mf-plain"] = new ToolAnnotations { DestructiveHint = true, IdempotentHint = true };
+    IReadOnlyList<NuruMcpToolDefinition> overridden = NuruMcpToolCatalog.CreateTools(nuruApp.CapabilitiesResponse, nuruMcpHostOptions);
 
-    Tool wipe = overridden.Single(t => t.Tool.Name == "mf-purge").Tool;
-    wipe.Title.ShouldBe("Wipe");
-    wipe.Annotations!.Title.ShouldBe("Wipe");
-    wipe.Annotations.OpenWorldHint.ShouldBe(false);
-    wipe.Annotations.DestructiveHint.ShouldBe(true);
+    Tool wipeTool = overridden.Single(t => t.Tool.Name == "mf-purge").Tool;
+    wipeTool.Title.ShouldBe("Wipe");
+    wipeTool.Annotations!.Title.ShouldBe("Wipe");
+    wipeTool.Annotations.OpenWorldHint.ShouldBe(false);
+    wipeTool.Annotations.DestructiveHint.ShouldBe(true);
 
-    ToolAnnotations plainOverride = overridden.Single(t => t.Tool.Name == "mf-plain").Tool.Annotations!;
-    plainOverride.DestructiveHint.ShouldBe(true);
-    plainOverride.IdempotentHint.ShouldBe(true);
-    plainOverride.ReadOnlyHint.ShouldBe(false);
+    ToolAnnotations plainOverrideToolAnnotations = overridden.Single(t => t.Tool.Name == "mf-plain").Tool.Annotations!;
+    plainOverrideToolAnnotations.DestructiveHint.ShouldBe(true);
+    plainOverrideToolAnnotations.IdempotentHint.ShouldBe(true);
+    plainOverrideToolAnnotations.ReadOnlyHint.ShouldBe(false);
     await Task.CompletedTask;
   }
 
   public static async Task Should_publish_defaults_in_the_keyword_and_the_description()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    JsonElement properties = Schema(app, "mf-plain").GetProperty("properties");
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    JsonElement properties = Schema(nuruApp, "mf-plain").GetProperty("properties");
 
     JsonElement retries = properties.GetProperty("Retries");
     retries.GetProperty("default").GetInt32().ShouldBe(3);
@@ -178,50 +178,50 @@ public class McpHostSchemaFidelityTests
 
   public static async Task Should_keep_null_for_nullable_members_the_binder_accepts()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
-    JsonElement level = Schema(app, "mf-level").GetProperty("properties").GetProperty("level");
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    JsonElement level = Schema(nuruApp, "mf-level").GetProperty("properties").GetProperty("level");
     TypeNames(level).ShouldBe(["integer", "null"]);
 
-    NuruMcpToolInvoker invoker = new(app);
-    CallToolResult explicitNull = await invoker.CallAsync(Endpoint(app, "mf-level"), Args("""{"level":null}"""));
-    explicitNull.IsError.ShouldBe(false, Text(explicitNull));
-    Text(explicitNull).ShouldBe("none");
+    NuruMcpToolInvoker nuruMcpToolInvoker = new(nuruApp);
+    CallToolResult explicitNullCallToolResult = await nuruMcpToolInvoker.CallAsync(Endpoint(nuruApp, "mf-level"), Args("""{"level":null}"""));
+    explicitNullCallToolResult.IsError.ShouldBe(false, Text(explicitNullCallToolResult));
+    Text(explicitNullCallToolResult).ShouldBe("none");
 
-    CallToolResult omitted = await invoker.CallAsync(Endpoint(app, "mf-level"), Args("{}"));
-    Text(omitted).ShouldBe("none");
+    CallToolResult omittedCallToolResult = await nuruMcpToolInvoker.CallAsync(Endpoint(nuruApp, "mf-level"), Args("{}"));
+    Text(omittedCallToolResult).ShouldBe("none");
 
-    TypeNames(Schema(app, "mf-limit").GetProperty("properties").GetProperty("count")).ShouldBe(["integer"]);
-    CallToolResult rejected = await invoker.CallAsync(Endpoint(app, "mf-limit"), Args("""{"count":null}"""));
-    rejected.IsError.ShouldBe(true);
+    TypeNames(Schema(nuruApp, "mf-limit").GetProperty("properties").GetProperty("count")).ShouldBe(["integer"]);
+    CallToolResult rejectedCallToolResult = await nuruMcpToolInvoker.CallAsync(Endpoint(nuruApp, "mf-limit"), Args("""{"count":null}"""));
+    rejectedCallToolResult.IsError.ShouldBe(true);
   }
 
   public static async Task Should_serve_the_contracts_sample_schema_and_call_it_over_stdio()
   {
-    CommandOutput capabilities = await DotNet.Run()
+    CommandOutput capabilitiesCommandOutput = await DotNet.Run()
       .WithFile(SamplePath())
       .WithArguments("--capabilities")
       .WithNoValidation()
       .CaptureAsync();
-    capabilities.ExitCode.ShouldBe(0, capabilities.Stderr);
+    capabilitiesCommandOutput.ExitCode.ShouldBe(0, capabilitiesCommandOutput.Stderr);
 
-    StdioClientTransport transport = new(new StdioClientTransportOptions
+    StdioClientTransport stdioClientTransport = new(new StdioClientTransportOptions
     {
       Name = "calculator-contracts",
       Command = "dotnet",
       Arguments = ["run", SamplePath(), "--", "mcp"],
       ShutdownTimeout = TimeSpan.FromSeconds(10)
     });
-    using CancellationTokenSource timeout = new(TimeSpan.FromMinutes(3));
-    await using McpClient client = await McpClient.CreateAsync(transport, cancellationToken: timeout.Token);
+    using CancellationTokenSource timeoutCancellationTokenSource = new(TimeSpan.FromMinutes(3));
+    await using McpClient mcpClient = await McpClient.CreateAsync(stdioClientTransport, cancellationToken: timeoutCancellationTokenSource.Token);
 
-    IList<McpClientTool> tools = await client.ListToolsAsync();
-    Tool total = tools.Single(t => t.Name == "calc_total").ProtocolTool;
-    total.Title.ShouldBe("Total numbers");
-    total.Annotations!.OpenWorldHint.ShouldBe(false);
-    total.Annotations.ReadOnlyHint.ShouldBe(true);
+    IList<McpClientTool> tools = await mcpClient.ListToolsAsync();
+    Tool totalTool = tools.Single(t => t.Name == "calc_total").ProtocolTool;
+    totalTool.Title.ShouldBe("Total numbers");
+    totalTool.Annotations!.OpenWorldHint.ShouldBe(false);
+    totalTool.Annotations.ReadOnlyHint.ShouldBe(true);
 
-    JsonElement properties = total.InputSchema.GetProperty("properties");
+    JsonElement properties = totalTool.InputSchema.GetProperty("properties");
     JsonElement notes = properties.GetProperty("Notes");
     notes.GetProperty("type").GetString().ShouldBe("array");
     notes.GetProperty("items").GetProperty("properties").GetProperty("Label").GetProperty("type").GetString().ShouldBe("string");
@@ -230,23 +230,23 @@ public class McpHostSchemaFidelityTests
     TypeNames(format).ShouldBe(["object", "null"]);
     format.GetProperty("properties").GetProperty("Decimals").GetProperty("type").GetString().ShouldBe("integer");
 
-    CallToolResult result = await client.CallToolAsync(new CallToolRequestParams
+    CallToolResult callToolResult = await mcpClient.CallToolAsync(new CallToolRequestParams
     {
       Name = "calc_total",
       Arguments = Args("""{"Values":[1,2],"Notes":[{"Label":"tax","Amount":1.5}],"Format":{"Decimals":1,"Prefix":"$"}}""")
     });
-    result.IsError.ShouldBe(false, Text(result));
-    Text(result).ShouldBe("total:$4.5|average:1.5|notes:1");
+    callToolResult.IsError.ShouldBe(false, Text(callToolResult));
+    Text(callToolResult).ShouldBe("total:$4.5|average:1.5|notes:1");
   }
 
   private static string SamplePath([CallerFilePath] string thisFile = "") =>
     Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "samples", "endpoints", "02-calculator-contracts", "calculator-contracts.cs"));
 
-  private static EndpointCapability Endpoint(NuruApp app, string pattern) =>
-    app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == pattern || e.Pattern.StartsWith(pattern + " ", StringComparison.Ordinal));
+  private static EndpointCapability Endpoint(NuruApp nuruApp, string pattern) =>
+    nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == pattern || e.Pattern.StartsWith(pattern + " ", StringComparison.Ordinal));
 
-  private static JsonElement Schema(NuruApp app, string pattern) =>
-    NuruMcpToolCatalog.CreateInputSchema(Endpoint(app, pattern));
+  private static JsonElement Schema(NuruApp nuruApp, string pattern) =>
+    NuruMcpToolCatalog.CreateInputSchema(Endpoint(nuruApp, pattern));
 
   private static string[] TypeNames(JsonElement schema)
   {
@@ -259,12 +259,12 @@ public class McpHostSchemaFidelityTests
 
   private static Dictionary<string, JsonElement> Args(string json)
   {
-    using JsonDocument document = JsonDocument.Parse(json);
-    return document.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    return jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
   }
 
-  private static string Text(CallToolResult result) =>
-    string.Join("\n", result.Content.OfType<TextContentBlock>().Select(c => c.Text));
+  private static string Text(CallToolResult callToolResult) =>
+    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(c => c.Text));
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<MfMode>))]
@@ -281,6 +281,7 @@ public sealed class MfOperation
 
   public double Weight { get; set; }
 
+  [TypeStemIdentifier("MCP tool input schema member name that the test asserts")]
   public MfMode Mode { get; set; }
 }
 
@@ -291,6 +292,7 @@ public sealed class MfLimits
 
 public sealed class MfOptions
 {
+  [TypeStemIdentifier("MCP tool input schema member name that the test asserts")]
   public MfLimits Limits { get; set; } = new();
 }
 
@@ -305,8 +307,10 @@ public sealed class MfBatchQuery : IQuery<string>
   [Description("Operations to run in order")]
   public required IReadOnlyList<MfOperation> Operations { get; set; }
 
+  [TypeStemIdentifier("MCP tool input schema member name that the test asserts")]
   public required MfOptions Options { get; set; }
 
+  [TypeStemIdentifier("MCP tool input schema member name that the test asserts")]
   public MfContext? Context { get; set; }
 
   public sealed class Handler : IRequestHandler<MfBatchQuery, string>

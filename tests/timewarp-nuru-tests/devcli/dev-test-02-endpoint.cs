@@ -22,7 +22,7 @@ namespace DevCli
   internal static partial class DevTestRunners
   {
     static partial void ConfigureRunner(TestCommand testCommand, ref IDevTestRunner? devTestRunner) =>
-      devTestRunner = TimeWarp.Nuru.Tests.DevCli.RouteDevTestRunner.Current;
+      devTestRunner = TimeWarp.Nuru.Tests.DevCli.RouteDevTestRunner.CurrentRouteDevTestRunner;
   }
 }
 
@@ -46,7 +46,7 @@ public class DevTestEndpointTests
     exitCode.ShouldBe(0);
     routeDevTestRunner.SuiteRuns.ShouldBe(1);
     routeDevTestRunner.Files.ShouldBeEmpty();
-    routeDevTestRunner.LastSelection.ShouldBe(DevTestSelection.EmptyDevTestSelection);
+    routeDevTestRunner.LastDevTestSelection.ShouldBe(DevTestSelection.EmptyDevTestSelection);
   }
 
   public static async Task Files_and_every_selection_option_reach_the_runner_in_order()
@@ -68,7 +68,7 @@ public class DevTestEndpointTests
     exitCode.ShouldBe(0);
     routeDevTestRunner.SuiteRuns.ShouldBe(0);
     routeDevTestRunner.Files.ShouldBe(routeTempFiles.Paths);
-    DevTestSelection devTestSelection = routeDevTestRunner.LastSelection.ShouldNotBeNull();
+    DevTestSelection devTestSelection = routeDevTestRunner.LastDevTestSelection.ShouldNotBeNull();
     devTestSelection.Filter.ShouldBe("Name~Login");
     devTestSelection.FilterTags.ShouldBe(["ci", "smoke"]);
     devTestSelection.ExcludeTags.ShouldBe(["slow"]);
@@ -86,7 +86,7 @@ public class DevTestEndpointTests
 
     exitCode.ShouldBe(0);
     routeDevTestRunner.Files.ShouldBe(routeTempFiles.Paths);
-    routeDevTestRunner.LastSelection.ShouldNotBeNull().FilterTags.ShouldBe(["ci", "smoke"]);
+    routeDevTestRunner.LastDevTestSelection.ShouldNotBeNull().FilterTags.ShouldBe(["ci", "smoke"]);
   }
 
   public static async Task Failing_file_sets_a_non_zero_exit_code()
@@ -132,14 +132,14 @@ public class DevTestEndpointTests
     try
     {
       Environment.ExitCode = 0;
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .Map<TestCommand>()
         .Build();
 
-      int exitCode = await app.RunAsync(args);
-      return (exitCode != 0 ? exitCode : Environment.ExitCode, terminal.Output + terminal.ErrorOutput);
+      int exitCode = await nuruApp.RunAsync(args);
+      return (exitCode != 0 ? exitCode : Environment.ExitCode, testTerminal.Output + testTerminal.ErrorOutput);
     }
     finally
     {
@@ -150,9 +150,9 @@ public class DevTestEndpointTests
 
 internal sealed class RouteDevTestRunner : IDevTestRunner
 {
-  public static RouteDevTestRunner Current { get; private set; } = new();
+  public static RouteDevTestRunner CurrentRouteDevTestRunner { get; private set; } = new();
 
-  public static RouteDevTestRunner Reset() => Current = new RouteDevTestRunner();
+  public static RouteDevTestRunner Reset() => CurrentRouteDevTestRunner = new RouteDevTestRunner();
 
   public List<string> Files { get; } = [];
 
@@ -160,7 +160,7 @@ internal sealed class RouteDevTestRunner : IDevTestRunner
 
   public string? FailingFile { get; set; }
 
-  public DevTestSelection? LastSelection { get; private set; }
+  public DevTestSelection? LastDevTestSelection { get; private set; }
 
   public string Name => "route";
 
@@ -168,14 +168,14 @@ internal sealed class RouteDevTestRunner : IDevTestRunner
 
   public ValueTask<int> RunSuiteAsync(DevTestContext devTestContext, CancellationToken cancellationToken)
   {
-    LastSelection = devTestContext.DevTestSelection;
+    LastDevTestSelection = devTestContext.DevTestSelection;
     SuiteRuns++;
     return ValueTask.FromResult(0);
   }
 
   public ValueTask<int> RunFileAsync(string filePath, DevTestContext devTestContext, CancellationToken cancellationToken)
   {
-    LastSelection = devTestContext.DevTestSelection;
+    LastDevTestSelection = devTestContext.DevTestSelection;
     Files.Add(filePath);
     return ValueTask.FromResult(filePath == FailingFile ? 1 : 0);
   }

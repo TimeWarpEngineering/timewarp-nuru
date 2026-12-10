@@ -21,10 +21,10 @@ public class CapabilitiesNestedEnumTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<CapabilitiesNestedEnumTests>();
 
-  private static NuruApp CreateApp(TestTerminal terminal)
+  private static NuruApp CreateApp(TestTerminal testTerminal)
   {
-    NuruApp app = NuruApp.CreateBuilder()
-      .UseTerminal(terminal)
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
       .Map("ne-deploy {target:NeTarget} --tier {tier}")
         .WithHandler((NeOuter.NeTarget target, NeOuter.NeInner.NeTier tier) => $"{target}:{tier}")
         .AsCommand().Done()
@@ -37,98 +37,98 @@ public class CapabilitiesNestedEnumTests
       .Map<NeEndpointCommand>()
       .EnableCompletion()
       .Build();
-    return app;
+    return nuruApp;
   }
 
   public static async Task Should_include_allowed_values_for_nested_enum_parameter_and_option()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
 
-    EndpointCapability deploy = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("ne-deploy", StringComparison.Ordinal));
+    EndpointCapability deployEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("ne-deploy", StringComparison.Ordinal));
 
-    deploy.Parameters.Single(p => p.Name == "target").AllowedValues.ShouldBe(["Alpha", "Beta"]);
-    deploy.Options.Single(o => o.Name == "tier").AllowedValues.ShouldBe(["Free", "Pro", "Enterprise"]);
+    deployEndpointCapability.Parameters.Single(p => p.Name == "target").AllowedValues.ShouldBe(["Alpha", "Beta"]);
+    deployEndpointCapability.Options.Single(o => o.Name == "tier").AllowedValues.ShouldBe(["Free", "Pro", "Enterprise"]);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_keep_allowed_values_for_nullable_nested_enum()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
 
-    EndpointCapability maybe = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("ne-maybe", StringComparison.Ordinal));
+    EndpointCapability maybeEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("ne-maybe", StringComparison.Ordinal));
 
-    ParameterCapability target = maybe.Parameters.Single(p => p.Name == "target");
-    target.AllowedValues.ShouldBe(["Alpha", "Beta"]);
-    target.Type.ShouldBe("NeTarget?");
-    target.Required.ShouldBeFalse();
+    ParameterCapability targetParameterCapability = maybeEndpointCapability.Parameters.Single(p => p.Name == "target");
+    targetParameterCapability.AllowedValues.ShouldBe(["Alpha", "Beta"]);
+    targetParameterCapability.Type.ShouldBe("NeTarget?");
+    targetParameterCapability.Required.ShouldBeFalse();
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_include_allowed_values_for_enum_nested_in_generic_type()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
 
-    EndpointCapability mode = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("ne-mode", StringComparison.Ordinal));
+    EndpointCapability modeEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("ne-mode", StringComparison.Ordinal));
 
-    mode.Parameters.Single().AllowedValues.ShouldBe(["Fast", "Safe"]);
+    modeEndpointCapability.Parameters.Single().AllowedValues.ShouldBe(["Fast", "Safe"]);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_include_allowed_values_for_nested_enum_endpoint_properties()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
 
-    EndpointCapability endpoint = app.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("ne-endpoint", StringComparison.Ordinal));
+    EndpointCapability endpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("ne-endpoint", StringComparison.Ordinal));
 
-    endpoint.Options.Single(o => o.Name == "target").AllowedValues.ShouldBe(["Alpha", "Beta"]);
-    endpoint.Options.Single(o => o.Name == "tier").AllowedValues.ShouldBe(["Free", "Pro", "Enterprise"]);
+    endpointCapability.Options.Single(o => o.Name == "target").AllowedValues.ShouldBe(["Alpha", "Beta"]);
+    endpointCapability.Options.Single(o => o.Name == "tier").AllowedValues.ShouldBe(["Free", "Pro", "Enterprise"]);
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_include_nested_enum_allowed_values_in_capabilities_output()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
 
-    await app.ExecuteAsync(["--capabilities"]);
+    await nuruApp.ExecuteAsync(["--capabilities"]);
 
-    CapabilitiesResponse? response = System.Text.Json.JsonSerializer.Deserialize(terminal.AllOutput, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
+    CapabilitiesResponse? capabilitiesResponse = System.Text.Json.JsonSerializer.Deserialize(testTerminal.AllOutput, CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);
 
-    response.ShouldNotBeNull();
-    EndpointCapability deploy = response.Endpoints.Single(e => e.Pattern.StartsWith("ne-deploy", StringComparison.Ordinal));
-    deploy.Parameters.Single(p => p.Name == "target").AllowedValues.ShouldBe(["Alpha", "Beta"]);
-    deploy.Options.Single(o => o.Name == "tier").AllowedValues.ShouldBe(["Free", "Pro", "Enterprise"]);
+    capabilitiesResponse.ShouldNotBeNull();
+    EndpointCapability deployEndpointCapability = capabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("ne-deploy", StringComparison.Ordinal));
+    deployEndpointCapability.Parameters.Single(p => p.Name == "target").AllowedValues.ShouldBe(["Alpha", "Beta"]);
+    deployEndpointCapability.Options.Single(o => o.Name == "tier").AllowedValues.ShouldBe(["Free", "Pro", "Enterprise"]);
   }
 
   public static async Task Should_run_with_nested_enum_values()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
 
-    int exitCode = await app.ExecuteAsync(["ne-deploy", "Beta", "--tier", "Pro"]);
+    int exitCode = await nuruApp.ExecuteAsync(["ne-deploy", "Beta", "--tier", "Pro"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Beta:Pro").ShouldBeTrue();
+    testTerminal.OutputContains("Beta:Pro").ShouldBeTrue();
   }
 
   public static async Task Should_complete_nested_enum_parameter_values()
   {
-    using TestTerminal terminal = new();
-    NuruApp app = CreateApp(terminal);
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
 
-    int exitCode = await app.ExecuteAsync(["__complete", "2", "app", "ne-deploy"]);
+    int exitCode = await nuruApp.ExecuteAsync(["__complete", "2", "app", "ne-deploy"]);
 
     exitCode.ShouldBe(0);
-    terminal.OutputContains("Alpha").ShouldBeTrue();
-    terminal.OutputContains("Beta").ShouldBeTrue();
+    testTerminal.OutputContains("Alpha").ShouldBeTrue();
+    testTerminal.OutputContains("Beta").ShouldBeTrue();
   }
 }
 
@@ -166,10 +166,10 @@ public static class NeGeneric<T>
 public sealed class NeEndpointCommand : ICommand<Unit>
 {
   [Option("target", Description = "Target")]
-  public NeOuter.NeTarget Target { get; set; }
+  public NeOuter.NeTarget NeTarget { get; set; }
 
   [Option("tier", Description = "Tier")]
-  public NeOuter.NeInner.NeTier? Tier { get; set; }
+  public NeOuter.NeInner.NeTier? NeTier { get; set; }
 
   public sealed class Handler : IRequestHandler<NeEndpointCommand, Unit>
   {

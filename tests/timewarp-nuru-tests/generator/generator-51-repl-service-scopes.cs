@@ -64,7 +64,7 @@ public interface IGen51Command
 {
   int Id { get; }
 
-  IGen51Session Session { get; }
+  IGen51Session Gen51Session { get; }
 }
 
 public interface IGen51Scoped
@@ -74,7 +74,7 @@ public interface IGen51Scoped
 
 public interface IGen51ScopedOnSession
 {
-  IGen51Session Session { get; }
+  IGen51Session Gen51Session { get; }
 }
 
 public interface IGen51Transient
@@ -84,66 +84,66 @@ public interface IGen51Transient
 
 public interface IGen51SingletonBag
 {
-  IGen51Singleton Inner { get; }
+  IGen51Singleton InnerGen51Singleton { get; }
 }
 
 public interface IGen51SessionBag
 {
-  IGen51Session Inner { get; }
+  IGen51Session InnerGen51Session { get; }
 }
 
 public interface IGen51CommandBag
 {
-  IGen51Command Inner { get; }
+  IGen51Command InnerGen51Command { get; }
 }
 
 public interface IGen51ScopedBag
 {
-  IGen51Scoped Inner { get; }
+  IGen51Scoped InnerGen51Scoped { get; }
 }
 
 public interface IGen51TransientBag
 {
-  IGen51Transient Inner { get; }
+  IGen51Transient InnerGen51Transient { get; }
 }
 
 public sealed class Gen51Singleton : Gen51Probe<Gen51Singleton>, IGen51Singleton;
-public sealed class Gen51SingletonBag(IGen51Singleton inner) : IGen51SingletonBag
+public sealed class Gen51SingletonBag(IGen51Singleton innerGen51Singleton) : IGen51SingletonBag
 {
-  public IGen51Singleton Inner { get; } = inner;
+  public IGen51Singleton InnerGen51Singleton { get; } = innerGen51Singleton;
 }
 
 public sealed class Gen51Session : Gen51Probe<Gen51Session>, IGen51Session;
-public sealed class Gen51SessionBag(IGen51Session inner) : IGen51SessionBag
+public sealed class Gen51SessionBag(IGen51Session innerGen51Session) : IGen51SessionBag
 {
-  public IGen51Session Inner { get; } = inner;
+  public IGen51Session InnerGen51Session { get; } = innerGen51Session;
 }
 
-public sealed class Gen51Command(IGen51Session session) : Gen51Probe<Gen51Command>, IGen51Command
+public sealed class Gen51Command(IGen51Session gen51Session) : Gen51Probe<Gen51Command>, IGen51Command
 {
-  public IGen51Session Session { get; } = session;
+  public IGen51Session Gen51Session { get; } = gen51Session;
 }
 
-public sealed class Gen51CommandBag(IGen51Command inner) : IGen51CommandBag
+public sealed class Gen51CommandBag(IGen51Command innerGen51Command) : IGen51CommandBag
 {
-  public IGen51Command Inner { get; } = inner;
+  public IGen51Command InnerGen51Command { get; } = innerGen51Command;
 }
 
 public sealed class Gen51Scoped : Gen51Probe<Gen51Scoped>, IGen51Scoped;
-public sealed class Gen51ScopedOnSession(IGen51Session session) : IGen51ScopedOnSession
+public sealed class Gen51ScopedOnSession(IGen51Session gen51Session) : IGen51ScopedOnSession
 {
-  public IGen51Session Session { get; } = session;
+  public IGen51Session Gen51Session { get; } = gen51Session;
 }
 
-public sealed class Gen51ScopedBag(IGen51Scoped inner) : IGen51ScopedBag
+public sealed class Gen51ScopedBag(IGen51Scoped innerGen51Scoped) : IGen51ScopedBag
 {
-  public IGen51Scoped Inner { get; } = inner;
+  public IGen51Scoped InnerGen51Scoped { get; } = innerGen51Scoped;
 }
 
 public sealed class Gen51Transient : Gen51Probe<Gen51Transient>, IGen51Transient;
-public sealed class Gen51TransientBag(IGen51Transient inner) : IGen51TransientBag
+public sealed class Gen51TransientBag(IGen51Transient innerGen51Transient) : IGen51TransientBag
 {
-  public IGen51Transient Inner { get; } = inner;
+  public IGen51Transient InnerGen51Transient { get; } = innerGen51Transient;
 }
 
 public sealed record Gen51Ping : IQuery<string>;
@@ -170,16 +170,16 @@ namespace TimeWarp.Nuru.Tests.Generator.ReplServiceScopes
     public static async Task Should_keep_single_run_lifetimes()
     {
       Gen51Apps.ResetAll();
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(Gen51Apps.RegisterServices)
         .AddRepl()
         .Map("check").WithHandler(Gen51Apps.Check).AsQuery().Done()
         .Map("ping").WithHandler(Gen51Apps.Ping).AsQuery().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["check"]);
+      int exitCode = await nuruApp.RunAsync(["check"]);
 
       exitCode.ShouldBe(0);
       Gen51Stats<Gen51Singleton>.Seen.Count.ShouldBe(1);
@@ -196,8 +196,8 @@ namespace TimeWarp.Nuru.Tests.Generator.ReplServiceScopes
 
       int singletonId = Gen51Stats<Gen51Singleton>.Seen[0];
       int scopedId = Gen51Stats<Gen51Scoped>.Seen[0];
-      terminal.ClearOutput();
-      exitCode = await app.RunAsync(["check"]);
+      testTerminal.ClearOutput();
+      exitCode = await nuruApp.RunAsync(["check"]);
 
       exitCode.ShouldBe(0);
       Gen51Stats<Gen51Singleton>.Seen[1].ShouldBe(singletonId);
@@ -214,20 +214,20 @@ namespace TimeWarp.Nuru.Tests.Generator.ReplServiceScopes
     public static async Task Should_scope_repl_commands_and_resolve_mediator()
     {
       Gen51Apps.ResetAll();
-      using TestTerminal terminal = new();
-      terminal.QueueLine("check");
-      terminal.QueueLine("ping");
-      terminal.QueueLine("check");
-      terminal.QueueLine("exit");
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("check");
+      testTerminal.QueueLine("ping");
+      testTerminal.QueueLine("check");
+      testTerminal.QueueLine("exit");
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .ConfigureServices(Gen51Apps.RegisterServices)
         .AddRepl()
         .Map("check").WithHandler(Gen51Apps.Check).AsQuery().Done()
         .Map("ping").WithHandler(Gen51Apps.Ping).AsQuery().Done()
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
       Gen51Stats<Gen51Singleton>.Seen.Count.ShouldBe(2);
       Gen51Stats<Gen51Singleton>.Seen[0].ShouldBe(Gen51Stats<Gen51Singleton>.Seen[1]);
@@ -245,7 +245,7 @@ namespace TimeWarp.Nuru.Tests.Generator.ReplServiceScopes
       Gen51Stats<Gen51Scoped>.DisposedAtEntry[0].ShouldBe(0);
       Gen51Stats<Gen51Scoped>.DisposedAtEntry[1].ShouldBeGreaterThan(0);
       Gen51Stats<Gen51Transient>.Same.ShouldBe([false, false]);
-      terminal.OutputContains("pong").ShouldBeTrue();
+      testTerminal.OutputContains("pong").ShouldBeTrue();
     }
 
     public static async Task Should_not_open_command_scope_for_autostart_repl()
@@ -266,9 +266,9 @@ namespace TimeWarp.Nuru.Tests.Generator.ReplServiceScopes
     public static async Task Should_keep_single_run_lifetimes()
     {
       Gen51Apps.ResetAll();
-      using TestTerminal terminal = new();
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(Gen51Apps.RegisterServices)
         .AddRepl()
@@ -276,7 +276,7 @@ namespace TimeWarp.Nuru.Tests.Generator.ReplServiceScopes
         .Map("ping").WithHandler(Gen51Apps.Ping).AsQuery().Done()
         .Build();
 
-      int exitCode = await app.RunAsync(["check"]);
+      int exitCode = await nuruApp.RunAsync(["check"]);
 
       exitCode.ShouldBe(0);
       Gen51Stats<Gen51Singleton>.Same.ShouldBe([true]);
@@ -291,8 +291,8 @@ namespace TimeWarp.Nuru.Tests.Generator.ReplServiceScopes
 
       int singletonId = Gen51Stats<Gen51Singleton>.Seen[0];
       int scopedId = Gen51Stats<Gen51Scoped>.Seen[0];
-      terminal.ClearOutput();
-      exitCode = await app.RunAsync(["check"]);
+      testTerminal.ClearOutput();
+      exitCode = await nuruApp.RunAsync(["check"]);
 
       exitCode.ShouldBe(0);
       Gen51Stats<Gen51Singleton>.Seen[1].ShouldBe(singletonId);
@@ -306,13 +306,13 @@ namespace TimeWarp.Nuru.Tests.Generator.ReplServiceScopes
     public static async Task Should_scope_repl_commands_and_resolve_mediator()
     {
       Gen51Apps.ResetAll();
-      using TestTerminal terminal = new();
-      terminal.QueueLine("check");
-      terminal.QueueLine("ping");
-      terminal.QueueLine("check");
-      terminal.QueueLine("exit");
-      NuruApp app = NuruApp.CreateBuilder()
-        .UseTerminal(terminal)
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("check");
+      testTerminal.QueueLine("ping");
+      testTerminal.QueueLine("check");
+      testTerminal.QueueLine("exit");
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(Gen51Apps.RegisterServices)
         .AddRepl()
@@ -320,7 +320,7 @@ namespace TimeWarp.Nuru.Tests.Generator.ReplServiceScopes
         .Map("ping").WithHandler(Gen51Apps.Ping).AsQuery().Done()
         .Build();
 
-      await app.RunAsync(["--interactive"]);
+      await nuruApp.RunAsync(["--interactive"]);
 
       Gen51Stats<Gen51Singleton>.Seen[0].ShouldBe(Gen51Stats<Gen51Singleton>.Seen[1]);
       Gen51Stats<Gen51Singleton>.AsyncDisposeCount.ShouldBe(0);
@@ -334,7 +334,7 @@ namespace TimeWarp.Nuru.Tests.Generator.ReplServiceScopes
       Gen51Stats<Gen51Scoped>.Seen[0].ShouldNotBe(Gen51Stats<Gen51Scoped>.Seen[1]);
       Gen51Stats<Gen51Scoped>.DisposedAtEntry[1].ShouldBeGreaterThan(0);
       Gen51Stats<Gen51Transient>.Same.ShouldBe([false, false]);
-      terminal.OutputContains("pong").ShouldBeTrue();
+      testTerminal.OutputContains("pong").ShouldBeTrue();
     }
 
     public static async Task Should_not_open_command_scope_for_autostart_repl()
@@ -354,41 +354,41 @@ namespace TimeWarp.Nuru.Tests.Generator.ReplServiceScopes
       Gen51Stats<Gen51Transient>.Reset();
     }
 
-    internal static void RegisterServices(IServiceCollection services)
+    internal static void RegisterServices(IServiceCollection serviceCollection)
     {
-      services.AddSingleton<IGen51Singleton, Gen51Singleton>();
-      services.AddSingleton<IGen51SingletonBag, Gen51SingletonBag>();
-      services.AddSessionScoped<IGen51Session, Gen51Session>();
-      services.AddSessionScoped<IGen51SessionBag, Gen51SessionBag>();
-      services.AddCommandScoped<IGen51Command, Gen51Command>();
-      services.AddCommandScoped<IGen51CommandBag, Gen51CommandBag>();
-      services.AddScoped<IGen51Scoped, Gen51Scoped>();
-      services.AddScoped<IGen51ScopedOnSession, Gen51ScopedOnSession>();
-      services.AddScoped<IGen51ScopedBag, Gen51ScopedBag>();
-      services.AddTransient<IGen51Transient, Gen51Transient>();
-      services.AddTransient<IGen51TransientBag, Gen51TransientBag>();
+      serviceCollection.AddSingleton<IGen51Singleton, Gen51Singleton>();
+      serviceCollection.AddSingleton<IGen51SingletonBag, Gen51SingletonBag>();
+      serviceCollection.AddSessionScoped<IGen51Session, Gen51Session>();
+      serviceCollection.AddSessionScoped<IGen51SessionBag, Gen51SessionBag>();
+      serviceCollection.AddCommandScoped<IGen51Command, Gen51Command>();
+      serviceCollection.AddCommandScoped<IGen51CommandBag, Gen51CommandBag>();
+      serviceCollection.AddScoped<IGen51Scoped, Gen51Scoped>();
+      serviceCollection.AddScoped<IGen51ScopedOnSession, Gen51ScopedOnSession>();
+      serviceCollection.AddScoped<IGen51ScopedBag, Gen51ScopedBag>();
+      serviceCollection.AddTransient<IGen51Transient, Gen51Transient>();
+      serviceCollection.AddTransient<IGen51TransientBag, Gen51TransientBag>();
     }
 
     internal static string Check
     (
-      IGen51Singleton singleton,
-      IGen51SingletonBag singletonBag,
-      IGen51Session session,
-      IGen51SessionBag sessionBag,
-      IGen51Command command,
-      IGen51CommandBag commandBag,
-      IGen51Scoped scoped,
-      IGen51ScopedOnSession scopedOnSession,
-      IGen51ScopedBag scopedBag,
-      IGen51Transient transient,
-      IGen51TransientBag transientBag
+      IGen51Singleton gen51Singleton,
+      IGen51SingletonBag gen51SingletonBag,
+      IGen51Session gen51Session,
+      IGen51SessionBag gen51SessionBag,
+      IGen51Command gen51Command,
+      IGen51CommandBag gen51CommandBag,
+      IGen51Scoped gen51Scoped,
+      IGen51ScopedOnSession gen51ScopedOnSession,
+      IGen51ScopedBag gen51ScopedBag,
+      IGen51Transient gen51Transient,
+      IGen51TransientBag gen51TransientBag
     )
     {
-      Note(Gen51Stats<Gen51Singleton>.Seen, Gen51Stats<Gen51Singleton>.DisposedAtEntry, Gen51Stats<Gen51Singleton>.Same, singleton.Id, Gen51Stats<Gen51Singleton>.AsyncDisposeCount, ReferenceEquals(singleton, singletonBag.Inner));
-      Note(Gen51Stats<Gen51Session>.Seen, Gen51Stats<Gen51Session>.DisposedAtEntry, Gen51Stats<Gen51Session>.Same, session.Id, Gen51Stats<Gen51Session>.AsyncDisposeCount, ReferenceEquals(session, sessionBag.Inner) && ReferenceEquals(session, command.Session) && ReferenceEquals(session, scopedOnSession.Session));
-      Note(Gen51Stats<Gen51Command>.Seen, Gen51Stats<Gen51Command>.DisposedAtEntry, Gen51Stats<Gen51Command>.Same, command.Id, Gen51Stats<Gen51Command>.AsyncDisposeCount, ReferenceEquals(command, commandBag.Inner));
-      Note(Gen51Stats<Gen51Scoped>.Seen, Gen51Stats<Gen51Scoped>.DisposedAtEntry, Gen51Stats<Gen51Scoped>.Same, scoped.Id, Gen51Stats<Gen51Scoped>.AsyncDisposeCount, ReferenceEquals(scoped, scopedBag.Inner));
-      Note(Gen51Stats<Gen51Transient>.Seen, Gen51Stats<Gen51Transient>.DisposedAtEntry, Gen51Stats<Gen51Transient>.Same, transient.Id, Gen51Stats<Gen51Transient>.AsyncDisposeCount, ReferenceEquals(transient, transientBag.Inner));
+      Note(Gen51Stats<Gen51Singleton>.Seen, Gen51Stats<Gen51Singleton>.DisposedAtEntry, Gen51Stats<Gen51Singleton>.Same, gen51Singleton.Id, Gen51Stats<Gen51Singleton>.AsyncDisposeCount, ReferenceEquals(gen51Singleton, gen51SingletonBag.InnerGen51Singleton));
+      Note(Gen51Stats<Gen51Session>.Seen, Gen51Stats<Gen51Session>.DisposedAtEntry, Gen51Stats<Gen51Session>.Same, gen51Session.Id, Gen51Stats<Gen51Session>.AsyncDisposeCount, ReferenceEquals(gen51Session, gen51SessionBag.InnerGen51Session) && ReferenceEquals(gen51Session, gen51Command.Gen51Session) && ReferenceEquals(gen51Session, gen51ScopedOnSession.Gen51Session));
+      Note(Gen51Stats<Gen51Command>.Seen, Gen51Stats<Gen51Command>.DisposedAtEntry, Gen51Stats<Gen51Command>.Same, gen51Command.Id, Gen51Stats<Gen51Command>.AsyncDisposeCount, ReferenceEquals(gen51Command, gen51CommandBag.InnerGen51Command));
+      Note(Gen51Stats<Gen51Scoped>.Seen, Gen51Stats<Gen51Scoped>.DisposedAtEntry, Gen51Stats<Gen51Scoped>.Same, gen51Scoped.Id, Gen51Stats<Gen51Scoped>.AsyncDisposeCount, ReferenceEquals(gen51Scoped, gen51ScopedBag.InnerGen51Scoped));
+      Note(Gen51Stats<Gen51Transient>.Seen, Gen51Stats<Gen51Transient>.DisposedAtEntry, Gen51Stats<Gen51Transient>.Same, gen51Transient.Id, Gen51Stats<Gen51Transient>.AsyncDisposeCount, ReferenceEquals(gen51Transient, gen51TransientBag.InnerGen51Transient));
       return "ok";
     }
 
@@ -397,21 +397,21 @@ namespace TimeWarp.Nuru.Tests.Generator.ReplServiceScopes
     internal static async Task AssertAutoStartRepl(bool useRuntimeDi)
     {
       ResetAll();
-      using TestTerminal terminal = new();
-      terminal.QueueLine("check");
-      terminal.QueueLine("exit");
-      NuruAppBuilder builder = NuruApp.CreateBuilder().UseTerminal(terminal);
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueLine("check");
+      testTerminal.QueueLine("exit");
+      NuruAppBuilder nuruAppBuilder = NuruApp.CreateBuilder().UseTerminal(testTerminal);
       if (useRuntimeDi)
-        builder.UseMicrosoftDependencyInjection();
+        nuruAppBuilder.UseMicrosoftDependencyInjection();
 
-      NuruApp app = builder
+      NuruApp nuruApp = nuruAppBuilder
         .ConfigureServices(RegisterServices)
         .AddRepl(options => options.AutoStartWhenEmpty = true)
         .Map("check").WithHandler(Check).AsQuery().Done()
         .Map("ping").WithHandler(Ping).AsQuery().Done()
         .Build();
 
-      int exitCode = await app.RunAsync([]);
+      int exitCode = await nuruApp.RunAsync([]);
 
       exitCode.ShouldBe(0);
       Gen51Stats<Gen51Command>.Seen.Count.ShouldBe(1);

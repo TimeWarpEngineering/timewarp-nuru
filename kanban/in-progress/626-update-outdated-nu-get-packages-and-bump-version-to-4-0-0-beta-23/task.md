@@ -86,6 +86,7 @@ Update every package `ganda nuget outdated` reports. At filing time that was:
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f6868584-7af0-4ce3-9136-471682ab6c7b, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-12T01:23:41Z
 - Scope added (Steven 2026-12-12, "add the amuru bump to 626 now"): `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` 3.0.0-beta.14 -> 3.0.0-beta.15 were published after the first implement pass and are still at beta.14 in `Directory.Packages.props`. Bump both, then run `ganda nuget outdated` once more and update anything else it reports. The launcher stopped the walk at the merge wait so this lands in PR #462 before the merge.
 - Implement oracle (Amuru bump): implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6), session current, Done — 2026-12-12. Bumped TimeWarp.Amuru and TimeWarp.Amuru.Tools to 3.0.0-beta.15; `ganda nuget outdated` then reported nothing else.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high, response model Grok 4.6 High), session dea3f530-6c26-4081-94b4-ba281eaeb63b, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T01:40:44Z
 
 ## Results
 

@@ -138,9 +138,3 @@ Expect: Amuru and Amuru.Tools `3.0.0-beta.15`, Configuration and Sqlite.Core `11
 
 Steven 2026-12-12: "create task to update launch and when complete release". After this
 merges and master CI is green, the launcher session cuts `v4.0.0-beta.23` with `dev release`.
-
-## Parked
-
-2026-12-12 at merge: PR #462 CI is red; refusing merge. check 'test-multi' (run 48909180985) concluded failure.
-
-No failing command output.

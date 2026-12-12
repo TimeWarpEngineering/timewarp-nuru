@@ -87,6 +87,8 @@ Update every package `ganda nuget outdated` reports. At filing time that was:
 - Scope added (Steven 2026-12-12, "add the amuru bump to 626 now"): `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` 3.0.0-beta.14 -> 3.0.0-beta.15 were published after the first implement pass and are still at beta.14 in `Directory.Packages.props`. Bump both, then run `ganda nuget outdated` once more and update anything else it reports. The launcher stopped the walk at the merge wait so this lands in PR #462 before the merge.
 - Implement oracle (Amuru bump): implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6), session current, Done — 2026-12-12. Bumped TimeWarp.Amuru and TimeWarp.Amuru.Tools to 3.0.0-beta.15; `ganda nuget outdated` then reported nothing else.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high, response model Grok 4.6 High), session dea3f530-6c26-4081-94b4-ba281eaeb63b, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T01:40:44Z
+- Review oracle: Claude Code (claude-opus-5-5), effort 2, roster general, turn cap 120, round 3 (Amuru bump delta), disposition clean — 2026-12-12
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ec4f5100-225b-4dde-8adf-a8090032faf8, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-12T01:41:50Z
 
 ## Results
 
@@ -120,16 +122,18 @@ Expect: Amuru and Amuru.Tools `3.0.0-beta.15`, Configuration and Sqlite.Core `11
 
 ### Review disposition
 
-- Rounds: 2. Roster: general. Effort: 2 (by-diff budget: 260 lines in round 1, 431 in round 2).
+- Rounds: 3. Roster: general. Effort: 2 (by-diff budget: 260 lines in round 1, 431 in round 2, 525 in round 3).
 - Round 2 covered the PR #462 `test-multi` fix pass (`TryArm` captures the delay token before `Cancel()`) and raised no findings.
+- Round 3 covered the Amuru bump pass (`TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` 3.0.0-beta.15, plus the changelog bullet) and raised no findings.
 - Counts (final): bug 0, suggestion 0, nit 0; 0 open, 0 fixed, 0 wontfix.
 - Disposition: clean.
-- Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`.
 
 ## Review
 
 - Round 1: Done
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 Steven 2026-12-12: "create task to update launch and when complete release". After this

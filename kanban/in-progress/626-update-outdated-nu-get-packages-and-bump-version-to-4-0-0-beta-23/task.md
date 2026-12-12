@@ -7,9 +7,15 @@ latest (minor and patch only; no majors), then set `<Version>` in `source/Direct
 to `4.0.0-beta.23` so the next release can ship after this merges. The TimeWarp.Nuru self pin
 stays at the last published package (`beta.22` once that exists; otherwise the latest published)
 because `beta.23` is not on the feed yet. Any new NetAnalyzers diagnostics get fixed in code,
-not suppressed. Acceptance: `./bin/dev build` is green, the tests that cover the edited pins
-pass, `./bin/dev deps check` is clean if that verb exists, and `ganda nuget outdated` is empty
-except the self pin.
+not suppressed.
+
+Remaining work after PR #462 `test-multi` went red: keep
+`CliFailure.Should_cancel_the_handler_token_on_ctrl_c` (do not skip or delete it) and stop it
+throwing `ObjectDisposedException` when a cooperating handler completes during `Cancel()`.
+That is a product race in `RunCliAsync` (`TryArm` reads `delayCancellationTokenSource.Token`
+after `Cancel()` can inline teardown and dispose). Acceptance: `./bin/dev build` is green, the
+tests that cover the edited pins and the Ctrl+C CLI path pass, `./bin/dev deps check` is clean
+if that verb exists, and `ganda nuget outdated` is empty except the self pin.
 
 ## Description
 
@@ -62,6 +68,7 @@ Update every package `ganda nuget outdated` reports. At filing time that was:
 - [x] Build passes
 - [x] Covering tests pass (CI runs the full suite)
 - [x] `ganda nuget outdated` is clean
+- [x] `CliFailure.Should_cancel_the_handler_token_on_ctrl_c` no longer throws `ObjectDisposedException`
 
 ## Session
 
@@ -70,10 +77,15 @@ Update every package `ganda nuget outdated` reports. At filing time that was:
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high), session f20db704-bf91-491b-aa0d-4dccf15ce4ff, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T00:51:25Z
 - Review oracle: Claude Code (claude-opus-5-5), effort 2, roster general, turn cap 120, round 1, disposition clean — 2026-12-12
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1ceab8de-d601-4ee8-841b-a73753b6369a, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-12T00:52:46Z
+- CI red (2026-12-12): PR #462 run 48909180985, job `test-multi`, one failure of 1000+: `CliFailure.Should_cancel_the_handler_token_on_ctrl_c` (`tests/timewarp-nuru-tests/routing/routing-43-cli-failures.cs:128`) threw `ObjectDisposedException: The CancellationTokenSource has been disposed.` `test-standalone`, `samples`, and `build` passed. The last 8 master runs were green, so suspect this branch: the TimeWarp.Jaribu beta.22 or Microsoft.Extensions 11.0.1 bump changing test order or timing. The test waits on a static `CommandStartedTaskCompletionSource`, so a stale completed source from an earlier test would let `SimulateCancelKeyPress` fire after the run's source is disposed. Reproduce in multi-mode (`ganda runfile cache --clear`, then `dotnet run tests/ci-tests/run-ci-tests.cs`), find the cause, and fix the test or the product race. Do not skip or delete the test.
+- Implement oracle (fix pass): implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6), session current, Done — 2026-12-12. Cause was not a stale TCS: CI duration 0.01s and the other six `CliFailure` tests passed. `Cancel()` runs registrations on the calling thread, so a cooperating handler can finish and `RunWithSignalsAsync` can dispose the delay source before `TryArm` reads `.Token`. Captured the delay token before `Cancel()`.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high, response model Grok 4.6 High), session 0446b062-f546-4810-8372-01e6befffdce, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T01:21:55Z
+- Review oracle: Claude Code (claude-opus-5-5), effort 2, roster general, turn cap 120, round 2 (fix-pass delta), disposition clean — 2026-12-12
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f6868584-7af0-4ce3-9136-471682ab6c7b, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-12T01:23:41Z
 
 ## Results
 
-`Directory.Packages.props` now pins Microsoft.Extensions.* and Microsoft.Data.Sqlite.Core at 11.0.1, Microsoft.Build.Utilities.Core at 18.13.1, Microsoft.CodeAnalysis.NetAnalyzers at 11.0.101, CliFx at 3.1.0, System.CommandLine at 3.0.1, TimeWarp.Jaribu at 1.0.0-beta.22, and the published-package proof pin TimeWarp.Nuru at 4.0.0-beta.22. `source/Directory.Build.props` `<Version>` is 4.0.0-beta.23 so the merge can release as that tag. NetAnalyzers 11.0.101 raised no new diagnostics. The Unreleased changelog Dependencies bullet names the current pins. Recapturing `proof/capture.sh` on beta.22 reprinted root help at full first-column width (the 616 table change) and kept 8 PASS / 0 FAIL. `ganda nuget outdated` reports all packages up to date; the self pin cannot name beta.23 until that package is published.
+`Directory.Packages.props` now pins Microsoft.Extensions.* and Microsoft.Data.Sqlite.Core at 11.0.1, Microsoft.Build.Utilities.Core at 18.13.1, Microsoft.CodeAnalysis.NetAnalyzers at 11.0.101, CliFx at 3.1.0, System.CommandLine at 3.0.1, TimeWarp.Jaribu at 1.0.0-beta.22, and the published-package proof pin TimeWarp.Nuru at 4.0.0-beta.22. `source/Directory.Build.props` `<Version>` is 4.0.0-beta.23 so the merge can release as that tag. `RunCliAsync` captures the delay cancellation token before `Cancel()`, so a cooperating handler that finishes during Ctrl+C cannot dispose that source under `TryArm` and throw `ObjectDisposedException` (PR #462 `test-multi` run 48909180985). NetAnalyzers 11.0.101 raised no new diagnostics. The Unreleased changelog names the current pins and this Ctrl+C fix. Recapturing `proof/capture.sh` on beta.22 reprinted root help at full first-column width (the 616 table change) and kept 8 PASS / 0 FAIL. `ganda nuget outdated` reports all packages up to date; the self pin cannot name beta.23 until that package is published.
 
 ### How to validate
 
@@ -81,6 +93,8 @@ Gates:
 
 - `./bin/dev build`: pass (0 warnings, 0 errors; packed TimeWarp.Nuru.*.4.0.0-beta.23.nupkg).
 - `ganda runfile cache --clear`, then one `./bin/dev test` with the files below (`test` has a `files` catch-all).
+- `tests/timewarp-nuru-tests/routing/routing-43-cli-failures.cs`: 7/7 passed (fix-pass covering file; 30 sequential reruns also 7/7).
+- `tests/timewarp-nuru-tests/repl/repl-42-ctrl-c-cancellation.cs`: 6/6 passed (covers `SimulateCancelKeyPress` after the `RunCliAsync` change).
 - `tests/timewarp-nuru-tests/configuration/configuration-01-validate-on-start.cs`: 5/5 passed.
 - `tests/timewarp-nuru-tests/configuration/configuration-02-cli-overrides.cs`: 7/7 passed.
 - `tests/timewarp-nuru-tests/generator/generator-52-configuration-detection.cs`: 16/16 passed.
@@ -100,21 +114,23 @@ Smoke:
 grep -E 'Include="(Microsoft.Extensions.Configuration|Microsoft.Data.Sqlite.Core|Microsoft.Build.Utilities.Core|Microsoft.CodeAnalysis.NetAnalyzers|CliFx|System.CommandLine|TimeWarp.Jaribu|TimeWarp.Nuru)"' Directory.Packages.props
 grep '<Version>' source/Directory.Build.props
 ganda nuget outdated
+./bin/dev test tests/timewarp-nuru-tests/routing/routing-43-cli-failures.cs
 ```
 
-Expect: Configuration and Sqlite.Core `11.0.1`, Build.Utilities.Core `18.13.1`, NetAnalyzers `11.0.101`, CliFx `3.1.0`, System.CommandLine `3.0.1`, Jaribu `1.0.0-beta.22`, TimeWarp.Nuru `4.0.0-beta.22`, `<Version>4.0.0-beta.23</Version>`, and `ganda nuget outdated` prints that every package is up to date.
+Expect: Configuration and Sqlite.Core `11.0.1`, Build.Utilities.Core `18.13.1`, NetAnalyzers `11.0.101`, CliFx `3.1.0`, System.CommandLine `3.0.1`, Jaribu `1.0.0-beta.22`, TimeWarp.Nuru `4.0.0-beta.22`, `<Version>4.0.0-beta.23</Version>`, `ganda nuget outdated` prints that every package is up to date, and `Should_cancel_the_handler_token_on_ctrl_c` passes with exit 130 (no `ObjectDisposedException`).
 
 ### Review disposition
 
-- Rounds: 1. Roster: general. Effort: 2 (by-diff budget, 260 lines).
+- Rounds: 2. Roster: general. Effort: 2 (by-diff budget: 260 lines in round 1, 431 in round 2).
+- Round 2 covered the PR #462 `test-multi` fix pass (`TryArm` captures the delay token before `Cancel()`) and raised no findings.
 - Counts (final): bug 0, suggestion 0, nit 0; 0 open, 0 fixed, 0 wontfix.
 - Disposition: clean.
-- Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 Steven 2026-12-12: "create task to update launch and when complete release". After this

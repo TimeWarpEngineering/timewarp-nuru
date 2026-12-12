@@ -11,7 +11,10 @@
 // bodies into generated code. Each test builds its own app in the same method as RunAsync, which is
 // what the generator intercepts. ExecuteAsync is the host path and still lets a handler exception
 // propagate. A handler that ignores the token is released after the assertion so the test does not
-// leave it waiting.
+// leave it waiting. Setup() resets the static completion sources before each method so a later
+// Ctrl+C test does not observe a prior TrySetResult. SimulateCancelKeyPress runs TryArm on this
+// thread; a cooperating handler can finish during Cancel(), so RunCliAsync must not throw
+// ObjectDisposedException from that callback.
 #endregion
 
 #if !JARIBU_MULTI

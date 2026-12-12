@@ -80,6 +80,8 @@ Update every package `ganda nuget outdated` reports. At filing time that was:
 - CI red (2026-12-12): PR #462 run 48909180985, job `test-multi`, one failure of 1000+: `CliFailure.Should_cancel_the_handler_token_on_ctrl_c` (`tests/timewarp-nuru-tests/routing/routing-43-cli-failures.cs:128`) threw `ObjectDisposedException: The CancellationTokenSource has been disposed.` `test-standalone`, `samples`, and `build` passed. The last 8 master runs were green, so suspect this branch: the TimeWarp.Jaribu beta.22 or Microsoft.Extensions 11.0.1 bump changing test order or timing. The test waits on a static `CommandStartedTaskCompletionSource`, so a stale completed source from an earlier test would let `SimulateCancelKeyPress` fire after the run's source is disposed. Reproduce in multi-mode (`ganda runfile cache --clear`, then `dotnet run tests/ci-tests/run-ci-tests.cs`), find the cause, and fix the test or the product race. Do not skip or delete the test.
 - Implement oracle (fix pass): implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6), session current, Done — 2026-12-12. Cause was not a stale TCS: CI duration 0.01s and the other six `CliFailure` tests passed. `Cancel()` runs registrations on the calling thread, so a cooperating handler can finish and `RunWithSignalsAsync` can dispose the delay source before `TryArm` reads `.Token`. Captured the delay token before `Cancel()`.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high, response model Grok 4.6 High), session 0446b062-f546-4810-8372-01e6befffdce, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T01:21:55Z
+- Review oracle: Claude Code (claude-opus-5-5), effort 2, roster general, turn cap 120, round 2 (fix-pass delta), disposition clean — 2026-12-12
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f6868584-7af0-4ce3-9136-471682ab6c7b, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-12T01:23:41Z
 
 ## Results
 
@@ -119,15 +121,16 @@ Expect: Configuration and Sqlite.Core `11.0.1`, Build.Utilities.Core `18.13.1`, 
 
 ### Review disposition
 
-- Rounds: 1. Roster: general. Effort: 2 (by-diff budget, 260 lines).
+- Rounds: 2. Roster: general. Effort: 2 (by-diff budget: 260 lines in round 1, 431 in round 2).
+- Round 2 covered the PR #462 `test-multi` fix pass (`TryArm` captures the delay token before `Cancel()`) and raised no findings.
 - Counts (final): bug 0, suggestion 0, nit 0; 0 open, 0 fixed, 0 wontfix.
 - Disposition: clean.
-- Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+- Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 Steven 2026-12-12: "create task to update launch and when complete release". After this

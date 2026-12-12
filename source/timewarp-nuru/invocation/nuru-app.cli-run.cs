@@ -24,6 +24,9 @@
 // from the task, not caught as Exception, so the process boundary does not need a CA1031 suppression.
 // When the timeout wins, the handler task is observed so a later exception is not unobserved, and
 // its cancellation source stays alive because the handler may still read the token.
+// Cancel() runs registrations on the calling thread, so a cooperating handler can finish and
+// RunWithSignalsAsync can dispose the delay source before TryArm reads .Token. Capture the delay
+// token before Cancel(); CompleteAfterTimeoutAsync already swallows ObjectDisposedException.
 #endregion
 
 namespace TimeWarp.Nuru;
@@ -93,6 +96,16 @@ public partial class NuruApp
         return true;
 
       Volatile.Write(ref signalCode, code);
+      CancellationToken delayCancellationToken;
+      try
+      {
+        delayCancellationToken = delayCancellationTokenSource.Token;
+      }
+      catch (ObjectDisposedException)
+      {
+        return true;
+      }
+
       try
       {
         signalCancellationTokenSource.Cancel();
@@ -104,7 +117,7 @@ public partial class NuruApp
       {
       }
 
-      _ = CompleteAfterTimeoutAsync(timeout, code, forcedTaskCompletionSource, delayCancellationTokenSource.Token);
+      _ = CompleteAfterTimeoutAsync(timeout, code, forcedTaskCompletionSource, delayCancellationToken);
       return true;
     }
 

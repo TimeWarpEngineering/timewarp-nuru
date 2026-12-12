@@ -50,6 +50,8 @@ Update every package `ganda nuget outdated` reports. At filing time that was:
 | System.CommandLine | 3.0.0 | 3.0.1 | dev-only, benchmarks |
 | TimeWarp.Jaribu | 1.0.0-beta.21 | 1.0.0-beta.22 | dev-only, tests |
 | TimeWarp.Nuru (self pin) | 4.0.0-beta.21 | 4.0.0-beta.22 | dev-only |
+| TimeWarp.Amuru | 3.0.0-beta.14 | 3.0.0-beta.15 | library (added 2026-12-12) |
+| TimeWarp.Amuru.Tools | 3.0.0-beta.14 | 3.0.0-beta.15 | dev-only, tests (added 2026-12-12) |
 
 - Run `ganda nuget outdated` again in the task worktree and update whatever it reports then;
   the table is the filing-time snapshot.
@@ -82,6 +84,7 @@ Update every package `ganda nuget outdated` reports. At filing time that was:
 - Implement oracle: implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6-high, response model Grok 4.6 High), session 0446b062-f546-4810-8372-01e6befffdce, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-12T01:21:55Z
 - Review oracle: Claude Code (claude-opus-5-5), effort 2, roster general, turn cap 120, round 2 (fix-pass delta), disposition clean — 2026-12-12
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f6868584-7af0-4ce3-9136-471682ab6c7b, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-12T01:23:41Z
+- Scope added (Steven 2026-12-12, "add the amuru bump to 626 now"): `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` 3.0.0-beta.14 -> 3.0.0-beta.15 were published after the first implement pass and are still at beta.14 in `Directory.Packages.props`. Bump both, then run `ganda nuget outdated` once more and update anything else it reports. The launcher stopped the walk at the merge wait so this lands in PR #462 before the merge.
 
 ## Results
 

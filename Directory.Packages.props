@@ -5,27 +5,27 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup Label="Microsoft Extensions">
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.CommandLine" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.UserSecrets" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.CommandLine" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.UserSecrets" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup Label="TimeWarp Packages">
     <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.14" />
     <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.14" />
     <PackageVersion Include="TimeWarp.Builder" Version="2.1.0-beta.2" />
     <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.8" />
-    <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.21" />
+    <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.22" />
     <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.3" />
     <!-- beta.21 turns TWA0023, TWA0053 and TWA0054 on by default. The repo builds clean with all three on; .editorconfig has no opt-out for them. -->
     <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.22" />
@@ -35,8 +35,8 @@
     <PackageVersion Include="TimeWarp.Mediator.Generators" Version="15.0.0-beta.12" />
     <!-- Only the task 570 proof runfile (kanban/.../570-capture-nururouteexample-proof-sample/proof/calc.cs)
          uses this: it proves the published package, so it must not use the project references.
-         Its committed capture came from 4.0.0-beta.19; a bump means rerunning proof/capture.sh. -->
-    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.21" />
+         Its committed capture came from 4.0.0-beta.22; a bump means rerunning proof/capture.sh. -->
+    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.22" />
   </ItemGroup>
   <ItemGroup Label="Testing">
     <PackageVersion Include="Shouldly" Version="5.0.0-preview.2" />
@@ -54,7 +54,7 @@
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
   </ItemGroup>
   <ItemGroup Label="Benchmark - CLI Frameworks">
-    <PackageVersion Include="CliFx" Version="3.0.1" />
+    <PackageVersion Include="CliFx" Version="3.1.0" />
     <PackageVersion Include="Cocona" Version="2.2.0" />
     <PackageVersion Include="Cocona.Lite" Version="2.2.0" />
     <PackageVersion Include="CommandLineParser" Version="2.9.1" />
@@ -62,7 +62,7 @@
     <PackageVersion Include="McMaster.Extensions.CommandLineUtils" Version="5.1.0" />
     <PackageVersion Include="PowerArgs" Version="4.0.3" />
     <PackageVersion Include="Spectre.Console.Cli" Version="0.57.2" />
-    <PackageVersion Include="System.CommandLine" Version="3.0.0" />
+    <PackageVersion Include="System.CommandLine" Version="3.0.1" />
     <PackageVersion Include="System.CommandLine.NamingConventionBinder" Version="2.0.0-beta5.25306.1" />
   </ItemGroup>
   <ItemGroup Label="Benchmark - Performance">
@@ -74,7 +74,7 @@
   <ItemGroup Label="SQLite">
     <!-- .Core + bundle_e_sqlite3 3.x (native SourceGear.sqlite3 3.50.4+) avoids the vulnerable
          SQLitePCLRaw.lib.e_sqlite3 (CVE-2025-6965). See timewarp-nuru-search.csproj for rationale. -->
-    <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="11.0.1" />
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
   </ItemGroup>
   <ItemGroup Label="Code Analyzers">
@@ -85,7 +85,7 @@
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
     <PackageVersion Include="Roslynator.CodeAnalysis.Analyzers" Version="5.0.1" />
     <PackageVersion Include="Roslynator.Formatting.Analyzers" Version="5.0.1" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.100" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.101" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.CodeStyle" Version="5.12.0" />
   </ItemGroup>
@@ -105,6 +105,6 @@
     <!-- 18.10+ ships lib/net11.0 only. Held at 18.9.6 while the repo targeted net10.0; task 481
          (net11.0) lifts it. The build-task payload still copies Microsoft.Build.Framework.dll;
          the nupkg layout gate checks it. -->
-    <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.12.2" />
+    <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
   </ItemGroup>
 </Project>

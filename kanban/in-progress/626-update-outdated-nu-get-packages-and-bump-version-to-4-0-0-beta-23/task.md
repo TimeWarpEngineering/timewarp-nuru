@@ -9,13 +9,13 @@ stays at the last published package (`beta.22` once that exists; otherwise the l
 because `beta.23` is not on the feed yet. Any new NetAnalyzers diagnostics get fixed in code,
 not suppressed.
 
-Remaining work after PR #462 `test-multi` went red: keep
-`CliFailure.Should_cancel_the_handler_token_on_ctrl_c` (do not skip or delete it) and stop it
-throwing `ObjectDisposedException` when a cooperating handler completes during `Cancel()`.
-That is a product race in `RunCliAsync` (`TryArm` reads `delayCancellationTokenSource.Token`
-after `Cancel()` can inline teardown and dispose). Acceptance: `./bin/dev build` is green, the
-tests that cover the edited pins and the Ctrl+C CLI path pass, `./bin/dev deps check` is clean
-if that verb exists, and `ganda nuget outdated` is empty except the self pin.
+Remaining work on this pass: bump `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` from
+`3.0.0-beta.14` to `3.0.0-beta.15` (published after the first implement pass), then re-run
+`ganda nuget outdated` and update anything else it reports so PR #462 can merge with a
+clean pin set. Keep `CliFailure.Should_cancel_the_handler_token_on_ctrl_c` (already fixed:
+`TryArm` captures the delay token before `Cancel()`). Acceptance: `./bin/dev build` is green,
+the tests that cover the edited Amuru pins and the Ctrl+C CLI path pass, `./bin/dev deps check`
+is clean if that verb exists, and `ganda nuget outdated` is empty except the self pin.
 
 ## Description
 
@@ -85,42 +85,37 @@ Update every package `ganda nuget outdated` reports. At filing time that was:
 - Review oracle: Claude Code (claude-opus-5-5), effort 2, roster general, turn cap 120, round 2 (fix-pass delta), disposition clean — 2026-12-12
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f6868584-7af0-4ce3-9136-471682ab6c7b, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-12T01:23:41Z
 - Scope added (Steven 2026-12-12, "add the amuru bump to 626 now"): `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` 3.0.0-beta.14 -> 3.0.0-beta.15 were published after the first implement pass and are still at beta.14 in `Directory.Packages.props`. Bump both, then run `ganda nuget outdated` once more and update anything else it reports. The launcher stopped the walk at the merge wait so this lands in PR #462 before the merge.
+- Implement oracle (Amuru bump): implemented by implementer-cursor (cursor, vendor unknown, model cursor-grok-4.6), session current, Done — 2026-12-12. Bumped TimeWarp.Amuru and TimeWarp.Amuru.Tools to 3.0.0-beta.15; `ganda nuget outdated` then reported nothing else.
 
 ## Results
 
-`Directory.Packages.props` now pins Microsoft.Extensions.* and Microsoft.Data.Sqlite.Core at 11.0.1, Microsoft.Build.Utilities.Core at 18.13.1, Microsoft.CodeAnalysis.NetAnalyzers at 11.0.101, CliFx at 3.1.0, System.CommandLine at 3.0.1, TimeWarp.Jaribu at 1.0.0-beta.22, and the published-package proof pin TimeWarp.Nuru at 4.0.0-beta.22. `source/Directory.Build.props` `<Version>` is 4.0.0-beta.23 so the merge can release as that tag. `RunCliAsync` captures the delay cancellation token before `Cancel()`, so a cooperating handler that finishes during Ctrl+C cannot dispose that source under `TryArm` and throw `ObjectDisposedException` (PR #462 `test-multi` run 48909180985). NetAnalyzers 11.0.101 raised no new diagnostics. The Unreleased changelog names the current pins and this Ctrl+C fix. Recapturing `proof/capture.sh` on beta.22 reprinted root help at full first-column width (the 616 table change) and kept 8 PASS / 0 FAIL. `ganda nuget outdated` reports all packages up to date; the self pin cannot name beta.23 until that package is published.
+`Directory.Packages.props` now pins Microsoft.Extensions.* and Microsoft.Data.Sqlite.Core at 11.0.1, Microsoft.Build.Utilities.Core at 18.13.1, Microsoft.CodeAnalysis.NetAnalyzers at 11.0.101, CliFx at 3.1.0, System.CommandLine at 3.0.1, TimeWarp.Jaribu at 1.0.0-beta.22, TimeWarp.Amuru and TimeWarp.Amuru.Tools at 3.0.0-beta.15, and the published-package proof pin TimeWarp.Nuru at 4.0.0-beta.22. `source/Directory.Build.props` `<Version>` is 4.0.0-beta.23 so the merge can release as that tag. `RunCliAsync` captures the delay cancellation token before `Cancel()`, so a cooperating handler that finishes during Ctrl+C cannot dispose that source under `TryArm` and throw `ObjectDisposedException` (PR #462 `test-multi` run 48909180985). NetAnalyzers 11.0.101 raised no new diagnostics. The Unreleased changelog names the current pins and this Ctrl+C fix. Recapturing `proof/capture.sh` on beta.22 reprinted root help at full first-column width (the 616 table change) and kept 8 PASS / 0 FAIL. `ganda nuget outdated` reports all packages up to date; the self pin cannot name beta.23 until that package is published.
 
 ### How to validate
 
-Gates:
+Gates (this Amuru bump pass, 2026-12-12):
 
 - `./bin/dev build`: pass (0 warnings, 0 errors; packed TimeWarp.Nuru.*.4.0.0-beta.23.nupkg).
 - `ganda runfile cache --clear`, then one `./bin/dev test` with the files below (`test` has a `files` catch-all).
-- `tests/timewarp-nuru-tests/routing/routing-43-cli-failures.cs`: 7/7 passed (fix-pass covering file; 30 sequential reruns also 7/7).
+- `tests/timewarp-nuru-tests/routing/routing-33-json-args.cs`: 15/15 passed (Amuru `#:package` covering file).
+- `tests/timewarp-nuru-tests/routing/routing-33b-json-args-stdin-and-defaults.cs`: 4/4 passed (Amuru `#:package` covering file).
+- `tests/timewarp-nuru-tests/devcli/check-version-08-prerelease-distance.cs`: 14/14 passed (compiles DevCli content against TimeWarp.Amuru.Tools).
+- `tests/timewarp-nuru-search-tests/search-05-search-query-output.cs`: standalone build fails CS0436 (generated `Mediator` vs `TimeWarp.Nuru.Search`). Pre-existing; the CI multi-mode assembly suppresses CS0436 and runs it.
+- `tests/timewarp-nuru-tests/routing/routing-43-cli-failures.cs`: 7/7 passed (`Should_cancel_the_handler_token_on_ctrl_c` still green after the Amuru bump).
 - `tests/timewarp-nuru-tests/repl/repl-42-ctrl-c-cancellation.cs`: 6/6 passed (covers `SimulateCancelKeyPress` after the `RunCliAsync` change).
-- `tests/timewarp-nuru-tests/configuration/configuration-01-validate-on-start.cs`: 5/5 passed.
-- `tests/timewarp-nuru-tests/configuration/configuration-02-cli-overrides.cs`: 7/7 passed.
-- `tests/timewarp-nuru-tests/generator/generator-52-configuration-detection.cs`: 16/16 passed.
-- `tests/timewarp-nuru-tests/generator/generator-66-add-logging-injected-logger.cs`: 2/2 passed.
-- `tests/timewarp-nuru-search-tests/search-03-search-index.cs`: standalone build fails CS0436 (generated `Mediator` vs `TimeWarp.Nuru.Search`). Pre-existing on the previous pins; the CI multi-mode assembly suppresses CS0436 and runs it.
-- `tests/timewarp-nuru-mcphost-tests/mcphost-07-host-builder-chain.cs`: 2/2 passed.
-- `tests/timewarp-nuru-tests/generator/generator-60-json-context-referenced-endpoints.cs`: 3/3 passed.
-- `tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs`: 6/6 passed.
-- `tests/timewarp-nuru-tests/devcli/nupkg-layout-01-check.cs`: 4/4 passed.
 - `./bin/dev deps check`: not run; this dev CLI has no `deps` command.
 - `ganda nuget outdated`: "All packages are up to date!"
-- `kanban/done/570-capture-nururouteexample-proof-sample/proof/capture.sh`: 8 PASS / 0 FAIL.
 
 Smoke:
 
 ```bash
-grep -E 'Include="(Microsoft.Extensions.Configuration|Microsoft.Data.Sqlite.Core|Microsoft.Build.Utilities.Core|Microsoft.CodeAnalysis.NetAnalyzers|CliFx|System.CommandLine|TimeWarp.Jaribu|TimeWarp.Nuru)"' Directory.Packages.props
+grep -E 'Include="(TimeWarp.Amuru|TimeWarp.Amuru.Tools|Microsoft.Extensions.Configuration|Microsoft.Data.Sqlite.Core|Microsoft.Build.Utilities.Core|Microsoft.CodeAnalysis.NetAnalyzers|CliFx|System.CommandLine|TimeWarp.Jaribu|TimeWarp.Nuru)"' Directory.Packages.props
 grep '<Version>' source/Directory.Build.props
 ganda nuget outdated
-./bin/dev test tests/timewarp-nuru-tests/routing/routing-43-cli-failures.cs
+./bin/dev test tests/timewarp-nuru-tests/routing/routing-43-cli-failures.cs tests/timewarp-nuru-tests/routing/routing-33b-json-args-stdin-and-defaults.cs
 ```
 
-Expect: Configuration and Sqlite.Core `11.0.1`, Build.Utilities.Core `18.13.1`, NetAnalyzers `11.0.101`, CliFx `3.1.0`, System.CommandLine `3.0.1`, Jaribu `1.0.0-beta.22`, TimeWarp.Nuru `4.0.0-beta.22`, `<Version>4.0.0-beta.23</Version>`, `ganda nuget outdated` prints that every package is up to date, and `Should_cancel_the_handler_token_on_ctrl_c` passes with exit 130 (no `ObjectDisposedException`).
+Expect: Amuru and Amuru.Tools `3.0.0-beta.15`, Configuration and Sqlite.Core `11.0.1`, Build.Utilities.Core `18.13.1`, NetAnalyzers `11.0.101`, CliFx `3.1.0`, System.CommandLine `3.0.1`, Jaribu `1.0.0-beta.22`, TimeWarp.Nuru `4.0.0-beta.22`, `<Version>4.0.0-beta.23</Version>`, `ganda nuget outdated` prints that every package is up to date, and `Should_cancel_the_handler_token_on_ctrl_c` passes with exit 130 (no `ObjectDisposedException`).
 
 ### Review disposition
 

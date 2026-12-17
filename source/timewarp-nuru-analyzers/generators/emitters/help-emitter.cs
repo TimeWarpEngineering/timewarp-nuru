@@ -16,12 +16,29 @@
 //   FullPattern when no literal exists. Routes are grouped by GroupPrefix, and a [NuruRouteGroup(Description
 //   = ...)] prints under its group heading.
 // - The Options table is separated from the first command heading.
+// - Command tables (root lists and REPL) take their Command and Description columns from
+//   HelpCommandTableColumns, the sizing policy shared with group-level help (task 627).
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
 
 internal static class HelpEmitter
 {
+  private const string PerCommandHelpDescription = "Show help for this command";
+
+  private static readonly (string Command, string Description)[] ReplCommandRows =
+  [
+    ("exit", "Exit the REPL"),
+    ("quit", "Exit the REPL"),
+    ("q", "Exit the REPL"),
+    ("clear", "Clear the screen"),
+    ("cls", "Clear the screen"),
+    ("clear-history", "Clear command history"),
+    ("history", "Show command history"),
+    ("key-bindings", "Show REPL key bindings"),
+    ("help", "Show REPL help")
+  ];
+
   public static void Emit(StringBuilder stringBuilder, AppModel appModel, string methodSuffix = "")
   {
     stringBuilder.AppendLine($"  private static void PrintHelp{methodSuffix}(ITerminal terminal)");
@@ -136,9 +153,14 @@ internal static class HelpEmitter
         stringBuilder.AppendLine($"    terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(groupDescription)}\");");
       }
 
+      List<string> descriptions = [.. grouping.Select(route => route.Description ?? "")];
+      if (optionsHelpModel.ShowPerCommandHelpRoutes)
+      {
+        descriptions.Add(PerCommandHelpDescription);
+      }
+
       stringBuilder.AppendLine("    terminal.WriteTable(table => table");
-      stringBuilder.AppendLine("      .AddKeyColumn(\"Command\")");
-      stringBuilder.AppendLine("      .AddTextColumn(\"Description\")");
+      HelpCommandTableColumns.Emit(stringBuilder, "      ", "terminal", descriptions);
 
       foreach (RouteDefinition routeDefinition in grouping)
       {
@@ -148,7 +170,7 @@ internal static class HelpEmitter
 
         if (optionsHelpModel.ShowPerCommandHelpRoutes)
         {
-          stringBuilder.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(commandName)} --help\", \"Show help for this command\")");
+          stringBuilder.AppendLine($"      .AddRow(\"{EmitterStringUtils.EscapeForStringLiteral(commandName)} --help\", \"{PerCommandHelpDescription}\")");
         }
       }
 
@@ -166,17 +188,12 @@ internal static class HelpEmitter
 
       stringBuilder.AppendLine("    terminal.WriteLine(\"REPL:\".Cyan().Bold());");
       stringBuilder.AppendLine("    terminal.WriteTable(table => table");
-      stringBuilder.AppendLine("      .AddKeyColumn(\"Command\")");
-      stringBuilder.AppendLine("      .AddTextColumn(\"Description\")");
-      stringBuilder.AppendLine("      .AddRow(\"exit\", \"Exit the REPL\")");
-      stringBuilder.AppendLine("      .AddRow(\"quit\", \"Exit the REPL\")");
-      stringBuilder.AppendLine("      .AddRow(\"q\", \"Exit the REPL\")");
-      stringBuilder.AppendLine("      .AddRow(\"clear\", \"Clear the screen\")");
-      stringBuilder.AppendLine("      .AddRow(\"cls\", \"Clear the screen\")");
-      stringBuilder.AppendLine("      .AddRow(\"clear-history\", \"Clear command history\")");
-      stringBuilder.AppendLine("      .AddRow(\"history\", \"Show command history\")");
-      stringBuilder.AppendLine("      .AddRow(\"key-bindings\", \"Show REPL key bindings\")");
-      stringBuilder.AppendLine("      .AddRow(\"help\", \"Show REPL help\")");
+      HelpCommandTableColumns.Emit(stringBuilder, "      ", "terminal", ReplCommandRows.Select(row => row.Description));
+      foreach ((string command, string description) in ReplCommandRows)
+      {
+        stringBuilder.AppendLine($"      .AddRow(\"{command}\", \"{description}\")");
+      }
+
       stringBuilder.AppendLine("      .HideHeaders()");
       stringBuilder.AppendLine("    );");
     }

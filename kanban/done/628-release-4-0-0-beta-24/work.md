@@ -16,6 +16,13 @@ This change bumps the shared TimeWarp.Nuru package version to 4.0.0-beta.24 so t
 - Version gate checked six packages. Local build passed with zero warnings and errors.
 - Fix pass (2026-12-17): verify reported `kanban-landed` (this `work.md` differed from origin-home). Merged origin/master, kept the host's `## Parked` record, and landed the kitchen with `ganda kanban reconcile --task-id 628`.
 
+
+### Release verification
+
+- PR #464 merged at `1801aac9`. Master CI run [50080812565](https://github.com/TimeWarpEngineering/timewarp-nuru/actions/runs/50080812565) uploaded `Packages-775`. The release dry-run verified the merge tree attestation with `tw-audit-1`.
+- [Beta.24](https://github.com/TimeWarpEngineering/timewarp-nuru/releases/tag/v4.0.0-beta.24) promoted `Packages-775` via trusted publishing in [run 50083355066](https://github.com/TimeWarpEngineering/timewarp-nuru/actions/runs/50083355066). NuGet.org lists beta.24 for all six packages.
+- The consumer check passed 42 checks with zero failures and zero doc defects after NuGet finished indexing the packages. Earlier attempts reached NuGet before the core and Search packages were indexed.
+
 ### How to validate
 
 Run `bin/dev check-version` to confirm the version is new across all six packages, then run `bin/dev build`. Both should pass. After merge, verify master CI uploads its package artifact, then run `dev release --dry-run` and check the target tree attestation.

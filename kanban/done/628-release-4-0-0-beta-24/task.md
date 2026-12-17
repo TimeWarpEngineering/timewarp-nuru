@@ -7,8 +7,8 @@ Release the next Nuru beta with the help layout fix from PR #463.
 ## Checklist
 
 - [x] Bump the shared package version.
-- [ ] Merge the bump and verify master CI and attestation.
-- [ ] Publish and verify the packages and consumer checks.
+- [x] Merge the bump and verify master CI and attestation.
+- [x] Publish and verify the packages and consumer checks.
 
 ## Session
 

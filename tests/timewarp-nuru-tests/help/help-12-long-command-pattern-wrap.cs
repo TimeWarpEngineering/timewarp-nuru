@@ -1,6 +1,5 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj
-#pragma warning disable RCS1163 // Unused parameter - parameters must match route pattern names for binding
 
 #region Purpose
 // Task 627: a command pattern wider than the terminal wraps in the help Command column instead of
@@ -87,7 +86,8 @@ public class HelpLongCommandPatternWrapTests
       .WithName("testapp")
       .WithGroupPrefix("task")
         .Map("campaign {parent} --include-archived-children? --skip-blocked-children? --show-dependency-graph? --emit-machine-readable-json? --refresh-remote-state-first? --respect-claim-holders? --dry-run-without-launching? --final-trailing-option?")
-          .WithHandler((string parent, bool includeArchivedChildren, bool skipBlockedChildren, bool showDependencyGraph, bool emitMachineReadableJson, bool refreshRemoteStateFirst, bool respectClaimHolders, bool dryRunWithoutLaunching, bool finalTrailingOption) => "walked")
+          .WithHandler((string parent, bool includeArchivedChildren, bool skipBlockedChildren, bool showDependencyGraph, bool emitMachineReadableJson, bool refreshRemoteStateFirst, bool respectClaimHolders, bool dryRunWithoutLaunching, bool finalTrailingOption) =>
+            $"{parent} {includeArchivedChildren} {skipBlockedChildren} {showDependencyGraph} {emitMachineReadableJson} {refreshRemoteStateFirst} {respectClaimHolders} {dryRunWithoutLaunching} {finalTrailingOption}")
           .WithDescription("Walk the campaign tree under a parent task and report each child status")
           .Done()
         .Map("list").WithHandler(() => "listed").WithDescription("List tasks").Done()

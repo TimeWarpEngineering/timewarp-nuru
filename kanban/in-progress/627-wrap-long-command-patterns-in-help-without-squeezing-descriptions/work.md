@@ -57,6 +57,21 @@ Gates (this tree):
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` — PASS (REPL commands in CLI help).
 - `ganda repo audit --fix` — clean, 46 passed, 0 failed. The first run marked the new test file executable (committed) and flagged a `#pragma warning disable RCS1163` copied from a neighbour test (removed; the handler now uses its parameters, and the file was rerun: PASS 6/6) plus the flat kitchens that `origin/master` 9263763b already folderized (merged `origin/master`; only kanban renames came in).
 
+### Review
+
+Round 1, effort 2, roster general. Final counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0). Disposition: **clean**. No misread between the goal restatement and `task.md`. Gates were not re-run; the record above covers the change.
+
+Paths:
+
+- `review/review-framework.md`
+- `review/round-1/general.md`
+- `review/round-1/merged.md`
+- `review/disposition.md`
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Root help prints a grouped route's raw route pattern (`--flag?`), while group help prints the
@@ -73,3 +88,5 @@ lists show the same pattern form. Out of scope here (it changes visible help tex
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e243ec3b-22e3-4331-afc0-d38bf04b4e8d, max-turns 500, Done — 2026-12-17T04:55:23Z
+- Review oracle: general reviewer (grok), effort 2, roster general, round 1, disposition clean — 2026-12-17
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2825b-b1a2-7fa3-b483-a5a03f4eb55b, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-17T05:03:46Z

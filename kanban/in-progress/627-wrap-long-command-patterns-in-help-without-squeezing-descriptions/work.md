@@ -55,7 +55,7 @@ Gates (this tree):
 - `./bin/dev test tests/timewarp-nuru-tests/help/help-04-group-level-help.cs` — PASS (group help).
 - `./bin/dev test tests/timewarp-nuru-tests/help/help-10-configure-help-filtering.cs` — PASS (per-command `--help` rows, REPL list).
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` — PASS (REPL commands in CLI help).
-- `ganda repo audit --fix` — see below.
+- `ganda repo audit --fix` — clean, 46 passed, 0 failed. The first run marked the new test file executable (committed) and flagged a `#pragma warning disable RCS1163` copied from a neighbour test (removed; the handler now uses its parameters, and the file was rerun: PASS 6/6) plus the flat kitchens that `origin/master` 9263763b already folderized (merged `origin/master`; only kanban renames came in).
 
 ## Notes
 

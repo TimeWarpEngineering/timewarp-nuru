@@ -37,12 +37,6 @@ Paths:
 - `review/round-1/merged.md`
 - `review/disposition.md`
 
-## Parked
-
-2026-12-17 at verify: no progress at verify
-
-No failing command output.
-
 ## Review
 
 - Round 1: Done

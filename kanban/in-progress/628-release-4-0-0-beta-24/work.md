@@ -4,6 +4,8 @@
 
 - Release operator: Codex
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a44aa5a2-a09c-41c2-9117-4bbdc1cd5925, max-turns 500, Done — 2026-12-17T14:19:03Z
+- Review oracle: Grok 4.7, print mode, effort 1, roster general, turn cap 80. Round 1, 2026-12-17. No vendor session id on this launch.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2845f-a72b-7150-8447-ff862a31ad41, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-17T14:25:54Z
 
 ## Results
 
@@ -24,8 +26,23 @@ Fix-pass gates:
 - Test files: none. The change is a version bump plus kanban files, and no test file was added or edited.
 - `ganda repo audit --fix`: pass, 46 checks passed, 0 failed, 0 warnings, and it changed no files.
 
+### Review
+
+Round 1, effort 1, roster general. Final counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0). Disposition: **clean**. No misread: `task.md` has no `## Goal (implementer restatement)`, and the Results bump statement matches the checked version-bump item. Merge, attestation, publish, and consumer checks stay on the card for later steps. Gates were not re-run; the record above covers the one-line version change.
+
+Paths:
+
+- `review/review-framework.md`
+- `review/round-1/general.md`
+- `review/round-1/merged.md`
+- `review/disposition.md`
+
 ## Parked
 
 2026-12-17 at verify: no progress at verify
 
 No failing command output.
+
+## Review
+
+- Round 1: Done

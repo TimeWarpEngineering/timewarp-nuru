@@ -25,6 +25,8 @@
 // - Examples are full-width lines, not a table, because a table cell would wrap the command in a narrow
 //   terminal.
 // - Group help shows the original pattern without the group prefix; the header already names the group.
+//   Its Command and Description columns come from HelpCommandTableColumns, the sizing policy shared
+//   with the root command lists (task 627).
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -337,8 +339,7 @@ internal static class RouteHelpEmitter
     stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine();");
 
     stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteTable(table => table");
-    stringBuilder.AppendLine($"{indentStr}  .AddKeyColumn(\"Command\")");
-    stringBuilder.AppendLine($"{indentStr}  .AddTextColumn(\"Description\")");
+    HelpCommandTableColumns.Emit(stringBuilder, indentStr + "  ", "app.Terminal", routes.Select(route => route.Description ?? ""));
 
     foreach (RouteDefinition routeDefinition in routes)
     {

@@ -69,3 +69,7 @@ Gates (this tree):
 
 Root help could use `HelpPatternHelper.BuildPatternDisplay` for grouped rows so root and group
 lists show the same pattern form. Out of scope here (it changes visible help text).
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e243ec3b-22e3-4331-afc0-d38bf04b4e8d, max-turns 500, Done — 2026-12-17T04:55:23Z

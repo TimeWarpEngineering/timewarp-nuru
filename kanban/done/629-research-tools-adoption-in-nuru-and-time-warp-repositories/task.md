@@ -14,10 +14,10 @@ Evaluate the [tools-dir specification](https://github.com/tools-dir/spec/blob/ma
 ## Checklist
 
 - [x] Preserve the original review in the kitchen.
-- [ ] Verify the draft's current scope and identify questions for upstream.
-- [ ] Map Nuru paths and their consumers, then check the conclusions against representative TimeWarp repositories.
-- [ ] Test discovery and migration assumptions in isolated worktrees and record CI, audit, and attestation effects.
-- [ ] Document the recommended adoption scope, pilot and rollback criteria, and follow-up work.
+- [x] Verify the draft's current scope and identify questions for upstream.
+- [x] Map Nuru paths and their consumers, then check the conclusions against representative TimeWarp repositories.
+- [x] Test discovery and migration assumptions in isolated worktrees and record CI, audit, and attestation effects.
+- [x] Document the recommended adoption scope, pilot and rollback criteria, and follow-up work.
 
 ## Session
 

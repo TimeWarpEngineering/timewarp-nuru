@@ -10,11 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 888
-- Effort: 3
+- Lines changed: 138
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -27,3 +27,11 @@
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
 - No screenshots were listed under `evidence/` for this round
+
+## Round 2
+
+**Date:** 2026-12-18
+**Diff scope:** the fix delta since round 1, commit `f5c834bd` (operator strings, Design and Purpose comments, `releasing.md`, and the feeds-error assertions) plus the kitchen note in `175db1b8`. Not the whole branch.
+**Effort:** 1 (general only), matching the Budget section above (138 lines, turn cap 80). The header Effort 3 is the round 1 record.
+**Reviewer roster:** general
+**Session IDs:** review-2 oracle, grok. Implement-fix session `ae4de8db-d881-47a1-80da-686ea6f8fda1` (recorded in `work.md`).

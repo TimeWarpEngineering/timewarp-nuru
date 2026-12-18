@@ -6,7 +6,7 @@ Prepare TimeWarp's first upstream contribution based on Nuru 629 and send the pr
 
 ## Checklist
 
-- [ ] Recheck open and closed issues and discussions for linked-worktree discovery. If a matching thread exists, adapt the draft as feedback for that thread.
+- [x] Recheck open and closed issues and discussions for linked-worktree discovery. If a matching thread exists, adapt the draft as feedback for that thread.
 - [ ] Check the current specification section and share the final draft and proposed destination with the TimeWarp owner. Get explicit approval before posting to the external repository.
 
 ## Proposed issue

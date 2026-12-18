@@ -22,3 +22,7 @@ An accompanying migration example could show explicit configuration taking prece
 ## Session
 
 - Created: 01a28455-2b40-7342-9e3f-819cb5b0f165 (2026-12-18)
+
+## Resume note
+
+Steven approved the final draft and explicitly authorized posting it upstream on 2026-12-18. The approved issue was posted and its title and body verified at https://github.com/tools-dir/spec/issues/10. Record the existing issue URL and approval in the task results, tick the completed checklist item, and finish through the normal task walk. Do not create another upstream issue.

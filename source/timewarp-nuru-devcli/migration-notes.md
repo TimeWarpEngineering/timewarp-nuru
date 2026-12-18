@@ -2,6 +2,26 @@
 
 Part of [TimeWarp.Nuru.DevCli](readme.md). Newest release first.
 
+## Next release after 4.0.0-beta.24: `.tools/devcli/dev.jsonc` discovery (kanban task 630-002)
+
+DevCli reads `.tools/devcli/dev.jsonc` first and falls back to `.timewarp/dev.jsonc`. A repo
+that changes nothing keeps working. `DevCliConfigLocator` is the one rule, shared by
+`RepoConfigService` and `PullRequestBuildClassifier`; see
+[Configuration file location](dev-config.md) for precedence, the
+both-files warning, and the staged migration.
+
+- `RepoConfigService` now takes an `ITerminal` (for the warning when both files exist and
+  differ). Repos that register it with `services.AddSingleton<IRepoConfigService,
+  RepoConfigService>()` need no change; code that calls `new RepoConfigService()` passes a
+  terminal.
+- `PullRequestBuildClassifier.DecideAsync(repoRoot, cancellationToken)` accepts a directory
+  inside the repository or a linked worktree and resolves the root. The new
+  `DecideFromRepositoryAsync(startPath, eventName, eventPath, cancellationToken)` is the same
+  call with the event inputs passed in.
+- An invalid `pullRequestBuild` entry's message now begins `dev.jsonc pullRequestBuild entry`
+  instead of `.timewarp/dev.jsonc pullRequestBuild entry`, and an unreadable config names the
+  file that was selected.
+
 ## Next release after 4.0.0-beta.19: content compiles under TimeWarp.SourceGenerators 1.0.0-beta.21
 
 The shipped files raise no TWA0023 (type-stem identifiers) and no TW0007 (file-level usings)

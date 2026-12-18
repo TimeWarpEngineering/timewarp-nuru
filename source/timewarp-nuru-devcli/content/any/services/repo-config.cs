@@ -1,5 +1,6 @@
 #region Purpose
-// Top-level configuration model for .timewarp/dev.jsonc.
+// Top-level configuration model for dev.jsonc (.tools/devcli/dev.jsonc, or the legacy
+// .timewarp/dev.jsonc; DevCliConfigLocator picks the file).
 // Provides per-repo settings for dev-cli commands.
 #endregion
 

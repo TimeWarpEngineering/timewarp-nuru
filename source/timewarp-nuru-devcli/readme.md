@@ -22,12 +22,13 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 
 | Service | Description |
 |---------|-------------|
-| `IRepoConfigService` / `RepoConfigService` | Reads per-repo config from `.timewarp/dev.jsonc` |
+| `IRepoConfigService` / `RepoConfigService` | Reads per-repo config from `.tools/devcli/dev.jsonc`, else the legacy `.timewarp/dev.jsonc`. See [Configuration file location](dev-config.md). Takes `ITerminal` for the conflict warning |
+| `DevCliConfigLocator` (`DevCliConfigLocation`, `DevCliConfigSource`) | The one rule for which `dev.jsonc` a repo uses, shared by `RepoConfigService` and `PullRequestBuildClassifier`: resolves the repo or linked-worktree root, selects the file, and reports differing copies |
 | `IPackableProjectService` / `PackableProjectService` | Derives the packable project set (`IsPackable=true`, via real MSBuild evaluation) under a repo's `source/` tree — no hand-maintained project/package-ID lists |
 | `TagAssertion` | Pure release-gate check: tag must equal `v` + `<Version>` from `source/Directory.Build.props` |
 | `CheckVersionConfig` | Config model for the check-version command (`packages`, `feeds`) |
 | `PackageFeedsResolver` (`PackageFeeds`, `PackageFeedsResolution`) | Pure resolver for `checkVersionConfig.feeds`: absent → `nuget.org`; `nuget.org` / `github-packages`, comma-separated, case-insensitive → the flags; an unknown name or a value naming no feed → an error. `check-version` and `dev release` both use it |
-| `RepoConfig` | Top-level config model for `.timewarp/dev.jsonc` |
+| `RepoConfig` | Top-level config model for `dev.jsonc` |
 | `CiMode` (enum) / `CiModeDetector` | Pure CI mode detection (`pr`/`merge`/`release`); `workflow_dispatch` auto-detects `merge`; unknown explicit mode throws |
 | `NuGetVersionService` | Reads a package's versions from the feeds the repo declares (`LookupAsync(packageId, feeds, cancellationToken)`): nuget.org, the org GitHub Packages feed, or both. Both URLs are constants. An undeclared feed is never contacted, and without `github-packages` no GitHub token is resolved |
 | `PackageFeedLookup` / `PackagePublishVerdict` / `PackageFeedUnreadableException` | One package's versions on the declared feeds. `Check(version)` is Published (on any declared feed), NotPublished, or Unknown (on no declared feed while the declared GitHub Packages feed is unreadable). `FormatUnknownRefusal` is the shared refusal text |
@@ -43,7 +44,7 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `AttestationConfig` | Config model for the attestation verify step's `mode` (`"off"`\|`"warn"`\|`"require"`; blank uses a context-sensitive default) |
 | `AttestationConfigResolver` (`AttestationMode`, `AttestationModeResolution`) | Pure resolver for `attestation.mode`: blank/absent → `(null, null)`; `"off"`/`"warn"`/`"require"` (case-insensitive) → enum; unrecognized non-blank → `(null, trimmed)` so callers can warn about a typo. `EffectiveMode(resolution, whenUnset)` applies context defaults (`DefaultPrAttestationMode` = Warn, `DefaultReleaseAttestationMode` = Require). Typos never silently become Off |
 | `PullRequestBuildClassifier` (`PullRequestBuildDecision`) | The fleet pull request build decision (kanban task 595). `DecideAsync(repoRoot, cancellationToken)` reads the GitHub event, runs `git diff --name-only --no-renames base...head`, applies the non-build rule plus the repo's `pullRequestBuild` additions, and returns build or skip with the line to print. See [Pull request build decision](#pull-request-build-decision) |
-| `PullRequestBuildConfig` | Config model for `pullRequestBuild` in `.timewarp/dev.jsonc`: `buildPaths` and `nonBuildPaths` |
+| `PullRequestBuildConfig` | Config model for `pullRequestBuild` in `dev.jsonc`: `buildPaths` and `nonBuildPaths` |
 | `IDevAuditCheck` / `DevAuditCheckResult` | One repo-specific `dev audit` check: `Name`, `RunAsync(DevAuditContext, CancellationToken)`, and `Pass(message?)` or `Fail(message)` |
 | `DevAuditContext` | What one `dev audit` run hands each check and the pass cache: `RepoRoot`, `Force` (`--force`), `Verbose` (`--verbose`, `-v`) |
 | `DevAuditChecks` | The `dev audit` registry. `All()` returns the checks the repo adds in its `AddRepoChecks` partial method; none by default. `Named(...)` / `Select(checks, names)` pick checks by name (an unknown name throws). `PassCache()` returns the cache the repo sets in `ConfigurePassCache`; none by default |
@@ -63,15 +64,24 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 
 ## Configuration
 
+### Configuration file location
+
+DevCli reads `.tools/devcli/dev.jsonc`, else the legacy `.timewarp/dev.jsonc`, else uses
+defaults, from the repository or linked-worktree root. Explicit values win over the file.
+`DevCliConfigLocator` is the one rule. See [dev-config.md](dev-config.md) for the precedence,
+what happens when both files exist, errors, and the staged migration.
+
+### Package set
+
 `check-version`'s package set is resolved with this precedence: `--package` (single ad-hoc
-run) → `checkVersionConfig.packages` in `.timewarp/dev.jsonc` (explicit repo-level override) →
+run) → `checkVersionConfig.packages` in `dev.jsonc` (explicit repo-level override) →
 **derived** from every project under `source/**/*.csproj` with `IsPackable=true` (via
 `dotnet msbuild -getProperty:IsPackable,PackageId`, no build/restore needed). Most repos need
 no configuration at all — the derived set is correct as long as packable projects live under a
 `source/` directory at the repo root, following the convention that project layout mirrors
 package boundaries.
 
-Create a `.timewarp/dev.jsonc` file in your repository root only to override the derived set:
+Create a `dev.jsonc` file ([location](dev-config.md)) only to override the derived set:
 
 ```jsonc
 {
@@ -85,7 +95,7 @@ Create a `.timewarp/dev.jsonc` file in your repository root only to override the
 }
 ```
 
-If the file does not exist, `IRepoConfigService` returns defaults and the package set is fully
+If neither file exists, `IRepoConfigService` returns defaults and the package set is fully
 derived.
 
 ### Feeds (`checkVersionConfig.feeds`)
@@ -168,7 +178,9 @@ if (!pullRequestBuildDecision.RequiresBuild)
 }
 ```
 
-`repoRoot` is the repository root (the directory that holds `.timewarp/dev.jsonc`). The call:
+`repoRoot` is the repository root or any directory inside it, including inside a linked worktree;
+the call resolves the root as described in
+[Configuration file location](dev-config.md). The call:
 
 1. Reads `GITHUB_EVENT_NAME`. Anything other than `pull_request` builds, including `push`,
    `release`, `workflow_dispatch`, and a local run with no event name.
@@ -177,7 +189,8 @@ if (!pullRequestBuildDecision.RequiresBuild)
 3. Runs `git diff --name-only --no-renames base...head` in `repoRoot`. A moved file is listed at
    both paths, so a move out of a build root builds. The checkout needs the history between
    the two commits (`fetch-depth: 0`); a shallow checkout fails the diff, and a failed diff builds.
-4. Reads `pullRequestBuild` from `.timewarp/dev.jsonc` and applies the rule below.
+4. Reads `pullRequestBuild` from `.tools/devcli/dev.jsonc`, else `.timewarp/dev.jsonc`, and
+   applies the rule below. When both exist and differ, the message ends with the warning.
 
 An unreadable event, a failed diff, and an unreadable or invalid `dev.jsonc` build. Only a
 definite all-non-build diff skips.
@@ -200,7 +213,7 @@ It is ganda's `WorkflowChangeFilter.RequiresBuild`, ported exactly:
 
 ### Repo additions (`pullRequestBuild`)
 
-A repo extends the lists in `.timewarp/dev.jsonc`. It does not fork the rule:
+A repo extends the lists in `dev.jsonc`. It does not fork the rule:
 
 ```jsonc
 {

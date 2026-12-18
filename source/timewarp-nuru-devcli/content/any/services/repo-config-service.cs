@@ -1,6 +1,7 @@
 #region Purpose
-// Reads per-repo dev-cli configuration from .timewarp/dev.jsonc.
-// Returns an empty RepoConfig with defaults if the file does not exist.
+// Reads per-repo dev-cli configuration from the file DevCliConfigLocator selects:
+// .tools/devcli/dev.jsonc, else the legacy .timewarp/dev.jsonc (kanban task 630-002).
+// Returns an empty RepoConfig with defaults if neither file exists.
 // Uses source-generated JSON context for AOT compatibility.
 // Unknown keys (e.g. a removed legacy `checkVersionStrategy`) are ignored by
 // design — System.Text.Json's default deserialize behavior — so old configs
@@ -14,14 +15,19 @@
 // Deserialize<T>(string, options) overload is RequiresUnreferencedCode, which raises IL2026 and IL3050.
 // options.GetTypeInfo(typeof(T)) is avoided because on net11 it trips CA2263 in consumers, and
 // GetTypeInfo<T>() exists only on net11.
+//
+// Which file is read is DevCliConfigLocator's rule, shared with PullRequestBuildClassifier. The
+// locator's conflict diagnostic (both files present and different) goes to stderr through the
+// injected terminal; the selected file is still read and the other is never merged in. Read and
+// parse errors of the selected file propagate unchanged, as they did for .timewarp/dev.jsonc.
+// LoadAsync takes a start path so a test can point it at a scratch repository; GetConfigAsync
+// starts from the current directory.
 #endregion
 
 namespace DevCli;
 
 internal sealed class RepoConfigService : IRepoConfigService
 {
-  private const string ConfigFileName = ".timewarp/dev.jsonc";
-
   private static readonly DevCliJsonContext DevCliJsonContext = new(
     new System.Text.Json.JsonSerializerOptions
     {
@@ -30,23 +36,32 @@ internal sealed class RepoConfigService : IRepoConfigService
       AllowTrailingCommas = true
     });
 
-  public async ValueTask<RepoConfig> GetConfigAsync(CancellationToken cancellationToken = default)
+  private readonly ITerminal Terminal;
+
+  public RepoConfigService(ITerminal terminal)
   {
-    string? repoRoot = Git.FindRoot();
+    ArgumentNullException.ThrowIfNull(terminal);
+    Terminal = terminal;
+  }
 
-    if (repoRoot is null)
+  public ValueTask<RepoConfig> GetConfigAsync(CancellationToken cancellationToken = default) =>
+    LoadAsync(startPath: null, cancellationToken);
+
+  public async ValueTask<RepoConfig> LoadAsync(string? startPath, CancellationToken cancellationToken = default)
+  {
+    DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(startPath);
+
+    if (devCliConfigLocation.Diagnostic is not null)
+    {
+      Terminal.WriteErrorLine(devCliConfigLocation.Diagnostic);
+    }
+
+    if (devCliConfigLocation.ConfigPath is null)
     {
       return new RepoConfig();
     }
 
-    string configPath = Path.Combine(repoRoot, ConfigFileName);
-
-    if (!File.Exists(configPath))
-    {
-      return new RepoConfig();
-    }
-
-    string json = await File.ReadAllTextAsync(configPath, cancellationToken).ConfigureAwait(false);
+    string json = await File.ReadAllTextAsync(devCliConfigLocation.ConfigPath, cancellationToken).ConfigureAwait(false);
 
     return Parse(json);
   }

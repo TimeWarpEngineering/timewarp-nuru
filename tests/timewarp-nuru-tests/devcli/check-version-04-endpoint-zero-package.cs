@@ -41,7 +41,7 @@ public class CheckVersionEndpointZeroPackageTests
     {
       using TestTerminal testTerminal = new();
       using NuGetVersionService nuGetVersionService = new();
-      RepoConfigService repoConfigService = new();
+      RepoConfigService repoConfigService = new(testTerminal);
       PackableProjectService packableProjectService = new(testTerminal);
 
       CheckVersionCommand.Handler handler = new(testTerminal, nuGetVersionService, repoConfigService, packableProjectService);

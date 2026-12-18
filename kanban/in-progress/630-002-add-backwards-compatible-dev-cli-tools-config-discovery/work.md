@@ -45,3 +45,7 @@ Gates (run on this tree):
 - Flow 265 (the shared contract) and Ganda 878 are still to-do. Both name the same order this implements: explicit, then new, then legacy, then defaults, and diagnose without merging. Ganda's own DevCli readers still read only `.timewarp/dev.jsonc` until 878 lands. That is why the staged migration keeps identical copies.
 - Breaking for direct construction only: `new RepoConfigService()` now needs an `ITerminal`. DI registrations (`AddSingleton<IRepoConfigService, RepoConfigService>()`) are unchanged. A search of the org's master worktrees found direct construction only in Nuru's own tests, which this change updates.
 - The explicit-config classifier message for an invalid entry now reads `dev.jsonc pullRequestBuild entry ...`, because that overload does not know which file the config came from.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e23def0c-8e92-448c-acac-c591dd8015b0, max-turns 500, Done — 2026-12-18T01:09:39Z

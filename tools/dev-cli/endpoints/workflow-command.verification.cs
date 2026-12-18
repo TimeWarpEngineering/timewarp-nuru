@@ -161,7 +161,7 @@ public sealed partial class WorkflowCommand
       Terminal.WriteLine("");
       Terminal.WriteLine("*******************************************************************************".Yellow());
       Terminal.WriteLine($"  {advisory}".Yellow());
-      Terminal.WriteLine("  Set attestation.mode = \"require\" in .timewarp/dev.jsonc (or pass".Yellow());
+      Terminal.WriteLine("  Set attestation.mode = \"require\" in dev.jsonc (or pass".Yellow());
       Terminal.WriteLine("  --attestation require) to enforce this in CI (kanban task 458-011).".Yellow());
       Terminal.WriteLine("*******************************************************************************".Yellow());
 

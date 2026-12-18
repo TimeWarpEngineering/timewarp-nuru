@@ -119,7 +119,7 @@ internal sealed partial class ReleaseCommand
 
       if (packages.Count == 0)
       {
-        Terminal.WriteErrorLine("Error: no packable projects found under source/ and no packages configured. Use checkVersionConfig.packages in .timewarp/dev.jsonc.");
+        Terminal.WriteErrorLine("Error: no packable projects found under source/ and no packages configured. Use checkVersionConfig.packages in dev.jsonc.");
         return false;
       }
 

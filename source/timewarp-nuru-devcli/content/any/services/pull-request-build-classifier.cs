@@ -30,14 +30,22 @@
 // DecideAsync is the one call a repo's workflow command makes. It reads
 // GITHUB_EVENT_NAME and GITHUB_EVENT_PATH, takes pull_request.base.sha and
 // head.sha from the event, runs git diff --name-only --no-renames base...head
-// in the repo root, reads pullRequestBuild from .timewarp/dev.jsonc, and
-// applies the rule. --no-renames lists both sides of a move: with rename
+// in the repo root, reads pullRequestBuild from the dev.jsonc DevCliConfigLocator
+// selects (.tools/devcli/dev.jsonc, else the legacy .timewarp/dev.jsonc; task
+// 630-002), and applies the rule. The path it is given may be nested inside the
+// repository or a linked worktree: the locator resolves the root (a .git
+// directory or file), and the diff and the config both use that root. When both
+// config files exist and differ, the decision message ends with the locator's
+// diagnostic; the tool-owned file still decides and nothing is merged.
+// DecideFromRepositoryAsync is the same call with the event inputs as arguments. --no-renames lists both sides of a move: with rename
 // detection on, --name-only prints only the destination, so a file moved from
 // source/ into documentation/ would skip the build (task 605, the same reason
 // release-command.guards.cs passes it).
 // Every path that cannot answer builds: a push, a release, a dispatch, a local
 // run (no event name), an unreadable event, a failed diff, an unreadable or
-// invalid dev.jsonc. Only a definite all-non-build diff skips.
+// invalid dev.jsonc (the message names the selected file). Only a definite
+// all-non-build diff skips. A change that adds, edits, or moves either config
+// file builds: neither .timewarp/ nor .tools/ is a default non-build path.
 // The checkout needs the history between base and head (fetch-depth: 0) for
 // the three-dot diff; a shallow checkout fails the diff and so builds.
 //
@@ -67,35 +75,52 @@ internal static class PullRequestBuildClassifier
   public static IReadOnlyList<string> DefaultNonBuildRoots { get; } = ["kanban", "documentation", "assets", "notes", ".github"];
 
   private const string WorkflowsRoot = ".github/workflows";
-  private const string ConfigFileName = ".timewarp/dev.jsonc";
 
-  public static async Task<PullRequestBuildDecision> DecideAsync(
+  public static Task<PullRequestBuildDecision> DecideAsync(
     string repoRoot,
     CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(repoRoot);
-    string? eventName = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME");
+    return DecideFromRepositoryAsync(
+      repoRoot,
+      Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME"),
+      Environment.GetEnvironmentVariable("GITHUB_EVENT_PATH"),
+      cancellationToken);
+  }
+
+  public static async Task<PullRequestBuildDecision> DecideFromRepositoryAsync(
+    string startPath,
+    string? eventName,
+    string? eventPath,
+    CancellationToken cancellationToken = default)
+  {
+    ArgumentException.ThrowIfNullOrWhiteSpace(startPath);
     if (!IsPullRequest(eventName))
     {
       return NotPullRequest(eventName);
     }
 
+    string repoRoot = DevCliConfigLocator.FindRepoRoot(startPath) ?? startPath;
+    DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.LocateInRoot(repoRoot);
     PullRequestBuildConfig? pullRequestBuildConfig;
     try
     {
-      pullRequestBuildConfig = await ReadConfigAsync(repoRoot, cancellationToken).ConfigureAwait(false);
+      pullRequestBuildConfig = await ReadConfigAsync(devCliConfigLocation, cancellationToken).ConfigureAwait(false);
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
     {
-      return Build($"{ConfigFileName} could not be read ({exception.Message}). Full build.");
+      return WithDiagnostic(
+        Build($"{devCliConfigLocation.RelativePath} could not be read ({exception.Message}). Full build."),
+        devCliConfigLocation.Diagnostic);
     }
 
-    return await DecideAsync(
+    PullRequestBuildDecision pullRequestBuildDecision = await DecideAsync(
       repoRoot,
       eventName,
-      Environment.GetEnvironmentVariable("GITHUB_EVENT_PATH"),
+      eventPath,
       pullRequestBuildConfig,
       cancellationToken).ConfigureAwait(false);
+    return WithDiagnostic(pullRequestBuildDecision, devCliConfigLocation.Diagnostic);
   }
 
   public static async Task<PullRequestBuildDecision> DecideAsync(
@@ -114,7 +139,7 @@ internal static class PullRequestBuildClassifier
     string? invalid = FindInvalidEntry(pullRequestBuildConfig);
     if (invalid is not null)
     {
-      return Build($"{ConfigFileName} pullRequestBuild entry '{invalid}' is not a path, 'dir/**', or 'dir/'. Full build.");
+      return Build($"dev.jsonc pullRequestBuild entry '{invalid}' is not a path, 'dir/**', or 'dir/'. Full build.");
     }
 
     if (string.IsNullOrWhiteSpace(eventPath))
@@ -251,15 +276,21 @@ internal static class PullRequestBuildClassifier
 
   private static PullRequestBuildDecision Build(string message) => new(true, message, []);
 
-  private static async Task<PullRequestBuildConfig?> ReadConfigAsync(string repoRoot, CancellationToken cancellationToken)
+  private static PullRequestBuildDecision WithDiagnostic(PullRequestBuildDecision pullRequestBuildDecision, string? diagnostic) =>
+    diagnostic is null
+      ? pullRequestBuildDecision
+      : pullRequestBuildDecision with { Message = pullRequestBuildDecision.Message + Environment.NewLine + diagnostic };
+
+  private static async Task<PullRequestBuildConfig?> ReadConfigAsync(
+    DevCliConfigLocation devCliConfigLocation,
+    CancellationToken cancellationToken)
   {
-    string path = Path.Combine(repoRoot, ConfigFileName);
-    if (!File.Exists(path))
+    if (devCliConfigLocation.ConfigPath is null)
     {
       return null;
     }
 
-    string json = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
+    string json = await File.ReadAllTextAsync(devCliConfigLocation.ConfigPath, cancellationToken).ConfigureAwait(false);
     return RepoConfigService.Parse(json).PullRequestBuildConfig;
   }
 

@@ -1,6 +1,7 @@
 #region Purpose
 // Per-repo additions to the pull request build rule (kanban task 595).
-// Deserialized from .timewarp/dev.jsonc under the "pullRequestBuild" key and
+// Deserialized from dev.jsonc (DevCliConfigLocator: .tools/devcli/dev.jsonc, else the legacy
+// .timewarp/dev.jsonc) under the "pullRequestBuild" key and
 // read by PullRequestBuildClassifier.DecideAsync.
 #endregion
 #region Design

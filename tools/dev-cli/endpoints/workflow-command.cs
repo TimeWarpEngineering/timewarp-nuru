@@ -21,7 +21,8 @@
 // code=false. --stage all (the local default) asks the same question first and
 // stops before attestation when the answer is skip. The single stages never
 // re-ask: the changes job already did. Repo additions to the rule live in
-// .timewarp/dev.jsonc under pullRequestBuild.
+// dev.jsonc (.tools/devcli/dev.jsonc, else the legacy .timewarp/dev.jsonc) under
+// pullRequestBuild.
 // Green-key ledger: --stage green-key logs hit or
 // miss and writes green_key_run. The workflow skips stages on skip, runs only
 // the build stage on pack-only, and runs every stage on full. --stage
@@ -67,7 +68,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
   [Option("api-key", Description = "NuGet API key for publishing (from OIDC Trusted Publishing)")]
   public string? ApiKey { get; set; }
 
-  [Option("attestation", Description = "Attestation mode override for this run: off, warn, or require (overrides .timewarp/dev.jsonc attestation.mode)")]
+  [Option("attestation", Description = "Attestation mode override for this run: off, warn, or require (overrides dev.jsonc attestation.mode)")]
   public string? Attestation { get; set; }
 
   internal sealed partial class Handler : IRequestHandler<WorkflowCommand, Unit>

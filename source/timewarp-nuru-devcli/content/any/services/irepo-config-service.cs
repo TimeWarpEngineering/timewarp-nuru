@@ -1,5 +1,6 @@
 #region Purpose
-// Abstraction for reading per-repo dev-cli configuration from .timewarp/dev.jsonc.
+// Abstraction for reading per-repo dev-cli configuration from .tools/devcli/dev.jsonc or the
+// legacy .timewarp/dev.jsonc (DevCliConfigLocator, kanban task 630-002).
 #endregion
 
 namespace DevCli;

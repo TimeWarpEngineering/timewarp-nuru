@@ -1,6 +1,6 @@
 #region Purpose
 // Configuration model for the check-version command.
-// Deserialized from .timewarp/dev.jsonc under the "checkVersionConfig" key.
+// Deserialized from dev.jsonc (DevCliConfigLocator) under the "checkVersionConfig" key.
 // PackageFeedsResolver turns checkVersionConfig.feeds into the feed set both
 // publish gates (check-version and `dev release`) read.
 #endregion
@@ -63,7 +63,7 @@ internal static class PackageFeedsResolver
 
     if (names.Length == 0)
     {
-      return new PackageFeedsResolution(PackageFeeds.None, $"checkVersionConfig.feeds in .timewarp/dev.jsonc names no feed. Valid feeds: {NuGetOrgName}, {GitHubPackagesName} (comma-separated); delete the key for the default ({NuGetOrgName}).");
+      return new PackageFeedsResolution(PackageFeeds.None, $"checkVersionConfig.feeds in dev.jsonc names no feed. Valid feeds: {NuGetOrgName}, {GitHubPackagesName} (comma-separated); delete the key for the default ({NuGetOrgName}).");
     }
 
     PackageFeeds packageFeeds = PackageFeeds.None;
@@ -87,7 +87,7 @@ internal static class PackageFeedsResolver
 
     if (unknown.Count > 0)
     {
-      return new PackageFeedsResolution(PackageFeeds.None, $"checkVersionConfig.feeds in .timewarp/dev.jsonc has unknown feed(s): {string.Join(", ", unknown.Select(n => $"'{n}'"))}. Valid feeds: {NuGetOrgName}, {GitHubPackagesName} (comma-separated).");
+      return new PackageFeedsResolution(PackageFeeds.None, $"checkVersionConfig.feeds in dev.jsonc has unknown feed(s): {string.Join(", ", unknown.Select(n => $"'{n}'"))}. Valid feeds: {NuGetOrgName}, {GitHubPackagesName} (comma-separated).");
     }
 
     return new PackageFeedsResolution(packageFeeds, null);

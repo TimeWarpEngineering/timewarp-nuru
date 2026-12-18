@@ -45,7 +45,7 @@ public class CheckVersionEndpointFailClosedTests
 
       using TestTerminal testTerminal = new();
       using NuGetVersionService nuGetVersionService = new(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)));
-      RepoConfigService repoConfigService = new();
+      RepoConfigService repoConfigService = new(testTerminal);
       PackableProjectService packableProjectService = new(testTerminal);
 
       CheckVersionCommand.Handler handler = new(testTerminal, nuGetVersionService, repoConfigService, packableProjectService);
@@ -76,7 +76,7 @@ public class CheckVersionEndpointFailClosedTests
       using TestTerminal testTerminal = new();
       StubHandler stubHandler = new(_ => new HttpResponseMessage(HttpStatusCode.OK));
       using NuGetVersionService nuGetVersionService = new(stubHandler);
-      RepoConfigService repoConfigService = new();
+      RepoConfigService repoConfigService = new(testTerminal);
       PackableProjectService packableProjectService = new(testTerminal);
 
       CheckVersionCommand.Handler handler = new(testTerminal, nuGetVersionService, repoConfigService, packableProjectService);
@@ -105,7 +105,7 @@ public class CheckVersionEndpointFailClosedTests
 
       using TestTerminal testTerminal = new();
       using NuGetVersionService nuGetVersionService = TwoFeeds(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
-      RepoConfigService repoConfigService = new();
+      RepoConfigService repoConfigService = new(testTerminal);
       PackableProjectService packableProjectService = new(testTerminal);
 
       CheckVersionCommand.Handler handler = new(testTerminal, nuGetVersionService, repoConfigService, packableProjectService);

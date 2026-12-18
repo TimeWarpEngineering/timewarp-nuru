@@ -13,6 +13,9 @@ attempt to restate the convention itself — only what is actually implemented h
 
 - **Version SSOT:** `<Version>` in `source/Directory.Build.props`. There is no
   MinVer, no CI-injected version, and no per-project version overrides.
+- **Repo config:** `dev.jsonc` in this guide means the file DevCli discovers:
+  `.tools/devcli/dev.jsonc`, else the legacy `.timewarp/dev.jsonc`. See
+  [dev-config.md](../../../source/timewarp-nuru-devcli/dev-config.md).
 - **One version, lockstep.** Every packable project in the repo shares that single
   version and releases together. The packable set is never hand-maintained: it is
   derived by evaluating `IsPackable` via real MSBuild evaluation
@@ -65,7 +68,7 @@ failure aborts with an operator-facing reason and a nonzero exit code:
 6. **Tag `v{Version}` available** — the tag must not already exist locally or on
    origin. If it does, resume from that commit via break-glass, or bump the
    version.
-7. **Publish-state gate** — package set resolves from `.timewarp/dev.jsonc`
+7. **Publish-state gate** — package set resolves from `dev.jsonc`
    `checkVersionConfig.packages` when configured, else the derived `IsPackable`
    set (`dev release` has no `--package` override — that flag exists only on
    the standalone `check-version` command), and applies a **stricter**
@@ -110,7 +113,7 @@ failure aborts with an operator-facing reason and a nonzero exit code:
    `refs/notes/ganda-audit`, reads the note for the guard 8 target's tree (not
    `HEAD`'s, when the target is behind `HEAD`), and verifies it the way the
    `release: published` job does (`AttestationVerifyRunner`, shared with
-   `dev workflow`). It uses the job's mode: `.timewarp/dev.jsonc`
+   `dev workflow`). It uses the job's mode: `dev.jsonc`
    `attestation.mode`, unset or a typo meaning `require`. `off` prints
    `attestation skipped` and verifies nothing; `warn` prints the block below in
    yellow and continues; `require` refuses. Pass line:
@@ -178,7 +181,7 @@ distinct failure class:
   this is exactly why `workflow.yml` uses `fetch-depth: 0`).
 - *Attestation*: verifies the ganda-audit note on `HEAD`'s tree
   (`refs/notes/ganda-audit`, via `openssl`). Policy comes from
-  `.timewarp/dev.jsonc` `attestation.mode` (or `dev workflow --attestation
+  `dev.jsonc` `attestation.mode` (or `dev workflow --attestation
   off|warn|require` for a one-off override). **Unset/blank defaults to
   `require` on release** (TimeWarp-first: preserves a hard gate without every
   repo editing jsonc). Explicit `require` aborts on any non-Valid outcome;
@@ -290,7 +293,7 @@ resuming.
 ## Feeds the publish gates read
 
 `check-version`, `dev release` guard 7 and the promotion pipeline's Step 2/6 ask
-the feeds the repo publishes to, declared in `.timewarp/dev.jsonc` as
+the feeds the repo publishes to, declared in `dev.jsonc` as
 `checkVersionConfig.feeds` (`nuget.org`, `github-packages`, comma-separated).
 When the key is absent, only nuget.org is read. An unknown name is a
 configuration error, reported before any network call. The two feeds:

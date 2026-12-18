@@ -20,6 +20,8 @@ DevCli now reads its configuration from `.tools/devcli/dev.jsonc` and falls back
 
 **DevCli version for the pilot (630-003):** this ships in the first DevCli release after `4.0.0-beta.24`. `source/Directory.Build.props` is `4.0.0-beta.24`, which is already tagged, and this change is the first product change since that tag. So the pilot consumes **TimeWarp.Nuru.DevCli 4.0.0-beta.25** once that release is cut. Version bumps and releases belong to release tasks (628 bumped beta.24), so this PR does not bump the version.
 
+**Review disposition:** not written. Round 1 (effort 3, general) left 1 open bug (M1) and 1 open suggestion (M2). See `review/round-1/merged.md`.
+
 ### How to validate
 
 Smoke:
@@ -46,6 +48,14 @@ Gates (run on this tree):
 - Breaking for direct construction only: `new RepoConfigService()` now needs an `ITerminal`. DI registrations (`AddSingleton<IRepoConfigService, RepoConfigService>()`) are unchanged. A search of the org's master worktrees found direct construction only in Nuru's own tests, which this change updates.
 - The explicit-config classifier message for an invalid entry now reads `dev.jsonc pullRequestBuild entry ...`, because that overload does not know which file the config came from.
 
+## Review
+
+Round 1, effort 3, roster general. Findings are open, so disposition is not written. M1 (bug): feed, package, and attestation messages still name only `.timewarp/dev.jsonc`. M2 (suggestion): `documentation/developer/guides/releasing.md` still describes that legacy path as the current file. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+The implementer restatement matches the task checklist. Flow 265 and Ganda 878 are still to-do and name the same order this change implements. No misread.
+- Round 1: Blocked — open M1, M2
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e23def0c-8e92-448c-acac-c591dd8015b0, max-turns 500, Done — 2026-12-18T01:09:39Z
+- Review oracle: grok, session 01a286b3-3e99-7490-93dc-4d3dd1315b9e, effort 3, roster general, round 1, open findings M1 M2 — 2026-12-18
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a286b3-3e99-7490-93dc-4d3dd1315b9e, max-turns 200, artifacts general.md, merged.md — 2026-12-18T01:19:31Z

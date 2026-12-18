@@ -20,11 +20,14 @@ DevCli now reads its configuration from `.tools/devcli/dev.jsonc` and falls back
 
 **DevCli version for the pilot (630-003):** this ships in the first DevCli release after `4.0.0-beta.24`. `source/Directory.Build.props` is `4.0.0-beta.24`, which is already tagged, and this change is the first product change since that tag. So the pilot consumes **TimeWarp.Nuru.DevCli 4.0.0-beta.25** once that release is cut. Version bumps and releases belong to release tasks (628 bumped beta.24), so this PR does not bump the version.
 
-**Review disposition:** not written. Round 1 (effort 3, general) left 1 open bug (M1) and 1 open suggestion (M2). See `review/round-1/merged.md`.
+Operator messages no longer name `.timewarp/dev.jsonc` as the only config file. The `checkVersionConfig.feeds` errors, the `dev release` no-packages error, the `dev workflow --attestation` help text and the attestation `warn` advisory now say `dev.jsonc`, so an operator whose config lives in `.tools/devcli/dev.jsonc` is not sent to the ignored legacy file. `documentation/developer/guides/releasing.md` says `dev.jsonc` in those places and defines it once in the Overview as the discovered file, with a link to `dev-config.md`.
+
+**Fix pass 1 (review round 1):** M1 fixed (the four operator strings above, plus Design and Purpose comments in `check-version-command.cs`, `check-version-config.cs`, `attestation-config.cs` and `release-attestation-guard.cs`; `check-version-09b-declared-feed-lookup.cs` now asserts the unknown and empty feeds errors do not contain `.timewarp/dev.jsonc`). M2 fixed (`releasing.md` lines for publish-state packages, `dev release` attestation mode, promotion-pipeline attestation mode and `checkVersionConfig.feeds`). See `review/round-1/merged.md`.
 
 ### How to validate
 
 Smoke:
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/check-version-09b-declared-feed-lookup.cs` (feeds errors say `dev.jsonc`, not `.timewarp/dev.jsonc`).
 - `./bin/dev test tests/timewarp-nuru-tests/devcli/dev-cli-config-01-discovery.cs`
 - In a scratch repo, copy `.timewarp/dev.jsonc` to `.tools/devcli/dev.jsonc` and change one value. `dev check-version` then warns on stderr that the two files differ and that it uses `.tools/devcli/dev.jsonc`.
 
@@ -40,6 +43,11 @@ Gates (run on this tree):
 - `./bin/dev test tests/timewarp-nuru-tests/devcli/check-version-07-endpoint-fail-closed.cs`: PASS (edited: same).
 - `./bin/dev self-install`: succeeded. `tools/dev-cli` compiles the changed content, including `RepoConfigService(ITerminal)` through DI.
 - `ganda repo audit --fix`: 46 passed, 0 failed. The first run failed `source-file-line-cap` (DevCli `readme.md` at 510 lines). The new section moved to `source/timewarp-nuru-devcli/dev-config.md`, and the rerun is clean.
+- Fix pass 1 gates (run on the fix tree):
+  - `./bin/dev build`: passed (log `/tmp/630-002-fix2-build.log`).
+  - `./bin/dev test tests/timewarp-nuru-tests/devcli/check-version-09b-declared-feed-lookup.cs`: PASS, 10/10.
+  - `./bin/dev self-install`: succeeded (`tools/dev-cli/endpoints/workflow-command*.cs` changed).
+  - `ganda repo audit --fix`: 46 passed, 0 failed, 0 warnings; no fixes applied.
 - `dev-cli-config-01-discovery.cs` is multi-mode safe (no environment or current-directory changes) and is also compiled into the CI `JARIBU_MULTI` assembly. CI runs it there.
 
 ## Notes

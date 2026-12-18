@@ -68,7 +68,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
   [Option("api-key", Description = "NuGet API key for publishing (from OIDC Trusted Publishing)")]
   public string? ApiKey { get; set; }
 
-  [Option("attestation", Description = "Attestation mode override for this run: off, warn, or require (overrides .timewarp/dev.jsonc attestation.mode)")]
+  [Option("attestation", Description = "Attestation mode override for this run: off, warn, or require (overrides dev.jsonc attestation.mode)")]
   public string? Attestation { get; set; }
 
   internal sealed partial class Handler : IRequestHandler<WorkflowCommand, Unit>

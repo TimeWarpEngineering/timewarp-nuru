@@ -162,12 +162,15 @@ public class DeclaredFeedLookupTests
     typoError.ShouldContain("'github-package'");
     typoError.ShouldContain("checkVersionConfig.feeds");
     typoError.ShouldContain("nuget.org, github-packages");
+    typoError.ShouldNotContain(".timewarp/dev.jsonc");
 
     foreach (string empty in new[] { "", " ", "," })
     {
       PackageFeedsResolution packageFeedsResolution = PackageFeedsResolver.Resolve(empty);
       packageFeedsResolution.ResolvedPackageFeeds.ShouldBe(PackageFeeds.None);
-      packageFeedsResolution.Error.ShouldNotBeNull().ShouldContain("names no feed");
+      string emptyError = packageFeedsResolution.Error.ShouldNotBeNull();
+      emptyError.ShouldContain("names no feed");
+      emptyError.ShouldNotContain(".timewarp/dev.jsonc");
     }
 
     await Task.CompletedTask;

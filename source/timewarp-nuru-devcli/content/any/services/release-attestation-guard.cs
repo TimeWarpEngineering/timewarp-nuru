@@ -7,7 +7,7 @@
 #region Design
 // Mode: the same effective mode the `release: published` job uses, so a local pass
 // means the job's attestation gate passes too. That job runs `dev workflow` with no
-// --attestation flag, so the mode is `.timewarp/dev.jsonc` attestation.mode with the
+// --attestation flag, so the mode is dev.jsonc attestation.mode with the
 // release default (AttestationConfigResolver.DefaultReleaseAttestationMode = require) when unset,
 // and a typo also falls back to require (ResolveReleaseMode).
 //

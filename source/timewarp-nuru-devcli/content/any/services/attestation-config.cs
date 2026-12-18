@@ -1,6 +1,6 @@
 #region Purpose
 // Configuration model for the ganda-audit attestation verify step
-//. Deserialized from .timewarp/dev.jsonc under
+//. Deserialized from dev.jsonc (DevCliConfigLocator) under
 // the "attestation" key. AttestationConfigResolver is the pure, testable piece
 // of mode interpretation — kept out of workflow-command.cs so a typo'd mode
 // value has unit-test coverage instead of only being exercisable end-to-end.

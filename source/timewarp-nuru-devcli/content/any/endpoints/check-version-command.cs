@@ -10,7 +10,7 @@
 // as "not published": it fails closed, so a 429, 5xx or network failure never reads as safe to
 // release.
 // Package set precedence: --package overrides everything
-// for a single ad-hoc run; else .timewarp/dev.jsonc's checkVersionConfig.packages
+// for a single ad-hoc run; else dev.jsonc's checkVersionConfig.packages (DevCliConfigLocator)
 // (an explicit, repo-level override); else the derived set of packable projects
 // under source/ (IPackableProjectService, IsPackable=true via MSBuild evaluation)
 // — so a repo with no override needs zero hand-maintained package lists. A

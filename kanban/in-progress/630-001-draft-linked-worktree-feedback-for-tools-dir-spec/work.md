@@ -88,3 +88,13 @@ Gates:
 - Original (Proposed issue, first line): "Section 7 would benefit from an explicit linked-worktree example." Change: §7 already says worktree behavior is "not currently defined". The issue now asks to define the linked-worktree case and quotes that sentence. The goal is the same.
 - Original (Proposed issue, third paragraph): "An accompanying migration example could show explicit configuration taking precedence over the tool-owned path…". Change: since §8 says the spec "does not currently prescribe precedence" and makes tools document their own, the example is labeled non-normative and tied to that requirement. The order is unchanged.
 - Original title: "Specify .tools discovery from linked Git worktrees". Change: "Define `.tools/` discovery for linked Git worktrees", which matches §7's "not currently defined". The meaning is the same.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7ba4fe61-2432-48db-88c8-0c6fc090f2a5, max-turns 500, Blocked — 2026-12-18T00:56:45Z
+
+## Blocked
+
+2026-12-18: The TimeWarp owner (Steven) needs to approve, or ask for changes to, the final issue draft under "## Final draft" in kanban/in-progress/630-001-draft-linked-worktree-feedback-for-tools-dir-spec/work.md. It would go to a new issue at https://github.com/tools-dir/spec/issues/new. Checklist item 2 requires explicit approval before anything is posted to the external repository.
+
+- https://github.com/tools-dir/spec/issues/new

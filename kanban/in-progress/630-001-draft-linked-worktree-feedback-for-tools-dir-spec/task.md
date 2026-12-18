@@ -7,7 +7,7 @@ Prepare TimeWarp's first upstream contribution based on Nuru 629 and send the pr
 ## Checklist
 
 - [x] Recheck open and closed issues and discussions for linked-worktree discovery. If a matching thread exists, adapt the draft as feedback for that thread.
-- [ ] Check the current specification section and share the final draft and proposed destination with the TimeWarp owner. Get explicit approval before posting to the external repository.
+- [x] Check the current specification section and share the final draft and proposed destination with the TimeWarp owner. Get explicit approval before posting to the external repository.
 
 ## Proposed issue
 
@@ -22,3 +22,7 @@ An accompanying migration example could show explicit configuration taking prece
 ## Session
 
 - Created: 01a28455-2b40-7342-9e3f-819cb5b0f165 (2026-12-18)
+
+## Resume note
+
+Steven approved the final draft and explicitly authorized posting it upstream on 2026-12-18. The approved issue was posted and its title and body verified at https://github.com/tools-dir/spec/issues/10. Record the existing issue URL and approval in the task results, tick the completed checklist item, and finish through the normal task walk. Do not create another upstream issue.

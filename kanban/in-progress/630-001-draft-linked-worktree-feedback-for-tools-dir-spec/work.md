@@ -64,24 +64,30 @@ The issue also says plainly that "nested directory" means where the tool is invo
 
 ## Results
 
-This walk drafted TimeWarp's first proposal to tools-dir/spec and stopped before posting it, because posting needs the owner's explicit approval. A recheck of the repository on 2026-12-18 found no matching issue or pull request, and discussions are turned off, so the destination is a new issue. Against the current spec.md (0.1-draft), the draft now quotes Section 7, which says worktree behavior is undefined, and asks to define the linked-worktree case only. The precedence order is now offered as a non-normative example that meets Section 8's requirement that tools document their precedence; Section 8 says the spec itself sets none. The final draft is under `## Final draft` above. Nothing has been posted to tools-dir/spec.
+This walk drafted TimeWarp's first proposal to tools-dir/spec, got the owner's approval, and the approved issue is now posted as https://github.com/tools-dir/spec/issues/10 ("Define `.tools/` discovery for linked Git worktrees"). A recheck of the repository on 2026-12-18 found no matching issue or pull request, and discussions are turned off, so the destination was a new issue. Against the current spec.md (0.1-draft), the draft quotes Section 7, which says worktree behavior is undefined, and asks to define the linked-worktree case only. The precedence order is offered as a non-normative example that meets Section 8's requirement that tools document their precedence; Section 8 says the spec itself sets none. Steven approved the final draft under `## Final draft` and authorized posting it on 2026-12-18. The issue was opened 2026-12-18T00:59:45Z by StevenTCramer and is open; the resume pass checked it with `gh issue view` and did not post another.
 
-No product change: this task drafts an external issue for the owner to approve. Its only repository change is this kanban `work.md`.
+No product change: this task drafts and files an external issue. Its only repository change is this kanban task folder (`work.md` and the ticked checklist in `task.md`).
 
 ### How to validate
 
+- Smoke: `gh issue view 10 -R tools-dir/spec --json title,state,url`
+- Expect: title "Define `.tools/` discovery for linked Git worktrees", state OPEN, URL https://github.com/tools-dir/spec/issues/10, and the body matches `## Final draft`.
 - Smoke: `gh issue list -R tools-dir/spec --state all` and `gh api graphql -f query='query{repository(owner:"tools-dir",name:"spec"){hasDiscussionsEnabled}}'`
-- Expect: no issue about worktrees or discovery, and `hasDiscussionsEnabled: false`.
+- Expect: #10 is the only issue about worktrees or discovery, and `hasDiscussionsEnabled: false`.
 - Smoke: `gh api repos/tools-dir/spec/contents/spec.md --jq .content | base64 -d | sed -n '/^## 7/,/^## 9/p'`
 - Expect: §7 says worktrees are "not currently defined", and §8 says the spec "does not currently prescribe precedence". These match what the final draft quotes.
-- Smoke: read `## Final draft`.
-- Expect: a title, a body, and a destination ready to post once the owner approves.
+- Smoke: `diff` the body of `gh issue view 10 -R tools-dir/spec --json body --jq .body` against the quoted body under `## Final draft`, ignoring blank lines and the `> ` quote prefix.
+- Expect: no difference. The resume pass ran this on 2026-12-18 and the bodies matched.
 
 Gates:
 
-- `./bin/dev build`: not run. There is no code change, only this kanban markdown file.
+- `./bin/dev build`: not run. There is no code change, only kanban markdown files.
 - Test files: none added or edited, and no production code changed.
-- `ganda repo audit --fix`: exit 0, "45 passed, 0 failed, 0 warnings", with no fixes applied.
+- `ganda repo audit --fix` (resume pass, 2026-12-18): exit 0, "45 passed, 0 failed, 0 warnings", with no fixes applied.
+
+## Approval
+
+- 2026-12-18: Steven approved the final draft and explicitly authorized posting it to tools-dir/spec. Posted as https://github.com/tools-dir/spec/issues/10. The resume pass recorded this and ticked checklist item 2; it did not post another issue. This resolves the `## Blocked` entry below.
 
 ## Spec corrections
 

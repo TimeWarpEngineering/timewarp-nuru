@@ -24,6 +24,8 @@ Operator messages no longer name `.timewarp/dev.jsonc` as the only config file. 
 
 **Fix pass 1 (review round 1):** M1 fixed (the four operator strings above, plus Design and Purpose comments in `check-version-command.cs`, `check-version-config.cs`, `attestation-config.cs` and `release-attestation-guard.cs`; `check-version-09b-declared-feed-lookup.cs` now asserts the unknown and empty feeds errors do not contain `.timewarp/dev.jsonc`). M2 fixed (`releasing.md` lines for publish-state packages, `dev release` attestation mode, promotion-pipeline attestation mode and `checkVersionConfig.feeds`). See `review/round-1/merged.md`.
 
+**Review disposition:** clean after round 2 (effort 1, roster general). Final counts: bug 0 open / 1 fixed / 0 wontfix; suggestion 0 open / 1 fixed / 0 wontfix; nit 0. M1 and M2 are fixed. No new findings. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ### How to validate
 
 Smoke:
@@ -58,13 +60,17 @@ Gates (run on this tree):
 
 ## Review
 
-Round 1, effort 3, roster general. Findings are open, so disposition is not written. M1 (bug): feed, package, and attestation messages still name only `.timewarp/dev.jsonc`. M2 (suggestion): `documentation/developer/guides/releasing.md` still describes that legacy path as the current file. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+Round 1, effort 3, roster general, opened M1 (bug) and M2 (suggestion). Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+Round 2, effort 1, roster general, reviewed the fix delta (`f5c834bd`), not the whole branch. M1 and M2 are fixed. No new findings. Disposition: clean. Paths: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 The implementer restatement matches the task checklist. Flow 265 and Ganda 878 are still to-do and name the same order this change implements. No misread.
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e23def0c-8e92-448c-acac-c591dd8015b0, max-turns 500, Done — 2026-12-18T01:09:39Z
 - Review oracle: grok, session 01a286b3-3e99-7490-93dc-4d3dd1315b9e, effort 3, roster general, round 1, open findings M1 M2 — 2026-12-18
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a286b3-3e99-7490-93dc-4d3dd1315b9e, max-turns 200, artifacts general.md, merged.md — 2026-12-18T01:19:31Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ae4de8db-d881-47a1-80da-686ea6f8fda1, max-turns 500, Done — 2026-12-18T01:24:43Z
+- Review oracle: review-2 by reviewer-grok (grok, vendor xai, model grok-4.7), effort 1, roster general, round 2, disposition clean, artifacts general.md, merged.md, disposition.md — 2026-12-18

@@ -51,6 +51,16 @@ Expect:
 - Candidate: exit 0, 5 passed. `summary.md` shows `DevCli vendor config smoke ... **PASS**`. `devcli/01-vendor.log` lists only `.tools/timewarp/dev-cli/dev.jsonc` and has the `unknown feed(s): 'nuru-verify-vendor-sentinel'` error. `devcli/02-no-config.log` has `no packable projects found under source/` and no sentinel.
 - CI: the `DevCli consumer check` (samples stage) and the `dev-cli-config-*` tests run unchanged.
 
+### Review disposition
+
+Round 1, roster general, effort 2 (by-diff, 320 lines). Disposition: **clean**. Findings: none (0 open, 0 fixed, 0 wontfix). The implementer restatement matches the task. Framework: `review/review-framework.md`. The host records `review/round-1/` from this round.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1fc47cd6-c13e-49a8-84af-6083e8fb8d15, max-turns 500, Done — 2026-12-19T16:47:27Z
+- Review oracle: round 1, general, effort 2, clean — 2026-12-19
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28f33-fabe-7ae1-ada4-304db32a003c, max-turns 120, artifacts verdict.json — 2026-12-19T16:58:54Z
+
+## Review
+
+- Round 1: Done

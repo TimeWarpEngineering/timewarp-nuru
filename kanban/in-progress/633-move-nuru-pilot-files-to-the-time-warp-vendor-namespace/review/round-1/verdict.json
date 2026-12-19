@@ -1,0 +1,21 @@
+{
+  "round": 1,
+  "reviewer": {
+    "profile": "reviewer-grok",
+    "model": "grok-4.7"
+  },
+  "result": {
+    "summary": "Round 1 review of 4385859a60178bf436f79254872100a9cf64df89 is clean. The implementer restatement matches task 633. A pure rename (mode 100644, R100) moved .tools/devcli/dev.jsonc to .tools/timewarp/dev-cli/dev.jsonc and the two Ganda audit baselines to .tools/timewarp/ganda/audit/, with the same blob ids as origin/master. No pilot copy remains, hooks stay put, and the only other product edits are the two workflow.yml comments and the live-example path in the DevCli migration notes. DevCliConfigLocator still selects the vendor file first, and .claude is not a default non-build path, so the recorded verify.sh skips show the vendor file was read. readme.md builds only because it is in that file's buildPaths. The line-cap fixture is exactly at its 546-line baseline, so the extra-lines ratchet is a real failure. Recorded build, focused tests, verify.sh (18/18), and audit cover the change and were not re-run. Hosted audit, pull request CI, and attestation stay on later host steps, and checklist item 3 stays open. No findings. Disposition is clean. The review disposition is in work.md and left unstaged.",
+    "oracleResult": "Done",
+    "detail": "",
+    "headCommit": "4385859a60178bf436f79254872100a9cf64df89",
+    "findings": [],
+    "axes": [
+      {
+        "axis": "general",
+        "prose": "Reviewed the vendor-namespace move against task 633 and the implementer restatement, which match. The three files are R100 renames with unchanged blobs f9757407, 6cc5ee17, and db5bed07, and the pilot paths are gone. .githooks is untouched. workflow.yml comments and the migration-notes live example name .tools/timewarp/dev-cli/dev.jsonc. DevCliConfigLocator still prefers that path, then the pilot path, then .timewarp/dev.jsonc. PullRequestBuildClassifier does not treat .claude as a default non-build path and treats markdown as non-build unless it is a buildPath, so the recorded .claude skip and readme.md build show the vendor dev.jsonc was the file in use. GreenKeyManifest counts the three vendor paths as code inputs because they are outside the exclusion prefixes, and the workflow file is hashed on its own manifest line. The line-cap baseline allows .agent/workspace/2025-12-24T21-30-00_opencode-session-archiver-design.md at 546 lines and the file is 546 lines, so verify.sh's extra 30 lines cross the ratchet. The recorded build, green-key and vendor-path tests, verify.sh 18/18, and ganda repo audit cover the change. No findings."
+      }
+    ],
+    "evidence": []
+  }
+}

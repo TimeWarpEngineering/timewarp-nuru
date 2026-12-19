@@ -51,6 +51,13 @@ Evidence:
 
 Run `git mv` on each file back to its pilot path with the same bytes: `.tools/timewarp/dev-cli/dev.jsonc` to `.tools/devcli/dev.jsonc`, and both baselines to `.tools/ganda/audit/`. Change no entry in the same commit. No tool downgrade is needed, because DevCli 632 and Ganda 898 read every layout. `verify.sh` checks 12 to 15 run this rollback and pass. With the rollback, the classifier reads `.tools/devcli/dev.jsonc` (a `.claude/`-only change skips), the audit passes, and an extra suppression fails and names `.tools/ganda/audit/suppression-baseline.json`. In CI, the rollback is a revert pull request, and the same source DevCli reads the pilot path.
 
+### Review disposition
+
+Round 1 (2026-12-19), effort 2, roster `general`. Reviewed `4385859a60178bf436f79254872100a9cf64df89`. The implementer restatement matches the task. Counts: bug 0, suggestion 0, nit 0; open 0. Disposition: **clean**. No misread. The host writes `review/round-1/` from the review answer. Framework: `kanban/in-progress/633-move-nuru-pilot-files-to-the-time-warp-vendor-namespace/review/review-framework.md`.
+
+## Review
+
+- Round 1: Done
 ## Notes
 
 - Checklist item 3 is not ticked. The local parts are verified and recorded above: clean and linked-worktree discovery, CI and green-key classification, local audit, and rollback. The hosted audit, pull request CI and attestation run in the host steps after this push. The review or merge step ticks the item once they are green.
@@ -59,3 +66,5 @@ Run `git mv` on each file back to its pilot path with the same bytes: `.tools/ti
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1fbadcac-9f9a-479a-8aa6-d97984eedb32, max-turns 500, Done — 2026-12-19T15:07:30Z
+- Review oracle: round 1, effort 2, roster general (grok, model grok-4.7), clean, 0 findings — 2026-12-19
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28ed8-7aec-7bc0-b52e-bb15a2d9ce6a, max-turns 120, artifacts verdict.json — 2026-12-19T15:13:26Z

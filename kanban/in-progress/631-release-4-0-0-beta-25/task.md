@@ -2,17 +2,14 @@
 
 ## Description
 
-[Brief description of the task]
+Release the next Nuru beta so consumers can use DevCli's backwards-compatible .tools configuration discovery from PR #466.
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [x] Bump the shared package version.
+- [ ] Merge the bump and verify master CI and attestation.
+- [ ] Publish and verify the six packages and consumer checks.
 
 ## Session
 
 - Created: 01a28455-2b40-7342-9e3f-819cb5b0f165 (2026-12-19)
-
-## Notes
-
-[Additional context]

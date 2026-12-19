@@ -1,0 +1,21 @@
+env: ganda 1.0.0-beta.40+23859d8dd20eb95a4e3194760b4f9f263ce4b528; dev 1.0.0+e1b64d653c481c25b9a499df5750da8b77e83596; git 2.56.1
+base ab1e9574faf7f8d8878281be8f3c99589112c597 head 6cc330b0fe640d75ece4b6590e2a2bc0ff0590c3
+PASS bytes .tools/devcli/dev.jsonc -> .tools/timewarp/dev-cli/dev.jsonc
+PASS bytes .tools/ganda/audit/line-cap-baseline.json -> .tools/timewarp/ganda/audit/line-cap-baseline.json
+PASS bytes .tools/ganda/audit/suppression-baseline.json -> .tools/timewarp/ganda/audit/suppression-baseline.json
+PASS no pilot copy left at head
+PASS linked: .claude-only change skips (nonBuildPaths read from .tools/timewarp/dev-cli/dev.jsonc)
+PASS linked: no conflict warning
+PASS linked nested dir: skips
+PASS move-only pull request builds
+PASS linked: audit passes, suppressions and line cap
+PASS ratchet: extra suppression fails and names .tools/timewarp/ganda/audit/suppression-baseline.json
+PASS ratchet: over-cap file fails
+PASS rollback: bytes equal base
+PASS rollback: .claude-only change skips (nonBuildPaths read from .tools/devcli/dev.jsonc)
+PASS rollback: audit passes
+PASS rollback ratchet: extra suppression fails and names .tools/ganda/audit/suppression-baseline.json
+PASS clean clone: .git is a directory
+PASS clean clone nested dir: skips (vendor config)
+PASS clean clone: readme.md builds (buildPaths from vendor config)
+failures: 0

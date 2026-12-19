@@ -10,8 +10,8 @@ Move the three files migrated by Nuru 630-003 into the TimeWarp vendor layout on
 
 ## Checklist
 
-- [ ] Confirm compatible DevCli and Ganda builds are available and used by every environment that reads or audits these files. Verify support for comparing the audit baselines across the rename.
-- [ ] Move only `.tools/devcli/dev.jsonc` to `.tools/timewarp/dev-cli/dev.jsonc`, and `.tools/ganda/audit/{line-cap-baseline,suppression-baseline}.json` to the same filenames under `.tools/timewarp/ganda/audit/`. Preserve the file bytes and verify effective config and audit ratchets.
+- [x] Confirm compatible DevCli and Ganda builds are available and used by every environment that reads or audits these files. Verify support for comparing the audit baselines across the rename.
+- [x] Move only `.tools/devcli/dev.jsonc` to `.tools/timewarp/dev-cli/dev.jsonc`, and `.tools/ganda/audit/{line-cap-baseline,suppression-baseline}.json` to the same filenames under `.tools/timewarp/ganda/audit/`. Preserve the file bytes and verify effective config and audit ratchets.
 - [ ] Verify clean and linked-worktree discovery, CI and green-key classification, local and hosted audit, and attestation. Exercise rollback to the pilot paths and record both environments and results.
 
 ## Notes

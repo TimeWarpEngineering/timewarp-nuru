@@ -35,6 +35,7 @@ Gates (run on this tree):
 - `./bin/dev build`: passed, 0 errors (log `/tmp/630-003/build.log`).
 - `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs`: PASS, 15/15 (new `Tool_config_baselines_and_hooks_stay_code_inputs_in_both_layouts`; `Workflow_skips_stages_and_republishes_carried_packages` still passes after the `workflow.yml` comment edit). Standalone runfile (`#if !JARIBU_MULTI`).
 - Fix pass (review round 1 M1, M2), on this tree: `./bin/dev build` passed, 0 warnings, 0 errors (log `/tmp/630-003-fix/build.log`). No test file added or edited; the change is two shell scripts under `report/`, checked by the scratch runs below.
+- Fix pass: `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`, store read failed; not this change). `--fix` changed nothing.
 - `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`: one live task not judged, store read failed; not this change). `--fix` changed nothing.
 
 Evidence (`report/`):

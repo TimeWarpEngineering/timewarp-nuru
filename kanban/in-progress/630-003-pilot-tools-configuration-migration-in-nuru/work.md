@@ -43,6 +43,14 @@ Evidence (`report/`):
 - [report/rollback-audit.txt](report/rollback-audit.txt): rollback in a scratch clone.
 - [report/config-matrix.txt](report/config-matrix.txt), [report/matrix.sh](report/matrix.sh), [report/classify.sh](report/classify.sh).
 
+### Review disposition
+
+Round 1 at `43ce2ac97fc48c8742b850a46a96fb2be167c759` (general, effort 2) requests a fix pass. Two bugs remain open, M1 and M2. The three renames preserve the recorded blobs. The validation scripts depend on temporary paths and can delete unrelated worktree state. Hosted checks remain pending. See [framework](review/review-framework.md) and [round 1](review/round-1/merged.md).
+
+## Review
+
+- Round 1: Blocked — open M1, M2
+
 ## Notes
 
 ### Pilot record (before the move)
@@ -97,3 +105,4 @@ None.
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 45cfc7ba-8c2a-4936-bfbc-0344168fa176, max-turns 500, Done — 2026-12-19T05:44:17Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2026-12-19T05:45:39Z

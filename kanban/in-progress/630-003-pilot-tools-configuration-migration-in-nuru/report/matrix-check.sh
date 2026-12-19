@@ -10,6 +10,11 @@
 #   5. backup interrupted: SIGKILL while the first copy is half written leaves the backup
 #      without its `complete` marker and the originals in place; the next run refuses (exit 2)
 #      and says not to restore; removing the backup as told lets a run pass, files unchanged
+#   6. TERM at the save/change boundary: a cmp on PATH sends TERM while the last backup
+#      copy is compared, just before the `complete` marker: exit 143, files unchanged,
+#      no backup left
+#   7. TERM after the config changed: a DevCli stub sends TERM during the first classifier
+#      run: exit 143, both files restored, no backup left
 # DevCli is $DEV when set, else <checkout>/bin/dev. Exits 1 when any check fails.
 set -u
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -97,4 +102,30 @@ matrix "$DEV"; rc=$?
 check "5 after removing the backup a run exits 0 (got $rc)" '[ $rc -eq 0 ]'
 check "5 files unchanged" '[ "$(sums)" = "$want" ]'
 check "5 no backup left" '[ ! -e "$bak" ]'
+
+# 6. A cmp that sends TERM to the matrix while it checks the saved legacy copy, the last
+# step before the `complete` marker.
+realcmp=$(command -v cmp)
+termbin=$work/term-cmp
+mkdir -p "$termbin"
+printf '#!/usr/bin/env bash\ncase "${@: -1}" in */legacy) kill -TERM $PPID ;; esac\nexec "%s" "$@"\n' "$realcmp" > "$termbin/cmp"
+chmod +x "$termbin/cmp"
+PATH=$termbin:$PATH matrix "$DEV"; rc=$?
+check "6 TERM before the marker exits 143 (got $rc)" '[ $rc -eq 143 ]'
+check "6 files unchanged" '[ "$(sums)" = "$want" ]'
+check "6 no backup left" '[ ! -e "$bak" ]'
+
+# 7. A DevCli stub that sends TERM to the matrix during the first classifier run, after
+# the matrix replaced both config files.
+rm -f "$work/m.pid"
+termdev=$work/dev-term
+printf '#!/usr/bin/env bash\nuntil [ -s "%s" ]; do sleep 0.1; done\nkill -TERM "$(cat "%s")"\nexec "%s" "$@"\n' "$work/m.pid" "$work/m.pid" "$DEV" > "$termdev"
+chmod +x "$termdev"
+DEV=$termdev bash "$here/matrix.sh" "$c" . "$base" "$head" > "$work/t.txt" 2>&1 &
+tpid=$!
+echo $tpid > "$work/m.pid"
+wait $tpid; rc=$?
+check "7 TERM after the config changed exits 143 (got $rc)" '[ $rc -eq 143 ]'
+check "7 files restored" '[ "$(sums)" = "$want" ]'
+check "7 no backup left" '[ ! -e "$bak" ]'
 exit $fail

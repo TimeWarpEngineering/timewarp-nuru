@@ -11,9 +11,9 @@
 # run refuses to start, so it cannot save the first run's scratch files as originals.
 # The run writes the marker file `complete` into it only after both copies are saved
 # and compared, and changes no config before that marker exists.
-# A run that cannot save both copies changes nothing and exits 2 (Ctrl-C or TERM while
-# saving also removes the directory). A run that cannot restore both copies keeps the
-# directory, prints how to recover, and exits 1.
+# A run that cannot save both copies changes nothing, removes the directory and exits 2
+# (Ctrl-C or TERM while saving also removes it). A run that cannot restore both copies
+# keeps the directory, prints how to recover, and exits 1.
 # A directory left by a killed run (SIGKILL):
 #   with `complete`: it holds the originals. Restore from it, then remove it.
 #   without `complete`: the run was killed while saving, the copies may be partial, and
@@ -31,6 +31,46 @@ sub=$2; base=$3; head=$4
 T=$root/.tools/devcli/dev.jsonc; L=$root/.timewarp/dev.jsonc
 gitdir=$(git -C "$root" rev-parse --absolute-git-dir) || { echo "matrix.sh: not a git checkout: $root" >&2; exit 2; }
 save=$gitdir/matrix-630-003-backup
+# One EXIT handler does all cleanup; the INT and TERM handlers only exit. No handler is
+# replaced while the run goes on, so a signal never runs a stale handler. $phase says
+# what the handler does:
+#   none    the lock is not ours: touch nothing.
+#   saving  no config has changed: remove the (possibly partial) backup.
+#   changed the backup is complete and the config may differ: restore from the backup.
+# phase becomes `changed` only after the `complete` marker exists. A signal between the
+# mkdir and `phase=saving` leaves an empty directory without the marker: remove it.
+phase=none
+cleanup() {
+  local rc=$? bad=0 i
+  trap '' INT TERM
+  trap - EXIT
+  case $phase in
+    saving) rm -rf "$save" ;;
+    changed)
+      put_back tools "$T" || bad=1
+      put_back legacy "$L" || bad=1
+      for ((i = ${#created[@]} - 1; i >= 0; i--)); do rmdir "${created[i]}" 2>/dev/null || true; done
+      if [ $bad -ne 0 ]; then
+        echo "matrix.sh: restore failed. The originals are kept in $save:" >&2
+        echo "matrix.sh:   tools -> $T, legacy -> $L (a missing name means that file did not exist); then remove $save" >&2
+        exit 1
+      fi
+      rm -rf "$save" || { echo "matrix.sh: restored, but cannot remove $save; remove it by hand" >&2; exit 1; }
+      ;;
+  esac
+  exit $rc
+}
+# put_back <name> <file>: write the saved copy back, or remove <file> when none was saved.
+put_back() {
+  if [ -e "$save/$1" ]; then
+    mkdir -p "$(dirname "$2")" && cp -p "$save/$1" "$2" && cmp -s "$save/$1" "$2"
+  else
+    rm -f "$2" && [ ! -e "$2" ]
+  fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 if ! mkdir "$save"; then
   if [ -e "$save/complete" ]; then
     echo "matrix.sh: $save exists: another matrix run is active in this checkout, or an earlier run did not restore." >&2
@@ -44,48 +84,21 @@ if ! mkdir "$save"; then
   fi
   exit 2
 fi
+phase=saving
 # backup <file> <name>: save <file> as $save/<name> and check the copy.
 backup() {
   [ -e "$1" ] || return 0
   cp -p "$1" "$save/$2" && cmp -s "$1" "$save/$2"
 }
-# Ctrl-C or TERM while saving: nothing has changed yet, so drop the partial backup.
-trap 'rm -rf "$save"; exit 130' INT
-trap 'rm -rf "$save"; exit 143' TERM
-if ! backup "$T" tools || ! backup "$L" legacy || ! : > "$save/complete"; then
-  echo "matrix.sh: cannot save $T and $L to $save; nothing changed" >&2
-  rm -rf "$save"
-  exit 2
-fi
 created=()
 for d in "$root/.tools" "$root/.tools/devcli" "$root/.timewarp"; do
   [ -d "$d" ] || created+=("$d")
 done
-# put_back <name> <file>: write the saved copy back, or remove <file> when none was saved.
-put_back() {
-  if [ -e "$save/$1" ]; then
-    mkdir -p "$(dirname "$2")" && cp -p "$save/$1" "$2" && cmp -s "$save/$1" "$2"
-  else
-    rm -f "$2" && [ ! -e "$2" ]
-  fi
-}
-restore() {
-  local rc=$? bad=0
-  trap - EXIT INT TERM
-  put_back tools "$T" || bad=1
-  put_back legacy "$L" || bad=1
-  for ((i = ${#created[@]} - 1; i >= 0; i--)); do rmdir "${created[i]}" 2>/dev/null || true; done
-  if [ $bad -ne 0 ]; then
-    echo "matrix.sh: restore failed. The originals are kept in $save:" >&2
-    echo "matrix.sh:   tools -> $T, legacy -> $L (a missing name means that file did not exist); then remove $save" >&2
-    exit 1
-  fi
-  rm -rf "$save" || { echo "matrix.sh: restored, but cannot remove $save; remove it by hand" >&2; exit 1; }
-  exit $rc
-}
-trap restore EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+if ! backup "$T" tools || ! backup "$L" legacy || ! : > "$save/complete"; then
+  echo "matrix.sh: cannot save $T and $L to $save; nothing changed" >&2
+  exit 2
+fi
+phase=changed
 # The matrix source is the saved .tools copy, else the saved legacy copy.
 if [ -e "$save/tools" ]; then orig=$save/tools
 elif [ -e "$save/legacy" ]; then orig=$save/legacy

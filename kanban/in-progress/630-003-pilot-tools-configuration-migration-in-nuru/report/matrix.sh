@@ -6,6 +6,7 @@
 # Both are saved first and restored on exit, including an interrupted run.
 # Directories this script creates are removed again only when empty.
 # Exits non-zero when any classifier run fails.
+# Run one matrix per checkout at a time: a second run would save the first run's scratch files.
 set -u
 if [ $# -ne 4 ]; then
   echo "usage: matrix.sh <repo-root> <subdir> <base> <head>  (DevCli: \$DEV or <repo-root>/bin/dev)" >&2

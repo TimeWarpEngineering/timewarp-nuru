@@ -25,7 +25,7 @@ Smoke:
 - `git diff --name-status -M origin/master HEAD -- .timewarp .tools` shows three `R100` renames and nothing else.
 - `ganda repo audit` in this worktree: `analyzer-suppressions` (285, none above the baseline), `source-file-line-cap` and `workflow-packages-read` pass.
 - Add `#pragma warning disable CA1822` to any source file and run `ganda repo audit`: `analyzer-suppressions` fails and names `.tools/ganda/audit/suppression-baseline.json`. Revert.
-- `report/matrix.sh` and `report/classify.sh` rerun the config matrix: `bash report/matrix.sh <clone> <subdir> <base> <head>`, where head adds a non-markdown `.claude/` file.
+- `report/matrix.sh` and `report/classify.sh` rerun the config matrix from any checkout: `DEV=<built dev binary> bash report/matrix.sh <checkout> <subdir> <base> <head>`, where head adds a non-markdown `.claude/` file. `DEV` defaults to `<checkout>/bin/dev`. The script touches only the two `dev.jsonc` files and restores them on exit, also after Ctrl-C.
 
 Expect:
 - New-only, legacy-only and identical copies skip the build for a `.claude/pilot.txt` change (config read). Differing copies use `.tools` and warn with both paths. Absent config builds (defaults). A malformed `.tools` file builds, names that file, and does not fall back to a valid legacy file. Same results in a clean clone and in a linked worktree invoked from `source/timewarp-nuru` ([report/config-matrix.txt](report/config-matrix.txt)).
@@ -34,6 +34,7 @@ Expect:
 Gates (run on this tree):
 - `./bin/dev build`: passed, 0 errors (log `/tmp/630-003/build.log`).
 - `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs`: PASS, 15/15 (new `Tool_config_baselines_and_hooks_stay_code_inputs_in_both_layouts`; `Workflow_skips_stages_and_republishes_carried_packages` still passes after the `workflow.yml` comment edit). Standalone runfile (`#if !JARIBU_MULTI`).
+- Fix pass (review round 1 M1, M2), on this tree: `./bin/dev build` passed, 0 warnings, 0 errors (log `/tmp/630-003-fix/build.log`). No test file added or edited; the change is two shell scripts under `report/`, checked by the scratch runs below.
 - `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`: one live task not judged, store read failed; not this change). `--fix` changed nothing.
 
 Evidence (`report/`):
@@ -42,6 +43,18 @@ Evidence (`report/`):
 - [report/ratchet-audit.txt](report/ratchet-audit.txt): a raised suppression and a raised line count each fail after the move.
 - [report/rollback-audit.txt](report/rollback-audit.txt): rollback in a scratch clone.
 - [report/config-matrix.txt](report/config-matrix.txt), [report/matrix.sh](report/matrix.sh), [report/classify.sh](report/classify.sh).
+
+### Fix pass: review round 1
+
+- M1 fixed. `matrix.sh` runs `bash "<its own dir>/classify.sh"`, not a `/tmp` copy. `classify.sh` takes the DevCli binary from `DEV`, else `<repo>/bin/dev`, and exits 2 with a message when neither is an executable. It returns the DevCli exit code: the old `exit=$?` reported `grep`'s status. `matrix.sh` exits 1 when any classifier run fails and names the failing row.
+- M2 fixed. `matrix.sh` no longer deletes `.timewarp` or `.tools/devcli`. It saves `.tools/devcli/dev.jsonc` and `.timewarp/dev.jsonc`, removes and writes only those two files, and an exit trap restores both (INT and TERM exit through it). Directories it created are removed only when empty.
+- Verified in a fresh `git clone` of this branch (`/tmp/630-003-fix/clone`), scripts run from the clone's own `report/` with `DEV=<this worktree>/bin/dev`, base = branch head, head = base plus `.claude/pilot.txt`. Unrelated files `.timewarp/signals/keep`, `.timewarp/local.json` and `.tools/devcli/keep.txt` were added first, and a `sha1sum` of every file under `.timewarp` and `.tools` was compared before and after each run:
+  - Full run from the root: exit 0, all seven rows match `report/config-matrix.txt`, files identical.
+  - Full run in a linked worktree from `source/timewarp-nuru`: exit 0, same seven decisions, files identical.
+  - Full run in a legacy-layout linked worktree (b03243e9, no `.tools/`): exit 0, `.timewarp` files identical, and the `.tools/` the run created is gone.
+  - SIGINT and SIGTERM to the process group mid-run (after 3 rows): exit 130 and 143, files identical.
+  - `DEV=/nonexistent` and a `DEV` that exits 7: matrix exit 1, row named, files identical.
+- Limit: run one matrix per checkout at a time. A second run started while the first has its scratch files in place saves those as the originals (seen in a botched first interrupt test here, and now in the script header).
 
 ### Review disposition
 

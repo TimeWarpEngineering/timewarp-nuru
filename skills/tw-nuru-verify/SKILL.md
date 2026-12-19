@@ -1,6 +1,6 @@
 ---
 name: tw-nuru-verify
-description: Verify a shipped TimeWarp.Nuru release the way a consumer uses it - restore the package and the nuru CLI from a clean cache, drive the shipped public builder API, audit the global NuGet cache, report which docs are out of date with the source, and write evidence a PR or release note can quote. Use after publishing a Nuru release, before promoting a beta, when docs or builder APIs changed, or when asked to "verify the release", "check Nuru as a consumer", or "run the consumer check".
+description: Verify a shipped TimeWarp.Nuru release the way a consumer uses it - restore the package and the nuru CLI from a clean cache, drive the shipped public builder API, run the packaged DevCli against its vendor config, audit the global NuGet cache, report which docs are out of date with the source, and write evidence a PR or release note can quote. Use after publishing a Nuru release, before promoting a beta, when docs or builder APIs changed, or when asked to "verify the release", "check Nuru as a consumer", or "run the consumer check".
 ---
 
 # Nuru consumer verification
@@ -13,6 +13,8 @@ This skill does the same thing and records what happened.
 (why: task 527 2026-10-25, logging probes follow the removal of UseLogging/UseConsoleLogging)
 (why: task 613 2026-12-09, 551, 552, 585 and 586 shipped past this check; telemetry cases and the
 generated-code docs rule close those gaps)
+(why: task 635 2026-12-19, the vendor dev.jsonc path of 632/633 had source and compile coverage
+only; the devcli step runs the packaged DevCli)
 
 ## The source is the authority
 
@@ -41,6 +43,7 @@ each gap:
 | nuru#552 | `UseTelemetry()` alone exported no command spans; the telemetry probe added `TelemetryBehavior` itself and hid it | **probes**: the telemetry probe calls `UseTelemetry()` only, with metrics and logs off, and the case expects `command.name` in the export |
 | nuru#551 | OTLP `http/protobuf` posted every signal to the base endpoint (`POST /`), not `/v1/traces` | **probes**: an `otlp` case with `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` expects `POST /v1/traces` in the capture |
 | nuru#585, nuru#586 | An anonymous-type return and `{name:string}` made the generator emit code that does not compile; the docs step called both snippets `fragment` | **docs**: a snippet whose only errors are in generator output (`*.g.cs`) is `broken` |
+| nuru#469, nuru#470 | DevCli moved its config to `.tools/timewarp/dev-cli/dev.jsonc`. Repo tests covered the locator from source and CI compiled the content, but nothing ran the packaged DevCli | **devcli**: a consumer built from the package runs `check-version` in a repo that holds only the vendor file, and the file's value must reach the command |
 
 ## Run it
 
@@ -49,13 +52,26 @@ skills/tw-nuru-verify/scripts/nuru-consumer-check.sh                         # l
 skills/tw-nuru-verify/scripts/nuru-consumer-check.sh --version 4.0.0-beta.5  # a given release
 ```
 
+A candidate that is not published yet runs from a local feed. Build it under a unique prerelease
+version that nuget.org does not have. `dotnet build` packs (`GeneratePackageOnBuild`); `dotnet pack`
+in Release can repack stale binaries (task 528). Then point the check at the feed. The docs tag
+does not exist yet, so leave docs out or pass `--docs-ref HEAD`:
+
+```bash
+dotnet build source/timewarp-nuru/timewarp-nuru.csproj -c Release -p:Version=4.0.0-t635.1 -p:PackageOutputPath=/tmp/candidate-feed/
+dotnet build source/timewarp-nuru-devcli/timewarp-nuru-devcli.csproj -c Release -p:Version=4.0.0-t635.1 -p:PackageOutputPath=/tmp/candidate-feed/
+skills/tw-nuru-verify/scripts/nuru-consumer-check.sh --source /tmp/candidate-feed --version 4.0.0-t635.1 --steps cache,devcli
+```
+
+Add `-p:Version`/`-p:PackageOutputPath` builds of `timewarp-nuru-search` for `--steps cli`.
+
 Run it from a timewarp-nuru checkout with tags fetched (`git fetch --tags`). The docs step reads
 the docs at tag `v<version>`, which are the docs a consumer of that version reads. The full run
 takes about 90 seconds after the first restore.
 
 | Option | Use |
 |--------|-----|
-| `--steps cache,probes,cli,docs` | Run a subset (launch always runs) |
+| `--steps cache,probes,cli,devcli,docs` | Run a subset (launch always runs). All five by default |
 | `--docs-strict` | Doc defects fail the run. Use for doc-changing tasks |
 | `--docs readme` | Only the README snippets |
 | `--docs-ref HEAD` | Check this branch's docs against the shipped package |
@@ -63,10 +79,12 @@ takes about 90 seconds after the first restore.
 | `--global-cache <dir>` | Audit a cache other than `$NUGET_PACKAGES` / `~/.nuget/packages` |
 | `--keep` | Keep the scratch folder to rebuild a probe by hand |
 
-Exit codes: `0` means launch, cache, probes and cli all ran and passed. Doc defects do not change
-the exit code unless you pass `--docs-strict`, which makes them failing too. `1` means one of those
-checks failed. `2` means doctor refused to run. No check is skipped: a check that cannot run in
-this environment is a doctor refusal.
+Exit codes: `0` means launch, cache, probes, cli and devcli all ran and passed. Doc defects do not
+change the exit code unless you pass `--docs-strict`, which makes them failing too. `1` means one
+of those checks failed. `2` means doctor refused to run. No check is skipped: a check that cannot
+run in this environment is a doctor refusal. The one result that is neither pass nor fail is a
+devcli `N/A`: the release's DevCli predates the vendor config path (4.0.0-beta.25 and older), so
+there is nothing to smoke. It does not change the exit code, and the summary says `N/A`.
 
 ## What it does
 
@@ -79,8 +97,9 @@ this environment is a doctor refusal.
   pattern. Pack candidates under a unique prerelease version instead.
 - the version is not on nuget.org, or the docs tag is missing.
 - a selected check cannot run: `script(1)` is missing for the REPL (pty) cases, `nc` is missing
-  for the telemetry (otlp) case, or `cli` is selected without `probes` (it searches the
-  core-routing probe app).
+  for the telemetry (otlp) case, `cli` is selected without `probes` (it searches the
+  core-routing probe app), or `devcli` has no `git` or no checkout to read the
+  TimeWarp.Amuru pins from.
 
 **Launch.** It creates a scratch folder under `~/.cache/nuru-verify/` with its own `nuget.config`
 (`<clear/>` plus one source), `NUGET_PACKAGES` and HTTP cache. Then it runs `dotnet new console`
@@ -99,6 +118,24 @@ from. Nothing in the run writes to the global cache.
   span attribute, or the HTTP request line).
 - *cli*: `dotnet tool install TimeWarp.Nuru.Search` into the scratch folder, `nuru --version`, then
   `nuru index rebuild` and `nuru search` against the core-routing probe app.
+- *devcli*: the packaged DevCli honors the vendor config when a consumer runs it. The consumer
+  is a console project with `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` at the checked version,
+  plus `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` (DevCli is source-only and declares no
+  dependencies, so its readme has the consumer add them). Their versions are the pins in
+  `Directory.Packages.props` at the docs ref, else in the checkout. `Program.cs` is the readme's
+  Usage block. The step restores it into the private cache, then:
+  - When the restored content does not name `.tools/timewarp/dev-cli/dev.jsonc`, the DevCli
+    predates the vendor path: `N/A`, with the content's `dev.jsonc` references in
+    `devcli/config-paths.txt`. A DevCli not published at that version is `N/A` too. A local
+    candidate feed without DevCli is a `FAIL`.
+  - Otherwise it builds the consumer and runs `check-version` in a fresh `git init` repo that
+    holds only `.tools/timewarp/dev-cli/dev.jsonc` with
+    `checkVersionConfig.feeds = "nuru-verify-vendor-sentinel"`. The pilot `.tools/devcli/dev.jsonc`
+    and legacy `.timewarp/dev.jsonc` are absent (the case checks). An unknown feed name is a
+    configuration error before any package lookup, so the run needs no network: exit 1 with
+    `unknown feed(s): 'nuru-verify-vendor-sentinel'` and no `Warning:` (no conflict diagnostic).
+  - A control run after deleting the file must take the defaults: exit 1 with
+    `no packable projects found under source/` and no sentinel.
 - *docs* (a doc-defect report, not part of the release verdict): extracts every C# block that contains `CreateBuilder` from `readme.md` and
   `documentation/user/**`, and builds each one as a program. A block that calls
   `builder.Map("pattern", handler)` without `CreateBuilder` is built too, after a
@@ -128,7 +165,8 @@ from. Nothing in the run writes to the global cache.
 **Evidence.** By default it writes to `artifacts/nuru-verify/<version>/`:
 
 ```
-summary.md                    Release verdict table (launch, cache, probes, cli), then a separate
+summary.md                    DevCli vendor config smoke line (PASS, FAIL or N/A), release verdict
+                              table (launch, cache, probes, cli, devcli), then a separate
                               "Docs out of date with source" section: DOC-DEFECT rows with file:line
 environment.txt               version, source, docs ref, dotnet, scratch paths
 launch/*.log                  dotnet new / dotnet add package transcripts
@@ -138,6 +176,11 @@ probes/build.log              the solution build
 probes/NN-<probe>.log         per case: "$ command", stdout, stderr, exit code
 probes/<probe>.build-errors.txt
 cli/*.log
+devcli/devcli-consumer.csproj, devcli/Program.cs, devcli/dev.jsonc   the consumer and the vendor file
+devcli/restore.log, devcli/build.log
+devcli/01-vendor.log          repo listing, then check-version with the vendor file
+devcli/02-no-config.log       check-version without it (control)
+devcli/config-paths.txt       N/A only: the dev.jsonc paths the release's DevCli names
 docs/build.log, docs/snippets.tsv, docs/<snippet>.run.log
 ```
 
@@ -170,6 +213,15 @@ uncovered below, never silently omitted.
 | `nuru-app-builder.configuration.cs`, `NuruAppBuilder.UseTelemetry(Action<NuruTelemetryOptions>)`, with no explicit `TelemetryBehavior` | telemetry | service name and a command span (`command.name`) in the OTLP export; `POST /v1/traces` under `http/protobuf` |
 | `nuru-app-builder.configuration.cs`, `NuruAppBuilder.ConfigureServices` with `AddLogging(b => b.AddConsole().SetMinimumLevel(...))`; endpoint handler and delegate handler `ILogger<T>` | add-logging | Information entry on the console, Debug entry filtered out |
 | `nuru-app-builder-extensions.updates.cs`, `NuruAppBuilderExtensions.AddCheckUpdatesRoute` | add-check-updates-route | builds, route runs |
+
+DevCli (the `devcli` step, not a probe): `TimeWarp.Nuru.DevCli`
+`content/any/services/dev-cli-config-locator.cs`, `DevCliConfigLocator` (vendor path), read through
+`RepoConfigService` by `content/any/endpoints/check-version-command.cs`, `CheckVersionCommand`
+(`checkVersionConfig.feeds`, `PackageFeedsResolver`). Observable effect: the vendor file's feed
+name in the error, and the defaults without the file. The other DevCli commands and the
+`PullRequestBuildClassifier` reader are not run here. Their source-level coverage is
+`tests/timewarp-nuru-tests/devcli/` (`dev-cli-config-01-discovery.cs`, `dev-cli-config-02-vendor-path.cs`),
+and CI compiles the content as a consumer in `tests/devcli-consumer-check` (samples stage).
 
 Uncovered public APIs (no probe yet):
 

@@ -12,7 +12,8 @@
 // - A workflow job `if` is evaluated before the matrix exists, so reading matrix there is a workflow-file error; step
 //   `if`s below runs-on may read matrix.stage.
 // - Task 630-003: no blanket .tools/** exclusion. A config, baseline, or hook under .tools/ or the legacy
-//   .timewarp/ and .githooks/ paths is a code input, so moving or editing one needs a fresh key.
+//   .timewarp/ and .githooks/ paths is a code input, so moving or editing one needs a fresh key. Task 632 adds
+//   the vendor paths under .tools/timewarp/.
 #endregion
 
 #if !JARIBU_MULTI
@@ -96,6 +97,14 @@ public class GreenKeyRulesTests
     GreenKeyManifest.IsCodeInputPath(".timewarp/dev.jsonc").ShouldBeTrue();
     GreenKeyManifest.IsCodeInputPath(".timewarp/suppression-baseline.json").ShouldBeTrue();
     GreenKeyManifest.IsCodeInputPath(".githooks/pre-commit").ShouldBeTrue();
+    await Task.CompletedTask;
+  }
+
+  public static async Task Vendor_scoped_tool_paths_stay_code_inputs()
+  {
+    GreenKeyManifest.IsCodeInputPath(".tools/timewarp/dev-cli/dev.jsonc").ShouldBeTrue();
+    GreenKeyManifest.IsCodeInputPath(".tools/timewarp/ganda/audit/suppression-baseline.json").ShouldBeTrue();
+    GreenKeyManifest.IsCodeInputPath(".tools/timewarp/ganda/audit/line-cap-baseline.json").ShouldBeTrue();
     await Task.CompletedTask;
   }
 

@@ -1,5 +1,5 @@
 #region Purpose
-// The one rule for where a repo's dev-cli configuration file lives (kanban task 630-002).
+// The one rule for where a repo's dev-cli configuration file lives (kanban tasks 630-002, 632).
 // RepoConfigService and PullRequestBuildClassifier both ask it, so the two readers never
 // disagree about which dev.jsonc a repo uses.
 #endregion
@@ -9,17 +9,20 @@
 //      PullRequestBuildClassifier.DecideAsync takes its PullRequestBuildConfig as an argument,
 //      and command options (check-version --package, workflow --attestation-mode) still win over
 //      the values in the file. No file-path override exists today, so none is added here.
-//   2. .tools/devcli/dev.jsonc, the tool-owned location from the shared .tools layout
-//      (timewarp-flow task 265).
-//   3. .timewarp/dev.jsonc, the legacy location.
-//   4. No file: the readers' existing defaults (an empty RepoConfig, no pullRequestBuild).
+//   2. .tools/timewarp/dev-cli/dev.jsonc, the vendor-scoped location (TimeWarp's namespace in the
+//      shared .tools layout; Nuru task 632, timewarp-flow task 270).
+//   3. .tools/devcli/dev.jsonc, the pilot location (Nuru 630-002 and 630-003, Flow 265).
+//   4. .timewarp/dev.jsonc, the legacy location.
+//   5. No file: the readers' existing defaults (an empty RepoConfig, no pullRequestBuild).
 //
-// Both files present: the tool-owned file is selected and the legacy file is not read for
-// configuration, so values are never combined. When their bytes differ, Diagnostic names both
-// paths and says which one is used; identical copies are the staged migration (an older DevCli
-// or Ganda still reads the legacy copy) and are not reported. A legacy file that cannot be read
-// for that comparison is reported the same way. Reading and parsing the selected file stays with
-// each reader, so each keeps its own parse and error behavior.
+// Candidates lists the files in that order. The first one present is selected and the others are
+// never read for configuration, so values are never combined. Every other present file is
+// compared with the selected one byte for byte. Identical copies are the staged migration (an
+// older DevCli or Ganda still reads a lower-precedence path) and are not reported. Each copy that
+// differs is named in Diagnostic, which also names the selected file and says nothing is merged.
+// A copy that cannot be read for that comparison is named the same way, with the error. Reading and
+// parsing the selected file stays with each reader, so each keeps its own parse and error behavior:
+// a malformed selected file is an error even when a lower-precedence copy would parse.
 //
 // The repo root comes from Git.FindRoot (TimeWarp.Amuru), which walks up from the start path and
 // accepts a .git directory or a .git file. A linked worktree (.git is a file pointing at the main
@@ -33,9 +36,12 @@ namespace DevCli;
 internal enum DevCliConfigSource
 {
   None,
-  Tools,
+  Vendor,
+  Pilot,
   Legacy
 }
+
+internal sealed record DevCliConfigCandidate(DevCliConfigSource DevCliConfigSource, string RelativePath);
 
 internal sealed record DevCliConfigLocation(
   string? RepoRoot,
@@ -43,18 +49,34 @@ internal sealed record DevCliConfigLocation(
   DevCliConfigSource SelectedDevCliConfigSource,
   string? Diagnostic)
 {
-  public string? RelativePath => SelectedDevCliConfigSource switch
-  {
-    DevCliConfigSource.Tools => DevCliConfigLocator.ToolsConfigRelativePath,
-    DevCliConfigSource.Legacy => DevCliConfigLocator.LegacyConfigRelativePath,
-    _ => null
-  };
+  public string? RelativePath => DevCliConfigLocator.RelativePathOf(SelectedDevCliConfigSource);
 }
 
 internal static class DevCliConfigLocator
 {
-  public const string ToolsConfigRelativePath = ".tools/devcli/dev.jsonc";
+  public const string VendorConfigRelativePath = ".tools/timewarp/dev-cli/dev.jsonc";
+  public const string PilotConfigRelativePath = ".tools/devcli/dev.jsonc";
   public const string LegacyConfigRelativePath = ".timewarp/dev.jsonc";
+
+  public static IReadOnlyList<DevCliConfigCandidate> Candidates { get; } =
+  [
+    new(DevCliConfigSource.Vendor, VendorConfigRelativePath),
+    new(DevCliConfigSource.Pilot, PilotConfigRelativePath),
+    new(DevCliConfigSource.Legacy, LegacyConfigRelativePath)
+  ];
+
+  public static string? RelativePathOf(DevCliConfigSource devCliConfigSource)
+  {
+    foreach (DevCliConfigCandidate devCliConfigCandidate in Candidates)
+    {
+      if (devCliConfigCandidate.DevCliConfigSource == devCliConfigSource)
+      {
+        return devCliConfigCandidate.RelativePath;
+      }
+    }
+
+    return null;
+  }
 
   public static string? FindRepoRoot(string? startPath = null) =>
     Git.FindRoot(string.IsNullOrWhiteSpace(startPath) ? null : Path.GetFullPath(startPath));
@@ -70,39 +92,83 @@ internal static class DevCliConfigLocator
   public static DevCliConfigLocation LocateInRoot(string repoRoot)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(repoRoot);
-    string toolsPath = Path.Combine(repoRoot, ".tools", "devcli", "dev.jsonc");
-    string legacyPath = Path.Combine(repoRoot, ".timewarp", "dev.jsonc");
-    bool toolsExists = File.Exists(toolsPath);
-    bool legacyExists = File.Exists(legacyPath);
-
-    if (toolsExists)
+    List<DevCliConfigCandidate> present = [];
+    foreach (DevCliConfigCandidate devCliConfigCandidate in Candidates)
     {
-      string? diagnostic = legacyExists ? CompareCopies(toolsPath, legacyPath) : null;
-      return new DevCliConfigLocation(repoRoot, toolsPath, DevCliConfigSource.Tools, diagnostic);
+      if (File.Exists(FullPath(repoRoot, devCliConfigCandidate.RelativePath)))
+      {
+        present.Add(devCliConfigCandidate);
+      }
     }
 
-    return legacyExists
-      ? new DevCliConfigLocation(repoRoot, legacyPath, DevCliConfigSource.Legacy, null)
-      : new DevCliConfigLocation(repoRoot, null, DevCliConfigSource.None, null);
+    if (present.Count == 0)
+    {
+      return new DevCliConfigLocation(repoRoot, null, DevCliConfigSource.None, null);
+    }
+
+    DevCliConfigCandidate selectedDevCliConfigCandidate = present[0];
+    string selectedPath = FullPath(repoRoot, selectedDevCliConfigCandidate.RelativePath);
+    string? diagnostic = present.Count > 1 ? CompareCopies(repoRoot, selectedDevCliConfigCandidate, present.Skip(1)) : null;
+    return new DevCliConfigLocation(repoRoot, selectedPath, selectedDevCliConfigCandidate.DevCliConfigSource, diagnostic);
   }
 
-  private static string? CompareCopies(string toolsPath, string legacyPath)
+  private static string FullPath(string repoRoot, string relativePath) =>
+    Path.Combine(repoRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
+
+  private static string? CompareCopies(
+    string repoRoot,
+    DevCliConfigCandidate selectedDevCliConfigCandidate,
+    IEnumerable<DevCliConfigCandidate> others)
   {
-    try
+    List<string> differing = [];
+    List<string> uncompared = [];
+    List<string> ignored = [];
+    byte[]? selectedBytes = null;
+    foreach (DevCliConfigCandidate devCliConfigCandidate in others)
     {
-      if (File.ReadAllBytes(toolsPath).AsSpan().SequenceEqual(File.ReadAllBytes(legacyPath)))
+      try
       {
-        return null;
+        selectedBytes ??= File.ReadAllBytes(FullPath(repoRoot, selectedDevCliConfigCandidate.RelativePath));
+        byte[] otherBytes = File.ReadAllBytes(FullPath(repoRoot, devCliConfigCandidate.RelativePath));
+        if (selectedBytes.AsSpan().SequenceEqual(otherBytes))
+        {
+          continue;
+        }
+
+        differing.Add(devCliConfigCandidate.RelativePath);
+      }
+      catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+      {
+        uncompared.Add(
+          $"{selectedDevCliConfigCandidate.RelativePath} and {devCliConfigCandidate.RelativePath} both exist and could not be compared ({exception.Message}).");
       }
 
-      return $"Warning: {ToolsConfigRelativePath} and {LegacyConfigRelativePath} both exist and differ. "
-        + $"Using {ToolsConfigRelativePath}; {LegacyConfigRelativePath} is ignored and nothing is merged. "
-        + $"Make the files identical while older tools still read {LegacyConfigRelativePath}, or delete it.";
+      ignored.Add(devCliConfigCandidate.RelativePath);
     }
-    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+
+    if (ignored.Count == 0)
     {
-      return $"Warning: {ToolsConfigRelativePath} and {LegacyConfigRelativePath} both exist and could not be compared "
-        + $"({exception.Message}). Using {ToolsConfigRelativePath}; {LegacyConfigRelativePath} is ignored.";
+      return null;
     }
+
+    List<string> sentences = [];
+    if (differing.Count > 0)
+    {
+      string quantifier = differing.Count == 1 ? "both" : "all";
+      sentences.Add($"{JoinNames([selectedDevCliConfigCandidate.RelativePath, .. differing])} {quantifier} exist and differ.");
+    }
+
+    sentences.AddRange(uncompared);
+    string ignoredNames = JoinNames(ignored);
+    bool one = ignored.Count == 1;
+    sentences.Add(
+      $"Using {selectedDevCliConfigCandidate.RelativePath}; {ignoredNames} {(one ? "is" : "are")} ignored and nothing is merged. "
+      + $"Make the files identical while older tools still read {ignoredNames}, or delete {(one ? "it" : "them")}.");
+    return "Warning: " + string.Join(' ', sentences);
   }
+
+  private static string JoinNames(List<string> names) =>
+    names.Count == 1
+      ? names[0]
+      : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
 }

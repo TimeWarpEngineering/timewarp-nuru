@@ -2,6 +2,20 @@
 
 Part of [TimeWarp.Nuru.DevCli](readme.md). Newest release first.
 
+## Next release after 4.0.0-beta.25: `.tools/timewarp/dev-cli/dev.jsonc` discovery (kanban task 632)
+
+DevCli reads `.tools/timewarp/dev-cli/dev.jsonc` first, then the pilot `.tools/devcli/dev.jsonc`,
+then the legacy `.timewarp/dev.jsonc`. A repo that changes nothing keeps working. See
+[Configuration file location](dev-config.md) for precedence, the warning, and the staged
+migration.
+
+- `DevCliConfigSource.Tools` is now `DevCliConfigSource.Pilot`, and a new `Vendor` value comes
+  first. `DevCliConfigLocator.ToolsConfigRelativePath` is now `PilotConfigRelativePath`, beside the
+  new `VendorConfigRelativePath`; `DevCliConfigLocator.Candidates` lists all three in order. These
+  are internal, so only code compiled with the DevCli content that names them changes.
+- The differing-copies warning names every copy that differs from the selected one, not only the
+  legacy file.
+
 ## Next release after 4.0.0-beta.24: `.tools/devcli/dev.jsonc` discovery (kanban task 630-002)
 
 DevCli reads `.tools/devcli/dev.jsonc` first and falls back to `.timewarp/dev.jsonc`. A repo

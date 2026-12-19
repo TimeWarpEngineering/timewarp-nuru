@@ -56,8 +56,8 @@ public class DevCliConfigDiscoveryTests
       WriteFile(repoDirectoryInfo.FullName, ToolsPath, SkillsNonBuildJson);
 
       DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(repoDirectoryInfo.FullName);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Tools);
-      devCliConfigLocation.RelativePath.ShouldBe(DevCliConfigLocator.ToolsConfigRelativePath);
+      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Pilot);
+      devCliConfigLocation.RelativePath.ShouldBe(DevCliConfigLocator.PilotConfigRelativePath);
       devCliConfigLocation.ConfigPath.ShouldBe(FullPath(repoDirectoryInfo.FullName, ToolsPath));
       devCliConfigLocation.Diagnostic.ShouldBeNull();
 
@@ -132,7 +132,7 @@ public class DevCliConfigDiscoveryTests
       WriteFile(repoDirectoryInfo.FullName, LegacyPath, SkillsNonBuildJson);
 
       DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(repoDirectoryInfo.FullName);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Tools);
+      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Pilot);
       devCliConfigLocation.Diagnostic.ShouldBeNull();
 
       using TestTerminal testTerminal = new();
@@ -154,7 +154,7 @@ public class DevCliConfigDiscoveryTests
       WriteFile(repoDirectoryInfo.FullName, LegacyPath, CheckVersionJson);
 
       DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(repoDirectoryInfo.FullName);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Tools);
+      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Pilot);
       devCliConfigLocation.Diagnostic.ShouldNotBeNull();
       devCliConfigLocation.Diagnostic.ShouldContain(ToolsPath);
       devCliConfigLocation.Diagnostic.ShouldContain(LegacyPath);
@@ -236,7 +236,7 @@ public class DevCliConfigDiscoveryTests
       WriteFile(worktree, ToolsPath, SkillsNonBuildJson);
       DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(nested);
       devCliConfigLocation.RepoRoot.ShouldBe(worktree);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Tools);
+      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Pilot);
       devCliConfigLocation.ConfigPath.ShouldBe(FullPath(worktree, ToolsPath));
       devCliConfigLocation.Diagnostic.ShouldBeNull();
 
@@ -406,7 +406,7 @@ public class DevCliConfigDiscoveryTests
         await PullRequestBuildClassifier.DecideFromRepositoryAsync(root, "pull_request", eventPath);
       pullRequestBuildDecision.RequiresBuild.ShouldBeTrue();
       pullRequestBuildDecision.ChangedPaths.ShouldBe([LegacyPath, ToolsPath], ignoreOrder: true);
-      DevCliConfigLocator.Locate(root).SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Tools);
+      DevCliConfigLocator.Locate(root).SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Pilot);
     }
     finally
     {

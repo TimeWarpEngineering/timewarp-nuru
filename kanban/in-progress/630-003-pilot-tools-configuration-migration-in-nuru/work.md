@@ -25,8 +25,8 @@ Smoke:
 - `git diff --name-status -M origin/master HEAD -- .timewarp .tools` shows three `R100` renames and nothing else.
 - `ganda repo audit` in this worktree: `analyzer-suppressions` (285, none above the baseline), `source-file-line-cap` and `workflow-packages-read` pass.
 - Add `#pragma warning disable CA1822` to any source file and run `ganda repo audit`: `analyzer-suppressions` fails and names `.tools/ganda/audit/suppression-baseline.json`. Revert.
-- `report/matrix.sh` and `report/classify.sh` rerun the config matrix from any checkout: `DEV=<built dev binary> bash report/matrix.sh <checkout> <subdir> <base> <head>`, where head adds a non-markdown `.claude/` file. `DEV` defaults to `<checkout>/bin/dev`. The script touches only the two `dev.jsonc` files and restores them on exit, also after Ctrl-C. One run per checkout: the backup directory `<git-dir>/matrix-630-003-backup` is the lock.
-- `bash report/matrix-check.sh <checkout>` clones the checkout to a temporary directory and checks the matrix: a normal run, a failed backup, a failed restore and overlapping runs. Expect 16 `PASS` lines and exit 0.
+- `report/matrix.sh` and `report/classify.sh` rerun the config matrix from any checkout: `DEV=<built dev binary> bash report/matrix.sh <checkout> <subdir> <base> <head>`, where head adds a non-markdown `.claude/` file. `DEV` defaults to `<checkout>/bin/dev`. The script touches only the two `dev.jsonc` files and restores them on exit, also after Ctrl-C. One run per checkout: the backup directory `<git-dir>/matrix-630-003-backup` is the lock. Its `complete` marker is written only after both copies are saved and compared, before any config changes; a directory without it is an incomplete backup and must be removed, not restored.
+- `bash report/matrix-check.sh <checkout>` clones the checkout to a temporary directory and checks the matrix: a normal run, a failed backup, a failed restore, overlapping runs and a backup cut off by SIGKILL. Expect 25 `PASS` lines and exit 0.
 
 Expect:
 - New-only, legacy-only and identical copies skip the build for a `.claude/pilot.txt` change (config read). Differing copies use `.tools` and warn with both paths. Absent config builds (defaults). A malformed `.tools` file builds, names that file, and does not fall back to a valid legacy file. Same results in a clean clone and in a linked worktree invoked from `source/timewarp-nuru` ([report/config-matrix.txt](report/config-matrix.txt)).
@@ -39,6 +39,9 @@ Gates (run on this tree):
 - Fix pass 2 (review round 2 M3, M4), on this tree: `./bin/dev build` passed, 0 warnings, 0 errors (log `/tmp/630-003-fix3/build.log`). No test file added or edited; the change is `report/matrix.sh` and the new scratch check `report/matrix-check.sh`.
 - Fix pass 2: `bash report/matrix-check.sh <this worktree>`: exit 0, 16/16 PASS. The same check run against the round-2 `matrix.sh`: exit 1, 11 FAIL (a failed backup deleted `.tools/devcli/dev.jsonc`).
 - Fix pass 2: `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`, store read failed; not this change). `--fix` changed nothing.
+- Fix pass 3 (review round 3 M5), on this tree: `./bin/dev build` passed, 0 warnings, 0 errors (log `/tmp/630-003-fix4/build.log`). No test file added or edited; the change is `report/matrix.sh` and `report/matrix-check.sh`.
+- Fix pass 3: `bash report/matrix-check.sh <this worktree>`: exit 0, 25/25 PASS (log `/tmp/630-003-fix4/check.log`). The same check run against the round-3 `matrix.sh`: exit 1, 2 FAIL (`3 backup has its complete marker`, `5 the next run refuses`: the round-3 refusal told the operator to restore the partial backup).
+- Fix pass 3: `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`, store read failed; not this change). `--fix` changed nothing.
 - Fix pass: `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`, store read failed; not this change). `--fix` changed nothing.
 - `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`: one live task not judged, store read failed; not this change). `--fix` changed nothing.
 
@@ -70,6 +73,11 @@ Evidence (`report/`):
   2. With an unreadable `.tools/devcli/dev.jsonc`, the backup fails: exit 2, the files are unchanged, and no backup is left.
   3. A DevCli stub makes the file and its directory read-only, so the restore fails: exit 1, the backup holds both original files byte for byte, and the message names the backup. A second run refuses with exit 2. Copying the backup back restores the originals.
   4. Overlapping runs, the first using a DevCli wrapper that sleeps 2 s: the second run exits 2 with the "another matrix run is active" message, the first exits 0, and both files are unchanged.
+
+### Fix pass: review round 3
+
+- M5 fixed. After both copies are saved and compared, `matrix.sh` writes the marker `<git-dir>/matrix-630-003-backup/complete`, and it changes no config before that marker exists. A failed marker write is a backup failure: exit 2, nothing changed, directory removed. When the lock directory already exists, the refusal now depends on the marker. With it, the message says to restore from the directory, then remove it. Without it, the message says another run is saving or an earlier run was killed while saving, that the backup is incomplete and the two config files are still the originals, and to remove the directory without restoring. Ctrl-C or TERM while saving now removes the partial directory (exit 130 or 143); only SIGKILL can leave one.
+- `report/matrix-check.sh` check 5 interrupts backup creation for real: a `cp` on `PATH` writes 10 bytes of `.tools/devcli/dev.jsonc` into the backup and hangs, and the check sends SIGKILL to the run. It then checks that the backup is partial and has no marker, both files are unchanged, the next run refuses with exit 2 and says not to restore, the files are still unchanged, and after removing the directory as told a run exits 0 with the files unchanged and no backup left. Check 3 now also checks that a failed restore keeps the marker and that the refusal says to restore from the backup.
 
 ### Review disposition
 

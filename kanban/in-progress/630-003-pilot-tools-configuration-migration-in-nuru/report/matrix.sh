@@ -9,10 +9,15 @@
 # Lock and backup: the saved copies live in <git-dir>/matrix-630-003-backup, created
 # with one mkdir. That directory is the per-checkout lock: while it exists, a second
 # run refuses to start, so it cannot save the first run's scratch files as originals.
-# A run that cannot save both copies changes nothing and exits 2. A run that cannot
-# restore both copies keeps the directory, prints how to recover, and exits 1.
-# A directory left by a killed run (SIGKILL) holds the originals: restore from it, then
-# remove it.
+# The run writes the marker file `complete` into it only after both copies are saved
+# and compared, and changes no config before that marker exists.
+# A run that cannot save both copies changes nothing and exits 2 (Ctrl-C or TERM while
+# saving also removes the directory). A run that cannot restore both copies keeps the
+# directory, prints how to recover, and exits 1.
+# A directory left by a killed run (SIGKILL):
+#   with `complete`: it holds the originals. Restore from it, then remove it.
+#   without `complete`: the run was killed while saving, the copies may be partial, and
+#   the checkout still holds the originals. Do not restore from it; remove it.
 #
 # Exits 1 when any classifier run fails or the restore fails, 2 on a setup error.
 set -u
@@ -27,9 +32,13 @@ T=$root/.tools/devcli/dev.jsonc; L=$root/.timewarp/dev.jsonc
 gitdir=$(git -C "$root" rev-parse --absolute-git-dir) || { echo "matrix.sh: not a git checkout: $root" >&2; exit 2; }
 save=$gitdir/matrix-630-003-backup
 if ! mkdir "$save"; then
-  if [ -e "$save" ]; then
+  if [ -e "$save/complete" ]; then
     echo "matrix.sh: $save exists: another matrix run is active in this checkout, or an earlier run did not restore." >&2
-    echo "matrix.sh: when no run is active, restore from it (tools -> $T, legacy -> $L) and remove it." >&2
+    echo "matrix.sh: when no run is active, restore from it (tools -> $T, legacy -> $L; a missing name means that file did not exist), then remove it." >&2
+  elif [ -e "$save" ]; then
+    echo "matrix.sh: $save exists without its 'complete' marker: another matrix run is saving its backup, or an earlier run was killed while saving." >&2
+    echo "matrix.sh: that backup is incomplete and no config was changed, so $T and $L are the originals." >&2
+    echo "matrix.sh: when no run is active, do not restore from it; remove it." >&2
   else
     echo "matrix.sh: cannot create the backup directory $save" >&2
   fi
@@ -40,7 +49,10 @@ backup() {
   [ -e "$1" ] || return 0
   cp -p "$1" "$save/$2" && cmp -s "$1" "$save/$2"
 }
-if ! backup "$T" tools || ! backup "$L" legacy; then
+# Ctrl-C or TERM while saving: nothing has changed yet, so drop the partial backup.
+trap 'rm -rf "$save"; exit 130' INT
+trap 'rm -rf "$save"; exit 143' TERM
+if ! backup "$T" tools || ! backup "$L" legacy || ! : > "$save/complete"; then
   echo "matrix.sh: cannot save $T and $L to $save; nothing changed" >&2
   rm -rf "$save"
   exit 2

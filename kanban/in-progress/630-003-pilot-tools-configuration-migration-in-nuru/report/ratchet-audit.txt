@@ -1,0 +1,86 @@
+═══ Repository Audit ═══
+Repo: task-630-003-pilot-tools-configuration-migration-in-nuru
+
+──────────────────────────────── Audit Results ─────────────────────────────────
+Passed: 43 | Failed: 3 | Skipped: 3
+
+╭──────────────────────────────┬────────┬──────────┬─────────┬──────────────────────────────────────────────────────────────────────────────────╮
+│ Check                        │ Status │ Severity │ Fixable │ Message                                                                          │
+├──────────────────────────────┼────────┼──────────┼─────────┼──────────────────────────────────────────────────────────────────────────────────┤
+│ analyzer-suppressions        │  FAIL  │  Error   │   NO    │ 1 analyzer suppression above the baseline. Fix each diagnostic instead of suppr… │
+│ assembly-metadata            │  PASS  │   Info   │   YES   │ TimeWarp.Build.Tasks is referenced                                               │
+│ banned-api-analyzers         │  PASS  │   Info   │   YES   │ BannedApiAnalyzers configuration is present                                      │
+│ banned-symbols               │  PASS  │   Info   │   YES   │ Required banned API rules are present                                            │
+│ bin-dev                      │  PASS  │   Info   │   YES   │ bin/dev is present                                                               │
+│ ci-code-coverage             │  PASS  │   Info   │   YES   │ CI collects code coverage and uploads it                                         │
+│ cpm-consistency              │  PASS  │   Info   │   NO    │ CPM is consistent                                                                │
+│ dev-audit                    │  PASS  │   Info   │   NO    │ bin/dev audit passed: dev audit: no checks registered, nothing to run            │
+│ dev-cli-capabilities         │  PASS  │   Info   │   NO    │ Capabilities output includes expected description and command set                │
+│ dev-cli-telemetry            │  PASS  │   Info   │   NO    │ dev CLI calls UseTelemetry (tools/dev-cli/dev.cs)                                │
+│ dev-workflow-classifier      │  PASS  │   Info   │   NO    │ dev workflow calls PullRequestBuildClassifier.DecideAsync                        │
+│ directory-packages-props     │  PASS  │   Info   │   YES   │ Directory.Packages.props exists                                                  │
+│ directory-structure          │  PASS  │   Info   │   YES   │ Expected directory structure is present                                          │
+│ editorconfig                 │  PASS  │   Info   │   NO    │ TimeWarp .editorconfig sentinels present                                         │
+│ editorconfig-charset         │  PASS  │   Info   │   NO    │ charset = utf-8 resolved for source files                                        │
+│ envrc                        │  PASS  │   Info   │   YES   │ PATH_add bin is present                                                          │
+│ global-usings-analyzer       │  PASS  │   Info   │   YES   │ TimeWarp.SourceGenerators pin, PackageReference, and TW0007 filename `global-us… │
+│ glossary                     │  PASS  │   Info   │   NO    │ glossary.md is present                                                           │
+│ glossary-stale               │  PASS  │   Info   │   NO    │ Every glossary entry appears outside glossary.md                                 │
+│ kanban-flat-kitchens         │  PASS  │   Info   │   YES   │ No flat kanban kitchens                                                          │
+│ kanban-landed                │  PASS  │   Info   │   YES   │ Live claim kitchens match origin-home                                            │
+│ kebab-path-names             │  PASS  │   Info   │   YES   │ All path basenames are kebab-case                                                │
+│ memsearch-scaffold           │  PASS  │   Info   │   YES   │ Git hooks under .githooks match the native ganda hook baseline and no memsearch… │
+│ msbuild-repository-props     │  PASS  │   Info   │   YES   │ msbuild/repository.props exists and is imported by root Directory.Build.props    │
+│ nuget-package-icon           │  PASS  │   Info   │   YES   │ NuGet package icon metadata is configured                                        │
+│ nuget-package-urls           │  PASS  │   Info   │   YES   │ NuGet PackageProjectUrl and RepositoryUrl are configured                         │
+│ package-pin-currency         │  PASS  │   Info   │   YES   │ Microsoft.CodeAnalysis.BannedApiAnalyzers pin 5.6.0 is the latest from nuget.or… │
+│ region-annotations           │  PASS  │   Info   │   NO    │ No judged source file lacks #region Purpose                                      │
+│ released-version             │  PASS  │  Error   │   YES   │ source version 4.0.0-beta.25; origin has no readable <Version>; nothing to bump  │
+│ repository-root-alignment    │  PASS  │   Info   │   NO    │ $(RepositoryRoot) correctly resolves to git root                                 │
+│ required-gitignore-entries   │  PASS  │   Info   │   YES   │ Root .gitignore has every required entry                                         │
+│ runfile-executable           │  PASS  │   Info   │   YES   │ All tracked runfile shebang(s) carry the executable bit                          │
+│ runfile-project-directives   │  PASS  │   Info   │   YES   │ All 301 #:project directive(s) use MSBuild variables                             │
+│ runfile-shebang              │  PASS  │   Info   │   YES   │ All 443 runfile shebang(s) use the standard line                                 │
+│ runner-group                 │  SKIP  │   Info   │   YES   │ Skipped: public repository                                                       │
+│ self-hosted-runner           │  SKIP  │   Info   │   YES   │ Skipped: public repository                                                       │
+│ slnx                         │  PASS  │   Info   │   YES   │ .slnx file is present                                                            │
+│ source-comments              │  SKIP  │   Info   │   NO    │ source-comments is off until [ganda.audit] source-comments.include names a lang… │
+│ source-directory-build-props │  PASS  │   Info   │   YES   │ source/Directory.Build.props has Version 4.0.0-beta.25                           │
+│ source-file-line-cap         │  FAIL  │  Error   │   NO    │ 1 source-file-line-cap failure. Split each file by responsibility or shrink the… │
+│ task-branch-upstream         │  PASS  │   Info   │   YES   │ Task branches track their own origin branch                                      │
+│ task-live-dead-end           │  PASS  │ Warning  │   NO    │ 9 live task(s), each with a legal exit                                           │
+│ test-home-isolation          │  PASS  │   Info   │   NO    │ tests do not mutate process-wide home variables                                  │
+│ vscode-settings-gitignore    │  PASS  │   Info   │   YES   │ .vscode/settings.json is ignored and not tracked                                 │
+│ vscode-window-icon           │  FAIL  │ Warning  │   YES   │ VS Code window-icon configuration is incomplete                                  │
+│ workflow-file                │  PASS  │   Info   │   YES   │ .github/workflows/workflow.yml exists, pull_request covers feature/** and has n… │
+│ workflow-packages-read       │  PASS  │   Info   │   YES   │ checkVersionConfig.feeds is absent, so the feeds are nuget.org, which does not … │
+│ workflow-pwsh-shell          │  PASS  │   Info   │   YES   │ 1 workflow file(s) default to pwsh                                               │
+│ worktree-on-create-declared  │  PASS  │   Info   │   NO    │ worktree.onCreate is not declared; the default dev-cli ensure runs when tools/d… │
+╰──────────────────────────────┴────────┴──────────┴─────────┴──────────────────────────────────────────────────────────────────────────────────╯
+
+Repository has blocking audit failures.
+
+Recommended: fix these audit failures as part of your current task (boy-scout rule) and note what you fixed in the kitchen under ## Session or ## Results.
+Run `ganda repo audit --fix` for the fixable ones.
+For a check that does not apply to this repo, set `<check-id>.severity = off` under `[ganda.audit]` in .editorconfig with a comment explaining why.
+Only file a separate task when the fix is large enough to need its own review.
+
+───────────────────────────── Failed Check Details ─────────────────────────────
+
+analyzer-suppressions (Error)
+  └─ 1 analyzer suppression above the baseline. Fix each diagnostic instead of suppressing it, or record a suppression the task approves in .tools/ganda/audit/suppression-baseline.json. No auto-fix.
+      • source/timewarp-nuru/SuppressNuruInvokerGenerationAttribute.cs:26: CA1822 suppressed 1x, not in the baseline. Fix the diagnostic instead of suppressing it. When the task approves it, set "files"."source/timewarp-nuru/SuppressNuruInvokerGenerationAttribute.cs"."CA1822" to 1 in .tools/ganda/audit/suppression-baseline.json. No auto-fix.
+
+source-file-line-cap (Error)
+  └─ 1 source-file-line-cap failure. Split each file by responsibility or shrink the baseline. No auto-fix.
+      • skills/tw-nuru/SKILL.md: 617 lines, baseline 557. The recorded count can only shrink. No auto-fix.
+
+vscode-window-icon (Warning)
+  └─ VS Code window-icon configuration is incomplete
+      • .vscode/settings.json is missing
+
+fail: 43 passed, 2 failed, 1 warning
+Repository has blocking audit failures.
+analyzer-suppressions Error 1 analyzer suppression above the baseline. Fix each diagnostic instead of suppressing it, or record a suppression the task approves in .tools/ganda/audit/suppression-baseline.json. No auto-fix.
+source-file-line-cap Error 1 source-file-line-cap failure. Split each file by responsibility or shrink the baseline. No auto-fix.
+vscode-window-icon Warning VS Code window-icon configuration is incomplete

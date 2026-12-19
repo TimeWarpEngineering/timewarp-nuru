@@ -10,10 +10,10 @@ Pilot the opt-in migration in Nuru once a usable DevCli version with task 630-00
 
 ## Checklist
 
-- [ ] Record current tool versions, tracked paths, effective configuration, audit baseline comparisons, and a rollback procedure. Migrate only resources with compatible consumers across local and CI workflows.
-- [ ] Move supported DevCli and Ganda configuration and applicable audit baselines to the agreed tool namespaces. Verify baseline comparisons preserve inherited entries and ratchets. Keep ecosystem-managed paths, shared instructions, and `tools/` source where they are. Move hooks only if the optional migration can preserve existing `core.hooksPath` and trust behavior.
+- [x] Record current tool versions, tracked paths, effective configuration, audit baseline comparisons, and a rollback procedure. Migrate only resources with compatible consumers across local and CI workflows.
+- [x] Move supported DevCli and Ganda configuration and applicable audit baselines to the agreed tool namespaces. Verify baseline comparisons preserve inherited entries and ratchets. Keep ecosystem-managed paths, shared instructions, and `tools/` source where they are. Move hooks only if the optional migration can preserve existing `core.hooksPath` and trust behavior.
 - [ ] Verify clean and linked worktrees, build and test, local and hosted audit, and CI and green-key decisions for config, executable resources, and documentation changes. Verify attestation parity and avoid a blanket `.tools/**` exclusion.
-- [ ] Exercise rollback against the original paths and tool versions in a scratch worktree. Record the files and settings restored, test evidence, and rollout constraints.
+- [x] Exercise rollback against the original paths and tool versions in a scratch worktree. Record the files and settings restored, test evidence, and rollout constraints.
 
 ## Notes
 

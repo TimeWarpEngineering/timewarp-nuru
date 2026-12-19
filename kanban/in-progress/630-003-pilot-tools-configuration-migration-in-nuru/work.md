@@ -1,0 +1,95 @@
+# Work: 630-003 Pilot .tools configuration migration in Nuru
+
+## Goal (implementer restatement)
+
+Pilot the opt-in migration in Nuru once a usable DevCli version with task 630-002 support and a compatible Ganda version are available (Flow 265, Ganda 878 and 879; Ganda 880 if hooks move). Feed observed outcomes into Flow rollout task 266.
+
+- Record current tool versions, tracked paths, effective configuration, audit baseline comparisons, and a rollback procedure.
+- Migrate only resources with compatible consumers across local and CI workflows.
+- Move supported DevCli and Ganda configuration and applicable audit baselines to the agreed tool namespaces.
+- Verify baseline comparisons preserve inherited entries and ratchets.
+- Keep ecosystem-managed paths, shared instructions, and `tools/` source where they are.
+- Move hooks only if the optional migration can preserve existing `core.hooksPath` and trust behavior.
+- Verify clean and linked worktrees, build and test, local and hosted audit, and CI and green-key decisions for config, executable resources, and documentation changes.
+- Verify attestation parity and avoid a blanket `.tools/**` exclusion.
+- Exercise rollback against the original paths and tool versions in a scratch worktree.
+- Record the files and settings restored, test evidence, and rollout constraints.
+
+## Results
+
+Nuru now keeps its DevCli config and its Ganda audit baselines in the shared `.tools` layout (ADR-0015, Flow 265). A pure `git mv` with unchanged bytes moved `.timewarp/dev.jsonc` to `.tools/devcli/dev.jsonc`, and `.timewarp/line-cap-baseline.json` and `.timewarp/suppression-baseline.json` to `.tools/ganda/audit/`. No legacy copy is kept, because every consumer of these files reads `.tools`: DevCli is compiled from this repo's own source (4.0.0-beta.25, which has 630-002), CI runs `tools/dev-cli/dev.cs` from source, and the installed `ganda` (1.0.0-beta.40, commit 8b374b1a) contains Ganda 878, 879 and 880. Nuru has no `ganda.jsonc`, so no Ganda config moved. The hooks stay in `.githooks/` (see Notes). The `workflow.yml` comments and the DevCli migration note now name `.tools/devcli/dev.jsonc`. `green-key-01-rules.cs` now pins `.tools/` config, baseline and hook paths, and the legacy `.timewarp/` and `.githooks/` paths, as green-key code inputs, so no blanket `.tools/**` exclusion can creep in. The pilot record, the discovery matrix, the audit and ratchet runs and the rollback exercise are in `report/`. The pilot passed every gate the ADR names that can run before the PR. Push and pull-request CI, the hosted audit and attestation run in the walk's later steps.
+
+### How to validate
+
+Smoke:
+- `git diff --name-status -M origin/master HEAD -- .timewarp .tools` shows three `R100` renames and nothing else.
+- `ganda repo audit` in this worktree: `analyzer-suppressions` (285, none above the baseline), `source-file-line-cap` and `workflow-packages-read` pass.
+- Add `#pragma warning disable CA1822` to any source file and run `ganda repo audit`: `analyzer-suppressions` fails and names `.tools/ganda/audit/suppression-baseline.json`. Revert.
+- `report/matrix.sh` and `report/classify.sh` rerun the config matrix: `bash report/matrix.sh <clone> <subdir> <base> <head>`, where head adds a non-markdown `.claude/` file.
+
+Expect:
+- New-only, legacy-only and identical copies skip the build for a `.claude/pilot.txt` change (config read). Differing copies use `.tools` and warn with both paths. Absent config builds (defaults). A malformed `.tools` file builds, names that file, and does not fall back to a valid legacy file. Same results in a clean clone and in a linked worktree invoked from `source/timewarp-nuru` ([report/config-matrix.txt](report/config-matrix.txt)).
+- Pull request decisions match pre-move: kanban-only skips, `readme.md` builds, `source/` builds, a `.claude/` non-markdown file skips. The move itself builds (`.timewarp/dev.jsonc` is a build path).
+
+Gates (run on this tree):
+- `./bin/dev build`: passed, 0 errors (log `/tmp/630-003/build.log`).
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs`: PASS, 15/15 (new `Tool_config_baselines_and_hooks_stay_code_inputs_in_both_layouts`; `Workflow_skips_stages_and_republishes_carried_packages` still passes after the `workflow.yml` comment edit). Standalone runfile (`#if !JARIBU_MULTI`).
+- `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`: one live task not judged, store read failed; not this change). `--fix` changed nothing.
+
+Evidence (`report/`):
+- [report/pre-move-record.txt](report/pre-move-record.txt): tool versions, tracked paths with blob ids, `core.hooksPath`, origin's tree.
+- [report/pre-audit.txt](report/pre-audit.txt), [report/post-move-audit.txt](report/post-move-audit.txt): before and after the pure move (44 and 45 pass; the only difference is `dev-audit`, which now runs because `.tools/` is a build path).
+- [report/ratchet-audit.txt](report/ratchet-audit.txt): a raised suppression and a raised line count each fail after the move.
+- [report/rollback-audit.txt](report/rollback-audit.txt): rollback in a scratch clone.
+- [report/config-matrix.txt](report/config-matrix.txt), [report/matrix.sh](report/matrix.sh), [report/classify.sh](report/classify.sh).
+
+## Notes
+
+### Pilot record (before the move)
+
+- Tools: `ganda` 1.0.0-beta.40+8b374b1a (contains Ganda 878 at 4310870a, 879 at 4d9415bf, 880 at 07370437). `./bin/dev` built from 5e5f220b (contains 630-002). DevCli package version 4.0.0-beta.25 (`source/Directory.Build.props`). .NET SDK 11.0.101. git 2.56.1.
+- Tracked paths: `.timewarp/dev.jsonc` (f9757407), `.timewarp/line-cap-baseline.json` (6cc5ee17), `.timewarp/suppression-baseline.json` (db5bed07); six executable hooks in `.githooks/`. `core.hooksPath=.githooks` (local scope). origin/master 39ba0ebf holds the same three blobs and no `.tools/`.
+- Effective config: `checkVersionConfig` empty (packages derived, feeds nuget.org); `attestation` unset (warn on PR and merge, require on release); `pullRequestBuild.buildPaths` `readme.md`, `assets/logo.png`; `nonBuildPaths` `skills/**`, `.agent/**`, `.claude/**`. No `ganda.jsonc`. No `source-comments` or `region-annotations` baseline (`source-comments` is off; `region-annotations` has nothing to record).
+- Baseline comparisons: `analyzer-suppressions` 285 suppressions in 106 files, none above the baseline; `source-file-line-cap` 21 recorded files, none over.
+- Pre-move pull request decisions (scratch clone): kanban-only skip, `.claude/pilot.txt` skip, `readme.md` build, `source/` build; with no `dev.jsonc`, `.claude/pilot.txt` builds. Green key at b03243e9: b5378a29…, 1395 tree entries.
+
+### Move and verification
+
+- Baseline comparisons keep inherited entries and ratchets: the post-move audit compares the moved files with origin's legacy copies and passes (285, none above). With a temporary `#pragma warning disable CA1822` and 30 extra lines in `skills/tw-nuru/SKILL.md`, `analyzer-suppressions` and `source-file-line-cap` both fail, and the message names `.tools/ganda/audit/suppression-baseline.json`. Both edits were reverted.
+- Green key: the pure-move commit 09d06c34 has key 0d88ddc6… with the same 1395 tree entries; `git diff -M` from b03243e9 shows only the three `R100` renames. So the key changed only for the moved inputs.
+- Attestation parity: `ganda repo attest status` keys on the tree (13565888 at 09d06c34), so the move needs a fresh attestation like any other input change. Ganda 879 pins that its CI classifier and both green-key manifests count `.tools/` and `.timewarp/` as build inputs. The host audit step attests the pushed head.
+- Kept in place: `.github/`, `.vscode/`, `.config/`, MSBuild and NuGet files, `.editorconfig`, `.gitignore` (its `/.timewarp/signals/` entry is Ganda walk state in origin-home, not a tracked resource), the shared instructions in `.agent/` and `.claude/` (Nuru has no root `AGENTS.md` or `CLAUDE.md`), `kanban/`, `tools/`.
+
+### Hooks not moved
+
+`core.hooksPath` is shared by every linked worktree, and three live worktrees exist (origin-home master, task 604, this one). `ganda hooks install attest --layout tools` repoints only after every live worktree has the six hooks under `.tools/ganda/hooks/` as executable regular files, which needs a merged staged directory and every worktree updated first. A walk cannot do that inside one pull request, and changing the shared setting from an unattended walk would change hook behavior for the other worktrees. The task allows hooks only when the move keeps `core.hooksPath` and trust behavior. So the hooks stay in `.githooks/` and `core.hooksPath` stays `.githooks`.
+
+### Rollback (exercised)
+
+Procedure: `git mv` each file back to its `.timewarp/` path with the same bytes (`.tools/devcli/dev.jsonc` to `.timewarp/dev.jsonc`, both baselines to `.timewarp/`), change no entry in the same commit, commit. No tool downgrade is needed. ganda 878 and 879 and DevCli 630-002 read both paths.
+
+Exercised in a scratch clone (`/tmp/630-003/rb`) whose origin master is this branch's product head (f9de99ec, the `.tools` layout), with the same `ganda` and `./bin/dev`:
+- Restored files: `.timewarp/dev.jsonc` (f9757407), `.timewarp/line-cap-baseline.json` (6cc5ee17), `.timewarp/suppression-baseline.json` (db5bed07). The blob ids match the pre-move record. `.tools/` is gone. Settings: `core.hooksPath` was not touched, so nothing to restore.
+- `ganda repo audit`: `analyzer-suppressions` (285, none above; compared with origin's `.tools` copy), `source-file-line-cap` and `workflow-packages-read` pass. The two errors (`runner-group`, `self-hosted-runner`: `gh repo view` cannot read a local bare remote) and the warnings (no `bin/dev`, the scratch `core.hooksPath=/dev/null`) come from the scratch setup, not the rollback.
+- A raised suppression after rollback fails and names `.timewarp/suppression-baseline.json`.
+- The classifier reads the restored legacy file: `.claude/pilot.txt` skips the build.
+
+### Rollout constraints for Flow 266
+
+- Every machine that walks, audits, attests or merges Nuru must run a `ganda` that contains 878 and 879 before this merges. An older `ganda` fails every recorded baseline entry, and its `analyzer-suppressions --fix` would re-seed `.timewarp/suppression-baseline.json` from the current tree. This pilot checked only this machine.
+- The single-step move (no identical-copy stage) is safe only where DevCli is built from source or pinned at 4.0.0-beta.25 or later. A repo that pins an older DevCli package keeps identical copies first.
+- A test scenario for config discovery must change a non-markdown path: markdown outside `source/`, `tests/`, `tools/` and `msbuild/` is a default non-build path, so a `.md` change skips the build with or without the config.
+- Hooks need a separate staged change per repo: merge `.tools/ganda/hooks/`, bring every live worktree up to that merge, then run `ganda hooks install attest --layout tools`. Plan it outside unattended walks.
+- Older task branches that still edit `.timewarp/suppression-baseline.json` merge through git rename detection. A branch created after this merge should edit `.tools/ganda/audit/suppression-baseline.json`.
+
+## Checklist additions
+
+- Hosted audit and PR CI for checklist item 3 run in the walk after the push (host audit step and CI). Item 3 is left unticked until they pass.
+
+## Refactor proposal
+
+None.
+
+## Spec corrections
+
+None.

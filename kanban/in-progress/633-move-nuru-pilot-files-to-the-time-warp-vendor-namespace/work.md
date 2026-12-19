@@ -55,3 +55,7 @@ Run `git mv` on each file back to its pilot path with the same bytes: `.tools/ti
 
 - Checklist item 3 is not ticked. The local parts are verified and recorded above: clean and linked-worktree discovery, CI and green-key classification, local audit, and rollback. The hosted audit, pull request CI and attestation run in the host steps after this push. The review or merge step ticks the item once they are green.
 - Branches made before this merge that edit `.tools/ganda/audit/suppression-baseline.json` merge through git's rename detection. New branches edit `.tools/timewarp/ganda/audit/suppression-baseline.json`, the first path the implementer brief names.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1fbadcac-9f9a-479a-8aa6-d97984eedb32, max-turns 500, Done — 2026-12-19T15:07:30Z

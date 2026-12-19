@@ -6,10 +6,10 @@ Add a focused runtime consumer test for the DevCli vendor path introduced by Nur
 
 ## Checklist
 
-- [ ] Add the smoke check to the local release consumer harness using the version on the requested NuGet feed, the harness's clean scratch environment, and a minimal consumer project. Exercise a deterministic observable configuration behavior from `.tools/timewarp/dev-cli/dev.jsonc`; the legacy and pilot files should be absent.
-- [ ] Verify the smoke against freshly packaged candidate bytes without requiring that candidate to be published first. Preserve existing support for verifying older releases whose DevCli predates vendor-path support, and include the new smoke outcome in the generated release summary.
-- [ ] Update the local verification skill to document the new check and coverage. Keep existing source-level and hosted compile coverage in place.
-- [ ] Run the normal product gates. The release-readiness walk's normal ganda audit --fix carries the next beta version per released-version. Record how to validate in work.md.
+- [x] Add the smoke check to the local release consumer harness using the version on the requested NuGet feed, the harness's clean scratch environment, and a minimal consumer project. Exercise a deterministic observable configuration behavior from `.tools/timewarp/dev-cli/dev.jsonc`; the legacy and pilot files should be absent.
+- [x] Verify the smoke against freshly packaged candidate bytes without requiring that candidate to be published first. Preserve existing support for verifying older releases whose DevCli predates vendor-path support, and include the new smoke outcome in the generated release summary.
+- [x] Update the local verification skill to document the new check and coverage. Keep existing source-level and hosted compile coverage in place.
+- [x] Run the normal product gates. The release-readiness walk's normal ganda audit --fix carries the next beta version per released-version. Record how to validate in work.md.
 
 ## Notes
 

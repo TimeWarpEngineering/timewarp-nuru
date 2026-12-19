@@ -31,12 +31,12 @@
 // GITHUB_EVENT_NAME and GITHUB_EVENT_PATH, takes pull_request.base.sha and
 // head.sha from the event, runs git diff --name-only --no-renames base...head
 // in the repo root, reads pullRequestBuild from the dev.jsonc DevCliConfigLocator
-// selects (.tools/devcli/dev.jsonc, else the legacy .timewarp/dev.jsonc; task
-// 630-002), and applies the rule. The path it is given may be nested inside the
+// selects (.tools/timewarp/dev-cli/dev.jsonc, else the pilot .tools/devcli/dev.jsonc,
+// else the legacy .timewarp/dev.jsonc; tasks 630-002 and 632), and applies the rule. The path it is given may be nested inside the
 // repository or a linked worktree: the locator resolves the root (a .git
-// directory or file), and the diff and the config both use that root. When both
-// config files exist and differ, the decision message ends with the locator's
-// diagnostic; the tool-owned file still decides and nothing is merged.
+// directory or file), and the diff and the config both use that root. When more
+// than one config file exists and they differ, the decision message ends with the locator's
+// diagnostic; the highest-precedence file still decides and nothing is merged.
 // DecideFromRepositoryAsync is the same call with the event inputs as arguments. --no-renames lists both sides of a move: with rename
 // detection on, --name-only prints only the destination, so a file moved from
 // source/ into documentation/ would skip the build (task 605, the same reason
@@ -44,8 +44,9 @@
 // Every path that cannot answer builds: a push, a release, a dispatch, a local
 // run (no event name), an unreadable event, a failed diff, an unreadable or
 // invalid dev.jsonc (the message names the selected file). Only a definite
-// all-non-build diff skips. A change that adds, edits, or moves either config
-// file builds: neither .timewarp/ nor .tools/ is a default non-build path.
+// all-non-build diff skips. A change that adds, edits, or moves any config
+// file builds, including a move into .tools/timewarp/: neither .timewarp/ nor
+// .tools/ is a default non-build path.
 // The checkout needs the history between base and head (fetch-depth: 0) for
 // the three-dot diff; a shallow checkout fails the diff and so builds.
 //

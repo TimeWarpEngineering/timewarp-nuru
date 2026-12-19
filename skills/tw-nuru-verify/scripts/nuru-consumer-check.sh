@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # nuru-consumer-check.sh: install a shipped TimeWarp.Nuru the way a consumer does, drive it,
 # and write evidence. Read ../SKILL.md first. The source (code + Purpose/Design regions) is the
-# authority; docs are not. Exit 0 = launch, cache, probes and cli all ran and passed (docs too
-# with --docs-strict), 1 = one of those failed, 2 = doctor refused to run. Doc snippet failures
-# are DOC-DEFECT rows in their own summary section and do not change the exit code by default.
+# authority; docs are not. Exit 0 = launch, cache, probes, cli and devcli all ran and passed (docs
+# too with --docs-strict), 1 = one of those failed, 2 = doctor refused to run. Doc snippet failures
+# are DOC-DEFECT rows in their own summary section and do not change the exit code by default. A
+# devcli N/A (the release's DevCli predates the vendor config path) does not fail the run either.
 set -uo pipefail
 
 NUGET_ORG="https://api.nuget.org/v3/index.json"
@@ -11,7 +12,7 @@ FLAT="https://api.nuget.org/v3-flatcontainer"
 
 VERSION="latest"
 SOURCE="$NUGET_ORG"
-STEPS="cache,probes,cli,docs"
+STEPS="cache,probes,cli,devcli,docs"
 DOCS="all"
 DOCS_REF=""
 REPO=""
@@ -27,7 +28,7 @@ Usage: nuru-consumer-check.sh [options]
 
   --version V       Package version to check (default: latest on nuget.org)
   --source S        NuGet source URL or local feed folder (default: nuget.org)
-  --steps LIST      Comma list of: cache,probes,cli,docs (default: all four)
+  --steps LIST      Comma list of: cache,probes,cli,devcli,docs (default: all five)
   --docs MODE       readme | all (default: all)
   --docs-ref REF    Git ref the docs are read from (default: tag v<version>)
   --repo PATH       timewarp-nuru checkout holding the docs (default: git root of cwd)
@@ -56,6 +57,11 @@ while [[ $# -gt 0 ]]; do
 done
 
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# The vendor-scoped DevCli config (Nuru tasks 632, 633). The devcli step writes only this file.
+DEVCLI_VENDOR_CONFIG=".tools/timewarp/dev-cli/dev.jsonc"
+DEVCLI_PILOT_CONFIG=".tools/devcli/dev.jsonc"
+DEVCLI_LEGACY_CONFIG=".timewarp/dev.jsonc"
+DEVCLI_SENTINEL="nuru-verify-vendor-sentinel"
 PROBES_DIR="$SKILL_DIR/probes"
 has_step() { [[ ",$STEPS," == *",$1,"* ]]; }
 
@@ -68,9 +74,13 @@ record() {   # record <step> <check> <PASS|FAIL> <evidence> [detail]
   # Exit 0 must mean every selected check ran and passed, so anything but PASS fails the run.
   # Docs are not the authority: a docs failure is a DOC-DEFECT and fails the run only with
   # --docs-strict. Pass FAIL to record; the docs step is downgraded here.
+  # N/A is only for devcli: a release whose DevCli predates the vendor config path has nothing to
+  # smoke, and verifying such a release must still pass (task 635).
   if [[ "$1" == "docs" && "$3" == "FAIL" ]]; then
     set -- "$1" "$2" "DOC-DEFECT" "$4" "${5:-}"
     [[ $DOCS_STRICT -eq 1 ]] && FAILED=1
+  elif [[ "$1" == "devcli" && "$3" == "N/A" ]]; then
+    :
   elif [[ "$3" != "PASS" ]]; then
     FAILED=1
   fi
@@ -131,6 +141,7 @@ doctor_fail() { echo "doctor: $*" >&2; exit 2; }
 
 for tool in dotnet curl; do command -v "$tool" >/dev/null || doctor_fail "$tool is not on PATH"; done
 has_step docs && { command -v git >/dev/null || doctor_fail "git is not on PATH (needed for --steps docs)"; }
+has_step devcli && { command -v git >/dev/null || doctor_fail "git is not on PATH (needed for --steps devcli: the consumer repo)"; }
 # A case that cannot run is not a pass. Refuse up front rather than skip it and exit 0.
 if has_step probes; then
   cut -f3 "$PROBES_DIR/cases.tsv" | grep -qx pty && { command -v script >/dev/null || doctor_fail "script(1) is not on PATH (needed for the pty cases: AddRepl)"; }
@@ -173,6 +184,28 @@ if has_step docs; then
   [[ -n "$REPO" ]] || doctor_fail "--steps docs needs a timewarp-nuru checkout; pass --repo or drop docs from --steps"
   git -C "$REPO" rev-parse --verify --quiet "$DOCS_REF^{commit}" >/dev/null \
     || doctor_fail "docs ref $DOCS_REF not found in $REPO (git fetch --tags, or pass --docs-ref)"
+fi
+
+# TimeWarp.Nuru.DevCli is source-only and declares no dependencies, so its consumer references
+# TimeWarp.Amuru and TimeWarp.Amuru.Tools itself (DevCli readme, Requirements). The devcli step
+# uses the pins the release was built with: Directory.Packages.props at the docs ref, else the
+# checkout's own file (a candidate has no tag yet).
+AMURU_VERSION=""; AMURU_TOOLS_VERSION=""; AMURU_PINS_FROM=""
+amuru_pin() {  # amuru_pin <package id> <Directory.Packages.props text>
+  grep -o "<PackageVersion Include=\"$1\" Version=\"[^\"]*\"" <<<"$2" | sed 's/.*Version="//; s/"$//'
+}
+if has_step devcli; then
+  [[ -n "$REPO" ]] || doctor_fail "--steps devcli needs a timewarp-nuru checkout for the TimeWarp.Amuru pins; pass --repo or drop devcli from --steps"
+  if props="$(git -C "$REPO" show "$DOCS_REF:Directory.Packages.props" 2>/dev/null)"; then
+    AMURU_PINS_FROM="$DOCS_REF:Directory.Packages.props"
+  else
+    props="$(cat "$REPO/Directory.Packages.props" 2>/dev/null)"
+    AMURU_PINS_FROM="$REPO/Directory.Packages.props"
+  fi
+  AMURU_VERSION="$(amuru_pin TimeWarp.Amuru "$props")"
+  AMURU_TOOLS_VERSION="$(amuru_pin TimeWarp.Amuru.Tools "$props")"
+  [[ -n "$AMURU_VERSION" && -n "$AMURU_TOOLS_VERSION" ]] \
+    || doctor_fail "no TimeWarp.Amuru / TimeWarp.Amuru.Tools pins in $AMURU_PINS_FROM (needed for --steps devcli)"
 fi
 
 # The apps and the CLI run with HOME=$WORK/home. It must exist: .NET resolves a missing home
@@ -231,6 +264,7 @@ fi
   echo "work=$WORK"
   echo "nuget_packages=$NUGET_PACKAGES"
   echo "global_cache_audited=$GLOBAL_CACHE"
+  has_step devcli && echo "devcli_amuru=TimeWarp.Amuru $AMURU_VERSION, TimeWarp.Amuru.Tools $AMURU_TOOLS_VERSION ($AMURU_PINS_FROM)"
   echo "dotnet=$(dotnet --version)"
   echo "started=$STAMP"
 } >"$OUT/environment.txt"
@@ -513,6 +547,126 @@ if has_step cli; then
 fi
 
 # ---------------------------------------------------------------------------------------------
+# DevCli (task 635): the packaged DevCli reads .tools/timewarp/dev-cli/dev.jsonc when a consumer
+# runs it. tests/devcli-consumer-check compiles the content from source in CI, and the
+# dev-cli-config tests cover the locator rule; this runs the published (or candidate) bytes.
+# ---------------------------------------------------------------------------------------------
+# devcli_case <log> <label> <expected exit> <contains|-> <not_contains|->: run the consumer's
+# `check-version` from the scratch repo and record the outcome.
+devcli_case() {
+  local log="$1" label="$2" expected="$3" contains="$4" not_contains="$5" problems=()
+  run_logged "$OUT/$log" env -C "$DEVCLI_REPO" HOME="$WORK/home" timeout 120 dotnet "$DEVCLI_DLL" check-version
+  [[ "$RUN_RC" == "$expected" ]] || problems+=("exit $RUN_RC, expected $expected")
+  [[ "$contains" == "-" || "$RUN_OUT" == *"$contains"* ]] || problems+=("missing '$contains'")
+  [[ "$not_contains" == "-" || "$RUN_OUT" != *"$not_contains"* ]] || problems+=("unexpected '$not_contains'")
+  if [[ ${#problems[@]} -eq 0 ]]; then
+    record devcli "$label" PASS "$log"
+  else
+    record devcli "$label" FAIL "$log" "$(IFS=';'; echo "${problems[*]}")"
+  fi
+}
+
+if has_step devcli; then
+  mkdir -p "$OUT/devcli" "$WORK/devcli/devcli-consumer"
+  vendor_label="dev check-version reads $DEVCLI_VENDOR_CONFIG (pilot and legacy files absent)"
+  if ! package_available TimeWarp.Nuru.DevCli; then
+    if is_local_source; then
+      # A candidate feed carries the whole package set; a missing DevCli is a packing mistake.
+      record devcli "$vendor_label" FAIL - "TimeWarp.Nuru.DevCli $VERSION is not in $SOURCE"
+    else
+      record devcli "$vendor_label" N/A - "TimeWarp.Nuru.DevCli $VERSION is not published; it predates the vendor config path"
+    fi
+  else
+    # A minimal consumer: dotnet new console plus the packages the DevCli readme requires, and the
+    # Program.cs from its Usage section. The content has no using directives (TW0007), so the
+    # namespaces the readme lists that ImplicitUsings does not cover are global usings here.
+    proj_dir="$WORK/devcli/devcli-consumer"
+    cat >"$proj_dir/devcli-consumer.csproj" <<CSPROJ
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TimeWarp.Nuru" Version="$VERSION" />
+    <PackageReference Include="TimeWarp.Nuru.DevCli" Version="$VERSION" />
+    <PackageReference Include="TimeWarp.Amuru" Version="$AMURU_VERSION" />
+    <PackageReference Include="TimeWarp.Amuru.Tools" Version="$AMURU_TOOLS_VERSION" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="System.Diagnostics" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="TimeWarp.Amuru" />
+    <Using Include="TimeWarp.Mediator" />
+    <Using Include="TimeWarp.Nuru" />
+    <Using Include="TimeWarp.Terminal" />
+    <Using Include="DevCli" />
+  </ItemGroup>
+</Project>
+CSPROJ
+    cat >"$proj_dir/Program.cs" <<'PROGRAM'
+NuruApp nuruApp = NuruApp.CreateBuilder()
+  .WithName("devcli-consumer")
+  .ConfigureServices(services =>
+  {
+    services.AddSingleton<IRepoCleanService, RepoCleanService>();
+    services.AddSingleton<NuGetVersionService>();
+    services.AddSingleton<IRepoConfigService, RepoConfigService>();
+    services.AddSingleton<IPackableProjectService, PackableProjectService>();
+  })
+  .DiscoverEndpoints()
+  .Build();
+
+return await nuruApp.RunAsync(args);
+PROGRAM
+    cp "$proj_dir/devcli-consumer.csproj" "$proj_dir/Program.cs" "$OUT/devcli/"
+    run_logged "$OUT/devcli/restore.log" dotnet restore "$proj_dir/devcli-consumer.csproj"
+    devcli_pkg="$NUGET_PACKAGES/timewarp.nuru.devcli/$(tr '[:upper:]' '[:lower:]' <<<"$VERSION")"
+    if [[ $RUN_RC -ne 0 ]]; then
+      record devcli "$vendor_label" FAIL devcli/restore.log "restore failed"
+    elif ! grep -rqF "$DEVCLI_VENDOR_CONFIG" "$devcli_pkg/content" 2>/dev/null; then
+      # Releases before the vendor path (4.0.0-beta.25 and older) read the pilot or legacy file
+      # only. Their verification still passes; the summary says the smoke did not apply.
+      (cd "$devcli_pkg" && grep -rnF "dev.jsonc" content) >"$OUT/devcli/config-paths.txt" 2>/dev/null
+      record devcli "$vendor_label" N/A devcli/config-paths.txt "TimeWarp.Nuru.DevCli $VERSION predates the vendor config path"
+    else
+      run_logged "$OUT/devcli/build.log" dotnet build "$proj_dir/devcli-consumer.csproj" -c Release -nr:false --no-restore
+      DEVCLI_DLL="$proj_dir/bin/Release/net11.0/devcli-consumer.dll"
+      if [[ $RUN_RC -ne 0 || ! -e "$DEVCLI_DLL" ]]; then
+        errors="$(project_errors "$OUT/devcli/build.log" "$proj_dir/devcli-consumer.csproj")"
+        record devcli "devcli consumer compiles against TimeWarp.Nuru.DevCli $VERSION" FAIL devcli/build.log "$(printf '%s' "$errors" | head -1)"
+        record devcli "$vendor_label" FAIL devcli/build.log "consumer did not compile"
+      else
+        record devcli "devcli consumer compiles against TimeWarp.Nuru.DevCli $VERSION" PASS devcli/build.log
+        # A fresh repository holding only the vendor file. An unknown checkVersionConfig.feeds name
+        # is a configuration error before any package lookup, so the outcome is deterministic and
+        # needs no network: the sentinel in the error can only come from the file.
+        DEVCLI_REPO="$WORK/devcli/repo"
+        mkdir -p "$DEVCLI_REPO/$(dirname "$DEVCLI_VENDOR_CONFIG")"
+        git -C "$DEVCLI_REPO" init -q
+        printf '{\n  // Written by nuru-consumer-check.sh (task 635)\n  "checkVersionConfig": { "feeds": "%s" }\n}\n' \
+          "$DEVCLI_SENTINEL" >"$DEVCLI_REPO/$DEVCLI_VENDOR_CONFIG"
+        cp "$DEVCLI_REPO/$DEVCLI_VENDOR_CONFIG" "$OUT/devcli/dev.jsonc"
+        run_logged "$OUT/devcli/01-vendor.log" find "$DEVCLI_REPO" -path "$DEVCLI_REPO/.git" -prune -o -type f -print
+        if [[ -e "$DEVCLI_REPO/$DEVCLI_PILOT_CONFIG" || -e "$DEVCLI_REPO/$DEVCLI_LEGACY_CONFIG" ]]; then
+          record devcli "$vendor_label" FAIL devcli/01-vendor.log "a pilot or legacy dev.jsonc is present"
+        else
+          devcli_case devcli/01-vendor.log "$vendor_label" 1 \
+            "checkVersionConfig.feeds in dev.jsonc has unknown feed(s): '$DEVCLI_SENTINEL'" "Warning:"
+        fi
+        # Control: the same repository without the file takes the defaults (no packages derived
+        # from an empty source/), so the sentinel above came from the vendor file.
+        rm -f "$DEVCLI_REPO/$DEVCLI_VENDOR_CONFIG"
+        devcli_case devcli/02-no-config.log "without $DEVCLI_VENDOR_CONFIG, dev check-version uses the defaults" 1 \
+          "no packable projects found under source/" "$DEVCLI_SENTINEL"
+      fi
+    fi
+  fi
+fi
+
+# ---------------------------------------------------------------------------------------------
 # Docs (nuru#296): compile every C# snippet that builds an app, from the docs of this release
 # ---------------------------------------------------------------------------------------------
 if has_step docs; then
@@ -642,13 +796,24 @@ fi
 # ---------------------------------------------------------------------------------------------
 # Evidence summary
 # ---------------------------------------------------------------------------------------------
-pass=0; fail=0; docdefects=0
+pass=0; fail=0; docdefects=0; na=0
+devcli_outcome=""; devcli_detail=""
 for r in "${RESULTS[@]}"; do
   case "$(cut -d'|' -f1,3 <<<"$r")" in
     docs\|*) [[ "$(cut -d'|' -f3 <<<"$r")" == "DOC-DEFECT" ]] && docdefects=$((docdefects + 1)) ;;
     *\|PASS) pass=$((pass + 1)) ;;
+    devcli\|N/A) na=$((na + 1)) ;;
     *) fail=$((fail + 1)) ;;
   esac
+  # The DevCli smoke outcome for the summary header: FAIL beats N/A beats PASS.
+  IFS='|' read -r s c st ev de <<<"$r"
+  if [[ "$s" == "devcli" ]]; then
+    case "$st" in
+      FAIL) devcli_outcome="FAIL"; devcli_detail="$c${de:+: $de}" ;;
+      N/A) [[ "$devcli_outcome" != "FAIL" ]] && { devcli_outcome="N/A"; devcli_detail="$de"; } ;;
+      PASS) [[ -z "$devcli_outcome" ]] && devcli_outcome="PASS" ;;
+    esac
+  fi
 done
 {
   echo "# Nuru consumer check: TimeWarp.Nuru $VERSION"
@@ -658,7 +823,10 @@ done
   echo "- Source: \`$SOURCE\` (private cache, \`<clear/>\` nuget.config)"
   echo "- Docs: \`$DOCS_REF\` ($DOCS)$([[ $DOCS_STRICT -eq 1 ]] && echo ", --docs-strict")"
   echo "- Run: $STAMP, dotnet $(dotnet --version)"
-  echo "- Release verdict (launch, cache, probes, cli): **$([[ $fail -eq 0 ]] && echo PASS || echo FAIL)**: $pass passed, $fail failed"
+  echo "- Release verdict (launch, cache, probes, cli, devcli): **$([[ $fail -eq 0 ]] && echo PASS || echo FAIL)**: $pass passed, $fail failed$([[ $na -gt 0 ]] && echo ", $na not applicable")"
+  if has_step devcli; then
+    echo "- DevCli vendor config smoke (\`$DEVCLI_VENDOR_CONFIG\`, packaged DevCli run by a consumer): **${devcli_outcome:-FAIL}**${devcli_detail:+ ($devcli_detail)}"
+  fi
   has_step docs && echo "- Docs out of date with source: **$docdefects** doc defects ($([[ $DOCS_STRICT -eq 1 ]] && echo "failing the run, --docs-strict" || echo "report only, not part of the verdict"))"
   echo
   echo "## Release verdict"
@@ -687,6 +855,6 @@ done
 } >"$OUT/summary.md"
 
 echo
-echo "summary: $OUT/summary.md ($pass passed, $fail failed, $docdefects doc defects)"
+echo "summary: $OUT/summary.md ($pass passed, $fail failed, $na not applicable, $docdefects doc defects)"
 if [[ $KEEP -eq 0 ]]; then rm -rf "$WORK"; else echo "work kept: $WORK"; fi
 exit "$FAILED"

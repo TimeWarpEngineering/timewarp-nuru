@@ -47,6 +47,14 @@ Gates (run on this tree):
 - `dev-cli-config-01` and `dev-cli-config-02` are multi-mode safe and are also compiled into the CI `JARIBU_MULTI` assembly. `green-key-01-rules.cs` runs standalone in CI.
 - `ganda repo audit --fix`: 45 passed, 0 failed, 1 warning. The warning is `task-live-dead-end`: "1 live task(s) not judged (store read failed)". That is the audit's kanban store read, not this change. `--fix` changed no files.
 
+### Review disposition
+
+Round 1 (2026-12-19), effort 2, roster `general`. Reviewed `41a003654101bb1b577e7a8d2ac1260e2b072acf`. The implementer restatement matches the task. Counts: bug 0, suggestion 0, nit 0; open 0. Disposition: **clean**. No misread. The host writes `review/round-1/` from the review answer. Framework: `kanban/in-progress/632-discover-vendor-scoped-dev-cli-configuration/review/review-framework.md`.
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - `./bin/dev build` passed on the first tree while the content had TWA0023 and CA1859 errors, because it does not compile `source/timewarp-nuru-devcli/content`. Only the devcli test runfiles and `dev self-install` compile it. This repo's instructions already record that (`.agent/local/nuru-specific.md`, task 588).
@@ -55,3 +63,5 @@ Gates (run on this tree):
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f224d66d-865c-43a5-8711-de04c7a187a5, max-turns 500, Done — 2026-12-19T10:35:12Z
+- Review oracle: round 1, effort 2, roster general (grok), clean, 0 findings — 2026-12-19
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28ddf-482b-78a0-9ea1-99a13215eb3c, max-turns 120, artifacts verdict.json — 2026-12-19T10:39:47Z

@@ -50,3 +50,7 @@ Expect:
 - beta.25: exit 0. `summary.md` shows `DevCli vendor config smoke ... **N/A** (TimeWarp.Nuru.DevCli 4.0.0-beta.25 predates the vendor config path)`.
 - Candidate: exit 0, 5 passed. `summary.md` shows `DevCli vendor config smoke ... **PASS**`. `devcli/01-vendor.log` lists only `.tools/timewarp/dev-cli/dev.jsonc` and has the `unknown feed(s): 'nuru-verify-vendor-sentinel'` error. `devcli/02-no-config.log` has `no packable projects found under source/` and no sentinel.
 - CI: the `DevCli consumer check` (samples stage) and the `dev-cli-config-*` tests run unchanged.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1fc47cd6-c13e-49a8-84af-6083e8fb8d15, max-turns 500, Done — 2026-12-19T16:47:27Z

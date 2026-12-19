@@ -7,8 +7,8 @@ Release the next Nuru beta so consumers can use DevCli's backwards-compatible .t
 ## Checklist
 
 - [x] Bump the shared package version.
-- [ ] Merge the bump and verify master CI and attestation.
-- [ ] Publish and verify the six packages and consumer checks.
+- [x] Merge the bump and verify master CI and attestation.
+- [x] Publish and verify the six packages and consumer checks.
 
 ## Session
 

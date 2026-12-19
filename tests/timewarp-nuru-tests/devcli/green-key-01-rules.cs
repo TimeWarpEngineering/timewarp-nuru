@@ -11,6 +11,8 @@
 //   dotnet run --file tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs
 // - A workflow job `if` is evaluated before the matrix exists, so reading matrix there is a workflow-file error; step
 //   `if`s below runs-on may read matrix.stage.
+// - Task 630-003: no blanket .tools/** exclusion. A config, baseline, or hook under .tools/ or the legacy
+//   .timewarp/ and .githooks/ paths is a code input, so moving or editing one needs a fresh key.
 #endregion
 
 #if !JARIBU_MULTI
@@ -82,6 +84,18 @@ public class GreenKeyRulesTests
     GreenKeyManifest.IsCodeInputPath("global.json").ShouldBeFalse();
     GreenKeyManifest.IsCodeInputPath(".github/workflows/workflow.yml").ShouldBeFalse();
     GreenKeyManifest.IsCodeInputPath(".github/scripts/build.sh").ShouldBeFalse();
+    await Task.CompletedTask;
+  }
+
+  public static async Task Tool_config_baselines_and_hooks_stay_code_inputs_in_both_layouts()
+  {
+    GreenKeyManifest.IsCodeInputPath(".tools/devcli/dev.jsonc").ShouldBeTrue();
+    GreenKeyManifest.IsCodeInputPath(".tools/ganda/audit/suppression-baseline.json").ShouldBeTrue();
+    GreenKeyManifest.IsCodeInputPath(".tools/ganda/audit/line-cap-baseline.json").ShouldBeTrue();
+    GreenKeyManifest.IsCodeInputPath(".tools/ganda/hooks/pre-commit").ShouldBeTrue();
+    GreenKeyManifest.IsCodeInputPath(".timewarp/dev.jsonc").ShouldBeTrue();
+    GreenKeyManifest.IsCodeInputPath(".timewarp/suppression-baseline.json").ShouldBeTrue();
+    GreenKeyManifest.IsCodeInputPath(".githooks/pre-commit").ShouldBeTrue();
     await Task.CompletedTask;
   }
 

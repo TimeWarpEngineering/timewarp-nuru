@@ -25,7 +25,8 @@ Smoke:
 - `git diff --name-status -M origin/master HEAD -- .timewarp .tools` shows three `R100` renames and nothing else.
 - `ganda repo audit` in this worktree: `analyzer-suppressions` (285, none above the baseline), `source-file-line-cap` and `workflow-packages-read` pass.
 - Add `#pragma warning disable CA1822` to any source file and run `ganda repo audit`: `analyzer-suppressions` fails and names `.tools/ganda/audit/suppression-baseline.json`. Revert.
-- `report/matrix.sh` and `report/classify.sh` rerun the config matrix from any checkout: `DEV=<built dev binary> bash report/matrix.sh <checkout> <subdir> <base> <head>`, where head adds a non-markdown `.claude/` file. `DEV` defaults to `<checkout>/bin/dev`. The script touches only the two `dev.jsonc` files and restores them on exit, also after Ctrl-C.
+- `report/matrix.sh` and `report/classify.sh` rerun the config matrix from any checkout: `DEV=<built dev binary> bash report/matrix.sh <checkout> <subdir> <base> <head>`, where head adds a non-markdown `.claude/` file. `DEV` defaults to `<checkout>/bin/dev`. The script touches only the two `dev.jsonc` files and restores them on exit, also after Ctrl-C. One run per checkout: the backup directory `<git-dir>/matrix-630-003-backup` is the lock.
+- `bash report/matrix-check.sh <checkout>` clones the checkout to a temporary directory and checks the matrix: a normal run, a failed backup, a failed restore and overlapping runs. Expect 16 `PASS` lines and exit 0.
 
 Expect:
 - New-only, legacy-only and identical copies skip the build for a `.claude/pilot.txt` change (config read). Differing copies use `.tools` and warn with both paths. Absent config builds (defaults). A malformed `.tools` file builds, names that file, and does not fall back to a valid legacy file. Same results in a clean clone and in a linked worktree invoked from `source/timewarp-nuru` ([report/config-matrix.txt](report/config-matrix.txt)).
@@ -35,6 +36,9 @@ Gates (run on this tree):
 - `./bin/dev build`: passed, 0 errors (log `/tmp/630-003/build.log`).
 - `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs`: PASS, 15/15 (new `Tool_config_baselines_and_hooks_stay_code_inputs_in_both_layouts`; `Workflow_skips_stages_and_republishes_carried_packages` still passes after the `workflow.yml` comment edit). Standalone runfile (`#if !JARIBU_MULTI`).
 - Fix pass (review round 1 M1, M2), on this tree: `./bin/dev build` passed, 0 warnings, 0 errors (log `/tmp/630-003-fix/build.log`). No test file added or edited; the change is two shell scripts under `report/`, checked by the scratch runs below.
+- Fix pass 2 (review round 2 M3, M4), on this tree: `./bin/dev build` passed, 0 warnings, 0 errors (log `/tmp/630-003-fix3/build.log`). No test file added or edited; the change is `report/matrix.sh` and the new scratch check `report/matrix-check.sh`.
+- Fix pass 2: `bash report/matrix-check.sh <this worktree>`: exit 0, 16/16 PASS. The same check run against the round-2 `matrix.sh`: exit 1, 11 FAIL (a failed backup deleted `.tools/devcli/dev.jsonc`).
+- Fix pass 2: `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`, store read failed; not this change). `--fix` changed nothing.
 - Fix pass: `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`, store read failed; not this change). `--fix` changed nothing.
 - `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`: one live task not judged, store read failed; not this change). `--fix` changed nothing.
 
@@ -43,7 +47,7 @@ Evidence (`report/`):
 - [report/pre-audit.txt](report/pre-audit.txt), [report/post-move-audit.txt](report/post-move-audit.txt): before and after the pure move (44 and 45 pass; the only difference is `dev-audit`, which now runs because `.tools/` is a build path).
 - [report/ratchet-audit.txt](report/ratchet-audit.txt): a raised suppression and a raised line count each fail after the move.
 - [report/rollback-audit.txt](report/rollback-audit.txt): rollback in a scratch clone.
-- [report/config-matrix.txt](report/config-matrix.txt), [report/matrix.sh](report/matrix.sh), [report/classify.sh](report/classify.sh).
+- [report/config-matrix.txt](report/config-matrix.txt), [report/matrix.sh](report/matrix.sh), [report/classify.sh](report/classify.sh), [report/matrix-check.sh](report/matrix-check.sh).
 
 ### Fix pass: review round 1
 
@@ -55,16 +59,28 @@ Evidence (`report/`):
   - Full run in a legacy-layout linked worktree (b03243e9, no `.tools/`): exit 0, `.timewarp` files identical, and the `.tools/` the run created is gone.
   - SIGINT and SIGTERM to the process group mid-run (after 3 rows): exit 130 and 143, files identical.
   - `DEV=/nonexistent` and a `DEV` that exits 7: matrix exit 1, row named, files identical.
-- Limit: run one matrix per checkout at a time. A second run started while the first has its scratch files in place saves those as the originals (seen in a botched first interrupt test here, and now in the script header).
+- Limit (closed by fix pass 2, M4): a second run started while the first had its scratch files in place saved those as the originals. This happened in a botched first interrupt test.
+
+### Fix pass: review round 2
+
+- M3 fixed. The backup is no longer a `mktemp` directory under `/tmp`. `matrix.sh` creates `<git-dir>/matrix-630-003-backup` with one checked `mkdir`, copies each config file there and compares the copy with `cmp`. When either step fails it removes that directory, changes nothing and exits 2. The restore trap is installed only after both copies are saved. The restore writes each saved copy back without deleting the file first and checks it with `cmp`. It removes a file only when no copy was saved, because that file did not exist before the run. When any write fails, the restore keeps the backup directory, prints where each copy goes, and exits 1. It removes the backup only after both files are restored.
+- M4 fixed. That same `mkdir` is the per-checkout lock: `--absolute-git-dir` is per linked worktree, and `mkdir` is atomic. A second run refuses with exit 2 while the directory exists, before it reads or changes any config. It also refuses after a failed restore or a SIGKILL, when the directory still holds the originals. The message says to restore from it, then remove it.
+- `report/matrix-check.sh` is the scratch check. It clones the checkout to a `mktemp` directory, commits `.claude/pilot.txt` as head, and gives the clone a differing legacy `.timewarp/dev.jsonc` beside `.tools/devcli/dev.jsonc`. Then it checks:
+  1. A normal run exits 0, both files are unchanged, and no backup is left.
+  2. With an unreadable `.tools/devcli/dev.jsonc`, the backup fails: exit 2, the files are unchanged, and no backup is left.
+  3. A DevCli stub makes the file and its directory read-only, so the restore fails: exit 1, the backup holds both original files byte for byte, and the message names the backup. A second run refuses with exit 2. Copying the backup back restores the originals.
+  4. Overlapping runs, the first using a DevCli wrapper that sleeps 2 s: the second run exits 2 with the "another matrix run is active" message, the first exits 0, and both files are unchanged.
 
 ### Review disposition
+
+Round 2 at `e95afabf649d6dcc3e92665e0a40be7fb32f8568` (general, effort 2) requests a fix pass. Two bugs are fixed (M1, M2) and two are open (M3, M4). No suggestions, nits or exceptions. The recorded clone, linked checkout, interrupt and classifier failure checks cover the original findings. Failed backups or restores can still lose configuration, and the overlapping runs observed during validation can restore scratch data. See [round 2](review/round-2/merged.md).
 
 Round 1 at `43ce2ac97fc48c8742b850a46a96fb2be167c759` (general, effort 2) requests a fix pass. Two bugs remain open, M1 and M2. The three renames preserve the recorded blobs. The validation scripts depend on temporary paths and can delete unrelated worktree state. Hosted checks remain pending. See [framework](review/review-framework.md) and [round 1](review/round-1/merged.md).
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Blocked — open M3, M4
 ## Notes
 
 ### Pilot record (before the move)
@@ -121,3 +137,4 @@ None.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 45cfc7ba-8c2a-4936-bfbc-0344168fa176, max-turns 500, Done — 2026-12-19T05:44:17Z
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 120), artifacts verdict.json — 2026-12-19T05:45:39Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 881795e9-4779-4294-abde-7e1a1a3412e2, max-turns 500, Done — 2026-12-19T05:52:55Z
+- Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7c730419-79ff-4cc8-80ba-ef3f932c3297, max-turns 500, Done — 2026-12-19T06:00:37Z

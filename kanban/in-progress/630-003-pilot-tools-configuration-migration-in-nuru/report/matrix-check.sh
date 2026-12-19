@@ -7,6 +7,9 @@
 #   3. restore fails (DevCli stub makes the file read-only): exit 1, backup kept with the
 #      original bytes, a second run refuses (exit 2), recovery from the backup gives the originals
 #   4. overlapping runs: the second exits 2 while the first runs, the first exits 0, files unchanged
+#   5. backup interrupted: SIGKILL while the first copy is half written leaves the backup
+#      without its `complete` marker and the originals in place; the next run refuses (exit 2)
+#      and says not to restore; removing the backup as told lets a run pass, files unchanged
 # DevCli is $DEV when set, else <checkout>/bin/dev. Exits 1 when any check fails.
 set -u
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -52,8 +55,10 @@ check "3 restore failure exits 1 (got $rc)" '[ $rc -eq 1 ]'
 check "3 backup kept with the original .tools bytes" 'cmp -s "$bak/tools" <(git -C "$c" show HEAD:.tools/devcli/dev.jsonc)'
 check "3 backup kept with the original legacy bytes" '[ "$(sha1sum < "$bak/legacy")" = "$(sed "s#, \".claude/\\*\\*\"##" "$bak/tools" | sha1sum)" ]'
 check "3 message names the backup" 'grep -q "restore failed" "$work/err.txt"'
+check "3 backup has its complete marker" '[ -e "$bak/complete" ]'
 matrix "$DEV"; rc=$?
 check "3 a second run refuses (got $rc)" '[ $rc -eq 2 ] && [ -e "$bak/tools" ]'
+check "3 the refusal says to restore from the backup" 'grep -q "restore from it" "$work/err.txt"'
 chmod 755 "$(dirname "$T")"; chmod 644 "$T"
 cp -p "$bak/tools" "$T" && cp -p "$bak/legacy" "$L" && rm -rf "$bak"
 check "3 recovery from the backup gives the originals" '[ "$(sums)" = "$want" ]'
@@ -70,4 +75,26 @@ check "4 overlapping run refuses (got $brc)" '[ $brc -eq 2 ] && grep -q "another
 check "4 first run exits 0 (got $arc)" '[ $arc -eq 0 ]'
 check "4 files unchanged" '[ "$(sums)" = "$want" ]'
 check "4 no backup left" '[ ! -e "$bak" ]'
+
+# A cp that writes 10 bytes of its source, then hangs, stands in for a copy cut off by SIGKILL.
+slowbin=$work/slow-cp
+mkdir -p "$slowbin"
+printf '#!/usr/bin/env bash\necho $$ > "%s"\nhead -c 10 "${@: -2:1}" > "${@: -1}"\nexec sleep 60\n' "$work/cp.pid" > "$slowbin/cp"
+chmod +x "$slowbin/cp"
+rm -f "$work/cp.pid"
+PATH=$slowbin:$PATH DEV=$DEV bash "$here/matrix.sh" "$c" . "$base" "$head" > "$work/k.txt" 2>&1 &
+kpid=$!
+until [ -s "$bak/tools" ] || ! kill -0 $kpid 2>/dev/null; do sleep 0.1; done
+kill -KILL $kpid 2>/dev/null; wait $kpid 2>/dev/null
+[ -s "$work/cp.pid" ] && kill "$(cat "$work/cp.pid")" 2>/dev/null
+check "5 the killed run left a partial backup without its marker" '[ -e "$bak/tools" ] && [ ! -e "$bak/complete" ] && ! cmp -s "$bak/tools" "$T"'
+check "5 files unchanged after the kill" '[ "$(sums)" = "$want" ]'
+matrix "$DEV"; rc=$?
+check "5 the next run refuses (got $rc)" '[ $rc -eq 2 ] && grep -q "do not restore from it; remove it" "$work/err.txt"'
+check "5 files unchanged after the refusal" '[ "$(sums)" = "$want" ]'
+rm -rf "$bak"
+matrix "$DEV"; rc=$?
+check "5 after removing the backup a run exits 0 (got $rc)" '[ $rc -eq 0 ]'
+check "5 files unchanged" '[ "$(sums)" = "$want" ]'
+check "5 no backup left" '[ ! -e "$bak" ]'
 exit $fail

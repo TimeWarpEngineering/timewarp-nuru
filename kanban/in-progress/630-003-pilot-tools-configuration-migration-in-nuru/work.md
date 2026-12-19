@@ -73,6 +73,8 @@ Evidence (`report/`):
 
 ### Review disposition
 
+Round 3 at `55bb012ffe33aa7bc863aa26375789705f726423` (general, effort 2) requests a fix pass. Four bugs are fixed (M1–M4) and one is open (M5). No suggestions, nits or exceptions. The recorded 16 scratch checks cover ordinary backup and restore failures and overlapping runs. The recovery instructions still treat an interrupted backup as complete. Publish verified copies together before changing either config and distinguish incomplete saves in the recovery message. See [framework](review/review-framework.md) and [round 3](review/round-3/merged.md).
+
 Round 2 at `e95afabf649d6dcc3e92665e0a40be7fb32f8568` (general, effort 2) requests a fix pass. Two bugs are fixed (M1, M2) and two are open (M3, M4). No suggestions, nits or exceptions. The recorded clone, linked checkout, interrupt and classifier failure checks cover the original findings. Failed backups or restores can still lose configuration, and the overlapping runs observed during validation can restore scratch data. See [round 2](review/round-2/merged.md).
 
 Round 1 at `43ce2ac97fc48c8742b850a46a96fb2be167c759` (general, effort 2) requests a fix pass. Two bugs remain open, M1 and M2. The three renames preserve the recorded blobs. The validation scripts depend on temporary paths and can delete unrelated worktree state. Hosted checks remain pending. See [framework](review/review-framework.md) and [round 1](review/round-1/merged.md).
@@ -81,6 +83,7 @@ Round 1 at `43ce2ac97fc48c8742b850a46a96fb2be167c759` (general, effort 2) reques
 
 - Round 1: Blocked — open M1, M2
 - Round 2: Blocked — open M3, M4
+- Round 3: Blocked — open M5
 ## Notes
 
 ### Pilot record (before the move)

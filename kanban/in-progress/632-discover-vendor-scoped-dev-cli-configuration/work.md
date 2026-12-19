@@ -51,3 +51,7 @@ Gates (run on this tree):
 
 - `./bin/dev build` passed on the first tree while the content had TWA0023 and CA1859 errors, because it does not compile `source/timewarp-nuru-devcli/content`. Only the devcli test runfiles and `dev self-install` compile it. This repo's instructions already record that (`.agent/local/nuru-specific.md`, task 588).
 - `.github/workflows/workflow.yml` comments still name `.tools/devcli/dev.jsonc`, the file's current location. Nuru 633 updates them when it moves the file.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session f224d66d-865c-43a5-8711-de04c7a187a5, max-turns 500, Done — 2026-12-19T10:35:12Z

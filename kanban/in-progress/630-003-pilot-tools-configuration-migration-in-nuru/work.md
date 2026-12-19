@@ -26,7 +26,7 @@ Smoke:
 - `ganda repo audit` in this worktree: `analyzer-suppressions` (285, none above the baseline), `source-file-line-cap` and `workflow-packages-read` pass.
 - Add `#pragma warning disable CA1822` to any source file and run `ganda repo audit`: `analyzer-suppressions` fails and names `.tools/ganda/audit/suppression-baseline.json`. Revert.
 - `report/matrix.sh` and `report/classify.sh` rerun the config matrix from any checkout: `DEV=<built dev binary> bash report/matrix.sh <checkout> <subdir> <base> <head>`, where head adds a non-markdown `.claude/` file. `DEV` defaults to `<checkout>/bin/dev`. The script touches only the two `dev.jsonc` files and restores them on exit, also after Ctrl-C. One run per checkout: the backup directory `<git-dir>/matrix-630-003-backup` is the lock. Its `complete` marker is written only after both copies are saved and compared, before any config changes; a directory without it is an incomplete backup and must be removed, not restored.
-- `bash report/matrix-check.sh <checkout>` clones the checkout to a temporary directory and checks the matrix: a normal run, a failed backup, a failed restore, overlapping runs and a backup cut off by SIGKILL. Expect 25 `PASS` lines and exit 0.
+- `bash report/matrix-check.sh <checkout>` clones the checkout to a temporary directory and checks the matrix: a normal run, a failed backup, a failed restore, overlapping runs and a backup cut off by SIGKILL, TERM just before the backup's `complete` marker and TERM after the config changed. Expect 31 `PASS` lines and exit 0.
 
 Expect:
 - New-only, legacy-only and identical copies skip the build for a `.claude/pilot.txt` change (config read). Differing copies use `.tools` and warn with both paths. Absent config builds (defaults). A malformed `.tools` file builds, names that file, and does not fall back to a valid legacy file. Same results in a clean clone and in a linked worktree invoked from `source/timewarp-nuru` ([report/config-matrix.txt](report/config-matrix.txt)).
@@ -42,6 +42,9 @@ Gates (run on this tree):
 - Fix pass 3 (review round 3 M5), on this tree: `./bin/dev build` passed, 0 warnings, 0 errors (log `/tmp/630-003-fix4/build.log`). No test file added or edited; the change is `report/matrix.sh` and `report/matrix-check.sh`.
 - Fix pass 3: `bash report/matrix-check.sh <this worktree>`: exit 0, 25/25 PASS (log `/tmp/630-003-fix4/check.log`). The same check run against the round-3 `matrix.sh`: exit 1, 2 FAIL (`3 backup has its complete marker`, `5 the next run refuses`: the round-3 refusal told the operator to restore the partial backup).
 - Fix pass 3: `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`, store read failed; not this change). `--fix` changed nothing.
+- Fix pass 4 (review round 4 M6), on this tree: `./bin/dev build` passed, 0 warnings, 0 errors (log `/tmp/630-003-fix5/build.log`). No test file added or edited; the change is `report/matrix.sh` and `report/matrix-check.sh`.
+- Fix pass 4: `bash report/matrix-check.sh <this worktree>`: exit 0, 31/31 PASS (log `/tmp/630-003-fix5/check.log`). Check 7's run printed only its first row, so its TERM landed after the config changed.
+- Fix pass 4: `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`, store read failed; not this change). `--fix` changed nothing.
 - Fix pass: `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`, store read failed; not this change). `--fix` changed nothing.
 - `ganda repo audit --fix`: pass, 45 passed, 0 failed, 1 warning (`task-live-dead-end`: one live task not judged, store read failed; not this change). `--fix` changed nothing.
 
@@ -79,7 +82,14 @@ Evidence (`report/`):
 - M5 fixed. After both copies are saved and compared, `matrix.sh` writes the marker `<git-dir>/matrix-630-003-backup/complete`, and it changes no config before that marker exists. A failed marker write is a backup failure: exit 2, nothing changed, directory removed. When the lock directory already exists, the refusal now depends on the marker. With it, the message says to restore from the directory, then remove it. Without it, the message says another run is saving or an earlier run was killed while saving, that the backup is incomplete and the two config files are still the originals, and to remove the directory without restoring. Ctrl-C or TERM while saving now removes the partial directory (exit 130 or 143); only SIGKILL can leave one.
 - `report/matrix-check.sh` check 5 interrupts backup creation for real: a `cp` on `PATH` writes 10 bytes of `.tools/devcli/dev.jsonc` into the backup and hangs, and the check sends SIGKILL to the run. It then checks that the backup is partial and has no marker, both files are unchanged, the next run refuses with exit 2 and says not to restore, the files are still unchanged, and after removing the directory as told a run exits 0 with the files unchanged and no backup left. Check 3 now also checks that a failed restore keeps the marker and that the refusal says to restore from the backup.
 
+### Fix pass: review round 4
+
+- M6 fixed. `matrix.sh` installs its three traps once, before the lock `mkdir`, and never replaces them. The INT and TERM handlers only `exit 130` or `exit 143`. One EXIT handler, `cleanup`, does all cleanup, and a `phase` variable decides what it does: `none` (the lock is not ours) touches nothing; `saving` (no config changed) removes the possibly partial backup; `changed` restores from the backup. `phase` becomes `changed` only after the `complete` marker is written, so the handler restores only from a completed backup, and no signal can run a stale handler that discards the backup before the restore. `cleanup` ignores INT and TERM first, so a second signal cannot cut the restore short. A signal between the `mkdir` and `phase=saving` leaves an empty directory without the marker, which the refusal message already says to remove.
+- The handoff the review reproduced no longer exists, so no check can land in it. `report/matrix-check.sh` now sends TERM at the two points next to where it was: check 6, from a `cmp` on `PATH` while the saved legacy copy is compared (the last step before the marker): exit 143, files unchanged, no backup left. Check 7, from a DevCli stub during the first classifier run, after both config files were replaced: exit 143, both files restored, no backup left.
+
 ### Review disposition
+
+Round 4 at `c4f4e9e1dc884361779602b061e35139ddb6988f` (general, effort 1) requests a fix pass. Five bugs are fixed (M1–M5) and one is open (M6). No suggestions, nits or exceptions. The 25 recorded scratch checks cover incomplete backups and recovery. A targeted Bash signal check confirmed that TERM can still discard the backup and then invoke the EXIT restore handler during the trap handoff. Use one cleanup handler that checks the marker before restoring. See [framework](review/review-framework.md) and [round 4](review/round-4/merged.md).
 
 Round 3 at `55bb012ffe33aa7bc863aa26375789705f726423` (general, effort 2) requests a fix pass. Four bugs are fixed (M1–M4) and one is open (M5). No suggestions, nits or exceptions. The recorded 16 scratch checks cover ordinary backup and restore failures and overlapping runs. The recovery instructions still treat an interrupted backup as complete. Publish verified copies together before changing either config and distinguish incomplete saves in the recovery message. See [framework](review/review-framework.md) and [round 3](review/round-3/merged.md).
 
@@ -92,6 +102,7 @@ Round 1 at `43ce2ac97fc48c8742b850a46a96fb2be167c759` (general, effort 2) reques
 - Round 1: Blocked — open M1, M2
 - Round 2: Blocked — open M3, M4
 - Round 3: Blocked — open M5
+- Round 4: Blocked — open M6
 ## Notes
 
 ### Pilot record (before the move)
@@ -150,3 +161,4 @@ None.
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 881795e9-4779-4294-abde-7e1a1a3412e2, max-turns 500, Done — 2026-12-19T05:52:55Z
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7c730419-79ff-4cc8-80ba-ef3f932c3297, max-turns 500, Done — 2026-12-19T06:00:37Z
 - Implement oracle: implement-fix-4 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session cb3fde0b-9ef6-4e01-ae11-b6841ef95bbf, max-turns 500, Done — 2026-12-19T06:07:43Z
+- Implement oracle: implement-fix-5 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ee87b9da-a30d-4474-bb78-ebf64eb1ef2a, max-turns 500, Done — 2026-12-19T06:15:15Z

@@ -257,7 +257,7 @@ padded or standard-alphabet re-encoding of an otherwise-valid 64-byte signature 
 on the underlying `git fetch`/`git notes show` calls so the English-substring match on their
 stderr is locale-stable rather than assuming the runner's locale.
 
-`dev.jsonc` example (see this repo's own `.tools/devcli/dev.jsonc` for a live, commented
+`dev.jsonc` example (see this repo's own `.tools/timewarp/dev-cli/dev.jsonc` for a live, commented
 one):
 
 ```jsonc

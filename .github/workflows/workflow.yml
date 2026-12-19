@@ -11,7 +11,7 @@ on:
     # artifact. No run keeps that true. Required checks gate pull requests, not
     # pushes, so nothing waits on a missing push run. Pull requests do not
     # read this list: the `changes` job below runs PullRequestBuildClassifier
-    # (task 595) with the additions in .timewarp/dev.jsonc pullRequestBuild.
+    # (task 595) with the additions in .tools/devcli/dev.jsonc pullRequestBuild.
     # readme.md and assets/logo.png are packed into the nupkgs, so they stay
     # code here and are pullRequestBuild.buildPaths there.
     paths-ignore:
@@ -61,7 +61,7 @@ jobs:
     # 476/479/565/587). `dev workflow --stage classify` runs
     # PullRequestBuildClassifier (TimeWarp.Nuru.DevCli content) and writes
     # code=false only when every changed path is a declared non-build path.
-    # The rule and this repo's additions (.timewarp/dev.jsonc pullRequestBuild)
+    # The rule and this repo's additions (.tools/devcli/dev.jsonc pullRequestBuild)
     # live in C#, not here. Only pull requests are classified; every other
     # event, and any failure here, means code=true. `ci` is the required check;
     # a skipped job reports success, so a kanban-only PR stays mergeable

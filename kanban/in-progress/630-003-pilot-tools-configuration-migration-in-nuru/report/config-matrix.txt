@@ -1,0 +1,51 @@
+# base=09d06c34e8e3f9ff78923f648315697cbd92aa13 head=7c6ba921b2f49f6a8930eaa8499fb390bdbe9cb4 (.claude/pilot.txt added)
+===== CLEAN CHECKOUT (root)
+### new-only (expect skip)
+Pull request changes only declared non-build paths. Skipping build and test. The rule is PullRequestBuildClassifier (TimeWarp.Nuru.DevCli). (1 changed paths)
+exit=0 output=code=false
+### legacy-only (expect skip)
+Pull request changes only declared non-build paths. Skipping build and test. The rule is PullRequestBuildClassifier (TimeWarp.Nuru.DevCli). (1 changed paths)
+exit=0 output=code=false
+### both identical (expect skip, no warning)
+Pull request changes only declared non-build paths. Skipping build and test. The rule is PullRequestBuildClassifier (TimeWarp.Nuru.DevCli). (1 changed paths)
+exit=0 output=code=false
+### both different, .tools has .claude (expect skip + warning)
+Pull request changes only declared non-build paths. Skipping build and test. The rule is PullRequestBuildClassifier (TimeWarp.Nuru.DevCli). (1 changed paths)
+Warning: .tools/devcli/dev.jsonc and .timewarp/dev.jsonc both exist and differ. Using .tools/devcli/dev.jsonc; .timewarp/dev.jsonc is ignored and nothing is merged. Make the files identical while older tools still read .timewarp/dev.jsonc, or delete it.
+exit=0 output=code=false
+### both different, legacy has .claude (expect build + warning: .tools wins)
+Build path changed: .claude/pilot.txt. Full build.
+Warning: .tools/devcli/dev.jsonc and .timewarp/dev.jsonc both exist and differ. Using .tools/devcli/dev.jsonc; .timewarp/dev.jsonc is ignored and nothing is merged. Make the files identical while older tools still read .timewarp/dev.jsonc, or delete it.
+exit=0 output=code=true
+### absent (expect build: defaults)
+Build path changed: .claude/pilot.txt. Full build.
+exit=0 output=code=true
+### malformed .tools, valid legacy (expect build naming .tools, no fallback)
+.tools/devcli/dev.jsonc could not be read (Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $.pullRequestBuild | LineNumber: 1 | BytePositionInLine: 0.). Full build.
+Warning: .tools/devcli/dev.jsonc and .timewarp/dev.jsonc both exist and differ. Using .tools/devcli/dev.jsonc; .timewarp/dev.jsonc is ignored and nothing is merged. Make the files identical while older tools still read .timewarp/dev.jsonc, or delete it.
+exit=0 output=code=true
+===== LINKED WORKTREE (invoked from source/timewarp-nuru)
+### new-only (expect skip)
+Pull request changes only declared non-build paths. Skipping build and test. The rule is PullRequestBuildClassifier (TimeWarp.Nuru.DevCli). (1 changed paths)
+exit=0 output=code=false
+### legacy-only (expect skip)
+Pull request changes only declared non-build paths. Skipping build and test. The rule is PullRequestBuildClassifier (TimeWarp.Nuru.DevCli). (1 changed paths)
+exit=0 output=code=false
+### both identical (expect skip, no warning)
+Pull request changes only declared non-build paths. Skipping build and test. The rule is PullRequestBuildClassifier (TimeWarp.Nuru.DevCli). (1 changed paths)
+exit=0 output=code=false
+### both different, .tools has .claude (expect skip + warning)
+Pull request changes only declared non-build paths. Skipping build and test. The rule is PullRequestBuildClassifier (TimeWarp.Nuru.DevCli). (1 changed paths)
+Warning: .tools/devcli/dev.jsonc and .timewarp/dev.jsonc both exist and differ. Using .tools/devcli/dev.jsonc; .timewarp/dev.jsonc is ignored and nothing is merged. Make the files identical while older tools still read .timewarp/dev.jsonc, or delete it.
+exit=0 output=code=false
+### both different, legacy has .claude (expect build + warning: .tools wins)
+Build path changed: .claude/pilot.txt. Full build.
+Warning: .tools/devcli/dev.jsonc and .timewarp/dev.jsonc both exist and differ. Using .tools/devcli/dev.jsonc; .timewarp/dev.jsonc is ignored and nothing is merged. Make the files identical while older tools still read .timewarp/dev.jsonc, or delete it.
+exit=0 output=code=true
+### absent (expect build: defaults)
+Build path changed: .claude/pilot.txt. Full build.
+exit=0 output=code=true
+### malformed .tools, valid legacy (expect build naming .tools, no fallback)
+.tools/devcli/dev.jsonc could not be read (Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $.pullRequestBuild | LineNumber: 1 | BytePositionInLine: 0.). Full build.
+Warning: .tools/devcli/dev.jsonc and .timewarp/dev.jsonc both exist and differ. Using .tools/devcli/dev.jsonc; .timewarp/dev.jsonc is ignored and nothing is merged. Make the files identical while older tools still read .timewarp/dev.jsonc, or delete it.
+exit=0 output=code=true

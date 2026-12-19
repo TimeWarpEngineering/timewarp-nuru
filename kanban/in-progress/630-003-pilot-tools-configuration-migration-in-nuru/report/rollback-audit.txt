@@ -1,0 +1,95 @@
+═══ Repository Audit ═══
+Repo: repo
+
+──────────────────────────────── Audit Results ─────────────────────────────────
+Passed: 41 | Failed: 5 | Skipped: 3
+
+╭──────────────────────────────┬────────┬──────────┬─────────┬──────────────────────────────────────────────────────────────────────────────────╮
+│ Check                        │ Status │ Severity │ Fixable │ Message                                                                          │
+├──────────────────────────────┼────────┼──────────┼─────────┼──────────────────────────────────────────────────────────────────────────────────┤
+│ analyzer-suppressions        │  PASS  │   Info   │   YES   │ 285 analyzer suppressions, none above the baseline                               │
+│ assembly-metadata            │  PASS  │   Info   │   YES   │ TimeWarp.Build.Tasks is referenced                                               │
+│ banned-api-analyzers         │  PASS  │   Info   │   YES   │ BannedApiAnalyzers configuration is present                                      │
+│ banned-symbols               │  PASS  │   Info   │   YES   │ Required banned API rules are present                                            │
+│ bin-dev                      │  FAIL  │ Warning  │   YES   │ bin/dev is not built yet (gitignored build output); attest and the wave build i… │
+│ ci-code-coverage             │  PASS  │   Info   │   YES   │ CI collects code coverage and uploads it                                         │
+│ cpm-consistency              │  PASS  │   Info   │   NO    │ CPM is consistent                                                                │
+│ dev-audit                    │  SKIP  │   Info   │   NO    │ bin/dev is missing; dev audit was not run                                        │
+│ dev-cli-capabilities         │  SKIP  │   Info   │   NO    │ bin/dev is not built yet; capabilities are checked once it is built              │
+│ dev-cli-telemetry            │  PASS  │   Info   │   NO    │ dev CLI calls UseTelemetry (tools/dev-cli/dev.cs)                                │
+│ dev-workflow-classifier      │  PASS  │   Info   │   NO    │ dev workflow calls PullRequestBuildClassifier.DecideAsync                        │
+│ directory-packages-props     │  PASS  │   Info   │   YES   │ Directory.Packages.props exists                                                  │
+│ directory-structure          │  PASS  │   Info   │   YES   │ Expected directory structure is present                                          │
+│ editorconfig                 │  PASS  │   Info   │   NO    │ TimeWarp .editorconfig sentinels present                                         │
+│ editorconfig-charset         │  PASS  │   Info   │   NO    │ charset = utf-8 resolved for source files                                        │
+│ envrc                        │  PASS  │   Info   │   YES   │ PATH_add bin is present                                                          │
+│ global-usings-analyzer       │  PASS  │   Info   │   YES   │ TimeWarp.SourceGenerators pin, PackageReference, and TW0007 filename `global-us… │
+│ glossary                     │  PASS  │   Info   │   NO    │ glossary.md is present                                                           │
+│ glossary-stale               │  PASS  │   Info   │   NO    │ Every glossary entry appears outside glossary.md                                 │
+│ kanban-flat-kitchens         │  PASS  │   Info   │   YES   │ No flat kanban kitchens                                                          │
+│ kanban-landed                │  PASS  │   Info   │   YES   │ Live claim kitchens match origin-home                                            │
+│ kebab-path-names             │  PASS  │   Info   │   YES   │ All path basenames are kebab-case                                                │
+│ memsearch-scaffold           │  FAIL  │ Warning  │   NO    │ Memsearch leftovers or outdated hooks: core.hooksPath is '/dev/null', which gan… │
+│ msbuild-repository-props     │  PASS  │   Info   │   YES   │ msbuild/repository.props exists and is imported by root Directory.Build.props    │
+│ nuget-package-icon           │  PASS  │   Info   │   YES   │ NuGet package icon metadata is configured                                        │
+│ nuget-package-urls           │  PASS  │   Info   │   YES   │ NuGet PackageProjectUrl and RepositoryUrl are configured                         │
+│ package-pin-currency         │  PASS  │   Info   │   YES   │ Microsoft.CodeAnalysis.BannedApiAnalyzers pin 5.6.0 is the latest from nuget.or… │
+│ region-annotations           │  PASS  │   Info   │   NO    │ No judged source file lacks #region Purpose                                      │
+│ released-version             │  PASS  │  Error   │   YES   │ source version 4.0.0-beta.25; origin has no readable <Version>; nothing to bump  │
+│ repository-root-alignment    │  PASS  │   Info   │   NO    │ $(RepositoryRoot) correctly resolves to git root                                 │
+│ required-gitignore-entries   │  PASS  │   Info   │   YES   │ Root .gitignore has every required entry                                         │
+│ runfile-executable           │  PASS  │   Info   │   YES   │ All tracked runfile shebang(s) carry the executable bit                          │
+│ runfile-project-directives   │  PASS  │   Info   │   YES   │ All 301 #:project directive(s) use MSBuild variables                             │
+│ runfile-shebang              │  PASS  │   Info   │   YES   │ All 443 runfile shebang(s) use the standard line                                 │
+│ runner-group                 │  FAIL  │  Error   │   NO    │ Could not determine whether the repository is private (gh repo view --json isPr… │
+│ self-hosted-runner           │  FAIL  │  Error   │   NO    │ Could not determine whether the repository is private (gh repo view --json isPr… │
+│ slnx                         │  PASS  │   Info   │   YES   │ .slnx file is present                                                            │
+│ source-comments              │  SKIP  │   Info   │   NO    │ source-comments is off until [ganda.audit] source-comments.include names a lang… │
+│ source-directory-build-props │  PASS  │   Info   │   YES   │ source/Directory.Build.props has Version 4.0.0-beta.25                           │
+│ source-file-line-cap         │  PASS  │   Info   │   NO    │ No source file exceeds the 500 line cap                                          │
+│ task-branch-upstream         │  PASS  │   Info   │   YES   │ Task branches track their own origin branch                                      │
+│ task-live-dead-end           │  PASS  │ Warning  │   NO    │ 2 live task(s), each with a legal exit                                           │
+│ test-home-isolation          │  PASS  │   Info   │   NO    │ tests do not mutate process-wide home variables                                  │
+│ vscode-settings-gitignore    │  PASS  │   Info   │   YES   │ .vscode/settings.json is ignored and not tracked                                 │
+│ vscode-window-icon           │  FAIL  │ Warning  │   YES   │ VS Code window-icon configuration is incomplete                                  │
+│ workflow-file                │  PASS  │   Info   │   YES   │ .github/workflows/workflow.yml exists, pull_request covers feature/** and has n… │
+│ workflow-packages-read       │  PASS  │   Info   │   YES   │ checkVersionConfig.feeds is absent, so the feeds are nuget.org, which does not … │
+│ workflow-pwsh-shell          │  PASS  │   Info   │   YES   │ 1 workflow file(s) default to pwsh                                               │
+│ worktree-on-create-declared  │  PASS  │   Info   │   NO    │ worktree.onCreate is not declared; the default dev-cli ensure runs when tools/d… │
+╰──────────────────────────────┴────────┴──────────┴─────────┴──────────────────────────────────────────────────────────────────────────────────╯
+
+Repository has blocking audit failures.
+
+Recommended: fix these audit failures as part of your current task (boy-scout rule) and note what you fixed in the kitchen under ## Session or ## Results.
+Run `ganda repo audit --fix` for the fixable ones.
+For a check that does not apply to this repo, set `<check-id>.severity = off` under `[ganda.audit]` in .editorconfig with a comment explaining why.
+Only file a separate task when the fix is large enough to need its own review.
+
+───────────────────────────── Failed Check Details ─────────────────────────────
+
+bin-dev (Warning)
+  └─ bin/dev is not built yet (gitignored build output); attest and the wave build it when needed, or run `dev self-install`
+
+memsearch-scaffold (Warning)
+  └─ Memsearch leftovers or outdated hooks: core.hooksPath is '/dev/null', which ganda does not manage, so ganda leaves it. Git does not run the Ganda hooks under .githooks while it is set. To use them, unset it (`git config --unset core.hooksPath`) and run `ganda hooks install attest`.
+      • core.hooksPath is '/dev/null', which ganda does not manage, so ganda leaves it. Git does not run the Ganda hooks under .githooks while it is set. To use them, unset it (`git config --unset core.hooksPath`) and run `ganda hooks install attest`.
+
+runner-group (Error)
+  └─ Could not determine whether the repository is private (gh repo view --json isPrivate)
+
+self-hosted-runner (Error)
+  └─ Could not determine whether the repository is private (gh repo view --json isPrivate)
+
+vscode-window-icon (Warning)
+  └─ VS Code window-icon configuration is incomplete
+      • assets/origin-avatar.svg is missing
+      • assets/origin-avatar-labeled.svg is missing
+      • .vscode/settings.json is missing
+
+fail: 41 passed, 2 failed, 3 warnings
+Repository has blocking audit failures.
+bin-dev Warning bin/dev is not built yet (gitignored build output); attest and the wave build it when needed, or run `dev self-install`
+memsearch-scaffold Warning Memsearch leftovers or outdated hooks: core.hooksPath is '/dev/null', which ganda does not manage, so ganda leaves it. Git does not run the Ganda hooks under .githooks while it is set. To use them, unset it (`git config --unset core.hooksPath`) and run `ganda hooks install attest`.
+runner-group Error Could not determine whether the repository is private (gh repo view --json isPrivate)
+self-hosted-runner Error Could not determine whether the repository is private (gh repo view --json isPrivate)
+vscode-window-icon Warning VS Code window-icon configuration is incomplete

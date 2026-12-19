@@ -1,0 +1,25 @@
+== versions
+1.0.0-beta.40+8b374b1a662542260b581ced74e6be45b23d02f8
+flavour: r2r
+dev 1.0.0+5e5f220b2bd8582774fab259af85172b3598f90c
+17:    <Version>4.0.0-beta.25</Version>
+11.0.101
+git version 2.56.1
+== tracked
+100755 9ee5993e2aab7b5b42f3c77611222df4fa27ee34 0	.githooks/post-checkout
+100755 b58732649f3c631b815084e2ec712b91f321edb2 0	.githooks/post-commit
+100755 5324a87a8500fb8422910b2fec7bde5ae051aa45 0	.githooks/post-merge
+100755 aa96dd922d5260a8113c5f11490b2d1f91517e5c 0	.githooks/pre-commit
+100755 4048ec3cf97109793db3937cf6e090e9b860f514 0	.githooks/pre-push
+100755 c2b34c8a6dfcf1d344243a185e7fef987dd41260 0	.githooks/prepare-commit-msg
+100644 f9757407a2b841e9b2ea77784a26431697087b02 0	.timewarp/dev.jsonc
+100644 6cc5ee1728b5366b53dbbe3ff82d2b7bf1a88c16 0	.timewarp/line-cap-baseline.json
+100644 db5bed071f583e11989762e5a0a6ae7de4f22f40 0	.timewarp/suppression-baseline.json
+== hooksPath
+local	.githooks
+== HEAD
+b03243e9f1ef151c6712247580742d906f8ebfc6
+39ba0ebf82227bb9d2160a3a4055fc2bc745e690
+100644 blob f9757407a2b841e9b2ea77784a26431697087b02	.timewarp/dev.jsonc
+100644 blob 6cc5ee1728b5366b53dbbe3ff82d2b7bf1a88c16	.timewarp/line-cap-baseline.json
+100644 blob db5bed071f583e11989762e5a0a6ae7de4f22f40	.timewarp/suppression-baseline.json

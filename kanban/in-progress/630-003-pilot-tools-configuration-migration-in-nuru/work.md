@@ -81,6 +81,8 @@ Evidence (`report/`):
 
 ### Review disposition
 
+Round 4 at `c4f4e9e1dc884361779602b061e35139ddb6988f` (general, effort 1) requests a fix pass. Five bugs are fixed (M1–M5) and one is open (M6). No suggestions, nits or exceptions. The 25 recorded scratch checks cover incomplete backups and recovery. A targeted Bash signal check confirmed that TERM can still discard the backup and then invoke the EXIT restore handler during the trap handoff. Use one cleanup handler that checks the marker before restoring. See [framework](review/review-framework.md) and [round 4](review/round-4/merged.md).
+
 Round 3 at `55bb012ffe33aa7bc863aa26375789705f726423` (general, effort 2) requests a fix pass. Four bugs are fixed (M1–M4) and one is open (M5). No suggestions, nits or exceptions. The recorded 16 scratch checks cover ordinary backup and restore failures and overlapping runs. The recovery instructions still treat an interrupted backup as complete. Publish verified copies together before changing either config and distinguish incomplete saves in the recovery message. See [framework](review/review-framework.md) and [round 3](review/round-3/merged.md).
 
 Round 2 at `e95afabf649d6dcc3e92665e0a40be7fb32f8568` (general, effort 2) requests a fix pass. Two bugs are fixed (M1, M2) and two are open (M3, M4). No suggestions, nits or exceptions. The recorded clone, linked checkout, interrupt and classifier failure checks cover the original findings. Failed backups or restores can still lose configuration, and the overlapping runs observed during validation can restore scratch data. See [round 2](review/round-2/merged.md).
@@ -92,6 +94,7 @@ Round 1 at `43ce2ac97fc48c8742b850a46a96fb2be167c759` (general, effort 2) reques
 - Round 1: Blocked — open M1, M2
 - Round 2: Blocked — open M3, M4
 - Round 3: Blocked — open M5
+- Round 4: Blocked — open M6
 ## Notes
 
 ### Pilot record (before the move)

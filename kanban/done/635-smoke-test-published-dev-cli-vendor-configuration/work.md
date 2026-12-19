@@ -31,6 +31,14 @@ Gates:
 - Candidate `4.0.0-t635.1` (TimeWarp.Nuru, TimeWarp.Nuru.Analyzers and TimeWarp.Nuru.DevCli, built from this branch into `/tmp/t635-feed`, never published), `--source /tmp/t635-feed --version 4.0.0-t635.1 --steps cache,devcli`: exit 0, 5 passed. The devcli consumer compiles. With the vendor file, stderr is `Error: checkVersionConfig.feeds in dev.jsonc has unknown feed(s): 'nuru-verify-vendor-sentinel'`, exit 1. Without it, stderr is `Error: no packable projects found under source/ ...`, exit 1. The cache step matched 32 packages, and the global cache has no t635 entries.
 - `ganda repo audit --fix`: exit 0, 45 passed, 0 failed, 1 warning (`task-live-dead-end`: store read failed). It bumped the version, which is committed with this change.
 
+
+### Release verification
+
+- PR #471 merged at `df5905fc` with the Ganda audit-applied beta bump. [Master CI run 50515567181](https://github.com/TimeWarpEngineering/timewarp-nuru/actions/runs/50515567181) uploaded `Packages-790`. The release dry-run verified the merge tree attestation with `tw-audit-1`.
+- [Beta.26](https://github.com/TimeWarpEngineering/timewarp-nuru/releases/tag/v4.0.0-beta.26) promoted the CI artifact via trusted publishing in [run 50516778662](https://github.com/TimeWarpEngineering/timewarp-nuru/actions/runs/50516778662). All six packages are listed on NuGet.org.
+- Published consumer verification passed 45 checks with zero failures and zero doc defects, including the three DevCli checks covering compilation, vendor-only config, and the absent-config control.
+- A downstream dry-run previewed 26 repositories, with two releases, 23 pin-only bumps, and one unchanged. No live wave ran.
+
 ### How to validate
 
 Smoke:

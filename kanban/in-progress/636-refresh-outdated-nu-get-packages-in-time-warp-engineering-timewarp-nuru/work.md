@@ -9,6 +9,10 @@
 - For each new diagnostic id run `ganda repo fix <ID> --dry-run`; apply shipped code fixes with `ganda repo fix <ID>` and commit; hand-fix the rest (never auto-fix an id whose fix deletes text, e.g. TWA0053).
 - Edit Directory.Packages.props in this repo only.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - The only consumer of the `TimeWarp.Nuru` package pin is the task 570 proof runfile
@@ -57,6 +61,14 @@ Gates run on this tree:
   Jaribu beta.23, standalone runfile) — 4 passed, 0 failed.
 - `ganda repo audit --fix` (rerun on the final tree) — 45 passed, 0 failed, 1 warning (`task-live-dead-end`, offline store read); `--fix` changed nothing.
 
+### Review disposition
+
+Round 1 (general, effort 1) was clean. No bugs, suggestions or nits were raised.
+The restatement matches the task. The proof uses the central pin and its eight recorded
+checks passed with unchanged output. The separate audit commit follows repository policy.
+The host records the review in `review/review-framework.md`, `review/round-1/merged.md`
+and `review/round-1/verdict.json`.
+
 ## Spec corrections
 
 - Original: "Do not change <Version> in source/Directory.Build.props: the wave merges this task and
@@ -69,3 +81,5 @@ Gates run on this tree:
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 82609c9a-fe7f-4d7d-84b7-2673df085daa, max-turns 500, Done — 2026-12-20T17:14:41Z
+- Review oracle round 1 — Codex general reviewer, effort 1, session 01a29473-397e-7483-99c4-c6984cd137a7, uncapped. Read-only package search by inspect (gpt-6-luna).
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-20T17:15:50Z

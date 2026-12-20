@@ -65,3 +65,7 @@ Gates run on this tree:
   Error-severity `released-version` check fails while the source version equals the published
   4.0.0-beta.26, so the host audit would refuse the head without it. The goal holds: the wave still
   merges this task and releases nothing; the bump only moves the source version past the published one.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 82609c9a-fe7f-4d7d-84b7-2673df085daa, max-turns 500, Done — 2026-12-20T17:14:41Z

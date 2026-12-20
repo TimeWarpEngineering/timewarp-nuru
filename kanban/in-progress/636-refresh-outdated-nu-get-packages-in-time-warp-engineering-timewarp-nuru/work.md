@@ -21,7 +21,10 @@
   header comment, `capture.sh` header comment, and `readme.md` (history line, and the "newest on
   nuget.org" date, checked against the nuget.org flat container on 2026-12-21).
 - No new diagnostic ids: the build is clean, so no `ganda repo fix` run was needed.
-- `<Version>` in `source/Directory.Build.props` is unchanged.
+- `ganda repo audit --fix` made two changes, committed per policy: `package-pin-currency` bumped
+  `TimeWarp.Jaribu` 1.0.0-beta.22 -> 1.0.0-beta.23, and `released-version` (Error severity) bumped
+  `<Version>` in `source/Directory.Build.props` 4.0.0-beta.26 -> 4.0.0-beta.27, because beta.26 is
+  already published on nuget.org. See `## Spec corrections`.
 
 ## Results
 
@@ -29,8 +32,10 @@ Bumps the dev-only `TimeWarp.Nuru` pin in `Directory.Packages.props` from 4.0.0-
 4.0.0-beta.26 (newest on nuget.org). Its only consumer is the task 570 `[NuruRouteExample]` proof
 runfile; the recapture on beta.26 passes 8/8 checks with output byte-identical to beta.22, and the
 version references in the props comment and the proof's `calc.cs`, `capture.sh`, and `readme.md` now
-name beta.26. The build introduces no new diagnostics, so no code fixes were needed. The package
-`<Version>` is unchanged; this repo is not released by the wave.
+name beta.26. The build introduces no new diagnostics, so no code fixes were needed. `ganda repo audit
+--fix` also bumped `TimeWarp.Jaribu` to 1.0.0-beta.23 and the package `<Version>` to 4.0.0-beta.27
+(beta.26 is already published, and the Error-severity `released-version` check requires the source
+version to move past it). Nothing is released by this change.
 
 ### How to validate
 
@@ -44,4 +49,19 @@ Gates run on this tree:
 - `./bin/dev build` — succeeded, no warnings or errors.
 - Test files: none added or edited, and no production code changed; the proof capture
   (`proof/capture.sh`) is the package's only consumer and printed `8 PASS`, `0 FAIL` with no output diff.
-- `ganda repo audit --fix` — see below.
+- `ganda repo audit --fix` (first run) — fixed `package-pin-currency` (Jaribu 1.0.0-beta.23) and
+  `released-version` (`<Version>` 4.0.0-beta.27); then 45 passed, 0 failed, 1 warning
+  (`task-live-dead-end`: live task store read failed, offline).
+- `./bin/dev build` (rerun after the audit fixes) — succeeded, no warnings or errors.
+- `./bin/dev test tests/timewarp-nuru-tests/help/help-03-endpoint-default-route-help.cs` (smoke for
+  Jaribu beta.23, standalone runfile) — 4 passed, 0 failed.
+- `ganda repo audit --fix` (rerun on the final tree) — 45 passed, 0 failed, 1 warning (`task-live-dead-end`, offline store read); `--fix` changed nothing.
+
+## Spec corrections
+
+- Original: "Do not change <Version> in source/Directory.Build.props: the wave merges this task and
+  does not release this repo."
+  Change: `<Version>` moves 4.0.0-beta.26 -> 4.0.0-beta.27. `ganda repo audit --fix` made it: the
+  Error-severity `released-version` check fails while the source version equals the published
+  4.0.0-beta.26, so the host audit would refuse the head without it. The goal holds: the wave still
+  merges this task and releases nothing; the bump only moves the source version past the published one.

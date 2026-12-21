@@ -110,7 +110,7 @@ internal sealed partial class ReleaseCommand
           .GetPackableProjectsAsync(repoRoot, cancellationToken)
           .ConfigureAwait(false);
 
-        packages = [.. packableProjects.Select(p => p.PackageId)];
+        packages = [.. packableProjects.Select(packableProject => packableProject.PackageId)];
       }
       else
       {

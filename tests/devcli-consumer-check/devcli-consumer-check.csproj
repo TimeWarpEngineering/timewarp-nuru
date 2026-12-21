@@ -85,4 +85,13 @@
     <PackageReference Include="TimeWarp.Amuru.Tools" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Consumers compile the content with their own TimeWarp.SourceGenerators, which can be newer
+         than Nuru's pin in Directory.Packages.props. beta.23 widened TWA0023 to lambda parameters
+         and 26 content identifiers broke Flexbox and Mediator dev CLIs on DevCli 4.0.0-beta.26
+         (task 637). Compile the content here with the newest generator those consumers use, so a
+         rule a consumer will hit fails this check first. Raise it when consumers move. -->
+    <PackageReference Update="TimeWarp.SourceGenerators" VersionOverride="1.0.0-beta.23" />
+  </ItemGroup>
+
 </Project>

@@ -43,7 +43,7 @@ internal static partial class DevAuditChecks
     ArgumentNullException.ThrowIfNull(names);
 
     HashSet<string> wanted = new(names, StringComparer.Ordinal);
-    HashSet<string> known = new(checks.Select(check => check.Name), StringComparer.Ordinal);
+    HashSet<string> known = new(checks.Select(devAuditCheck => devAuditCheck.Name), StringComparer.Ordinal);
     List<string> unknown = [.. wanted.Where(name => !known.Contains(name)).Order(StringComparer.Ordinal)];
     if (unknown.Count > 0)
     {
@@ -53,7 +53,7 @@ internal static partial class DevAuditChecks
         nameof(names));
     }
 
-    return [.. checks.Where(check => wanted.Contains(check.Name))];
+    return [.. checks.Where(devAuditCheck => wanted.Contains(devAuditCheck.Name))];
   }
 
   public static IDevAuditPassCache? PassCache()

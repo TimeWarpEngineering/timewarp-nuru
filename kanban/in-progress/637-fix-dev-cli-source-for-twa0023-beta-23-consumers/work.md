@@ -44,6 +44,14 @@ Expect: `Build succeeded.` with 0 warnings and no TWA0023, with TimeWarp.SourceG
 
 Also: `./bin/dev test tests/timewarp-nuru-tests/devcli/doctor-01-runner.cs tests/timewarp-nuru-tests/devcli/promotion-01-run-selection.cs` — Expect: all pass (renames are behavior-neutral).
 
+### Review disposition
+
+Round 1 (general, effort 1) is clean. Counts: bug 0 open / 0 fixed / 0 wontfix; suggestion 0; nit 0. No findings were raised. Disposition: clean. The implementer restatement matches the task. The 26 lambda parameters in the eight content files, plus the consumer-check harness parameter, are pure renames that end with the type stem (`IDevBenchmark`, `PackableProject`, `CiRunSummary`, `RunArtifact`, `IDevAuditCheck`, `XElement`, `IDevDoctorCheck`, `DevDoctorReportEntry`, `CancellationToken`, `Exception`, `IServiceCollection`). No analyzer suppression was added. The repo SourceGenerators pin stays at 1.0.0-beta.22. `tests/devcli-consumer-check/obj/project.assets.json` restores TimeWarp.SourceGenerators 1.0.0-beta.23, and `dotnet msbuild tests/devcli-consumer-check/devcli-consumer-check.csproj -getItem:PackageReference` shows `VersionOverride=1.0.0-beta.23` on that package. The recorded build, consumer compile, 11 behavior tests, and audit cover the change and were not re-run. The host records the review in `review/review-framework.md`, `review/round-1/merged.md`, and `review/round-1/verdict.json`.
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Every flagged identifier was a lambda parameter; beta.22 did not report them, beta.23 does.
@@ -52,3 +60,5 @@ Also: `./bin/dev test tests/timewarp-nuru-tests/devcli/doctor-01-runner.cs tests
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 59d9e69c-6b18-4098-bd07-e70cf3de11bf, max-turns 500, Done — 2026-12-21T18:27:56Z
+- Review oracle round 1 — Grok general reviewer, effort 1, session 01a299dc-bb58-7ee0-9006-0639be5c4cfc, max-turns 80, clean — 2026-12-21T18:32:45Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a299dc-bb58-7ee0-9006-0639be5c4cfc, max-turns 80, artifacts verdict.json — 2026-12-21T18:33:33Z

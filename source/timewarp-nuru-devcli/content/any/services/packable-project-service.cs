@@ -146,12 +146,12 @@ internal sealed class PackableProjectService : IPackableProjectService
     (
       Enumerable.Range(0, projectPaths.Count),
       parallelOptions,
-      async (index, iterationToken) =>
+      async (index, iterationCancellationToken) =>
       {
         try
         {
           string projectPath = projectPaths[index];
-          CommandOutput commandOutput = await evaluate(projectPath, iterationToken).ConfigureAwait(false);
+          CommandOutput commandOutput = await evaluate(projectPath, iterationCancellationToken).ConfigureAwait(false);
           slots[index] = ToPackableProject(projectPath, commandOutput);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -180,7 +180,7 @@ internal sealed class PackableProjectService : IPackableProjectService
       throw new InvalidOperationException
       (
         "Failed to evaluate MSBuild properties for multiple projects: "
-        + string.Join("; ", failures.Select(failure => failure.Message)),
+        + string.Join("; ", failures.Select(failureException => failureException.Message)),
         new AggregateException(failures)
       );
     }
@@ -246,7 +246,7 @@ internal sealed class PackableProjectService : IPackableProjectService
       firstProjectPathByPackageId[packableProject.PackageId] = packableProject.ProjectPath;
     }
 
-    return [.. projects.OrderBy(p => p.PackageId, StringComparer.Ordinal)];
+    return [.. projects.OrderBy(packableProject => packableProject.PackageId, StringComparer.Ordinal)];
   }
 
   public static (bool IsPackable, string? PackageId) ParseGetPropertyOutput(string stdout)

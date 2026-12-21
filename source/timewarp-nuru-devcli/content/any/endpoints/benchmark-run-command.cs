@@ -60,7 +60,7 @@ internal sealed class BenchmarkRunCommand : BenchmarkGroup, ICommand<Unit>
       {
         string known = benchmarks.Count == 0
           ? "This repo registers no benchmarks."
-          : "Known: " + string.Join(", ", benchmarks.Select(candidate => candidate.Name));
+          : "Known: " + string.Join(", ", benchmarks.Select(knownDevBenchmark => knownDevBenchmark.Name));
         return Fail($"Unknown benchmark '{command.Name}'. {known}");
       }
 

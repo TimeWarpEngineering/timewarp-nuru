@@ -130,7 +130,7 @@ internal static class DevDoctorNuGetConfig
 
   private static bool HasCredential(System.Xml.Linq.XElement? credentialsXElement)
   {
-    IEnumerable<string?> credentialKeys = credentialsXElement?.Elements("add").Select(add => (string?)add.Attribute("key")) ?? [];
+    IEnumerable<string?> credentialKeys = credentialsXElement?.Elements("add").Select(addXElement => (string?)addXElement.Attribute("key")) ?? [];
     bool hasUser = credentialKeys.Any(name => string.Equals(name, "Username", StringComparison.OrdinalIgnoreCase));
     bool hasPassword = credentialKeys.Any(name => name is not null && (name.Equals("Password", StringComparison.OrdinalIgnoreCase) || name.Equals("ClearTextPassword", StringComparison.OrdinalIgnoreCase)));
     return hasUser && hasPassword;

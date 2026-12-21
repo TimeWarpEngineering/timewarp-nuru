@@ -2,6 +2,14 @@
 
 Part of [TimeWarp.Nuru.DevCli](readme.md). Newest release first.
 
+## Next release after 4.0.0-beta.26: content compiles under TimeWarp.SourceGenerators 1.0.0-beta.23 (kanban task 637)
+
+TimeWarp.SourceGenerators 1.0.0-beta.23 applies TWA0023 (type-stem identifiers) to lambda
+parameters. 4.0.0-beta.26 raised 26 of them in eight content files, which fails a consumer
+that builds with warnings as errors. The lambda parameters now end with their type name. Only
+lambda parameters changed, so no public member, parameter name, or behavior changes and a repo
+has nothing to update.
+
 ## Next release after 4.0.0-beta.25: `.tools/timewarp/dev-cli/dev.jsonc` discovery (kanban task 632)
 
 DevCli reads `.tools/timewarp/dev-cli/dev.jsonc` first, then the pilot `.tools/devcli/dev.jsonc`,

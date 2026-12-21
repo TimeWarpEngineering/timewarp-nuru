@@ -128,10 +128,10 @@ internal static class CiRunPromotion
     return
     [
       .. runs
-        .Where(run => string.Equals(run.HeadSha, headSha, StringComparison.Ordinal) && !string.Equals(run.Event, "pull_request", StringComparison.Ordinal))
-        .OrderBy(run => string.Equals(run.Event, "push", StringComparison.Ordinal) ? 0 : 1)
-        .ThenByDescending(run => run.CreatedAt, StringComparer.Ordinal)
-        .ThenByDescending(run => run.DatabaseId)
+        .Where(ciRunSummary => string.Equals(ciRunSummary.HeadSha, headSha, StringComparison.Ordinal) && !string.Equals(ciRunSummary.Event, "pull_request", StringComparison.Ordinal))
+        .OrderBy(ciRunSummary => string.Equals(ciRunSummary.Event, "push", StringComparison.Ordinal) ? 0 : 1)
+        .ThenByDescending(ciRunSummary => ciRunSummary.CreatedAt, StringComparer.Ordinal)
+        .ThenByDescending(ciRunSummary => ciRunSummary.DatabaseId)
     ];
   }
 
@@ -139,22 +139,22 @@ internal static class CiRunPromotion
   {
     ArgumentNullException.ThrowIfNull(artifacts);
 
-    List<RunArtifact> matching = [.. artifacts.Where(artifact => artifact.Name.StartsWith("Packages-", StringComparison.Ordinal))];
+    List<RunArtifact> matching = [.. artifacts.Where(runArtifact => runArtifact.Name.StartsWith("Packages-", StringComparison.Ordinal))];
 
     if (matching.Count == 0)
     {
       return new PackagesArtifactOutcome(PackagesArtifactStatus.NoneMatching, null, []);
     }
 
-    List<RunArtifact> live = [.. matching.Where(artifact => !artifact.Expired)];
+    List<RunArtifact> live = [.. matching.Where(runArtifact => !runArtifact.Expired)];
 
     if (live.Count > 0)
     {
-      RunArtifact bestRunArtifact = live.OrderByDescending(artifact => artifact.Id).First();
+      RunArtifact bestRunArtifact = live.OrderByDescending(runArtifact => runArtifact.Id).First();
       return new PackagesArtifactOutcome(PackagesArtifactStatus.Found, bestRunArtifact, []);
     }
 
-    return new PackagesArtifactOutcome(PackagesArtifactStatus.Expired, null, [.. matching.Select(artifact => artifact.Name)]);
+    return new PackagesArtifactOutcome(PackagesArtifactStatus.Expired, null, [.. matching.Select(runArtifact => runArtifact.Name)]);
   }
 
   public static string? DescribeUnreleasableRun(CiRunSummary ciRunSummary, IReadOnlyList<RunArtifact> artifacts)

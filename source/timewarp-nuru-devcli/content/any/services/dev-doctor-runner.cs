@@ -79,8 +79,8 @@ internal static class DevDoctorRunner
       return errorDevDoctorReport;
     }
 
-    int areaWidth = selected.Count == 0 ? 0 : selected.Max(check => check.Area.Length);
-    int nameWidth = selected.Count == 0 ? 0 : selected.Max(check => check.Name.Length);
+    int areaWidth = selected.Count == 0 ? 0 : selected.Max(selectedDevDoctorCheck => selectedDevDoctorCheck.Area.Length);
+    int nameWidth = selected.Count == 0 ? 0 : selected.Max(selectedDevDoctorCheck => selectedDevDoctorCheck.Name.Length);
     List<DevDoctorReportEntry> entries = [];
     foreach (IDevDoctorCheck devDoctorCheck in selected)
     {
@@ -121,9 +121,9 @@ internal static class DevDoctorRunner
 
     DevDoctorReport devDoctorReport = new()
     {
-      Passed = entries.Count(entry => entry.Status == "pass"),
-      Warned = entries.Count(entry => entry.Status == "warn"),
-      Failed = entries.Count(entry => entry.Status == "fail"),
+      Passed = entries.Count(devDoctorReportEntry => devDoctorReportEntry.Status == "pass"),
+      Warned = entries.Count(devDoctorReportEntry => devDoctorReportEntry.Status == "warn"),
+      Failed = entries.Count(devDoctorReportEntry => devDoctorReportEntry.Status == "fail"),
       Checks = entries
     };
 
@@ -153,12 +153,12 @@ internal static class DevDoctorRunner
     List<string> unknown =
     [
       .. (only ?? []).Concat(skip ?? [])
-        .Where(value => !checks.Any(check => Matches(check, value)))
+        .Where(value => !checks.Any(devDoctorCheck => Matches(devDoctorCheck, value)))
         .Distinct(StringComparer.OrdinalIgnoreCase)
     ];
     if (unknown.Count > 0)
     {
-      string areas = string.Join(", ", checks.Select(check => check.Area).Distinct(StringComparer.OrdinalIgnoreCase));
+      string areas = string.Join(", ", checks.Select(devDoctorCheck => devDoctorCheck.Area).Distinct(StringComparer.OrdinalIgnoreCase));
       return $"dev doctor has no area or check named {string.Join(", ", unknown)}; areas: {(areas.Length == 0 ? "none" : areas)}";
     }
 
@@ -167,9 +167,9 @@ internal static class DevDoctorRunner
       .. checks
         .Where
         (
-          check =>
-            (only?.Any(value => Matches(check, value)) ?? true) &&
-            !(skip?.Any(value => Matches(check, value)) ?? false)
+          devDoctorCheck =>
+            (only?.Any(value => Matches(devDoctorCheck, value)) ?? true) &&
+            !(skip?.Any(value => Matches(devDoctorCheck, value)) ?? false)
         )
     ];
     return null;
@@ -266,7 +266,7 @@ internal static class DevDoctorRunner
       terminal.WriteLine(devDoctorReport.Warned > 0 ? summary.Yellow() : summary.Green());
     }
 
-    if (!fix && devDoctorReport.Checks.Any(entry => entry.Fix == "local"))
+    if (!fix && devDoctorReport.Checks.Any(devDoctorReportEntry => devDoctorReportEntry.Fix == "local"))
     {
       terminal.WriteLine("Run dev doctor --fix to apply the fixes marked \"dev doctor --fix runs this\".");
     }

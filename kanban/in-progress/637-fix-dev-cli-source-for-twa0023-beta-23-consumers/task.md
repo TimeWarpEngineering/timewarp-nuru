@@ -6,10 +6,10 @@ Fix the 26 TWA0023 errors in C# content files shipped by TimeWarp.Nuru.DevCli 4.
 
 ## Checklist
 
-- [ ] Reproduce and fix all 26 TWA0023 diagnostics across the eight affected DevCli content files; do not suppress or downgrade the analyzer.
-- [ ] Validate the shipped content under TimeWarp.SourceGenerators 1.0.0-beta.23 with warnings treated as errors, including a representative consumer compile or the DevCli content compile harness.
-- [ ] Keep this task scoped to DevCli source and necessary tests/docs. No need to bump Nuru's own SourceGenerators or bootstrap pin unless validation proves it is required.
-- [ ] Run the normal repo audit/build/CI gates and follow audit fixes, including released-version policy. If a package release is needed, leave it to the normal beta release workflow; do not publish manually.
+- [x] Reproduce and fix all 26 TWA0023 diagnostics across the eight affected DevCli content files; do not suppress or downgrade the analyzer.
+- [x] Validate the shipped content under TimeWarp.SourceGenerators 1.0.0-beta.23 with warnings treated as errors, including a representative consumer compile or the DevCli content compile harness.
+- [x] Keep this task scoped to DevCli source and necessary tests/docs. No need to bump Nuru's own SourceGenerators or bootstrap pin unless validation proves it is required.
+- [x] Run the normal repo audit/build/CI gates and follow audit fixes, including released-version policy. If a package release is needed, leave it to the normal beta release workflow; do not publish manually.
 
 ## Session
 

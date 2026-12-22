@@ -86,13 +86,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen40WithExampleNonLiteralCommand
       generatorDriverRunResult.Results.Length.ShouldBe(1);
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
-      Diagnostic[] s999Diagnostics = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Id == "NURU_S999")];
+      Diagnostic[] s999Diagnostics = [.. generatorDriverRunResult.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU_S999")];
       s999Diagnostics.Length.ShouldBe(1);
       string message = s999Diagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture);
       message.ShouldContain("WithExample");
       message.ShouldContain("command string literal");
 
-      Diagnostic[] h005Diagnostics = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Id == "NURU_H005")];
+      Diagnostic[] h005Diagnostics = [.. generatorDriverRunResult.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU_H005")];
       h005Diagnostics.Length.ShouldBe(1);
 
       await Task.CompletedTask;

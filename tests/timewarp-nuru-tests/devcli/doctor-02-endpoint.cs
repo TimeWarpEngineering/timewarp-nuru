@@ -44,7 +44,7 @@ public class DoctorEndpointTests
 
     all.Count.ShouldBe(DevDoctorChecks.Common().Count + 1);
     all[^1].Name.ShouldBe(RepoTestDoctorCheck.CheckName);
-    all.Select(check => check.Area).ShouldContain(DevDoctorChecks.DotNetArea);
+    all.Select(devDoctorCheck => devDoctorCheck.Area).ShouldContain(DevDoctorChecks.DotNetArea);
 
     await Task.CompletedTask;
   }

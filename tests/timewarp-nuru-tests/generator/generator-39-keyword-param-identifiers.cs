@@ -57,7 +57,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen39KeywordParamIdentifiers
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
       return string.Join(
         "\n",
-        generatorDriverRunResult.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
     }
 
     public static async Task Should_escape_event_and_when_route_params()

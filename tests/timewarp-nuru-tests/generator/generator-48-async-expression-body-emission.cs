@@ -70,7 +70,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen48AsyncExpressionBodyEmission
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
       return string.Join(
         "\n",
-        generatorDriverRunResult.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
     }
 
     public static async Task Should_emit_isender_await_body_verbatim()

@@ -69,13 +69,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
         parseOptions: cSharpParseOptions);
       _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
 
-      string generated = string.Join("\n", outputCompilation.SyntaxTrees.Where(t => t != syntaxTree).Select(static t => t.ToString()));
-      ImmutableArray<Diagnostic> errors = [.. outputCompilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      string generated = string.Join("\n", outputCompilation.SyntaxTrees.Where(eachSyntaxTree => eachSyntaxTree != syntaxTree).Select(static eachSyntaxTree => eachSyntaxTree.ToString()));
+      ImmutableArray<Diagnostic> errors = [.. outputCompilation.GetDiagnostics().Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
       return new GeneratorRun(generatorDiagnostics, errors, generated);
     }
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
-      string.Join("\n", diagnostics.Select(static d => d.ToString()));
+      string.Join("\n", diagnostics.Select(static diagnostic => diagnostic.ToString()));
 
     public static async Task Should_resolve_delegate_logger_from_add_logging_factory()
     {
@@ -98,7 +98,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
       generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
       generatorRun.GeneratedSource.ShouldContain("logger = __loggerFactory.CreateLogger<global::Gen67Category>();");
       generatorRun.GeneratedSource.ShouldNotContain("not registered");
-      generatorRun.GeneratorDiagnostics.Any(static d => d.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }
@@ -122,7 +122,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
       generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
       generatorRun.GeneratedSource.ShouldContain("logger = global::Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance.CreateLogger<global::Gen67Category>();");
       generatorRun.GeneratedSource.ShouldContain("factory = global::Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance;");
-      generatorRun.GeneratorDiagnostics.Count(static d => d.Id == "NURU_H007").ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Count(static diagnostic => diagnostic.Id == "NURU_H007").ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }
@@ -143,7 +143,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
 
       generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
       generatorRun.GeneratedSource.ShouldContain("logger = global::Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance.CreateLogger<global::Microsoft.Extensions.Logging.ILoggerFactory>();");
-      generatorRun.GeneratorDiagnostics.Count(static d => d.Id == "NURU_H007").ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Count(static diagnostic => diagnostic.Id == "NURU_H007").ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }
@@ -189,7 +189,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
 
       generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
       generatorRun.GeneratedSource.ShouldContain("logger = (app.LoggerFactory?.CreateLogger<global::Gen67Category>()");
-      generatorRun.GeneratorDiagnostics.Any(static d => d.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }
@@ -246,7 +246,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
 
       GeneratorRun generatorRun = Run(Source);
 
-      generatorRun.GeneratorDiagnostics.Any(static d => d.Id == "NURU050").ShouldBeTrue(Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU050").ShouldBeTrue(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }
@@ -266,7 +266,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
 
       GeneratorRun generatorRun = Run(Source);
 
-      generatorRun.GeneratorDiagnostics.Any(static d => d.Id == "NURU050").ShouldBeTrue(Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU050").ShouldBeTrue(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }

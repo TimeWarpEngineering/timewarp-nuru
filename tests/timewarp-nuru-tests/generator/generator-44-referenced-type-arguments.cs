@@ -77,7 +77,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen44ReferencedTypeArguments
       }
 
       emitResult.Success.ShouldBeTrue(
-        string.Join("\n", emitResult.Diagnostics.Select(static d => d.ToString())));
+        string.Join("\n", emitResult.Diagnostics.Select(static diagnostic => diagnostic.ToString())));
 
       return MetadataReference.CreateFromFile(path);
     }
@@ -163,16 +163,16 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen44ReferencedTypeArguments
 
       Diagnostic[] typeArgumentFailures =
       [
-        .. generatorDriverRunResult.Diagnostics.Where(static d =>
-          d.Id == "NURU_S999" &&
-          d.GetMessage(CultureInfo.InvariantCulture).Contains("requires a type argument", StringComparison.Ordinal))
+        .. generatorDriverRunResult.Diagnostics.Where(static diagnostic =>
+          diagnostic.Id == "NURU_S999" &&
+          diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("requires a type argument", StringComparison.Ordinal))
       ];
       typeArgumentFailures.ShouldBeEmpty(
-        string.Join("\n", generatorDriverRunResult.Diagnostics.Select(static d => d.ToString())));
+        string.Join("\n", generatorDriverRunResult.Diagnostics.Select(static diagnostic => diagnostic.ToString())));
 
       string generated = string.Join(
         "\n",
-        generatorDriverRunResult.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(static generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 
       generated.ShouldContain("global::M7Symbols.M7Behavior");
       generated.ShouldContain("global::M7Symbols.IM7Filter");
@@ -204,15 +204,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen44ReferencedTypeArguments
 
       Diagnostic[] typeArgumentFailures =
       [
-        .. generatorDriverRunResult.Diagnostics.Where(static d =>
-          d.Id == "NURU_S999" &&
-          d.GetMessage(CultureInfo.InvariantCulture).Contains("requires a type argument", StringComparison.Ordinal))
+        .. generatorDriverRunResult.Diagnostics.Where(static diagnostic =>
+          diagnostic.Id == "NURU_S999" &&
+          diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("requires a type argument", StringComparison.Ordinal))
       ];
       typeArgumentFailures.Length.ShouldBe(1);
 
       string generated = string.Join(
         "\n",
-        generatorDriverRunResult.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(static generatedSourceResult => generatedSourceResult.SourceText.ToString()));
       generated.ShouldNotContain("DoesNotExist");
 
       await Task.CompletedTask;

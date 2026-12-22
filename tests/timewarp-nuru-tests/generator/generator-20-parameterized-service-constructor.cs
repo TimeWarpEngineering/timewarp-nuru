@@ -153,7 +153,7 @@ public sealed class Gen20KanbanQuery : IQuery<Unit>
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .AddConfiguration()
-        .ConfigureServices(services => services.AddTransient<IFormatter, FormatterService>())
+        .ConfigureServices(serviceCollection => serviceCollection.AddTransient<IFormatter, FormatterService>())
         .Map("gen20-format {input}")
           .WithHandler((string input, IFormatter formatter) => formatter.Format(input))
           .AsQuery()
@@ -172,10 +172,10 @@ public sealed class Gen20KanbanQuery : IQuery<Unit>
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddTransient<IPrefix, PrefixService>();
-          services.AddTransient<IGreeter, GreeterService>();
+          serviceCollection.AddTransient<IPrefix, PrefixService>();
+          serviceCollection.AddTransient<IGreeter, GreeterService>();
         })
         .Map("gen20-greet {name}")
           .WithHandler((string name, IGreeter greeter) => greeter.Greet(name))
@@ -195,11 +195,11 @@ public sealed class Gen20KanbanQuery : IQuery<Unit>
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddTransient<ICounter, CounterService>();
-          services.AddTransient<IPrefix, PrefixService>();
-          services.AddTransient<IGreeter, GreeterService>();
+          serviceCollection.AddTransient<ICounter, CounterService>();
+          serviceCollection.AddTransient<IPrefix, PrefixService>();
+          serviceCollection.AddTransient<IGreeter, GreeterService>();
         })
         .Map("gen20-mixed {name}")
           .WithHandler((string name, ICounter counter, IGreeter greeter) =>
@@ -220,14 +220,14 @@ public sealed class Gen20KanbanQuery : IQuery<Unit>
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddTransient<IPrefix, PrefixService>();
-          services.AddTransient<IGreeter, GreeterService>();
-          services.AddTransient<IMessageBuilder, MessageBuilderService>();
+          serviceCollection.AddTransient<IPrefix, PrefixService>();
+          serviceCollection.AddTransient<IGreeter, GreeterService>();
+          serviceCollection.AddTransient<IMessageBuilder, MessageBuilderService>();
         })
         .Map("gen20-transitive {name}")
-          .WithHandler((string name, IMessageBuilder builder) => builder.Build(name))
+          .WithHandler((string name, IMessageBuilder messageBuilder) => messageBuilder.Build(name))
           .AsQuery()
           .Done()
         .Build();
@@ -245,10 +245,10 @@ public sealed class Gen20KanbanQuery : IQuery<Unit>
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddSingleton<IWorkspaceService, WorkspaceService>();
-          services.AddSingleton<IKanbanService, KanbanService>();
+          serviceCollection.AddSingleton<IWorkspaceService, WorkspaceService>();
+          serviceCollection.AddSingleton<IKanbanService, KanbanService>();
         })
         .DiscoverEndpoints()
         .Build();

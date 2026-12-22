@@ -71,7 +71,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen38H002SoleIdentifierBody
     {
       ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator("runtimeLocal");
 
-      diagnostics.Any(d => d.Id == "NURU_H002").ShouldBeTrue();
+      diagnostics.Any(diagnostic => diagnostic.Id == "NURU_H002").ShouldBeTrue();
 
       await Task.CompletedTask;
     }
@@ -80,7 +80,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen38H002SoleIdentifierBody
     {
       ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator("\"hello\"");
 
-      diagnostics.Any(d => d.Id == "NURU_H002").ShouldBeFalse();
+      diagnostics.Any(diagnostic => diagnostic.Id == "NURU_H002").ShouldBeFalse();
 
       await Task.CompletedTask;
     }

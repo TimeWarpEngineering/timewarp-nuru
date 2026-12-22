@@ -61,15 +61,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
     }
 
     private static bool HasR004(GeneratorDriverRunResult generatorDriverRunResult) =>
-      generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_R004")
-      || generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).Any(d => d.Id == "NURU_R004");
+      generatorDriverRunResult.Diagnostics.Any(diagnostic => diagnostic.Id == "NURU_R004")
+      || generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics).Any(diagnostic => diagnostic.Id == "NURU_R004");
 
     private static Diagnostic R004(GeneratorDriverRunResult generatorDriverRunResult) =>
-      generatorDriverRunResult.Diagnostics.FirstOrDefault(d => d.Id == "NURU_R004")
-      ?? generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).First(d => d.Id == "NURU_R004");
+      generatorDriverRunResult.Diagnostics.FirstOrDefault(diagnostic => diagnostic.Id == "NURU_R004")
+      ?? generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics).First(diagnostic => diagnostic.Id == "NURU_R004");
 
     private static string GeneratedSource(GeneratorDriverRunResult generatorDriverRunResult) =>
-      string.Join("\n", generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Select(g => g.SourceText.ToString()));
+      string.Join("\n", generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 
     public static async Task Should_emit_nuru_r004_for_fluent_default_route()
     {
@@ -395,6 +395,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
     }
 
     private static List<Diagnostic> DiagnosticsWithId(GeneratorDriverRunResult generatorDriverRunResult, string id) =>
-      [.. generatorDriverRunResult.Diagnostics.Concat(generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics)).Where(d => d.Id == id).Distinct()];
+      [.. generatorDriverRunResult.Diagnostics.Concat(generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics)).Where(diagnostic => diagnostic.Id == id).Distinct()];
   }
 }

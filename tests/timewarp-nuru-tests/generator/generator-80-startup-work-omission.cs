@@ -65,13 +65,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen80StartupWorkOmission
         parseOptions: cSharpParseOptions);
       _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out _);
 
-      string generated = string.Join("\n", outputCompilation.SyntaxTrees.Where(t => t != syntaxTree).Select(static t => t.ToString()));
-      ImmutableArray<Diagnostic> errors = [.. outputCompilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      string generated = string.Join("\n", outputCompilation.SyntaxTrees.Where(eachSyntaxTree => eachSyntaxTree != syntaxTree).Select(static eachSyntaxTree => eachSyntaxTree.ToString()));
+      ImmutableArray<Diagnostic> errors = [.. outputCompilation.GetDiagnostics().Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
       return new GeneratorRun(errors, generated);
     }
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
-      string.Join("\n", diagnostics.Select(static d => d.ToString()));
+      string.Join("\n", diagnostics.Select(static diagnostic => diagnostic.ToString()));
 
     private static string ExecuteRouteAsyncBody(string generated)
     {

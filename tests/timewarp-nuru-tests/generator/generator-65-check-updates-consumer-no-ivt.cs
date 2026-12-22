@@ -64,13 +64,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen65CheckUpdatesConsumerNoIvt
         parseOptions: cSharpParseOptions);
       _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
 
-      generatorDiagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
+      generatorDiagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
       outputCompilation.SyntaxTrees.Count().ShouldBeGreaterThan(1);
       return outputCompilation.GetDiagnostics();
     }
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
-      string.Join("\n", diagnostics.Select(static d => d.ToString()));
+      string.Join("\n", diagnostics.Select(static diagnostic => diagnostic.ToString()));
 
     public static async Task Consumer_assembly_has_no_internals_visible_to_grant()
     {
@@ -78,7 +78,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen65CheckUpdatesConsumerNoIvt
       [
         .. typeof(NuruApp).Assembly
           .GetCustomAttributes<System.Runtime.CompilerServices.InternalsVisibleToAttribute>()
-          .Select(static attribute => attribute.AssemblyName)
+          .Select(static internalsVisibleToAttribute => internalsVisibleToAttribute.AssemblyName)
       ];
 
       granted.ShouldNotBeEmpty();
@@ -100,7 +100,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen65CheckUpdatesConsumerNoIvt
         """;
 
       ImmutableArray<Diagnostic> diagnostics = CompileWithGenerator(Source);
-      Diagnostic[] errors = [.. diagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      Diagnostic[] errors = [.. diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
 
       errors.ShouldBeEmpty(Describe(errors));
 

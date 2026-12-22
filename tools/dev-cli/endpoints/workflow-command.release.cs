@@ -170,7 +170,7 @@ public sealed partial class WorkflowCommand
           return WorkflowStageSpan.Result.Stop(WorkflowStageSpan.PipelineAbort);
         }
 
-        Terminal.WriteLine($"Packable set ({packableProjects.Count}): {string.Join(", ", packableProjects.Select(p => p.PackageId))}");
+        Terminal.WriteLine($"Packable set ({packableProjects.Count}): {string.Join(", ", packableProjects.Select(packableProject => packableProject.PackageId))}");
         return WorkflowStageSpan.Result.DoneResult;
       }).ConfigureAwait(false);
       if (!checkVersionOk)
@@ -233,7 +233,7 @@ public sealed partial class WorkflowCommand
         {
           if (downloadArtifactOutcome.ExpiredEncounters.Count > 0)
           {
-            string expiredDetail = string.Join("; ", downloadArtifactOutcome.ExpiredEncounters.Select(e => $"run {e.RunId} ({e.Event}): {string.Join(", ", e.ArtifactNames)}"));
+            string expiredDetail = string.Join("; ", downloadArtifactOutcome.ExpiredEncounters.Select(expiredArtifactEncounter => $"run {expiredArtifactEncounter.RunId} ({expiredArtifactEncounter.Event}): {string.Join(", ", expiredArtifactEncounter.ArtifactNames)}"));
             Terminal.WriteErrorLine($"Release gate failed: every candidate CI run's Packages-* artifact has expired — {expiredDetail}. Re-run CI to produce a fresh tested artifact (gh run rerun {downloadArtifactOutcome.ExpiredEncounters[0].RunId}).");
           }
           else

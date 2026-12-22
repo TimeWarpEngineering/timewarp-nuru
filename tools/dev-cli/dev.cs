@@ -22,13 +22,13 @@
 NuruApp nuruApp = NuruApp.CreateBuilder()
   .WithName("dev")
   .WithDescription("Development CLI for timewarp-nuru")
-  .UseTelemetry(options => options.ServiceName = "timewarp-nuru-dev")
-  .ConfigureServices(services =>
+  .UseTelemetry(nuruTelemetryOptions => nuruTelemetryOptions.ServiceName = "timewarp-nuru-dev")
+  .ConfigureServices(serviceCollection =>
   {
-    services.AddSingleton<IRepoCleanService, RepoCleanService>();
-    services.AddSingleton<NuGetVersionService>();
-    services.AddSingleton<IRepoConfigService, RepoConfigService>();
-    services.AddSingleton<IPackableProjectService, PackableProjectService>();
+    serviceCollection.AddSingleton<IRepoCleanService, RepoCleanService>();
+    serviceCollection.AddSingleton<NuGetVersionService>();
+    serviceCollection.AddSingleton<IRepoConfigService, RepoConfigService>();
+    serviceCollection.AddSingleton<IPackableProjectService, PackableProjectService>();
   })
   .DiscoverEndpoints()
   .Build();

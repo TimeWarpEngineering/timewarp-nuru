@@ -48,8 +48,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen50JsonArgsReserved
     }
 
     private static bool HasR005(GeneratorDriverRunResult generatorDriverRunResult) =>
-      generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_R005")
-      || generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).Any(d => d.Id == "NURU_R005");
+      generatorDriverRunResult.Diagnostics.Any(diagnostic => diagnostic.Id == "NURU_R005")
+      || generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics).Any(diagnostic => diagnostic.Id == "NURU_R005");
 
     public static async Task Should_emit_nuru_r005_when_an_option_long_form_is_json_args()
     {

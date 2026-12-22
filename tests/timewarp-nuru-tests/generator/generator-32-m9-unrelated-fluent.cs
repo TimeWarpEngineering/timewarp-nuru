@@ -73,7 +73,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen32UnrelatedFluent
       generatorDriverRunResult.Results.Length.ShouldBe(1);
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
-      generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_S999").ShouldBeFalse();
+      generatorDriverRunResult.Diagnostics.Any(diagnostic => diagnostic.Id == "NURU_S999").ShouldBeFalse();
 
       await Task.CompletedTask;
     }

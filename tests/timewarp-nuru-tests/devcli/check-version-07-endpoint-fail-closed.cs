@@ -170,11 +170,11 @@ public class CheckVersionEndpointFailClosedTests
     (
       new CheckVersionCommand { Package = "TimeWarp.Taratibu", SourceVersion = "1.0.0-beta.15" },
       (_ => new HttpResponseMessage(HttpStatusCode.NotFound), _ => VersionsResponse("1.0.0-beta.16", "1.0.0-beta.15")),
-      (terminal, handler) =>
+      (testTerminal, handler) =>
       {
-        terminal.OutputContains("Latest NuGet version: 1.0.0-beta.16").ShouldBeTrue();
-        terminal.OutputContains("was already released").ShouldBeTrue();
-        terminal.OutputContains("safe to release").ShouldBeFalse();
+        testTerminal.OutputContains("Latest NuGet version: 1.0.0-beta.16").ShouldBeTrue();
+        testTerminal.OutputContains("was already released").ShouldBeTrue();
+        testTerminal.OutputContains("safe to release").ShouldBeFalse();
         Environment.ExitCode.ShouldBe(1);
         handler.LastCheckVersionOutcome.ShouldBe(CheckVersionOutcome.AlreadyReleased);
       }
@@ -188,13 +188,13 @@ public class CheckVersionEndpointFailClosedTests
     (
       new CheckVersionCommand { Package = "TimeWarp.Nuru", SourceVersion = source },
       Versions(source),
-      (terminal, _) =>
+      (testTerminal, _) =>
       {
-        terminal.OutputContains("was already released").ShouldBeTrue();
-        terminal.OutputContains("Bump the version before releasing.").ShouldBeTrue();
-        terminal.OutputContains(PrereleaseDistance.FormatDistanceLine(0, source)).ShouldBeTrue();
-        terminal.OutputContains("never released").ShouldBeFalse();
-        terminal.OutputContains("safe to release").ShouldBeFalse();
+        testTerminal.OutputContains("was already released").ShouldBeTrue();
+        testTerminal.OutputContains("Bump the version before releasing.").ShouldBeTrue();
+        testTerminal.OutputContains(PrereleaseDistance.FormatDistanceLine(0, source)).ShouldBeTrue();
+        testTerminal.OutputContains("never released").ShouldBeFalse();
+        testTerminal.OutputContains("safe to release").ShouldBeFalse();
         Environment.ExitCode.ShouldBe(1);
       }
     );
@@ -203,10 +203,10 @@ public class CheckVersionEndpointFailClosedTests
     (
       new CheckVersionCommand { Package = "TimeWarp.Nuru", Strict = true, SourceVersion = source },
       Versions(source),
-      (terminal, _) =>
+      (testTerminal, _) =>
       {
-        terminal.OutputContains("was already released").ShouldBeTrue();
-        terminal.OutputContains("never released").ShouldBeFalse();
+        testTerminal.OutputContains("was already released").ShouldBeTrue();
+        testTerminal.OutputContains("never released").ShouldBeFalse();
         Environment.ExitCode.ShouldBe(1);
       }
     );
@@ -224,11 +224,11 @@ public class CheckVersionEndpointFailClosedTests
     (
       new CheckVersionCommand { Package = "TimeWarp.Nuru", SourceVersion = source },
       Versions(latest),
-      (terminal, _) =>
+      (testTerminal, _) =>
       {
-        terminal.OutputContains(distanceLine).ShouldBeTrue();
-        terminal.OutputContains("never released").ShouldBeFalse();
-        terminal.OutputContains("safe to release").ShouldBeTrue();
+        testTerminal.OutputContains(distanceLine).ShouldBeTrue();
+        testTerminal.OutputContains("never released").ShouldBeFalse();
+        testTerminal.OutputContains("safe to release").ShouldBeTrue();
         Environment.ExitCode.ShouldBe(0);
       }
     );
@@ -256,17 +256,17 @@ public class CheckVersionEndpointFailClosedTests
     (
       new CheckVersionCommand { Package = "TimeWarp.Nuru", SourceVersion = source },
       Versions(latest),
-      (terminal, _) =>
+      (testTerminal, _) =>
       {
-        int sourceAt = terminal.Output.IndexOf("Version in source", StringComparison.Ordinal);
-        int latestAt = terminal.Output.IndexOf("Latest NuGet version", StringComparison.Ordinal);
-        int distanceAt = terminal.Output.IndexOf(distanceLine, StringComparison.Ordinal);
+        int sourceAt = testTerminal.Output.IndexOf("Version in source", StringComparison.Ordinal);
+        int latestAt = testTerminal.Output.IndexOf("Latest NuGet version", StringComparison.Ordinal);
+        int distanceAt = testTerminal.Output.IndexOf(distanceLine, StringComparison.Ordinal);
         sourceAt.ShouldBeGreaterThanOrEqualTo(0);
         latestAt.ShouldBeGreaterThan(sourceAt);
         distanceAt.ShouldBeGreaterThan(latestAt);
-        terminal.OutputContains(warning).ShouldBeTrue();
-        terminal.OutputContains("safe to release").ShouldBeTrue();
-        terminal.OutputContains("was already released").ShouldBeFalse();
+        testTerminal.OutputContains(warning).ShouldBeTrue();
+        testTerminal.OutputContains("safe to release").ShouldBeTrue();
+        testTerminal.OutputContains("was already released").ShouldBeFalse();
         Environment.ExitCode.ShouldBe(0);
       }
     );
@@ -275,10 +275,10 @@ public class CheckVersionEndpointFailClosedTests
     (
       new CheckVersionCommand { Package = "TimeWarp.Nuru", Strict = true, SourceVersion = source },
       Versions(latest),
-      (terminal, _) =>
+      (testTerminal, _) =>
       {
-        terminal.OutputContains(warning).ShouldBeTrue();
-        terminal.OutputContains("safe to release").ShouldBeTrue();
+        testTerminal.OutputContains(warning).ShouldBeTrue();
+        testTerminal.OutputContains("safe to release").ShouldBeTrue();
         Environment.ExitCode.ShouldBe(1);
       }
     );
@@ -294,13 +294,13 @@ public class CheckVersionEndpointFailClosedTests
     (
       new CheckVersionCommand { Package = "TimeWarp.Nuru", SourceVersion = source },
       Versions(Latest),
-      (terminal, _) =>
+      (testTerminal, _) =>
       {
-        terminal.OutputContains($"Version in source: {source}").ShouldBeTrue();
-        terminal.OutputContains($"Latest NuGet version: {Latest}").ShouldBeTrue();
-        terminal.OutputContains("prerelease increment").ShouldBeFalse();
-        terminal.OutputContains("never released").ShouldBeFalse();
-        terminal.OutputContains("safe to release").ShouldBeTrue();
+        testTerminal.OutputContains($"Version in source: {source}").ShouldBeTrue();
+        testTerminal.OutputContains($"Latest NuGet version: {Latest}").ShouldBeTrue();
+        testTerminal.OutputContains("prerelease increment").ShouldBeFalse();
+        testTerminal.OutputContains("never released").ShouldBeFalse();
+        testTerminal.OutputContains("safe to release").ShouldBeTrue();
         Environment.ExitCode.ShouldBe(0);
       }
     );
@@ -348,14 +348,14 @@ public class CheckVersionEndpointFailClosedTests
     Func<HttpRequestMessage, HttpResponseMessage>? gitHubPackages = null
   )
   {
-    StubHandler stubHandler = new(request =>
+    StubHandler stubHandler = new(httpRequestMessage =>
     {
-      if (request.RequestUri!.Host == "api.nuget.org")
+      if (httpRequestMessage.RequestUri!.Host == "api.nuget.org")
       {
-        return nuGetOrg(request);
+        return nuGetOrg(httpRequestMessage);
       }
 
-      if (request.RequestUri.ToString() == NuGetVersionService.GitHubPackagesServiceIndexUrl)
+      if (httpRequestMessage.RequestUri.ToString() == NuGetVersionService.GitHubPackagesServiceIndexUrl)
       {
         return new HttpResponseMessage(HttpStatusCode.OK)
         {
@@ -363,7 +363,7 @@ public class CheckVersionEndpointFailClosedTests
         };
       }
 
-      return gitHubPackages?.Invoke(request) ?? new HttpResponseMessage(HttpStatusCode.NotFound);
+      return gitHubPackages?.Invoke(httpRequestMessage) ?? new HttpResponseMessage(HttpStatusCode.NotFound);
     });
 
     return new NuGetVersionService(stubHandler, _ => Task.FromResult<GitHubPackagesCredential?>(new GitHubPackagesCredential("ghs_fake", "GITHUB_TOKEN")));

@@ -202,7 +202,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen37IncrementalityCaching
 
       AssertStepsCachedOrUnchanged(generatorRunResult, "NuruGeneratorModel");
 
-      Diagnostic? nuru052Diagnostic = generatorDriverRunResult.Diagnostics.FirstOrDefault(static d => d.Id == "NURU052");
+      Diagnostic? nuru052Diagnostic = generatorDriverRunResult.Diagnostics.FirstOrDefault(static diagnostic => diagnostic.Id == "NURU052");
       nuru052Diagnostic.ShouldNotBeNull(string.Join("\n", generatorDriverRunResult.Diagnostics));
       nuru052Diagnostic!.Location.IsInSource.ShouldBeTrue();
       nuru052Diagnostic.Location.SourceTree!.FilePath.ShouldBe(AppPath);
@@ -213,7 +213,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen37IncrementalityCaching
     private static void AssertNoCompileErrors(Compilation compilation)
     {
       string errors = string.Join("\n", compilation.GetDiagnostics()
-        .Where(static d => d.Severity == DiagnosticSeverity.Error));
+        .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
       errors.ShouldBe(string.Empty);
     }
 

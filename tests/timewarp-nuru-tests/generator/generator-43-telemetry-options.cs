@@ -60,13 +60,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
     }
 
     private static Diagnostic[] TelemetryDiagnostics(GeneratorDriverRunResult generatorDriverRunResult) =>
-      [.. generatorDriverRunResult.Diagnostics.Where(static d => d.Id.StartsWith("NURU_T", StringComparison.Ordinal))];
+      [.. generatorDriverRunResult.Diagnostics.Where(static diagnostic => diagnostic.Id.StartsWith("NURU_T", StringComparison.Ordinal))];
 
     private static string GeneratedSource(GeneratorDriverRunResult generatorDriverRunResult)
     {
       generatorDriverRunResult.Results.Length.ShouldBe(1);
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
-      return string.Join("\n", generatorDriverRunResult.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
+      return string.Join("\n", generatorDriverRunResult.Results[0].GeneratedSources.Select(static generatedSourceResult => generatedSourceResult.SourceText.ToString()));
     }
 
     public static async Task Should_emit_service_name_and_otlp_endpoint_literals()
@@ -237,8 +237,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
       string generated = GeneratedSource(generatorDriverRunResult);
       Diagnostic[] diagnostics = TelemetryDiagnostics(generatorDriverRunResult);
 
-      diagnostics.Select(static d => d.Id).Distinct().ShouldBe(["NURU_T001"]);
-      string[] messages = [.. diagnostics.Select(static d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture))];
+      diagnostics.Select(static diagnostic => diagnostic.Id).Distinct().ShouldBe(["NURU_T001"]);
+      string[] messages = [.. diagnostics.Select(static diagnostic => diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture))];
       messages.Length.ShouldBe(4);
       messages.ShouldContain(static m => m.Contains("'OtlpEndpoint'"));
       messages.ShouldContain(static m => m.Contains("'ServiceName'"));

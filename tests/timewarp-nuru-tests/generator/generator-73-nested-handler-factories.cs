@@ -183,8 +183,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen73NestedHandlerFactories
       return string.Join(
         "\n",
         generatorDriver.GetRunResult().Results
-          .SelectMany(result => result.GeneratedSources)
-          .Select(source => source.SourceText.ToString()));
+          .SelectMany(generatorRunResult => generatorRunResult.GeneratedSources)
+          .Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
     }
 
     private sealed class MapConfig : AnalyzerConfigOptionsProvider

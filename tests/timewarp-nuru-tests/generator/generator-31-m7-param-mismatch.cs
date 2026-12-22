@@ -69,7 +69,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen31ParamMismatch
       generatorDriverRunResult.Results.Length.ShouldBe(1);
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
-      Diagnostic[] diagnostics = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Id == "NURU_H005")];
+      Diagnostic[] diagnostics = [.. generatorDriverRunResult.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU_H005")];
       diagnostics.Length.ShouldBe(1);
       string message = diagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture);
       message.ShouldContain("name");

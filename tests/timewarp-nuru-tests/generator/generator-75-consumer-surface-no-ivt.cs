@@ -103,13 +103,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
         parseOptions: cSharpParseOptions);
       _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
 
-      generatorDiagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error).ShouldBeEmpty(Describe(generatorDiagnostics));
+      generatorDiagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty(Describe(generatorDiagnostics));
       outputCompilation.SyntaxTrees.Count().ShouldBeGreaterThan(2);
       string generated = string.Join(
         "\n",
         outputCompilation.SyntaxTrees
-          .Where(static t => t.FilePath.Contains("NuruGenerator", StringComparison.Ordinal))
-          .Select(static t => t.GetText().ToString()));
+          .Where(static eachSyntaxTree => eachSyntaxTree.FilePath.Contains("NuruGenerator", StringComparison.Ordinal))
+          .Select(static eachSyntaxTree => eachSyntaxTree.GetText().ToString()));
       return (outputCompilation.GetDiagnostics(), generated);
     }
 
@@ -147,20 +147,20 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
     }
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
-      string.Join("\n", diagnostics.Select(static d =>
+      string.Join("\n", diagnostics.Select(static diagnostic =>
       {
-        SyntaxTree? syntaxTree = d.Location.SourceTree;
-        if (syntaxTree is null || !d.Location.IsInSource)
-          return d.ToString();
+        SyntaxTree? syntaxTree = diagnostic.Location.SourceTree;
+        if (syntaxTree is null || !diagnostic.Location.IsInSource)
+          return diagnostic.ToString();
 
-        int line = d.Location.GetLineSpan().StartLinePosition.Line;
-        return d + "\n    > " + syntaxTree.GetText().Lines[line].ToString().Trim();
+        int line = diagnostic.Location.GetLineSpan().StartLinePosition.Line;
+        return diagnostic + "\n    > " + syntaxTree.GetText().Lines[line].ToString().Trim();
       }));
 
     private static void ShouldCompileAsConsumer(string source, string[] jsonTypes, string[] jsonMemberTypes, string[] markers)
     {
       (ImmutableArray<Diagnostic> diagnostics, string generated) = CompileWithGenerator(source, jsonTypes, jsonMemberTypes);
-      Diagnostic[] errors = [.. diagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      Diagnostic[] errors = [.. diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
       errors.ShouldBeEmpty(Describe(errors));
       foreach (string marker in markers)
         generated.ShouldContain(marker, Case.Sensitive, $"generated code lacks {marker}");
@@ -169,7 +169,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
     public static async Task Consumer_assembly_has_no_internals_visible_to_grant()
     {
       static string[] Granted(Assembly assembly) =>
-        [.. assembly.GetCustomAttributes<System.Runtime.CompilerServices.InternalsVisibleToAttribute>().Select(static a => a.AssemblyName)];
+        [.. assembly.GetCustomAttributes<System.Runtime.CompilerServices.InternalsVisibleToAttribute>().Select(static internalsVisibleToAttribute => internalsVisibleToAttribute.AssemblyName)];
 
       Granted(typeof(NuruApp).Assembly).ShouldNotBeEmpty();
       Assembly[] runtimeAssemblies =

@@ -38,7 +38,7 @@ public sealed partial class WorkflowCommand
         throw new InvalidOperationException("Could not determine version for push");
       }
 
-      HashSet<string> expectedNupkgFileNames = [.. projects.Select(p => $"{p.PackageId}.{version}.nupkg")];
+      HashSet<string> expectedNupkgFileNames = [.. projects.Select(eachPackableProject => $"{eachPackableProject.PackageId}.{version}.nupkg")];
 
       string[] actualNupkgFiles = Directory.Exists(artifactsDir)
         ? Directory.GetFiles(artifactsDir, $"*.{version}.nupkg")

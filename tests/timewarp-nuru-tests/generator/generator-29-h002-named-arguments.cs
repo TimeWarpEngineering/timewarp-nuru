@@ -74,7 +74,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen29H002NamedArguments
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
-      generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_H002")
+      generatorDriverRunResult.Diagnostics.Any(diagnostic => diagnostic.Id == "NURU_H002")
         .ShouldBeFalse("named argument 'format:' is not a closure");
 
       await Task.CompletedTask;
@@ -93,7 +93,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen29H002NamedArguments
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
-      generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_H002")
+      generatorDriverRunResult.Diagnostics.Any(diagnostic => diagnostic.Id == "NURU_H002")
         .ShouldBeFalse("property pattern name 'Length' is not a closure");
 
       await Task.CompletedTask;
@@ -112,7 +112,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen29H002NamedArguments
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
-      generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_H002")
+      generatorDriverRunResult.Diagnostics.Any(diagnostic => diagnostic.Id == "NURU_H002")
         .ShouldBeFalse("anonymous type member name 'Tag' is not a closure");
 
       await Task.CompletedTask;
@@ -133,7 +133,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen29H002NamedArguments
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
-      generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_H002")
+      generatorDriverRunResult.Diagnostics.Any(diagnostic => diagnostic.Id == "NURU_H002")
         .ShouldBeTrue("capturing the outer local 'greeting' is a real closure");
 
       await Task.CompletedTask;

@@ -170,7 +170,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen79BindingAttributeDiagnostics
       diagnostics[0].Severity.ShouldBe(DiagnosticSeverity.Error);
       diagnostics[0].GetMessage(CultureInfo.InvariantCulture).ShouldContain("source-file");
 
-      string generated = string.Concat(generatorDriverRunResult.Results.SelectMany(run => run.GeneratedSources).Select(source => source.SourceText.ToString()));
+      string generated = string.Concat(generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
       generated.ShouldNotContain("source-file");
       generated.ShouldContain("sourcepath");
       await Task.CompletedTask;

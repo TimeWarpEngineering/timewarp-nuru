@@ -21,11 +21,11 @@ cut a release, or launch a wave.
 
 ## Checklist
 
-- [ ] Confirm the CSharp analyzer-host coupling and record the exact package IDs in scope.
-- [ ] Add `Microsoft.CodeAnalysis.CSharp=sdk-roslyn` to the root `[ganda.audit]` section.
-- [ ] Verify audit/outdated selection and a no-launch wave dry-run; confirm 5.13 is deferred.
-- [ ] Run build, CI tests, standalone tests, and audit; record results.
-- [ ] Leave package pins, release version, and releases unchanged.
+- [x] Confirm the CSharp analyzer-host coupling and record the exact package IDs in scope.
+- [x] Add `Microsoft.CodeAnalysis.CSharp=sdk-roslyn` to the root `[ganda.audit]` section.
+- [x] Verify audit/outdated selection and a no-launch wave dry-run; confirm 5.13 is deferred.
+- [x] Run build, CI tests, standalone tests, and audit; record results.
+- [x] Leave package pins, release version, and releases unchanged.
 
 ## Session
 

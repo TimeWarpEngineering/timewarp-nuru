@@ -27,8 +27,8 @@ launch a wave.
 - [x] Add `Microsoft.CodeAnalysis.CSharp=sdk-roslyn` to the root `[ganda.audit]` section.
 - [x] Verify audit/outdated selection and a no-launch wave dry-run; confirm 5.13 is deferred.
 - [x] Run build, CI tests, standalone tests, and audit; record results.
-- [ ] Commit the `ganda repo audit --fix` baseline (package pins and the source version bump), then rerun build, CI tests, standalone tests, and audit on that tree.
-- [ ] Cut no release and launch no wave.
+- [x] Commit the `ganda repo audit --fix` baseline (package pins and the source version bump), then rerun build, CI tests, standalone tests, and audit on that tree.
+- [x] Cut no release and launch no wave.
 
 ## Session
 

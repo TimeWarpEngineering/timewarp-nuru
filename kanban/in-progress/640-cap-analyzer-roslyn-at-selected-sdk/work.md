@@ -6,6 +6,8 @@
 
 - Resumed on 2026-12-22 under the revised scope. Commit b7ade8e54 includes the ceiling and all audit fixes.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-22T14:09:17Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 4035bb90-9795-46d8-957c-b82b79c640f1, max-turns 80, artifacts verdict.json — 2026-12-22T14:10:56Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-22T14:16:30Z
 
 ## Goal (implementer restatement)
 
@@ -17,6 +19,7 @@ Cap analyzer Roslyn at selected SDK.
 - Commit the `ganda repo audit --fix` baseline (package pins and the source version bump), then rerun build, CI tests, standalone tests, and audit on that tree.
 - Make no other pin changes.
 - Cut no release and launch no wave.
+- M1 — Rerun the task 570 proof on beta.28, update the version notes and record the capture result.
 
 ## Verification notes
 
@@ -26,7 +29,7 @@ Cap analyzer Roslyn at selected SDK.
 
 ## Results
 
-Limit only `Microsoft.CodeAnalysis.CSharp` to the selected SDK's Roslyn version so a package refresh keeps the analyzer loadable by the consumer compiler. Ganda selected 5.12.0 and deferred 5.13.0. The other four CodeAnalysis packages retain their independent update policies. The audit updated TimeWarp.Jaribu to 1.0.0-beta.25, the TimeWarp.Nuru pin to 4.0.0-beta.28 and the source version to 4.0.0-beta.29.
+Limit only `Microsoft.CodeAnalysis.CSharp` to the selected SDK's Roslyn version so a package refresh keeps the analyzer loadable by the consumer compiler. Ganda selected 5.12.0 and deferred 5.13.0. The other four CodeAnalysis packages retain their independent update policies. The audit updated TimeWarp.Jaribu to 1.0.0-beta.25, the TimeWarp.Nuru pin to 4.0.0-beta.28 and the source version to 4.0.0-beta.29. Task 570’s proof produced identical output on beta.28.
 
 ### How to validate
 
@@ -37,8 +40,18 @@ Limit only `Microsoft.CodeAnalysis.CSharp` to the selected SDK's Roslyn version 
 - `./bin/dev workflow --mode pr --stage test-standalone` passed (56 files, zero failures).
 - `ganda repo audit --fix --verbose` applied the baseline before the rebuild. The final run made no changes (45 passed, zero failures). Expect CSharp 5.12.0 selected and 5.13.0 deferred, as confirmed in report.json. One unrelated warning remains because task 604 references flat card 077.
 
+### Round 1 fix (M1)
+
+- `./bin/dev build` passed with zero warnings and errors.
+- Smoke with `kanban/done/570-capture-nururouteexample-proof-sample/proof/capture.sh`. Expect 8 PASS and 0 FAIL. The beta.28 run matched both counts and left every file in `capture/` unchanged. The script runs `calc.cs` directly as a sample, outside Jaribu.
+- `ganda repo audit --fix` passed 45 checks with zero failures and no edits. One warning from `task-live-dead-end` reported a store read failure for one live task.
+
 ## Blocked
 
 2026-12-22: Land the required package-pin and release-version baseline updates separately, or revise task 640 to permit the mandatory audit fixes. Uncommitted claim worktree changes: M .editorconfig
 
 Resolved by the 2026-12-22 resume note authorizing all audit fixes.
+
+## Review
+
+- Round 1: Blocked — open M1

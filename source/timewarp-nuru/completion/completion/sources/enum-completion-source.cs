@@ -59,7 +59,7 @@ public sealed class EnumCompletionSource<[DynamicallyAccessedMembers(Dynamically
       }
     }
 
-    return candidates.OrderBy(c => c.Value, StringComparer.Ordinal);
+    return candidates.OrderBy(completionCandidate => completionCandidate.Value, StringComparer.Ordinal);
   }
 
   private static string? GetEnumDescription(TEnum value)

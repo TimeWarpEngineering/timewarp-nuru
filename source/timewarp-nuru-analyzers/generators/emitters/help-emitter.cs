@@ -55,7 +55,7 @@ internal static class HelpEmitter
     }
 
     HelpModel optionsHelpModel = appModel.OptionsHelpModel ?? HelpModel.DefaultHelpModel;
-    List<RouteDefinition> visibleRoutes = [.. appModel.RoutesEquatableArray.Where(route => ShouldListRoute(route, optionsHelpModel))];
+    List<RouteDefinition> visibleRoutes = [.. appModel.RoutesEquatableArray.Where(routeDefinition => ShouldListRoute(routeDefinition, optionsHelpModel))];
     List<RouteDefinition> promotedRoutes = [.. visibleRoutes.Where(IsPromotedRootDefault)];
     bool hasOtherCommands = visibleRoutes.Count > promotedRoutes.Count;
 
@@ -116,7 +116,7 @@ internal static class HelpEmitter
   private static void EmitCommands(StringBuilder stringBuilder, AppModel appModel, List<RouteDefinition> visibleRoutes)
   {
     HelpModel optionsHelpModel = appModel.OptionsHelpModel ?? HelpModel.DefaultHelpModel;
-    List<RouteDefinition> commandRoutes = [.. visibleRoutes.Where(route => !IsPromotedRootDefault(route))];
+    List<RouteDefinition> commandRoutes = [.. visibleRoutes.Where(routeDefinition => !IsPromotedRootDefault(routeDefinition))];
 
     bool hasUserCommands = commandRoutes.Count > 0;
     bool showReplCommands = optionsHelpModel.ShowReplCommandsInCli && appModel.HasRepl;
@@ -128,8 +128,8 @@ internal static class HelpEmitter
     stringBuilder.AppendLine("    terminal.WriteLine();");
 
     IEnumerable<IGrouping<string, RouteDefinition>> groups = commandRoutes
-      .GroupBy(r => r.GroupPrefix ?? "")
-      .OrderBy(g => g.Key);
+      .GroupBy(routeDefinition => routeDefinition.GroupPrefix ?? "")
+      .OrderBy(eachGrouping => eachGrouping.Key);
 
     bool firstGroup = true;
     foreach (IGrouping<string, RouteDefinition> grouping in groups)
@@ -147,13 +147,13 @@ internal static class HelpEmitter
 
       string? groupDescription = string.IsNullOrEmpty(grouping.Key)
         ? null
-        : grouping.Select(route => route.FindGroupDescription(grouping.Key)).FirstOrDefault(description => description is not null);
+        : grouping.Select(eachRouteDefinition => eachRouteDefinition.FindGroupDescription(grouping.Key)).FirstOrDefault(description => description is not null);
       if (groupDescription is not null)
       {
         stringBuilder.AppendLine($"    terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(groupDescription)}\");");
       }
 
-      List<string> descriptions = [.. grouping.Select(route => route.Description ?? "")];
+      List<string> descriptions = [.. grouping.Select(eachRouteDefinition => eachRouteDefinition.Description ?? "")];
       if (optionsHelpModel.ShowPerCommandHelpRoutes)
       {
         descriptions.Add(PerCommandHelpDescription);
@@ -259,13 +259,13 @@ internal static class HelpEmitter
 
   private static void EmitPromotedParameters(StringBuilder stringBuilder, List<RouteDefinition> promotedRoutes)
   {
-    List<ParameterDefinition> parameters = [.. promotedRoutes.SelectMany(route => route.Parameters)];
+    List<ParameterDefinition> parameters = [.. promotedRoutes.SelectMany(routeDefinition => routeDefinition.Parameters)];
     if (parameters.Count == 0)
     {
       return;
     }
 
-    bool anyDescriptions = parameters.Any(parameter => !string.IsNullOrEmpty(parameter.Description));
+    bool anyDescriptions = parameters.Any(eachParameterDefinition => !string.IsNullOrEmpty(eachParameterDefinition.Description));
 
     stringBuilder.AppendLine("    terminal.WriteLine(\"Parameters:\".Cyan().Bold());");
     stringBuilder.AppendLine("    terminal.WriteTable(table => table");
@@ -313,7 +313,7 @@ internal static class HelpEmitter
 
   private static void EmitPromotedExamples(StringBuilder stringBuilder, List<RouteDefinition> promotedRoutes)
   {
-    bool anyExamples = promotedRoutes.Any(route => route.HasExamples);
+    bool anyExamples = promotedRoutes.Any(eachRouteDefinition => eachRouteDefinition.HasExamples);
     if (!anyExamples)
     {
       return;

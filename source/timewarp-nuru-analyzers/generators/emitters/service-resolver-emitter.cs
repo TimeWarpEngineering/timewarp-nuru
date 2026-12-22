@@ -116,8 +116,8 @@ internal static class ServiceResolverEmitter
     if (!httpClientConfigurations.IsDefaultOrEmpty)
     {
       string normalizedTypeName = NormalizeTypeName(typeName);
-      HttpClientConfiguration? httpClientConfiguration = httpClientConfigurations.FirstOrDefault(c =>
-        c.ServiceTypeName is not null && NormalizeTypeName(c.ServiceTypeName) == normalizedTypeName);
+      HttpClientConfiguration? httpClientConfiguration = httpClientConfigurations.FirstOrDefault(eachHttpClientConfiguration =>
+        eachHttpClientConfiguration.ServiceTypeName is not null && NormalizeTypeName(eachHttpClientConfiguration.ServiceTypeName) == normalizedTypeName);
 
       if (httpClientConfiguration?.ImplementationTypeName is not null)
       {
@@ -322,7 +322,7 @@ internal static class ServiceResolverEmitter
     if (!serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty && serviceDefinition.ConstructorParametersEquatableArray.Length > 0)
     {
       return string.Join(", ", serviceDefinition.ConstructorParametersEquatableArray
-        .Select(param => ResolveParameterExpression(param, services, serviceResolveMode)));
+        .Select(constructorParameter => ResolveParameterExpression(constructorParameter, services, serviceResolveMode)));
     }
 
     if (serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)

@@ -64,9 +64,9 @@ internal static partial class RouteMatcherEmitter
 
     string optionName = optionDefinition.LongForm ?? optionDefinition.ShortForm!;
     ParameterBinding? handlerParameterBinding = routeDefinition.HandlerDefinition.ParametersEquatableArray
-      .FirstOrDefault(p =>
-        string.Equals(p.SourceName, optionName, StringComparison.OrdinalIgnoreCase) &&
-        p.IsEnumType);
+      .FirstOrDefault(parameterBinding =>
+        string.Equals(parameterBinding.SourceName, optionName, StringComparison.OrdinalIgnoreCase) &&
+        parameterBinding.IsEnumType);
 
     if (handlerParameterBinding is not null)
     {

@@ -237,16 +237,16 @@ internal static partial class EndpointExtractor
       return;
 
     List<PendingParameter> sorted = [.. parameters];
-    sorted.Sort(static (left, right) =>
+    sorted.Sort(static (pendingParameter, eachPendingParameter) =>
     {
-      int catchAll = left.IsCatchAll.CompareTo(right.IsCatchAll);
+      int catchAll = pendingParameter.IsCatchAll.CompareTo(eachPendingParameter.IsCatchAll);
       if (catchAll != 0)
         return catchAll;
 
-      int leftOrder = left.Order < 0 ? int.MaxValue : left.Order;
-      int rightOrder = right.Order < 0 ? int.MaxValue : right.Order;
+      int leftOrder = pendingParameter.Order < 0 ? int.MaxValue : pendingParameter.Order;
+      int rightOrder = eachPendingParameter.Order < 0 ? int.MaxValue : eachPendingParameter.Order;
       int byOrder = leftOrder.CompareTo(rightOrder);
-      return byOrder != 0 ? byOrder : left.DeclarationIndex.CompareTo(right.DeclarationIndex);
+      return byOrder != 0 ? byOrder : pendingParameter.DeclarationIndex.CompareTo(eachPendingParameter.DeclarationIndex);
     });
 
     SegmentDefinition[] ordered = new SegmentDefinition[sorted.Count];

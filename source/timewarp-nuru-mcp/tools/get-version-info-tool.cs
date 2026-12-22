@@ -20,12 +20,12 @@ internal sealed class GetVersionInfoTool
 
     string? commitHash = assembly
       .GetCustomAttributes<AssemblyMetadataAttribute>()
-      .FirstOrDefault(a => a.Key == "CommitHash")?
+      .FirstOrDefault(assemblyMetadataAttribute => assemblyMetadataAttribute.Key == "CommitHash")?
       .Value;
 
     string? commitDate = assembly
       .GetCustomAttributes<AssemblyMetadataAttribute>()
-      .FirstOrDefault(a => a.Key == "CommitDate")?
+      .FirstOrDefault(assemblyMetadataAttribute => assemblyMetadataAttribute.Key == "CommitDate")?
       .Value;
 
     StringBuilder stringBuilder = new();

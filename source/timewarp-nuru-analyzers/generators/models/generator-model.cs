@@ -30,40 +30,40 @@ public sealed record GeneratorModel(
 {
   public bool HasGeneratedMediator => GeneratedMediatorNamespace is not null;
 
-  public bool HasHelp => AppsEquatableArray.Any(a => a.HasHelp);
+  public bool HasHelp => AppsEquatableArray.Any(appModel => appModel.HasHelp);
 
-  public bool HasRepl => AppsEquatableArray.Any(a => a.HasRepl);
+  public bool HasRepl => AppsEquatableArray.Any(appModel => appModel.HasRepl);
 
-  public bool HasConfiguration => AppsEquatableArray.Any(a => a.HasConfiguration);
+  public bool HasConfiguration => AppsEquatableArray.Any(appModel => appModel.HasConfiguration);
 
-  public bool HasCheckUpdatesRoute => AppsEquatableArray.Any(a => a.HasCheckUpdatesRoute);
+  public bool HasCheckUpdatesRoute => AppsEquatableArray.Any(appModel => appModel.HasCheckUpdatesRoute);
 
-  public bool HasTelemetry => AppsEquatableArray.Any(a => a.HasTelemetry);
+  public bool HasTelemetry => AppsEquatableArray.Any(appModel => appModel.HasTelemetry);
 
-  public bool UsesMicrosoftDependencyInjection => AppsEquatableArray.Any(a => a.UseMicrosoftDependencyInjection);
+  public bool UsesMicrosoftDependencyInjection => AppsEquatableArray.Any(appModel => appModel.UseMicrosoftDependencyInjection);
 
   public bool SourceGenDIRequiresMediator
   {
     get
     {
-      AppModel[] sourceGenApps = [.. AppsEquatableArray.Where(a => !a.UseMicrosoftDependencyInjection)];
+      AppModel[] sourceGenApps = [.. AppsEquatableArray.Where(eachAppModel => !eachAppModel.UseMicrosoftDependencyInjection)];
       if (sourceGenApps.Length == 0)
         return false;
 
       IEnumerable<string> handlerTypes = sourceGenApps
-        .SelectMany(a => a.RoutesEquatableArray)
+        .SelectMany(eachAppModel => eachAppModel.RoutesEquatableArray)
         .Concat(EndpointsEquatableArray)
-        .SelectMany(r => r.HandlerDefinition.ServiceParameters.Concat(r.HandlerDefinition.ConstructorDependenciesEquatableArray))
-        .Select(p => p.ParameterTypeName);
+        .SelectMany(routeDefinition => routeDefinition.HandlerDefinition.ServiceParameters.Concat(routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray))
+        .Select(parameterBinding => parameterBinding.ParameterTypeName);
 
       IEnumerable<string> serviceTypes = sourceGenApps
-        .SelectMany(a => a.ServicesEquatableArray)
-        .SelectMany(s => s.ConstructorParametersEquatableArray.Select(p => p.TypeName).Concat(s.ConstructorDependencyTypesEquatableArray));
+        .SelectMany(eachAppModel => eachAppModel.ServicesEquatableArray)
+        .SelectMany(serviceDefinition => serviceDefinition.ConstructorParametersEquatableArray.Select(constructorParameter => constructorParameter.TypeName).Concat(serviceDefinition.ConstructorDependencyTypesEquatableArray));
 
       IEnumerable<string> behaviorTypes = sourceGenApps
-        .SelectMany(a => a.BehaviorsEquatableArray)
-        .SelectMany(b => b.ConstructorDependenciesEquatableArray)
-        .Select(p => p.ParameterTypeName);
+        .SelectMany(eachAppModel => eachAppModel.BehaviorsEquatableArray)
+        .SelectMany(behaviorDefinition => behaviorDefinition.ConstructorDependenciesEquatableArray)
+        .Select(parameterBinding => parameterBinding.ParameterTypeName);
 
       if (handlerTypes.Concat(serviceTypes).Concat(behaviorTypes).Any(FrameworkServices.IsMediatorServiceType))
         return true;
@@ -96,24 +96,24 @@ public sealed record GeneratorModel(
   }
 
   public IEnumerable<BehaviorDefinition> AllBehaviors =>
-    AppsEquatableArray.SelectMany(a => a.BehaviorsEquatableArray).DistinctBy(b => b.FullTypeName);
+    AppsEquatableArray.SelectMany(appModel => appModel.BehaviorsEquatableArray).DistinctBy(behaviorDefinition => behaviorDefinition.FullTypeName);
 
   public IEnumerable<ServiceDefinition> AllServices =>
-    AppsEquatableArray.SelectMany(a => a.ServicesEquatableArray).DistinctBy(s => s.ImplementationTypeName);
+    AppsEquatableArray.SelectMany(appModel => appModel.ServicesEquatableArray).DistinctBy(serviceDefinition => serviceDefinition.ImplementationTypeName);
 
   public IEnumerable<CustomConverterDefinition> AllConverters =>
-    AppsEquatableArray.SelectMany(a => a.CustomConvertersEquatableArray).DistinctBy(c => c.ConverterTypeName);
+    AppsEquatableArray.SelectMany(appModel => appModel.CustomConvertersEquatableArray).DistinctBy(customConverterDefinition => customConverterDefinition.ConverterTypeName);
 
-  public string? Name => AppsEquatableArray.FirstOrDefault(a => a.Name is not null)?.Name;
+  public string? Name => AppsEquatableArray.FirstOrDefault(appModel => appModel.Name is not null)?.Name;
 
-  public string? Description => AppsEquatableArray.FirstOrDefault(a => a.Description is not null)?.Description;
+  public string? Description => AppsEquatableArray.FirstOrDefault(appModel => appModel.Description is not null)?.Description;
 
-  public string? AiPrompt => AppsEquatableArray.FirstOrDefault(a => a.AiPrompt is not null)?.AiPrompt;
+  public string? AiPrompt => AppsEquatableArray.FirstOrDefault(appModel => appModel.AiPrompt is not null)?.AiPrompt;
 
-  public HelpModel? OptionsHelpModel => AppsEquatableArray.FirstOrDefault(a => a.OptionsHelpModel is not null)?.OptionsHelpModel;
+  public HelpModel? OptionsHelpModel => AppsEquatableArray.FirstOrDefault(appModel => appModel.OptionsHelpModel is not null)?.OptionsHelpModel;
 
-  public ReplModel? OptionsReplModel => AppsEquatableArray.FirstOrDefault(a => a.OptionsReplModel is not null)?.OptionsReplModel;
+  public ReplModel? OptionsReplModel => AppsEquatableArray.FirstOrDefault(appModel => appModel.OptionsReplModel is not null)?.OptionsReplModel;
 
   public IEnumerable<RouteDefinition> AllRoutes =>
-    AppsEquatableArray.SelectMany(a => a.RoutesEquatableArray).Concat(EndpointsEquatableArray);
+    AppsEquatableArray.SelectMany(appModel => appModel.RoutesEquatableArray).Concat(EndpointsEquatableArray);
 }

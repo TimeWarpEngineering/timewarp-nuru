@@ -107,7 +107,7 @@ public sealed partial class DslInterpreter
   private static ImmutableArray<ParameterBinding> ExtractBehaviorConstructorDependencies(INamedTypeSymbol behaviorNamedTypeSymbol)
   {
     IMethodSymbol? constructorMethodSymbol = behaviorNamedTypeSymbol.Constructors
-      .FirstOrDefault(c => !c.IsImplicitlyDeclared && c.DeclaredAccessibility == Accessibility.Public);
+      .FirstOrDefault(methodSymbol => !methodSymbol.IsImplicitlyDeclared && methodSymbol.DeclaredAccessibility == Accessibility.Public);
 
     if (constructorMethodSymbol is null || constructorMethodSymbol.Parameters.Length == 0)
       return [];

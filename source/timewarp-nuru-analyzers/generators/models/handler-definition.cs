@@ -156,10 +156,10 @@ public sealed record HandlerDefinition(
   public bool HasParameters => ParametersEquatableArray.Length > 0;
 
   public IEnumerable<ParameterBinding> RouteParameters =>
-    ParametersEquatableArray.Where(p => p.BindingSource != BindingSource.Service);
+    ParametersEquatableArray.Where(parameterBinding => parameterBinding.BindingSource != BindingSource.Service);
 
   public IEnumerable<ParameterBinding> ServiceParameters =>
-    ParametersEquatableArray.Where(p => p.BindingSource == BindingSource.Service);
+    ParametersEquatableArray.Where(parameterBinding => parameterBinding.BindingSource == BindingSource.Service);
 }
 
 public enum HandlerKind

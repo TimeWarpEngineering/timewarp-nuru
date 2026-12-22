@@ -201,7 +201,7 @@ internal static partial class RouteMatcherEmitter
         else
         {
           ParameterBinding? handlerParameterBinding = routeDefinition.HandlerDefinition.ParametersEquatableArray
-            .FirstOrDefault(p => string.Equals(p.SourceName, parameterDefinition.Name, StringComparison.OrdinalIgnoreCase) && p.IsEnumType);
+            .FirstOrDefault(parameterBinding => string.Equals(parameterBinding.SourceName, parameterDefinition.Name, StringComparison.OrdinalIgnoreCase) && parameterBinding.IsEnumType);
 
           if (handlerParameterBinding is not null)
           {

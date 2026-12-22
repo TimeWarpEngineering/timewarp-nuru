@@ -133,9 +133,9 @@ internal static partial class InterceptorEmitter
 
     RouteHelpEmitter.EmitGroupHelpChecks(stringBuilder, allRoutesOrdered, 4);
 
-    foreach (RouteDefinition routeDefinition in allRoutes.OrderByDescending(r => r.ComputedSpecificity))
+    foreach (RouteDefinition routeDefinition in allRoutes.OrderByDescending(eachRouteDefinition => eachRouteDefinition.ComputedSpecificity))
     {
-      int routeIndex = allRoutesOrdered.FindIndex(r => ReferenceEquals(r, routeDefinition));
+      int routeIndex = allRoutesOrdered.FindIndex(eachRouteDefinition => ReferenceEquals(eachRouteDefinition, routeDefinition));
       if (routeIndex < 0)
       {
         routeIndex = allRoutesOrdered.Count;
@@ -277,8 +277,8 @@ internal static partial class InterceptorEmitter
       return
       [
         .. allEndpoints
-          .Where(e => !e.IsExplicitOnly && MatchesFilterGroupType(e, appModel.FilterGroupTypeNamesEquatableArray))
-          .Select(e => StripGroupPrefixAboveMatchedType(e, appModel.FilterGroupTypeNamesEquatableArray))
+          .Where(routeDefinition => !routeDefinition.IsExplicitOnly && MatchesFilterGroupType(routeDefinition, appModel.FilterGroupTypeNamesEquatableArray))
+          .Select(routeDefinition => StripGroupPrefixAboveMatchedType(routeDefinition, appModel.FilterGroupTypeNamesEquatableArray))
       ];
     }
 
@@ -288,17 +288,17 @@ internal static partial class InterceptorEmitter
       [
         .. allEndpoints.Where
         (
-          e => appModel.ExplicitEndpointTypesEquatableArray.Any
+          routeDefinition => appModel.ExplicitEndpointTypesEquatableArray.Any
           (
-            t => e.HandlerDefinition.FullTypeName?.EndsWith(t, StringComparison.Ordinal) == true ||
-                 e.HandlerDefinition.FullTypeName == t
+            t => routeDefinition.HandlerDefinition.FullTypeName?.EndsWith(t, StringComparison.Ordinal) == true ||
+                 routeDefinition.HandlerDefinition.FullTypeName == t
           )
         )
       ];
     }
 
     if (appModel.DiscoverEndpoints)
-      return [.. allEndpoints.Where(static e => !e.IsExplicitOnly)];
+      return [.. allEndpoints.Where(static routeDefinition => !routeDefinition.IsExplicitOnly)];
 
     return [];
   }

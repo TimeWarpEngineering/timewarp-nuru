@@ -62,7 +62,7 @@ internal static partial class HandlerInvokerEmitter
       }
 
       stringBuilder.AppendLine($"{indent}// Create handler and invoke");
-      string constructorArgs = string.Join(", ", handlerDefinition.ConstructorDependenciesEquatableArray.Select(d => $"__{d.ParameterName}"));
+      string constructorArgs = string.Join(", ", handlerDefinition.ConstructorDependenciesEquatableArray.Select(parameterBinding => $"__{parameterBinding.ParameterName}"));
       stringBuilder.AppendLine(
         $"{indent}{handlerTypeName} __handler = new({constructorArgs});");
 
@@ -251,9 +251,9 @@ internal static partial class HandlerInvokerEmitter
       return null;
 
     string normalized = WithoutGlobalPrefix(serviceTypeName);
-    return services.FirstOrDefault(service =>
-      !service.IsInternalType
-      && (service.ServiceTypeName == serviceTypeName || WithoutGlobalPrefix(service.ServiceTypeName) == normalized));
+    return services.FirstOrDefault(serviceDefinition =>
+      !serviceDefinition.IsInternalType
+      && (serviceDefinition.ServiceTypeName == serviceTypeName || WithoutGlobalPrefix(serviceDefinition.ServiceTypeName) == normalized));
   }
 
   private static string WithoutGlobalPrefix(string typeName) =>

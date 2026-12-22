@@ -71,7 +71,7 @@ public sealed partial class DslInterpreter
     {
     }
 
-    return BuiltApps.ConvertAll(app => app.FinalizeModel());
+    return BuiltApps.ConvertAll(irAppBuilder => irAppBuilder.FinalizeModel());
   }
 
   public IReadOnlyList<AppModel> InterpretTopLevelStatements(CompilationUnitSyntax compilationUnitSyntax)
@@ -101,7 +101,7 @@ public sealed partial class DslInterpreter
     {
     }
 
-    return BuiltApps.ConvertAll(app => app.FinalizeModel());
+    return BuiltApps.ConvertAll(irAppBuilder => irAppBuilder.FinalizeModel());
   }
 
   public ExtractionResult InterpretBuildCall(RoslynSyntaxNode? scopeSyntaxNode, InvocationExpressionSyntax buildInvocationExpressionSyntax)

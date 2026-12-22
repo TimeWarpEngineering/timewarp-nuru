@@ -123,7 +123,7 @@ internal sealed class TabCompletionHandler
     List<CompletionCandidate> candidates,
     bool reverse)
   {
-    List<string> candidateValues = candidates.ConvertAll(c => c.Value);
+    List<string> candidateValues = candidates.ConvertAll(completionCandidate => completionCandidate.Value);
 
     if (!CompletionState.HasCandidates ||
         !candidateValues.SequenceEqual(CompletionState.Candidates))
@@ -156,7 +156,7 @@ internal sealed class TabCompletionHandler
     string header = "Available completions:";
     Terminal.WriteLine(ReplOptions.EnableColors ? header.Gray() : header);
 
-    int maxLen = candidates.Max(c => c.Value.Length) + 2;
+    int maxLen = candidates.Max(completionCandidate => completionCandidate.Value.Length) + 2;
     int columns = Math.Max(1, Terminal.WindowWidth / maxLen);
 
     for (int i = 0; i < candidates.Count; i++)

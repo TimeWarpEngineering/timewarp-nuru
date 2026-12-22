@@ -99,7 +99,7 @@ internal static partial class HandlerExtractor
     if (validators.Count > 1)
     {
       string optionsTypeName = optionsTypeSymbol.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
-      string validatorNames = string.Join(", ", validators.Select(v => v.Name));
+      string validatorNames = string.Join(", ", validators.Select(eachNamedTypeSymbol => eachNamedTypeSymbol.Name));
       throw new InvalidOperationException(
         $"Multiple validators found for {optionsTypeName}: {validatorNames}. " +
         $"Only one IValidateOptions<{optionsTypeName}> implementation is allowed.");

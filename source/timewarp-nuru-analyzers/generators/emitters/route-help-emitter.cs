@@ -95,11 +95,11 @@ internal static class RouteHelpEmitter
       [
         .. matches
           .Select(entry => entry.Route)
-          .OrderByDescending(route => route.ComputedSpecificity)
+          .OrderByDescending(eachRouteDefinition => eachRouteDefinition.ComputedSpecificity)
       ];
 
       string helpPattern = BuildHelpArgsPattern(matches[0].Prefix);
-      string patterns = string.Join(", ", ordered.Select(route => route.FullPattern));
+      string patterns = string.Join(", ", ordered.Select(eachRouteDefinition => eachRouteDefinition.FullPattern));
 
       stringBuilder.AppendLine($"{indentStr}// Shared-prefix help: {patterns}");
       stringBuilder.AppendLine($"{indentStr}if (routeArgs is {helpPattern})");
@@ -179,7 +179,7 @@ internal static class RouteHelpEmitter
     List<ParameterDefinition> parameters = [.. routeDefinition.Parameters];
     if (parameters.Count > 0)
     {
-      bool anyDescriptions = parameters.Any(p => !string.IsNullOrEmpty(p.Description));
+      bool anyDescriptions = parameters.Any(eachParameterDefinition => !string.IsNullOrEmpty(eachParameterDefinition.Description));
 
       stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine();");
       stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine(\"Parameters:\");");
@@ -291,8 +291,8 @@ internal static class RouteHelpEmitter
     string indentStr = new(' ', indent);
 
     IEnumerable<IGrouping<string, RouteDefinition>> groups = routes
-      .Where(r => !string.IsNullOrEmpty(r.GroupPrefix))
-      .GroupBy(r => r.GroupPrefix!, StringComparer.OrdinalIgnoreCase);
+      .Where(routeDefinition => !string.IsNullOrEmpty(routeDefinition.GroupPrefix))
+      .GroupBy(routeDefinition => routeDefinition.GroupPrefix!, StringComparer.OrdinalIgnoreCase);
 
     foreach (IGrouping<string, RouteDefinition> grouping in groups)
     {
@@ -301,7 +301,7 @@ internal static class RouteHelpEmitter
 
       string[] words = groupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-      if (groupRoutes.Any(route => route.HasRawCatchAll && LiteralPrefixEquals(GetLiteralPrefix(route), words)))
+      if (groupRoutes.Any(routeDefinition => routeDefinition.HasRawCatchAll && LiteralPrefixEquals(GetLiteralPrefix(routeDefinition), words)))
         continue;
 
       string helpPattern = BuildHelpArgsPattern(words);
@@ -329,7 +329,7 @@ internal static class RouteHelpEmitter
     stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine(\"{EmitterStringUtils.EscapeForStringLiteral(groupPrefix)} commands:\");");
 
     string? groupDescription = routes
-      .Select(route => route.FindGroupDescription(groupPrefix))
+      .Select(eachRouteDefinition => eachRouteDefinition.FindGroupDescription(groupPrefix))
       .FirstOrDefault(description => description is not null);
     if (groupDescription is not null)
     {
@@ -339,7 +339,7 @@ internal static class RouteHelpEmitter
     stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine();");
 
     stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteTable(table => table");
-    HelpCommandTableColumns.Emit(stringBuilder, indentStr + "  ", "app.Terminal", routes.Select(route => route.Description ?? ""));
+    HelpCommandTableColumns.Emit(stringBuilder, indentStr + "  ", "app.Terminal", routes.Select(eachRouteDefinition => eachRouteDefinition.Description ?? ""));
 
     foreach (RouteDefinition routeDefinition in routes)
     {

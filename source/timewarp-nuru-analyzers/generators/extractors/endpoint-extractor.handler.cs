@@ -79,7 +79,7 @@ internal static partial class EndpointExtractor
 
     IMethodSymbol[] publicConstructors =
     [
-      .. handlerClassNamedTypeSymbol.InstanceConstructors.Where(c => c.DeclaredAccessibility == Accessibility.Public)
+      .. handlerClassNamedTypeSymbol.InstanceConstructors.Where(methodSymbol => methodSymbol.DeclaredAccessibility == Accessibility.Public)
     ];
 
     if (publicConstructors.Length != 1)
@@ -87,7 +87,7 @@ internal static partial class EndpointExtractor
 
     return publicConstructors[0].Parameters.All
     (
-      p => p.RefKind == RefKind.None && !p.IsOptional && !p.IsParams && !p.HasExplicitDefaultValue
+      parameterSymbol => parameterSymbol.RefKind == RefKind.None && !parameterSymbol.IsOptional && !parameterSymbol.IsParams && !parameterSymbol.HasExplicitDefaultValue
     );
   }
 
@@ -98,7 +98,7 @@ internal static partial class EndpointExtractor
     ImmutableArray<ParameterBinding>.Builder dependenciesBuilder = ImmutableArray.CreateBuilder<ParameterBinding>();
 
     IMethodSymbol? constructorMethodSymbol = handlerClassNamedTypeSymbol.InstanceConstructors
-      .FirstOrDefault(c => c.DeclaredAccessibility == Accessibility.Public);
+      .FirstOrDefault(methodSymbol => methodSymbol.DeclaredAccessibility == Accessibility.Public);
 
     if (constructorMethodSymbol is null)
       return dependenciesBuilder.ToImmutable();

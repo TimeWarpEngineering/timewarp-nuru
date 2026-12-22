@@ -204,7 +204,7 @@ public sealed class NuruMcpToolInvoker
         using JsonDocument renderedJsonDocument = JsonDocument.Parse(text);
         return renderedJsonDocument.RootElement.ValueKind == JsonValueKind.Object
           ? renderedJsonDocument.RootElement.Clone()
-          : Wrap(writer => renderedJsonDocument.RootElement.WriteTo(writer));
+          : Wrap(utf8JsonWriter => renderedJsonDocument.RootElement.WriteTo(utf8JsonWriter));
       }
       catch (JsonException)
       {
@@ -212,7 +212,7 @@ public sealed class NuruMcpToolInvoker
       }
     }
 
-    return Wrap(writer => WriteScalar(writer, result, text));
+    return Wrap(utf8JsonWriter => WriteScalar(utf8JsonWriter, result, text));
   }
 
   private static JsonElement Wrap(Action<Utf8JsonWriter> writeValue)

@@ -207,12 +207,12 @@ internal static partial class AppExtractor
           FindEntryPointCallsOnField(fieldSymbol, generatorSyntaxContext.SemanticModel, cancellationToken);
 
         Dictionary<string, List<InterceptSiteModel>> siteMap =
-          interceptSitesEquatableArray.ToDictionary(g => g.MethodName, g => g.SitesEquatableArray.ToList());
+          interceptSitesEquatableArray.ToDictionary(interceptSiteGroup => interceptSiteGroup.MethodName, interceptSiteGroup => interceptSiteGroup.SitesEquatableArray.ToList());
         foreach ((string methodName, InterceptSiteModel interceptSiteModel) in additionalSites)
         {
           if (siteMap.TryGetValue(methodName, out List<InterceptSiteModel>? existingSites))
           {
-            if (!existingSites.Any(s => s.FilePath == interceptSiteModel.FilePath && s.Line == interceptSiteModel.Line && s.Column == interceptSiteModel.Column))
+            if (!existingSites.Any(eachInterceptSiteModel => eachInterceptSiteModel.FilePath == interceptSiteModel.FilePath && eachInterceptSiteModel.Line == interceptSiteModel.Line && eachInterceptSiteModel.Column == interceptSiteModel.Column))
             {
               existingSites.Add(interceptSiteModel);
             }
@@ -223,7 +223,7 @@ internal static partial class AppExtractor
           }
         }
 
-        interceptSitesEquatableArray = [.. siteMap.Select(kvp => new InterceptSiteGroup(kvp.Key, [.. kvp.Value]))];
+        interceptSitesEquatableArray = [.. siteMap.Select(keyValuePair => new InterceptSiteGroup(keyValuePair.Key, [.. keyValuePair.Value]))];
       }
 
       AppModel withMetadataAppModel = extractionResult.AppModel with

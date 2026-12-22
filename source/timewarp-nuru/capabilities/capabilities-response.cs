@@ -46,9 +46,9 @@ public sealed class CapabilitiesResponse
     string[] groupParts = groupFilter.Split(['.', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     EndpointCapability[] endpoints =
     [
-      .. Endpoints.Where(e => StartsWithGroup(e.GroupPath, groupParts))
+      .. Endpoints.Where(endpointCapability => StartsWithGroup(endpointCapability.GroupPath, groupParts))
     ];
-    GroupCapability[]? groups = Groups is null ? null : [.. Groups.Where(g => StartsWithGroup(g.Path, groupParts))];
+    GroupCapability[]? groups = Groups is null ? null : [.. Groups.Where(groupCapability => StartsWithGroup(groupCapability.Path, groupParts))];
 
     return new CapabilitiesResponse
     {

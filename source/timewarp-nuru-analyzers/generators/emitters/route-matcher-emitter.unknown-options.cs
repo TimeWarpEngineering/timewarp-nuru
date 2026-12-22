@@ -124,7 +124,7 @@ internal static partial class RouteMatcherEmitter
     if (HasOptionGuard(routeDefinition))
       stringBuilder.AppendLine($"      bool __optionMissing_{routeIndex} = false;");
 
-    bool hasRepeatedValue = routeDefinition.Options.Any(option => !option.IsFlag && option.IsRepeated);
+    bool hasRepeatedValue = routeDefinition.Options.Any(eachOptionDefinition => !eachOptionDefinition.IsFlag && eachOptionDefinition.IsRepeated);
     if (hasRepeatedValue)
     {
       stringBuilder.AppendLine($"      global::System.Collections.Generic.List<int> __greedyRun_{routeIndex} = [];");
@@ -189,18 +189,18 @@ internal static partial class RouteMatcherEmitter
   }
 
   private static bool HasOptionGuard(RouteDefinition routeDefinition) =>
-    routeDefinition.Options.Any(option =>
+    routeDefinition.Options.Any(optionDefinition =>
     {
-      if (option.IsJsonValue)
+      if (optionDefinition.IsJsonValue)
         return false;
 
-      if (option.IsFlag)
-        return !option.IsOptional && !option.IsFlagBound(routeDefinition);
+      if (optionDefinition.IsFlag)
+        return !optionDefinition.IsOptional && !optionDefinition.IsFlagBound(routeDefinition);
 
-      if (option.IsRepeated)
-        return !option.ParameterIsOptional;
+      if (optionDefinition.IsRepeated)
+        return !optionDefinition.ParameterIsOptional;
 
-      return !option.IsOptional || !option.ParameterIsOptional;
+      return !optionDefinition.IsOptional || !optionDefinition.ParameterIsOptional;
     });
 
   private static void EmitOptionGuardSkip(StringBuilder stringBuilder, RouteDefinition routeDefinition, int routeIndex, string skipLabel)

@@ -22,9 +22,9 @@ namespace TimeWarp.Nuru.Generators;
 internal static partial class EndpointExtractor
 {
   private static bool HasParameterlessConstructor(INamedTypeSymbol namedTypeSymbol) =>
-    namedTypeSymbol.InstanceConstructors.Any(constructor =>
-      constructor.Parameters.Length == 0
-      && constructor.DeclaredAccessibility == Accessibility.Public);
+    namedTypeSymbol.InstanceConstructors.Any(methodSymbol =>
+      methodSymbol.Parameters.Length == 0
+      && methodSymbol.DeclaredAccessibility == Accessibility.Public);
 
   private static bool IsDerivableProperty(IPropertySymbol propertySymbol)
   {
@@ -120,7 +120,7 @@ internal static partial class EndpointExtractor
       if (constructorMethodSymbol.Parameters.Length == 0)
         return constructorMethodSymbol;
 
-      if (constructorMethodSymbol.Parameters.All(static parameter => parameter.IsOptional || parameter.IsParams))
+      if (constructorMethodSymbol.Parameters.All(static parameterSymbol => parameterSymbol.IsOptional || parameterSymbol.IsParams))
         optionalMethodSymbol ??= constructorMethodSymbol;
     }
 

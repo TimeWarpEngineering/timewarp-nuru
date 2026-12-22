@@ -29,10 +29,10 @@ public static class NuruMcpServerBuilderExtensions
     string? instructions = NuruMcpToolCatalog.CreateInstructions(catalogCapabilitiesResponse, nuruMcpHostOptions);
 
     mcpServerBuilder.WithTools(NuruMcpServer.CreateTools(nuruApp, nuruMcpHostOptions));
-    mcpServerBuilder.Services.Configure<McpServerOptions>(serverOptions =>
+    mcpServerBuilder.Services.Configure<McpServerOptions>(mcpServerOptions =>
     {
-      serverOptions.ServerInstructions ??= instructions;
-      serverOptions.ServerInfo ??= new Implementation { Name = catalogCapabilitiesResponse.Name, Version = catalogCapabilitiesResponse.Version };
+      mcpServerOptions.ServerInstructions ??= instructions;
+      mcpServerOptions.ServerInfo ??= new Implementation { Name = catalogCapabilitiesResponse.Name, Version = catalogCapabilitiesResponse.Version };
     });
 
     return mcpServerBuilder;

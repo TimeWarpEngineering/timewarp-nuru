@@ -208,8 +208,8 @@ internal static class OverlapValidator
 
     foreach (OptionDefinition firstOptionDefinition in opts1)
     {
-      OptionDefinition? secondOptionDefinition = opts2.FirstOrDefault(o =>
-        o.LongForm == firstOptionDefinition.LongForm || o.ShortForm == firstOptionDefinition.ShortForm);
+      OptionDefinition? secondOptionDefinition = opts2.FirstOrDefault(optionDefinition =>
+        optionDefinition.LongForm == firstOptionDefinition.LongForm || optionDefinition.ShortForm == firstOptionDefinition.ShortForm);
 
       if (secondOptionDefinition is null)
         continue;
@@ -306,7 +306,7 @@ internal static class OverlapValidator
       if (group.Count < 2)
         continue;
 
-      List<RouteDefinition> sortedGroup = [.. group.OrderByDescending(r => r.ComputedSpecificity)];
+      List<RouteDefinition> sortedGroup = [.. group.OrderByDescending(eachRouteDefinition => eachRouteDefinition.ComputedSpecificity)];
 
       HashSet<string> reportedUnreachable = [];
 

@@ -159,7 +159,7 @@ internal static partial class JsonArgsEmitter
         if (routeParamIndex < routeParams.Count)
         {
           routeParameterDefinition = routeParams[routeParamIndex];
-          slot = slots.FirstOrDefault(s => !s.IsOption && ReferenceEquals(s.ParameterDefinition, routeParameterDefinition));
+          slot = slots.FirstOrDefault(eachSlot => !eachSlot.IsOption && ReferenceEquals(eachSlot.ParameterDefinition, routeParameterDefinition));
           routeParamIndex++;
         }
       }
@@ -167,11 +167,11 @@ internal static partial class JsonArgsEmitter
       {
         OptionDefinition? matchedOptionDefinition = OptionBindingMatcher.Match(routeDefinition, parameterBinding);
         slot = matchedOptionDefinition is not null
-          ? slots.FirstOrDefault(s => s.IsOption && ReferenceEquals(s.OptionDefinition, matchedOptionDefinition))
+          ? slots.FirstOrDefault(eachSlot => eachSlot.IsOption && ReferenceEquals(eachSlot.OptionDefinition, matchedOptionDefinition))
           : null;
-        slot ??= slots.FirstOrDefault(s => s.IsOption && OptionSlotMatches(s, parameterBinding, StringComparison.Ordinal))
-          ?? slots.FirstOrDefault(s =>
-            s.IsOption && s.VariableName is null && OptionSlotMatches(s, parameterBinding, StringComparison.OrdinalIgnoreCase));
+        slot ??= slots.FirstOrDefault(eachSlot => eachSlot.IsOption && OptionSlotMatches(eachSlot, parameterBinding, StringComparison.Ordinal))
+          ?? slots.FirstOrDefault(eachSlot =>
+            eachSlot.IsOption && eachSlot.VariableName is null && OptionSlotMatches(eachSlot, parameterBinding, StringComparison.OrdinalIgnoreCase));
         optionDefinition = slot?.OptionDefinition;
       }
 
@@ -237,8 +237,8 @@ internal static partial class JsonArgsEmitter
     if (optionDefinition.DefaultValueLiteral != EndpointExtractor.UnemittableDefaultLiteral || optionDefinition.IsRequiredMember)
       return false;
 
-    ParameterBinding? matchParameterBinding = routeDefinition.HandlerDefinition.RouteParameters.FirstOrDefault(param =>
-      ReferenceEquals(OptionBindingMatcher.Match(routeDefinition, param), optionDefinition));
+    ParameterBinding? matchParameterBinding = routeDefinition.HandlerDefinition.RouteParameters.FirstOrDefault(parameterBinding =>
+      ReferenceEquals(OptionBindingMatcher.Match(routeDefinition, parameterBinding), optionDefinition));
     if (matchParameterBinding is null)
       return false;
 

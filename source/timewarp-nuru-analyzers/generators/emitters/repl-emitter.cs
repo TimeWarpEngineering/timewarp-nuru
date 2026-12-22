@@ -192,7 +192,7 @@ internal static class ReplEmitter
       stringBuilder.AppendLine("      if (currentInput.StartsWith(\"-\", global::System.StringComparison.Ordinal))");
       stringBuilder.AppendLine("      {");
 
-      foreach (CompletionDataExtractor.OptionInfo optionInfo in options.DistinctBy(o => o.LongForm ?? o.ShortForm))
+      foreach (CompletionDataExtractor.OptionInfo optionInfo in options.DistinctBy(eachOptionInfo => eachOptionInfo.LongForm ?? eachOptionInfo.ShortForm))
       {
         if (optionInfo.LongForm is not null)
         {

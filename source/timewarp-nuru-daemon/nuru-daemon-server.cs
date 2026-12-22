@@ -261,9 +261,9 @@ public static partial class NuruDaemonServer
   {
     try
     {
-      return PosixSignalRegistration.Create(posixSignal, context =>
+      return PosixSignalRegistration.Create(posixSignal, posixSignalContext =>
       {
-        context.Cancel = true;
+        posixSignalContext.Cancel = true;
         stoppingCancellationTokenSource.Cancel();
       });
     }

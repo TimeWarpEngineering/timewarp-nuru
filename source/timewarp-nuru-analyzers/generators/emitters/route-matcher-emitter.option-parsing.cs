@@ -89,7 +89,7 @@ internal static partial class RouteMatcherEmitter
 
     string optionName = optionDefinition.LongForm ?? optionDefinition.ShortForm!;
     bool isEnumType = routeDefinition.HandlerDefinition.ParametersEquatableArray
-      .Any(p => string.Equals(p.SourceName, optionName, StringComparison.OrdinalIgnoreCase) && p.IsEnumType);
+      .Any(parameterBinding => string.Equals(parameterBinding.SourceName, optionName, StringComparison.OrdinalIgnoreCase) && parameterBinding.IsEnumType);
     bool needsConversion = (optionDefinition.TypeConstraint is not null && !TypeConversionMap.IsStringConstraint(optionDefinition.TypeConstraint)) || isEnumType;
     string rawVarName = needsConversion ? $"__{varName}_raw" : escapedVarName;
 
@@ -210,7 +210,7 @@ internal static partial class RouteMatcherEmitter
       _ => throw new InvalidOperationException("Option must have at least one form")
     };
 
-    bool leaveUnparsed = routeDefinition.Parameters.Any(parameter => parameter.IsCatchAll || !parameter.IsOptional);
+    bool leaveUnparsed = routeDefinition.Parameters.Any(parameterDefinition => parameterDefinition.IsCatchAll || !parameterDefinition.IsOptional);
     string? accepts = leaveUnparsed ? RepeatedElementAccepts(optionDefinition) : null;
     int keep = optionDefinition.ParameterIsOptional ? 0 : 1;
     bool oneValue = TakesOneValueBeforeCatchAll(routeDefinition, accepts);

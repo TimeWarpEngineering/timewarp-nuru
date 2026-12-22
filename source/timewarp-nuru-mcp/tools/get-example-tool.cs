@@ -45,7 +45,7 @@ internal sealed class GetExampleTool
 
     if (string.Equals(name, "list", StringComparison.OrdinalIgnoreCase))
     {
-      return "Available examples:\n" + string.Join("\n", examples.Select(kvp => $"- {kvp.Key}: {kvp.Value.Description}"));
+      return "Available examples:\n" + string.Join("\n", examples.Select(keyValuePair => $"- {keyValuePair.Key}: {keyValuePair.Value.Description}"));
     }
 
     if (!examples.TryGetValue(name.ToLowerInvariant(), out ExampleInfo? exampleInfo))
@@ -104,8 +104,8 @@ internal sealed class GetExampleTool
   {
     Dictionary<string, ExampleInfo> examples = await GetExamplesAsync(false);
     return "Available TimeWarp.Nuru examples:\n\n" +
-           string.Join("\n", examples.Select(kvp =>
-               $"**{kvp.Key}**\n  {kvp.Value.Description}\n  File: {GetGitHubFileUrl(kvp.Value.Path)}\n  Folder: {GetGitHubFolderUrl(kvp.Value.Path)}\n"));
+           string.Join("\n", examples.Select(keyValuePair =>
+               $"**{keyValuePair.Key}**\n  {keyValuePair.Value.Description}\n  File: {GetGitHubFileUrl(keyValuePair.Value.Path)}\n  Folder: {GetGitHubFolderUrl(keyValuePair.Value.Path)}\n"));
   }
 
   private static async Task<string> FetchFromGitHubAsync(string path)

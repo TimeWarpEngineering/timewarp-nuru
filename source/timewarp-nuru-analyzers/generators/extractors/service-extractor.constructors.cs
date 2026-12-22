@@ -26,7 +26,7 @@ internal static partial class ServiceExtractor
       return [];
 
     return [.. constructorMethodSymbol.Parameters
-      .Select(p => p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))];
+      .Select(parameterSymbol => parameterSymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))];
   }
 
   internal static ImmutableArray<ConstructorParameter> GetConstructorParameters(INamedTypeSymbol implementationNamedTypeSymbol)
@@ -65,8 +65,8 @@ internal static partial class ServiceExtractor
   private static IMethodSymbol? FindBestConstructor(INamedTypeSymbol implementationNamedTypeSymbol)
   {
     return implementationNamedTypeSymbol.InstanceConstructors
-      .Where(c => c.DeclaredAccessibility == Accessibility.Public && !c.IsImplicitlyDeclared)
-      .OrderByDescending(c => c.Parameters.Length)
+      .Where(methodSymbol => methodSymbol.DeclaredAccessibility == Accessibility.Public && !methodSymbol.IsImplicitlyDeclared)
+      .OrderByDescending(methodSymbol => methodSymbol.Parameters.Length)
       .FirstOrDefault();
   }
 

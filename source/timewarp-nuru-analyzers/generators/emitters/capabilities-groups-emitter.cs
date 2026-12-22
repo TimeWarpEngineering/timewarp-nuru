@@ -34,7 +34,7 @@ internal static class CapabilitiesGroupsEmitter
 
     stringBuilder.AppendLine("      Groups =");
     stringBuilder.AppendLine("      [");
-    foreach (KeyValuePair<string, string> groupKeyValuePair in descriptions.OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
+    foreach (KeyValuePair<string, string> groupKeyValuePair in descriptions.OrderBy(keyValuePair => keyValuePair.Key, StringComparer.OrdinalIgnoreCase))
     {
       string[] pathParts = groupKeyValuePair.Key.Split(' ', StringSplitOptions.RemoveEmptyEntries);
       string path = string.Join(", ", pathParts.Select(part => $"\"{EmitterStringUtils.EscapeForStringLiteral(part)}\""));

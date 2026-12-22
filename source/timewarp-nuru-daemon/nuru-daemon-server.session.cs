@@ -185,27 +185,27 @@ public static partial class NuruDaemonServer
     }
 
     private Task<NuruForwardResult> RunArgsAsync(string[] args, string? workingDirectory, CancellationToken cancellationToken) =>
-      RunCallAsync(workingDirectory, async (context, terminal) =>
+      RunCallAsync(workingDirectory, async (nuruCallContext, testTerminal) =>
       {
-        int exitCode = await nuruApp.ExecuteAsync(args, context, cancellationToken).ConfigureAwait(false);
-        return new NuruForwardResult(exitCode, terminal.Output, terminal.ErrorOutput);
+        int exitCode = await nuruApp.ExecuteAsync(args, nuruCallContext, cancellationToken).ConfigureAwait(false);
+        return new NuruForwardResult(exitCode, testTerminal.Output, testTerminal.ErrorOutput);
       }, cancellationToken);
 
     private async Task<NuruForwardResult> InvokeAsync(string route, string? argumentsJson, string? workingDirectory, CancellationToken cancellationToken)
     {
       using JsonDocument argumentsJsonDocument = JsonDocument.Parse(argumentsJson ?? "{}");
-      return await RunCallAsync(workingDirectory, async (context, terminal) =>
+      return await RunCallAsync(workingDirectory, async (nuruCallContext, testTerminal) =>
       {
         if (!nuruApp.TryBind(route, argumentsJsonDocument.RootElement, out NuruBoundRequest? nuruBoundRequest, out NuruBindError? nuruBindError))
         {
           string bindText = RenderProblemOr(NuruProblems.FromBindError(nuruBindError), nuruBindError.Message);
-          return new NuruForwardResult(1, terminal.Output, terminal.ErrorOutput + bindText + "\n");
+          return new NuruForwardResult(1, testTerminal.Output, testTerminal.ErrorOutput + bindText + "\n");
         }
 
-        object? result = await nuruApp.InvokeAsync(nuruBoundRequest, context, cancellationToken).ConfigureAwait(false);
+        object? result = await nuruApp.InvokeAsync(nuruBoundRequest, nuruCallContext, cancellationToken).ConfigureAwait(false);
         using TestTerminal renderedTestTerminal = CreateCallTerminal();
-        int exitCode = await nuruApp.RenderAsync(nuruBoundRequest, result, renderedTestTerminal, context).ConfigureAwait(false);
-        return new NuruForwardResult(exitCode, terminal.Output, terminal.ErrorOutput + renderedTestTerminal.ErrorOutput, renderedTestTerminal.Output);
+        int exitCode = await nuruApp.RenderAsync(nuruBoundRequest, result, renderedTestTerminal, nuruCallContext).ConfigureAwait(false);
+        return new NuruForwardResult(exitCode, testTerminal.Output, testTerminal.ErrorOutput + renderedTestTerminal.ErrorOutput, renderedTestTerminal.Output);
       }, cancellationToken, problemErrors: true).ConfigureAwait(false);
     }
 

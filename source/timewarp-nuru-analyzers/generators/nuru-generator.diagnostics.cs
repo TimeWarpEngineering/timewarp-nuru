@@ -68,19 +68,19 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
   private static void ReportLoggerWithoutConfigurationWarnings(SourceProductionContext sourceProductionContext, GeneratorModel generatorModel)
   {
-    bool hasLoggingConfigured = generatorModel.AppsEquatableArray.Any(a =>
-      a.HasLogging || (a.HasTelemetry && (a.OptionsTelemetryModel?.EnableLogging ?? true)));
+    bool hasLoggingConfigured = generatorModel.AppsEquatableArray.Any(appModel =>
+      appModel.HasLogging || (appModel.HasTelemetry && (appModel.OptionsTelemetryModel?.EnableLogging ?? true)));
     if (hasLoggingConfigured)
       return;
 
     IEnumerable<string> loggerSiteTypes = generatorModel.AllBehaviors
-      .SelectMany(behavior => behavior.ConstructorDependenciesEquatableArray)
-      .Concat(generatorModel.AllRoutes.SelectMany(route =>
-        route.HandlerDefinition.ServiceParameters.Concat(route.HandlerDefinition.ConstructorDependenciesEquatableArray)))
-      .Select(dep => dep.ParameterTypeName)
-      .Concat(generatorModel.AllServices.SelectMany(service =>
-        service.ConstructorParametersEquatableArray.Select(parameter => parameter.TypeName)
-          .Concat(service.ConstructorDependencyTypesEquatableArray)));
+      .SelectMany(behaviorDefinition => behaviorDefinition.ConstructorDependenciesEquatableArray)
+      .Concat(generatorModel.AllRoutes.SelectMany(routeDefinition =>
+        routeDefinition.HandlerDefinition.ServiceParameters.Concat(routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray)))
+      .Select(parameterBinding => parameterBinding.ParameterTypeName)
+      .Concat(generatorModel.AllServices.SelectMany(serviceDefinition =>
+        serviceDefinition.ConstructorParametersEquatableArray.Select(constructorParameter => constructorParameter.TypeName)
+          .Concat(serviceDefinition.ConstructorDependencyTypesEquatableArray)));
 
     HashSet<string> reportedCategories = [with(StringComparer.Ordinal)];
     foreach (string typeName in loggerSiteTypes)

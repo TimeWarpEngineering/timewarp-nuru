@@ -53,7 +53,7 @@ internal sealed class ValidateRouteTool
         details.Add("");
       }
 
-      List<OptionMatcher> requiredOptions = [.. compiledRoute.OptionMatchers.Where(o => !o.IsOptional)];
+      List<OptionMatcher> requiredOptions = [.. compiledRoute.OptionMatchers.Where(optionMatcher => !optionMatcher.IsOptional)];
       if (requiredOptions.Count > 0)
       {
         details.Add("**Required Options:**");
@@ -67,10 +67,10 @@ internal sealed class ValidateRouteTool
 
       details.Add("**Summary:**");
       details.Add($"  Specificity Score: {compiledRoute.Specificity}");
-      int minRequiredArgs = compiledRoute.PositionalMatchers.Count(m => m is not ParameterMatcher { IsOptional: true });
+      int minRequiredArgs = compiledRoute.PositionalMatchers.Count(routeMatcher => routeMatcher is not ParameterMatcher { IsOptional: true });
       details.Add($"  Minimum Required Args: {minRequiredArgs}");
 
-      bool hasParameters = compiledRoute.PositionalMatchers.Any(m => m is ParameterMatcher);
+      bool hasParameters = compiledRoute.PositionalMatchers.Any(routeMatcher => routeMatcher is ParameterMatcher);
       bool hasOptions = compiledRoute.OptionMatchers.Count > 0;
 
       if (hasParameters || hasOptions)

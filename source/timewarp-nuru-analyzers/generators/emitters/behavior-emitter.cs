@@ -64,7 +64,7 @@ internal static class BehaviorEmitter
   }
 
   private static bool HasLoggingDependency(BehaviorDefinition behaviorDefinition) =>
-    behaviorDefinition.ConstructorDependenciesEquatableArray.Any(static dep => LoggerExpressions.IsLoggingServiceType(dep.ParameterTypeName));
+    behaviorDefinition.ConstructorDependenciesEquatableArray.Any(static parameterBinding => LoggerExpressions.IsLoggingServiceType(parameterBinding.ParameterTypeName));
 
   public static void EmitPipelineWrapper(
     StringBuilder stringBuilder,
@@ -300,9 +300,9 @@ internal static class BehaviorEmitter
     if (FrameworkServices.IsMediatorServiceType(serviceTypeName))
       return FrameworkServices.MediatorExpression;
 
-    ServiceDefinition? serviceDefinition = services.FirstOrDefault(s =>
-      s.ServiceTypeName == serviceTypeName ||
-      NormalizeTypeName(s.ServiceTypeName) == NormalizeTypeName(serviceTypeName));
+    ServiceDefinition? serviceDefinition = services.FirstOrDefault(eachServiceDefinition =>
+      eachServiceDefinition.ServiceTypeName == serviceTypeName ||
+      NormalizeTypeName(eachServiceDefinition.ServiceTypeName) == NormalizeTypeName(serviceTypeName));
 
     if (serviceDefinition is not null)
     {

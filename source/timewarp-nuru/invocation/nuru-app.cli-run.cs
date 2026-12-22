@@ -121,10 +121,10 @@ public partial class NuruApp
       return true;
     }
 
-    void OnCancelKeyPress(object? sender, ConsoleCancelEventArgs eventArgs)
+    void OnCancelKeyPress(object? sender, ConsoleCancelEventArgs consoleCancelEventArgs)
     {
       if (TryArm(SigintExitCode))
-        eventArgs.Cancel = true;
+        consoleCancelEventArgs.Cancel = true;
     }
 
     Func<int, bool> arm = TryArm;
@@ -225,14 +225,14 @@ public partial class NuruApp
   {
     try
     {
-      return PosixSignalRegistration.Create(posixSignal, context =>
+      return PosixSignalRegistration.Create(posixSignal, posixSignalContext =>
       {
         bool cancel = false;
         foreach (Func<int, bool> arm in Volatile.Read(ref SignalRuns))
           cancel |= arm(exitCode);
 
         if (cancel)
-          context.Cancel = true;
+          posixSignalContext.Cancel = true;
       });
     }
     catch (PlatformNotSupportedException)

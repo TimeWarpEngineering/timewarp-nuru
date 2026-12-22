@@ -28,9 +28,9 @@ internal static class CompletionEmitter
   {
     IEnumerable<RouteDefinition> allRoutes = appModel.RoutesEquatableArray
       .Concat(endpoints)
-      .Where(r => !r.OriginalPattern.StartsWith("__complete", StringComparison.Ordinal) &&
-                  !r.OriginalPattern.StartsWith("--generate-completion", StringComparison.Ordinal) &&
-                  !r.OriginalPattern.StartsWith("--install-completion", StringComparison.Ordinal));
+      .Where(routeDefinition => !routeDefinition.OriginalPattern.StartsWith("__complete", StringComparison.Ordinal) &&
+                  !routeDefinition.OriginalPattern.StartsWith("--generate-completion", StringComparison.Ordinal) &&
+                  !routeDefinition.OriginalPattern.StartsWith("--install-completion", StringComparison.Ordinal));
 
     List<string> commandPrefixes = CompletionDataExtractor.ExtractCommandPrefixes(allRoutes);
     List<CompletionDataExtractor.OptionInfo> options = CompletionDataExtractor.ExtractOptions(allRoutes);
@@ -189,7 +189,7 @@ internal static class CompletionEmitter
       stringBuilder.AppendLine("      if (currentInput.StartsWith(\"-\", global::System.StringComparison.Ordinal))");
       stringBuilder.AppendLine("      {");
 
-      foreach (CompletionDataExtractor.OptionInfo optionInfo in options.DistinctBy(o => o.LongForm ?? o.ShortForm))
+      foreach (CompletionDataExtractor.OptionInfo optionInfo in options.DistinctBy(eachOptionInfo => eachOptionInfo.LongForm ?? eachOptionInfo.ShortForm))
       {
         if (optionInfo.LongForm is not null)
         {
@@ -230,8 +230,8 @@ internal static class CompletionEmitter
     stringBuilder.AppendLine();
 
     IEnumerable<CompletionDataExtractor.ParameterInfo> orderedParameters = parameters
-      .Where(p => !string.IsNullOrEmpty(p.CommandPrefix))
-      .OrderByDescending(p => p.CommandPrefix.Split(' ').Length);
+      .Where(eachParameterInfo => !string.IsNullOrEmpty(eachParameterInfo.CommandPrefix))
+      .OrderByDescending(eachParameterInfo => eachParameterInfo.CommandPrefix.Split(' ').Length);
 
     foreach (CompletionDataExtractor.ParameterInfo parameterInfo in orderedParameters)
     {

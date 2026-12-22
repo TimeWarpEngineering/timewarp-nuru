@@ -33,8 +33,8 @@ reference it. Do not suppress the warning or change any other dependency, includ
 - [x] Verify audit/outdated selection and a no-launch wave dry-run; confirm 5.13 is deferred.
 - [x] Run build, CI tests, standalone tests, and audit; record results.
 - [x] Commit the `ganda repo audit --fix` baseline (package pins and the source version bump), then rerun build, CI tests, standalone tests, and audit on that tree.
-- [ ] Pin `YamlDotNet` 18.1.2 or newer for `samples/aspire-otel/apphost.cs` only, with no warning suppression.
-- [ ] Verify the sample restores and builds without NU1903 (`./bin/dev workflow --mode pr --stage samples`), then rerun build, CI tests, standalone tests, and audit.
+- [x] Pin `YamlDotNet` 18.1.2 or newer for `samples/aspire-otel/apphost.cs` only, with no warning suppression.
+- [x] Verify the sample restores and builds without NU1903 (`./bin/dev workflow --mode pr --stage samples`), then rerun build, CI tests, standalone tests, and audit.
 - [x] Cut no release and launch no wave.
 
 ## Session

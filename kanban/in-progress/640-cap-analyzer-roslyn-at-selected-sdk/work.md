@@ -18,6 +18,7 @@ Cap analyzer Roslyn at selected SDK.
 - Commit the `ganda repo audit --fix` baseline (package pins and the source version bump), then rerun build, CI tests, standalone tests, and audit on that tree.
 - Make no other pin changes.
 - Cut no release and launch no wave.
+- M1 — Rerun the task 570 proof on beta.28, update the version notes and record the capture result.
 
 ## Verification notes
 
@@ -27,7 +28,7 @@ Cap analyzer Roslyn at selected SDK.
 
 ## Results
 
-Limit only `Microsoft.CodeAnalysis.CSharp` to the selected SDK's Roslyn version so a package refresh keeps the analyzer loadable by the consumer compiler. Ganda selected 5.12.0 and deferred 5.13.0. The other four CodeAnalysis packages retain their independent update policies. The audit updated TimeWarp.Jaribu to 1.0.0-beta.25, the TimeWarp.Nuru pin to 4.0.0-beta.28 and the source version to 4.0.0-beta.29.
+Limit only `Microsoft.CodeAnalysis.CSharp` to the selected SDK's Roslyn version so a package refresh keeps the analyzer loadable by the consumer compiler. Ganda selected 5.12.0 and deferred 5.13.0. The other four CodeAnalysis packages retain their independent update policies. The audit updated TimeWarp.Jaribu to 1.0.0-beta.25, the TimeWarp.Nuru pin to 4.0.0-beta.28 and the source version to 4.0.0-beta.29. Task 570’s proof produced identical output on beta.28.
 
 ### How to validate
 
@@ -37,6 +38,12 @@ Limit only `Microsoft.CodeAnalysis.CSharp` to the selected SDK's Roslyn version 
 - `./bin/dev workflow --mode pr --stage test-multi` passed on the updated baseline (2,482 passed, 7 skipped). The host lacks zsh, so the test used a temporary read-only overlay of checksum-verified Arch zsh 5.9.2.
 - `./bin/dev workflow --mode pr --stage test-standalone` passed (56 files, zero failures).
 - `ganda repo audit --fix --verbose` applied the baseline before the rebuild. The final run made no changes (45 passed, zero failures). Expect CSharp 5.12.0 selected and 5.13.0 deferred, as confirmed in report.json. One unrelated warning remains because task 604 references flat card 077.
+
+### Round 1 fix (M1)
+
+- `./bin/dev build` passed with zero warnings and errors.
+- Smoke with `kanban/done/570-capture-nururouteexample-proof-sample/proof/capture.sh`. Expect 8 PASS and 0 FAIL. The beta.28 run matched both counts and left every file in `capture/` unchanged. The script runs `calc.cs` directly as a sample, outside Jaribu.
+- `ganda repo audit --fix` passed 45 checks with zero failures and no edits. One warning from `task-live-dead-end` reported a store read failure for one live task.
 
 ## Blocked
 

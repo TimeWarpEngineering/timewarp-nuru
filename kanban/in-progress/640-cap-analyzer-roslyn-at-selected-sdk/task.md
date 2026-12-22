@@ -18,8 +18,13 @@ eligible, 5.13.0 is deferred, and no unrelated package is capped. Run a targeted
 using supported Ganda options and record the selected/deferred versions. Run the normal
 build, CI tests, standalone tests, and audit. Commit everything
 `ganda repo audit --fix` changes, including package pins and the source release version bump;
-those fixes are the required baseline. Make no other pin changes. Do not cut a release or
-launch a wave.
+those fixes are the required baseline. Do not cut a release or launch a wave.
+
+One other dependency change is allowed, to clear the red `samples` CI check (NU1903,
+GHSA-r5w3-c3gf-w53h): pin `YamlDotNet` to a compatible patched version, 18.1.2 or newer, for
+the `samples/aspire-otel/apphost.cs` runfile only (CI names it `apphost.cs.csproj`). If central
+package management needs the version in `Directory.Packages.props`, only that sample may
+reference it. Do not suppress the warning or change any other dependency, including Aspire.
 
 ## Checklist
 
@@ -28,6 +33,8 @@ launch a wave.
 - [x] Verify audit/outdated selection and a no-launch wave dry-run; confirm 5.13 is deferred.
 - [x] Run build, CI tests, standalone tests, and audit; record results.
 - [x] Commit the `ganda repo audit --fix` baseline (package pins and the source version bump), then rerun build, CI tests, standalone tests, and audit on that tree.
+- [ ] Pin `YamlDotNet` 18.1.2 or newer for `samples/aspire-otel/apphost.cs` only, with no warning suppression.
+- [ ] Verify the sample restores and builds without NU1903 (`./bin/dev workflow --mode pr --stage samples`), then rerun build, CI tests, standalone tests, and audit.
 - [x] Cut no release and launch no wave.
 
 ## Session

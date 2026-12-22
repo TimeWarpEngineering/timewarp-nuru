@@ -41,3 +41,11 @@ suppresses its Roslyn dependency when packed; the consumer compiler supplies Ros
 repo's `global.json` selects the .NET 11 SDK band, and local SDK 11.0.101 uses Roslyn 5.12.
 Other Microsoft.CodeAnalysis package IDs use different version schemes or have repo-local
 policy comments allowing them to move; do not include them in this ceiling.
+
+## Resume note
+
+2026-12-22
+
+```text
+Spec correction: keep and commit every change made by ganda repo audit --fix, including dependency pins and the package version bump; audit --fix changes are the intended baseline. The earlier instruction to leave package pins/version unchanged is superseded. Re-run build/tests and audit after these fixes, verify the exact CSharp ceiling still defers 5.13. No release or wave launch.
+```

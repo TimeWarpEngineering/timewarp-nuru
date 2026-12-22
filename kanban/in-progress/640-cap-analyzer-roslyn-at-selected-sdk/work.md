@@ -46,6 +46,12 @@ Limit only `Microsoft.CodeAnalysis.CSharp` to the selected SDK's Roslyn version 
 - Smoke with `kanban/done/570-capture-nururouteexample-proof-sample/proof/capture.sh`. Expect 8 PASS and 0 FAIL. The beta.28 run matched both counts and left every file in `capture/` unchanged. The script runs `calc.cs` directly as a sample, outside Jaribu.
 - `ganda repo audit --fix` passed 45 checks with zero failures and no edits. One warning from `task-live-dead-end` reported a store read failure for one live task.
 
+### Review disposition
+
+- Two rounds at effort 1 with the `general` reviewer. Disposition: clean.
+- Final counts: 1 bug fixed (M1), 0 open, 0 wontfix.
+- Files: `review/review-framework.md` and `review/round-2/merged.md`.
+
 ## Blocked
 
 2026-12-22: Land the required package-pin and release-version baseline updates separately, or revise task 640 to permit the mandatory audit fixes. Uncommitted claim worktree changes: M .editorconfig
@@ -55,3 +61,4 @@ Resolved by the 2026-12-22 resume note authorizing all audit fixes.
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done

@@ -2,12 +2,30 @@
 
 ## Description
 
-[Brief description of the task]
+Add a root `.editorconfig` package-pin ceiling for
+`Microsoft.CodeAnalysis.CSharp=sdk-roslyn`. The Nuru analyzer is compiled against the
+consumer-provided Roslyn compiler, and the selected SDK is 11.0.101 (Roslyn 5.12). Fresh
+`ganda nuget outdated --package 'Microsoft.CodeAnalysis.*'` reports CSharp 5.12.0 → 5.13.0;
+allowing that update would raise the minimum compiler required to load the analyzer.
+
+Use the exact CSharp package ID, not a wildcard. `Directory.Packages.props` also contains
+`Microsoft.CodeAnalysis.NetAnalyzers` 11.0.101 and `BannedApiAnalyzers` 5.6.0, and Nuru's
+existing comment says its repo-local `CodeStyle` and `Analyzers` packages may move. Keep
+those package versions outside this ceiling. Preserve all other `.editorconfig` settings.
+
+Verify the installed Ganda ceiling-aware audit and outdated selection: CSharp 5.12.0 is
+eligible, 5.13.0 is deferred, and no unrelated package is capped. Run a targeted wave dry-run
+using supported Ganda options and record the selected/deferred versions. Run the normal
+build, CI tests, standalone tests, and audit. Do not change package pins, add a version bump,
+cut a release, or launch a wave.
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] Confirm the CSharp analyzer-host coupling and record the exact package IDs in scope.
+- [ ] Add `Microsoft.CodeAnalysis.CSharp=sdk-roslyn` to the root `[ganda.audit]` section.
+- [ ] Verify audit/outdated selection and a no-launch wave dry-run; confirm 5.13 is deferred.
+- [ ] Run build, CI tests, standalone tests, and audit; record results.
+- [ ] Leave package pins, release version, and releases unchanged.
 
 ## Session
 
@@ -15,4 +33,8 @@
 
 ## Notes
 
-[Additional context]
+The analyzer component compiles against `Microsoft.CodeAnalysis.CSharp` but the package
+suppresses its Roslyn dependency when packed; the consumer compiler supplies Roslyn. The
+repo's `global.json` selects the .NET 11 SDK band, and local SDK 11.0.101 uses Roslyn 5.12.
+Other Microsoft.CodeAnalysis package IDs use different version schemes or have repo-local
+policy comments allowing them to move; do not include them in this ceiling.

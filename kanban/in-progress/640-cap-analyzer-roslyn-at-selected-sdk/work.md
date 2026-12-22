@@ -33,6 +33,14 @@ Limit only `Microsoft.CodeAnalysis.CSharp` to the selected SDK's Roslyn version 
 
 ### How to validate
 
+#### Fix pass 3 (245f8ba2c)
+
+- `./bin/dev build` passed with zero warnings and errors. No test files changed or were named in the finding.
+- `ganda repo audit --fix` passed 45 checks with one task-live-dead-end store warning and made no changes.
+- Smoke with `./bin/dev workflow --mode pr --stage samples` after resolving the dependency. Expect the Aspire apphost to restore without NU1903. [CI run 51080086593](https://github.com/TimeWarpEngineering/timewarp-nuru/actions/runs/51080086593) failed because Aspire.Hosting and Aspire.Hosting.AppHost 13.6.5 request YamlDotNet 18.1.0. [GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h) lists 18.1.2 as the first patched version. The task excludes manual pin changes.
+
+#### Original validation
+
 - Smoke with `ganda nuget outdated --package 'Microsoft.CodeAnalysis.*' --no-cache --dry-run`. Passed. Expect CSharp 5.12.0 selected and 5.13.0 deferred. Microsoft.CodeAnalysis.NetAnalyzers 11.0.101 and Microsoft.CodeAnalysis.BannedApiAnalyzers 5.6.0 were current.
 - In the isolated reposet above, run `ganda task wave --reposet nuru --package Microsoft.CodeAnalysis.CSharp --dry-run --verbose`. Passed. Expect one unchanged repo, selected 5.12.0 and deferred 5.13.0. Repeating with `--package 'Microsoft.CodeAnalysis.*'` proposed only Microsoft.CodeAnalysis.CSharp.CodeStyle and Microsoft.CodeAnalysis.Analyzers from 5.12.0 to 5.13.0, both dev-only.
 - `./bin/dev build` passed on b7ade8e54 with zero warnings and errors.

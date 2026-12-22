@@ -98,3 +98,7 @@ Gates run on this tree (after the audit bumps; the build and tests were run agai
 ## Spec corrections
 
 - None.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6eaf02bf-d293-443a-9a8f-c4953199111c, max-turns 500, Done — 2026-12-22T00:59:59Z

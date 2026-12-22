@@ -15,6 +15,10 @@
 - Edit Directory.Packages.props in this repo only.
 - Set <Version> in source/Directory.Build.props from 4.0.0-beta.27 to 4.0.0-beta.28 (-beta.N suffix).
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - `./bin/dev build` after the bump failed only on TWA0023 (282 errors in the analyzers project alone, then more per project). TimeWarp.SourceGenerators 1.0.0-beta.23 now checks lambda parameters (its Design region: "Catch and lambda parameters are in").
@@ -87,6 +91,10 @@ Gates run on this tree (after the audit bumps; the build and tests were run agai
 - `ganda repo audit --fix`: first run 45 passed, 0 failed, 1 warning (`task-live-dead-end`: store read failed), and it raised Amuru, Amuru.Tools, Terminal and the Nuru proof pin (committed). Final run on the committed tree: 45 passed, 0 failed, 1 warning (same `task-live-dead-end` store-read warning), no further changes.
 - Compile checks after the audit bumps (not gates, CI-equivalent): 66 sample runfiles plus samples/endpoints/17-referenced-contracts, tools/dev-cli/dev.cs (0 diagnostics), tests/ci-tests/run-ci-tests.cs and tests/devcli-consumer-check all exit 0.
 
+### Review disposition
+
+Round 1 (2026-12-22), effort 3, roster general, head `a0145badce913c3d5e18aaebd6938c4f7b97c652`. The implementer restatement matches the task. No findings. Disposition: clean. Counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0). Artifacts: `review/review-framework.md`; the host writes `review/round-1/` from this round.
+
 ## Checklist additions
 
 - None.
@@ -102,3 +110,5 @@ Gates run on this tree (after the audit bumps; the build and tests were run agai
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6eaf02bf-d293-443a-9a8f-c4953199111c, max-turns 500, Done — 2026-12-22T00:59:59Z
+- Review oracle round 1: grok (xAI Grok 4.7), effort 3, axis general, clean, head a0145badce913c3d5e18aaebd6938c4f7b97c652 — 2026-12-22
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a29b43-9f7d-7511-8c73-929718366d08, max-turns 200, artifacts verdict.json — 2026-12-22T01:08:28Z

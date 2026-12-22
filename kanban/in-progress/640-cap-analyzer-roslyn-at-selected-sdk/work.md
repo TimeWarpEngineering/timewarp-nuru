@@ -68,9 +68,10 @@ Limit only `Microsoft.CodeAnalysis.CSharp` to the selected SDK's Roslyn version 
 
 ### Review disposition
 
-- Two rounds at effort 1 with the `general` reviewer. Disposition: clean.
+- Three rounds at effort 1 with the `general` reviewer. Disposition: clean.
 - Final counts: 1 bug fixed (M1), 0 open, 0 wontfix.
-- Files: `review/review-framework.md` and `review/round-2/merged.md`.
+- Round 3 reviewed the YamlDotNet 18.1.2 sample pin (9280358ab), which resolves the entry under `## Blocked`. No new findings.
+- Files: `review/review-framework.md` and `review/round-3/merged.md`.
 
 ## Blocked
 
@@ -82,3 +83,4 @@ Limit only `Microsoft.CodeAnalysis.CSharp` to the selected SDK's Roslyn version 
 
 - Round 1: Blocked — open M1
 - Round 2: Done
+- Round 3: Done

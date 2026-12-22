@@ -26,9 +26,9 @@ public sealed record PipelineDefinition(
 
   public static PipelineDefinition Create(EquatableArray<MiddlewareDefinition> middlewareEquatableArray)
   {
-    bool hasAuth = middlewareEquatableArray.Any(m => m.MiddlewareKind == MiddlewareKind.Authorization);
-    bool hasValidation = middlewareEquatableArray.Any(m => m.MiddlewareKind == MiddlewareKind.Validation);
-    bool hasLogging = middlewareEquatableArray.Any(m => m.MiddlewareKind == MiddlewareKind.Logging);
+    bool hasAuth = middlewareEquatableArray.Any(middlewareDefinition => middlewareDefinition.MiddlewareKind == MiddlewareKind.Authorization);
+    bool hasValidation = middlewareEquatableArray.Any(middlewareDefinition => middlewareDefinition.MiddlewareKind == MiddlewareKind.Validation);
+    bool hasLogging = middlewareEquatableArray.Any(middlewareDefinition => middlewareDefinition.MiddlewareKind == MiddlewareKind.Logging);
 
     return new PipelineDefinition(
       MiddlewareEquatableArray: middlewareEquatableArray,
@@ -43,13 +43,13 @@ public sealed record PipelineDefinition(
   public bool HasMiddleware => MiddlewareEquatableArray.Length > 0;
 
   public IEnumerable<MiddlewareDefinition> BeforeHandler =>
-    MiddlewareEquatableArray.Where(m => m.ExecutionPhase == ExecutionPhase.Before);
+    MiddlewareEquatableArray.Where(middlewareDefinition => middlewareDefinition.ExecutionPhase == ExecutionPhase.Before);
 
   public IEnumerable<MiddlewareDefinition> AfterHandler =>
-    MiddlewareEquatableArray.Where(m => m.ExecutionPhase == ExecutionPhase.After);
+    MiddlewareEquatableArray.Where(middlewareDefinition => middlewareDefinition.ExecutionPhase == ExecutionPhase.After);
 
   public IEnumerable<MiddlewareDefinition> Wrapping =>
-    MiddlewareEquatableArray.Where(m => m.ExecutionPhase == ExecutionPhase.Wrap);
+    MiddlewareEquatableArray.Where(middlewareDefinition => middlewareDefinition.ExecutionPhase == ExecutionPhase.Wrap);
 }
 
 public sealed record MiddlewareDefinition(

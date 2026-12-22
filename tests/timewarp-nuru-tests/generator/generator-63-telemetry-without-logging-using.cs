@@ -61,13 +61,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63TelemetryWithoutLoggingUsing
         parseOptions: cSharpParseOptions);
       _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
 
-      generatorDiagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
+      generatorDiagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
       outputCompilation.SyntaxTrees.Count().ShouldBeGreaterThan(1);
       return outputCompilation.GetDiagnostics();
     }
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
-      string.Join("\n", diagnostics.Select(static d => d.ToString()));
+      string.Join("\n", diagnostics.Select(static diagnostic => diagnostic.ToString()));
 
     public static async Task Should_compile_logging_setup_without_a_logging_using()
     {
@@ -86,7 +86,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63TelemetryWithoutLoggingUsing
         """;
 
       ImmutableArray<Diagnostic> diagnostics = CompileWithGenerator(Source);
-      Diagnostic[] errors = [.. diagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      Diagnostic[] errors = [.. diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
 
       errors.ShouldBeEmpty(Describe(errors));
 
@@ -106,7 +106,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63TelemetryWithoutLoggingUsing
         """;
 
       ImmutableArray<Diagnostic> diagnostics = CompileWithGenerator(Source);
-      Diagnostic[] errors = [.. diagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      Diagnostic[] errors = [.. diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
 
       errors.ShouldBeEmpty(Describe(errors));
 

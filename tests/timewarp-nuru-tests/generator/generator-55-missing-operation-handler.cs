@@ -55,7 +55,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandler
         out System.Collections.Immutable.ImmutableArray<Diagnostic> generatorDiagnostics);
       generated = string.Join(
         "\n",
-        ranGeneratorDriver.GetRunResult().Results.SelectMany(generator => generator.GeneratedSources).Select(sourceText => sourceText.SourceText.ToString()));
+        ranGeneratorDriver.GetRunResult().Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
       diagnostics = generatorDiagnostics.Concat(updatedCompilation.GetDiagnostics());
       return (CSharpCompilation)updatedCompilation;
     }
@@ -119,14 +119,14 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandler
 
     private static IEnumerable<Diagnostic> H008Diagnostics(GeneratorDriverRunResult generatorDriverRunResult) =>
       generatorDriverRunResult.Diagnostics
-        .Concat(generatorDriverRunResult.Results.SelectMany(generatorResult => generatorResult.Diagnostics))
+        .Concat(generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics))
         .Where(diagnostic => diagnostic.Id == "NURU_H008");
 
     private static bool HasH008(GeneratorDriverRunResult generatorDriverRunResult) =>
       H008Diagnostics(generatorDriverRunResult).Any();
 
     private static string GeneratedText(GeneratorDriverRunResult generatorDriverRunResult) =>
-      string.Join("\n", generatorDriverRunResult.Results.SelectMany(generator => generator.GeneratedSources).Select(source => source.SourceText.ToString()));
+      string.Join("\n", generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 
     public static async Task Should_emit_nuru_h008_when_an_operation_has_no_visible_handler()
     {
@@ -234,7 +234,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen55MissingOperationHandler
         """;
 
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
-      generatorDriverRunResult.Diagnostics.Concat(generatorDriverRunResult.Results.SelectMany(generator => generator.Diagnostics))
+      generatorDriverRunResult.Diagnostics.Concat(generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics))
         .Any(diagnostic => diagnostic.Id == "NURU_A001")
         .ShouldBeFalse();
       GeneratedText(generatorDriverRunResult).ShouldNotContain("not an endpoint");

@@ -190,7 +190,7 @@ internal static partial class ExtensionMethodLowerer
       return false;
 
     string? collectionParameterName = methodDeclarationSyntax.ParameterList.Parameters
-      .Select(static p => p.Identifier.Text)
+      .Select(static parameterSyntax => parameterSyntax.Identifier.Text)
       .FirstOrDefault();
 
     if (string.IsNullOrEmpty(collectionParameterName))

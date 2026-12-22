@@ -96,11 +96,11 @@ internal static partial class ServiceValidator
       return [];
 
     return [.. extensionMethods
-      .Where(ext => !WhitelistedExtensionMethods.Contains(ext.MethodName))
-      .Select(ext => Diagnostic.Create(
+      .Where(extensionMethodCall => !WhitelistedExtensionMethods.Contains(extensionMethodCall.MethodName))
+      .Select(extensionMethodCall => Diagnostic.Create(
         DiagnosticDescriptors.ExtensionMethodRegistrationDiagnosticDescriptor,
-        ext.LocationInfo?.ToLocation(compilation) ?? Location.None,
-        ext.MethodName))];
+        extensionMethodCall.LocationInfo?.ToLocation(compilation) ?? Location.None,
+        extensionMethodCall.MethodName))];
   }
 
   private static HashSet<string> BuildRegisteredServiceSet(ImmutableArray<ServiceDefinition> services)

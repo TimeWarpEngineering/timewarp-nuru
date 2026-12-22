@@ -258,10 +258,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen63DiscoverEndpointsAcrossApps
       {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterCompilationAction(compilationContext =>
+        context.RegisterCompilationAction(compilationAnalysisContext =>
         {
           foreach (Diagnostic diagnostic in diagnostics)
-            compilationContext.ReportDiagnostic(diagnostic);
+            compilationAnalysisContext.ReportDiagnostic(diagnostic);
         });
       }
     }

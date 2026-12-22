@@ -33,12 +33,12 @@ internal static partial class InterceptorEmitter
   private static ImmutableArray<HandlerDefinition> CollectHandlerFactories(GeneratorModel generatorModel) =>
   [
     .. generatorModel.AllRoutes
-      .Select(static route => route.HandlerDefinition)
-      .Where(static handler => handler.HandlerKind == HandlerKind.Command
-        && handler.NestedHandlerTypeName is not null
-        && handler.NestedHandlerFactoryConstructible)
-      .DistinctBy(static handler => handler.NestedHandlerTypeName, StringComparer.Ordinal)
-      .OrderBy(static handler => handler.NestedHandlerTypeName, StringComparer.Ordinal)
+      .Select(static routeDefinition => routeDefinition.HandlerDefinition)
+      .Where(static handlerDefinition => handlerDefinition.HandlerKind == HandlerKind.Command
+        && handlerDefinition.NestedHandlerTypeName is not null
+        && handlerDefinition.NestedHandlerFactoryConstructible)
+      .DistinctBy(static handlerDefinition => handlerDefinition.NestedHandlerTypeName, StringComparer.Ordinal)
+      .OrderBy(static handlerDefinition => handlerDefinition.NestedHandlerTypeName, StringComparer.Ordinal)
   ];
 
   private static void EmitHandlerFactoryHelper(StringBuilder stringBuilder)
@@ -71,7 +71,7 @@ internal static partial class InterceptorEmitter
     {
       ImmutableArray<ParameterBinding> dependencies = handlerDefinition.ConstructorDependenciesEquatableArray;
       string lambdaParameter = dependencies.Length == 0 ? "_" : "sp";
-      string arguments = string.Join(", ", dependencies.Select(static dependency => $"{Resolve}<{dependency.ParameterTypeName}>(sp)"));
+      string arguments = string.Join(", ", dependencies.Select(static parameterBinding => $"{Resolve}<{parameterBinding.ParameterTypeName}>(sp)"));
 
       stringBuilder.AppendLine($"{indent}{HandlerFactoryHelper}<{handlerDefinition.NestedHandlerTypeName}>(services, static {lambdaParameter} => new {handlerDefinition.NestedHandlerTypeName}({arguments}));");
     }

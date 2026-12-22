@@ -96,7 +96,7 @@ internal static class CommandClassEmitter
     if (!routeDefinition.HasImplements)
       return string.Empty;
 
-    return string.Join(", ", routeDefinition.ImplementsEquatableArray.Select(i => i.FullInterfaceTypeName));
+    return string.Join(", ", routeDefinition.ImplementsEquatableArray.Select(interfaceImplementationDefinition => interfaceImplementationDefinition.FullInterfaceTypeName));
   }
 
   private static void EmitParameterProperties(StringBuilder stringBuilder, RouteDefinition routeDefinition, HandlerDefinition handlerDefinition)
@@ -144,8 +144,8 @@ internal static class CommandClassEmitter
     if (matchName is not null)
     {
       ParameterBinding? handlerParameterBinding = handlerDefinition.ParametersEquatableArray
-        .FirstOrDefault(p => string.Equals(p.SourceName, matchName, StringComparison.OrdinalIgnoreCase)
-                          || string.Equals(p.ParameterName, matchName, StringComparison.OrdinalIgnoreCase));
+        .FirstOrDefault(parameterBinding => string.Equals(parameterBinding.SourceName, matchName, StringComparison.OrdinalIgnoreCase)
+                          || string.Equals(parameterBinding.ParameterName, matchName, StringComparison.OrdinalIgnoreCase));
 
       if (handlerParameterBinding is not null)
         return handlerParameterBinding.ParameterTypeName;
@@ -174,7 +174,7 @@ internal static class CommandClassEmitter
   private static string GetPropertyType(ParameterDefinition parameterDefinition, HandlerDefinition handlerDefinition)
   {
     ParameterBinding? handlerParameterBinding = handlerDefinition.ParametersEquatableArray
-      .FirstOrDefault(p => string.Equals(p.SourceName, parameterDefinition.Name, StringComparison.OrdinalIgnoreCase));
+      .FirstOrDefault(parameterBinding => string.Equals(parameterBinding.SourceName, parameterDefinition.Name, StringComparison.OrdinalIgnoreCase));
 
     if (handlerParameterBinding is not null)
       return handlerParameterBinding.ParameterTypeName;

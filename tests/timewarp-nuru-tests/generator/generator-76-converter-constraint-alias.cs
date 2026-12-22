@@ -99,28 +99,28 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
       string generated = string.Join(
         "\n",
         outputCompilation.SyntaxTrees
-          .Where(static t => t.FilePath.Contains("NuruGenerator", StringComparison.Ordinal))
-          .Select(static t => t.GetText().ToString()));
+          .Where(static eachSyntaxTree => eachSyntaxTree.FilePath.Contains("NuruGenerator", StringComparison.Ordinal))
+          .Select(static eachSyntaxTree => eachSyntaxTree.GetText().ToString()));
       return new CompileResult(generatorDiagnostics, outputCompilation.GetDiagnostics(), generated);
     }
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
-      string.Join("\n", diagnostics.Select(static d =>
+      string.Join("\n", diagnostics.Select(static diagnostic =>
       {
-        SyntaxTree? syntaxTree = d.Location.SourceTree;
-        if (syntaxTree is null || !d.Location.IsInSource)
-          return d.ToString();
+        SyntaxTree? syntaxTree = diagnostic.Location.SourceTree;
+        if (syntaxTree is null || !diagnostic.Location.IsInSource)
+          return diagnostic.ToString();
 
-        int line = d.Location.GetLineSpan().StartLinePosition.Line;
-        return d + "\n    > " + syntaxTree.GetText().Lines[line].ToString().Trim();
+        int line = diagnostic.Location.GetLineSpan().StartLinePosition.Line;
+        return diagnostic + "\n    > " + syntaxTree.GetText().Lines[line].ToString().Trim();
       }));
 
     private static Diagnostic[] S010(CompileResult compileResult) =>
-      [.. compileResult.GeneratorDiagnostics.Where(static d => d.Id == "NURU_S010")];
+      [.. compileResult.GeneratorDiagnostics.Where(static diagnostic => diagnostic.Id == "NURU_S010")];
 
     private static void ShouldCompileGeneratedCode(CompileResult compileResult)
     {
-      Diagnostic[] compileErrors = [.. compileResult.CompileDiagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      Diagnostic[] compileErrors = [.. compileResult.CompileDiagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
       compileErrors.ShouldBeEmpty(Describe(compileErrors));
     }
 
@@ -162,7 +162,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
 
       CompileResult compileResult = Compile(Source);
 
-      Diagnostic[] generatorErrors = [.. compileResult.GeneratorDiagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      Diagnostic[] generatorErrors = [.. compileResult.GeneratorDiagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
       generatorErrors.ShouldBeEmpty(Describe(generatorErrors));
 
       ShouldCompileGeneratedCode(compileResult);
@@ -194,16 +194,16 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen76ConverterConstraintAlias
       Diagnostic[] s010 = S010(compileResult);
 
       s010.Length.ShouldBe(5, Describe(s010));
-      s010.ShouldAllBe(static d => d.Severity == DiagnosticSeverity.Error);
-      s010.Count(static d => d.GetMessage(null).Contains("Parameter 'at'", StringComparison.Ordinal)
-        && d.GetMessage(null).Contains("'nowhere'", StringComparison.Ordinal)).ShouldBe(2, Describe(s010));
-      s010.ShouldContain(static d => d.GetMessage(null).Contains("Option '--at'", StringComparison.Ordinal)
-        && d.GetMessage(null).Contains("'elsewhere'", StringComparison.Ordinal));
-      s010.ShouldContain(static d => d.GetMessage(null).Contains("Catch-all parameter 'points'", StringComparison.Ordinal)
-        && d.GetMessage(null).Contains("'point'", StringComparison.Ordinal));
-      s010.ShouldContain(static d => d.GetMessage(null).Contains("Option '--to'", StringComparison.Ordinal)
-        && d.GetMessage(null).Contains("repeated option", StringComparison.Ordinal));
-      s010.ShouldAllBe(static d => d.Location.IsInSource);
+      s010.ShouldAllBe(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+      s010.Count(static diagnostic => diagnostic.GetMessage(null).Contains("Parameter 'at'", StringComparison.Ordinal)
+        && diagnostic.GetMessage(null).Contains("'nowhere'", StringComparison.Ordinal)).ShouldBe(2, Describe(s010));
+      s010.ShouldContain(static diagnostic => diagnostic.GetMessage(null).Contains("Option '--at'", StringComparison.Ordinal)
+        && diagnostic.GetMessage(null).Contains("'elsewhere'", StringComparison.Ordinal));
+      s010.ShouldContain(static diagnostic => diagnostic.GetMessage(null).Contains("Catch-all parameter 'points'", StringComparison.Ordinal)
+        && diagnostic.GetMessage(null).Contains("'point'", StringComparison.Ordinal));
+      s010.ShouldContain(static diagnostic => diagnostic.GetMessage(null).Contains("Option '--to'", StringComparison.Ordinal)
+        && diagnostic.GetMessage(null).Contains("repeated option", StringComparison.Ordinal));
+      s010.ShouldAllBe(static diagnostic => diagnostic.Location.IsInSource);
 
       ShouldCompileGeneratedCode(compileResult);
 

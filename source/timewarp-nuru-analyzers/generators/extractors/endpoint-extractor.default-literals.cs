@@ -52,8 +52,8 @@ internal static partial class EndpointExtractor
 
   private static string? FlagsMemberNames(INamedTypeSymbol enumNamedTypeSymbol, object value)
   {
-    bool isFlags = enumNamedTypeSymbol.GetAttributes().Any(attribute =>
-      attribute.AttributeClass?.ToDisplayString() == "System.FlagsAttribute");
+    bool isFlags = enumNamedTypeSymbol.GetAttributes().Any(attributeData =>
+      attributeData.AttributeClass?.ToDisplayString() == "System.FlagsAttribute");
     if (!isFlags || !TryIntegralBits(UnwrapEnumBox(value), out ulong remaining) || remaining == 0)
       return null;
 

@@ -93,9 +93,9 @@ internal static partial class RouteMatcherEmitter
   }
 
   private static ParameterBinding? FindOptionBinding(RouteDefinition routeDefinition, OptionDefinition optionDefinition) =>
-    routeDefinition.HandlerDefinition.ParametersEquatableArray.FirstOrDefault(binding =>
-      binding.BindingSource is BindingSource.Option or BindingSource.Flag &&
-      ReferenceEquals(routeDefinition.Options.FirstOrDefault(candidate => OptionNamesMatch(candidate, binding.ParameterName)), optionDefinition));
+    routeDefinition.HandlerDefinition.ParametersEquatableArray.FirstOrDefault(parameterBinding =>
+      parameterBinding.BindingSource is BindingSource.Option or BindingSource.Flag &&
+      ReferenceEquals(routeDefinition.Options.FirstOrDefault(eachOptionDefinition => OptionNamesMatch(eachOptionDefinition, parameterBinding.ParameterName)), optionDefinition));
 
   private static bool OptionNamesMatch(OptionDefinition optionDefinition, string parameterName) =>
     string.Equals(optionDefinition.ParameterName, parameterName, StringComparison.OrdinalIgnoreCase) ||

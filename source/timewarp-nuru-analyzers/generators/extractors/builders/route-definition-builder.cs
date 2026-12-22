@@ -167,8 +167,8 @@ internal sealed class RouteDefinitionBuilder
     ImmutableArray<(string Name, string TypeName, bool IsOptional, bool IsEnumType)> handlerParams =
     [
       .. handlerDefinition.ParametersEquatableArray
-        .Where(p => p.BindingSource is BindingSource.Parameter or BindingSource.CatchAll or BindingSource.Option or BindingSource.Flag)
-        .Select(p => (p.ParameterName, p.ParameterTypeName, p.IsOptional, p.IsEnumType))
+        .Where(parameterBinding => parameterBinding.BindingSource is BindingSource.Parameter or BindingSource.CatchAll or BindingSource.Option or BindingSource.Flag)
+        .Select(parameterBinding => (parameterBinding.ParameterName, parameterBinding.ParameterTypeName, parameterBinding.IsOptional, parameterBinding.IsEnumType))
     ];
 
     ImmutableArray<ParameterBinding> reboundParams = PatternStringExtractor.BuildBindings(segments, handlerParams);
@@ -189,12 +189,12 @@ internal sealed class RouteDefinitionBuilder
       }
       else
       {
-        string segmentNames = string.Join(", ", segments.Select(s => s switch
+        string segmentNames = string.Join(", ", segments.Select(segmentDefinition => segmentDefinition switch
         {
           OptionDefinition optionDefinition => $"--{optionDefinition.LongForm ?? optionDefinition.ShortForm}",
           ParameterDefinition parameterDefinition => $"{{{parameterDefinition.Name}}}",
           LiteralDefinition literalDefinition => literalDefinition.Value,
-          _ => s.ToString() ?? "?"
+          _ => segmentDefinition.ToString() ?? "?"
         }));
         throw new HandlerParameterMismatchException(
           originalParameterBinding.ParameterName,

@@ -53,21 +53,21 @@ internal static partial class InterceptorEmitter
     EmitCommandClasses(stringBuilder, generatorModel);
 
     IEnumerable<ServiceDefinition> sourceGenServices = generatorModel.AppsEquatableArray
-      .Where(a => !a.UseMicrosoftDependencyInjection)
-      .SelectMany(a => a.ServicesEquatableArray)
-      .Where(s => !s.IsInternalType)
-      .DistinctBy(s => s.ImplementationTypeName);
+      .Where(appModel => !appModel.UseMicrosoftDependencyInjection)
+      .SelectMany(appModel => appModel.ServicesEquatableArray)
+      .Where(serviceDefinition => !serviceDefinition.IsInternalType)
+      .DistinctBy(serviceDefinition => serviceDefinition.ImplementationTypeName);
     IEnumerable<ServiceDefinition> runtimeDIServices = generatorModel.AppsEquatableArray
-      .Where(a => a.UseMicrosoftDependencyInjection)
-      .SelectMany(a => a.ServicesEquatableArray)
-      .DistinctBy(s => s.ImplementationTypeName);
+      .Where(appModel => appModel.UseMicrosoftDependencyInjection)
+      .SelectMany(appModel => appModel.ServicesEquatableArray)
+      .DistinctBy(serviceDefinition => serviceDefinition.ImplementationTypeName);
 
     ImmutableArray<HttpClientConfiguration> sourceGenHttpClients =
     [
       .. generatorModel.AppsEquatableArray
-        .Where(app => !app.UseMicrosoftDependencyInjection && app.HasHttpClients)
-        .SelectMany(app => app.HttpClientConfigurationsEquatableArray)
-        .DistinctBy(config => config.ServiceTypeName)
+        .Where(appModel => !appModel.UseMicrosoftDependencyInjection && appModel.HasHttpClients)
+        .SelectMany(appModel => appModel.HttpClientConfigurationsEquatableArray)
+        .DistinctBy(httpClientConfiguration => httpClientConfiguration.ServiceTypeName)
     ];
     string? currentAppLoggerFactory = generatorModel.AppsEquatableArray.Any(HasLoggerFactorySource) ? LoggerExpressions.CurrentAppFactory : null;
     ImmutableArray<BehaviorDefinition> allBehaviors = [.. generatorModel.AllBehaviors];
@@ -91,8 +91,8 @@ internal static partial class InterceptorEmitter
 
     if (generatorModel.HasTelemetry)
     {
-      bool enableTracing = generatorModel.AppsEquatableArray.Any(a => a.HasTelemetry && (a.OptionsTelemetryModel?.EnableTracing ?? true));
-      bool enableMetrics = generatorModel.AppsEquatableArray.Any(a => a.HasTelemetry && (a.OptionsTelemetryModel?.EnableMetrics ?? true));
+      bool enableTracing = generatorModel.AppsEquatableArray.Any(appModel => appModel.HasTelemetry && (appModel.OptionsTelemetryModel?.EnableTracing ?? true));
+      bool enableMetrics = generatorModel.AppsEquatableArray.Any(appModel => appModel.HasTelemetry && (appModel.OptionsTelemetryModel?.EnableMetrics ?? true));
       TelemetryEmitter.EmitTelemetryFields(stringBuilder, enableTracing, enableMetrics);
     }
 

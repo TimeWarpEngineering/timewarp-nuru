@@ -44,22 +44,22 @@ internal static partial class InterceptorEmitter
     ServiceDefinition[] processServices =
     [
       .. allServices
-        .Where(static service => service.ServiceLifetime is ServiceLifetime.Singleton or ServiceLifetime.Scoped)
-        .DistinctBy(static service => service.ImplementationTypeName)
+        .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime is ServiceLifetime.Singleton or ServiceLifetime.Scoped)
+        .DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)
     ];
 
     ServiceDefinition[] sessionServices =
     [
       .. allServices
-        .Where(static service => service.ServiceLifetime == ServiceLifetime.SessionScoped)
-        .DistinctBy(static service => service.ImplementationTypeName)
+        .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.SessionScoped)
+        .DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)
     ];
 
     ServiceDefinition[] commandServices =
     [
       .. allServices
-        .Where(static service => service.ServiceLifetime == ServiceLifetime.CommandScoped)
-        .DistinctBy(static service => service.ImplementationTypeName)
+        .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.CommandScoped)
+        .DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)
     ];
 
     ImmutableArray<ServiceDefinition> sortedProcessServices =
@@ -67,7 +67,7 @@ internal static partial class InterceptorEmitter
 
     ImmutableArray<ServiceDefinition> cachedProcessServices =
     [
-      .. sortedProcessServices.Where(service => !ServiceScopeExpressions.IsPerRun(service, allServices))
+      .. sortedProcessServices.Where(eachServiceDefinition => !ServiceScopeExpressions.IsPerRun(eachServiceDefinition, allServices))
     ];
 
     stringBuilder.AppendLine("  // Static service fields, built on first read by their __Resolve accessors");
@@ -97,11 +97,11 @@ internal static partial class InterceptorEmitter
 
     List<(string TypeName, string Name)> callFields =
     [
-      .. sessionServices.Select(static service => (service.ImplementationTypeName, ServiceScopeExpressions.SessionField(service.ImplementationTypeName))),
-      .. commandServices.Select(static service => (service.ImplementationTypeName, ServiceScopeExpressions.CommandField(service.ImplementationTypeName))),
+      .. sessionServices.Select(static eachServiceDefinition => (eachServiceDefinition.ImplementationTypeName, ServiceScopeExpressions.SessionField(eachServiceDefinition.ImplementationTypeName))),
+      .. commandServices.Select(static eachServiceDefinition => (eachServiceDefinition.ImplementationTypeName, ServiceScopeExpressions.CommandField(eachServiceDefinition.ImplementationTypeName))),
       .. sortedProcessServices
-        .Where(static service => service.ServiceLifetime == ServiceLifetime.Scoped)
-        .Select(static service => (service.ImplementationTypeName, ServiceScopeExpressions.CommandField(service.ImplementationTypeName)))
+        .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.Scoped)
+        .Select(static eachServiceDefinition => (eachServiceDefinition.ImplementationTypeName, ServiceScopeExpressions.CommandField(eachServiceDefinition.ImplementationTypeName)))
     ];
 
     stringBuilder.AppendLine("  private sealed partial class __NuruCall");
@@ -166,7 +166,7 @@ internal static partial class InterceptorEmitter
     stringBuilder.AppendLine($"      {Sce}.AddTransient<global::Microsoft.Extensions.Logging.ILoggerFactory>(services, static _ => {loggerFactoryExpression});");
     stringBuilder.AppendLine($"      {Sce}.AddSingleton(services, typeof(global::Microsoft.Extensions.Logging.ILogger<>), typeof(global::Microsoft.Extensions.Logging.Logger<>));");
 
-    foreach (ServiceDefinition serviceDefinition in allServices.DistinctBy(s => s.ServiceTypeName))
+    foreach (ServiceDefinition serviceDefinition in allServices.DistinctBy(eachServiceDefinition => eachServiceDefinition.ServiceTypeName))
     {
       string factory = serviceDefinition.ServiceLifetime == ServiceLifetime.Transient
         ? ServiceScopeExpressions.Construct(serviceDefinition, allServices, ServiceResolveMode.Command)

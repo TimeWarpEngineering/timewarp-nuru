@@ -81,7 +81,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen56ProblemRenderer
       [
         .. diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error && diagnostic.Id != "CS9137")
       ];
-      string.Join("\n", errors.Select(error => error.ToString())).ShouldBe(string.Empty);
+      string.Join("\n", errors.Select(diagnostic => diagnostic.ToString())).ShouldBe(string.Empty);
       return generated;
     }
 
@@ -244,7 +244,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen56ProblemRenderer
         out System.Collections.Immutable.ImmutableArray<Diagnostic> generatorDiagnostics);
       generated = string.Join(
         "\n",
-        ranGeneratorDriver.GetRunResult().Results.SelectMany(generator => generator.GeneratedSources).Select(sourceText => sourceText.SourceText.ToString()));
+        ranGeneratorDriver.GetRunResult().Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
       diagnostics = generatorDiagnostics.Concat(updatedCompilation.GetDiagnostics());
       return (CSharpCompilation)updatedCompilation;
     }

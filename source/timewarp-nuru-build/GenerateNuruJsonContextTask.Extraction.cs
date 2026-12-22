@@ -100,8 +100,8 @@ public partial class GenerateNuruJsonContextTask
     IEnumerable<TypeDeclarationSyntax> typeDeclarations = rootCompilationUnitSyntax
       .DescendantNodes()
       .OfType<TypeDeclarationSyntax>()
-      .Where(static declaration => declaration is ClassDeclarationSyntax
-        || (declaration is RecordDeclarationSyntax recordDeclarationSyntax
+      .Where(static typeDeclarationSyntax => typeDeclarationSyntax is ClassDeclarationSyntax
+        || (typeDeclarationSyntax is RecordDeclarationSyntax recordDeclarationSyntax
             && !recordDeclarationSyntax.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword)))
       .Where(HasContractAttribute);
 
@@ -215,10 +215,10 @@ public partial class GenerateNuruJsonContextTask
   private static bool HasContractAttribute(TypeDeclarationSyntax classTypeDeclarationSyntax)
   {
     return classTypeDeclarationSyntax.AttributeLists
-      .SelectMany(al => al.Attributes)
-      .Any(attr =>
+      .SelectMany(attributeListSyntax => attributeListSyntax.Attributes)
+      .Any(attributeSyntax =>
       {
-        string name = attr.Name.ToString();
+        string name = attributeSyntax.Name.ToString();
         return name is "NuruRoute" or "NuruRouteAttribute" or "Operation" or "OperationAttribute"
           || name.EndsWith(".NuruRoute", StringComparison.Ordinal)
           || name.EndsWith(".NuruRouteAttribute", StringComparison.Ordinal)

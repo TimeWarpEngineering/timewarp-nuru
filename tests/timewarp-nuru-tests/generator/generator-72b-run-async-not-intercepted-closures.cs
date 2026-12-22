@@ -66,15 +66,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
         parseOptions: cSharpParseOptions);
       _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
 
-      ImmutableArray<Diagnostic> errors = [.. outputCompilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      ImmutableArray<Diagnostic> errors = [.. outputCompilation.GetDiagnostics().Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
       return new GeneratorRun(generatorDiagnostics, errors);
     }
 
     private static Diagnostic[] I001(GeneratorRun generatorRun) =>
-      [.. generatorRun.GeneratorDiagnostics.Where(static d => d.Id == "NURU_I001")];
+      [.. generatorRun.GeneratorDiagnostics.Where(static diagnostic => diagnostic.Id == "NURU_I001")];
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
-      string.Join("\n", diagnostics.Select(static d => d.ToString()));
+      string.Join("\n", diagnostics.Select(static diagnostic => diagnostic.ToString()));
 
     public static async Task Should_bind_a_closure_call_to_the_app_the_closure_assigns()
     {
@@ -253,7 +253,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
 
       GeneratorRun generatorRun = Run(Source);
 
-      generatorRun.GeneratorDiagnostics.ShouldContain(static d => d.Severity == DiagnosticSeverity.Error, Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.ShouldContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error, Describe(generatorRun.GeneratorDiagnostics));
       I001(generatorRun).ShouldBeEmpty(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
@@ -288,7 +288,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
 
       GeneratorRun generatorRun = Run(Source);
 
-      generatorRun.GeneratorDiagnostics.ShouldContain(static d => d.Severity == DiagnosticSeverity.Error, Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.ShouldContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error, Describe(generatorRun.GeneratorDiagnostics));
       Diagnostic[] i001 = I001(generatorRun);
       i001.Length.ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
       i001[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'target'");

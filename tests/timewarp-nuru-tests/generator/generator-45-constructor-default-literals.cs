@@ -60,7 +60,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen45ConstructorDefaultLiterals
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
       return string.Join(
         "\n",
-        generatorDriverRunResult.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
     }
 
     public static async Task Should_emit_escaped_string_and_qualified_enum_defaults()

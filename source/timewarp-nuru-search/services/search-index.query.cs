@@ -132,7 +132,7 @@ public sealed partial class SearchIndex
 
     IReadOnlyList<CliInfo> clis = await ListClisAsync(cancellationToken).ConfigureAwait(false);
 
-    if (clis.Any(c => string.Equals(c.Name, cli, StringComparison.Ordinal)))
+    if (clis.Any(cliInfo => string.Equals(cliInfo.Name, cli, StringComparison.Ordinal)))
     {
       return [cli];
     }
@@ -140,8 +140,8 @@ public sealed partial class SearchIndex
     return
     [
       .. clis
-        .Where(c => IsExecutableName(c.CliPath, cli))
-        .Select(c => c.Name)
+        .Where(cliInfo => IsExecutableName(cliInfo.CliPath, cli))
+        .Select(cliInfo => cliInfo.Name)
     ];
   }
 

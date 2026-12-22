@@ -93,12 +93,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen34IListManagerRepeated
       generatorDriverRunResult.Results.Length.ShouldBe(1);
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
-      Diagnostic[] errors = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)];
+      Diagnostic[] errors = [.. generatorDriverRunResult.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
       errors.ShouldBeEmpty();
 
       string generatedSource = string.Join(
         "\n",
-        generatorDriverRunResult.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 
       generatedSource.ShouldContain("tags_list");
 

@@ -217,7 +217,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
         CancellationToken = cancellationToken
       };
 
-      await Parallel.ForEachAsync(samples, parallelOptions, async (sample, token) =>
+      await Parallel.ForEachAsync(samples, parallelOptions, async (sample, loopCancellationToken) =>
       {
         string relativePath = Path.GetRelativePath(repoRoot, sample);
         bool succeeded = false;
@@ -232,7 +232,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
             .WithNoDependencies()
             .WithNoValidation()
             .WithEnvironmentVariable("DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER", "1")
-            .CaptureAsync(token);
+            .CaptureAsync(loopCancellationToken);
 
           succeeded = commandOutput.ExitCode == 0;
           if (!succeeded)

@@ -116,15 +116,15 @@ public sealed record OptionDefinition(
   public bool IsJsonStringValue =>
     IsJsonValue
     && ResolvedClrTypeName is string typeName
-    && JsonStringTypesEquatableArray.Any(type => type.TypeName == typeName.TrimEnd('?'));
+    && JsonStringTypesEquatableArray.Any(jsonStringType => jsonStringType.TypeName == typeName.TrimEnd('?'));
 
   public bool IsFlagBound(RouteDefinition routeDefinition)
   {
     ArgumentNullException.ThrowIfNull(routeDefinition);
     string optionName = LongForm ?? ShortForm!;
-    return routeDefinition.HandlerDefinition.ParametersEquatableArray.Any(p =>
-      p.BindingSource == BindingSource.Flag &&
-      string.Equals(p.SourceName, optionName, StringComparison.OrdinalIgnoreCase));
+    return routeDefinition.HandlerDefinition.ParametersEquatableArray.Any(parameterBinding =>
+      parameterBinding.BindingSource == BindingSource.Flag &&
+      string.Equals(parameterBinding.SourceName, optionName, StringComparison.OrdinalIgnoreCase));
   }
 
   public string? LongFormWithPrefix => LongForm is not null ? $"--{LongForm}" : null;

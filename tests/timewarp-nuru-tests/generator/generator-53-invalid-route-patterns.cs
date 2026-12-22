@@ -62,16 +62,16 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen53InvalidRoutePatterns
     }
 
     private static Diagnostic[] AllDiagnostics(GeneratorDriverRunResult generatorDriverRunResult) =>
-      [.. generatorDriverRunResult.Diagnostics, .. generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics)];
+      [.. generatorDriverRunResult.Diagnostics, .. generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics)];
 
     private static string GeneratedCode(GeneratorDriverRunResult generatorDriverRunResult) =>
-      string.Join("\n", generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Select(static g => g.SourceText.ToString()));
+      string.Join("\n", generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).Select(static generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 
     private static void AssertDiagnosedAndNotEmitted(string pattern, string expectedId, string? messageFragment = null)
     {
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(pattern);
 
-      Diagnostic? diagnostic = AllDiagnostics(generatorDriverRunResult).FirstOrDefault(d => d.Id == expectedId);
+      Diagnostic? diagnostic = AllDiagnostics(generatorDriverRunResult).FirstOrDefault(eachDiagnostic => eachDiagnostic.Id == expectedId);
       diagnostic.ShouldNotBeNull();
       diagnostic!.Severity.ShouldBe(DiagnosticSeverity.Error);
       diagnostic.Descriptor.Category.ShouldBe("RoutePattern.Syntax");
@@ -114,7 +114,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen53InvalidRoutePatterns
     {
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator("greet {name");
 
-      AllDiagnostics(generatorDriverRunResult).ShouldContain(d => d.Id.StartsWith("NURU_P", StringComparison.Ordinal));
+      AllDiagnostics(generatorDriverRunResult).ShouldContain(diagnostic => diagnostic.Id.StartsWith("NURU_P", StringComparison.Ordinal));
       GeneratedCode(generatorDriverRunResult).ShouldNotContain("// Route: greet {name\n");
       await Task.CompletedTask;
     }
@@ -123,7 +123,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen53InvalidRoutePatterns
     {
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator("deploy --{x}");
 
-      AllDiagnostics(generatorDriverRunResult).ShouldContain(d => d.Id.StartsWith("NURU_P", StringComparison.Ordinal));
+      AllDiagnostics(generatorDriverRunResult).ShouldContain(diagnostic => diagnostic.Id.StartsWith("NURU_P", StringComparison.Ordinal));
       GeneratedCode(generatorDriverRunResult).ShouldNotContain("// Route: deploy --{x}");
       await Task.CompletedTask;
     }

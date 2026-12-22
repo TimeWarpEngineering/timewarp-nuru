@@ -23,16 +23,16 @@ public class CompiledRoute
 
   public bool HasCatchAll => CatchAllParameterName is not null;
 
-  public bool IsRawCatchAll => Segments.OfType<ParameterMatcher>().Any(matcher => matcher.IsRaw);
+  public bool IsRawCatchAll => Segments.OfType<ParameterMatcher>().Any(parameterMatcher => parameterMatcher.IsRaw);
 
   public int Specificity { get; set; }
 
   public IReadOnlyList<RouteMatcher> PositionalMatchers =>
-    field ??= Segments.Where(s => s is not OptionMatcher).ToArray();
+    field ??= Segments.Where(routeMatcher => routeMatcher is not OptionMatcher).ToArray();
 
   public IReadOnlyList<OptionMatcher> OptionMatchers =>
     field ??= Segments.OfType<OptionMatcher>().ToArray();
 
   public IReadOnlyList<OptionMatcher> RepeatedOptions =>
-    field ??= OptionMatchers.Where(o => o.IsRepeated).ToArray();
+    field ??= OptionMatchers.Where(optionMatcher => optionMatcher.IsRepeated).ToArray();
 }

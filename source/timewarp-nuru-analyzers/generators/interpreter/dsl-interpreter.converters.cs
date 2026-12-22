@@ -104,7 +104,7 @@ public sealed partial class DslInterpreter
       return initializerEqualsValueClauseSyntax.Value;
 
     AccessorDeclarationSyntax? getterAccessorDeclarationSyntax = propertyDeclarationSyntax.AccessorList?.Accessors
-      .FirstOrDefault(static a => a.IsKind(SyntaxKind.GetAccessorDeclaration));
+      .FirstOrDefault(static accessorDeclarationSyntax => accessorDeclarationSyntax.IsKind(SyntaxKind.GetAccessorDeclaration));
     if (getterAccessorDeclarationSyntax is null)
       return null;
 

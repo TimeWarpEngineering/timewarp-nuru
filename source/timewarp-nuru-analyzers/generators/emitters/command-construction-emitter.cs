@@ -45,8 +45,8 @@ internal static class CommandConstructionEmitter
     {
       foreach (string propertyName in handlerDefinition.ConstructorArgumentsEquatableArray)
       {
-        ParameterBinding? parameterBinding = handlerDefinition.RouteParameters.FirstOrDefault(candidate =>
-          string.Equals(candidate.ParameterName, propertyName, StringComparison.Ordinal));
+        ParameterBinding? parameterBinding = handlerDefinition.RouteParameters.FirstOrDefault(eachParameterBinding =>
+          string.Equals(eachParameterBinding.ParameterName, propertyName, StringComparison.Ordinal));
         if (parameterBinding is null)
           continue;
 

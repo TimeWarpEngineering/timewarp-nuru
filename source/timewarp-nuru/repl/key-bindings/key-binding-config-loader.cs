@@ -298,7 +298,7 @@ public static class KeyBindingConfigLoader
       (
         consoleKey,
         consoleModifiers,
-        reader => KeyBindingActionRegistry.GetAction(capturedAction, reader)
+        replConsoleReader => KeyBindingActionRegistry.GetAction(capturedAction, replConsoleReader)
       );
     }
   }

@@ -173,8 +173,8 @@ public static partial class KeyBindingCatalog
   private static void AddDefault(List<Assignment> assignments)
   {
     const string Profile = "Default";
-    void Add(ConsoleKey key, ConsoleModifiers modifiers, string function) =>
-      assignments.Add(new Assignment(Profile, key, modifiers, function));
+    void Add(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers, string function) =>
+      assignments.Add(new Assignment(Profile, consoleKey, consoleModifiers, function));
 
     Add(ConsoleKey.Enter, ConsoleModifiers.None, "Enter");
     Add(ConsoleKey.Enter, ConsoleModifiers.Shift, "AddLine");
@@ -256,8 +256,8 @@ public static partial class KeyBindingCatalog
   private static void AddEmacs(List<Assignment> assignments)
   {
     const string Profile = "Emacs";
-    void Add(ConsoleKey key, ConsoleModifiers modifiers, string function) =>
-      assignments.Add(new Assignment(Profile, key, modifiers, function));
+    void Add(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers, string function) =>
+      assignments.Add(new Assignment(Profile, consoleKey, consoleModifiers, function));
 
     Add(ConsoleKey.Enter, ConsoleModifiers.None, "Enter");
     Add(ConsoleKey.Enter, ConsoleModifiers.Shift, "AddLine");
@@ -329,8 +329,8 @@ public static partial class KeyBindingCatalog
   private static void AddVi(List<Assignment> assignments)
   {
     const string Profile = "Vi";
-    void Add(ConsoleKey key, ConsoleModifiers modifiers, string function) =>
-      assignments.Add(new Assignment(Profile, key, modifiers, function));
+    void Add(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers, string function) =>
+      assignments.Add(new Assignment(Profile, consoleKey, consoleModifiers, function));
 
     Add(ConsoleKey.Enter, ConsoleModifiers.None, "Enter");
     Add(ConsoleKey.Enter, ConsoleModifiers.Shift, "AddLine");
@@ -390,8 +390,8 @@ public static partial class KeyBindingCatalog
   private static void AddVisualStudioCode(List<Assignment> assignments)
   {
     const string Profile = "VSCode";
-    void Add(ConsoleKey key, ConsoleModifiers modifiers, string function) =>
-      assignments.Add(new Assignment(Profile, key, modifiers, function));
+    void Add(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers, string function) =>
+      assignments.Add(new Assignment(Profile, consoleKey, consoleModifiers, function));
 
     Add(ConsoleKey.Enter, ConsoleModifiers.None, "Enter");
     Add(ConsoleKey.Enter, ConsoleModifiers.Shift, "AddLine");

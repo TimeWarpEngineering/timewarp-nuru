@@ -129,7 +129,7 @@ internal static partial class RouteMatcherEmitter
     bool forward,
     bool verbatimRendererOutput)
   {
-    int minPositionalArgs = routeDefinition.PositionalMatchSegments.Count() + routeDefinition.Parameters.Count(p => !p.IsOptional && !p.IsCatchAll);
+    int minPositionalArgs = routeDefinition.PositionalMatchSegments.Count() + routeDefinition.Parameters.Count(parameterDefinition => !parameterDefinition.IsOptional && !parameterDefinition.IsCatchAll);
 
     if (routeDefinition.HasRawCatchAll)
     {

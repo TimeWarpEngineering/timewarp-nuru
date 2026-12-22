@@ -180,7 +180,7 @@ internal static partial class HandlerExtractor
       ReturnStatementSyntax? returnStatementSyntax = blockSyntax
         .DescendantNodes()
         .OfType<ReturnStatementSyntax>()
-        .FirstOrDefault(r => r.Expression is not null);
+        .FirstOrDefault(eachReturnStatementSyntax => eachReturnStatementSyntax.Expression is not null);
 
       if (returnStatementSyntax?.Expression is not null)
       {

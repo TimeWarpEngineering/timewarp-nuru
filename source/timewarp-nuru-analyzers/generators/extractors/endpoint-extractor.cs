@@ -183,7 +183,7 @@ internal static partial class EndpointExtractor
 
     ImmutableArray<InterfaceImplementationDefinition> filterInterfaces = ExtractFilterInterfaces(classNamedTypeSymbol);
 
-    int specificity = mergedSegments.Sum(s => s.SpecificityContribution);
+    int specificity = mergedSegments.Sum(segmentDefinition => segmentDefinition.SpecificityContribution);
 
     ImmutableArray<string> aliases = ExtractAndCombineAliases(classNamedTypeSymbol, groupInfo, pattern);
 

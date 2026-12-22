@@ -179,7 +179,7 @@ internal static class GreenKeyManifest
   private static List<GreenKeyEntry> Sorted(IReadOnlyList<GreenKeyEntry> entries)
   {
     List<GreenKeyEntry> copy = [.. entries];
-    copy.Sort(static (left, right) => string.CompareOrdinal(left.Path, right.Path));
+    copy.Sort(static (leftGreenKeyEntry, rightGreenKeyEntry) => string.CompareOrdinal(leftGreenKeyEntry.Path, rightGreenKeyEntry.Path));
     return copy;
   }
 }

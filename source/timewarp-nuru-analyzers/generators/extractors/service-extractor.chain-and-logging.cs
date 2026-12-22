@@ -138,8 +138,8 @@ internal static partial class ServiceExtractor
 
   private static LoggingConfiguration? ExtractLoggingLambdaBody(IInvocationOperation addLoggingInvocationOperation)
   {
-    IArgumentOperation? configureArgumentOperation = addLoggingInvocationOperation.Arguments.FirstOrDefault(argument =>
-      argument.Parameter?.Type is INamedTypeSymbol { Name: "Action", TypeArguments: [{ Name: "ILoggingBuilder" }] });
+    IArgumentOperation? configureArgumentOperation = addLoggingInvocationOperation.Arguments.FirstOrDefault(argumentOperation =>
+      argumentOperation.Parameter?.Type is INamedTypeSymbol { Name: "Action", TypeArguments: [{ Name: "ILoggingBuilder" }] });
 
     if (configureArgumentOperation is null)
       return new LoggingConfiguration(string.Empty);

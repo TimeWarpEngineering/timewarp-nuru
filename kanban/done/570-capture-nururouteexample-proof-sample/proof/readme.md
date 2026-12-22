@@ -1,6 +1,6 @@
 # NuruRouteExample proof capture (task 570)
 
-`calc.cs` is a one-route runfile that uses the published package `TimeWarp.Nuru` 4.0.0-beta.26 (first captured on 4.0.0-beta.16; recaptured on beta.17 through beta.19; task 626 recaptured it on beta.22; task 636 on beta.26, output unchanged),
+`calc.cs` is a one-route runfile that uses the published package `TimeWarp.Nuru` 4.0.0-beta.27 (first captured on 4.0.0-beta.16; recaptured on beta.17 through beta.19; task 626 recaptured it on beta.22; task 636 on beta.26; task 639 on beta.27, output unchanged),
 the newest version on nuget.org on 2026-12-21. The version is pinned in the repository
 `Directory.Packages.props`, because the `cpm-consistency` audit check refuses an inline
 `#:package …@version`. The sample does not use the repository's project references. The

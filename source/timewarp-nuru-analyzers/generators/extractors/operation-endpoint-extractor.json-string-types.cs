@@ -110,17 +110,17 @@ internal static partial class EndpointExtractor
   }
 
   private static bool IsSelfParsable(INamedTypeSymbol namedTypeSymbol) =>
-    namedTypeSymbol.AllInterfaces.Any(candidate =>
-      candidate.Name == "IParsable"
-      && candidate.TypeArguments.Length == 1
-      && candidate.ContainingNamespace?.ToDisplayString() == "System"
-      && SymbolEqualityComparer.Default.Equals(candidate.TypeArguments[0], namedTypeSymbol));
+    namedTypeSymbol.AllInterfaces.Any(eachNamedTypeSymbol =>
+      eachNamedTypeSymbol.Name == "IParsable"
+      && eachNamedTypeSymbol.TypeArguments.Length == 1
+      && eachNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == "System"
+      && SymbolEqualityComparer.Default.Equals(eachNamedTypeSymbol.TypeArguments[0], namedTypeSymbol));
 
   private static bool HasGuidValue(INamedTypeSymbol namedTypeSymbol) =>
-    namedTypeSymbol.GetMembers("Value").OfType<IPropertySymbol>().Any(property =>
-      !property.IsStatic
-      && property.DeclaredAccessibility == Accessibility.Public
-      && property.Type.ToDisplayString() == "System.Guid");
+    namedTypeSymbol.GetMembers("Value").OfType<IPropertySymbol>().Any(propertySymbol =>
+      !propertySymbol.IsStatic
+      && propertySymbol.DeclaredAccessibility == Accessibility.Public
+      && propertySymbol.Type.ToDisplayString() == "System.Guid");
 
   private static bool IsFrameworkType(INamedTypeSymbol namedTypeSymbol)
   {

@@ -105,11 +105,11 @@ public sealed record AppModel(
   public bool HasHttpClients => !HttpClientConfigurationsEquatableArray.IsDefaultOrEmpty;
 
   public IEnumerable<RouteDefinition> RoutesBySpecificity =>
-    RoutesEquatableArray.OrderByDescending(r => r.ComputedSpecificity);
+    RoutesEquatableArray.OrderByDescending(routeDefinition => routeDefinition.ComputedSpecificity);
 
   public IEnumerable<RouteDefinition> Queries =>
-    RoutesEquatableArray.Where(r => r.MessageType == "Query");
+    RoutesEquatableArray.Where(routeDefinition => routeDefinition.MessageType == "Query");
 
   public IEnumerable<RouteDefinition> Commands =>
-    RoutesEquatableArray.Where(r => r.MessageType is "Command" or "IdempotentCommand");
+    RoutesEquatableArray.Where(routeDefinition => routeDefinition.MessageType is "Command" or "IdempotentCommand");
 }

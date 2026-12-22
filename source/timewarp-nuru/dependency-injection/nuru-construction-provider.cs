@@ -42,7 +42,7 @@ internal sealed class NuruConstructionProvider : IServiceProvider
 
     SessionTypes ??=
     [
-      .. RootServiceProvider.GetServices<NuruSessionServiceType>().Select(static marker => marker.ServiceType)
+      .. RootServiceProvider.GetServices<NuruSessionServiceType>().Select(static nuruSessionServiceType => nuruSessionServiceType.ServiceType)
     ];
 
     if (SessionTypes.Contains(serviceType))

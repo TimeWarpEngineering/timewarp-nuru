@@ -292,11 +292,11 @@ internal sealed class SemanticValidator
   {
     if (validationContext.HasOptionalParameters && validationContext.HasCatchAllParameter)
     {
-      ParameterSyntax? catchAllParameterSyntax = validationContext.Parameters.FirstOrDefault(p => p.IsCatchAll) ??
+      ParameterSyntax? catchAllParameterSyntax = validationContext.Parameters.FirstOrDefault(parameterSyntax => parameterSyntax.IsCatchAll) ??
       throw new InvalidOperationException
       ("Internal error: HasCatchAllParameter is true but no catch-all parameter found in context");
 
-      List<string> optionalParams = [.. validationContext.Parameters.Where(p => p.IsOptional && !p.IsCatchAll).Select(p => p.Name)];
+      List<string> optionalParams = [.. validationContext.Parameters.Where(parameterSyntax => parameterSyntax.IsOptional && !parameterSyntax.IsCatchAll).Select(parameterSyntax => parameterSyntax.Name)];
 
       semanticErrors.Add(new MixedCatchAllWithOptionalError(
         catchAllParameterSyntax.Position,

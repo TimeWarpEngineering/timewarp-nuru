@@ -66,7 +66,7 @@ internal static partial class JsonArgsEmitter
       }
     }
 
-    foreach (Slot slot in slots.Where(s => s.IsOption && s.OptionDefinition is not null))
+    foreach (Slot slot in slots.Where(eachSlot => eachSlot.IsOption && eachSlot.OptionDefinition is not null))
     {
       EmitOptionScan(stringBuilder, slot, indent);
     }
@@ -104,7 +104,7 @@ internal static partial class JsonArgsEmitter
           break;
 
         case ParameterDefinition parameterDefinition:
-          Slot? slot = slots.FirstOrDefault(s => !s.IsOption && ReferenceEquals(s.ParameterDefinition, parameterDefinition));
+          Slot? slot = slots.FirstOrDefault(eachSlot => !eachSlot.IsOption && ReferenceEquals(eachSlot.ParameterDefinition, parameterDefinition));
           if (slot is null)
             break;
 

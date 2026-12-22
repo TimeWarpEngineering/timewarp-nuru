@@ -111,7 +111,7 @@ public class OperationEndpointDispatchTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .ConfigureServices(static services => services.AddHttpClient<IT508HttpProbe, T508HttpProbe>())
+      .ConfigureServices(static serviceCollection => serviceCollection.AddHttpClient<IT508HttpProbe, T508HttpProbe>())
       .Map<T508HttpQuery>()
       .Build();
 

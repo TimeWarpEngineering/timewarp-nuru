@@ -100,27 +100,27 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
         parseOptions: cSharpParseOptions);
       _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
 
-      string generated = string.Join("\n", outputCompilation.SyntaxTrees.Where(t => t != syntaxTree).Select(static t => t.ToString()));
-      ImmutableArray<Diagnostic> errors = [.. outputCompilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      string generated = string.Join("\n", outputCompilation.SyntaxTrees.Where(eachSyntaxTree => eachSyntaxTree != syntaxTree).Select(static eachSyntaxTree => eachSyntaxTree.ToString()));
+      ImmutableArray<Diagnostic> errors = [.. outputCompilation.GetDiagnostics().Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
       return new GeneratorRun(generatorDiagnostics, errors, generated, outputCompilation);
     }
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
-      string.Join("\n", diagnostics.Select(static d => d.ToString()));
+      string.Join("\n", diagnostics.Select(static diagnostic => diagnostic.ToString()));
 
     private static void ShouldConfigureLogging(GeneratorRun generatorRun)
     {
       generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
       generatorRun.GeneratedSource.ShouldContain("logger = __loggerFactory.CreateLogger<global::Gen68Category>();");
       generatorRun.GeneratedSource.ShouldContain("factory = __loggerFactory;");
-      generatorRun.GeneratorDiagnostics.Any(static d => d.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
     }
 
     private static void ShouldNotConfigureLogging(GeneratorRun generatorRun)
     {
       generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
       generatorRun.GeneratedSource.ShouldContain("logger = global::Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance.CreateLogger<global::Gen68Category>();");
-      generatorRun.GeneratorDiagnostics.Count(static d => d.Id == "NURU_H007").ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Count(static diagnostic => diagnostic.Id == "NURU_H007").ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
     }
 
     public static async Task Should_give_delegate_a_real_logger_from_parameterless_add_logging()

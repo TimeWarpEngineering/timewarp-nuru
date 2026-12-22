@@ -60,7 +60,7 @@ internal sealed class GenerateHandlerTool
     else
     {
       stringBuilder.Append('(');
-      stringBuilder.AppendJoin(", ", parameters.Select(p => $"{p.Type} {p.Name}"));
+      stringBuilder.AppendJoin(", ", parameters.Select(eachParameterInfo => $"{eachParameterInfo.Type} {eachParameterInfo.Name}"));
       stringBuilder.Append(") =>");
     }
 

@@ -175,7 +175,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen60JsonContextReferencedEndpoints
       }
 
       emitResult.Success.ShouldBeTrue(
-        string.Join("\n", emitResult.Diagnostics.Select(static d => d.ToString())));
+        string.Join("\n", emitResult.Diagnostics.Select(static diagnostic => diagnostic.ToString())));
       return path;
     }
 

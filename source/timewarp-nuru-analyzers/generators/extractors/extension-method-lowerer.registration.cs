@@ -206,7 +206,7 @@ internal static partial class ExtensionMethodLowerer
     if (lastDot < 0)
     {
       ImmutableArray<INamedTypeSymbol> members = namespaceSymbol.GetTypeMembers(name);
-      return members.FirstOrDefault(static t => !t.IsGenericType || t.TypeArguments.All(static a => a.TypeKind != TypeKind.TypeParameter));
+      return members.FirstOrDefault(static eachNamedTypeSymbol => !eachNamedTypeSymbol.IsGenericType || eachNamedTypeSymbol.TypeArguments.All(static typeSymbol => typeSymbol.TypeKind != TypeKind.TypeParameter));
     }
 
     foreach (INamedTypeSymbol namedTypeSymbol in namespaceSymbol.GetTypeMembers())

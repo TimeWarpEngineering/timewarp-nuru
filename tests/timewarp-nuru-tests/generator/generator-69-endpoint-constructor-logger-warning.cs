@@ -85,13 +85,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen69EndpointConstructorLoggerWarning
         parseOptions: cSharpParseOptions);
       _ = cSharpGeneratorDriver.RunGeneratorsAndUpdateCompilation(cSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
 
-      string generated = string.Join("\n", outputCompilation.SyntaxTrees.Where(t => t != syntaxTree).Select(static t => t.ToString()));
-      ImmutableArray<Diagnostic> errors = [.. outputCompilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
+      string generated = string.Join("\n", outputCompilation.SyntaxTrees.Where(eachSyntaxTree => eachSyntaxTree != syntaxTree).Select(static eachSyntaxTree => eachSyntaxTree.ToString()));
+      ImmutableArray<Diagnostic> errors = [.. outputCompilation.GetDiagnostics().Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
       return new GeneratorRun(generatorDiagnostics, errors, generated);
     }
 
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
-      string.Join("\n", diagnostics.Select(static d => d.ToString()));
+      string.Join("\n", diagnostics.Select(static diagnostic => diagnostic.ToString()));
 
     public static async Task Should_warn_for_endpoint_constructor_logger_without_logging()
     {
@@ -113,7 +113,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen69EndpointConstructorLoggerWarning
 
       generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
       generatorRun.GeneratedSource.ShouldContain("NullLoggerFactory.Instance.CreateLogger<global::Gen69WorkCommand>()");
-      Diagnostic[] h007 = [.. generatorRun.GeneratorDiagnostics.Where(static d => d.Id == "NURU_H007")];
+      Diagnostic[] h007 = [.. generatorRun.GeneratorDiagnostics.Where(static diagnostic => diagnostic.Id == "NURU_H007")];
       h007.Length.ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
       h007[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("Gen69WorkCommand");
 
@@ -142,7 +142,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen69EndpointConstructorLoggerWarning
 
       generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
       generatorRun.GeneratedSource.ShouldContain("__loggerFactory.CreateLogger<global::Gen69WorkCommand>()");
-      generatorRun.GeneratorDiagnostics.Any(static d => d.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }
@@ -188,7 +188,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen69EndpointConstructorLoggerWarning
       GeneratorRun generatorRun = Run(Source);
 
       generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
-      Diagnostic[] h007 = [.. generatorRun.GeneratorDiagnostics.Where(static d => d.Id == "NURU_H007")];
+      Diagnostic[] h007 = [.. generatorRun.GeneratorDiagnostics.Where(static diagnostic => diagnostic.Id == "NURU_H007")];
       h007.Length.ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
       h007[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("Gen69Service");
 
@@ -223,7 +223,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen69EndpointConstructorLoggerWarning
       generatorRun.GeneratedSource.ShouldContain("EnsureServicesInitialized(app, null, __loggerFactory);");
       generatorRun.GeneratedSource.ShouldContain("__fw_ILogger_Gen69Service = (__nuruLoggerFactory?.CreateLogger<global::Gen69Service>()");
       generatorRun.GeneratedSource.ShouldNotContain("NullLoggerFactory.Instance.CreateLogger<global::Gen69Service>()");
-      generatorRun.GeneratorDiagnostics.Any(static d => d.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }
@@ -252,7 +252,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen69EndpointConstructorLoggerWarning
       generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
       generatorRun.GeneratedSource.ShouldContain("EnsureServicesInitialized(app, null, app.LoggerFactory);");
       generatorRun.GeneratedSource.ShouldContain("__fw_ILogger_Gen69Service = (__nuruLoggerFactory?.CreateLogger<global::Gen69Service>()");
-      generatorRun.GeneratorDiagnostics.Any(static d => d.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }
@@ -294,7 +294,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen69EndpointConstructorLoggerWarning
 
       generatorRun.GeneratedSource.ShouldContain("GetSection(\"Gen69\")");
       generatorRun.GeneratedSource.ShouldContain("Options.Create(");
-      generatorRun.GeneratorDiagnostics.Any(static d => d.Id == "NURU050").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU050").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;
     }
@@ -334,7 +334,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen69EndpointConstructorLoggerWarning
 
       GeneratorRun generatorRun = Run(Source);
 
-      generatorRun.GeneratorDiagnostics.Any(static d => d.Id == "NURU050").ShouldBeTrue(Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU050").ShouldBeTrue(Describe(generatorRun.GeneratorDiagnostics));
       generatorRun.GeneratedSource.ShouldNotContain("GetSection(\"Gen69Snapshot\")");
 
       await Task.CompletedTask;

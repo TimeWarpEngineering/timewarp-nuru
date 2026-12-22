@@ -25,7 +25,7 @@ internal static class CustomConverterMatcher
     if (converters is ImmutableArray<CustomConverterDefinition> { IsDefault: true })
       return null;
 
-    return converters.FirstOrDefault(c => Matches(c, constraint!));
+    return converters.FirstOrDefault(customConverterDefinition => Matches(customConverterDefinition, constraint!));
   }
 
   private static bool Matches(CustomConverterDefinition customConverterDefinition, string constraint) =>

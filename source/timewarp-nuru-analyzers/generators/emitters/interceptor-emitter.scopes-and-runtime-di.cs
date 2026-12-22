@@ -30,18 +30,18 @@ internal static partial class InterceptorEmitter
   {
     ImmutableArray<ServiceDefinition> sessionServices = DependencyGraphBuilder.TopologicalSort
     (
-      [.. allServices.Where(static service => service.ServiceLifetime == ServiceLifetime.SessionScoped).DistinctBy(static service => service.ImplementationTypeName)]
+      [.. allServices.Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.SessionScoped).DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)]
     );
     ImmutableArray<ServiceDefinition> commandServices = DependencyGraphBuilder.TopologicalSort
     (
-      [.. allServices.Where(static service => service.ServiceLifetime == ServiceLifetime.CommandScoped).DistinctBy(static service => service.ImplementationTypeName)]
+      [.. allServices.Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.CommandScoped).DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)]
     );
     ImmutableArray<ServiceDefinition> replCommandServices = DependencyGraphBuilder.TopologicalSort
     (
       [
         .. allServices
-          .Where(static service => service.ServiceLifetime is ServiceLifetime.CommandScoped or ServiceLifetime.Scoped)
-          .DistinctBy(static service => service.ImplementationTypeName)
+          .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime is ServiceLifetime.CommandScoped or ServiceLifetime.Scoped)
+          .DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)
       ]
     );
 
@@ -75,9 +75,9 @@ internal static partial class InterceptorEmitter
 
     ImmutableArray<ServiceDefinition> lateScoped =
     [
-      .. replCommandServices.Where(service =>
-        service.ServiceLifetime == ServiceLifetime.Scoped &&
-        ServiceScopeExpressions.IsPerRun(service, allServices))
+      .. replCommandServices.Where(eachServiceDefinition =>
+        eachServiceDefinition.ServiceLifetime == ServiceLifetime.Scoped &&
+        ServiceScopeExpressions.IsPerRun(eachServiceDefinition, allServices))
     ];
 
     foreach (ServiceDefinition serviceDefinition in cachedProcessServices)
@@ -274,7 +274,7 @@ internal static partial class InterceptorEmitter
 
   private static void EmitLoggingFactoryFields(StringBuilder stringBuilder, GeneratorModel generatorModel)
   {
-    bool hasAnyLogging = generatorModel.AppsEquatableArray.Any(a => a.HasLogging);
+    bool hasAnyLogging = generatorModel.AppsEquatableArray.Any(appModel => appModel.HasLogging);
     if (!hasAnyLogging)
       return;
 
@@ -308,7 +308,7 @@ internal static partial class InterceptorEmitter
 
   private static void EmitHttpClientFields(StringBuilder stringBuilder, GeneratorModel generatorModel)
   {
-    bool hasAny = generatorModel.AppsEquatableArray.Any(a => a.HasHttpClients);
+    bool hasAny = generatorModel.AppsEquatableArray.Any(eachAppModel => eachAppModel.HasHttpClients);
     if (!hasAny)
       return;
 

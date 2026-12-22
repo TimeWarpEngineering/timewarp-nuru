@@ -18,7 +18,7 @@ internal static partial class JsonArgsEmitter
     string ind = new(' ', indent);
     string known = slots.Count == 0
       ? "(none)"
-      : string.Join(", ", slots.Select(s => s.Key).Distinct(StringComparer.Ordinal).OrderBy(k => k, StringComparer.Ordinal));
+      : string.Join(", ", slots.Select(slot => slot.Key).Distinct(StringComparer.Ordinal).OrderBy(k => k, StringComparer.Ordinal));
     known = ForInterpolation(Escape(known));
     Fail unknownFail = new("UnknownKey", "__prop.Key", $"$\"Error: Unknown key '{{__prop.Key}}' for '{pattern}'. Known names: {known}.\"");
     stringBuilder.AppendLine($"{ind}if (__ok && __litOk)");
@@ -34,7 +34,7 @@ internal static partial class JsonArgsEmitter
     }
     else
     {
-      string arms = string.Join(" or ", slots.Select(s => s.Key).Distinct(StringComparer.Ordinal).Select(k => $"\"{Escape(k)}\""));
+      string arms = string.Join(" or ", slots.Select(slot => slot.Key).Distinct(StringComparer.Ordinal).Select(k => $"\"{Escape(k)}\""));
       stringBuilder.AppendLine($"{ind}  foreach (global::System.Collections.Generic.KeyValuePair<string, global::System.Text.Json.JsonElement> __prop in __jsonMap)");
       stringBuilder.AppendLine($"{ind}  {{");
       stringBuilder.AppendLine($"{ind}    if (__prop.Key is not ({arms}))");
@@ -209,7 +209,7 @@ internal static partial class JsonArgsEmitter
     string ind = new(' ', indent);
     stringBuilder.AppendLine($"{ind}if (__ok && __litOk)");
     stringBuilder.AppendLine($"{ind}{{");
-    foreach (Slot slot in slots.Where(s => s.IsOption))
+    foreach (Slot slot in slots.Where(eachSlot => eachSlot.IsOption))
     {
       if (slot.RequiredFlag)
       {

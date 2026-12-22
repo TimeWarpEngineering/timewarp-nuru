@@ -185,8 +185,8 @@ internal static class CapabilitiesEmitter
       ParameterDefinition parameterDefinition = parameters[i];
       bool paramIsLast = i == parameters.Count - 1;
       string? handlerTypeName = routeDefinition.HandlerDefinition.ParametersEquatableArray
-        .FirstOrDefault(p => p.BindingSource == BindingSource.Parameter &&
-          string.Equals(p.SourceName, parameterDefinition.Name, StringComparison.OrdinalIgnoreCase))
+        .FirstOrDefault(parameterBinding => parameterBinding.BindingSource == BindingSource.Parameter &&
+          string.Equals(parameterBinding.SourceName, parameterDefinition.Name, StringComparison.OrdinalIgnoreCase))
         ?.ParameterTypeName;
       EmitParameterCapability(stringBuilder, parameterDefinition, paramIsLast, enumValues, handlerTypeName);
     }
@@ -201,8 +201,8 @@ internal static class CapabilitiesEmitter
       OptionDefinition optionDefinition = options[i];
       bool optionIsLast = i == options.Count - 1;
       string? handlerTypeName = routeDefinition.HandlerDefinition.ParametersEquatableArray
-        .FirstOrDefault(p => p.BindingSource == BindingSource.Option &&
-          string.Equals(p.SourceName, optionDefinition.LongForm ?? optionDefinition.ShortForm, StringComparison.OrdinalIgnoreCase))
+        .FirstOrDefault(parameterBinding => parameterBinding.BindingSource == BindingSource.Option &&
+          string.Equals(parameterBinding.SourceName, optionDefinition.LongForm ?? optionDefinition.ShortForm, StringComparison.OrdinalIgnoreCase))
         ?.ParameterTypeName;
       EmitOptionCapability(stringBuilder, optionDefinition, optionIsLast, enumValues, handlerTypeName);
     }
@@ -368,8 +368,8 @@ internal static class CapabilitiesEmitter
     if (typesEquatableArray.Length == 0)
       return "";
 
-    string stringTypes = string.Join(", ", typesEquatableArray.Select(type => $"typeof({type.TypeName})"));
-    string uuidTypes = string.Join(", ", typesEquatableArray.Where(type => type.IsUuid).Select(type => $"typeof({type.TypeName})"));
+    string stringTypes = string.Join(", ", typesEquatableArray.Select(jsonStringType => $"typeof({jsonStringType.TypeName})"));
+    string uuidTypes = string.Join(", ", typesEquatableArray.Where(jsonStringType => jsonStringType.IsUuid).Select(jsonStringType => $"typeof({jsonStringType.TypeName})"));
     return uuidTypes.Length == 0
       ? $", stringTypes: [{stringTypes}]"
       : $", stringTypes: [{stringTypes}], uuidTypes: [{uuidTypes}]";

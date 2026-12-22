@@ -62,7 +62,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
       return string.Join(
         "\n",
-        generatorDriverRunResult.Results[0].GeneratedSources.Select(generated => generated.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
     }
 
     private static void ShouldEmitFull(string source)

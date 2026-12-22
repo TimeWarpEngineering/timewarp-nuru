@@ -25,7 +25,7 @@ internal static class DiscoverEndpointsValidator
     ArgumentNullException.ThrowIfNull(apps);
 
     return apps
-      .Select(static app => app.BuildFilePath)
+      .Select(static appModel => appModel.BuildFilePath)
       .Where(static path => !string.IsNullOrEmpty(path))
       .Distinct(StringComparer.Ordinal)
       .Count();

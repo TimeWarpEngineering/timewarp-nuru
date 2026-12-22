@@ -31,8 +31,8 @@ internal static partial class EndpointExtractor
         if (IsMetadataAttribute(attributeData, ParameterAttributeMetadataName))
         {
           string typeName = propertySymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-          bool isCatchAll = attributeData.NamedArguments.Any(named =>
-            named.Key == "IsCatchAll" && named.Value.Value is true);
+          bool isCatchAll = attributeData.NamedArguments.Any(keyValuePair =>
+            keyValuePair.Key == "IsCatchAll" && keyValuePair.Value.Value is true);
 
           string segmentName = ParameterSegmentName(attributeData, propertySymbol, diagnosticsBuilder: null);
           if (isCatchAll)
@@ -145,7 +145,7 @@ internal static partial class EndpointExtractor
         if (!IsDerivableProperty(propertySymbol) || HasCliMemberAttribute(propertySymbol))
           continue;
 
-        if (propertyBindingsBuilder.Any(binding => binding.ParameterName == propertySymbol.Name))
+        if (propertyBindingsBuilder.Any(eachParameterBinding => eachParameterBinding.ParameterName == propertySymbol.Name))
           continue;
 
         ParameterBinding? parameterBinding = TryDeriveBinding(propertySymbol, compilation, cancellationToken);

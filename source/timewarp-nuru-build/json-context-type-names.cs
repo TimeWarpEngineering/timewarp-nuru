@@ -66,7 +66,7 @@ internal static class JsonContextTypeNames
     }
 
     foreach (ITypeSymbol symbolTypeSymbol in renamed
-      .Where(symbol => !registered.Contains(symbol) && IsAccessible(symbol, compilation.Assembly))
+      .Where(typeSymbol => !registered.Contains(typeSymbol) && IsAccessible(typeSymbol, compilation.Assembly))
       .OrderBy(Display, StringComparer.Ordinal))
     {
       registrations.Add(new JsonContextRegistration(Display(symbolTypeSymbol), UniqueName(symbolTypeSymbol, usedNames)));
@@ -135,7 +135,7 @@ internal static class JsonContextTypeNames
   }
 
   private static bool HasAttribute(ISymbol symbol, string attributeName) =>
-    symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == attributeName);
+    symbol.GetAttributes().Any(attributeData => attributeData.AttributeClass?.Name == attributeName);
 
   private static string DefaultName(ITypeSymbol typeSymbol)
   {
@@ -201,7 +201,7 @@ internal static class JsonContextTypeNames
             return false;
         }
 
-        return namedTypeSymbol.TypeArguments.All(argument => IsAccessible(argument, assemblySymbol));
+        return namedTypeSymbol.TypeArguments.All(eachTypeSymbol => IsAccessible(eachTypeSymbol, assemblySymbol));
       default:
         return false;
     }

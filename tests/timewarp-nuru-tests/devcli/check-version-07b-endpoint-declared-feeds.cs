@@ -49,9 +49,9 @@ public class CheckVersionEndpointDeclaredFeedsTests
         using TestTerminal testTerminal = new();
         using NuGetVersionService nuGetVersionService = new
         (
-          new StubHandler(request =>
+          new StubHandler(httpRequestMessage =>
           {
-            requests.Add(request.RequestUri!);
+            requests.Add(httpRequestMessage.RequestUri!);
             return new HttpResponseMessage(HttpStatusCode.NotFound);
           }),
           _ =>

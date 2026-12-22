@@ -62,13 +62,13 @@ internal static class LambdaBodyQualifier
         case SimpleNameSyntax simpleNameSyntax:
           string? prefix = GetQualifyingPrefix(simpleNameSyntax, semanticModel, cancellationToken, out bool replaceWhole);
           if (prefix is not null)
-            replacements[simpleNameSyntax] = rewritten => QualifyName((SimpleNameSyntax)rewritten, prefix, replaceWhole);
+            replacements[simpleNameSyntax] = eachSyntaxNode => QualifyName((SimpleNameSyntax)eachSyntaxNode, prefix, replaceWhole);
           break;
 
         case InvocationExpressionSyntax invocationExpressionSyntax:
           string? extensionType = GetExtensionContainingType(invocationExpressionSyntax, semanticModel, cancellationToken);
           if (extensionType is not null)
-            replacements[invocationExpressionSyntax] = rewritten => ToStaticExtensionCall((InvocationExpressionSyntax)rewritten, extensionType);
+            replacements[invocationExpressionSyntax] = eachSyntaxNode => ToStaticExtensionCall((InvocationExpressionSyntax)eachSyntaxNode, extensionType);
           break;
       }
     }
@@ -80,7 +80,7 @@ internal static class LambdaBodyQualifier
 
     RoslynSyntaxNode resultSyntaxNode = bodySyntaxNode.ReplaceNodes(
       replacements.Keys,
-      (original, rewritten) => replacements[original](rewritten) ?? rewritten);
+      (eachSyntaxNode, itemSyntaxNode) => replacements[eachSyntaxNode](itemSyntaxNode) ?? itemSyntaxNode);
 
     return resultSyntaxNode.ToFullString();
   }
@@ -91,15 +91,15 @@ internal static class LambdaBodyQualifier
     [
       .. bodySyntaxNode.DescendantNodes()
         .OfType<InterpolationSyntax>()
-        .Where(hole => hole.Expression is not ParenthesizedExpressionSyntax
-          && hole.Expression.DescendantNodesAndSelf().Any(replacements.ContainsKey))
+        .Where(interpolationSyntax => interpolationSyntax.Expression is not ParenthesizedExpressionSyntax
+          && interpolationSyntax.Expression.DescendantNodesAndSelf().Any(replacements.ContainsKey))
     ];
 
     foreach (InterpolationSyntax holeInterpolationSyntax in holes)
     {
-      replacements[holeInterpolationSyntax] = rewritten =>
+      replacements[holeInterpolationSyntax] = syntaxNode =>
       {
-        InterpolationSyntax interpolationSyntax = (InterpolationSyntax)rewritten;
+        InterpolationSyntax interpolationSyntax = (InterpolationSyntax)syntaxNode;
         return interpolationSyntax.WithExpression(
           SyntaxFactory.ParenthesizedExpression(interpolationSyntax.Expression.WithoutTrivia())
             .WithTriviaFrom(interpolationSyntax.Expression));
@@ -165,9 +165,9 @@ internal static class LambdaBodyQualifier
       return null;
 
     ISymbol firstSymbol = candidates[0];
-    return candidates.All(c => c.Kind == firstSymbol.Kind
-        && c.IsStatic == firstSymbol.IsStatic
-        && SymbolEqualityComparer.Default.Equals(c.ContainingSymbol, firstSymbol.ContainingSymbol))
+    return candidates.All(symbol => symbol.Kind == firstSymbol.Kind
+        && symbol.IsStatic == firstSymbol.IsStatic
+        && SymbolEqualityComparer.Default.Equals(symbol.ContainingSymbol, firstSymbol.ContainingSymbol))
       ? firstSymbol
       : null;
   }

@@ -55,8 +55,8 @@ internal static partial class RouteMatcherEmitter
     string[] aliasParts = alias.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     int minPositionalArgs = aliasParts.Length +
-      routeDefinition.Parameters.Count(p => !p.IsOptional && !p.IsCatchAll) +
-      routeDefinition.SegmentsEquatableArray.Count(s => s is EndOfOptionsSeparatorDefinition);
+      routeDefinition.Parameters.Count(parameterDefinition => !parameterDefinition.IsOptional && !parameterDefinition.IsCatchAll) +
+      routeDefinition.SegmentsEquatableArray.Count(eachSegmentDefinition => eachSegmentDefinition is EndOfOptionsSeparatorDefinition);
 
     string aliasSkipLabel = $"alias_skip_{routeIndex}_{alias.GetHashCode(System.StringComparison.Ordinal):X}";
 
@@ -196,7 +196,7 @@ internal static partial class RouteMatcherEmitter
   private static void EmitValueOptionFormsSet(StringBuilder stringBuilder, RouteDefinition routeDefinition, int routeIndex)
   {
     List<string> forms = [];
-    foreach (OptionDefinition optionDefinition in routeDefinition.Options.Where(option => !option.IsFlag))
+    foreach (OptionDefinition optionDefinition in routeDefinition.Options.Where(eachOptionDefinition => !eachOptionDefinition.IsFlag))
     {
       if (optionDefinition.LongForm is not null)
         forms.Add($"\"--{optionDefinition.LongForm}\"");

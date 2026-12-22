@@ -221,7 +221,7 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
       RoutesEquatableArray: [.. Routes],
       BehaviorsEquatableArray: [.. EffectiveBehaviors()],
       ServicesEquatableArray: [.. Services],
-      InterceptSitesByMethodEquatableArray: [.. InterceptSitesByMethod.Select(kvp => new InterceptSiteGroup(kvp.Key, [.. kvp.Value]))],
+      InterceptSitesByMethodEquatableArray: [.. InterceptSitesByMethod.Select(keyValuePair => new InterceptSiteGroup(keyValuePair.Key, [.. keyValuePair.Value]))],
       UserUsingsEquatableArray: [],
       CustomConvertersEquatableArray: [.. CustomConverters],
       LoggingConfiguration: LoggingConfiguration,
@@ -249,7 +249,7 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     TelemetryModel telemetryModel = OptionsTelemetryModel ?? TelemetryModel.DefaultTelemetryModel;
     bool addTelemetryBehavior = TelemetryEnabled
       && (telemetryModel.EnableTracing || telemetryModel.EnableMetrics)
-      && !Behaviors.Exists(static b => b.FullTypeName == TelemetryBehaviorTypeName);
+      && !Behaviors.Exists(static behaviorDefinition => behaviorDefinition.FullTypeName == TelemetryBehaviorTypeName);
 
     return addTelemetryBehavior
       ? Behaviors.Prepend(BehaviorDefinition.ForAll(TelemetryBehaviorTypeName))

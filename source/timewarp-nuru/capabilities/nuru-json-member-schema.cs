@@ -51,7 +51,7 @@ public static class NuruJsonMemberSchema
       jsonSchemaExporterOptions = new JsonSchemaExporterOptions
       {
         TreatNullObliviousAsNonNullable = true,
-        TransformSchemaNode = (exporterContext, node) => AddDescription(exporterContext, exporterStringTypes.Publish(exporterContext, node))
+        TransformSchemaNode = (jsonSchemaExporterContext, jsonNode) => AddDescription(jsonSchemaExporterContext, exporterStringTypes.Publish(jsonSchemaExporterContext, jsonNode))
       };
     }
 
@@ -128,7 +128,7 @@ public static class NuruJsonMemberSchema
       case JsonValue jsonValue when jsonValue.TryGetValue(out string? single) && single != "null":
         schemaJsonObject["type"] = new JsonArray(single, "null");
         break;
-      case JsonArray typesJsonArray when !typesJsonArray.Any(t => t?.GetValue<string>() == "null"):
+      case JsonArray typesJsonArray when !typesJsonArray.Any(jsonNode => jsonNode?.GetValue<string>() == "null"):
         typesJsonArray.Add("null");
         break;
     }

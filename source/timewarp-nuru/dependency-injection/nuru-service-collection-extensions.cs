@@ -36,7 +36,7 @@ public static class NuruServiceCollectionExtensions
     return AddSessionCached<TService>
     (
       serviceCollection,
-      static root => ActivatorUtilities.CreateInstance<TImplementation>(root)
+      static serviceProvider => ActivatorUtilities.CreateInstance<TImplementation>(serviceProvider)
     );
   }
 
@@ -147,7 +147,7 @@ public static class NuruServiceCollectionExtensions
     return AddCommandCached<TService>
     (
       serviceCollection,
-      static provider => ActivatorUtilities.CreateInstance<TImplementation>(provider)
+      static serviceProvider => ActivatorUtilities.CreateInstance<TImplementation>(serviceProvider)
     );
   }
 
@@ -204,7 +204,7 @@ public static class NuruServiceCollectionExtensions
       serviceProvider =>
       {
         NuruCommandCache nuruCommandCache = serviceProvider.GetRequiredService<NuruCommandCache>();
-        return nuruCommandCache.GetOrCreate(serviceType, serviceProvider, provider => objectFactory(provider, null)!);
+        return nuruCommandCache.GetOrCreate(serviceType, serviceProvider, eachServiceProvider => objectFactory(eachServiceProvider, null)!);
       }
     );
     return serviceCollection;
@@ -241,7 +241,7 @@ public static class NuruServiceCollectionExtensions
     where TImplementation : class, TService
   {
     ArgumentNullException.ThrowIfNull(serviceCollection);
-    if (serviceCollection.Any(static descriptor => descriptor.ServiceType == typeof(TService)))
+    if (serviceCollection.Any(static serviceDescriptor => serviceDescriptor.ServiceType == typeof(TService)))
       return;
 
     serviceCollection.AddSessionScoped<TService, TImplementation>();
@@ -265,7 +265,7 @@ public static class NuruServiceCollectionExtensions
     where TImplementation : class, TService
   {
     ArgumentNullException.ThrowIfNull(serviceCollection);
-    if (serviceCollection.Any(static descriptor => descriptor.ServiceType == typeof(TService)))
+    if (serviceCollection.Any(static serviceDescriptor => serviceDescriptor.ServiceType == typeof(TService)))
       return;
 
     serviceCollection.AddCommandScoped<TService, TImplementation>();

@@ -95,12 +95,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen36TypeConverterFqn
       generatorDriverRunResult.Results.Length.ShouldBe(1);
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
-      Diagnostic[] s009 = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Id == "NURU_S009")];
+      Diagnostic[] s009 = [.. generatorDriverRunResult.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU_S009")];
       s009.ShouldBeEmpty();
 
       string generatedSource = string.Join(
         "\n",
-        generatorDriverRunResult.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 
       generatedSource.ShouldContain("new global::Gen36Converters.EmailConverter()");
 
@@ -128,12 +128,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen36TypeConverterFqn
       generatorDriverRunResult.Results.Length.ShouldBe(1);
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
-      Diagnostic[] s009 = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Id == "NURU_S009")];
+      Diagnostic[] s009 = [.. generatorDriverRunResult.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU_S009")];
       s009.Length.ShouldBe(1);
 
       string generatedSource = string.Join(
         "\n",
-        generatorDriverRunResult.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 
       generatedSource.ShouldNotContain("MissingConverter");
 

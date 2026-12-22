@@ -215,7 +215,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen81RawCatchAllDiagnostic
     }
 
     private static string Generated(GeneratorDriverRunResult generatorDriverRunResult) =>
-      string.Concat(generatorDriverRunResult.Results.SelectMany(run => run.GeneratedSources).Select(source => source.SourceText.ToString()));
+      string.Concat(generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.GeneratedSources).Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 
     private static GeneratorDriverRunResult Run(string source)
     {

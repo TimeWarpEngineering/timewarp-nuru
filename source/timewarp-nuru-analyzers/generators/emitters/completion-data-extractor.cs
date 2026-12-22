@@ -61,7 +61,7 @@ internal static class CompletionDataExtractor
       if (!routeDefinition.Options.Any())
         continue;
 
-      string cmdPrefix = string.Join(" ", routeDefinition.Literals.Select(l => l.Value));
+      string cmdPrefix = string.Join(" ", routeDefinition.Literals.Select(literalDefinition => literalDefinition.Value));
       if (string.IsNullOrEmpty(cmdPrefix))
         continue;
 
@@ -83,15 +83,15 @@ internal static class CompletionDataExtractor
 
     foreach (RouteDefinition routeDefinition in routes)
     {
-      string cmdPrefix = string.Join(" ", routeDefinition.Literals.Select(l => l.Value));
+      string cmdPrefix = string.Join(" ", routeDefinition.Literals.Select(literalDefinition => literalDefinition.Value));
 
       int position = 0;
       foreach (ParameterDefinition parameterDefinition in routeDefinition.Parameters)
       {
         string? clrTypeName = routeDefinition.HandlerDefinition?.ParametersEquatableArray
-          .FirstOrDefault(p =>
-            p.BindingSource is BindingSource.Parameter or BindingSource.CatchAll &&
-            string.Equals(p.SourceName, parameterDefinition.Name, StringComparison.OrdinalIgnoreCase))
+          .FirstOrDefault(parameterBinding =>
+            parameterBinding.BindingSource is BindingSource.Parameter or BindingSource.CatchAll &&
+            string.Equals(parameterBinding.SourceName, parameterDefinition.Name, StringComparison.OrdinalIgnoreCase))
           ?.ParameterTypeName;
 
         parameters.Add(new ParameterInfo(parameterDefinition.Name, parameterDefinition.TypeConstraint, parameterDefinition.Description, cmdPrefix, position, parameterDefinition.IsCatchAll, clrTypeName));
@@ -111,12 +111,12 @@ internal static class CompletionDataExtractor
       if (routeDefinition.HandlerDefinition is null)
         continue;
 
-      string cmdPrefix = string.Join(" ", routeDefinition.Literals.Select(l => l.Value));
+      string cmdPrefix = string.Join(" ", routeDefinition.Literals.Select(literalDefinition => literalDefinition.Value));
       if (string.IsNullOrEmpty(cmdPrefix))
         continue;
 
       int position = 0;
-      foreach (ParameterBinding parameterBinding in routeDefinition.HandlerDefinition.ParametersEquatableArray.Where(p => p.BindingSource == BindingSource.Parameter))
+      foreach (ParameterBinding parameterBinding in routeDefinition.HandlerDefinition.ParametersEquatableArray.Where(eachParameterBinding => eachParameterBinding.BindingSource == BindingSource.Parameter))
       {
         string typeName = EnumInfoExtractor.Normalize(parameterBinding.ParameterTypeName);
 

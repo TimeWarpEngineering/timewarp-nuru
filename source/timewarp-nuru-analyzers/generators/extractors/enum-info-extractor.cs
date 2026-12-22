@@ -58,8 +58,8 @@ internal static class EnumInfoExtractor
       [
         .. namedTypeSymbol.GetMembers()
           .OfType<IFieldSymbol>()
-          .Where(f => f.HasConstantValue)
-          .Select(f => f.Name)
+          .Where(fieldSymbol => fieldSymbol.HasConstantValue)
+          .Select(fieldSymbol => fieldSymbol.Name)
       ];
 
       if (membersEquatableArray.Length > 0)

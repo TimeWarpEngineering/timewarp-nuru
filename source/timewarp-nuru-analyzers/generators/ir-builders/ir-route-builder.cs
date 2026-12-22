@@ -48,7 +48,7 @@ public sealed class IrRouteBuilder<TParent> : IIrRouteBuilder
       RouteDefinitionBuilder.WithGroupPrefix(groupPrefix);
     }
 
-    int specificity = segments.Sum(s => s.SpecificityContribution);
+    int specificity = segments.Sum(segmentDefinition => segmentDefinition.SpecificityContribution);
     RouteDefinitionBuilder.WithSpecificity(specificity);
   }
 

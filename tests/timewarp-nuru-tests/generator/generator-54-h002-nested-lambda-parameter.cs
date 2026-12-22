@@ -68,7 +68,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen54H002NestedLambdaParameter
     {
       ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator("(int[] ids) => ids.Sum(i => (long)i)");
 
-      diagnostics.Any(d => d.Id == "NURU_H002").ShouldBeFalse();
+      diagnostics.Any(diagnostic => diagnostic.Id == "NURU_H002").ShouldBeFalse();
 
       await Task.CompletedTask;
     }
@@ -78,7 +78,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen54H002NestedLambdaParameter
       ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator(
         "(int[] ids) => { long total = 0; foreach (int id in ids) { if (id is > 0 and int positive) total += positive; } return total; }");
 
-      diagnostics.Any(d => d.Id == "NURU_H002").ShouldBeFalse();
+      diagnostics.Any(diagnostic => diagnostic.Id == "NURU_H002").ShouldBeFalse();
 
       await Task.CompletedTask;
     }
@@ -87,7 +87,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen54H002NestedLambdaParameter
     {
       ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator("(int[] ids) => ids.Sum(i => i + offset)");
 
-      Diagnostic? h002Diagnostic = diagnostics.FirstOrDefault(d => d.Id == "NURU_H002");
+      Diagnostic? h002Diagnostic = diagnostics.FirstOrDefault(diagnostic => diagnostic.Id == "NURU_H002");
       h002Diagnostic.ShouldNotBeNull();
       h002Diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("variable(s): offset.");
 

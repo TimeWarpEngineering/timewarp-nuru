@@ -88,15 +88,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen35IDataService
       generatorDriverRunResult.Results.Length.ShouldBe(1);
       generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
 
-      Diagnostic[] h005 = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Id == "NURU_H005")];
+      Diagnostic[] h005 = [.. generatorDriverRunResult.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU_H005")];
       h005.ShouldBeEmpty();
 
-      Diagnostic[] errors = [.. generatorDriverRunResult.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)];
+      Diagnostic[] errors = [.. generatorDriverRunResult.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
       errors.ShouldBeEmpty();
 
       string generatedSource = string.Join(
         "\n",
-        generatorDriverRunResult.Results[0].GeneratedSources.Select(g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 
       generatedSource.ShouldContain("global::IData svc = __Resolve__svc_DataImpl();");
 

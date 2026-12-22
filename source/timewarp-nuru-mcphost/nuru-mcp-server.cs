@@ -23,7 +23,7 @@ public static class NuruMcpServer
     return
     [
       .. NuruMcpToolCatalog.CreateTools(nuruApp.CapabilitiesResponse, nuruMcpHostOptions)
-        .Select(definition => new NuruMcpTool(definition, nuruMcpToolInvoker))
+        .Select(nuruMcpToolDefinition => new NuruMcpTool(nuruMcpToolDefinition, nuruMcpToolInvoker))
     ];
   }
 

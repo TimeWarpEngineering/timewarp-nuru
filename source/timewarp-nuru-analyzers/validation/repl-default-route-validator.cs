@@ -49,9 +49,9 @@ internal static class ReplDefaultRouteValidator
     if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix) || !string.IsNullOrEmpty(routeDefinition.OriginalPattern))
       return false;
 
-    if (routeDefinition.Parameters.Any(parameter => !parameter.IsOptional && !parameter.IsCatchAll))
+    if (routeDefinition.Parameters.Any(parameterDefinition => !parameterDefinition.IsOptional && !parameterDefinition.IsCatchAll))
       return false;
 
-    return !routeDefinition.Options.Any(option => !option.IsOptional);
+    return !routeDefinition.Options.Any(optionDefinition => !optionDefinition.IsOptional);
   }
 }

@@ -8,7 +8,7 @@
 
 HostApplicationBuilder hostApplicationBuilder = Host.CreateApplicationBuilder(args);
 
-hostApplicationBuilder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
+hostApplicationBuilder.Logging.AddConsole(consoleLoggerOptions => consoleLoggerOptions.LogToStandardErrorThreshold = LogLevel.Trace);
 
 hostApplicationBuilder.Services
     .AddMcpServer()

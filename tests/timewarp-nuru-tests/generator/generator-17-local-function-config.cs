@@ -11,9 +11,9 @@
 
 using Microsoft.Extensions.DependencyInjection;
 
-static void ConfigureMyServices(IServiceCollection services)
+static void ConfigureMyServices(IServiceCollection serviceCollection)
 {
-  services.AddSingleton<ILfc17Service, Lfc17Service>();
+  serviceCollection.AddSingleton<ILfc17Service, Lfc17Service>();
 }
 
 using TestTerminal testTerminal = new();
@@ -23,7 +23,7 @@ NuruApp nuruApp = NuruApp.CreateBuilder()
   .UseMicrosoftDependencyInjection()
   .ConfigureServices(ConfigureMyServices)
   .Map("lfc17-test")
-    .WithHandler((ILfc17Service svc) => svc.GetMessage())
+    .WithHandler((ILfc17Service lfc17Service) => lfc17Service.GetMessage())
     .AsQuery()
     .Done()
   .Build();

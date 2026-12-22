@@ -250,11 +250,11 @@ internal static partial class HandlerInvokerEmitter
 
         case BindingSource.Option:
         case BindingSource.Flag:
-          OptionDefinition? matchingOptionDefinition = routeOptions.FirstOrDefault(o =>
-            o.ParameterName?.Equals(parameterBinding.ParameterName, StringComparison.OrdinalIgnoreCase) == true ||
-            o.LongForm?.Equals(parameterBinding.ParameterName, StringComparison.OrdinalIgnoreCase) == true ||
-            o.ShortForm?.Equals(parameterBinding.ParameterName, StringComparison.OrdinalIgnoreCase) == true ||
-            ToCamelCase(o.LongForm ?? "").Equals(parameterBinding.ParameterName, StringComparison.OrdinalIgnoreCase));
+          OptionDefinition? matchingOptionDefinition = routeOptions.FirstOrDefault(optionDefinition =>
+            optionDefinition.ParameterName?.Equals(parameterBinding.ParameterName, StringComparison.OrdinalIgnoreCase) == true ||
+            optionDefinition.LongForm?.Equals(parameterBinding.ParameterName, StringComparison.OrdinalIgnoreCase) == true ||
+            optionDefinition.ShortForm?.Equals(parameterBinding.ParameterName, StringComparison.OrdinalIgnoreCase) == true ||
+            ToCamelCase(optionDefinition.LongForm ?? "").Equals(parameterBinding.ParameterName, StringComparison.OrdinalIgnoreCase));
 
           if (matchingOptionDefinition is not null)
           {

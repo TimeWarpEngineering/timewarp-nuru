@@ -82,12 +82,12 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       return new GeneratorModelWithDiagnostics(null, [.. allDiagnostics]);
 
     ImmutableArray<string> userUsings = [.. uniqueApps.Values
-      .SelectMany(a => a.UserUsingsEquatableArray)
+      .SelectMany(eachAppModel => eachAppModel.UserUsingsEquatableArray)
       .Distinct()];
 
     ImmutableArray<RouteDefinition> allEndpoints = [.. endpoints
       .OfType<RouteDefinition>()
-      .DistinctBy(route => route.HandlerDefinition.FullTypeName ?? route.EffectivePattern)];
+      .DistinctBy(routeDefinition => routeDefinition.HandlerDefinition.FullTypeName ?? routeDefinition.EffectivePattern)];
 
     int appFileCount = DiscoverEndpointsValidator.CountAppFiles(uniqueApps.Values);
 
@@ -134,8 +134,8 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       return
       [
         .. allEndpoints
-          .Where(e => !e.IsExplicitOnly && MatchesFilterGroupType(e, appModel.FilterGroupTypeNamesEquatableArray))
-          .Select(e => StripGroupPrefixAboveMatchedType(e, appModel.FilterGroupTypeNamesEquatableArray))
+          .Where(routeDefinition => !routeDefinition.IsExplicitOnly && MatchesFilterGroupType(routeDefinition, appModel.FilterGroupTypeNamesEquatableArray))
+          .Select(routeDefinition => StripGroupPrefixAboveMatchedType(routeDefinition, appModel.FilterGroupTypeNamesEquatableArray))
       ];
     }
 
@@ -145,17 +145,17 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       [
         .. allEndpoints.Where
         (
-          e => appModel.ExplicitEndpointTypesEquatableArray.Any
+          routeDefinition => appModel.ExplicitEndpointTypesEquatableArray.Any
           (
-            t => e.HandlerDefinition.FullTypeName?.EndsWith(t, StringComparison.Ordinal) == true ||
-                 e.HandlerDefinition.FullTypeName == t
+            t => routeDefinition.HandlerDefinition.FullTypeName?.EndsWith(t, StringComparison.Ordinal) == true ||
+                 routeDefinition.HandlerDefinition.FullTypeName == t
           )
         )
       ];
     }
 
     if (appModel.DiscoverEndpoints)
-      return [.. allEndpoints.Where(static e => !e.IsExplicitOnly)];
+      return [.. allEndpoints.Where(static routeDefinition => !routeDefinition.IsExplicitOnly)];
 
     return [];
   }
@@ -235,7 +235,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         : groupInterceptSiteGroup.SitesEquatableArray;
     }
 
-    return [.. merged.Select(kvp => new InterceptSiteGroup(kvp.Key, kvp.Value))];
+    return [.. merged.Select(keyValuePair => new InterceptSiteGroup(keyValuePair.Key, keyValuePair.Value))];
   }
 
   private sealed record RouteWithLocation(string Pattern, Location Location, RouteDefinition? RouteDefinition);

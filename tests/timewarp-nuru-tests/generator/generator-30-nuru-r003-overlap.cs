@@ -79,8 +79,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
 
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
-      bool hasR003 = generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_R003")
-        || generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).Any(d => d.Id == "NURU_R003");
+      bool hasR003 = generatorDriverRunResult.Diagnostics.Any(diagnostic => diagnostic.Id == "NURU_R003")
+        || generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics).Any(diagnostic => diagnostic.Id == "NURU_R003");
       hasR003.ShouldBeFalse();
 
       await Task.CompletedTask;
@@ -101,15 +101,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
 
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
 
-      bool hasR003 = generatorDriverRunResult.Diagnostics.Any(d => d.Id == "NURU_R003")
-        || generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).Any(d => d.Id == "NURU_R003");
+      bool hasR003 = generatorDriverRunResult.Diagnostics.Any(diagnostic => diagnostic.Id == "NURU_R003")
+        || generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics).Any(diagnostic => diagnostic.Id == "NURU_R003");
       hasR003.ShouldBeTrue();
 
       await Task.CompletedTask;
     }
 
     private static List<Diagnostic> DiagnosticsWithId(GeneratorDriverRunResult generatorDriverRunResult, string id) =>
-      [.. generatorDriverRunResult.Diagnostics.Concat(generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics)).Where(d => d.Id == id).Distinct()];
+      [.. generatorDriverRunResult.Diagnostics.Concat(generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics)).Where(diagnostic => diagnostic.Id == id).Distinct()];
 
     public static async Task Should_anchor_nuru_r002_at_optional_route_string_with_parseable_pattern()
     {

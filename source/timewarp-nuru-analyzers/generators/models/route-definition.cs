@@ -243,18 +243,18 @@ public sealed record RouteDefinition(
     SegmentsEquatableArray.OfType<OptionDefinition>();
 
   public bool HasRequiredParameters =>
-    Parameters.Any(p => !p.IsOptional);
+    Parameters.Any(parameterDefinition => !parameterDefinition.IsOptional);
 
   public bool HasOptions => Options.Any();
 
   public bool HasCatchAll =>
-    Parameters.Any(p => p.IsCatchAll);
+    Parameters.Any(parameterDefinition => parameterDefinition.IsCatchAll);
 
   public bool HasRawCatchAll =>
-    Parameters.Any(p => p.IsRaw);
+    Parameters.Any(parameterDefinition => parameterDefinition.IsRaw);
 
   public bool HasOptionalPositionalParams =>
-    Parameters.Any(p => p.IsOptional && !p.IsCatchAll);
+    Parameters.Any(parameterDefinition => parameterDefinition.IsOptional && !parameterDefinition.IsCatchAll);
 
   public bool HasEndOfOptions =>
     SegmentsEquatableArray.OfType<EndOfOptionsSeparatorDefinition>().Any();
@@ -262,7 +262,7 @@ public sealed record RouteDefinition(
   public IEnumerable<string> ImplementedInterfaces =>
     ImplementsEquatableArray.IsDefaultOrEmpty
       ? []
-      : ImplementsEquatableArray.Select(i => i.FullInterfaceTypeName);
+      : ImplementsEquatableArray.Select(interfaceImplementationDefinition => interfaceImplementationDefinition.FullInterfaceTypeName);
 
   public bool HasImplements => !ImplementsEquatableArray.IsDefaultOrEmpty && ImplementsEquatableArray.Length > 0;
 

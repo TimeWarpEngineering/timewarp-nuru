@@ -8,13 +8,13 @@
 #endregion
 
 NuruApp nuruApp = NuruApp.CreateBuilder()
-  .ConfigureServices(services =>
+  .ConfigureServices(serviceCollection =>
   {
-    services.AddLogging(builder => builder
+    serviceCollection.AddLogging(loggingBuilder => loggingBuilder
       .SetMinimumLevel(LogLevel.Warning)
       .AddProvider(new StandardErrorLoggerProvider()));
-    services.AddSingleton<SearchIndex>();
-    services.AddSingleton<CapabilitiesClient>();
+    serviceCollection.AddSingleton<SearchIndex>();
+    serviceCollection.AddSingleton<CapabilitiesClient>();
   })
   .DiscoverEndpoints()
   .Build();

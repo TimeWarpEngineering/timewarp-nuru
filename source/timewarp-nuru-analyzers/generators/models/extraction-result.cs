@@ -34,7 +34,7 @@ public sealed record ExtractionResult(
 
   public bool HasDiagnostics => Diagnostics.Length > 0;
 
-  public bool HasErrors => Diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error);
+  public bool HasErrors => Diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 
   public ExtractionResult Merge(ExtractionResult otherExtractionResult)
   {

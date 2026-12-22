@@ -57,9 +57,9 @@ public class PatternException : Exception
     IReadOnlyList<SemanticError>? semanticErrors
   )
   {
-    List<string> allErrors = parseErrors?.Select(e => e.ToString()).ToList() ?? [];
+    List<string> allErrors = parseErrors?.Select(parseError => parseError.ToString()).ToList() ?? [];
     if (semanticErrors is not null)
-      allErrors.AddRange(semanticErrors.Select(e => e.ToString()));
+      allErrors.AddRange(semanticErrors.Select(semanticError => semanticError.ToString()));
 
     return $"Invalid route pattern '{routePattern}': \n{string.Join("\n", allErrors)}";
   }

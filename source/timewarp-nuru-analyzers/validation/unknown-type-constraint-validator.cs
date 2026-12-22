@@ -127,9 +127,9 @@ internal static class UnknownTypeConstraintValidator
   }
 
   private static bool IsEnumBound(string?[] boundNames, RouteDefinition routeDefinition) =>
-    routeDefinition.HandlerDefinition.ParametersEquatableArray.Any(p =>
-      p.IsEnumType &&
-      boundNames.Any(name => string.Equals(p.SourceName, name, StringComparison.OrdinalIgnoreCase)));
+    routeDefinition.HandlerDefinition.ParametersEquatableArray.Any(parameterBinding =>
+      parameterBinding.IsEnumType &&
+      boundNames.Any(name => string.Equals(parameterBinding.SourceName, name, StringComparison.OrdinalIgnoreCase)));
 
   private static Diagnostic Create(
     RouteDefinition routeDefinition,

@@ -216,7 +216,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
       output.Errors.ShouldBeEmpty();
       output.Generated.ShouldContain("\"ref-hidden\"");
       output.Generated.ShouldNotContain("RefHiddenHandlerQuery.Handler");
-      output.Diagnostics.Any(static d => d.Id == "NURU_H008").ShouldBeTrue();
+      output.Diagnostics.Any(static diagnostic => diagnostic.Id == "NURU_H008").ShouldBeTrue();
       await Task.CompletedTask;
     }
 
@@ -245,7 +245,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
 
       output.Errors.ShouldBeEmpty();
       output.Generated.ShouldContain("\"ref-hidden\"");
-      Diagnostic h008Diagnostic = output.Diagnostics.Single(static d => d.Id == "NURU_H008");
+      Diagnostic h008Diagnostic = output.Diagnostics.Single(static diagnostic => diagnostic.Id == "NURU_H008");
       h008Diagnostic.Location.SourceTree?.FilePath.ShouldBe("app.cs");
       await Task.CompletedTask;
     }
@@ -382,13 +382,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
 
       string generated = string.Join(
         "\n",
-        generatorDriverRunResult.Results[0].GeneratedSources.Select(static g => g.SourceText.ToString()));
+        generatorDriverRunResult.Results[0].GeneratedSources.Select(static generatedSourceResult => generatedSourceResult.SourceText.ToString()));
 
       string[] errors =
       [
         .. generatorDiagnostics.Concat(updatedCompilation.GetDiagnostics())
-          .Where(static d => d.Severity == DiagnosticSeverity.Error && d.Id != "CS9137")
-          .Select(static d => d.ToString())
+          .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error && diagnostic.Id != "CS9137")
+          .Select(static diagnostic => diagnostic.ToString())
       ];
 
       return new Output(generated, generatorDiagnostics, errors);
@@ -424,7 +424,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
       using MemoryStream memoryStream = new();
       EmitResult emitResult = cSharpCompilation.Emit(memoryStream);
       emitResult.Success.ShouldBeTrue(
-        string.Join("\n", emitResult.Diagnostics.Select(static d => d.ToString())));
+        string.Join("\n", emitResult.Diagnostics.Select(static diagnostic => diagnostic.ToString())));
 
       memoryStream.Position = 0;
       return MetadataReference.CreateFromStream(memoryStream);

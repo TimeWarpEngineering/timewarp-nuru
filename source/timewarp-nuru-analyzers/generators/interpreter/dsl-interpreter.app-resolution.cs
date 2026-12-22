@@ -113,7 +113,7 @@ public sealed partial class DslInterpreter
       return lastAppAssignment.IrAppBuilder;
 
     IrAppBuilder? onlyIrAppBuilder = assignments[0].IrAppBuilder;
-    if (!assignments.TrueForAll(assignment => ReferenceEquals(assignment.IrAppBuilder, onlyIrAppBuilder)))
+    if (!assignments.TrueForAll(eachAppAssignment => ReferenceEquals(eachAppAssignment.IrAppBuilder, onlyIrAppBuilder)))
       return null;
 
     return HasUnrecordedWrite(symbol, assignments, callInvocationExpressionSyntax.SyntaxTree.GetRoot(CancellationToken)) ? null : onlyIrAppBuilder;
@@ -185,7 +185,7 @@ public sealed partial class DslInterpreter
   }
 
   private static bool IsRecorded(List<AppAssignment> assignments, RoslynSyntaxNode writeSyntaxNode) =>
-    assignments.Exists(recorded => recorded.SyntaxTree == writeSyntaxNode.SyntaxTree && recorded.Position == writeSyntaxNode.Span.End);
+    assignments.Exists(appAssignment => appAssignment.SyntaxTree == writeSyntaxNode.SyntaxTree && appAssignment.Position == writeSyntaxNode.Span.End);
 
   private static bool IsNullLiteral(ExpressionSyntax expressionSyntax) => expressionSyntax switch
   {

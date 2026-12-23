@@ -14,3 +14,4 @@
 - 2026-12-23 boundary parsing unit: claude-opus-5-6 / 27ca2558-d281-42f3-a852-6e1c01c9559e
 - 2026-12-23 boundary package unit: claude-opus-5-6 / f9483835-7f6e-4f0f-ad43-87e10699cfdf
 - 2026-12-23 boundary repl unit: claude-opus-5-6 / e830792c-c7c9-48cc-aae0-6992d2e30d13
+- 2026-12-23 boundary devcli unit: claude-opus-5-6 / 75cc3ba2-6c60-48be-a01c-49fa0b55edde

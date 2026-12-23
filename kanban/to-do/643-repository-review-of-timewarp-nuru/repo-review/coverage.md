@@ -57,7 +57,12 @@ as coverage.
 | REPL and completion tests | repl | sampled | names, and the parts a finding needed |
 | REPL and completion documents | repl | sampled | searched for the behavior in RR-repl findings |
 | Org repositories, REPL and completion use | repl | sampled | text searches of `master` checkouts, not a review of them |
-| All paths of `devcli` | devcli | skipped | pending: boundary not reached yet |
+| `source/timewarp-nuru-devcli/content/` | devcli | examined | every file read |
+| `readme.md`, `dev-audit.md`, `dev-config.md`, `dev-doctor.md` of DevCli | devcli | examined | read and compared with the code |
+| `dev-test.md`, `migration-notes.md` of DevCli | devcli | sampled | first part, and a search for the attestation option |
+| DevCli tests, `tests/timewarp-nuru-tests/devcli/` | devcli | sampled | file names, and test names in five files |
+| DevCli behavior on Windows and macOS | devcli | unverified | not available to the reviewer |
+| Org repositories, use of DevCli | devcli | sampled | text searches of `master` checkouts and `dev doctor` without `--fix`, not a review of them |
 | All paths of `gen-model` | gen-model | skipped | pending: boundary not reached yet |
 | All paths of `ci-tool` | ci-tool | skipped | pending: boundary not reached yet |
 | All paths of `surface` | surface | skipped | pending: boundary not reached yet |

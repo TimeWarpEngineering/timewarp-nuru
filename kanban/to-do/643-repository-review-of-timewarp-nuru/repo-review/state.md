@@ -2,14 +2,14 @@
 
 - Phase: boundary-review
 - Status: active
-- Next action: review boundary `devcli` (not started); scope.md Boundaries lists its paths. Write boundaries/devcli/<reviewer>.md, update findings.md and coverage.md
+- Next action: review boundary `gen-model` (not started); scope.md Boundaries lists its paths. Write boundaries/gen-model/<reviewer>.md, update findings.md and coverage.md
 - Snapshot: 6459de92a (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / e830792c-c7c9-48cc-aae0-6992d2e30d13
+- Updated: 2026-12-23 by claude-opus-5-6 / 75cc3ba2-6c60-48be-a01c-49fa0b55edde
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
-| Boundary reviews | 11 | 7 |
+| Boundary reviews | 11 | 8 |
 | Files per boundary reviewer | 70 | - |
 | Challenge rounds | 2 | 0 |
 | Debate iterations each | 3 | 0 |
@@ -27,5 +27,6 @@ Boundary order: emit, extract, core, hosts, parsing, package, repl, devcli, gen-
 - 2026-12-23 boundary parsing done, claude-opus-5-6 / 27ca2558-d281-42f3-a852-6e1c01c9559e -> boundaries/parsing/opus-27ca2558-d281-42f3-a852-6e1c01c9559e.md, findings.md, coverage.md
 - 2026-12-23 boundary package done, claude-opus-5-6 / f9483835-7f6e-4f0f-ad43-87e10699cfdf -> boundaries/package/opus-f9483835-7f6e-4f0f-ad43-87e10699cfdf.md, findings.md, coverage.md
 - 2026-12-23 boundary repl done, claude-opus-5-6 / e830792c-c7c9-48cc-aae0-6992d2e30d13 -> boundaries/repl/opus-e830792c-c7c9-48cc-aae0-6992d2e30d13.md, findings.md, coverage.md
+- 2026-12-23 boundary devcli done, claude-opus-5-6 / 75cc3ba2-6c60-48be-a01c-49fa0b55edde -> boundaries/devcli/opus-75cc3ba2-6c60-48be-a01c-49fa0b55edde.md, findings.md, coverage.md
 
 ## Failures

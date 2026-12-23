@@ -11,3 +11,4 @@
 - 2026-12-23 boundary extract unit: claude-opus-5-6 / 9801e562-c3ca-4b91-adb3-159ef2d331af
 - 2026-12-23 boundary core unit: claude-opus-5-6 / 341f7d8a-bffe-4c40-8121-2a2378b8c28e
 - 2026-12-23 boundary hosts unit: claude-opus-5-6 / a3d9afd7-63a1-4497-96b4-1a1714d39caf
+- 2026-12-23 boundary parsing unit: claude-opus-5-6 / 27ca2558-d281-42f3-a852-6e1c01c9559e

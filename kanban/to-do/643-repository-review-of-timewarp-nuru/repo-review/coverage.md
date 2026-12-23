@@ -29,7 +29,15 @@ as coverage.
 | Daemon, MCP host and search tests | hosts | sampled | read or searched only where a finding needed them |
 | `documentation/user/features/served-apps.md`, readmes of the three published hosts | hosts | examined | read in full and compared with the code |
 | Roslynk `master`, CLI host files | hosts | sampled | the one org consumer; three files read for triggers |
-| All paths of `parsing` | parsing | skipped | pending: boundary not reached yet |
+| `source/timewarp-nuru-parsing/` hand-written `.cs` | parsing | examined | every file read |
+| `source/timewarp-nuru-parsing/internals-visible-to.g.cs` | parsing | skipped | generated list; its grants belong to `package` |
+| `source/timewarp-nuru-parsing/readme.md` | parsing | examined | read in full |
+| `an/validation/` | parsing | examined | every file read |
+| `an/diagnostics/` | parsing | examined | every file read |
+| `an/global-usings.cs`, `an/AnalyzerReleases.*.md` | parsing | examined | read in full |
+| Lexer, parser and generator tests | parsing | sampled | read or searched only where a finding needed them |
+| Pattern and analyzer documents | parsing | sampled | sections that describe the rules in RR-parsing findings |
+| Org repositories, pattern and endpoint searches | parsing | sampled | text searches of `master` checkouts, not a review of them |
 | All paths of `package` | package | skipped | pending: boundary not reached yet |
 | All paths of `repl` | repl | skipped | pending: boundary not reached yet |
 | All paths of `devcli` | devcli | skipped | pending: boundary not reached yet |

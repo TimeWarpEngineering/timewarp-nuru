@@ -49,7 +49,14 @@ as coverage.
 | Other published packages | package | skipped | not in the local package cache |
 | `samples/` and `tests/` build files | package | sampled | the four top-level files, and those a finding needed |
 | Org repositories | package | sampled | text searches of `master` checkouts, not a review of them |
-| All paths of `repl` | repl | skipped | pending: boundary not reached yet |
+| `source/timewarp-nuru/repl/` | repl | examined | every file read |
+| `source/timewarp-nuru/completion/` with the four templates | repl | examined | every file read; bash and PowerShell scripts run, zsh and fish not installed |
+| `source/timewarp-nuru/options/repl-options.cs`, `source/timewarp-nuru/logging/repl-logger-messages.cs` | repl | examined | read in full |
+| `tools/nuru-key-bindings/` | repl | examined | every file read |
+| REPL behavior on Windows and macOS | repl | unverified | not available to the reviewer |
+| REPL and completion tests | repl | sampled | names, and the parts a finding needed |
+| REPL and completion documents | repl | sampled | searched for the behavior in RR-repl findings |
+| Org repositories, REPL and completion use | repl | sampled | text searches of `master` checkouts, not a review of them |
 | All paths of `devcli` | devcli | skipped | pending: boundary not reached yet |
 | All paths of `gen-model` | gen-model | skipped | pending: boundary not reached yet |
 | All paths of `ci-tool` | ci-tool | skipped | pending: boundary not reached yet |

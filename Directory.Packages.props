@@ -21,8 +21,8 @@
     <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup Label="TimeWarp Packages">
-    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.17" />
-    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.17" />
+    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.18" />
+    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.18" />
     <PackageVersion Include="TimeWarp.Builder" Version="2.1.0-beta.3" />
     <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.10" />
     <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.25" />
@@ -52,9 +52,9 @@
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
   <ItemGroup Label="OpenTelemetry">
-    <PackageVersion Include="OpenTelemetry" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
   </ItemGroup>
   <ItemGroup Label="Benchmark - CLI Frameworks">
     <PackageVersion Include="CliFx" Version="3.1.0" />
@@ -72,7 +72,7 @@
     <PackageVersion Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
   </ItemGroup>
   <ItemGroup Label="MCP Server">
-    <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
+    <PackageVersion Include="ModelContextProtocol" Version="2.5.0" />
   </ItemGroup>
   <ItemGroup Label="SQLite">
     <!-- .Core + bundle_e_sqlite3 3.x (native SourceGear.sqlite3 3.50.4+) avoids the vulnerable
@@ -85,9 +85,9 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageVersion>
-    <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
-    <PackageVersion Include="Roslynator.CodeAnalysis.Analyzers" Version="5.0.1" />
-    <PackageVersion Include="Roslynator.Formatting.Analyzers" Version="5.0.1" />
+    <PackageVersion Include="Roslynator.Analyzers" Version="5.1.0" />
+    <PackageVersion Include="Roslynator.CodeAnalysis.Analyzers" Version="5.1.0" />
+    <PackageVersion Include="Roslynator.Formatting.Analyzers" Version="5.1.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.101" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.CodeStyle" Version="5.12.0" />
@@ -102,9 +102,9 @@
          section in .editorconfig caps it at that SDK's Roslyn version (task 641).
          Only Microsoft.CodeAnalysis.Analyzers may move independently. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" />
     <!-- ILSpy engine: decompile referenced AddX method bodies for source-gen DI lowering (task 395). -->
-    <PackageVersion Include="ICSharpCode.Decompiler" Version="11.2.0.10050" />
+    <PackageVersion Include="ICSharpCode.Decompiler" Version="11.3.0.10298" />
   </ItemGroup>
   <ItemGroup Label="MSBuild Task Dependencies">
     <!-- 18.10+ ships lib/net11.0 only. Held at 18.9.6 while the repo targeted net10.0; task 481

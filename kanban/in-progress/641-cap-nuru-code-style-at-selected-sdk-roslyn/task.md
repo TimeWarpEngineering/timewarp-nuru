@@ -30,12 +30,12 @@ wave, release, change package versions except as the audit requires, or alter th
 
 ## Checklist
 
-- [ ] Confirm the selected SDK/Roslyn and existing package references; document why CodeStyle needs the ceiling.
-- [ ] Test Microsoft.CodeAnalysis.Analyzers 5.13.0 independently with CodeStyle at 5.12.0; cap Analyzers only if the compatibility failure is reproduced.
-- [ ] Add the exact CodeStyle ceiling beside the existing CSharp ceiling, preserving other settings and adding the task 641 reason comment.
-- [ ] Verify audit, outdated/deferred version selection, and one-repo wave dry-run against the changed config; use an isolated checkout if Ganda resolves a linked worktree to origin-home.
-- [ ] Build and run relevant tests under SDK 11.0.101, record the Analyzer trial, and preserve audit --fix changes.
-- [ ] Commit and publish only this task's result; do not launch a wave or release packages.
+- [x] Confirm the selected SDK/Roslyn and existing package references; document why CodeStyle needs the ceiling.
+- [x] Test Microsoft.CodeAnalysis.Analyzers 5.13.0 independently with CodeStyle at 5.12.0; cap Analyzers only if the compatibility failure is reproduced.
+- [x] Add the exact CodeStyle ceiling beside the existing CSharp ceiling, preserving other settings and adding the task 641 reason comment.
+- [x] Verify audit, outdated/deferred version selection, and one-repo wave dry-run against the changed config; use an isolated checkout if Ganda resolves a linked worktree to origin-home.
+- [x] Build and run relevant tests under SDK 11.0.101, record the Analyzer trial, and preserve audit --fix changes.
+- [x] Commit and publish only this task's result; do not launch a wave or release packages.
 
 ## Session
 

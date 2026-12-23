@@ -19,3 +19,4 @@
 - 2026-12-23 boundary ci-tool unit: claude-opus-5-6 / 41f4de84-51a9-4a5f-b8f6-bf6cc9c537c8
 - 2026-12-23 boundary surface unit: claude-opus-5-6 / ab41abb4-9140-4270-81ab-72d171c9aaf4
 - 2026-12-23 synthesis unit: claude-opus-5-6 / b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4
+- 2026-12-23 challenge round 1 partial (ranks 1-26): grok-4.7 / 01a2a327-6b15-7203-bea8-fdb789056208

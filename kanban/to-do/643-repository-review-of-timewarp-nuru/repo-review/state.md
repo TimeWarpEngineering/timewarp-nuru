@@ -2,9 +2,9 @@
 
 - Phase: challenge
 - Status: active
-- Next action: challenge round 1 (not started): give each of the 157 `open` rows in findings.md one verdict, in the ranking order of synthesis.md, and write challenge/round-1/<challenger>.md. The round may be split over several challenger files. All findings come from claude-opus-5-6, so use a different model where one is available. Session b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4 cannot challenge RR-x-01 to RR-x-07 or RR-hosts-15
+- Next action: challenge round 1 (continued): give one verdict each, in the ranking order of synthesis.md, for the 131 open findings whose Challenge cell is empty (ranks 27–157). Write challenge/round-1/<challenger>.md. Do not redo the 26 findings already linked from findings.md. All remaining findings were raised by claude-opus-5-6, so use a different model. Session b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4 cannot challenge RR-x-02, RR-x-03, RR-x-04, RR-x-05, RR-x-06, RR-x-07, or RR-hosts-15
 - Snapshot: 6459de92a (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4
+- Updated: 2026-12-23 by grok-4.7 / 01a2a327-6b15-7203-bea8-fdb789056208
 
 ## Budgets
 | Budget | Limit | Used |
@@ -32,5 +32,6 @@ Boundary order: emit, extract, core, hosts, parsing, package, repl, devcli, gen-
 - 2026-12-23 boundary ci-tool done, claude-opus-5-6 / 41f4de84-51a9-4a5f-b8f6-bf6cc9c537c8 -> boundaries/ci-tool/opus-41f4de84-51a9-4a5f-b8f6-bf6cc9c537c8.md, findings.md, coverage.md
 - 2026-12-23 boundary surface done, claude-opus-5-6 / ab41abb4-9140-4270-81ab-72d171c9aaf4 -> boundaries/surface/opus-ab41abb4-9140-4270-81ab-72d171c9aaf4.md, findings.md, coverage.md
 - 2026-12-23 synthesis done, claude-opus-5-6 / b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4 -> synthesis.md, findings.md, coverage.md
+- 2026-12-23 challenge round 1 partial, grok-4.7 / 01a2a327-6b15-7203-bea8-fdb789056208 -> challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md, findings.md (ranks 1-26; coverage unchanged)
 
 ## Failures

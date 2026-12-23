@@ -1,10 +1,10 @@
 # Repository review state
 
-- Phase: synthesis
+- Phase: challenge
 - Status: active
-- Next action: write synthesis.md (not started) from the 11 completed boundary files linked in findings.md: merge duplicates (status `merged`), raise cross-boundary findings as RR-x-NN, rank all findings, and update findings.md. RR-surface-01, 02 and 04 are generator defects; compare 01 with RR-emit-05, 02 with RR-parsing-10, 03 with RR-hosts-15, and 07 with RR-ci-tool-14
+- Next action: challenge round 1 (not started): give each of the 157 `open` rows in findings.md one verdict, in the ranking order of synthesis.md, and write challenge/round-1/<challenger>.md. The round may be split over several challenger files. All findings come from claude-opus-5-6, so use a different model where one is available. Session b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4 cannot challenge RR-x-01 to RR-x-07 or RR-hosts-15
 - Snapshot: 6459de92a (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / ab41abb4-9140-4270-81ab-72d171c9aaf4
+- Updated: 2026-12-23 by claude-opus-5-6 / b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4
 
 ## Budgets
 | Budget | Limit | Used |
@@ -31,5 +31,6 @@ Boundary order: emit, extract, core, hosts, parsing, package, repl, devcli, gen-
 - 2026-12-23 boundary gen-model done, claude-opus-5-6 / de48a2cc-a48c-48c3-bed9-d2992f7c8df4 -> boundaries/gen-model/opus-de48a2cc-a48c-48c3-bed9-d2992f7c8df4.md, findings.md, coverage.md
 - 2026-12-23 boundary ci-tool done, claude-opus-5-6 / 41f4de84-51a9-4a5f-b8f6-bf6cc9c537c8 -> boundaries/ci-tool/opus-41f4de84-51a9-4a5f-b8f6-bf6cc9c537c8.md, findings.md, coverage.md
 - 2026-12-23 boundary surface done, claude-opus-5-6 / ab41abb4-9140-4270-81ab-72d171c9aaf4 -> boundaries/surface/opus-ab41abb4-9140-4270-81ab-72d171c9aaf4.md, findings.md, coverage.md
+- 2026-12-23 synthesis done, claude-opus-5-6 / b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4 -> synthesis.md, findings.md, coverage.md
 
 ## Failures

@@ -87,3 +87,4 @@ as coverage.
 | `spikes/`, `.agent/` | surface | sampled | file lists, the spike's readme and the agent instructions |
 | `changelog.md` | surface | sampled | first entries only |
 | Community feedback, posts and presentations | surface | skipped | history, not a description of the product |
+| Files behind RR-x-01 to RR-x-07 | synthesis | sampled | read or searched only to check cross-boundary claims; no area above changes status |

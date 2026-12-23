@@ -18,3 +18,4 @@
 - 2026-12-23 boundary gen-model unit: claude-opus-5-6 / de48a2cc-a48c-48c3-bed9-d2992f7c8df4
 - 2026-12-23 boundary ci-tool unit: claude-opus-5-6 / 41f4de84-51a9-4a5f-b8f6-bf6cc9c537c8
 - 2026-12-23 boundary surface unit: claude-opus-5-6 / ab41abb4-9140-4270-81ab-72d171c9aaf4
+- 2026-12-23 synthesis unit: claude-opus-5-6 / b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4

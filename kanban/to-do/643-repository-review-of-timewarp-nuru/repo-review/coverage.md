@@ -1,7 +1,7 @@
 # Coverage
 
-`an/` stands for `source/timewarp-nuru-analyzers/`. A row marked "pending" has not been reviewed yet.
-Its paths are in `scope.md`, Boundaries. Files read there only to check another boundary's finding do not count
+`an/` stands for `source/timewarp-nuru-analyzers/`. The paths of each boundary
+are in `scope.md`, Boundaries. Files read there only to check another boundary's finding do not count
 as coverage.
 
 | Area | Boundary | Status | Reason |
@@ -77,4 +77,13 @@ as coverage.
 | CI history on GitHub | ci-tool | sampled | run and artifact lists from 2026-11-28; logs of 13 runs |
 | Green-key code in ganda, architecture, dev-tools-app | ci-tool | sampled | ganda's skip planner by search; file lists of the others |
 | CI behavior on Windows and macOS runners | ci-tool | unverified | CI uses Linux only |
-| All paths of `surface` | surface | skipped | pending: boundary not reached yet |
+| `tests/ci-tests/`, `tests/ci-standalone/`, `tests/scripts/`, `tests/Directory.Build.props` | surface | examined | read, except part of `test-mcp-server.cs` |
+| Other tests | surface | sampled | scripts over all files; parts of eight files read |
+| `samples/` | surface | sampled | all readmes, the example list, shared props and about 12 source files |
+| `skills/` | surface | sampled | `tw-nuru` and `tw-nuru-verify` in full; parts of the other two |
+| `readme.md`, `glossary.md`, getting started, performance page | surface | examined | read and compared with the code or results |
+| Other documentation | surface | sampled | link and snippet scripts over all pages; about 10 pages read in part |
+| `benchmarks/` | surface | sampled | file list, two result files, one app and one script |
+| `spikes/`, `.agent/` | surface | sampled | file lists, the spike's readme and the agent instructions |
+| `changelog.md` | surface | sampled | first entries only |
+| Community feedback, posts and presentations | surface | skipped | history, not a description of the product |

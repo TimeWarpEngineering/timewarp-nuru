@@ -1,15 +1,15 @@
 # Repository review state
 
-- Phase: boundary-review
+- Phase: synthesis
 - Status: active
-- Next action: review boundary `surface` (not started); scope.md Boundaries lists its paths. Write boundaries/surface/<reviewer>.md, update findings.md and coverage.md
+- Next action: write synthesis.md (not started) from the 11 completed boundary files linked in findings.md: merge duplicates (status `merged`), raise cross-boundary findings as RR-x-NN, rank all findings, and update findings.md. RR-surface-01, 02 and 04 are generator defects; compare 01 with RR-emit-05, 02 with RR-parsing-10, 03 with RR-hosts-15, and 07 with RR-ci-tool-14
 - Snapshot: 6459de92a (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / 41f4de84-51a9-4a5f-b8f6-bf6cc9c537c8
+- Updated: 2026-12-23 by claude-opus-5-6 / ab41abb4-9140-4270-81ab-72d171c9aaf4
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
-| Boundary reviews | 11 | 10 |
+| Boundary reviews | 11 | 11 |
 | Files per boundary reviewer | 70 | - |
 | Challenge rounds | 2 | 0 |
 | Debate iterations each | 3 | 0 |
@@ -30,5 +30,6 @@ Boundary order: emit, extract, core, hosts, parsing, package, repl, devcli, gen-
 - 2026-12-23 boundary devcli done, claude-opus-5-6 / 75cc3ba2-6c60-48be-a01c-49fa0b55edde -> boundaries/devcli/opus-75cc3ba2-6c60-48be-a01c-49fa0b55edde.md, findings.md, coverage.md
 - 2026-12-23 boundary gen-model done, claude-opus-5-6 / de48a2cc-a48c-48c3-bed9-d2992f7c8df4 -> boundaries/gen-model/opus-de48a2cc-a48c-48c3-bed9-d2992f7c8df4.md, findings.md, coverage.md
 - 2026-12-23 boundary ci-tool done, claude-opus-5-6 / 41f4de84-51a9-4a5f-b8f6-bf6cc9c537c8 -> boundaries/ci-tool/opus-41f4de84-51a9-4a5f-b8f6-bf6cc9c537c8.md, findings.md, coverage.md
+- 2026-12-23 boundary surface done, claude-opus-5-6 / ab41abb4-9140-4270-81ab-72d171c9aaf4 -> boundaries/surface/opus-ab41abb4-9140-4270-81ab-72d171c9aaf4.md, findings.md, coverage.md
 
 ## Failures

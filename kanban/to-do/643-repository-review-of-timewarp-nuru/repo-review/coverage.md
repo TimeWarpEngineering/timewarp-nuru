@@ -68,5 +68,13 @@ as coverage.
 | `an/generators/ir-builders/` with `abstractions/` | gen-model | examined | every file read |
 | Generator test 37 (caching) | gen-model | sampled | its Design region and assertions |
 | Org repositories, trigger searches and CLI route lists | gen-model | sampled | text searches of `master` checkouts, and `--capabilities` of ganda and 26 dev CLIs, not a review of them |
-| All paths of `ci-tool` | ci-tool | skipped | pending: boundary not reached yet |
+| `tools/dev-cli/` | ci-tool | examined | every file read |
+| `.github/` | ci-tool | examined | the workflow and the one local action |
+| `.tools/timewarp/dev-cli/dev.jsonc` | ci-tool | examined | read in full |
+| `.config/dotnet-tools.json` | ci-tool | examined | in no boundary of `scope.md`; read for RR-ci-tool-05 |
+| `.tools/timewarp/ganda/audit/` | ci-tool | skipped | two generated baselines, not part of this boundary |
+| Green-key tests | ci-tool | sampled | about half of `green-key-01-rules.cs`, and searches |
+| CI history on GitHub | ci-tool | sampled | run and artifact lists from 2026-11-28; logs of 13 runs |
+| Green-key code in ganda, architecture, dev-tools-app | ci-tool | sampled | ganda's skip planner by search; file lists of the others |
+| CI behavior on Windows and macOS runners | ci-tool | unverified | CI uses Linux only |
 | All paths of `surface` | surface | skipped | pending: boundary not reached yet |

@@ -16,3 +16,4 @@
 - 2026-12-23 boundary repl unit: claude-opus-5-6 / e830792c-c7c9-48cc-aae0-6992d2e30d13
 - 2026-12-23 boundary devcli unit: claude-opus-5-6 / 75cc3ba2-6c60-48be-a01c-49fa0b55edde
 - 2026-12-23 boundary gen-model unit: claude-opus-5-6 / de48a2cc-a48c-48c3-bed9-d2992f7c8df4
+- 2026-12-23 boundary ci-tool unit: claude-opus-5-6 / 41f4de84-51a9-4a5f-b8f6-bf6cc9c537c8

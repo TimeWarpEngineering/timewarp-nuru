@@ -2,16 +2,16 @@
 
 - Phase: challenge
 - Status: active
-- Next action: challenge round 1 (continued): give one verdict each, in the ranking order of synthesis.md, for the 131 open findings whose Challenge cell is empty (ranks 27–157). Write challenge/round-1/<challenger>.md. Do not redo the 26 findings already linked from findings.md. All remaining findings were raised by claude-opus-5-6, so use a different model. Session b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4 cannot challenge RR-x-02, RR-x-03, RR-x-04, RR-x-05, RR-x-06, RR-x-07, or RR-hosts-15
+- Next action: challenge round 2: one verdict each, in synthesis ranking order, for the 31 findings round 1 revised (RR-repl-03, RR-devcli-03, RR-hosts-08, RR-repl-04, RR-repl-08, RR-repl-09, RR-surface-02, RR-parsing-01, RR-devcli-04, RR-ci-tool-02, RR-surface-04, RR-extract-08, RR-x-04, RR-parsing-10, RR-repl-13, RR-devcli-11, RR-x-06, RR-parsing-12, RR-ci-tool-08, RR-core-07, RR-parsing-13, RR-gen-model-08, RR-ci-tool-09, RR-surface-12, RR-extract-13, RR-emit-11, RR-repl-17, RR-package-08, RR-package-11, RR-core-10, RR-repl-19). Write challenge/round-2/<challenger>.md. Attack the corrected claim in the round 1 file. No misses were raised. Challenger other than claude-opus-5-6 (raiser of every finding). grok-4.7 / 01a2a327-6b15-7203-bea8-fdb789056208 revised RR-repl-03, RR-devcli-03, and RR-hosts-08 and cannot challenge those three. grok-4.7 / 01a2a33e-d9b0-7f83-b09f-f556a431647e revised the other 28 and cannot challenge them. Session b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4 cannot challenge RR-x-04 or RR-x-06.
 - Snapshot: 6459de92a (see scope.md, Local change identity)
-- Updated: 2026-12-23 by grok-4.7 / 01a2a327-6b15-7203-bea8-fdb789056208
+- Updated: 2026-12-23 by grok-4.7 / 01a2a33e-d9b0-7f83-b09f-f556a431647e
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
 | Boundary reviews | 11 | 11 |
 | Files per boundary reviewer | 70 | - |
-| Challenge rounds | 2 | 0 |
+| Challenge rounds | 2 | 1 |
 | Debate iterations each | 3 | 0 |
 | Launcher units per run | 24 | - |
 
@@ -33,5 +33,6 @@ Boundary order: emit, extract, core, hosts, parsing, package, repl, devcli, gen-
 - 2026-12-23 boundary surface done, claude-opus-5-6 / ab41abb4-9140-4270-81ab-72d171c9aaf4 -> boundaries/surface/opus-ab41abb4-9140-4270-81ab-72d171c9aaf4.md, findings.md, coverage.md
 - 2026-12-23 synthesis done, claude-opus-5-6 / b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4 -> synthesis.md, findings.md, coverage.md
 - 2026-12-23 challenge round 1 partial, grok-4.7 / 01a2a327-6b15-7203-bea8-fdb789056208 -> challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md, findings.md (ranks 1-26; coverage unchanged)
+- 2026-12-23 challenge round 1 done, grok-4.7 / 01a2a33e-d9b0-7f83-b09f-f556a431647e -> challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md, findings.md (ranks 27-157; coverage unchanged)
 
 ## Failures

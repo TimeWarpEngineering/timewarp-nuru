@@ -18,7 +18,7 @@ Cap Nuru CodeStyle at selected SDK Roslyn
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 - Fix pass 2 addressed M1 by correcting the pin comment in Directory.Packages.props. Only Microsoft.CodeAnalysis.Analyzers may move independently.
 
@@ -39,3 +39,9 @@ Nuru now limits Microsoft.CodeAnalysis.CSharp.CodeStyle to the selected SDK's Ro
 - `ganda repo audit --fix` passed with 44 checks, zero failures and no edits. One task-live-dead-end warning reported a store read failure for one live task.
 - Fix pass 2 compared the parsed XML against HEAD with Python ElementTree. All elements and versions matched. The comment-only fix touched no tests and M1 named none, so the build and tests above were not repeated.
 - Fix pass 2 ran `ganda repo audit --fix`. All 44 checks passed with no edits and the same store read warning.
+
+### Review disposition
+
+- Disposition: `clean`, after two rounds at effort 1 with the `general` reviewer.
+- Final counts: 0 open, 1 fixed, 0 wontfix. M1 (suggestion) is fixed: the pin comment in Directory.Packages.props now agrees with the CodeStyle ceiling.
+- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.

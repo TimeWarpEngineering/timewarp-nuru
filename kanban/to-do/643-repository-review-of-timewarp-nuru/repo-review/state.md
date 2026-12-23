@@ -36,3 +36,4 @@ Boundary order: emit, extract, core, hosts, parsing, package, repl, devcli, gen-
 - 2026-12-23 challenge round 1 done, grok-4.7 / 01a2a33e-d9b0-7f83-b09f-f556a431647e -> challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md, findings.md (ranks 27-157; coverage unchanged)
 
 ## Failures
+- 2026-12-23 challenge unit on reviewer-grok failed: grok exited 1

@@ -21,7 +21,14 @@ as coverage.
 | `source/timewarp-nuru/internals-visible-to.g.cs` | core | skipped | generated list; its grants belong to `package` |
 | Conversion, REPL scope, call context and daemon concurrency tests | core | sampled | read or searched only where a finding needed them |
 | Org repositories, API use searches | core | sampled | text searches of `master` checkouts, not a review of them |
-| All paths of `hosts` | hosts | skipped | pending: boundary not reached yet |
+| `source/timewarp-nuru-daemon/` `.cs` | hosts | examined | every file read |
+| `source/timewarp-nuru-mcphost/` `.cs` | hosts | examined | every file read |
+| `source/timewarp-nuru-search/` `.cs` | hosts | examined | every file read |
+| `source/timewarp-nuru-mcp/` hand-written `.cs` | hosts | examined | every file read; frozen project |
+| `source/timewarp-nuru-mcp/internals-visible-to.g.cs` | hosts | skipped | generated list; its grants belong to `package` |
+| Daemon, MCP host and search tests | hosts | sampled | read or searched only where a finding needed them |
+| `documentation/user/features/served-apps.md`, readmes of the three published hosts | hosts | examined | read in full and compared with the code |
+| Roslynk `master`, CLI host files | hosts | sampled | the one org consumer; three files read for triggers |
 | All paths of `parsing` | parsing | skipped | pending: boundary not reached yet |
 | All paths of `package` | package | skipped | pending: boundary not reached yet |
 | All paths of `repl` | repl | skipped | pending: boundary not reached yet |

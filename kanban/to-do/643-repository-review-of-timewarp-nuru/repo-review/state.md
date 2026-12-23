@@ -2,14 +2,14 @@
 
 - Phase: boundary-review
 - Status: active
-- Next action: review boundary `hosts` (not started); scope.md Boundaries lists its paths. Write boundaries/hosts/<reviewer>.md, update findings.md and coverage.md
+- Next action: review boundary `parsing` (not started); scope.md Boundaries lists its paths. Write boundaries/parsing/<reviewer>.md, update findings.md and coverage.md
 - Snapshot: 6459de92a (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / 341f7d8a-bffe-4c40-8121-2a2378b8c28e
+- Updated: 2026-12-23 by claude-opus-5-6 / a3d9afd7-63a1-4497-96b4-1a1714d39caf
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
-| Boundary reviews | 11 | 3 |
+| Boundary reviews | 11 | 4 |
 | Files per boundary reviewer | 70 | - |
 | Challenge rounds | 2 | 0 |
 | Debate iterations each | 3 | 0 |
@@ -23,5 +23,6 @@ Boundary order: emit, extract, core, hosts, parsing, package, repl, devcli, gen-
 - 2026-12-23 boundary emit done, claude-opus-5-6 / 3415c181-4615-40e4-a2d1-1e52cd444099 -> boundaries/emit/opus-3415c181-4615-40e4-a2d1-1e52cd444099.md, findings.md, coverage.md
 - 2026-12-23 boundary extract done, claude-opus-5-6 / 9801e562-c3ca-4b91-adb3-159ef2d331af -> boundaries/extract/opus-9801e562-c3ca-4b91-adb3-159ef2d331af.md, findings.md, coverage.md
 - 2026-12-23 boundary core done, claude-opus-5-6 / 341f7d8a-bffe-4c40-8121-2a2378b8c28e -> boundaries/core/opus-341f7d8a-bffe-4c40-8121-2a2378b8c28e.md, findings.md, coverage.md
+- 2026-12-23 boundary hosts done, claude-opus-5-6 / a3d9afd7-63a1-4497-96b4-1a1714d39caf -> boundaries/hosts/opus-a3d9afd7-63a1-4497-96b4-1a1714d39caf.md, findings.md, coverage.md
 
 ## Failures

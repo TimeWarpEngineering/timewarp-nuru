@@ -10,3 +10,4 @@
 - 2026-12-23 boundary emit unit: claude-opus-5-6 / 3415c181-4615-40e4-a2d1-1e52cd444099
 - 2026-12-23 boundary extract unit: claude-opus-5-6 / 9801e562-c3ca-4b91-adb3-159ef2d331af
 - 2026-12-23 boundary core unit: claude-opus-5-6 / 341f7d8a-bffe-4c40-8121-2a2378b8c28e
+- 2026-12-23 boundary hosts unit: claude-opus-5-6 / a3d9afd7-63a1-4497-96b4-1a1714d39caf

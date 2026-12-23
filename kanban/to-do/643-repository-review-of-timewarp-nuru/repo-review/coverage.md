@@ -38,7 +38,17 @@ as coverage.
 | Lexer, parser and generator tests | parsing | sampled | read or searched only where a finding needed them |
 | Pattern and analyzer documents | parsing | sampled | sections that describe the rules in RR-parsing findings |
 | Org repositories, pattern and endpoint searches | parsing | sampled | text searches of `master` checkouts, not a review of them |
-| All paths of `package` | package | skipped | pending: boundary not reached yet |
+| All `source/**/*.csproj`, `source/Directory.Build.*` | package | examined | every file read |
+| `source/timewarp-nuru-build/` | package | examined | every file read |
+| `source/timewarp-nuru-devcli/build/` | package | examined | read in full |
+| Root props, targets, `msbuild/`, `global.json`, `nuget.config`, `timewarp-nuru.slnx`, `BannedSymbols.txt`, `.editorconfig` | package | examined | every file read |
+| `runfiles/` | package | examined | every file read |
+| `tests/devcli-consumer-check/` | package | examined | every file read |
+| Three `internals-visible-to.g.cs` files | package | examined | one compared with the current test files; the inventory records all three as one blob |
+| Published packages `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` | package | examined | file list, nuspec and readme |
+| Other published packages | package | skipped | not in the local package cache |
+| `samples/` and `tests/` build files | package | sampled | the four top-level files, and those a finding needed |
+| Org repositories | package | sampled | text searches of `master` checkouts, not a review of them |
 | All paths of `repl` | repl | skipped | pending: boundary not reached yet |
 | All paths of `devcli` | devcli | skipped | pending: boundary not reached yet |
 | All paths of `gen-model` | gen-model | skipped | pending: boundary not reached yet |

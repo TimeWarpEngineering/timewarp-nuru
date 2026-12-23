@@ -1,7 +1,7 @@
 # Coverage
 
 `an/` stands for `source/timewarp-nuru-analyzers/`. A row marked "pending" has not been reviewed yet.
-Its paths are in `scope.md`, Boundaries. Files read there only to check an `emit` finding do not count
+Its paths are in `scope.md`, Boundaries. Files read there only to check an `emit` or `extract` finding do not count
 as coverage.
 
 | Area | Boundary | Status | Reason |
@@ -12,7 +12,11 @@ as coverage.
 | Emitted output, nuru `artifacts/generated/dev.cs/` | emit | sampled | about 550 of 10,524 lines, file dated 2026-12-22 |
 | Emitted output, four ganda editions | emit | sampled | targeted searches; built with Nuru 4.0.0-beta.26, dated 2026-12-18 and 2026-12-22 |
 | Generator, completion, routing and daemon tests | emit | sampled | read or searched only where a finding needed them |
-| All paths of `extract` | extract | skipped | pending: boundary not reached yet |
+| `an/generators/extractors/` with `builders/` | extract | examined | every file read |
+| `an/generators/interpreter/` | extract | examined | every file read |
+| `an/generators/type-syntax-resolver.cs` | extract | examined | read in full |
+| Generator tests 31, 37, 40, 41 and 42 | extract | sampled | read or searched only where a finding needed them |
+| Org repositories, trigger searches | extract | sampled | text searches of `master` checkouts, not a review of them |
 | All paths of `core` | core | skipped | pending: boundary not reached yet |
 | All paths of `hosts` | hosts | skipped | pending: boundary not reached yet |
 | All paths of `parsing` | parsing | skipped | pending: boundary not reached yet |

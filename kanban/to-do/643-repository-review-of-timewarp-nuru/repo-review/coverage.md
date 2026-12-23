@@ -63,6 +63,10 @@ as coverage.
 | DevCli tests, `tests/timewarp-nuru-tests/devcli/` | devcli | sampled | file names, and test names in five files |
 | DevCli behavior on Windows and macOS | devcli | unverified | not available to the reviewer |
 | Org repositories, use of DevCli | devcli | sampled | text searches of `master` checkouts and `dev doctor` without `--fix`, not a review of them |
-| All paths of `gen-model` | gen-model | skipped | pending: boundary not reached yet |
+| `an/generators/locators/` | gen-model | examined | every file read; the small near-copies were read by comparison with one full file |
+| `an/generators/models/` | gen-model | examined | every file read |
+| `an/generators/ir-builders/` with `abstractions/` | gen-model | examined | every file read |
+| Generator test 37 (caching) | gen-model | sampled | its Design region and assertions |
+| Org repositories, trigger searches and CLI route lists | gen-model | sampled | text searches of `master` checkouts, and `--capabilities` of ganda and 26 dev CLIs, not a review of them |
 | All paths of `ci-tool` | ci-tool | skipped | pending: boundary not reached yet |
 | All paths of `surface` | surface | skipped | pending: boundary not reached yet |

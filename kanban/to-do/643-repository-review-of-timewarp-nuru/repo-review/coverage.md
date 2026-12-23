@@ -1,7 +1,7 @@
 # Coverage
 
 `an/` stands for `source/timewarp-nuru-analyzers/`. A row marked "pending" has not been reviewed yet.
-Its paths are in `scope.md`, Boundaries. Files read there only to check an `emit` or `extract` finding do not count
+Its paths are in `scope.md`, Boundaries. Files read there only to check another boundary's finding do not count
 as coverage.
 
 | Area | Boundary | Status | Reason |
@@ -17,7 +17,10 @@ as coverage.
 | `an/generators/type-syntax-resolver.cs` | extract | examined | read in full |
 | Generator tests 31, 37, 40, 41 and 42 | extract | sampled | read or searched only where a finding needed them |
 | Org repositories, trigger searches | extract | sampled | text searches of `master` checkouts, not a review of them |
-| All paths of `core` | core | skipped | pending: boundary not reached yet |
+| `source/timewarp-nuru/` hand-written `.cs`, except the `repl` paths | core | examined | every file read |
+| `source/timewarp-nuru/internals-visible-to.g.cs` | core | skipped | generated list; its grants belong to `package` |
+| Conversion, REPL scope, call context and daemon concurrency tests | core | sampled | read or searched only where a finding needed them |
+| Org repositories, API use searches | core | sampled | text searches of `master` checkouts, not a review of them |
 | All paths of `hosts` | hosts | skipped | pending: boundary not reached yet |
 | All paths of `parsing` | parsing | skipped | pending: boundary not reached yet |
 | All paths of `package` | package | skipped | pending: boundary not reached yet |

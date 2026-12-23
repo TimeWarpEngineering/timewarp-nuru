@@ -442,7 +442,8 @@ csharp_style_prefer_primary_constructors = false
 dotnet_diagnostic.TW0007.filename = global-usings.cs
 [ganda.audit]
 # The consumer compiler supplies Roslyn when loading the Nuru analyzer.
-package-pin-currency.ceiling = Microsoft.CodeAnalysis.CSharp=sdk-roslyn
+# Task 641: CodeStyle 5.13.0 requires a newer compiler than SDK 11.0.101 provides (CS9057).
+package-pin-currency.ceiling = Microsoft.CodeAnalysis.CSharp=sdk-roslyn, Microsoft.CodeAnalysis.CSharp.CodeStyle=sdk-roslyn
 # This IS the TimeWarp.Nuru repo, so it cannot reference TimeWarp.Nuru as a package.
 nuru.severity = off
 # kebab-path-names prune (additive, basename match):

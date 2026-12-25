@@ -17,7 +17,7 @@ Join the caller's trace from TRACEPARENT
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 The local master checkouts have 12 tracked copies of `tools/dev-cli/endpoints/incoming-trace-context.cs`. All remain in place.
@@ -51,3 +51,4 @@ Nuru command spans now join the calling process's W3C trace through `TRACEPARENT
 
 - Round 1 (effort 1, `general`), reviewed at `ca52957ab`: 0 bugs, 2 suggestions open (M1 changelog entry, M2 test for ambient activity over `TRACEPARENT`). No disposition yet; a fix pass is needed. Findings are under `review/round-1/`.
 - Fix pass 2 addressed M1 in Unreleased and M2 by setting a competing remote parent in the ambient activity test and restoring the environment in finally.
+- Round 2 (effort 1, `general`), reviewed the fix delta at `739e573dc`: M1 and M2 fixed, no new findings. Final counts: 2 suggestions fixed, 0 open, 0 wontfix. Disposition: clean. Findings are under `review/round-2/`.

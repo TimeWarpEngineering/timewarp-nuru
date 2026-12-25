@@ -16,6 +16,7 @@ Ship shared build and dotnet test commands in TimeWarp.Nuru.DevCli
 ## Session
 
 2026-12-26, implement oracle in the task 645 claim.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-25T17:12:51Z
 
 ## Comparison
 

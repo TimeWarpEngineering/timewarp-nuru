@@ -55,10 +55,11 @@
   <Import Project="../../source/timewarp-nuru-devcli/build/TimeWarp.Nuru.DevCli.props" />
 
   <ItemGroup>
-    <!-- The opt-in shared `dev test` command and the Jaribu runner (kanban 614), compiled the way
-         the package readme tells a consumer to. dev-test-runners.cs registers the runner. -->
+    <!-- Compile both opt-in commands and both runner choices under consumer settings. -->
+    <Compile Include="$(NuruDevCliContentDirectory)build/build-command.cs" />
     <Compile Include="$(NuruDevCliContentDirectory)test/*.cs" />
     <Compile Include="$(NuruDevCliContentDirectory)test-runners/jaribu-dev-test-runner.cs" />
+    <Compile Include="$(NuruDevCliContentDirectory)test-runners/dotnet-dev-test-runner.cs" />
   </ItemGroup>
 
   <ItemGroup>

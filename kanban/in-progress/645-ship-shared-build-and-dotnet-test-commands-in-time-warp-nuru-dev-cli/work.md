@@ -38,6 +38,14 @@ TimeWarp.Nuru.DevCli now offers an opt-in Release build and a dotnet test runner
 - In a consumer following the guide, run `dev build --verbose` and `dev test --filter-class Example.LoginTests` with a unique class from its suite. Expect normal MSBuild output and only that class to run.
 - `ganda repo audit --fix` passed after shortening the README to fit the line cap. 44 passed, zero failed, two notices for unrelated tasks 643 and 604.
 
+### Round 1 fixes
+
+- M1. The consumer project includes the shared build command and both test runners.
+- M2 and M3. Added the switching guide to the changelog and build to the package description.
+- Smoke with `./bin/dev build`. Passed. Expect build in the DevCli package description.
+- `tests/devcli-consumer-check/dev-test-runners.cs` has no `#if !JARIBU_MULTI` guard. CI compiles it in the samples stage. Expect both runner registrations to pass consumer analyzers.
+- `ganda repo audit --fix` passed 44 checks with zero failures. Notices concerned task 643 and a live task store read failure.
+
 ### Review
 
 - Round 1 (effort 2, roster general) at 6e8c2e7c7: 0 bugs, 1 suggestion (M1) and 2 nits (M2, M3), all open. No disposition yet; a fix pass comes first. Findings are in `review/round-1/`.

@@ -116,9 +116,12 @@ namespace TimeWarp.Nuru.Tests.Telemetry
           .Done()
         .Build();
 
-      using (Activity? hostActivity = Tel05SpanRecorder.HostActivitySource.StartActivity("tel05-host"))
+      using Activity? hostActivity = Tel05SpanRecorder.HostActivitySource.StartActivity("tel05-host");
+      hostActivity.ShouldNotBeNull();
+      string? previousParent = Environment.GetEnvironmentVariable("TRACEPARENT");
+      try
       {
-        hostActivity.ShouldNotBeNull();
+        Environment.SetEnvironmentVariable("TRACEPARENT", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01");
         int exitCode = await nuruApp.RunAsync(["tel05-child"]);
         exitCode.ShouldBe(0);
 
@@ -127,7 +130,64 @@ namespace TimeWarp.Nuru.Tests.Telemetry
         spans[0].TraceId.ShouldBe(hostActivity!.TraceId);
         spans[0].ParentSpanId.ShouldBe(hostActivity.SpanId);
       }
+      finally
+      {
+        Environment.SetEnvironmentVariable("TRACEPARENT", previousParent);
+      }
     }
+
+    public static async Task Should_join_the_remote_trace_from_TRACEPARENT()
+    {
+      Activity spanActivity = await RunWithParentAsync("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01");
+      spanActivity.TraceId.ToHexString().ShouldBe("4bf92f3577b34da6a3ce929d0e0e4736");
+      spanActivity.ParentSpanId.ToHexString().ShouldBe("00f067aa0ba902b7");
+      spanActivity.HasRemoteParent.ShouldBeTrue();
+      spanActivity.TraceStateString.ShouldBe("vendor=value");
+    }
+
+    public static async Task Should_start_a_trace_without_TRACEPARENT()
+    {
+      Activity spanActivity = await RunWithParentAsync(null);
+      spanActivity.ParentId.ShouldBeNull();
+    }
+
+    public static async Task Should_ignore_malformed_TRACEPARENT()
+    {
+      Activity spanActivity = await RunWithParentAsync("invalid");
+      spanActivity.ParentId.ShouldBeNull();
+      Activity zeroSpanActivity = await RunWithParentAsync("00-4bf92f3577b34da6a3ce929d0e0e4736-0000000000000000-01");
+      zeroSpanActivity.ParentId.ShouldBeNull();
+    }
+
+    private static async Task<Activity> RunWithParentAsync(string? traceParent)
+    {
+      using Tel05SpanRecorder tel05SpanRecorder = new();
+      Activity? previousActivity = Activity.Current;
+      string? previousParent = Environment.GetEnvironmentVariable("TRACEPARENT");
+      string? previousState = Environment.GetEnvironmentVariable("TRACESTATE");
+      try
+      {
+        Activity.Current = null;
+        Environment.SetEnvironmentVariable("TRACEPARENT", traceParent);
+        Environment.SetEnvironmentVariable("TRACESTATE", "vendor=value");
+        TelemetryBehavior telemetryBehavior = new();
+        BehaviorContext behaviorContext = new()
+        {
+          CommandName = "tel05-remote",
+          CommandTypeName = nameof(UseTelemetryCommandSpanTests),
+          CancellationToken = CancellationToken.None
+        };
+        await telemetryBehavior.HandleAsync(behaviorContext, static () => ValueTask.CompletedTask);
+        return tel05SpanRecorder.Named("tel05-remote").Single();
+      }
+      finally
+      {
+        Environment.SetEnvironmentVariable("TRACEPARENT", previousParent);
+        Environment.SetEnvironmentVariable("TRACESTATE", previousState);
+        Activity.Current = previousActivity;
+      }
+    }
+
     public static async Task Should_compile_and_span_short_only_flag_route()
     {
       using Tel05SpanRecorder tel05SpanRecorder = new();
@@ -207,14 +267,14 @@ namespace TimeWarp.Nuru.Tests.Telemetry
     {
       ActivityListener = new ActivityListener
       {
-        ShouldListenTo = source => source.Name is "TimeWarp.Nuru.Behavior" or "TimeWarp.Nuru.Tests.Tel05Host",
+        ShouldListenTo = activitySource => activitySource.Name is "TimeWarp.Nuru.Behavior" or "TimeWarp.Nuru.Tests.Tel05Host",
         Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
         ActivityStopped = StoppedConcurrentQueue.Enqueue
       };
       ActivitySource.AddActivityListener(ActivityListener);
     }
 
-    public Activity[] Named(string name) => [.. StoppedConcurrentQueue.Where(a => a.DisplayName == name)];
+    public Activity[] Named(string name) => [.. StoppedConcurrentQueue.Where(activity => activity.DisplayName == name)];
 
     public void Dispose() => ActivityListener.Dispose();
   }

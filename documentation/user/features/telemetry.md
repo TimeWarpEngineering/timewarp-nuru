@@ -34,7 +34,10 @@ command.
 | `error.type` | Exception type name, on failure only |
 
 The span is a child of `Activity.Current`, so a host that starts its own activity before
-`RunAsync` sees the command span nested under it.
+`RunAsync` sees the command span nested under it. When there is no current activity, Nuru reads the W3C
+`TRACEPARENT` environment variable and uses the caller's span as the remote parent.
+The caller can also pass `TRACESTATE`. If `TRACEPARENT` is missing or malformed,
+the command starts a new trace.
 
 **Metrics** (Meter `TimeWarp.Nuru.Behavior`): `nuru.behavior.commands.invoked`,
 `nuru.behavior.commands.errors` and the `nuru.behavior.commands.duration` histogram (ms), each

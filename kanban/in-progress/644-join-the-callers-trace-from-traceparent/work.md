@@ -11,6 +11,11 @@ Join the caller's trace from TRACEPARENT
 
 2026-12-26 — Implementing task 644 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-25T17:11:22Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session f063d0d9-c9dd-4cbe-928b-6d7adc2c9fd2, max-turns 80, artifacts verdict.json — 2026-12-25T17:13:16Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -40,3 +45,7 @@ Nuru command spans now join the calling process's W3C trace through `TRACEPARENT
 - `./bin/dev build` passed after correcting the ActivityContext variable name.
 - `./bin/dev test tests/timewarp-nuru-tests/telemetry/telemetry-05-use-telemetry-command-spans.cs` passed all 10 tests after correcting two existing lambda names for TWA0023.
 - `ganda repo audit --fix` passed 44 checks with 0 failures and 2 warnings. Task 643 remains in its own worktree and the live-task check could not read one store entry.
+
+### Review
+
+- Round 1 (effort 1, `general`), reviewed at `ca52957ab`: 0 bugs, 2 suggestions open (M1 changelog entry, M2 test for ambient activity over `TRACEPARENT`). No disposition yet; a fix pass is needed. Findings are under `review/round-1/`.

@@ -40,12 +40,13 @@ Nuru command spans now join the calling process's W3C trace through `TRACEPARENT
 
 ### How to validate
 
-- Smoke — Run the command span tests below with their valid, missing, malformed and zero-span-ID parents.
-- Expect — The valid command inherits the remote trace ID, parent span ID and trace state. Invalid and missing parents produce root spans. An ambient activity remains the parent.
-- `./bin/dev build` passed after correcting the ActivityContext variable name.
-- `./bin/dev test tests/timewarp-nuru-tests/telemetry/telemetry-05-use-telemetry-command-spans.cs` passed all 10 tests after correcting two existing lambda names for TWA0023.
-- `ganda repo audit --fix` passed 44 checks with 0 failures and 2 warnings. Task 643 remains in its own worktree and the live-task check could not read one store entry.
+- Smoke — Run the command span tests below with their valid, missing, malformed and zero-span-ID parents. Also run with a host activity and a valid TRACEPARENT from another trace.
+- Expect — The valid command inherits the remote trace ID, parent span ID and trace state. Invalid and missing parents produce root spans. The command keeps the host trace ID and uses the host span ID as its parent.
+- `./bin/dev build` passed on the implementation and fix pass.
+- `./bin/dev test tests/timewarp-nuru-tests/telemetry/telemetry-05-use-telemetry-command-spans.cs` passed all 10 tests on both passes, including the strengthened host precedence test on the fix pass.
+- `ganda repo audit --fix` passed 44 checks with 0 failures and 2 warnings on both passes. Task 643 remains in its own worktree and the live-task check could not read one store entry.
 
 ### Review
 
 - Round 1 (effort 1, `general`), reviewed at `ca52957ab`: 0 bugs, 2 suggestions open (M1 changelog entry, M2 test for ambient activity over `TRACEPARENT`). No disposition yet; a fix pass is needed. Findings are under `review/round-1/`.
+- Fix pass 2 addressed M1 in Unreleased and M2 by setting a competing remote parent in the ambient activity test and restoring the environment in finally.

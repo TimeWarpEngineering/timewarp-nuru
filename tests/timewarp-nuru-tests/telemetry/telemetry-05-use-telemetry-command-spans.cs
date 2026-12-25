@@ -116,9 +116,12 @@ namespace TimeWarp.Nuru.Tests.Telemetry
           .Done()
         .Build();
 
-      using (Activity? hostActivity = Tel05SpanRecorder.HostActivitySource.StartActivity("tel05-host"))
+      using Activity? hostActivity = Tel05SpanRecorder.HostActivitySource.StartActivity("tel05-host");
+      hostActivity.ShouldNotBeNull();
+      string? previousParent = Environment.GetEnvironmentVariable("TRACEPARENT");
+      try
       {
-        hostActivity.ShouldNotBeNull();
+        Environment.SetEnvironmentVariable("TRACEPARENT", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01");
         int exitCode = await nuruApp.RunAsync(["tel05-child"]);
         exitCode.ShouldBe(0);
 
@@ -126,6 +129,10 @@ namespace TimeWarp.Nuru.Tests.Telemetry
         spans.Length.ShouldBe(1);
         spans[0].TraceId.ShouldBe(hostActivity!.TraceId);
         spans[0].ParentSpanId.ShouldBe(hostActivity.SpanId);
+      }
+      finally
+      {
+        Environment.SetEnvironmentVariable("TRACEPARENT", previousParent);
       }
     }
 

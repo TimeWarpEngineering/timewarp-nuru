@@ -74,6 +74,8 @@
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/test/idev-test-runner.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/test/dev-test-session.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/test-runners/jaribu-dev-test-runner.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/test-runners/dotnet-dev-test-runner.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/build/build-command.cs" />
 
     <!-- check-version-command.cs (the [NuruRoute] endpoint) compiled ONLY here, not in
          tests/ci-tests: this directory's standalone runfiles are compiled one at a time,

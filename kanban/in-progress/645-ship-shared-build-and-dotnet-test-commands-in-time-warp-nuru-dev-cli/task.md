@@ -6,13 +6,13 @@ About 25 of our repositories carry their own copy of `dev build` and `dev test`,
 
 ## Checklist
 
-- [ ] Compare the copies in our repositories first. Write in `work.md` what they share, what differs, and which differences the shared commands support
-- [ ] Add a shared `build`: Release, the repository's solution, the full output with `--verbose`. No clean option, because `dev clean` does that
-- [ ] Add a test runner for repositories that use `dotnet test`, beside the Jaribu one, under the same `dev test` command
-- [ ] One test class can be run alone, with `--filter-class`
-- [ ] Both are opt-in, so a repository with its own command keeps it until it switches
-- [ ] Tests for both commands, and documentation that says how a repository switches
-- [ ] File a timewarp-ganda task for the option name: its check of a failed CI test looks for `--class` on `dev test` (`services/red-ci-local-check.cs`), and its own dev CLI uses that name too
+- [x] Compare the copies in our repositories first. Write in `work.md` what they share, what differs, and which differences the shared commands support
+- [x] Add a shared `build`: Release, the repository's solution, the full output with `--verbose`. No clean option, because `dev clean` does that
+- [x] Add a test runner for repositories that use `dotnet test`, beside the Jaribu one, under the same `dev test` command
+- [x] One test class can be run alone, with `--filter-class`
+- [x] Both are opt-in, so a repository with its own command keeps it until it switches
+- [x] Tests for both commands, and documentation that says how a repository switches
+- [x] File a timewarp-ganda task for the option name: its check of a failed CI test looks for `--class` on `dev test` (`services/red-ci-local-check.cs`), and its own dev CLI uses that name too
 
 ## Constraints
 

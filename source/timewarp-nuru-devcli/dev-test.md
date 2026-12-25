@@ -90,6 +90,34 @@ so a CI leg's `JARIBU_FILTER_TAG` still applies.
 Jaribu fails a standalone run whose tag filter runs no test, even with `allowEmpty`. A named file
 with no test carrying the tag therefore fails.
 
+### dotnet test
+
+For a solution using Jaribu on Microsoft.Testing.Platform, remove the local test
+route, keep the shared `test/*.cs` include above and replace the Jaribu runfile
+runner include with this one.
+
+```xml
+<Compile Include="$(NuruDevCliContentDirectory)test-runners/dotnet-dev-test-runner.cs" />
+```
+
+Register this runner in place of the runfile registration.
+
+```csharp
+namespace DevCli;
+
+internal static partial class DevTestRunners
+{
+  static partial void ConfigureRunner(TestCommand testCommand, ref IDevTestRunner? devTestRunner) =>
+    devTestRunner = new DotNetDevTestRunner();
+}
+```
+
+Reinstall the CLI. Run `dev test` for the Release suite at the repository root or
+`dev test --filter-class Example.LoginTests` for a class. Use a unique full name
+because Jaribu matches substrings. The runner forwards `-- --filter-class Example.LoginTests`
+to the adapter. Other selection options and source file arguments fail without
+starting the suite.
+
 ### Another framework
 
 Implement `IDevTestRunner`:

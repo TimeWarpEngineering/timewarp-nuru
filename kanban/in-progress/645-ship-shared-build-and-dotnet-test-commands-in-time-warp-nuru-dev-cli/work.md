@@ -1,0 +1,37 @@
+## Goal (implementer restatement)
+
+Ship shared build and dotnet test commands in TimeWarp.Nuru.DevCli
+- Compare the copies in our repositories first. Write in `work.md` what they share, what differs, and which differences the shared commands support
+- Add a shared `build`: Release, the repository's solution, the full output with `--verbose`. No clean option, because `dev clean` does that
+- Add a test runner for repositories that use `dotnet test`, beside the Jaribu one, under the same `dev test` command
+- One test class can be run alone, with `--filter-class`
+- Both are opt-in, so a repository with its own command keeps it until it switches
+- Tests for both commands, and documentation that says how a repository switches
+- File a timewarp-ganda task for the option name: its check of a failed CI test looks for `--class` on `dev test` (`services/red-ci-local-check.cs`), and its own dev CLI uses that name too
+- **Option name:** keep `--filter-class`. The shared command already has it, and so do timewarp-architecture and timewarp-dev-tools-app. Only ganda uses `--class`.
+- `workflow` is not included. It differs more between repositories.
+- Size it to what our own repositories need.
+- Do not switch other repositories here. timewarp-build-tasks task 039 is the first to switch.
+
+## Session
+
+2026-12-26, implement oracle in the task 645 claim.
+
+## Comparison
+
+Reviewed timewarp-build-tasks 030 T11 and RR-dev-cli-02 and compared tools/dev-cli/endpoints on local master checkouts. Build-tasks runs Amuru dotnet build and test from Git.FindRoot in Release, streams by default and offers --quiet. Across build-command.cs copies 17 expose quiet, six verbose and 20 clean. Nuru also restores separately. Share root solution discovery through the SDK, Release, failure exit codes and full output on --verbose. Leave clean to dev clean and omit custom restore, configuration and quiet switches.
+
+Build-tasks selects Microsoft.Testing.Platform and Jaribu.TestingPlatform. Architecture and dev-tools-app forward --filter-class to MTP but also select projects and manage ports and coverage. Support the suite and that class filter. Leave project grouping, file mapping and coverage local. Ganda uses --class for a named Jaribu run. Nuru's runfiles keep the existing runner. Neither opt-in changes workflow.
+
+Published timewarp-ganda task 934 at b87b2a3 to align red CI replay and Ganda's own CLI. Inspected the generated NuGet archive and found both opt-in sources outside the default endpoint and service globs.
+
+## Results
+
+TimeWarp.Nuru.DevCli now offers an opt-in Release build and a dotnet test runner for the existing test route. The runner passes --filter-class to Jaribu on Microsoft.Testing.Platform and rejects file arguments. The package guide explains how to switch each command independently. Existing consumers keep their routes.
+
+### How to validate
+
+- Smoke with `./bin/dev build`. Passed with zero warnings and errors. Expect both opt-in sources in the DevCli package.
+- Smoke with `./bin/dev test tests/timewarp-nuru-tests/devcli/dev-test-02-endpoint.cs`. All eight passed after fixing TWA0023 and RS0030. Expect Release commands, minimal and normal verbosity, class forwarding and source file rejection.
+- In a consumer following the guide, run `dev build --verbose` and `dev test --filter-class Example.LoginTests` with a unique class from its suite. Expect normal MSBuild output and only that class to run.
+- `ganda repo audit --fix` passed after shortening the README to fit the line cap. 44 passed, zero failed, two notices for unrelated tasks 643 and 604.

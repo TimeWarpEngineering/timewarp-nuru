@@ -47,6 +47,14 @@ TimeWarp.Nuru.DevCli now offers an opt-in Release build and a dotnet test runner
 - `tests/devcli-consumer-check/dev-test-runners.cs` has no `#if !JARIBU_MULTI` guard. CI compiles it in the samples stage. Expect both runner registrations to pass consumer analyzers.
 - `ganda repo audit --fix` passed 44 checks with zero failures. Notices concerned task 643 and a live task store read failure.
 
+### CI conflict resolution
+
+Merged origin/master (d056c562d) into the task branch and kept both Unreleased additions. No test file changed in the resolution or was named by the finding. No test covers changelog contents.
+
+- `./bin/dev build` passed.
+- Smoke checked both entries against their parent revisions and verified the switching guide heading. Expect the DevCli (645) and Telemetry (644) entries exactly once under Added. Passed.
+- `ganda repo audit --fix` passed 44 checks with zero failures. Two notices concerned task 643 and a live task store read failure.
+
 ### Review
 
 - Round 1 (effort 2, roster general) at 6e8c2e7c7: 0 bugs, 1 suggestion (M1) and 2 nits (M2, M3), all open. Findings are in `review/round-1/`.

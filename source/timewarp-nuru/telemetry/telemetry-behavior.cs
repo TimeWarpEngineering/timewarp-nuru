@@ -7,7 +7,7 @@
 // setup subscribes to. UseTelemetry registers it as the outermost behavior exactly once, so
 // every command span encloses the other behaviors. Failures record error.type only, never the
 // message: exception text can embed argv or secrets and must not leave the process over OTLP.
-// Static instruments keep the behavior allocation-free per call and AOT-friendly.
+// Static instruments are shared across calls. Only a command without an ambient activity reads TRACEPARENT.
 // Adding AddBehavior(typeof(TelemetryBehavior)) on top of UseTelemetry does not create a second span. The
 // span is a child of Activity.Current when the caller has one. OTLP sinks must still be trusted (see
 // NuruTelemetryOptions.OtlpEndpoint).
@@ -23,12 +23,28 @@ public sealed class TelemetryBehavior : INuruBehavior
   private static readonly Counter<int> CommandsErroredCounter = Meter.CreateCounter<int>("nuru.behavior.commands.errors", "{errors}", "Number of failed commands");
   private static readonly Histogram<double> CommandDurationHistogram = Meter.CreateHistogram<double>("nuru.behavior.commands.duration", "ms", "Command execution duration in milliseconds");
 
+  private static ActivityContext GetRemoteParent()
+  {
+    if (Activity.Current is not null)
+      return default;
+
+    string? traceParent = Environment.GetEnvironmentVariable("TRACEPARENT");
+    if (string.IsNullOrEmpty(traceParent))
+      return default;
+
+    string? traceState = Environment.GetEnvironmentVariable("TRACESTATE");
+    return ActivityContext.TryParse(traceParent, traceState, isRemote: true, out ActivityContext activityContext)
+      && activityContext.TraceId != default && activityContext.SpanId != default
+      ? activityContext
+      : default;
+  }
+
   public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     ArgumentNullException.ThrowIfNull(proceed);
     ArgumentNullException.ThrowIfNull(behaviorContext);
 
-    using Activity? activity = ActivitySource.StartActivity(behaviorContext.CommandName, ActivityKind.Internal);
+    using Activity? activity = ActivitySource.StartActivity(behaviorContext.CommandName, ActivityKind.Internal, GetRemoteParent());
     activity?.SetTag("command.type", behaviorContext.CommandTypeName);
     activity?.SetTag("command.name", behaviorContext.CommandName);
 

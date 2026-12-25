@@ -17,6 +17,7 @@ Ship shared build and dotnet test commands in TimeWarp.Nuru.DevCli
 
 2026-12-26, implement oracle in the task 645 claim.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-25T17:12:51Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 950f30b6-972e-47fb-9bd6-4b70901416d4, max-turns 120, artifacts verdict.json — 2026-12-25T17:16:58Z
 
 ## Comparison
 
@@ -36,3 +37,11 @@ TimeWarp.Nuru.DevCli now offers an opt-in Release build and a dotnet test runner
 - Smoke with `./bin/dev test tests/timewarp-nuru-tests/devcli/dev-test-02-endpoint.cs`. All eight passed after fixing TWA0023 and RS0030. Expect Release commands, minimal and normal verbosity, class forwarding and source file rejection.
 - In a consumer following the guide, run `dev build --verbose` and `dev test --filter-class Example.LoginTests` with a unique class from its suite. Expect normal MSBuild output and only that class to run.
 - `ganda repo audit --fix` passed after shortening the README to fit the line cap. 44 passed, zero failed, two notices for unrelated tasks 643 and 604.
+
+### Review
+
+- Round 1 (effort 2, roster general) at 6e8c2e7c7: 0 bugs, 1 suggestion (M1) and 2 nits (M2, M3), all open. No disposition yet; a fix pass comes first. Findings are in `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3

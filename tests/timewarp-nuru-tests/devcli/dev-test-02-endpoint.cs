@@ -37,6 +37,32 @@ public class DevTestEndpointTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<DevTestEndpointTests>();
 
+  public static Task Build_uses_release_and_verbose_controls_output()
+  {
+    BuildCommand buildCommand = new();
+    string minimal = buildCommand.CreateBuild(Environment.CurrentDirectory).ToCommandString();
+    minimal.ShouldContain("build --configuration Release");
+    minimal.ShouldContain("--verbosity minimal");
+    minimal.ShouldNotContain("clean");
+    buildCommand.Verbose = true;
+    buildCommand.CreateBuild(Environment.CurrentDirectory).ToCommandString().ShouldContain("--verbosity normal");
+    return Task.CompletedTask;
+  }
+
+  public static async Task Dotnet_runs_release_and_forwards_only_the_requested_class()
+  {
+    DotNetDevTestRunner dotNetDevTestRunner = new();
+    dotNetDevTestRunner.SupportedDevTestOptions.ShouldBe(DevTestOptions.FilterClass);
+    DevTestContext suiteDevTestContext = new(Environment.CurrentDirectory, DevTestSelection.EmptyDevTestSelection);
+    string all = DotNetDevTestRunner.CreateTest(suiteDevTestContext).ToCommandString();
+    all.ShouldContain("test --configuration Release");
+    all.ShouldNotContain("--filter-class");
+    DevTestSelection devTestSelection = DevTestSelection.Create(null, [], [], "Example.LoginTests", null);
+    DevTestContext filteredDevTestContext = new(suiteDevTestContext.RepoRoot, devTestSelection);
+    DotNetDevTestRunner.CreateTest(filteredDevTestContext).ToCommandString().ShouldContain("-- --filter-class Example.LoginTests");
+    (await dotNetDevTestRunner.RunFileAsync("example.cs", suiteDevTestContext, CancellationToken.None)).ShouldBe(1);
+  }
+
   public static async Task No_arguments_runs_the_full_suite()
   {
     RouteDevTestRunner routeDevTestRunner = RouteDevTestRunner.Reset();

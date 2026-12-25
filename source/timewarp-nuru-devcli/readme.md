@@ -8,13 +8,14 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 
 | Endpoint | Description | Dependencies |
 |----------|-------------|--------------|
+| `build [--verbose,-v]` | Opt-in Release build of the root solution. See [Switching commands](#switching-commands) | None |
 | `clean` | Clean solution and build artifacts | `IRepoCleanService` (TimeWarp.Amuru) |
 | `self-install` | AOT compile dev CLI to ./bin | None (standalone) |
 | `check-version` | Verify version is ready to release — three-state publish gate, plus an honest prerelease-increment distance (warns when more than one ahead; `--strict` exits non-zero) | `NuGetVersionService`, `IRepoConfigService`, `IPackableProjectService` |
 | `release` | Cut a release: create tag `v{Version}` (from `source/Directory.Build.props`) and the GitHub Release, gated by working-tree/branch/sync/tag-availability/publish-state/CI-run/target-attestation guards; `--dry-run` runs every guard and previews the exact commands without creating anything | `NuGetVersionService`, `IRepoConfigService`, `IPackableProjectService` |
 | `audit [--force] [--verbose,-v]` | Run this repo's fast pre-test checks, one line each with wall time, then a passed/failed summary; exits 1 when any check fails. With no checks it prints that there is nothing to run and exits 0. With a pass cache, skips the run when these inputs already passed (`--force` runs anyway). `ganda repo audit` runs it. See [Repo audit checks](dev-audit.md) | None (checks come from `DevAuditChecks.AddRepoChecks`, the optional cache from `DevAuditChecks.ConfigurePassCache`) |
 | `doctor [--fix] [--json] [--only <areas>] [--skip <areas>]` | Check that this machine and checkout can build, test and release the repo: .NET SDK against `global.json`, native AOT toolchain, `./bin/dev` present and current, the TimeWarp GitHub Packages source and a credential, `gh` with a login, `pwsh`, `git`, plus the repo's own checks. One line per check (pass, warn, fail) with a remedy; exits 1 only on a fail. `--fix` runs the local, reversible fixes and checks again; sudo and login remedies are printed only. No network call. See [Machine and checkout checks](dev-doctor.md) | None (repo checks come from `DevDoctorChecks.AddRepoChecks`) |
-| `test [files...] [--filter] [--filter-tag]... [--exclude-tag]... [--filter-class] [--filter-method]` | Opt-in (compile `content/any/test/`). Run the full suite, or only the named files one at a time in order with a PASS/FAIL line each; exits 1 when any file fails. Selection options use Jaribu's names; a runner that cannot honour one refuses the run. See [Running tests](dev-test.md) | None (the runner comes from `DevTestRunners.ConfigureRunner`; `JaribuDevTestRunner` in `content/any/test-runners/` is ready-made) |
+| `test [files...] [--filter] [--filter-tag]... [--exclude-tag]... [--filter-class] [--filter-method]` | Opt-in (compile `content/any/test/`). Run the full suite, or only the named files one at a time in order with a PASS/FAIL line each; exits 1 when any file fails. Selection options use Jaribu's names; a runner that cannot honour one refuses the run. See [Running tests](dev-test.md) | None (the runner comes from `DevTestRunners.ConfigureRunner`; `JaribuDevTestRunner` or `DotNetDevTestRunner` in `content/any/test-runners/` is ready-made) |
 | `benchmark list` | Print the repo's named benchmarks, one per line (`--json` for an array). Empty means the repo is not in a perf sweep. See [Benchmark contract](#benchmark-contract-dev-benchmark) | None (benchmarks come from `DevBenchmarks.AddRepoBenchmarks`) |
 | `benchmark run <name> --base <ref>` | Build and run the named benchmark at the base ref and at the working tree in the same run, then print one JSON verdict (`win`, `noise`, or `regression`) on stdout | None |
 
@@ -61,6 +62,24 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `BenchmarkBaseCheckout` | Resolves `--base`, checks it out into a temporary detached worktree (hooks off), reads the head commit and dirty flag, and removes the worktree afterwards |
 | `ProcessInvocationBenchmark` | Opt-in ready-made benchmark (`content/any/benchmarks/`): publish a project (AOT by default) from each tree and time one process invocation per sample, in ms |
 | `ReportedMetricBenchmark` | Opt-in ready-made benchmark (`content/any/benchmarks/`): build a project or runfile from each tree, run it once per sample, and read the sample from a `key=value` stdout line |
+
+## Switching commands
+
+Replace the local build route with this item in the dev CLI project.
+
+```xml
+<ItemGroup>
+  <Compile Include="$(NuruDevCliContentDirectory)build/build-command.cs" />
+</ItemGroup>
+```
+
+Use endpoint discovery or map `DevCli.BuildCommand`. Reinstall the CLI with
+`dotnet run --file tools/dev-cli/dev.cs -- self-install`. Run `dev build` for minimal
+output or `dev build --verbose` for the command and full normal MSBuild output.
+The SDK selects the solution in the Git root and builds Release. Replace
+`dev build --clean` with `dev clean` followed by `dev build`.
+
+Switch test independently with the [dotnet test runner](dev-test.md#dotnet-test).
 
 ## Configuration
 

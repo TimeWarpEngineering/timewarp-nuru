@@ -61,9 +61,11 @@ Merged origin/master (d056c562d) into the task branch and kept both Unreleased a
 
 - Round 1 (effort 2, roster general) at 6e8c2e7c7: 0 bugs, 1 suggestion (M1) and 2 nits (M2, M3), all open. Findings are in `review/round-1/`.
 - Round 2 (effort 1, roster general) at 9a44358b7: M1, M2 and M3 fixed, no new findings. The consumer check built with 0 errors in a scratch export.
-- Disposition: clean. Final counts are 0 open, 3 fixed (1 suggestion, 2 nits), 0 wontfix. The framework is `review/review-framework.md` and the last merged round is `review/round-2/merged.md`.
+- Round 3 (effort 1, roster general) at 2a2f7400e: reviewed the merge of origin/master. Both changelog entries are kept, the DevCli files are unchanged since round 2, and there are no new findings.
+- Disposition: clean. Final counts are 0 open, 3 fixed (1 suggestion, 2 nits), 0 wontfix. The framework is `review/review-framework.md` and the last merged round is `review/round-3/merged.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Done
+- Round 3: Done

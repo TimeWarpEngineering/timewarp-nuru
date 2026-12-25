@@ -6,11 +6,11 @@ A command-line app that runs inside a traced process should join that trace thro
 
 ## Checklist
 
-- [ ] Read `TRACEPARENT` in Nuru's telemetry and pass the parsed parent to `StartActivity`. Write to no private field
-- [ ] Ignore a missing or malformed value
-- [ ] Tests: a valid parent, none, and a malformed one
-- [ ] Describe it in the telemetry documentation
-- [ ] List the repositories that have a copy (`incoming-trace-context.cs`) in `work.md`. Deleting those copies is not part of this task
+- [x] Read `TRACEPARENT` in Nuru's telemetry and pass the parsed parent to `StartActivity`. Write to no private field
+- [x] Ignore a missing or malformed value
+- [x] Tests: a valid parent, none, and a malformed one
+- [x] Describe it in the telemetry documentation
+- [x] List the repositories that have a copy (`incoming-trace-context.cs`) in `work.md`. Deleting those copies is not part of this task
 
 ## Session
 

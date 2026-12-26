@@ -53,11 +53,11 @@
 - Drift RR-extract-13: Revise grok-4.7 challenge/drift-1/rr-extract-13.md
 - Drift RR-extract-08: Revise grok-4.7 challenge/drift-1/rr-extract-08.md
 - Drift RR-emit-11: Revise grok-4.7 challenge/drift-1/rr-emit-11.md
-- Decisions: none
-- Verification: awaiting RR-emit-01, RR-emit-02, RR-emit-03, RR-emit-04, RR-emit-05, RR-emit-06, RR-emit-07, RR-emit-08, RR-emit-09, RR-emit-10, RR-emit-11, RR-emit-12, RR-emit-13, RR-extract-01, RR-extract-02, RR-extract-03, RR-extract-04, RR-extract-05, RR-extract-06, RR-extract-07, RR-extract-08, RR-extract-09, RR-extract-10, RR-extract-11, RR-extract-12, RR-extract-13, RR-core-01, RR-core-02, RR-core-03, RR-core-04, RR-core-05, RR-core-06, RR-core-07, RR-core-08, RR-core-09, RR-core-10, RR-hosts-01, RR-hosts-02, RR-hosts-03, RR-hosts-04, RR-hosts-05, RR-hosts-06, RR-hosts-07, RR-hosts-08, RR-hosts-09, RR-hosts-10, RR-hosts-11, RR-hosts-12, RR-hosts-13, RR-hosts-14, RR-hosts-16, RR-parsing-01, RR-parsing-02, RR-parsing-03, RR-parsing-04, RR-parsing-05, RR-parsing-06, RR-parsing-07, RR-parsing-08, RR-parsing-09, RR-parsing-10, RR-parsing-11, RR-parsing-12, RR-parsing-13, RR-parsing-14, RR-parsing-15, RR-parsing-16, RR-package-01, RR-package-02, RR-package-05, RR-package-06, RR-package-07, RR-package-10, RR-repl-01, RR-repl-02, RR-repl-03, RR-repl-04, RR-repl-05, RR-repl-06, RR-repl-07, RR-repl-08, RR-repl-09, RR-repl-10, RR-repl-11, RR-repl-12, RR-repl-13, RR-repl-14, RR-repl-15, RR-repl-16, RR-repl-17, RR-repl-18, RR-repl-19, RR-devcli-01, RR-devcli-02, RR-devcli-03, RR-devcli-04, RR-devcli-05, RR-devcli-06, RR-devcli-07, RR-devcli-08, RR-devcli-09, RR-devcli-10, RR-devcli-11, RR-devcli-12, RR-devcli-13, RR-devcli-14, RR-devcli-15, RR-devcli-16, RR-gen-model-01, RR-gen-model-02, RR-gen-model-03, RR-gen-model-04, RR-gen-model-05, RR-gen-model-06, RR-gen-model-07, RR-gen-model-08, RR-gen-model-09, RR-gen-model-10, RR-ci-tool-01, RR-ci-tool-02, RR-ci-tool-03, RR-ci-tool-04, RR-ci-tool-05, RR-ci-tool-06, RR-ci-tool-07, RR-ci-tool-08, RR-ci-tool-09, RR-ci-tool-10, RR-ci-tool-11, RR-ci-tool-12, RR-ci-tool-13, RR-surface-01, RR-surface-02, RR-surface-04, RR-surface-05, RR-surface-07, RR-surface-08, RR-surface-09, RR-surface-10, RR-surface-12, RR-x-02, RR-x-03, RR-x-04, RR-x-05, RR-x-06, RR-x-07 (not double-checked: 0, correction not confirmed: 29)
+- Decisions: 5 open, none blocks the review. (1) RR-devcli-03: may `dev doctor --fix` write the gh token in clear text? (2) RR-devcli-04: should doctor ask for the GitHub Packages feed only where it is declared? (3) RR-devcli-11: should the AOT check accept gcc? (4) RR-repl-08: `wl-paste` first on Wayland, or delete the clipboard code? (5) RR-core-04: do the session and command lifetimes stay? Effect: the tasks for these findings, and for RR-emit-08, wait for the answers (disposition.md, Open decisions).
+- Verification: complete
 - Coverage: partial (see coverage.md)
 - Delivery: incomplete
-- Correction not confirmed: 29 RR-emit-11, RR-extract-08, RR-extract-13, RR-core-07, RR-core-10, RR-hosts-08, RR-parsing-01, RR-parsing-10, RR-parsing-12, RR-parsing-13, RR-repl-03, RR-repl-04, RR-repl-08, RR-repl-09, RR-repl-13, RR-repl-17, RR-repl-19, RR-devcli-03, RR-devcli-04, RR-devcli-11, RR-gen-model-08, RR-ci-tool-02, RR-ci-tool-08, RR-ci-tool-09, RR-surface-02, RR-surface-04, RR-surface-12, RR-x-04, RR-x-06
+- Correction not confirmed: 0
 - Not double-checked: 0
 - Verified RR-x-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-x-07
 - Revised RR-x-06: claude-opus-5-6
@@ -247,11 +247,11 @@
 - Verified RR-emit-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-emit-03
 - Verified RR-emit-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-emit-02
 - Verified RR-emit-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-emit-01
-- Phase: disposition
+- Phase: recommendations
 - Status: active
-- Next action: disposition: one verdict each for the 146 findings that disposition-drift-1.md does not name -> disposition.md, then Status, Kind, Title and Disposition in findings.md. For 117 of them use the round 1 verdict (all Uphold). For the other 29, which round 1 revised, use challenge/drift-1/rr-<id>.md as the round 2 verdict; put its path in the Challenge column and dispose of a Revise as written (RR-repl-03, RR-devcli-03, RR-hosts-08, RR-repl-04, RR-repl-08, RR-repl-09, RR-surface-02, RR-parsing-01, RR-devcli-04, RR-ci-tool-02, RR-surface-04, RR-extract-08, RR-x-04, RR-parsing-10, RR-repl-13, RR-devcli-11, RR-x-06, RR-parsing-12, RR-ci-tool-08, RR-core-07, RR-parsing-13, RR-gen-model-08, RR-ci-tool-09, RR-surface-12, RR-extract-13, RR-emit-11, RR-repl-17, RR-core-10, RR-repl-19). Read the current code before a verdict on RR-core-09, RR-devcli-01, RR-devcli-08, RR-devcli-09, RR-devcli-14, RR-devcli-15, RR-ci-tool-04 and RR-ci-tool-12: it changed after their only challenge. When the change alters the claim, the verdict is Escalate, reason "no independent challenge".
+- Next action: recommendations: write recommendations.md and proposed-architecture.md, then the Task column of findings.md. Use only rows with Disposition Accept or Revise (156). Leave out RR-devcli-01, which is escalated with reason "no independent challenge" (disposition.md, Escalated, says what a challenge should judge). Text in force: disposition.md for 146 IDs, disposition-drift-1.md for 11. Order: synthesis.md (Ranking, Root causes, Fixes that conflict) and disposition.md (Fixes that depend on another row). Put the 5 open decisions under Questions for the owner with the T numbers that wait for them. Report as not double-checked: RR-devcli-01. Report as correction not confirmed (29): the Revised IDs of disposition.md except RR-repl-08, RR-repl-09 and RR-repl-13, plus RR-package-08, RR-package-11 and RR-package-12. Their tasks start by confirming the correction. For RR-repl-03 the fix itself is unconfirmed. Then complete.
 - Snapshot: 6459de92a (see drift-1.md, Local change identity)
-- Updated: 2026-12-26 by claude-opus-5-6 / 6fe40c1c-235b-4314-9c2b-e1385b857664
+- Updated: 2026-12-26 by claude-opus-5-6 / 18cde71e-24d3-4b2b-ad6e-ccf9cb4da12f
 
 ## Budgets
 | Budget | Limit | Used |
@@ -285,6 +285,7 @@ Boundary order: emit, extract, core, hosts, parsing, package, repl, devcli, gen-
 - 2026-12-26 drift pass 1 re-verification done, claude-opus-5-6 / 2591b6ec-7e51-44a7-af66-86f1963d10f1 -> reverify/1-opus-2591b6ec-7e51-44a7-af66-86f1963d10f1.md, findings.md, coverage.md (all 11 hold: 6 as written, 5 as revised)
 - 2026-12-26 drift pass 1 challenge done by the launcher, grok-4.7 (no session ids recorded) -> challenge/drift-1/ (40 files: the 11 drifted findings, and 29 of the 31 that round 1 revised; the other two, RR-package-08 and RR-package-11, are among the 11)
 - 2026-12-26 drift pass 1 disposition done, claude-opus-5-6 / 6fe40c1c-235b-4314-9c2b-e1385b857664 -> disposition-drift-1.md, findings.md (6 Accept, 5 Revise; coverage unchanged). Drift pass 1 is closed.
+- 2026-12-26 disposition done, claude-opus-5-6 / 18cde71e-24d3-4b2b-ad6e-ccf9cb4da12f -> disposition.md, findings.md (146 findings: 116 Accept, 29 Revise, 1 Escalate; coverage unchanged)
 
 ## Failures
 - 2026-12-23 challenge unit on reviewer-grok failed: grok exited 1

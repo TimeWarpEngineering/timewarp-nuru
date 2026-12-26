@@ -12,6 +12,12 @@
 
 - Implementation on task 650 in the claimed worktree (2026-12-27).
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:33:52Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 8c1ea0a9-d1a6-43be-93bd-b729e2cd54d5, max-turns 80, artifacts verdict.json — 2026-12-26T23:35:29Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T23:44:47Z
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -34,3 +40,11 @@ Removed Nuru's direct dependency on TimeWarp.Builder and the unused interfaces f
 - Smoke with `dotnet run --file samples/fluent/02-calculator/fluent-calculator-delegate.cs -- add 2 3`. Expect `2 + 3 = 5`. Passed.
 - `./bin/dev verify-samples` compiled all 68 samples.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one live task whose store could not be read and 104 unmatched paths. Rechecked the build and all three test files together after the package updates. All passed.
+
+- Fix pass M1: `./bin/dev build` passed all eight projects with zero warnings and errors.
+- Smoke with `kanban/done/570-capture-nururouteexample-proof-sample/proof/capture.sh` against TimeWarp.Nuru 4.0.0-beta.31. Expect `8 PASS` and `0 FAIL`. Observed both counts on 2026-12-27. All regenerated files in `capture/` were byte-identical.
+- `ganda repo audit --fix` passed 48 checks with zero failures and the same two warnings as the initial pass.
+
+### Review
+
+- Round 1 (effort 1, general, reviewed 203fef297): one open bug, M1. The `TimeWarp.Nuru` pin moved to 4.0.0-beta.31 without the task 570 proof recapture its comment requires. The fix pass recaptured the proof and updated its version notes.

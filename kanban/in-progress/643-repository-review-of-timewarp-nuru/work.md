@@ -61,4 +61,4 @@ Answer: No. The session and command lifetimes are removed. (suggested answer, ta
 
 ## Blocked
 
-waiting on Steven: 76 recommendations to decide
+waiting on Steven: decisions recorded, ready to close

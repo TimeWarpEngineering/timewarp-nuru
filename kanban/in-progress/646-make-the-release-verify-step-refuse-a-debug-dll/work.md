@@ -10,6 +10,7 @@
 ## Session
 
 2026-12-26 — Amuru 174 is done. Checked review 173 decisions, T33, disposition and RR-build-01 against the current single-assembly gate.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T05:39:56Z
 
 ## Repositories whose packages would be refused
 

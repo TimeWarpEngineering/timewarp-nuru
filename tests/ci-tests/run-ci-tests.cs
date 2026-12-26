@@ -9,6 +9,7 @@
 #endregion
 
 #region Design
+// The SDK cache setting applies to one process, so pass --no-cache again when starting the standalone suite.
 // Runner progress is process stdout because RS0030 bans System.Console in app code.
 // With JARIBU_COVERAGE=1, RunAllTests relaunches this script under dotnet-coverage and returns the child's exit code.
 // The child runs every phase, so the parent stops there.
@@ -44,6 +45,7 @@ if (phase == "multi")
 
 string standaloneRunner = Path.GetFullPath(Path.Combine(ciDir, "..", "ci-standalone", "run-standalone-tests.cs"));
 int standaloneResult = await DotNet.Run()
+  .WithNoCache()
   .WithFile(standaloneRunner)
   .WithWorkingDirectory(Path.GetDirectoryName(standaloneRunner)!)
   .WithNoValidation()

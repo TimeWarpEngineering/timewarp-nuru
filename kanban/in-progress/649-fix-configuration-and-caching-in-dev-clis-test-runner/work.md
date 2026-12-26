@@ -19,7 +19,7 @@
 
 ## Spec corrections
 
-- “Delete the ProjectReference at tests/Directory.Build.props:33” and “put #:project ... timewarp-builder.csproj in each test file” describe the Builder checkout. Nuru references its own library and analyzer. Use the card's WithNoCache() alternative in the shared Jaribu runner. This covers the files that DevCli launches. Direct SDK runs and child processes launched by custom suites keep their own caching and configuration.
+- “Delete the ProjectReference at tests/Directory.Build.props:33” and “put #:project ... timewarp-builder.csproj in each test file” describe the Builder checkout. Nuru references its own library and analyzer. Use the card's WithNoCache() alternative in the shared Jaribu runner. Apply it to Nuru’s nested suite and standalone test launches too. Standalone tests use the shared Debug build. Direct SDK runs and third-party suite internals control their own caching and configuration.
 - “The test command is a private copy” and “delete --filter (RR-dev-cli-02)” refer to Builder's private endpoint. Nuru has no tools/dev-cli/endpoints/test.cs. Its partial TestCommand adds only phase and coverage. The shared route already rejects --filter for Jaribu and exposes it for custom runners. There is no private option to delete here.
 
 ## Review
@@ -33,15 +33,19 @@
 
 ## Results
 
-The shared Jaribu runner now checks project references on each invocation, including references supplied by Directory.Build.props. Named files and suite runfiles default to Release to match dev build. Consumers can select another configuration when registering the runner. A regression test covers both Release and an explicit Debug override.
+The shared Jaribu runner now checks project references on each invocation, including references supplied by Directory.Build.props. Named files and suite runfiles default to Release to match dev build. Consumers can select another configuration when registering the runner. A regression test covers both Release and an explicit Debug override. Nuru passes `--no-cache` again when starting its standalone suite and each standalone file, so children pick up the latest shared Debug assemblies without rebuilding them in parallel.
 
 ### How to validate
 
 - Smoke: Run a file that prints a referenced library value and its assembly configuration through `dev test`. Supply the project reference through Directory.Build.props. Change only the library value and repeat.
 - Expect: Both runs report Release and the second prints the new value. Confirmed with the probe above.
 - `./bin/dev build` passed.
-- `./bin/dev test tests/timewarp-nuru-tests/devcli/dev-test-01-session.cs` passed all 13 tests after correcting two TWA0023 local names.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/dev-test-01-session.cs` passed all 13 tests. All six package hashes matched after the run.
+- `tests/ci-tests/run-ci-tests.cs` has no `#if !JARIBU_MULTI` guard. Checked the nested suite launch below. CI runs the multi-mode suite.
+- `tests/ci-standalone/run-standalone-tests.cs` has no `#if !JARIBU_MULTI` guard. Ran `dotnet run --no-cache --file tests/ci-standalone/run-standalone-tests.cs` using the absolute SDK path and a temporary PATH shim to capture child arguments. Verified five Debug build commands followed by 57 run commands with `--no-cache` and `BuildProjectReferences=false`. CI executes the child tests.
 - `ganda repo audit --fix` passed with 47 checks passed, 0 failures and 3 warnings (kanban-landed, task-live-dead-end, written-paths).
+- Smoke: Run `rg -U 'DotNet\.Run\(\)[^;]*?\.WithFile' tests/ci-*/run-*.cs` and inspect both launches.
+- Expect: Each launch includes `.WithNoCache()` before `.WithFile(...)`. The standalone children keep `BuildProjectReferences=false` after the serial Debug builds.
 
 ### Review
 
@@ -49,3 +53,4 @@ The shared Jaribu runner now checks project references on each invocation, inclu
 - Open: 1 bug (M1, standalone phase children still reuse stale library builds), 1 suggestion (M2, changelog entry), 1 nit (M3, outdated comment in source/Directory.Build.props). No disposition yet; a fix pass is needed.
 - No misread: the Goal restatement matches the task, and the spec corrections hold in this repository.
 - Host files: `review/review-framework.md`, `review/round-1/`.
+- Fix pass 2 addressed M1 in both nested launches, M2 in the Unreleased changelog and M3 in the Release-only packing comment.

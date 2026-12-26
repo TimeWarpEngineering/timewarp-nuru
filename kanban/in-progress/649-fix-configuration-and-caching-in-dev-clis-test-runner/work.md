@@ -26,7 +26,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 - Before changing the runner, used Nuru's installed shared runner with a small runfile that prints Probe.Value and an adjacent library referenced only through the test directory's Directory.Build.props. Ran `./bin/dev test artifacts/probe649/tests/check.cs`, changed only the library from “first” to “second”, and repeated the command. Both runs passed and printed “first” (11.2 s and 2.3 s).
@@ -55,3 +55,6 @@ The shared Jaribu runner now checks project references on each invocation, inclu
 - No misread: the Goal restatement matches the task, and the spec corrections hold in this repository.
 - Host files: `review/review-framework.md`, `review/round-1/`.
 - Fix pass 2 addressed M1 in both nested launches, M2 in the Unreleased changelog and M3 in the Release-only packing comment.
+- Round 2, effort 1, roster `general`, reviewer-claude, 2026-12-27. Commit 03915a776e79903d32a34a517b28f272f157ac2d.
+- Final counts: 0 open, 3 fixed (M1 bug, M2 suggestion, M3 nit), 0 wontfix. No new findings and no misread.
+- Disposition: clean. Host files: `review/round-2/`.

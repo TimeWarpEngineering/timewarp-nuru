@@ -1,5 +1,7 @@
 # Repository review state
 
+- Challenge replies this run: 1
+- Challenge calls this run: 4 of 192
 - Drift RR-x-06: pending
 - Drift RR-x-04: pending
 - Drift RR-x-01: pending
@@ -48,7 +50,7 @@
 - Drift RR-core-07: pending
 - Drift RR-extract-13: pending
 - Drift RR-extract-08: pending
-- Drift RR-emit-11: pending
+- Drift RR-emit-11: Revise grok-4.7 challenge/drift-1/rr-emit-11.md
 - Decisions: unknown
 - Verification: awaiting RR-emit-01, RR-emit-02, RR-emit-03, RR-emit-04, RR-emit-05, RR-emit-06, RR-emit-07, RR-emit-08, RR-emit-09, RR-emit-10, RR-emit-11, RR-emit-12, RR-emit-13, RR-extract-01, RR-extract-02, RR-extract-03, RR-extract-04, RR-extract-05, RR-extract-06, RR-extract-07, RR-extract-08, RR-extract-09, RR-extract-10, RR-extract-11, RR-extract-12, RR-extract-13, RR-core-01, RR-core-02, RR-core-03, RR-core-04, RR-core-05, RR-core-06, RR-core-07, RR-core-08, RR-core-09, RR-core-10, RR-hosts-01, RR-hosts-02, RR-hosts-03, RR-hosts-04, RR-hosts-05, RR-hosts-06, RR-hosts-07, RR-hosts-08, RR-hosts-09, RR-hosts-10, RR-hosts-11, RR-hosts-12, RR-hosts-13, RR-hosts-14, RR-hosts-15, RR-hosts-16, RR-parsing-01, RR-parsing-02, RR-parsing-03, RR-parsing-04, RR-parsing-05, RR-parsing-06, RR-parsing-07, RR-parsing-08, RR-parsing-09, RR-parsing-10, RR-parsing-11, RR-parsing-12, RR-parsing-13, RR-parsing-14, RR-parsing-15, RR-parsing-16, RR-package-01, RR-package-02, RR-package-03, RR-package-04, RR-package-05, RR-package-06, RR-package-07, RR-package-08, RR-package-09, RR-package-10, RR-package-11, RR-package-12, RR-repl-01, RR-repl-02, RR-repl-03, RR-repl-04, RR-repl-05, RR-repl-06, RR-repl-07, RR-repl-08, RR-repl-09, RR-repl-10, RR-repl-11, RR-repl-12, RR-repl-13, RR-repl-14, RR-repl-15, RR-repl-16, RR-repl-17, RR-repl-18, RR-repl-19, RR-devcli-01, RR-devcli-02, RR-devcli-03, RR-devcli-04, RR-devcli-05, RR-devcli-06, RR-devcli-07, RR-devcli-08, RR-devcli-09, RR-devcli-10, RR-devcli-11, RR-devcli-12, RR-devcli-13, RR-devcli-14, RR-devcli-15, RR-devcli-16, RR-gen-model-01, RR-gen-model-02, RR-gen-model-03, RR-gen-model-04, RR-gen-model-05, RR-gen-model-06, RR-gen-model-07, RR-gen-model-08, RR-gen-model-09, RR-gen-model-10, RR-ci-tool-01, RR-ci-tool-02, RR-ci-tool-03, RR-ci-tool-04, RR-ci-tool-05, RR-ci-tool-06, RR-ci-tool-07, RR-ci-tool-08, RR-ci-tool-09, RR-ci-tool-10, RR-ci-tool-11, RR-ci-tool-12, RR-ci-tool-13, RR-ci-tool-14, RR-surface-01, RR-surface-02, RR-surface-04, RR-surface-05, RR-surface-06, RR-surface-07, RR-surface-08, RR-surface-09, RR-surface-10, RR-surface-11, RR-surface-12, RR-x-01, RR-x-02, RR-x-03, RR-x-04, RR-x-05, RR-x-06, RR-x-07 (not double-checked: 0, correction not confirmed: 31)
 - Coverage: partial (see coverage.md)

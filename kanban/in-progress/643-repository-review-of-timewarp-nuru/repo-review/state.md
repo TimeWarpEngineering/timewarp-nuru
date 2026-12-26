@@ -196,9 +196,9 @@
 - Verified RR-emit-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-emit-01
 - Phase: challenge
 - Status: active
-- Next action: challenge round 2: one verdict each, in synthesis ranking order, for the 31 findings round 1 revised (RR-repl-03, RR-devcli-03, RR-hosts-08, RR-repl-04, RR-repl-08, RR-repl-09, RR-surface-02, RR-parsing-01, RR-devcli-04, RR-ci-tool-02, RR-surface-04, RR-extract-08, RR-x-04, RR-parsing-10, RR-repl-13, RR-devcli-11, RR-x-06, RR-parsing-12, RR-ci-tool-08, RR-core-07, RR-parsing-13, RR-gen-model-08, RR-ci-tool-09, RR-surface-12, RR-extract-13, RR-emit-11, RR-repl-17, RR-package-08, RR-package-11, RR-core-10, RR-repl-19). Write challenge/round-2/<challenger>.md. Attack the corrected claim in the round 1 file. No misses were raised. Challenger other than claude-opus-5-6 (raiser of every finding). grok-4.7 / 01a2a327-6b15-7203-bea8-fdb789056208 revised RR-repl-03, RR-devcli-03, and RR-hosts-08 and cannot challenge those three. grok-4.7 / 01a2a33e-d9b0-7f83-b09f-f556a431647e revised the other 28 and cannot challenge them. Session b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4 cannot challenge RR-x-04 or RR-x-06.
-- Snapshot: 6459de92a (see scope.md, Local change identity)
-- Updated: 2026-12-23 by grok-4.7 / 01a2a33e-d9b0-7f83-b09f-f556a431647e
+- Next action: drift pass 1: re-verify RR-hosts-15, RR-package-03, RR-package-04, RR-package-08, RR-package-09, RR-package-11, RR-package-12, RR-ci-tool-14, RR-surface-06, RR-surface-11, RR-x-01 against the current code -> reverify/1-<reviewer>.md; split and re-check the coverage.md rows for changelog.md (drifted paths in drift-1.md); then challenge/drift-1/, disposition, and recommendations as comprehensive.md Snapshot drift says, each next action starting `drift pass 1: <step>`; after the pass: challenge round 2: one verdict each, in synthesis ranking order, for the 31 findings round 1 revised (RR-repl-03, RR-devcli-03, RR-hosts-08, RR-repl-04, RR-repl-08, RR-repl-09, RR-surface-02, RR-parsing-01, RR-devcli-04, RR-ci-tool-02, RR-surface-04, RR-extract-08, RR-x-04, RR-parsing-10, RR-repl-13, RR-devcli-11, RR-x-06, RR-parsing-12, RR-ci-tool-08, RR-core-07, RR-parsing-13, RR-gen-model-08, RR-ci-tool-09, RR-surface-12, RR-extract-13, RR-emit-11, RR-repl-17, RR-package-08, RR-package-11, RR-core-10, RR-repl-19). Write challenge/round-2/<challenger>.md. Attack the corrected claim in the round 1 file. No misses were raised. Challenger other than claude-opus-5-6 (raiser of every finding). grok-4.7 / 01a2a327-6b15-7203-bea8-fdb789056208 revised RR-repl-03, RR-devcli-03, and RR-hosts-08 and cannot challenge those three. grok-4.7 / 01a2a33e-d9b0-7f83-b09f-f556a431647e revised the other 28 and cannot challenge them. Session b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4 cannot challenge RR-x-04 or RR-x-06.
+- Snapshot: 6459de92a (see drift-1.md, Local change identity)
+- Updated: 2026-12-26 by ganda repo review --resume
 
 ## Budgets
 | Budget | Limit | Used |
@@ -228,6 +228,7 @@ Boundary order: emit, extract, core, hosts, parsing, package, repl, devcli, gen-
 - 2026-12-23 synthesis done, claude-opus-5-6 / b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4 -> synthesis.md, findings.md, coverage.md
 - 2026-12-23 challenge round 1 partial, grok-4.7 / 01a2a327-6b15-7203-bea8-fdb789056208 -> challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md, findings.md (ranks 1-26; coverage unchanged)
 - 2026-12-23 challenge round 1 done, grok-4.7 / 01a2a33e-d9b0-7f83-b09f-f556a431647e -> challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md, findings.md (ranks 27-157; coverage unchanged)
+- 2026-12-26 drift 1 recorded by ganda repo review --resume: identity 147fcc6478801b8aade9ee140bfd234be57c9cd0 (was e69de29bb2d1d6434b8b29ae775ad8c2e48c5391, scope.md); 86 drifted paths; unverified RR-hosts-15, RR-package-03, RR-package-04, RR-package-08, RR-package-09, RR-package-11, RR-package-12, RR-ci-tool-14, RR-surface-06, RR-surface-11, RR-x-01 -> drift-1.md, findings.md
 
 ## Failures
 - 2026-12-23 challenge unit on reviewer-grok failed: grok exited 1

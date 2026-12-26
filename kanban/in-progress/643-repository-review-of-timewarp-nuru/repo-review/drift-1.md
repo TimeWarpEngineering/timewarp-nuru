@@ -1,0 +1,206 @@
+# Snapshot drift 1
+
+- Detected: 2026-12-26 by ganda repo review --resume
+- Source checkout: /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-nuru/master (branch master)
+- Reviewed revision: 6459de92ad4567ac893c0b4f7af8f38f1ab3ad7c
+- Previous identity: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 (scope.md)
+- Local change identity: 147fcc6478801b8aade9ee140bfd234be57c9cd0
+- Excluded host folders: kanban/to-do/643-repository-review-of-timewarp-nuru, kanban/in-progress/643-repository-review-of-timewarp-nuru
+
+## Drifted paths
+
+- .gitignore
+- changelog.md
+- documentation/developer/guides/releasing.md
+- documentation/user/features/telemetry.md
+- kanban/done/644-join-the-callers-trace-from-traceparent/review/review-framework.md
+- kanban/done/644-join-the-callers-trace-from-traceparent/review/round-1/general.md
+- kanban/done/644-join-the-callers-trace-from-traceparent/review/round-1/merged.md
+- kanban/done/644-join-the-callers-trace-from-traceparent/review/round-1/verdict.json
+- kanban/done/644-join-the-callers-trace-from-traceparent/review/round-2/general.md
+- kanban/done/644-join-the-callers-trace-from-traceparent/review/round-2/merged.md
+- kanban/done/644-join-the-callers-trace-from-traceparent/review/round-2/verdict.json
+- kanban/done/644-join-the-callers-trace-from-traceparent/task.md
+- kanban/done/644-join-the-callers-trace-from-traceparent/work.md
+- kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/review-framework.md
+- kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-1/general.md
+- kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-1/merged.md
+- kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-1/verdict.json
+- kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-2/general.md
+- kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-2/merged.md
+- kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-2/verdict.json
+- kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-3/general.md
+- kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-3/merged.md
+- kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-3/verdict.json
+- kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/task.md
+- kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/work.md
+- kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/review/review-framework.md
+- kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/review/round-1/general.md
+- kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/review/round-1/merged.md
+- kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/review/round-1/verdict.json
+- kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/review/round-2/general.md
+- kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/review/round-2/merged.md
+- kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/review/round-2/verdict.json
+- kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/task.md
+- kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/work.md
+- kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/review-framework.md
+- kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-1/general.md
+- kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-1/merged.md
+- kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-1/verdict.json
+- kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-2/general.md
+- kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-2/merged.md
+- kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-2/verdict.json
+- kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-3/general.md
+- kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-3/merged.md
+- kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-3/verdict.json
+- kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/task.md
+- kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/work.md
+- kanban/to-do/648-remove-the-unused-amuru-native-file-system-import-from-runfiles/task.md
+- source/Directory.Build.props
+- source/timewarp-nuru-devcli/content/any/build/build-command.cs
+- source/timewarp-nuru-devcli/content/any/endpoints/release-command.cs
+- source/timewarp-nuru-devcli/content/any/endpoints/release-command.guards.cs
+- source/timewarp-nuru-devcli/content/any/release/release-pipeline.cs
+- source/timewarp-nuru-devcli/content/any/release/release-pipeline.gates.cs
+- source/timewarp-nuru-devcli/content/any/release/release-pipeline.publish.cs
+- source/timewarp-nuru-devcli/content/any/services/ci-run-lookup.cs
+- source/timewarp-nuru-devcli/content/any/services/ci-run-promotion.cs
+- source/timewarp-nuru-devcli/content/any/services/dev-cli-json-context.cs
+- source/timewarp-nuru-devcli/content/any/services/nupkg-layout-check.cs
+- source/timewarp-nuru-devcli/content/any/services/publish-state.cs
+- source/timewarp-nuru-devcli/content/any/services/release-guard.cs
+- source/timewarp-nuru-devcli/content/any/services/workflow-stage-span.cs
+- source/timewarp-nuru-devcli/content/any/test-runners/dotnet-dev-test-runner.cs
+- source/timewarp-nuru-devcli/dev-test.md
+- source/timewarp-nuru-devcli/migration-notes.md
+- source/timewarp-nuru-devcli/readme.md
+- source/timewarp-nuru-devcli/timewarp-nuru-devcli.csproj
+- source/timewarp-nuru/telemetry/telemetry-behavior.cs
+- tests/ci-standalone/run-standalone-tests.cs
+- tests/ci-tests/Directory.Build.props
+- tests/devcli-consumer-check/dev-test-runners.cs
+- tests/devcli-consumer-check/devcli-consumer-check.csproj
+- tests/devcli-consumer-check/release-workflow.cs
+- tests/timewarp-nuru-tests/devcli/Directory.Build.props
+- tests/timewarp-nuru-tests/devcli/dev-test-02-endpoint.cs
+- tests/timewarp-nuru-tests/devcli/nupkg-layout-03-release-configuration.cs
+- tests/timewarp-nuru-tests/devcli/promotion-04-json-parse.cs
+- tests/timewarp-nuru-tests/devcli/release-04-pipeline.cs
+- tests/timewarp-nuru-tests/telemetry/telemetry-05-use-telemetry-command-spans.cs
+- tools/dev-cli/Directory.Build.props
+- tools/dev-cli/endpoints/workflow-command.attestation.cs
+- tools/dev-cli/endpoints/workflow-command.cs
+- tools/dev-cli/endpoints/workflow-command.green-key.cs
+- tools/dev-cli/endpoints/workflow-command.publish.cs
+- tools/dev-cli/endpoints/workflow-command.release.cs
+- tools/dev-cli/endpoints/workflow-command.verification.cs
+- tools/dev-cli/telemetry-proof/Directory.Build.props
+
+## Unverified findings
+
+- RR-hosts-15
+- RR-package-03
+- RR-package-04
+- RR-package-08
+- RR-package-09
+- RR-package-11
+- RR-package-12
+- RR-ci-tool-14
+- RR-surface-06
+- RR-surface-11
+- RR-x-01
+
+## Coverage rows to re-verify
+
+- changelog.md
+
+## Changed paths
+
+- abf7f958785b91dae44ab0cce35da866241deab1 .gitignore
+- 52e6d0364dcc4a6bd815c5f325c8af0e9a7f7dee changelog.md
+- 7771dd1f0d01aa48e370a96f0b2ee76e18b7b907 documentation/developer/guides/releasing.md
+- 12c19ca683bf97321b3d937edcb3735e4acf8380 documentation/user/features/telemetry.md
+- ca6621a92469beadfc25362a597735ceab5fd0dc kanban/done/644-join-the-callers-trace-from-traceparent/review/review-framework.md
+- e5274f46e905aa2f85fcb96e3366e260202aea8e kanban/done/644-join-the-callers-trace-from-traceparent/review/round-1/general.md
+- 15988e9dbcf391fcc82186ef6f3f8e941d71b2d9 kanban/done/644-join-the-callers-trace-from-traceparent/review/round-1/merged.md
+- 5279987e1bf2a909420c44050be6df4cb4c100aa kanban/done/644-join-the-callers-trace-from-traceparent/review/round-1/verdict.json
+- da1e7382258003477bfe1b5139d00ec7c237b22c kanban/done/644-join-the-callers-trace-from-traceparent/review/round-2/general.md
+- 1e3fcf633218d6a4ca9711a4928377a03d157121 kanban/done/644-join-the-callers-trace-from-traceparent/review/round-2/merged.md
+- f9c3a17210be785418129b23cfb1c8de515b0b2d kanban/done/644-join-the-callers-trace-from-traceparent/review/round-2/verdict.json
+- 8733a8112c780f0f6d5577ee2107fc8d363cdd4b kanban/done/644-join-the-callers-trace-from-traceparent/task.md
+- e5f913ebcd37396521eb0633791f18a603232bc9 kanban/done/644-join-the-callers-trace-from-traceparent/work.md
+- 6e53c9868c533deff49a3cafc9634660d7adc9b0 kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/review-framework.md
+- c9005bc5b400db4b667d80dace759d863e98d8e4 kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-1/general.md
+- 97070665e7fa05978ec637f247f0ab8a6b4348a6 kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-1/merged.md
+- 235f056b3fcec1064f0ea85619fba144bba1a21a kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-1/verdict.json
+- 77553cd6dbbaba3d72dfdbb7e1268cec6f6e83da kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-2/general.md
+- 25e4ca8830e9f48c7fb073c9bf22c89786bd8dbe kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-2/merged.md
+- 5998bc38ccb708bf06c465381028dedcbbac9892 kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-2/verdict.json
+- de7f74bdcdfa2756428b5d950abd1de0d827e194 kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-3/general.md
+- 052ebd67f41e07f39aca3d9b25c13c6bc3a29fe0 kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-3/merged.md
+- be56c066432249dd6d068955e12bdda3c4e5c0fd kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/review/round-3/verdict.json
+- 3e3c937e848271084a544542cd1f32a4190d24b8 kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/task.md
+- 600e4998d70b203169427ce481523605e51af05f kanban/done/645-ship-shared-build-and-dotnet-test-commands-in-time-warp-nuru-dev-cli/work.md
+- 4cb74158a9b051e0e5e5b4cffe279911df0dc58a kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/review/review-framework.md
+- a0a516487363476d1cfd81ebf1a9a56768c0114e kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/review/round-1/general.md
+- 8cd110849e0144a3b5daffacfcbe14a288f3cc9d kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/review/round-1/merged.md
+- 162a8fe5f92e3993e5125e2bdc6940d20907dea2 kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/review/round-1/verdict.json
+- 4f535c7fefcf3ade9bd728b4845e07592167a3f5 kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/review/round-2/general.md
+- d44cb833efa8558bec46e3e3d6da27774df993f9 kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/review/round-2/merged.md
+- 2a1589b1593f30e7e7e999daed155c45ac661f90 kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/review/round-2/verdict.json
+- 52f1d579daff1d0dce7040d6dbdf932759d8f278 kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/task.md
+- 12943d01048fb8a50ada1ff9831b0bd69f78c190 kanban/done/646-make-the-release-verify-step-refuse-a-debug-dll/work.md
+- 0e000a2aef37dd10492013d3da62788d3c943a6f kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/review-framework.md
+- 2e1d44001a4c5d8443b6090d487ccade8fda6762 kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-1/general.md
+- dd7599310a6039d830b5a0ac574ddae501b826a0 kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-1/merged.md
+- 10ed2272dc549d2f66b1ccf06289bc0014fca114 kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-1/verdict.json
+- 86886b154a7fdda0b1546bcc8f2964febb6bf793 kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-2/general.md
+- b05b84ff6d4b9f5d23f47f5b8f5bf05329e53e43 kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-2/merged.md
+- 1fcc0ac05d8affad3f1ee06fe64d4f39e83d35eb kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-2/verdict.json
+- 213a014f73ac7371f8e71a31a03de272c59da6a8 kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-3/general.md
+- 31d1c8a17f6e3aaafd2c33f23798bd8d253de0d9 kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-3/merged.md
+- bc2fc11d01562b7159397e940e63ab2143519226 kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/review/round-3/verdict.json
+- 868f354039e94a72053b6230108c0c79423501af kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/task.md
+- 8cf9aa59ad4ea95703d40f52f068f3101c709135 kanban/done/647-move-the-release-pipeline-into-time-warp-nuru-dev-cli/work.md
+- 44cd931f76781acf3c8f63fac259f45416a7b82b kanban/to-do/648-remove-the-unused-amuru-native-file-system-import-from-runfiles/task.md
+- f07dcc875011f146fc53c66c63a333fb9d6eafba source/Directory.Build.props
+- 11cf377a870997c6a035861805edcc28c19e911d source/timewarp-nuru-devcli/content/any/build/build-command.cs
+- 9a2eb2f503a439112f98cfe96735317289618c17 source/timewarp-nuru-devcli/content/any/endpoints/release-command.cs
+- b1a429596235b53db9456064c8284c2f950c41de source/timewarp-nuru-devcli/content/any/endpoints/release-command.guards.cs
+- 602809a2efb3e8aba36e4001ddb1a68b18303385 source/timewarp-nuru-devcli/content/any/release/release-pipeline.cs
+- 08d9fb565f4fd444865de5af5e4e504d01361311 source/timewarp-nuru-devcli/content/any/release/release-pipeline.gates.cs
+- 8ccb06ce1699fd07767d4c13cb309f2d02e388af source/timewarp-nuru-devcli/content/any/release/release-pipeline.publish.cs
+- 49e68163c1406f54e222771d908ef11bbffdaa9d source/timewarp-nuru-devcli/content/any/services/ci-run-lookup.cs
+- ae774c449d70ecf25daae602a1c6d97c220e32ba source/timewarp-nuru-devcli/content/any/services/ci-run-promotion.cs
+- 425c4b4138d2be5306aa79eca8f5f2c30494b296 source/timewarp-nuru-devcli/content/any/services/dev-cli-json-context.cs
+- 7c1bf4ba3e0791242ae24d3e90d060f0a41c1640 source/timewarp-nuru-devcli/content/any/services/nupkg-layout-check.cs
+- 13c7ce8506ea485e2c7f95682069d08a752723b9 source/timewarp-nuru-devcli/content/any/services/publish-state.cs
+- 3a17175e4a108517d2e916e40399a56a55d859b7 source/timewarp-nuru-devcli/content/any/services/release-guard.cs
+- 9bfd657bbfd211b1928ab85a30d3371cc50a3179 source/timewarp-nuru-devcli/content/any/services/workflow-stage-span.cs
+- 64a2d905c6f3d88c93385f89e6beab8d760bdb7c source/timewarp-nuru-devcli/content/any/test-runners/dotnet-dev-test-runner.cs
+- c6d236ea426a93b4a17aa9938253870c3d6626f4 source/timewarp-nuru-devcli/dev-test.md
+- 65219809b4d5e625934dab05fea266fad420d895 source/timewarp-nuru-devcli/migration-notes.md
+- 02069636626eab32643ac184db09c8853546961c source/timewarp-nuru-devcli/readme.md
+- 60245287c24c1ce74413c4e673964d3f6dbf4991 source/timewarp-nuru-devcli/timewarp-nuru-devcli.csproj
+- a3ffdfa75afc1769b01aec996c051d044df751bb source/timewarp-nuru/telemetry/telemetry-behavior.cs
+- 8b572e2d2b116d073954b69e6b9254c1576464b5 tests/ci-standalone/run-standalone-tests.cs
+- 41d59f49a8709078f47df824e773b7b0ba3412a8 tests/ci-tests/Directory.Build.props
+- a7ba7f6e48361bb40991d41f2b402ed8d3c57176 tests/devcli-consumer-check/dev-test-runners.cs
+- 481d2eb67058a65c82cd5c3ad820a35af8a1c88d tests/devcli-consumer-check/devcli-consumer-check.csproj
+- 3764f8cd69db9227926d6fbb733fc61c2946e0fe tests/devcli-consumer-check/release-workflow.cs
+- b547db7dccb437dbdff336b26f1efe179bdaa03f tests/timewarp-nuru-tests/devcli/Directory.Build.props
+- 8f1737a15b797b16aa14f539b9d652c67741b9c0 tests/timewarp-nuru-tests/devcli/dev-test-02-endpoint.cs
+- c4212823cb67b4c15ac8270428c8ae696fa3c71e tests/timewarp-nuru-tests/devcli/nupkg-layout-03-release-configuration.cs
+- b5220dc9594b2b1673565c2038ca008401b5abb9 tests/timewarp-nuru-tests/devcli/promotion-04-json-parse.cs
+- 50288fd2a246ad6996274ee62fe36a4fd67aea12 tests/timewarp-nuru-tests/devcli/release-04-pipeline.cs
+- 41a2d5c8a402e7c3a4ba465132ef951603e07360 tests/timewarp-nuru-tests/telemetry/telemetry-05-use-telemetry-command-spans.cs
+- e5bee8485e1e806abf9f2cb7e830fb0377ef5e95 tools/dev-cli/Directory.Build.props
+- gone tools/dev-cli/endpoints/workflow-command.attestation.cs
+- d6b52c93b6f2f35572832953f2f6cf14120f3ccd tools/dev-cli/endpoints/workflow-command.cs
+- f91a51ccf84faa02f30e89cf6e0768ab730c95b6 tools/dev-cli/endpoints/workflow-command.green-key.cs
+- gone tools/dev-cli/endpoints/workflow-command.publish.cs
+- gone tools/dev-cli/endpoints/workflow-command.release.cs
+- efb44d07061c93fa1bba6e9be6a4ef5e1802b462 tools/dev-cli/endpoints/workflow-command.verification.cs
+- 0126906d969357a239e642a9b217905db76f837f tools/dev-cli/telemetry-proof/Directory.Build.props
+
+Status: complete

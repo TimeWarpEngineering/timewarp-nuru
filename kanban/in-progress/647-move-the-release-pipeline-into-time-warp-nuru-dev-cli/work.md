@@ -8,6 +8,8 @@ Move the release pipeline into TimeWarp.Nuru.DevCli
 - Do not change the other repositories here, and do not cut a release.
 
 ## Session
+Fix pass 3 follows the goal and checklist above and addresses M7 through M9.
+
 Fix pass 2 follows the goal and all checklist items above, addressing M1 through M6.
 
 2026-12-26 · Task 646 is done. Read Amuru 173 decisions, T34, disposition and RR-build-06. Compared the four named method bodies and surrounding release paths on the nine local master checkouts before extraction.
@@ -18,6 +20,7 @@ Nuru checks downloaded DLL configuration and optimization after package-set veri
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T06:06:22Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 16cd013f-7f8c-42f2-82a1-03e9fc7e7548, max-turns 200, artifacts verdict.json — 2026-12-26T06:09:20Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T06:17:04Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T06:26:12Z
 
 ## Results
 
@@ -53,6 +56,21 @@ Effort 3, roster general, reviewed 3565d6de0. Open: 4 bugs (M1 to M4), 2 suggest
 
 The reviewer ran one targeted command, `dotnet build` in `tests/devcli-consumer-check`, to check M1. It failed with CS0103 on `JsonSerializer` at `release-pipeline.gates.cs(176,58)`. CI runs the same build in the samples stage. The findings are in `review/round-1/`.
 
+### Review round 2
+
+Effort 2, roster general, reviewed 5195d6c31 (delta since 3565d6de0). M1 to M6 are fixed. Open: 2 suggestions (M7 consumer check does not compile `release/`, M8 no changelog entry) and 1 nit (M9 stale reference in `release-guard.cs`). No disposition yet, because findings are open. The goal restatement still matches the task.
+
+The reviewer ran one targeted check for M7: `dotnet build tests/devcli-consumer-check` with `release/*.cs` and a class that constructs `ReleasePipeline` added from a temporary targets file outside the repo. It built with no warnings or errors, so the shipped sources compile for a consumer today. The first attempt failed on a mistake in the reviewer's own probe class, not on product code.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+- Round 2: Blocked — open M7, M8, M9
+
+### Fix pass 3 validation
+
+- M7. The consumer project now includes `release/*.cs`. Smoke with `dotnet build tests/devcli-consumer-check`. Expect the documented constructor with feed and notifyAsync and the RunAsync call to compile under consumer analyzers without executing a release.
+- M8 and M9. Added the adoption link under Unreleased and corrected the release guard's references to all three status enums.
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/devcli-consumer-check/release-workflow.cs` passed the consumer build above with zero warnings and errors. It is a compile-only fixture without a standalone Jaribu guard. CI compiles it in the samples stage.
+- `ganda repo audit --fix` passed 44 checks with zero failures. Two notices concerned task 643 and a live-task store read failure.

@@ -1,18 +1,18 @@
 # Repository review state
 
-- Challenge replies this run: 12
+- Challenge replies this run: 13
 - Challenge calls this run: 14 of 192
 - Drift RR-x-06: pending
 - Drift RR-x-04: pending
 - Drift RR-x-01: pending
 - Revised RR-x-01: claude-opus-5-6
-- Drift RR-surface-12: pending
-- Drift RR-surface-11: pending
+- Drift RR-surface-12: Revise grok-4.7 challenge/drift-1/rr-surface-12.md
+- Drift RR-surface-11: Uphold grok-4.7 challenge/drift-1/rr-surface-11.md
 - Revised RR-surface-11: claude-opus-5-6
-- Drift RR-surface-06: pending
+- Drift RR-surface-06: Uphold grok-4.7 challenge/drift-1/rr-surface-06.md
 - Revised RR-surface-06: claude-opus-5-6
-- Drift RR-surface-04: pending
-- Drift RR-surface-02: pending
+- Drift RR-surface-04: Revise grok-4.7 challenge/drift-1/rr-surface-04.md
+- Drift RR-surface-02: Revise grok-4.7 challenge/drift-1/rr-surface-02.md
 - Drift RR-ci-tool-14: Uphold grok-4.7 challenge/drift-1/rr-ci-tool-14.md
 - Revised RR-ci-tool-14: claude-opus-5-6
 - Drift RR-ci-tool-09: Revise grok-4.7 challenge/drift-1/rr-ci-tool-09.md

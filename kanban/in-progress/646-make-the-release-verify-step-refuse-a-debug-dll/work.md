@@ -48,10 +48,13 @@ Release verification now inspects every DLL in the downloaded packages before pu
 
 ### Review disposition
 
-- Round 1 (effort 1, general, commit de21df3bc): 0 bugs, 2 open suggestions, both documentation. M1 is the release guide's Step 5/6. M2 is the changelog and the DevCli migration notes. Fix pass requested, so the disposition is pending. The code has no findings.
+- Round 1 (effort 1, general, commit de21df3bc): 0 bugs, 2 open suggestions, both documentation. M1 is the release guide's Step 5/6. M2 is the changelog and the DevCli migration notes. A fix pass was requested. The code has no findings.
 - One targeted check: a read-only scan of cached and local packages for the 0x107 Debuggable value. It agrees with the list above for TimeWarp.Amuru beta.18 and beta.19, TimeWarp.Builder beta.3 and TimeWarp.Nuru.Search beta.31. The other TimeWarp.Nuru packages in `artifacts/packages` are clean.
-- Files: `review/review-framework.md`, `review/round-1/`.
+- Round 2 (effort 1, general, commit e5a21ed7b): M1 and M2 are fixed, and there are no new findings. The review compared the new text with the release endpoint and the shared helper.
+- Final counts: bug 0; suggestion 0 open, 2 fixed, 0 wontfix; nit 0. Disposition: `clean`.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done

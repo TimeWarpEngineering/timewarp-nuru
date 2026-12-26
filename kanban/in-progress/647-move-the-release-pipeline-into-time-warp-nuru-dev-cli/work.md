@@ -8,6 +8,8 @@ Move the release pipeline into TimeWarp.Nuru.DevCli
 - Do not change the other repositories here, and do not cut a release.
 
 ## Session
+Fix pass 3 follows the goal and checklist above and addresses M7 through M9.
+
 Fix pass 2 follows the goal and all checklist items above, addressing M1 through M6.
 
 2026-12-26 · Task 646 is done. Read Amuru 173 decisions, T34, disposition and RR-build-06. Compared the four named method bodies and surrounding release paths on the nine local master checkouts before extraction.
@@ -63,3 +65,11 @@ The reviewer ran one targeted check for M7: `dotnet build tests/devcli-consumer-
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Round 2: Blocked — open M7, M8, M9
+
+### Fix pass 3 validation
+
+- M7. The consumer project now includes `release/*.cs`. Smoke with `dotnet build tests/devcli-consumer-check`. Expect the documented constructor with feed and notifyAsync and the RunAsync call to compile under consumer analyzers without executing a release.
+- M8 and M9. Added the adoption link under Unreleased and corrected the release guard's references to all three status enums.
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/devcli-consumer-check/release-workflow.cs` passed the consumer build above with zero warnings and errors. It is a compile-only fixture without a standalone Jaribu guard. CI compiles it in the samples stage.
+- `ganda repo audit --fix` passed 44 checks with zero failures. Two notices concerned task 643 and a live-task store read failure.

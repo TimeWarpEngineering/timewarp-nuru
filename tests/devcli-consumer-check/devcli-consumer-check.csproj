@@ -55,8 +55,9 @@
   <Import Project="../../source/timewarp-nuru-devcli/build/TimeWarp.Nuru.DevCli.props" />
 
   <ItemGroup>
-    <!-- Compile both opt-in commands and both runner choices under consumer settings. -->
+    <!-- Compile the opt-in commands, both test runners and the release pipeline under consumer settings. -->
     <Compile Include="$(NuruDevCliContentDirectory)build/build-command.cs" />
+    <Compile Include="$(NuruDevCliContentDirectory)release/*.cs" />
     <Compile Include="$(NuruDevCliContentDirectory)test/*.cs" />
     <Compile Include="$(NuruDevCliContentDirectory)test-runners/jaribu-dev-test-runner.cs" />
     <Compile Include="$(NuruDevCliContentDirectory)test-runners/dotnet-dev-test-runner.cs" />

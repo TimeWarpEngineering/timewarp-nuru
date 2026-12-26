@@ -21,8 +21,8 @@
 // first); behind-only means origin has moved (pull first); both nonzero is a
 // genuine divergence needing manual reconciliation — three distinct messages,
 // matching the repo's fail-loud precedent of not collapsing distinct verdicts
-// into one message (ci-run-promotion.cs LocateRunStatus, workflow-command.cs
-// TagPinStatus/AncestorCheckStatus). Negative counts are impossible from a
+// into one message (see ReleasePipeline's LocateRunStatus, TagPinStatus and
+// AncestorCheckStatus in release/release-pipeline.publish.cs). Negative counts are impossible from a
 // real `git rev-list --count` and indicate a caller bug, not a guard outcome
 // — both throw ArgumentOutOfRangeException (publish-state.cs precedent).
 //

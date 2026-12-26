@@ -18,6 +18,11 @@
 
 - Implementation under ganda task work 651, 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:28:40Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 4d1da353-93b6-479e-b2f0-ca35099dd36f, max-turns 80, artifacts verdict.json — 2026-12-26T23:31:03Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
@@ -40,3 +45,8 @@ Nuru now preserves operation Details in the generated capabilities catalog. Rout
 - `operation-endpoint-derivation-groups.cs` passed 11/11.
 - `mcphost-01b-tools-protocol.cs` passed 10/10.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one live task the store could not read and 104 unmatched written paths.
+
+### Review
+
+- Round 1, effort 1, roster `general`: 0 bugs, 3 suggestions open (M1 to M3). The restatement matches the task, so there is no misread.
+- Disposition: pending a fix pass. Findings are in `review/round-1/`.

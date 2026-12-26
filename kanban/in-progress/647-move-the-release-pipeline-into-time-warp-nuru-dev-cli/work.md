@@ -62,6 +62,12 @@ Effort 2, roster general, reviewed 5195d6c31 (delta since 3565d6de0). M1 to M6 a
 
 The reviewer ran one targeted check for M7: `dotnet build tests/devcli-consumer-check` with `release/*.cs` and a class that constructs `ReleasePipeline` added from a temporary targets file outside the repo. It built with no warnings or errors, so the shipped sources compile for a consumer today. The first attempt failed on a mistake in the reviewer's own probe class, not on product code.
 
+### Review round 3 and disposition
+
+Effort 2, roster general, reviewed c94a9f5b6 (delta since 5195d6c31, product commit 5bd6c5dce). M7, M8 and M9 are fixed, and there are no new findings. The goal restatement still matches the task. The reviewer ran no build or test this round.
+
+Disposition: `clean` after 3 rounds. Final counts: 4 bugs, 4 suggestions and 1 nit, all fixed. None open, none wontfix. The findings are in `review/round-1/` to `review/round-3/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
@@ -74,3 +80,4 @@ The reviewer ran one targeted check for M7: `dotnet build tests/devcli-consumer-
 - `./bin/dev build` passed with zero warnings and errors.
 - `tests/devcli-consumer-check/release-workflow.cs` passed the consumer build above with zero warnings and errors. It is a compile-only fixture without a standalone Jaribu guard. CI compiles it in the samples stage.
 - `ganda repo audit --fix` passed 44 checks with zero failures. Two notices concerned task 643 and a live-task store read failure.
+- Round 3: Done

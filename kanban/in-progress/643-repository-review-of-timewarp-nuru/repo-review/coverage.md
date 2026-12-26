@@ -17,7 +17,8 @@ as coverage.
 | `an/generators/type-syntax-resolver.cs` | extract | examined | read in full |
 | Generator tests 31, 37, 40, 41 and 42 | extract | sampled | read or searched only where a finding needed them |
 | Org repositories, trigger searches | extract | sampled | text searches of `master` checkouts, not a review of them |
-| `source/timewarp-nuru/` hand-written `.cs`, except the `repl` paths | core | examined | every file read |
+| `source/timewarp-nuru/` hand-written `.cs`, except the `repl` paths and the next row | core | examined | every file read |
+| `source/timewarp-nuru/telemetry/telemetry-behavior.cs` | core | sampled | changed after the boundary review; only the diff was read |
 | `source/timewarp-nuru/internals-visible-to.g.cs` | core | skipped | generated list; its grants belong to `package` |
 | Conversion, REPL scope, call context and daemon concurrency tests | core | sampled | read or searched only where a finding needed them |
 | Org repositories, API use searches | core | sampled | text searches of `master` checkouts, not a review of them |
@@ -38,12 +39,12 @@ as coverage.
 | Lexer, parser and generator tests | parsing | sampled | read or searched only where a finding needed them |
 | Pattern and analyzer documents | parsing | sampled | sections that describe the rules in RR-parsing findings |
 | Org repositories, pattern and endpoint searches | parsing | sampled | text searches of `master` checkouts, not a review of them |
-| All `source/**/*.csproj`, `source/Directory.Build.*` | package | examined | every file read |
+| All `source/**/*.csproj`, `source/Directory.Build.*` | package | examined | every file read; the two that changed were read again in drift pass 1 |
 | `source/timewarp-nuru-build/` | package | examined | every file read |
 | `source/timewarp-nuru-devcli/build/` | package | examined | read in full |
 | Root props, targets, `msbuild/`, `global.json`, `nuget.config`, `timewarp-nuru.slnx`, `BannedSymbols.txt`, `.editorconfig` | package | examined | every file read |
 | `runfiles/` | package | examined | every file read |
-| `tests/devcli-consumer-check/` | package | examined | every file read |
+| `tests/devcli-consumer-check/` | package | examined | every file read; the three that changed were read again in drift pass 1 |
 | Three `internals-visible-to.g.cs` files | package | examined | one compared with the current test files; the inventory records all three as one blob |
 | Published packages `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` | package | examined | file list, nuspec and readme |
 | Other published packages | package | skipped | not in the local package cache |
@@ -57,9 +58,11 @@ as coverage.
 | REPL and completion tests | repl | sampled | names, and the parts a finding needed |
 | REPL and completion documents | repl | sampled | searched for the behavior in RR-repl findings |
 | Org repositories, REPL and completion use | repl | sampled | text searches of `master` checkouts, not a review of them |
-| `source/timewarp-nuru-devcli/content/` | devcli | examined | every file read |
+| `source/timewarp-nuru-devcli/content/`, files that did not change | devcli | examined | every file read |
+| `source/timewarp-nuru-devcli/content/`, changed files, `build/`, `dotnet-dev-test-runner.cs` and the two new files in `services/` | devcli | sampled | changed or added after the boundary review; diffs read in part, no boundary review |
+| `source/timewarp-nuru-devcli/content/any/release/` | devcli | sampled | added after the boundary review; about 120 of 754 lines read, no boundary review |
 | `readme.md`, `dev-audit.md`, `dev-config.md`, `dev-doctor.md` of DevCli | devcli | examined | read and compared with the code |
-| `dev-test.md`, `migration-notes.md` of DevCli | devcli | sampled | first part, and a search for the attestation option |
+| `dev-test.md`, `migration-notes.md` of DevCli | devcli | sampled | first part, a search for the attestation option, and the sections added by the drift |
 | DevCli tests, `tests/timewarp-nuru-tests/devcli/` | devcli | sampled | file names, and test names in five files |
 | DevCli behavior on Windows and macOS | devcli | unverified | not available to the reviewer |
 | Org repositories, use of DevCli | devcli | sampled | text searches of `master` checkouts and `dev doctor` without `--fix`, not a review of them |
@@ -68,7 +71,8 @@ as coverage.
 | `an/generators/ir-builders/` with `abstractions/` | gen-model | examined | every file read |
 | Generator test 37 (caching) | gen-model | sampled | its Design region and assertions |
 | Org repositories, trigger searches and CLI route lists | gen-model | sampled | text searches of `master` checkouts, and `--capabilities` of ganda and 26 dev CLIs, not a review of them |
-| `tools/dev-cli/` | ci-tool | examined | every file read |
+| `tools/dev-cli/`, files that did not change | ci-tool | examined | every file read |
+| `tools/dev-cli/endpoints/workflow-command*.cs` and the two changed `Directory.Build.props` | ci-tool | sampled | changed after the boundary review; only diffs read; three partial files moved to DevCli |
 | `.github/` | ci-tool | examined | the workflow and the one local action |
 | `.tools/timewarp/dev-cli/dev.jsonc` | ci-tool | examined | read in full |
 | `.config/dotnet-tools.json` | ci-tool | examined | in no boundary of `scope.md`; read for RR-ci-tool-05 |
@@ -85,6 +89,8 @@ as coverage.
 | Other documentation | surface | sampled | link and snippet scripts over all pages; about 10 pages read in part |
 | `benchmarks/` | surface | sampled | file list, two result files, one app and one script |
 | `spikes/`, `.agent/` | surface | sampled | file lists, the spike's readme and the agent instructions |
-| `changelog.md` | surface | sampled | first entries only |
+| `changelog.md`, entries of tasks 644 to 647 | surface | examined | added by the drift; compared with the code, and their links resolve |
+| `changelog.md`, the rest | surface | sampled | first entries only |
 | Community feedback, posts and presentations | surface | skipped | history, not a description of the product |
+| `.gitignore` | none | sampled | in no boundary of `scope.md`; the one line added by the drift was read |
 | Files behind RR-x-01 to RR-x-07 | synthesis | sampled | read or searched only to check cross-boundary claims; no area above changes status |

@@ -1,0 +1,9 @@
+# RR-parsing-10 by grok-4.7 (reviewer-grok)
+
+RR-parsing-10 Revise
+`nameof` matches the stated rule. `DetectClosures` (`handler-validator.cs:251-254`) records every identifier whose symbol is null, and the Design at `:25-26` says an unresolved lambda identifier is a closure. Nothing skips an invocation named `nameof`. `(string env) => $"{nameof(env)}={env}"` therefore reports NURU_H002 for `nameof`. That rejects valid code, and changing it means changing that Design sentence. The trigger stays constructed.
+The fallback promise does not match the emitter. NURU_H004 is a warning (`diagnostic-descriptors.handler.cs:53-60`). The message says generation will be skipped and the delegate invoker will run. `DispatchWithHandler` stores the diagnostic and still extracts the handler (`dsl-interpreter.route-dispatch.cs:256-271`). `EmitMethodInvocation` (`handler-invoker-emitter.command.cs:356-376`) still emits `Type.Method` inside `file static partial class GeneratedInterceptor` (`interceptor-emitter.scaffold.cs:102`). A private or protected method is not visible there, so the build fails with CS0122. No delegate invoker implements that fallback. The same check reads only the method's accessibility (`handler-validator.cs:176-181` and `:209-216`), so a public static method on a private nested type is not warned and is still inaccessible. Tests suppress NURU_H004 (`tests/Directory.Build.props:17`); the handlers that compile, such as `ThrowHandler`, are internal (`routing-43-cli-failures.cs:62`).
+Corrected claim: Violation, constructed, for the H004 text and the continued emit. `nameof` is the unresolved-identifier rule, not a break of it. Fix: make H004 an error, do not emit that route, and delete the delegate-invoker sentence. Also reject a method whose containing type is inaccessible from the generated file class. Skipping `nameof` is a separate Design change.
+
+
+Status: complete

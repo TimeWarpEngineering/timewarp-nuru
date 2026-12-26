@@ -15,6 +15,7 @@ All nine probe the version tag, resolve its commit against HEAD, check ancestry 
 
 Nuru checks downloaded DLL configuration and optimization after package-set verification, traces stages and reuses downloads for green-key carry. Amuru and Multiavatar dispatch software-site updates with package versions. Builder, Taratibu, Muundo, Pele and Ramani use NuGet.org with differing source constants and credential checks. Amuru reports push failure via exit status while Nuru throws. Keep Nuru's fail-closed gates and allow feed and post-publish customization. No other repository changes.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T06:06:22Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 16cd013f-7f8c-42f2-82a1-03e9fc7e7548, max-turns 200, artifacts verdict.json — 2026-12-26T06:09:20Z
 
 ## Results
 
@@ -30,3 +31,13 @@ TimeWarp.Nuru.DevCli now owns release promotion from the tag and ancestry gates 
 - The dry run authenticated and refused the dirty tree. After the product commit it confirmed a clean tree and exited 1 at the master-only guard. This does not exercise a successful master preview or live run selection.
 - `GITHUB_EVENT_NAME=release GITHUB_REF_NAME=invalid-test-tag ./bin/dev workflow --mode release` entered the shared pipeline and exited 1 at stage 1 as expected, reporting the required v4.0.0-beta.32 tag. Nothing was published.
 - `ganda repo audit --fix` passed 44 checks with zero failures. Two notices concerned task 643 and a live-task store read.
+
+### Review round 1
+
+Effort 3, roster general, reviewed 3565d6de0. Open: 4 bugs (M1 to M4), 2 suggestions (M5, M6). No disposition yet, because findings are open. The goal restatement matches the task, so no misread is recorded.
+
+The reviewer ran one targeted command, `dotnet build` in `tests/devcli-consumer-check`, to check M1. It failed with CS0103 on `JsonSerializer` at `release-pipeline.gates.cs(176,58)`. CI runs the same build in the samples stage. The findings are in `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6

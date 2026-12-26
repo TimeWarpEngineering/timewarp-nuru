@@ -46,7 +46,15 @@ Nuru now preserves operation Details in the generated capabilities catalog. Rout
 - `mcphost-01b-tools-protocol.cs` passed 10/10.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one live task the store could not read and 104 unmatched written paths.
 
+#### Round 1 fixes
+
+- Smoke with a single default route that declares a summary and multiline Details without parameters, options or examples. Run `--help`.
+- Expect both texts on the root page, preserved indentation and no Commands section.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/help/help-11-root-default-route-parameters.cs` passed 7/7.
+- `ganda repo audit --fix` passed 48 checks with zero failures. The same warnings remain for one unreadable live task and 104 unmatched paths.
+
 ### Review
 
 - Round 1, effort 1, roster `general`: 0 bugs, 3 suggestions open (M1 to M3). The restatement matches the task, so there is no misread.
-- Disposition: pending a fix pass. Findings are in `review/round-1/`.
+- Disposition: M1 added the default-route regression test. M2 placed Details after Title and updated the four Design regions. M3 updated the three references and the changelog. Findings are in `review/round-1/`.

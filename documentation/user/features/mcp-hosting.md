@@ -68,7 +68,7 @@ await web.RunAsync();
 | Tool field | Source |
 |------------|--------|
 | `name` | The route's literal words, including any route-group prefix, joined by `_`: `config set {key} {value}` is `config_set`. An `[Operation(Group)]` path is metadata and adds no words. Characters outside `A-Z a-z 0-9 _ - .` become `_`. A route with no literal words is `default`. If two routes get the same name, the later one in catalog order gets `_2`, then `_3`, and so on. |
-| `description` | The route description |
+| `description` | The route summary and `[Operation(Details)]`, separated by a blank line. If only one is present, the tool uses it alone. |
 | `inputSchema` | JSON Schema from `parameters[]` and `options[]` (below) |
 | `title` | `[Operation(Title)]` on a contract, `[DisplayName]` on a `[NuruRoute]` class that is not an operation, or a host override (below) |
 | `annotations` | From the endpoint kind, `[Destructive]`, `[OpenWorld]`, and the title source above, with host overrides (below) |

@@ -11,7 +11,7 @@
 //   `global::Inner`) that only the handler parameter type qualifies.
 // - An option default publishes the display value only, because the code literal can be default!, null!, or a
 //   field reference.
-// - Optional hints ([Destructive], [LocalOnly], [OpenWorld], operation title) are set only when declared,
+// - Optional fields ([Destructive], [LocalOnly], [OpenWorld], Title, Details) are set only when declared,
 //   otherwise null and omitted from JSON. Examples are omitted when a route has none; ReturnType is always
 //   emitted.
 // - ReturnType for OneOf<TSuccess, SharedProblemDetails> is TSuccess, because the generated invoker unwraps

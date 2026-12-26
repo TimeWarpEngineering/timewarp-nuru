@@ -151,6 +151,6 @@ With the opt-in and a problem renderer, a `--json-args` error (a bind failure, o
 
 ## Capabilities
 
-`--capabilities` uses one `OptionCapability` shape for derived and attribute-declared options. A derived endpoint has the same fields: `name`, `type`, `required`, `isFlag`, `isRepeated`, and, when they apply, `description`, `defaultValue`, and `allowedValues`. A JSON member's `type` is `json` plus the CLR type name, and its `schema` is the JSON Schema of that type. `groupPath` is the group decision above. The tool hints above add `destructive`, `openWorld` and `title` to the endpoint.
+`--capabilities` uses one `OptionCapability` shape for derived and attribute-declared options. A derived endpoint has the same fields: `name`, `type`, `required`, `isFlag`, `isRepeated`, and, when they apply, `description`, `defaultValue`, and `allowedValues`. A JSON member's `type` is `json` plus the CLR type name, and its `schema` is the JSON Schema of that type. `groupPath` is the group decision above. The tool hints above add `destructive`, `openWorld` and `title` to the endpoint. A nonblank `[Operation(Details)]` adds `details` alongside the short description.
 
 `[NuruRoute]` still overrides the operation name and description. `[Parameter]` and `[Option]` still override a single member, including a lowercase long form or a positional parameter.

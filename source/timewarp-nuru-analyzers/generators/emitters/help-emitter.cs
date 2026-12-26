@@ -6,11 +6,11 @@
 #region Design
 // A root default route has no command literal, so per-route help never runs for it
 // (RouteHelpEmitter skips a route whose literal prefix is empty). Root help prints that
-// route's parameters, options, examples, and description on the root page and omits the
+// route's description, Details, parameters, options, and examples and omits the
 // blank command row. A description-only default route stays under Commands, which is the
 // only place its description is shown. A named command stays a command row; its parameters
 // stay on that command's help page.
-// - A default route with parameters, options, or examples is promoted to the root page, and the usage line
+// - A default route with parameters, options, examples, or Details is promoted to the root page, and the usage line
 //   adds its pattern, concatenated rather than interpolated because parameter braces are not format holes.
 // - A command row shows the command name only (group prefix pattern, else the first literal), falling back to
 //   FullPattern when no literal exists. Routes are grouped by GroupPrefix, and a [NuruRouteGroup(Description

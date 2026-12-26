@@ -2,7 +2,7 @@
 #:project $(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj
 
 #region Purpose
-// Root --help lists parameters, options, and examples of a default route, which has no command
+// Root --help lists parameters, options, examples, and operation details of a default route, which has no command
 // page of its own. Named-command details stay on that command's help.
 #endregion
 
@@ -128,6 +128,24 @@ public class RootDefaultRouteParametersTests
     output.ShouldNotContain("Commands:");
   }
 
+  public static async Task Should_promote_a_default_route_with_operation_details()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .WithName("tool")
+      .Map<RootHelpSummaryQuery>()
+      .Build();
+
+    int exitCode = await nuruApp.RunAsync(["--help"]);
+    string output = testTerminal.Output;
+
+    exitCode.ShouldBe(0);
+    output.ShouldContain("Show the report");
+    output.ShouldContain("Includes totals.\n  Grouped by month.");
+    output.ShouldNotContain("Commands:");
+  }
+
   public static async Task Should_keep_a_description_only_default_route_under_commands()
   {
     using TestTerminal testTerminal = new();
@@ -171,6 +189,21 @@ public class RootDefaultRouteParametersTests
   }
 }
 
+}
+
+[NuruRoute("")]
+[TimeWarp.Contracts.Operation("report", Description = "Show the report", Details = "Includes totals.\n  Grouped by month.")]
+internal sealed class RootHelpSummaryQuery : IQuery<string>
+{
+  internal sealed class Handler : IRequestHandler<RootHelpSummaryQuery, string>
+  {
+    public ValueTask<string> Handle(RootHelpSummaryQuery query, CancellationToken cancellationToken)
+    {
+      _ = query;
+      _ = cancellationToken;
+      return ValueTask.FromResult("report");
+    }
+  }
 }
 
 [NuruRoute("", Description = "Convert a file")]

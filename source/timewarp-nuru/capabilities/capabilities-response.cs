@@ -13,7 +13,7 @@
 //   ignoring case, the same rule `--capabilities --group-filter` uses. A blank filter keeps every
 //   endpoint. The result records the filter and drops groups outside it.
 // - Null optional members (Groups, Examples, ReturnType, Destructive, LocalOnly, OpenWorld, Title,
-//   Schema) mean "not declared" and are omitted from JSON rather than written as false or empty.
+//   Details, Schema) mean "not declared" and are omitted from JSON rather than written as false or empty.
 // - Invocation.Standard is the single object every generated app emits: argv values override JSON
 //   values for the same name, and unknown JSON keys are an error.
 // - ReturnTypeKind mirrors the generated output strategy: Unit is no value, Primitive is a scalar
@@ -129,9 +129,9 @@ public sealed class EndpointCapability
 
   public bool? OpenWorld { get; init; }
 
-  public string? Details { get; init; }
-
   public string? Title { get; init; }
+
+  public string? Details { get; init; }
 }
 
 public sealed class ReturnTypeCapability

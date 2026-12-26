@@ -24,7 +24,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 - TimeWarp.Contracts task 026 merged in PR #24. It deleted the eight catalog types upstream. Nuru referenced CliOperationBinding only in the three comments and documentation passages named on this card.
@@ -59,3 +59,4 @@ Nuru now preserves operation Details in the generated capabilities catalog. Rout
 
 - Round 1, effort 1, roster `general`: 0 bugs, 3 suggestions open (M1 to M3). The restatement matches the task, so there is no misread.
 - Disposition: M1 added the default-route regression test. M2 placed Details after Title and updated the four Design regions. M3 updated the three references and the changelog. Findings are in `review/round-1/`.
+- Round 2, effort 1, roster `general`: M1, M2 and M3 are fixed, with no new findings. Final counts: 0 bugs, 3 suggestions fixed, 0 open, 0 wontfix. Disposition: `clean`. Findings are in `review/round-2/`.

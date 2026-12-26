@@ -36,6 +36,15 @@ Release verification now inspects every DLL in the downloaded packages before pu
 - `./bin/dev test tests/timewarp-nuru-tests/devcli/nupkg-layout-03-release-configuration.cs` passed all five tests after correcting TWA0023 names in the fixture.
 - `ganda repo audit --fix` passed with 44 checks, zero failures and two warnings. The audit advanced the package version to 4.0.0-beta.32.
 
+### Documentation fix pass
+
+- M1 — Step 5/6 now explains the DLL refusal and how to recover after tagging.
+- M2 — Added the DevCli migration steps, native DLL null handling and an Unreleased changelog entry.
+- Smoke — compare the guide and migration notes with the release endpoint and shared helper.
+- Expect — the abort text matches and custom pipelines know when to call the check and stop promotion.
+- No test files changed or were named in either finding. The build and focused test results above still apply.
+- `ganda repo audit --fix` passed 44 checks with zero failures and two warnings. `git diff --check` passed.
+
 ### Review disposition
 
 - Round 1 (effort 1, general, commit de21df3bc): 0 bugs, 2 open suggestions, both documentation. M1 is the release guide's Step 5/6. M2 is the changelog and the DevCli migration notes. Fix pass requested, so the disposition is pending. The code has no findings.

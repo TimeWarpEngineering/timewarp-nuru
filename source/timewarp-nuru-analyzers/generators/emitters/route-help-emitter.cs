@@ -176,6 +176,12 @@ internal static class RouteHelpEmitter
       stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(routeDefinition.Description)}\");");
     }
 
+    if (routeDefinition.Details is not null)
+    {
+      stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine();");
+      stringBuilder.AppendLine($"{indentStr}app.Terminal.WriteLine(\"{EmitterStringUtils.EscapeForStringLiteral(routeDefinition.Details)}\");");
+    }
+
     List<ParameterDefinition> parameters = [.. routeDefinition.Parameters];
     if (parameters.Count > 0)
     {

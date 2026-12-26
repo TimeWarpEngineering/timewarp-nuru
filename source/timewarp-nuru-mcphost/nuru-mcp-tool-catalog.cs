@@ -9,6 +9,8 @@
 // option or catch-all as an array, everything else (enums, Guid, dates, converters) as string. A member
 // that binds as one JSON value uses the schema the catalog carries for it (exported from the binder's
 // type), and is an object or array when the catalog has none.
+// Tool descriptions join the route summary and operation Details with a blank line.
+// When only one is present, it stands alone.
 // additionalProperties is false because the binder rejects unknown keys.
 // Defaults: both the JSON default keyword and "Default: X." at the end of the description. Codex drops
 // default when it converts a schema for the model; Claude Code and Grok keep both.
@@ -68,7 +70,7 @@ public static partial class NuruMcpToolCatalog
       {
         Name = name,
         Title = toolAnnotations.Title,
-        Description = endpointCapability.Description,
+        Description = ToolDescription(endpointCapability),
         InputSchema = CreateInputSchema(endpointCapability),
         Annotations = toolAnnotations
       };
@@ -77,6 +79,16 @@ public static partial class NuruMcpToolCatalog
     }
 
     return tools;
+  }
+
+  private static string? ToolDescription(EndpointCapability endpointCapability)
+  {
+    if (string.IsNullOrWhiteSpace(endpointCapability.Details))
+      return endpointCapability.Description;
+
+    return string.IsNullOrWhiteSpace(endpointCapability.Description)
+      ? endpointCapability.Details
+      : $"{endpointCapability.Description}\n\n{endpointCapability.Details}";
   }
 
   public static string GetToolName(EndpointCapability endpointCapability, string separator = NuruMcpHostOptions.DefaultToolNameSeparator)

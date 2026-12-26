@@ -8,7 +8,7 @@ Archived from [changelog.md](../../changelog.md), which keeps the unreleased cha
 - `ITerminal` is registered in DI automatically
 
 ### Changed
-- `TimeWarp.Terminal` and `TimeWarp.Builder` moved to their own repositories and packages. `NuruTerminal` is renamed `TimeWarpTerminal`.
+- `TimeWarp.Terminal` moved to its own repository and package. `NuruTerminal` is renamed `TimeWarpTerminal`.
 - NuGet packages are published with OIDC trusted publishing
 - Updated TimeWarp.Jaribu 1.0.0-beta.8 and Microsoft.Extensions.Options.ConfigurationExtensions 10.0.1
 
@@ -18,7 +18,7 @@ beta.21 was not published. Changes from beta.20 to beta.22 are listed here.
 
 ### Added
 - **`[NuruRoute]` endpoints**: a source generator for attribute-based routes, with `[Parameter]` and `[Option]` binding and message-type detection (`AsQuery`, `AsCommand`, `AsIdempotentCommand`)
-- **Fluent route builder**: `Map(pattern).WithHandler(...).WithDescription(...)` built on `IBuilder<TParent>`. The same pattern is used by `TableBuilder`, `PanelBuilder`, `RuleBuilder`, and `KeyBindingBuilder`.
+- **Fluent route builder**: `Map(pattern).WithHandler(...).WithDescription(...)`. The same pattern is used by `TableBuilder`, `PanelBuilder`, `RuleBuilder`, and `KeyBindingBuilder`.
 - **`--capabilities`**: prints machine-readable CLI capabilities for tool discovery (#157)
 - Method group handlers for delegate routes
 - Tables shrink to fit with `TruncateMode` for narrow terminals
@@ -27,7 +27,7 @@ beta.21 was not published. Changes from beta.20 to beta.22 are listed here.
 - **BREAKING**: removed the `Map(pattern, handler)` and `MapDefault` overloads. Use the fluent builder.
 - **BREAKING**: removed `MapMultiple`. Register each pattern with `Map`.
 - **BREAKING**: `RunReplAsync` returns `Task`, not `Task<int>`
-- `TimeWarp.Builder` and `TimeWarp.Terminal` are versioned separately (1.0.0-beta.1)
+- `TimeWarp.Terminal` is versioned separately (1.0.0-beta.1)
 
 ## [3.0.0-beta.20] - 2025-12-12
 

@@ -14,10 +14,10 @@ Read on 2026-12-26 in `master`:
 
 ## Checklist
 
-- [ ] Search again for code that uses `IBuilder<>` or `INestedBuilder<>` as a type: a parameter, a field, a constraint, a cast or a pattern. If there is one, stop and write it in `work.md` before going on.
-- [ ] Remove the interfaces from the builder declarations. Keep every `Build()` and `Done()` method and what it returns.
-- [ ] Remove the package reference, its version, the global `using` and every sentence that names the package.
-- [ ] Build and run the tests and the samples.
+- [x] Search again for code that uses `IBuilder<>` or `INestedBuilder<>` as a type: a parameter, a field, a constraint, a cast or a pattern. If there is one, stop and write it in `work.md` before going on.
+- [x] Remove the interfaces from the builder declarations. Keep every `Build()` and `Done()` method and what it returns.
+- [x] Remove the package reference, its version, the global `using` and every sentence that names the package.
+- [x] Build and run the tests and the samples.
 
 ## Constraints
 

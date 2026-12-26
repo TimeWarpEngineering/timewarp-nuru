@@ -292,10 +292,7 @@ public class CustomKeyBindingTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
-      {
-        options.KeyBindingProfile = customKeyBindingProfile;
-      })
+      .AddRepl(replOptions => replOptions.KeyBindingProfile = customKeyBindingProfile)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -315,10 +312,10 @@ public class CustomKeyBindingTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfile = customKeyBindingProfile;
-        options.KeyBindingProfileName = "Emacs";
+        replOptions.KeyBindingProfile = customKeyBindingProfile;
+        replOptions.KeyBindingProfileName = "Emacs";
       })
       .Build();
 
@@ -340,10 +337,7 @@ public class CustomKeyBindingTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
-      {
-        options.KeyBindingProfile = customKeyBindingProfile;
-      })
+      .AddRepl(replOptions => replOptions.KeyBindingProfile = customKeyBindingProfile)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -363,10 +357,7 @@ public class CustomKeyBindingTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
-      {
-        options.KeyBindingProfile = customKeyBindingProfile;
-      })
+      .AddRepl(replOptions => replOptions.KeyBindingProfile = customKeyBindingProfile)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

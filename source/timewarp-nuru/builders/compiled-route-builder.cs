@@ -23,7 +23,7 @@
 
 namespace TimeWarp.Nuru;
 
-public sealed class CompiledRouteBuilder : IBuilder<CompiledRoute>
+public sealed class CompiledRouteBuilder
 {
   private readonly List<RouteMatcher> Segments = [];
   private string? CatchAllParameterName;

@@ -19,7 +19,7 @@
 
 namespace TimeWarp.Nuru;
 
-public sealed class NestedCompiledRouteBuilder<TParent> : INestedBuilder<TParent>
+public sealed class NestedCompiledRouteBuilder<TParent>
   where TParent : class
 {
   private readonly CompiledRouteBuilder InnerCompiledRouteBuilder = new();

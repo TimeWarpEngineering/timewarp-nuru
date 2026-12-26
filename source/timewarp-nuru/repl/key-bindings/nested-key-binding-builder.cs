@@ -13,7 +13,7 @@
 
 namespace TimeWarp.Nuru;
 
-public sealed class NestedKeyBindingBuilder<TParent> : IKeyBindingBuilder<NestedKeyBindingBuilder<TParent>>, INestedBuilder<TParent>
+public sealed class NestedKeyBindingBuilder<TParent> : IKeyBindingBuilder<NestedKeyBindingBuilder<TParent>>
   where TParent : class
 {
   private readonly KeyBindingBuilder InnerKeyBindingBuilder = new();

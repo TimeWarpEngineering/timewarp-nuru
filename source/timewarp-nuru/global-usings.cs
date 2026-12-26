@@ -42,7 +42,6 @@ global using System.Text.Json.Serialization;
 global using System.Text.Json.Serialization.Metadata;
 global using System.Text.RegularExpressions;
 global using TimeWarp.Amuru;
-global using TimeWarp.Builder;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Nuru;
 global using TimeWarp.Terminal;

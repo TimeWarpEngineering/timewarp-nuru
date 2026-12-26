@@ -40,6 +40,10 @@ Removed Nuru's direct dependency on TimeWarp.Builder and the unused interfaces f
 - `./bin/dev verify-samples` compiled all 68 samples.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one live task whose store could not be read and 104 unmatched paths. Rechecked the build and all three test files together after the package updates. All passed.
 
+- Fix pass M1: `./bin/dev build` passed all eight projects with zero warnings and errors.
+- Smoke with `kanban/done/570-capture-nururouteexample-proof-sample/proof/capture.sh` against TimeWarp.Nuru 4.0.0-beta.31. Expect `8 PASS` and `0 FAIL`. Observed both counts on 2026-12-27. All regenerated files in `capture/` were byte-identical.
+- `ganda repo audit --fix` passed 48 checks with zero failures and the same two warnings as the initial pass.
+
 ### Review
 
-- Round 1 (effort 1, general, reviewed 203fef297): one open bug, M1. The `TimeWarp.Nuru` pin moved to 4.0.0-beta.31 without the task 570 proof recapture its comment requires. No disposition yet; a fix pass is needed.
+- Round 1 (effort 1, general, reviewed 203fef297): one open bug, M1. The `TimeWarp.Nuru` pin moved to 4.0.0-beta.31 without the task 570 proof recapture its comment requires. The fix pass recaptured the proof and updated its version notes.

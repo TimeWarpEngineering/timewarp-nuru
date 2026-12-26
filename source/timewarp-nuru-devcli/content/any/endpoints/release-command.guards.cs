@@ -326,23 +326,14 @@ internal sealed partial class ReleaseCommand
 
       foreach (string sha in shas)
       {
-        CommandOutput runListCommandOutput = await Gh.Run().List()
-          .WithWorkflow("workflow.yml")
-          .WithCommit(sha)
-          .WithStatus("success")
-          .WithJson("databaseId", "event", "headSha", "createdAt")
-          .WithNoValidation()
-          .CaptureAsync(cancellationToken)
-          .ConfigureAwait(false);
-
-        if (runListCommandOutput.ExitCode != 0)
+        GhRunListResult ghRunListResult = await ReleasePipeline.ListRunsAsync(sha, cancellationToken).ConfigureAwait(false);
+        if (!ghRunListResult.Success)
         {
-          Terminal.WriteErrorLine($"Error: gh run list failed.\n{runListCommandOutput.Stderr.Trim()}");
+          Terminal.WriteErrorLine($"Error: gh run list failed.\n{ghRunListResult.Output.Stderr.Trim()}");
           return null;
         }
 
-        List<CiRunSummary>? runs = System.Text.Json.JsonSerializer.Deserialize(runListCommandOutput.Stdout, DevCliJsonContext.Default.ListCiRunSummary);
-        IReadOnlyList<CiRunSummary> candidateRuns = CiRunPromotion.OrderCandidateRuns(runs ?? [], sha);
+        IReadOnlyList<CiRunSummary> candidateRuns = ReleasePipeline.Candidates(ghRunListResult.Runs, sha);
 
         long? releasableRunId = null;
         foreach (CiRunSummary ciRunSummary in candidateRuns)

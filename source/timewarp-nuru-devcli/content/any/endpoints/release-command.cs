@@ -27,11 +27,8 @@
 //
 // D2: pure per-guard classifiers live in release-guard.cs (GuardVerdict);
 // this handler owns the git/gh process orchestration and prints a short
-// progress line per passed guard. workflow-command.cs's private release-gate
-// helpers (CheckTagPinAsync, LocateCiRunAsync, ...) are repo-local and not
-// reused directly — the small shell sequences below are re-implemented here,
-// while the shared pure logic (PublishStateClassifier, CiRunPromotion,
-// DevCliJsonContext) IS reused.
+// progress line per passed guard. ReleasePipeline shares the typed workflow run
+// lookup and candidate ordering with the CI job that promotes the packages.
 //
 // D3: annotated local tag at the release target sha (step 8: HEAD, or the
 // green commit HEAD is kanban-only commits past) -> push tag -> `gh release

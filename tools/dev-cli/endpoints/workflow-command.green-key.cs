@@ -20,7 +20,7 @@ public sealed partial class WorkflowCommand
     private async Task RunGreenKeySkipAsync()
     {
       string repoRoot = ResolveRepoRoot();
-      AttestationStepResult attestationStepResult = await RunAttestationPolicyStepAsync(
+      ReleasePipeline.AttestationStepResult attestationStepResult = await ReleasePipeline.RunAttestationPolicyStepAsync(
         repoRoot,
         cliAttestationMode: null,
         AttestationConfigResolver.DefaultPrAttestationMode).ConfigureAwait(false);
@@ -48,11 +48,11 @@ public sealed partial class WorkflowCommand
         return;
       }
 
-      DownloadArtifactOutcome downloadedDownloadArtifactOutcome;
+      ReleasePipeline.DownloadArtifactOutcome downloadedDownloadArtifactOutcome;
       try
       {
         CiRunSummary candidateCiRunSummary = new() { DatabaseId = carryRun, Event = "push" };
-        downloadedDownloadArtifactOutcome = await DownloadPackagesArtifactAsync(repoRoot, [candidateCiRunSummary]).ConfigureAwait(false);
+        downloadedDownloadArtifactOutcome = await ReleasePipeline.DownloadPackagesArtifactAsync(repoRoot, [candidateCiRunSummary]).ConfigureAwait(false);
       }
       catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or JsonException or IOException)
       {
@@ -62,7 +62,7 @@ public sealed partial class WorkflowCommand
         return;
       }
 
-      if (downloadedDownloadArtifactOutcome.DownloadArtifactStatus != DownloadArtifactStatus.Downloaded || downloadedDownloadArtifactOutcome.ArtifactName is null)
+      if (downloadedDownloadArtifactOutcome.DownloadArtifactStatus != ReleasePipeline.DownloadArtifactStatus.Downloaded || downloadedDownloadArtifactOutcome.ArtifactName is null)
       {
         ClearCarriedPackages(repoRoot);
         AbortPipeline("green-key carry found no live Packages-* artifact");
@@ -90,7 +90,7 @@ public sealed partial class WorkflowCommand
       IReadOnlyList<PackableProject> projects = await PackableProjectService
         .GetPackableProjectsAsync(repoRoot, CancellationToken.None)
         .ConfigureAwait(false);
-      string? version = ReadPropsVersion(repoRoot);
+      string? version = PropsVersionReader.Read(repoRoot);
       if (projects.Count == 0 || string.IsNullOrWhiteSpace(version))
       {
         return "derived=unreadable";

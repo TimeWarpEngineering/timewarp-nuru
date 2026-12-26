@@ -18,7 +18,7 @@
     <Using Include="TimeWarp.Nuru" />
     <Using Include="TimeWarp.Amuru" />
     <Using Include="TimeWarp.Terminal" />
-    <Compile Include="$(MSBuildThisFileDirectory)../endpoints/workflow-stage-span.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../../../source/timewarp-nuru-devcli/content/any/services/workflow-stage-span.cs" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../../../source/timewarp-nuru/timewarp-nuru.csproj" />
     <PackageReference Include="TimeWarp.Amuru" />
     <PackageReference Include="TimeWarp.Terminal" />

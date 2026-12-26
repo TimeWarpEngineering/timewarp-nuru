@@ -44,7 +44,7 @@ public sealed partial class WorkflowCommand
     private bool VerifyBuiltPackages()
     {
       string layoutRepoRoot = ResolveRepoRoot();
-      string? layoutVersion = ReadPropsVersion(layoutRepoRoot);
+      string? layoutVersion = PropsVersionReader.Read(layoutRepoRoot);
       if (string.IsNullOrWhiteSpace(layoutVersion))
       {
         Terminal.WriteErrorLine("Package layout gate failed: could not read package version from directory.build.props — cannot locate the TimeWarp.Nuru nupkg to verify.");
@@ -115,57 +115,6 @@ public sealed partial class WorkflowCommand
 
       Terminal.WriteLine($"Package integrity verified: {packageHashes.Count} packages unchanged since build.");
       return true;
-    }
-
-    private async Task<AttestationStepResult> RunAttestationPolicyStepAsync(
-      string repoRoot,
-      string? cliAttestationMode,
-      AttestationMode whenUnsetAttestationMode)
-    {
-      RepoConfig repoConfig = await ConfigServiceRepoConfigService.GetConfigAsync(CancellationToken.None).ConfigureAwait(false);
-      string? rawMode = cliAttestationMode is not null
-        ? cliAttestationMode
-        : repoConfig.AttestationConfig?.Mode;
-      AttestationModeResolution attestationModeResolution = AttestationConfigResolver.ResolveMode(rawMode);
-      AttestationMode attestationMode = AttestationConfigResolver.EffectiveMode(attestationModeResolution, whenUnsetAttestationMode);
-
-      if (attestationModeResolution.UnrecognizedValue is not null)
-      {
-        string defaultLabel = whenUnsetAttestationMode.ToString().ToLowerInvariant();
-        Terminal.WriteLine($"Warning: unrecognized attestation.mode '{attestationModeResolution.UnrecognizedValue}' — treating as '{defaultLabel}'. Valid values: off, warn, require.".Yellow());
-      }
-
-      if (attestationMode == AttestationMode.Off)
-      {
-        Terminal.WriteLine("Attestation skipped (mode=off).");
-        return new AttestationStepResult(ShouldAbort: false, RepeatAdvisory: null);
-      }
-
-      AttestationVerifyOutcome attestationVerifyOutcome = await AttestationVerifyRunner.VerifyAsync(repoRoot, "HEAD").ConfigureAwait(false);
-
-      if (attestationVerifyOutcome.AttestationVerificationStatus == AttestationVerificationStatus.Valid)
-      {
-        Terminal.WriteLine($"Attestation valid: check_set {ShortSha(attestationVerifyOutcome.CheckSet)} ts {attestationVerifyOutcome.Ts}");
-        return new AttestationStepResult(ShouldAbort: false, RepeatAdvisory: null);
-      }
-
-      string message = AttestationVerifyRunner.Describe(attestationVerifyOutcome);
-
-      if (attestationMode == AttestationMode.Require)
-      {
-        Terminal.WriteErrorLine($"Attestation required (mode=require): {message}");
-        return new AttestationStepResult(ShouldAbort: true, RepeatAdvisory: null);
-      }
-
-      string advisory = $"Attestation advisory (mode=warn, not enforced): {message}";
-      Terminal.WriteLine("");
-      Terminal.WriteLine("*******************************************************************************".Yellow());
-      Terminal.WriteLine($"  {advisory}".Yellow());
-      Terminal.WriteLine("  Set attestation.mode = \"require\" in dev.jsonc (or pass".Yellow());
-      Terminal.WriteLine("  --attestation require) to enforce this in CI (kanban task 458-011).".Yellow());
-      Terminal.WriteLine("*******************************************************************************".Yellow());
-
-      return new AttestationStepResult(ShouldAbort: false, RepeatAdvisory: advisory);
     }
 
     private static Dictionary<string, string> HashPackages(string packagesDir)

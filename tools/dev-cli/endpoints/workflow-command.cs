@@ -85,8 +85,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
 
     private readonly ITerminal Terminal;
     private readonly IRepoCleanService RepoCleanService;
-    private readonly NuGetVersionService NuGetVersionService;
-    private readonly IRepoConfigService ConfigServiceRepoConfigService;
+    private readonly ReleasePipeline ReleasePipeline;
     private readonly IPackableProjectService PackableProjectService;
 
     public Handler
@@ -100,8 +99,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
     {
       Terminal = terminal;
       RepoCleanService = repoCleanService;
-      NuGetVersionService = nuGetVersionService;
-      ConfigServiceRepoConfigService = repoConfigService;
+      ReleasePipeline = new ReleasePipeline(terminal, nuGetVersionService, repoConfigService, packableProjectService);
       PackableProjectService = packableProjectService;
     }
 
@@ -148,7 +146,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           throw new ArgumentException("--stage applies to PR/merge mode only; release mode builds nothing.");
         }
 
-        await RunReleaseWorkflowAsync(command.ApiKey, command.Attestation, ModeName(ciMode));
+        await ReleasePipeline.RunAsync(ResolveRepoRoot(), command.ApiKey, command.Attestation);
       }
       else
       {
@@ -251,28 +249,6 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
       _ => throw new ArgumentOutOfRangeException(nameof(ciMode), ciMode, "Unknown CI mode.")
     };
 
-    private static async Task<bool> InStageAsync(string mode, string stage, Func<Task<WorkflowStageSpan.Result>> body)
-    {
-      using WorkflowStageSpan.Scope scope = WorkflowStageSpan.Begin(mode, stage, stage);
-      try
-      {
-        WorkflowStageSpan.Result result = await body().ConfigureAwait(false);
-        if (!result.Continue)
-        {
-          scope.Fail(result.ErrorType);
-          return false;
-        }
-
-        scope.Succeed();
-        return true;
-      }
-      catch (Exception exception)
-      {
-        scope.Fail(exception.GetType().Name);
-        throw;
-      }
-    }
-
     private async Task RunPrWorkflowAsync(string? cliAttestationMode, string stage, string mode)
     {
       WorkflowStageSpan.TagPipeline(Activity.Current);
@@ -317,16 +293,16 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
       Stopwatch pipelineStopwatch = Stopwatch.StartNew();
       Stopwatch stepStopwatch = Stopwatch.StartNew();
       int stepNumber = 0;
-      AttestationStepResult? attestationStepResult = null;
+      ReleasePipeline.AttestationStepResult? attestationStepResult = null;
       Dictionary<string, string>? packageHashes = null;
       string packagesDir = Path.Combine(repoRoot, "artifacts", "packages");
 
       if (runBuild)
       {
-        bool attestationOk = await InStageAsync(mode, "attestation", async () =>
+        bool attestationOk = await WorkflowStageSpan.InStageAsync(mode, "attestation", async () =>
         {
           string label = BeginStep(++stepNumber, stepNames);
-          attestationStepResult = await RunAttestationPolicyStepAsync(
+          attestationStepResult = await ReleasePipeline.RunAttestationPolicyStepAsync(
             repoRoot,
             cliAttestationMode,
             AttestationConfigResolver.DefaultPrAttestationMode).ConfigureAwait(false);
@@ -345,7 +321,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           return;
         }
 
-        await InStageAsync(mode, "clean", async () =>
+        await WorkflowStageSpan.InStageAsync(mode, "clean", async () =>
         {
           string label = BeginStep(++stepNumber, stepNames);
           CleanCommand.Handler cleanHandler = new(Terminal, RepoCleanService);
@@ -354,7 +330,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           return WorkflowStageSpan.Result.DoneResult;
         }).ConfigureAwait(false);
 
-        bool buildOk = await InStageAsync(mode, "build", async () =>
+        bool buildOk = await WorkflowStageSpan.InStageAsync(mode, "build", async () =>
         {
           string label = BeginStep(++stepNumber, stepNames);
           BuildCommand.Handler buildHandler = new(Terminal);
@@ -377,7 +353,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
 
       if (runSamples)
       {
-        await InStageAsync(mode, "verify-samples", async () =>
+        await WorkflowStageSpan.InStageAsync(mode, "verify-samples", async () =>
         {
           string label = BeginStep(++stepNumber, stepNames);
           VerifySamplesCommand.Handler verifySamplesHandler = new(Terminal);
@@ -389,7 +365,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
 
       if (testPhase is not null)
       {
-        await InStageAsync(mode, "test", async () =>
+        await WorkflowStageSpan.InStageAsync(mode, "test", async () =>
         {
           string label = BeginStep(++stepNumber, stepNames);
           TestCommand.Handler testHandler = new(Terminal);

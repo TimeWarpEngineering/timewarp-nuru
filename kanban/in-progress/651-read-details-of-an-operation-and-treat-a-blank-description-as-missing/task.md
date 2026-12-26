@@ -11,9 +11,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-core-04:** `Details` promises CLI and MCP text that no CLI or MCP host reads.
-- [ ] **RR-core-05:** `Description` is the only text member without the blank rule.
-- [ ] **RR-core-01:** The operation catalog types have no producer and no consumer.
+- [x] **RR-core-04:** `Details` promises CLI and MCP text that no CLI or MCP host reads.
+- [x] **RR-core-05:** `Description` is the only text member without the blank rule.
+- [x] **RR-core-01:** The operation catalog types have no producer and no consumer.
 
 ## What to do
 

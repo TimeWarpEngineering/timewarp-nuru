@@ -53,6 +53,13 @@ Effort 3, roster general, reviewed 3565d6de0. Open: 4 bugs (M1 to M4), 2 suggest
 
 The reviewer ran one targeted command, `dotnet build` in `tests/devcli-consumer-check`, to check M1. It failed with CS0103 on `JsonSerializer` at `release-pipeline.gates.cs(176,58)`. CI runs the same build in the samples stage. The findings are in `review/round-1/`.
 
+### Review round 2
+
+Effort 2, roster general, reviewed 5195d6c31 (delta since 3565d6de0). M1 to M6 are fixed. Open: 2 suggestions (M7 consumer check does not compile `release/`, M8 no changelog entry) and 1 nit (M9 stale reference in `release-guard.cs`). No disposition yet, because findings are open. The goal restatement still matches the task.
+
+The reviewer ran one targeted check for M7: `dotnet build tests/devcli-consumer-check` with `release/*.cs` and a class that constructs `ReleasePipeline` added from a temporary targets file outside the repo. It built with no warnings or errors, so the shipped sources compile for a consumer today. The first attempt failed on a mistake in the reviewer's own probe class, not on product code.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+- Round 2: Blocked — open M7, M8, M9

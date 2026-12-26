@@ -2,6 +2,18 @@
 // Promote tested CI packages only after tag, ancestry, attestation, version and binary gates pass.
 #endregion
 
+#region Design
+// Step order: tag gate, check-version, derive packable set, locate CI run, download artifact,
+// verify package set, push. Check-version names the real cause on failure: a job token without
+// packages: read makes it refuse, which is not a version already released.
+// Derive the packable set once so verification and push use the same package identities.
+// The attestation gate honors attestation.mode and the --attestation CLI override. The unset
+// default is Require, which preserves the original hard gate when the key is absent. Explicit off,
+// warn and require follow the shared policy helper; typos fail closed to Require.
+// propsVersion is non-null at the verify step because check-version fails the pipeline whenever it
+// cannot read Version from source/Directory.Build.props.
+#endregion
+
 namespace DevCli;
 
 internal sealed partial class ReleasePipeline(
@@ -299,11 +311,7 @@ internal sealed partial class ReleasePipeline(
       terminal.WriteLine("===============================================================================");
       terminal.WriteLine("  Step 6/6: Push packages");
       terminal.WriteLine("===============================================================================");
-      await PushPackagesAsync(repoRoot, packableProjects, propsVersion!, apiKey).ConfigureAwait(false);
-      if (notifyAsync is not null)
-      {
-        await notifyAsync(packableProjects, propsVersion!).ConfigureAwait(false);
-      }
+      await PushAndNotifyAsync(repoRoot, packableProjects, propsVersion!, apiKey).ConfigureAwait(false);
 
       return WorkflowStageSpan.Result.DoneResult;
     }).ConfigureAwait(false);

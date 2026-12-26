@@ -3,7 +3,7 @@
 // tested the tag's exact commit, pick its Packages-* artifact, and verify the
 // downloaded .nupkg set against the derived packable set before anything is
 // pushed. No process
-// execution here — gh/git orchestration stays in workflow-command.cs so this
+// execution here — gh/git orchestration stays in ReleasePipeline so this
 // file is testable without invoking gh.
 #endregion
 #region Design

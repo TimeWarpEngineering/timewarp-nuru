@@ -2,6 +2,40 @@
 // Resolve Git and CI evidence, preserving lookup failures separately from missing evidence.
 #endregion
 
+#region Design
+// Attestation policy is shared by PR/merge and release. Precedence: CLI --attestation (is not
+// null, so an empty value still overrides), then config attestation.mode, then the context default
+// (DefaultPrAttestationMode or DefaultReleaseAttestationMode). Mode interpretation is pure in
+// AttestationConfigResolver; the method only applies it. Off skips verify. Require verifies and
+// aborts on non-Valid. Warn verifies and shows an advisory without aborting, with RepeatAdvisory
+// set so PR can re-print before SUCCEEDED. Unrecognized non-blank raw values surface a typo
+// warning then EffectiveMode(whenUnset), never silently Off.
+// Tag pin: if tag v{version} already exists locally, HEAD must be at that tag commit. This stops a
+// break-glass resume from mixing packages built from two commits under one version, since the
+// release pipeline or a prior release-event run creates the tag. git rev-parse -q --verify fails
+// silently on a missing tag: nonzero exit with empty stderr means NoTag, nonzero with stderr is a
+// real git error.
+// Ancestor check: git merge-base --is-ancestor exits 0 for ancestor, 1 for not an ancestor, and
+// above 1 for a git error such as a bad ref or corrupt repo. A git error must never be reported as
+// not an ancestor, which is a different verdict.
+// Locate run: resolves HEAD and asks gh for every successful workflow.yml run at that commit,
+// ordered by CiRunPromotion.OrderCandidateRuns (push-event preferred, then newest). gh run list
+// exits 0 with an empty JSON array when nothing matches; that is NoMatchingRun, distinct from gh
+// being unusable. Two unusable-gh outcomes stay distinct, matching the TagPinOutcome and
+// AncestorCheckOutcome GitError precedent of surfacing the real detail. GhUnavailable means gh
+// could not be launched (a missing binary throws Win32Exception from Process.Start, caught so the
+// gate says to install gh and run gh auth login). GhFailed means gh ran but exited nonzero
+// (expired token, network failure, rate limit); its stderr is real diagnostics and must not hide
+// behind the install gh message, which is misleading where gh is installed and authenticated via
+// GH_TOKEN.
+// Download artifact: walks candidate runs (already ordered push-first, newest-first) until one has
+// a non-expired Packages-* artifact. A run with no matching artifact is skipped silently. A run
+// whose only matches are expired is recorded so the final abort message can tell an operator that
+// artifacts expired apart from CI never uploading one. On the winning run the artifacts directory
+// is cleared and recreated first, because Clean no longer runs in release mode and a leftover file
+// from a prior local or break-glass attempt must not survive into the verified set.
+#endregion
+
 namespace DevCli;
 
 internal sealed partial class ReleasePipeline
@@ -105,23 +139,6 @@ internal sealed partial class ReleasePipeline
     return new AncestorCheckOutcome(AncestorCheckStatus.GitError, ancestorResultCommandOutput.Stderr.Trim());
   }
 
-  internal static Task<GhRunListResult> ListRunsAsync(string sha, CancellationToken cancellationToken) =>
-    Gh.Run().List()
-      .WithWorkflow("workflow.yml")
-      .WithCommit(sha)
-      .WithStatus("success")
-      .WithNoValidation()
-      .ListRunsAsync(cancellationToken);
-
-  internal static IReadOnlyList<CiRunSummary> Candidates(IReadOnlyList<GhWorkflowRun> runs, string sha) =>
-    CiRunPromotion.OrderCandidateRuns([.. runs.Select(ghWorkflowRun => new CiRunSummary
-    {
-      DatabaseId = ghWorkflowRun.DatabaseId,
-      Event = ghWorkflowRun.Event ?? "",
-      HeadSha = ghWorkflowRun.HeadSha ?? "",
-      CreatedAt = ghWorkflowRun.CreatedAt.UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture)
-    })], sha);
-
   private static async Task<LocateRunOutcome> LocateCiRunAsync()
   {
     CommandOutput headResultCommandOutput = await Shell.Builder("git")
@@ -139,7 +156,7 @@ internal sealed partial class ReleasePipeline
     GhRunListResult ghRunListResult;
     try
     {
-      ghRunListResult = await ListRunsAsync(headSha, CancellationToken.None).ConfigureAwait(false);
+      ghRunListResult = await CiRunLookup.ListRunsAsync(headSha, CancellationToken.None).ConfigureAwait(false);
     }
     catch (System.ComponentModel.Win32Exception)
     {
@@ -151,7 +168,7 @@ internal sealed partial class ReleasePipeline
       return new LocateRunOutcome(LocateRunStatus.GhFailed, headSha, [], ghRunListResult.Output.Stderr.Trim());
     }
 
-    IReadOnlyList<CiRunSummary> candidateRuns = Candidates(ghRunListResult.Runs, headSha);
+    IReadOnlyList<CiRunSummary> candidateRuns = CiRunLookup.Candidates(ghRunListResult.Runs, headSha);
     return candidateRuns.Count == 0
       ? new LocateRunOutcome(LocateRunStatus.NoMatchingRun, headSha, [], null)
       : new LocateRunOutcome(LocateRunStatus.Found, headSha, candidateRuns, null);
@@ -173,7 +190,7 @@ internal sealed partial class ReleasePipeline
         throw new InvalidOperationException($"Failed to list artifacts for run {ciRunSummary.DatabaseId}: {artifactsResultCommandOutput.Stderr.Trim()}");
       }
 
-      RunArtifactListResponse? runArtifactListResponse = JsonSerializer.Deserialize(artifactsResultCommandOutput.Stdout, DevCliJsonContext.Default.RunArtifactListResponse);
+      RunArtifactListResponse? runArtifactListResponse = System.Text.Json.JsonSerializer.Deserialize(artifactsResultCommandOutput.Stdout, DevCliJsonContext.Default.RunArtifactListResponse);
       PackagesArtifactOutcome selectPackagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact(runArtifactListResponse?.Artifacts ?? []);
 
       if (selectPackagesArtifactOutcome.PackagesArtifactStatus == PackagesArtifactStatus.Expired)

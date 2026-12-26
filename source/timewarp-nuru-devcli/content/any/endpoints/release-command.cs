@@ -27,7 +27,7 @@
 //
 // D2: pure per-guard classifiers live in release-guard.cs (GuardVerdict);
 // this handler owns the git/gh process orchestration and prints a short
-// progress line per passed guard. ReleasePipeline shares the typed workflow run
+// progress line per passed guard. CiRunLookup shares the typed workflow run
 // lookup and candidate ordering with the CI job that promotes the packages.
 //
 // D3: annotated local tag at the release target sha (step 8: HEAD, or the
@@ -56,7 +56,7 @@
 // D5: this closes the untagged double break-glass residual
 // for tooling-cut releases: the tag is created BEFORE anything is
 // published, so any resume has a concrete, tag-pinned commit to match
-// against (workflow-command.cs's tag-pin check). No endpoint-level test:
+// against (ReleasePipeline's tag-pin check). No endpoint-level test:
 // every guard needs real git/gh process execution to exercise meaningfully;
 // see release-guard.cs's pure matrix tests and this task's --dry-run
 // verification runs instead.

@@ -326,14 +326,14 @@ internal sealed partial class ReleaseCommand
 
       foreach (string sha in shas)
       {
-        GhRunListResult ghRunListResult = await ReleasePipeline.ListRunsAsync(sha, cancellationToken).ConfigureAwait(false);
+        GhRunListResult ghRunListResult = await CiRunLookup.ListRunsAsync(sha, cancellationToken).ConfigureAwait(false);
         if (!ghRunListResult.Success)
         {
           Terminal.WriteErrorLine($"Error: gh run list failed.\n{ghRunListResult.Output.Stderr.Trim()}");
           return null;
         }
 
-        IReadOnlyList<CiRunSummary> candidateRuns = ReleasePipeline.Candidates(ghRunListResult.Runs, sha);
+        IReadOnlyList<CiRunSummary> candidateRuns = CiRunLookup.Candidates(ghRunListResult.Runs, sha);
 
         long? releasableRunId = null;
         foreach (CiRunSummary ciRunSummary in candidateRuns)

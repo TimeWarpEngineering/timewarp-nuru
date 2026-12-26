@@ -37,6 +37,8 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `CheckVersionOutcome` (enum) / `CheckVersionAbort` | How a check-version run ended (`CheckVersionCommand.Handler.LastCheckVersionOutcome`), and the pipeline abort line for it |
 | `PublishState` (enum) / `PublishStateClassifier` | Pure none/some/all classification of published packages for the `check-version` gate; throws on zero packages or an out-of-range published count |
 | `PrereleaseDistance` | Pure prerelease-increment distance between source and the latest published version. Defined only when major.minor.patch and the prerelease label match and only the numeric identifier differs |
+| `ReleasePipeline` | Opt in with [the release sources](migration-notes.md) to verify and publish CI packages to a configured feed and optionally notify a site after success |
+| `WorkflowStageSpan` | Records workflow stage timing and outcomes for telemetry |
 | `CiRunPromotion` | Pure logic for release-mode artifact promotion: orders candidate CI runs for a commit, selects a run's `Packages-*` artifact (including expiry handling), and verifies a downloaded `.nupkg` set against the derived packable set — no process execution |
 | `ReleaseGuard` (`GuardVerdict`) | Pure per-guard classifiers for the `release` gate: working tree clean, on master, synced with origin, tag `v{Version}` available (neither local nor remote), and publish state (none/partial/all) — no process execution |
 | `AttestationVerifier` (`AttestationNoteDto`, `AttestationEvaluation`, `AttestationVerificationStatus`) | Pure verifier for ganda-audit attestation notes (kanban task 458-010): parses the frozen v1 note JSON, rebuilds the canonical signed payload, decodes the unpadded-base64url signature, resolves `key_id` against a baked-in key registry (or a test-only `keyOverride`), and compares the note's tree against the tree being verified — no process execution; the actual Ed25519 verify (via `openssl pkeyutl -verify -rawin`) runs in `AttestationVerifyRunner`, not here |
@@ -490,10 +492,8 @@ Example `.props` file:
 ```xml
 <Project>
   <ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)../content/any/endpoints/*.cs" 
-             Visible="false" />
-    <Compile Include="$(MSBuildThisFileDirectory)../content/any/services/*.cs" 
-             Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)../content/any/endpoints/*.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)../content/any/services/*.cs" Visible="false" />
   </ItemGroup>
 </Project>
 ```

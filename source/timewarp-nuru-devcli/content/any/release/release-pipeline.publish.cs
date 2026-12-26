@@ -2,11 +2,32 @@
 // Push the verified project set to the configured feed and support partial-publish retries.
 #endregion
 
+#region Design
+// Push order is cosmetic: NuGet does not validate inter-package dependencies at push time. The
+// projects list is the derived packable set (IPackableProjectService), sorted by PackageId.
+// Cross-check before push: no *.{version}.nupkg file in the artifacts directory may fall outside
+// the derived packable set. This is stronger than a glob-only push and catches a stray or leftover
+// package from a renamed or removed project. The API key, when provided, comes from OIDC Trusted
+// Publishing.
+// Outcome types below carry distinct verdicts that must not be collapsed into one message.
+// AncestorCheckOutcome: a git-error verdict must never be coerced into not an ancestor.
+// TagPinOutcome: Mismatch and GitError are distinct. Locate-run outcome: GhUnavailable (gh could
+// not be launched), GhFailed (gh ran but exited nonzero, Detail carries its stderr) and
+// NoMatchingRun (gh succeeded, nothing matched this commit) need different operator remediation.
+// The artifact-walk outcome has an expired-run record so the exhausted abort message can name a
+// run for gh run rerun guidance. The attestation policy step outcome says whether the pipeline
+// must abort (mode require with a non-Valid result) and, in warn mode with a non-Valid result, the
+// advisory line PR/merge repeats before the SUCCEEDED banner. Release mode ignores RepeatAdvisory
+// because its gate is early and one print is enough.
+// The feed defaults to NuGet.org. Notify once after all pushes succeed. A callback exception
+// fails this stage. Retrying uses --skip-duplicate for packages already on the feed.
+#endregion
+
 namespace DevCli;
 
 internal sealed partial class ReleasePipeline
 {
-  private async Task PushPackagesAsync(string repoRoot, IReadOnlyList<PackableProject> projects, string version, string? apiKey)
+  internal async Task PushAndNotifyAsync(string repoRoot, IReadOnlyList<PackableProject> projects, string version, string? apiKey)
   {
     string artifactsDir = Path.Combine(repoRoot, "artifacts", "packages");
 
@@ -62,6 +83,10 @@ internal sealed partial class ReleasePipeline
     }
 
     terminal.WriteLine("\nAll packages pushed successfully!");
+    if (notifyAsync is not null)
+    {
+      await notifyAsync(projects, version).ConfigureAwait(false);
+    }
   }
 
   private enum AncestorCheckStatus

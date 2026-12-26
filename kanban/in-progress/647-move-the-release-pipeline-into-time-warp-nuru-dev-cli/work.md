@@ -8,6 +8,7 @@ Move the release pipeline into TimeWarp.Nuru.DevCli
 - Do not change the other repositories here, and do not cut a release.
 
 ## Session
+Fix pass 2 follows the goal and all checklist items above, addressing M1 through M6.
 
 2026-12-26 · Task 646 is done. Read Amuru 173 decisions, T34, disposition and RR-build-06. Compared the four named method bodies and surrounding release paths on the nine local master checkouts before extraction.
 
@@ -19,7 +20,7 @@ Nuru checks downloaded DLL configuration and optimization after package-set veri
 
 ## Results
 
-TimeWarp.Nuru.DevCli now owns release promotion from the tag and ancestry gates through verified NuGet push. Nuru uses the service with the default NuGet.org feed. A caller can set the feed and supply a notification callback after all pushes succeed. Both release target selection and CI promotion use Amuru.Tools ListRunsAsync and the same candidate ordering. Green-key carry still uses the same artifact downloader.
+TimeWarp.Nuru.DevCli now owns release promotion from the tag and ancestry gates through verified NuGet push. Consumers opt in by compiling the release sources. Nuru uses the service with the default NuGet.org feed. A caller can set the feed and supply a notification callback after all pushes succeed. Both release target selection and CI promotion use Amuru.Tools ListRunsAsync and the same candidate ordering. Green-key carry still uses the same artifact downloader.
 
 ### How to validate
 
@@ -28,9 +29,22 @@ TimeWarp.Nuru.DevCli now owns release promotion from the tag and ancestry gates 
   - release-04-pipeline.cs passed both tests for tag refusal and typed run selection.
   - nupkg-layout-03-release-configuration.cs passed all five assembly checks.
 - Smoke with `./bin/dev release --dry-run`. Expect guards to refuse a dirty checkout or a task branch. On clean, synced master with an eligible version and CI artifact, expect a target preview without a tag or release.
-- The dry run authenticated and refused the dirty tree. After the product commit it confirmed a clean tree and exited 1 at the master-only guard. This does not exercise a successful master preview or live run selection.
+- The dry run authenticated and refused the dirty tree. After the product commit it confirmed a clean tree and exited 1 at the master-only guard. The fix pass below exercises live run selection.
 - `GITHUB_EVENT_NAME=release GITHUB_REF_NAME=invalid-test-tag ./bin/dev workflow --mode release` entered the shared pipeline and exited 1 at stage 1 as expected, reporting the required v4.0.0-beta.32 tag. Nothing was published.
 - `ganda repo audit --fix` passed 44 checks with zero failures. Two notices concerned task 643 and a live-task store read.
+
+### Fix pass 2 validation
+
+- M1 and M2. The pipeline is opt-in, the artifact parser uses the qualified serializer and the default release command calls static CiRunLookup. The package glob includes the release sources.
+- M3. PushAndNotifyAsync tests use two temporary packages and a local feed. The success callback checks both files and its arguments. An invalid second archive leaves one package and no notification.
+- M5 and M6. Restored gate design notes, corrected workflow references, documented adoption and removed the obsolete run-list JSON registration and fixtures.
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` succeeded. `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/release-04-pipeline.cs tests/timewarp-nuru-tests/devcli/promotion-04-json-parse.cs` ran serially.
+  - `release-04-pipeline.cs` initially failed TWA0023. After correcting identifier names, `./bin/dev test tests/timewarp-nuru-tests/devcli/release-04-pipeline.cs` passed all four cases.
+  - `promotion-04-json-parse.cs` passed all three artifact cases.
+- Supplemental CI consumer check `dotnet build tests/devcli-consumer-check` passed with zero warnings and errors.
+- M4 smoke. Run the task binary with `env -C ../master "$PWD/bin/dev" release --dry-run`. Expect selection of the tested commit before attestation. At 0e5d170a5 the command reported gh authenticated, working tree clean, on master, in sync with origin/master, tag v4.0.0-beta.32 available, evaluating 9 projects, version 4.0.0-beta.32 not yet published, then “HEAD is 3 kanban-only commit(s) past a1c154d (CI run 51905900324)”. The subsequent attestation guard refused a1c154dd781a with NoNote (exit 1). No tag or release was created.
+- `ganda repo audit --fix` flagged the 501-line README. Compacting its XML example brought it below the cap. Rerun passed 44 checks with no failures and notices for task 643 and the live-task store read.
 
 ### Review round 1
 

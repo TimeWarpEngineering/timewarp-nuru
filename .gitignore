@@ -21,6 +21,7 @@ mono_crash.*
 [Dd]ebug/
 [Dd]ebugPublic/
 [Rr]elease/
+!/source/timewarp-nuru-devcli/content/any/release/
 [Rr]eleases/
 x64/
 x86/

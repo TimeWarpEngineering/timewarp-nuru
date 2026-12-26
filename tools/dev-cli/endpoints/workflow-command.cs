@@ -30,7 +30,7 @@
 // Packages-* into artifacts/packages. --stage green-key-finish logs the end
 // line and stages a marker after a full success only. A skip does not retest,
 // so it does not stage a marker. classify and all observe too.
-// Partial files: .verification, .release, .attestation, .publish.
+// Partial files: .verification and .green-key. DevCli owns ReleasePipeline.
 // Modes: pr and merge run the pull request build decision, attestation, clean, build, verify-samples
 // and test (--stage runs one slice, --stage classify only the decision). release runs tag-gate,
 // check-version, locate-run, download-artifact, verify and push with no rebuild: it promotes

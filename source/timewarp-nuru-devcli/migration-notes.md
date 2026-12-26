@@ -4,6 +4,26 @@ Part of [TimeWarp.Nuru.DevCli](readme.md). Newest release first.
 
 ## Next release after 4.0.0-beta.31
 
+To replace a local release pipeline, include the shared sources in your dev CLI
+after importing the package props.
+
+```xml
+<Compile Include="$(NuruDevCliContentDirectory)release/*.cs" />
+```
+
+In the release workflow handler, pass the existing services and repository settings.
+
+```csharp
+ReleasePipeline pipeline = new(terminal, nuGetVersionService, repoConfigService,
+  packableProjectService, feed: packageSource, notifyAsync: NotifySiteAsync);
+await pipeline.RunAsync(repoRoot, apiKey, cliAttestationMode);
+```
+
+Omit `feed` for NuGet.org. The optional callback takes
+`(IReadOnlyList<PackableProject> projects, string version)` and returns a Task.
+It runs once after all pushes succeed. An exception fails the push stage.
+The shared pipeline checks downloaded assemblies for Debug or unoptimized builds.
+
 Before enabling this check, build your packages in Release with optimizations
 enabled and upgrade any bundled Debug dependencies, including analyzers.
 Otherwise the check will refuse your next release.

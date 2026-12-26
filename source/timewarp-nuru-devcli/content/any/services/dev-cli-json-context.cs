@@ -13,7 +13,6 @@ namespace DevCli;
 [System.Text.Json.Serialization.JsonSerializable(typeof(NuGetVersionIndex))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(NuGetServiceIndex))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(MsBuildEvaluationOutput))]
-[System.Text.Json.Serialization.JsonSerializable(typeof(List<CiRunSummary>))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(RunArtifactListResponse))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(AttestationNoteDto))]
 [System.Text.Json.Serialization.JsonSerializable(typeof(DevDoctorReport))]

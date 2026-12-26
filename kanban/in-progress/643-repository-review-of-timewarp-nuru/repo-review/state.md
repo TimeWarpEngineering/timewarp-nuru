@@ -1,7 +1,7 @@
 # Repository review state
 
-- Challenge replies this run: 1
-- Challenge calls this run: 4 of 192
+- Challenge replies this run: 2
+- Challenge calls this run: 5 of 192
 - Drift RR-x-06: pending
 - Drift RR-x-04: pending
 - Drift RR-x-01: pending
@@ -46,8 +46,8 @@
 - Drift RR-hosts-15: pending
 - Revised RR-hosts-15: claude-opus-5-6
 - Drift RR-hosts-08: pending
-- Drift RR-core-10: pending
-- Drift RR-core-07: pending
+- Drift RR-core-10: Revise grok-4.7 challenge/drift-1/rr-core-10.md
+- Drift RR-core-07: Revise grok-4.7 challenge/drift-1/rr-core-07.md
 - Drift RR-extract-13: pending
 - Drift RR-extract-08: pending
 - Drift RR-emit-11: Revise grok-4.7 challenge/drift-1/rr-emit-11.md

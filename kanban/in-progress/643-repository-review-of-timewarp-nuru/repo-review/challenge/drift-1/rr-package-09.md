@@ -1,0 +1,7 @@
+# RR-package-09 by grok-4.7 (reviewer-grok)
+
+RR-package-09 Uphold
+`Microsoft.Extensions.Logging` usings and logger messages in the parsing sources are inside `#if !ANALYZER_BUILD` (`global-usings.cs:5-8`, `logging/logger-message-definitions.cs:12`, and the parser, lexer, and compiler). The analyzer still references and packs `Microsoft.Extensions.Logging.Abstractions.dll` (`timewarp-nuru.csproj:46-49` and `:119-120`, `timewarp-nuru-analyzers.csproj:37-42` and `:68-69`), and `nupkg-layout-check.cs:65` requires it. `AnalyzerDependencyTfm` exists for that pack (`source/Directory.Build.props:8-12`). In the published 4.0.0-beta.31 `TimeWarp.Nuru.Analyzers.dll`, the UTF-8 metadata heap has no `Extensions.Logging` string. The name appears only as UTF-16 user strings, which is source the generator writes. Analyzer `.cs` files mention `ILogger` in comments and emitted text, not as a compiled reference. CS8785 is still suppressed, with the load-failure comment, in `timewarp-nuru.csproj:8-10`, `tests/Directory.Build.props:15-17`, and `tests/test-apps/Directory.Build.props:4-6`. That warning is the compiler's generator-crash warning. Deleting the packed file, the two package references, `AnalyzerDependencyTfm`, the layout entry, and the three suppressions is the remedy. The layout-check comment at `:30-32` uses this DLL as its example of an optimized assembly with no configuration attribute, so that sentence changes with the file.
+
+
+Status: complete

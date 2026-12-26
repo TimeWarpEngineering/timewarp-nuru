@@ -13,7 +13,7 @@
 // Partial -> some but not all packages have it published: a prior release run
 //            failed partway through the push loop. Resuming is safe from the
 //            SAME commit that produced the earlier partial push — the release
-//            pipeline's tag-pin gate (workflow-command.cs, 458-005 round-1
+//            pipeline's tag-pin gate (ReleasePipeline, 458-005 round-1
 //            finding #3) enforces this whenever a tag for the version already
 //            exists; if the source has changed since, bump the version
 //            instead of resuming. --skip-duplicate only makes the re-push

@@ -21,16 +21,38 @@ internal static class WorkflowStageSpan
   internal const string PipelineAbort = "PipelineAbort";
   internal const string PackageLayoutGate = "PackageLayoutGate";
 
-  private static readonly ActivitySource ActivitySource = new(SourceName, "1.0.0");
+  private static readonly System.Diagnostics.ActivitySource ActivitySource = new(SourceName, "1.0.0");
 
-  internal static void TagPipeline(Activity? pipelineActivity)
+  internal static void TagPipeline(System.Diagnostics.Activity? pipelineActivity)
   {
     pipelineActivity?.SetTag("ProcessorCount", Environment.ProcessorCount);
   }
 
+  internal static async Task<bool> InStageAsync(string mode, string stage, Func<Task<WorkflowStageSpan.Result>> body)
+  {
+    using WorkflowStageSpan.Scope scope = WorkflowStageSpan.Begin(mode, stage, stage);
+    try
+    {
+      WorkflowStageSpan.Result result = await body().ConfigureAwait(false);
+      if (!result.Continue)
+      {
+        scope.Fail(result.ErrorType);
+        return false;
+      }
+
+      scope.Succeed();
+      return true;
+    }
+    catch (Exception exception)
+    {
+      scope.Fail(exception.GetType().Name);
+      throw;
+    }
+  }
+
   internal static Scope Begin(string mode, string stage, string stepName)
   {
-    Activity? activity = ActivitySource.StartActivity(stepName, ActivityKind.Internal);
+    System.Diagnostics.Activity? activity = ActivitySource.StartActivity(stepName, System.Diagnostics.ActivityKind.Internal);
     activity?.SetTag("ci.mode", mode);
     activity?.SetTag("ci.stage", stage);
     return new Scope(activity);
@@ -49,24 +71,24 @@ internal static class WorkflowStageSpan
 
   internal sealed class Scope : IDisposable
   {
-    private readonly Activity? Activity;
+    private readonly System.Diagnostics.Activity? Activity;
     private bool Settled;
 
-    internal Scope(Activity? activity)
+    internal Scope(System.Diagnostics.Activity? activity)
     {
       Activity = activity;
     }
 
     internal void Succeed()
     {
-      Activity?.SetStatus(ActivityStatusCode.Ok);
+      Activity?.SetStatus(System.Diagnostics.ActivityStatusCode.Ok);
       Settled = true;
     }
 
     internal void Fail(string errorType)
     {
       ArgumentException.ThrowIfNullOrEmpty(errorType);
-      Activity?.SetStatus(ActivityStatusCode.Error);
+      Activity?.SetStatus(System.Diagnostics.ActivityStatusCode.Error);
       Activity?.SetTag("error.type", errorType);
       Settled = true;
     }
@@ -75,7 +97,7 @@ internal static class WorkflowStageSpan
     {
       if (!Settled && Activity is not null)
       {
-        Activity.SetStatus(ActivityStatusCode.Error);
+        Activity.SetStatus(System.Diagnostics.ActivityStatusCode.Error);
         Activity.SetTag("error.type", "Exception");
       }
 

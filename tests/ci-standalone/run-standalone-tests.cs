@@ -52,6 +52,7 @@ string[] standaloneTests =
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-17-local-function-config.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "check-version-04-endpoint-zero-package.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "check-version-07-endpoint-fail-closed.cs"),
+  Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "release-04-pipeline.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "check-version-07b-endpoint-declared-feeds.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "audit-02-endpoint.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "doctor-02-endpoint.cs"),

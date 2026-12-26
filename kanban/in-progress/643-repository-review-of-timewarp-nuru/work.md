@@ -22,6 +22,7 @@
 - 2026-12-23 challenge round 1 partial (ranks 1-26): grok-4.7 / 01a2a327-6b15-7203-bea8-fdb789056208
 - 2026-12-23 challenge round 1 (ranks 27-157): grok-4.7 / 01a2a33e-d9b0-7f83-b09f-f556a431647e
 - 2026-12-26 drift pass 1 re-verification: claude-opus-5-6 / 2591b6ec-7e51-44a7-af66-86f1963d10f1
+- 2026-12-26 drift pass 1 disposition: claude-opus-5-6 / 6fe40c1c-235b-4314-9c2b-e1385b857664
 
 ## Review running
 

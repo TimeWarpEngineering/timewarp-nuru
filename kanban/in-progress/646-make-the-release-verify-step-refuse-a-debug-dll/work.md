@@ -11,6 +11,8 @@
 
 2026-12-26 — Amuru 174 is done. Checked review 173 decisions, T33, disposition and RR-build-01 against the current single-assembly gate.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T05:39:56Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e0586c87-cf6e-451c-a914-63dd1a6d9fb4, max-turns 80, artifacts verdict.json — 2026-12-26T05:42:11Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T05:43:53Z
 
 ## Repositories whose packages would be refused
 
@@ -34,3 +36,22 @@ Release verification now inspects every DLL in the downloaded packages before pu
 - `./bin/dev build` passed.
 - `./bin/dev test tests/timewarp-nuru-tests/devcli/nupkg-layout-03-release-configuration.cs` passed all five tests after correcting TWA0023 names in the fixture.
 - `ganda repo audit --fix` passed with 44 checks, zero failures and two warnings. The audit advanced the package version to 4.0.0-beta.32.
+
+### Documentation fix pass
+
+- M1 — Step 5/6 now explains the DLL refusal and how to recover after tagging.
+- M2 — Added the DevCli migration steps, native DLL null handling and an Unreleased changelog entry.
+- Smoke — compare the guide and migration notes with the release endpoint and shared helper.
+- Expect — the abort text matches and custom pipelines know when to call the check and stop promotion.
+- No test files changed or were named in either finding. The build and focused test results above still apply.
+- `ganda repo audit --fix` passed 44 checks with zero failures and two warnings. `git diff --check` passed.
+
+### Review disposition
+
+- Round 1 (effort 1, general, commit de21df3bc): 0 bugs, 2 open suggestions, both documentation. M1 is the release guide's Step 5/6. M2 is the changelog and the DevCli migration notes. Fix pass requested, so the disposition is pending. The code has no findings.
+- One targeted check: a read-only scan of cached and local packages for the 0x107 Debuggable value. It agrees with the list above for TimeWarp.Amuru beta.18 and beta.19, TimeWarp.Builder beta.3 and TimeWarp.Nuru.Search beta.31. The other TimeWarp.Nuru packages in `artifacts/packages` are clean.
+- Files: `review/review-framework.md`, `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2

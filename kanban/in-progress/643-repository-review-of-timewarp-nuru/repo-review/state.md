@@ -53,10 +53,10 @@
 - Drift RR-extract-13: Revise grok-4.7 challenge/drift-1/rr-extract-13.md
 - Drift RR-extract-08: Revise grok-4.7 challenge/drift-1/rr-extract-08.md
 - Drift RR-emit-11: Revise grok-4.7 challenge/drift-1/rr-emit-11.md
-- Decisions: 5 open, none blocks the review. (1) RR-devcli-03: may `dev doctor --fix` write the gh token in clear text? (2) RR-devcli-04: should doctor ask for the GitHub Packages feed only where it is declared? (3) RR-devcli-11: should the AOT check accept gcc? (4) RR-repl-08: `wl-paste` first on Wayland, or delete the clipboard code? (5) RR-core-04: do the session and command lifetimes stay? Effect: the tasks for these findings, and for RR-emit-08, wait for the answers (disposition.md, Open decisions).
+- Decisions: 5 open, none blocks the review. Q1 RR-devcli-03: may `dev doctor --fix` write the gh token in clear text? / Q2 RR-devcli-04: should doctor ask for the GitHub Packages feed only where it is declared? / Q3 RR-devcli-11: should the AOT check accept gcc? / Q4 RR-repl-08: `wl-paste` first on Wayland, or delete the clipboard code? / Q5 RR-core-04: do the session and command lifetimes stay? / Effect: T71 to T76 wait for these answers; T1 to T70 do not (recommendations.md)
 - Verification: complete
 - Coverage: partial (see coverage.md)
-- Delivery: incomplete
+- Delivery: partial
 - Correction not confirmed: 0
 - Not double-checked: 0
 - Verified RR-x-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-x-07
@@ -247,11 +247,11 @@
 - Verified RR-emit-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-emit-03
 - Verified RR-emit-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-emit-02
 - Verified RR-emit-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-emit-01
-- Phase: recommendations
+- Phase: complete
 - Status: active
-- Next action: recommendations: write recommendations.md and proposed-architecture.md, then the Task column of findings.md. Use only rows with Disposition Accept or Revise (156). Leave out RR-devcli-01, which is escalated with reason "no independent challenge" (disposition.md, Escalated, says what a challenge should judge). Text in force: disposition.md for 146 IDs, disposition-drift-1.md for 11. Order: synthesis.md (Ranking, Root causes, Fixes that conflict) and disposition.md (Fixes that depend on another row). Put the 5 open decisions under Questions for the owner with the T numbers that wait for them. Report as not double-checked: RR-devcli-01. Report as correction not confirmed (29): the Revised IDs of disposition.md except RR-repl-08, RR-repl-09 and RR-repl-13, plus RR-package-08, RR-package-11 and RR-package-12. Their tasks start by confirming the correction. For RR-repl-03 the fix itself is unconfirmed. Then complete.
+- Next action: none. The owner answers Q1 to Q5 in `recommendations.md` and decides T1 to T76. Not double-checked (1): RR-devcli-01, escalated and in no task; it needs a challenge by a model other than claude-opus-5-6. Correction not confirmed (29): listed in `recommendations.md`, and their tasks start by confirming the correction.
 - Snapshot: 6459de92a (see drift-1.md, Local change identity)
-- Updated: 2026-12-26 by claude-opus-5-6 / 18cde71e-24d3-4b2b-ad6e-ccf9cb4da12f
+- Updated: 2026-12-26 by claude-opus-5-6 / fc74137b-4e82-493c-893e-f7f2703b4d29
 
 ## Budgets
 | Budget | Limit | Used |
@@ -286,6 +286,7 @@ Boundary order: emit, extract, core, hosts, parsing, package, repl, devcli, gen-
 - 2026-12-26 drift pass 1 challenge done by the launcher, grok-4.7 (no session ids recorded) -> challenge/drift-1/ (40 files: the 11 drifted findings, and 29 of the 31 that round 1 revised; the other two, RR-package-08 and RR-package-11, are among the 11)
 - 2026-12-26 drift pass 1 disposition done, claude-opus-5-6 / 6fe40c1c-235b-4314-9c2b-e1385b857664 -> disposition-drift-1.md, findings.md (6 Accept, 5 Revise; coverage unchanged). Drift pass 1 is closed.
 - 2026-12-26 disposition done, claude-opus-5-6 / 18cde71e-24d3-4b2b-ad6e-ccf9cb4da12f -> disposition.md, findings.md (146 findings: 116 Accept, 29 Revise, 1 Escalate; coverage unchanged)
+- 2026-12-26 recommendations done, claude-opus-5-6 / fc74137b-4e82-493c-893e-f7f2703b4d29 -> recommendations.md, proposed-architecture.md, findings.md (76 tasks from 156 findings; 5 questions for the owner; coverage unchanged)
 
 ## Failures
 - 2026-12-23 challenge unit on reviewer-grok failed: grok exited 1

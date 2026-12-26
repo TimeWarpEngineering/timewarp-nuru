@@ -3,6 +3,7 @@
 ## Notes
 
 - Review state and next action: `repo-review/state.md`
+- Recommendations and questions for the owner: `repo-review/recommendations.md`
 
 ## Session
 
@@ -24,6 +25,7 @@
 - 2026-12-26 drift pass 1 re-verification: claude-opus-5-6 / 2591b6ec-7e51-44a7-af66-86f1963d10f1
 - 2026-12-26 drift pass 1 disposition: claude-opus-5-6 / 6fe40c1c-235b-4314-9c2b-e1385b857664
 - 2026-12-26 disposition unit: claude-opus-5-6 / 18cde71e-24d3-4b2b-ad6e-ccf9cb4da12f
+- 2026-12-26 recommendations unit: claude-opus-5-6 / fc74137b-4e82-493c-893e-f7f2703b4d29
 
 ## Review running
 

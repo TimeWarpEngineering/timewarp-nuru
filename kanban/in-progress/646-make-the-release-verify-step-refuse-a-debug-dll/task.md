@@ -10,9 +10,9 @@ The Amuru packages shipped Debug builds for months, and the release check compar
 
 ## Checklist
 
-- [ ] In the verify step of `TimeWarp.Nuru.DevCli`, open every packed DLL, analyzers included, and refuse one that was built in Debug. Name the package and the DLL in the error.
-- [ ] Test with a Release package and a Debug one.
-- [ ] List our repositories whose current packages would be refused in `work.md`.
+- [x] In the verify step of `TimeWarp.Nuru.DevCli`, open every packed DLL, analyzers included, and refuse one that was built in Debug. Name the package and the DLL in the error.
+- [x] Test with a Release package and a Debug one.
+- [x] List our repositories whose current packages would be refused in `work.md`.
 
 ## Constraints
 

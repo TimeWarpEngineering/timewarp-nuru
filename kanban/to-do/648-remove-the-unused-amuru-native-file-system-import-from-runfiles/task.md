@@ -2,12 +2,12 @@
 
 ## Description
 
-[Brief description of the task]
+Amuru task 200 removes the TimeWarp.Amuru.Native.FileSystem namespace. The unused global import in runfiles/Directory.Build.props (line 15) would cause CS0234 on the next Amuru upgrade. Remove it while the current package is still pinned.
 
 ## Checklist
 
-- [ ] Item 1
-- [ ] Item 2
+- [ ] Delete the TimeWarp.Amuru.Native.FileSystem Using entry from runfiles/Directory.Build.props.
+- [ ] Verify runfiles/aot-benchmark.cs and runfiles/generate-internals-visible-to.cs compile without the import.
 
 ## Session
 
@@ -15,4 +15,4 @@
 
 ## Notes
 
-[Additional context]
+TimeWarpEngineering/timewarp-amuru task 200, review round 1 M1. Include both runfiles in CI compilation so future package upgrades catch stale imports.

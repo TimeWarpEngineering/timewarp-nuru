@@ -1,7 +1,7 @@
 # Repository review state
 
-- Challenge replies this run: 4
-- Challenge calls this run: 7 of 192
+- Challenge replies this run: 5
+- Challenge calls this run: 8 of 192
 - Drift RR-x-06: pending
 - Drift RR-x-04: pending
 - Drift RR-x-01: pending
@@ -39,10 +39,10 @@
 - Revised RR-package-04: claude-opus-5-6
 - Drift RR-package-03: pending
 - Revised RR-package-03: claude-opus-5-6
-- Drift RR-parsing-13: pending
-- Drift RR-parsing-12: pending
-- Drift RR-parsing-10: pending
-- Drift RR-parsing-01: pending
+- Drift RR-parsing-13: Revise grok-4.7 challenge/drift-1/rr-parsing-13.md
+- Drift RR-parsing-12: Revise grok-4.7 challenge/drift-1/rr-parsing-12.md
+- Drift RR-parsing-10: Revise grok-4.7 challenge/drift-1/rr-parsing-10.md
+- Drift RR-parsing-01: Revise grok-4.7 challenge/drift-1/rr-parsing-01.md
 - Drift RR-hosts-15: Uphold grok-4.7 challenge/drift-1/rr-hosts-15.md
 - Revised RR-hosts-15: claude-opus-5-6
 - Drift RR-hosts-08: Revise grok-4.7 challenge/drift-1/rr-hosts-08.md

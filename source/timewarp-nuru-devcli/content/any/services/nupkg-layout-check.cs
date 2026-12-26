@@ -27,6 +27,11 @@
 // System.Reflection.Metadata, so nothing is loaded into the process. The DisableOptimizations
 // flag 0x100 decides IsOptimized; the legacy two-bool DebuggableAttribute form is also read.
 //
+// FindDebugAssemblies checks the actual entries promoted by release, including analyzers and
+// bundled dependencies. Optimized third-party DLLs may omit AssemblyConfiguration (e.g.
+// Microsoft.Extensions.Logging.Abstractions), so require positive evidence of Debug.
+// Native dependencies such as Nuru.Search's e_sqlite3.dll have no CLR attributes.
+//
 // ResolvePublishedEntry: a PackagePath whose last segment names a file is used as is; any other
 // PackagePath is a directory and gets the Include file name appended. A target-framework
 // segment such as net11.0 counts as a directory, not a file name.
@@ -95,6 +100,43 @@ internal static partial class NupkgLayoutCheck
     System.IO.Compression.ZipArchiveEntry zipArchiveEntry = zipArchive.GetEntry(entryName)
       ?? throw new FileNotFoundException($"Entry '{entryName}' not found in {nupkgPath}.");
 
+    return ReadPackedAssemblyBuildInfo(zipArchiveEntry)
+      ?? throw new BadImageFormatException($"Expected a managed assembly in {nupkgPath}: {entryName}.");
+  }
+
+  public static IReadOnlyList<string> FindDebugAssemblies(IEnumerable<string> packagePaths)
+  {
+    ArgumentNullException.ThrowIfNull(packagePaths);
+
+    List<string> failures = [];
+    foreach (string packagePath in packagePaths)
+    {
+      using System.IO.Compression.ZipArchive zipArchive = System.IO.Compression.ZipFile.OpenRead(packagePath);
+      foreach (System.IO.Compression.ZipArchiveEntry zipArchiveEntry in zipArchive.Entries)
+      {
+        if (!zipArchiveEntry.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+        {
+          continue;
+        }
+
+        AssemblyBuildInfo? assemblyBuildInfo = ReadPackedAssemblyBuildInfo(zipArchiveEntry);
+        if (assemblyBuildInfo is null)
+        {
+          continue;
+        }
+
+        if (string.Equals(assemblyBuildInfo.Configuration, "Debug", StringComparison.OrdinalIgnoreCase) || !assemblyBuildInfo.IsOptimized)
+        {
+          failures.Add($"{Path.GetFileName(packagePath)}: {zipArchiveEntry.FullName} (Configuration='{assemblyBuildInfo.Configuration}', Debuggable flags=0x{assemblyBuildInfo.DebuggableFlags:X})");
+        }
+      }
+    }
+
+    return failures;
+  }
+
+  private static AssemblyBuildInfo? ReadPackedAssemblyBuildInfo(System.IO.Compression.ZipArchiveEntry zipArchiveEntry)
+  {
     using MemoryStream memoryStream = new();
     using (Stream entryStream = zipArchiveEntry.Open())
     {
@@ -105,11 +147,16 @@ internal static partial class NupkgLayoutCheck
     return ReadAssemblyBuildInfo(memoryStream);
   }
 
-  public static AssemblyBuildInfo ReadAssemblyBuildInfo(Stream assemblyStream)
+  public static AssemblyBuildInfo? ReadAssemblyBuildInfo(Stream assemblyStream)
   {
     ArgumentNullException.ThrowIfNull(assemblyStream);
 
     using System.Reflection.PortableExecutable.PEReader peReader = new(assemblyStream, System.Reflection.PortableExecutable.PEStreamOptions.LeaveOpen);
+    if (!peReader.HasMetadata)
+    {
+      return null;
+    }
+
     System.Reflection.Metadata.MetadataReader metadataReader = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(peReader);
     string configuration = string.Empty;
     int debuggableFlags = 0;

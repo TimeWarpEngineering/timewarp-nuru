@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **DevCli** adds `NupkgLayoutCheck.FindDebugAssemblies` to detect Debug or unoptimized managed DLLs before publishing. Custom release pipelines must [enable the check](source/timewarp-nuru-devcli/migration-notes.md) (646).
 - **DevCli** now offers opt-in `dev build [--verbose]` and `DotNetDevTestRunner` for `dev test --filter-class`. See [Switching commands](source/timewarp-nuru-devcli/readme.md#switching-commands) to adopt either independently (645).
 - **Telemetry** — When there is no current activity, the command span from `UseTelemetry()` joins the caller's trace using `TRACEPARENT` and optional `TRACESTATE` from the environment. If `TRACEPARENT` is missing or malformed, the command starts a new trace (644).
 - **DevCli**: DevCli also reads the vendor-scoped `.tools/timewarp/dev-cli/dev.jsonc`, ahead of the pilot `.tools/devcli/dev.jsonc` and the legacy `.timewarp/dev.jsonc`. `DevCliConfigLocator.Candidates` holds that order for `RepoConfigService` and `PullRequestBuildClassifier`. The first file present is used and nothing is merged. Each other copy that differs is named in the warning, and identical copies stay silent. A malformed selected file keeps its error and never falls back. `DevCliConfigSource.Tools` is renamed `Pilot`, beside the new `Vendor` (632).

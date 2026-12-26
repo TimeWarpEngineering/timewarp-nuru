@@ -236,6 +236,16 @@ set. Any mismatch (missing or unexpected file) aborts **"downloaded package set
 does not match derived packable set"** — typically the located CI run predates the
 version bump; re-run CI on the target commit and retry.
 
+Once the file names match, verification opens every DLL in every package,
+including analyzers and bundled dependencies. If a managed DLL is marked Debug
+or has optimizations disabled, the pipeline lists each affected package and DLL
+and stops with **"downloaded packages contain Debug or unoptimized assemblies"**.
+
+The tag and GitHub Release are already public at this point. The tag pins the
+commit, so rerunning CI on it will reproduce the failure. Upgrade the named
+dependency to an optimized Release build or fix the project's own Release
+configuration. Then bump the version and release from the corrected commit.
+
 **Step 6/6 — Push.** Pushes each verified `.nupkg` to `nuget.org` with
 `dotnet nuget push --skip-duplicate`, using the short-lived API key from OIDC
 trusted publishing (below). `--skip-duplicate` makes a resumed push idempotent at

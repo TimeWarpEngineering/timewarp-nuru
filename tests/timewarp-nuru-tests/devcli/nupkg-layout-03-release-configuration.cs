@@ -10,6 +10,7 @@
 // - Fixtures are emitted in memory so the test does not depend on how the repo was last built. They are hand-built with
 //   MetadataBuilder because the multi-mode test assembly is AOT-compatible, so Reflection.Emit
 //   (PersistedAssemblyBuilder) is unavailable.
+// - The native fixture clears the CLR data directory (entry 14 in the PE32 optional header).
 #endregion
 
 #if !JARIBU_MULTI
@@ -54,10 +55,10 @@ public class NupkgLayoutReleaseConfigurationTests
 
     BlobBuilder stringCtorSigBlobBuilder = new();
     new BlobEncoder(stringCtorSigBlobBuilder).MethodSignature(isInstanceMethod: true)
-      .Parameters(1, returnType => returnType.Void(), parameters => parameters.AddParameter().Type().String());
+      .Parameters(1, returnTypeEncoder => returnTypeEncoder.Void(), parametersEncoder => parametersEncoder.AddParameter().Type().String());
     BlobBuilder intCtorSigBlobBuilder = new();
     new BlobEncoder(intCtorSigBlobBuilder).MethodSignature(isInstanceMethod: true)
-      .Parameters(1, returnType => returnType.Void(), parameters => parameters.AddParameter().Type().Int32());
+      .Parameters(1, returnTypeEncoder => returnTypeEncoder.Void(), parametersEncoder => parametersEncoder.AddParameter().Type().Int32());
 
     MemberReferenceHandle configCtorMemberReferenceHandle = metadataBuilder.AddMemberReference(configTypeReferenceHandle, metadataBuilder.GetOrAddString(".ctor"), metadataBuilder.GetOrAddBlob(stringCtorSigBlobBuilder));
     MemberReferenceHandle debuggableCtorMemberReferenceHandle = metadataBuilder.AddMemberReference(debuggableTypeReferenceHandle, metadataBuilder.GetOrAddString(".ctor"), metadataBuilder.GetOrAddBlob(intCtorSigBlobBuilder));
@@ -101,6 +102,7 @@ public class NupkgLayoutReleaseConfigurationTests
     try
     {
       AssemblyBuildInfo assemblyBuildInfo = NupkgLayoutCheck.ReadPackedAssemblyBuildInfo(nupkg, EntryName);
+      NupkgLayoutCheck.FindDebugAssemblies([nupkg]).Count.ShouldBe(0);
       assemblyBuildInfo.Configuration.ShouldBe("Release");
       assemblyBuildInfo.DebuggableFlags.ShouldBe(0x2);
       assemblyBuildInfo.IsOptimized.ShouldBeTrue();
@@ -116,9 +118,64 @@ public class NupkgLayoutReleaseConfigurationTests
     try
     {
       AssemblyBuildInfo assemblyBuildInfo = NupkgLayoutCheck.ReadPackedAssemblyBuildInfo(nupkg, EntryName);
+      NupkgLayoutCheck.FindDebugAssemblies([nupkg]).Single().ShouldContain($"test.nupkg: {EntryName}");
       assemblyBuildInfo.Configuration.ShouldBe("Debug");
       assemblyBuildInfo.DebuggableFlags.ShouldBe(0x107);
       assemblyBuildInfo.IsOptimized.ShouldBeFalse();
+    }
+    finally { Directory.Delete(Path.GetDirectoryName(nupkg)!, recursive: true); }
+
+    await Task.CompletedTask;
+  }
+
+  public static async Task Release_gate_checks_analyzers_and_build_dependencies_in_later_packages()
+  {
+    string first = MakeNupkg(EmitAssembly("Release", 2));
+    string second = MakeNupkg(EmitAssembly("Release", 2));
+    try
+    {
+      using (ZipArchive zipArchive = ZipFile.Open(second, ZipArchiveMode.Update))
+      {
+        using (Stream dependencyStream = zipArchive.CreateEntry("build/Dependency.dll").Open())
+        {
+          dependencyStream.Write(EmitAssembly("", 2));
+        }
+
+        using (Stream analyzerStream = zipArchive.CreateEntry("analyzers/dotnet/cs/Analyzer.DLL").Open())
+        {
+          analyzerStream.Write(EmitAssembly("Debug", 2));
+        }
+
+        using Stream toolStream = zipArchive.CreateEntry("tools/Tool.dll").Open();
+        toolStream.Write(EmitAssembly("Release", 0x100));
+      }
+
+      IReadOnlyList<string> failures = NupkgLayoutCheck.FindDebugAssemblies([first, second]);
+      failures.Count.ShouldBe(2);
+      failures[0].ShouldContain("test.nupkg: analyzers/dotnet/cs/Analyzer.DLL");
+      failures[1].ShouldContain("test.nupkg: tools/Tool.dll");
+    }
+    finally
+    {
+      Directory.Delete(Path.GetDirectoryName(first)!, recursive: true);
+      Directory.Delete(Path.GetDirectoryName(second)!, recursive: true);
+    }
+
+    await Task.CompletedTask;
+  }
+
+  public static async Task Native_dependency_has_no_managed_debug_configuration()
+  {
+    byte[] nativeImage = EmitAssembly("Debug", 0x107);
+    using MemoryStream memoryStream = new(nativeImage);
+    using PEReader peReader = new(memoryStream);
+    Array.Clear(nativeImage, peReader.PEHeaders.PEHeaderStartOffset + 96 + (14 * 8), 8);
+
+    string nupkg = MakeNupkg(nativeImage);
+    try
+    {
+      NupkgLayoutCheck.FindDebugAssemblies([nupkg]).Count.ShouldBe(0);
+      Should.Throw<BadImageFormatException>(() => NupkgLayoutCheck.ReadPackedAssemblyBuildInfo(nupkg, EntryName));
     }
     finally { Directory.Delete(Path.GetDirectoryName(nupkg)!, recursive: true); }
 

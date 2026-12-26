@@ -2,6 +2,20 @@
 
 Part of [TimeWarp.Nuru.DevCli](readme.md). Newest release first.
 
+## Next release after 4.0.0-beta.31
+
+Before enabling this check, build your packages in Release with optimizations
+enabled and upgrade any bundled Debug dependencies, including analyzers.
+Otherwise the check will refuse your next release.
+
+If you maintain your own release pipeline, updating DevCli alone leaves the
+check inactive. After `CiRunPromotion.VerifyPackageSet` succeeds, call
+`NupkgLayoutCheck.FindDebugAssemblies` with the downloaded `.nupkg` paths.
+Print each returned failure and stop before pushing if the list is nonempty.
+
+`NupkgLayoutCheck.ReadAssemblyBuildInfo` can now return `null` for a native DLL.
+Check for `null` before reading managed build attributes.
+
 ## Next release after 4.0.0-beta.26: content compiles under TimeWarp.SourceGenerators 1.0.0-beta.23 (kanban task 637)
 
 TimeWarp.SourceGenerators 1.0.0-beta.23 applies TWA0023 (type-stem identifiers) to lambda

@@ -1,5 +1,54 @@
 # Repository review state
 
+- Drift RR-x-06: pending
+- Drift RR-x-04: pending
+- Drift RR-x-01: pending
+- Revised RR-x-01: claude-opus-5-6
+- Drift RR-surface-12: pending
+- Drift RR-surface-11: pending
+- Revised RR-surface-11: claude-opus-5-6
+- Drift RR-surface-06: pending
+- Revised RR-surface-06: claude-opus-5-6
+- Drift RR-surface-04: pending
+- Drift RR-surface-02: pending
+- Drift RR-ci-tool-14: pending
+- Revised RR-ci-tool-14: claude-opus-5-6
+- Drift RR-ci-tool-09: pending
+- Drift RR-ci-tool-08: pending
+- Drift RR-ci-tool-02: pending
+- Drift RR-gen-model-08: pending
+- Drift RR-devcli-11: pending
+- Drift RR-devcli-04: pending
+- Drift RR-devcli-03: pending
+- Drift RR-repl-19: pending
+- Drift RR-repl-17: pending
+- Drift RR-repl-13: pending
+- Drift RR-repl-09: pending
+- Drift RR-repl-08: pending
+- Drift RR-repl-04: pending
+- Drift RR-repl-03: pending
+- Drift RR-package-12: pending
+- Revised RR-package-12: claude-opus-5-6
+- Drift RR-package-11: pending
+- Drift RR-package-09: pending
+- Revised RR-package-09: claude-opus-5-6
+- Drift RR-package-08: pending
+- Drift RR-package-04: pending
+- Revised RR-package-04: claude-opus-5-6
+- Drift RR-package-03: pending
+- Revised RR-package-03: claude-opus-5-6
+- Drift RR-parsing-13: pending
+- Drift RR-parsing-12: pending
+- Drift RR-parsing-10: pending
+- Drift RR-parsing-01: pending
+- Drift RR-hosts-15: pending
+- Revised RR-hosts-15: claude-opus-5-6
+- Drift RR-hosts-08: pending
+- Drift RR-core-10: pending
+- Drift RR-core-07: pending
+- Drift RR-extract-13: pending
+- Drift RR-extract-08: pending
+- Drift RR-emit-11: pending
 - Decisions: unknown
 - Verification: awaiting RR-emit-01, RR-emit-02, RR-emit-03, RR-emit-04, RR-emit-05, RR-emit-06, RR-emit-07, RR-emit-08, RR-emit-09, RR-emit-10, RR-emit-11, RR-emit-12, RR-emit-13, RR-extract-01, RR-extract-02, RR-extract-03, RR-extract-04, RR-extract-05, RR-extract-06, RR-extract-07, RR-extract-08, RR-extract-09, RR-extract-10, RR-extract-11, RR-extract-12, RR-extract-13, RR-core-01, RR-core-02, RR-core-03, RR-core-04, RR-core-05, RR-core-06, RR-core-07, RR-core-08, RR-core-09, RR-core-10, RR-hosts-01, RR-hosts-02, RR-hosts-03, RR-hosts-04, RR-hosts-05, RR-hosts-06, RR-hosts-07, RR-hosts-08, RR-hosts-09, RR-hosts-10, RR-hosts-11, RR-hosts-12, RR-hosts-13, RR-hosts-14, RR-hosts-15, RR-hosts-16, RR-parsing-01, RR-parsing-02, RR-parsing-03, RR-parsing-04, RR-parsing-05, RR-parsing-06, RR-parsing-07, RR-parsing-08, RR-parsing-09, RR-parsing-10, RR-parsing-11, RR-parsing-12, RR-parsing-13, RR-parsing-14, RR-parsing-15, RR-parsing-16, RR-package-01, RR-package-02, RR-package-03, RR-package-04, RR-package-05, RR-package-06, RR-package-07, RR-package-08, RR-package-09, RR-package-10, RR-package-11, RR-package-12, RR-repl-01, RR-repl-02, RR-repl-03, RR-repl-04, RR-repl-05, RR-repl-06, RR-repl-07, RR-repl-08, RR-repl-09, RR-repl-10, RR-repl-11, RR-repl-12, RR-repl-13, RR-repl-14, RR-repl-15, RR-repl-16, RR-repl-17, RR-repl-18, RR-repl-19, RR-devcli-01, RR-devcli-02, RR-devcli-03, RR-devcli-04, RR-devcli-05, RR-devcli-06, RR-devcli-07, RR-devcli-08, RR-devcli-09, RR-devcli-10, RR-devcli-11, RR-devcli-12, RR-devcli-13, RR-devcli-14, RR-devcli-15, RR-devcli-16, RR-gen-model-01, RR-gen-model-02, RR-gen-model-03, RR-gen-model-04, RR-gen-model-05, RR-gen-model-06, RR-gen-model-07, RR-gen-model-08, RR-gen-model-09, RR-gen-model-10, RR-ci-tool-01, RR-ci-tool-02, RR-ci-tool-03, RR-ci-tool-04, RR-ci-tool-05, RR-ci-tool-06, RR-ci-tool-07, RR-ci-tool-08, RR-ci-tool-09, RR-ci-tool-10, RR-ci-tool-11, RR-ci-tool-12, RR-ci-tool-13, RR-ci-tool-14, RR-surface-01, RR-surface-02, RR-surface-04, RR-surface-05, RR-surface-06, RR-surface-07, RR-surface-08, RR-surface-09, RR-surface-10, RR-surface-11, RR-surface-12, RR-x-01, RR-x-02, RR-x-03, RR-x-04, RR-x-05, RR-x-06, RR-x-07 (not double-checked: 0, correction not confirmed: 31)
 - Coverage: partial (see coverage.md)
@@ -7,15 +56,15 @@
 - Correction not confirmed: 31 RR-emit-11, RR-extract-08, RR-extract-13, RR-core-07, RR-core-10, RR-hosts-08, RR-parsing-01, RR-parsing-10, RR-parsing-12, RR-parsing-13, RR-package-08, RR-package-11, RR-repl-03, RR-repl-04, RR-repl-08, RR-repl-09, RR-repl-13, RR-repl-17, RR-repl-19, RR-devcli-03, RR-devcli-04, RR-devcli-11, RR-gen-model-08, RR-ci-tool-02, RR-ci-tool-08, RR-ci-tool-09, RR-surface-02, RR-surface-04, RR-surface-12, RR-x-04, RR-x-06
 - Not double-checked: 0
 - Verified RR-x-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-x-07
-- Revised RR-x-06: grok-4.7
+- Revised RR-x-06: claude-opus-5-6
 - Verified RR-x-06 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-x-06
 - Verified RR-x-05 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-x-05
-- Revised RR-x-04: grok-4.7
+- Revised RR-x-04: claude-opus-5-6
 - Verified RR-x-04 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-x-04
 - Verified RR-x-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-x-03
 - Verified RR-x-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-x-02
 - Verified RR-x-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-x-01
-- Revised RR-surface-12: grok-4.7
+- Revised RR-surface-12: claude-opus-5-6
 - Verified RR-surface-12 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-surface-12
 - Verified RR-surface-11 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-surface-11
 - Verified RR-surface-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-surface-10
@@ -24,9 +73,9 @@
 - Verified RR-surface-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-surface-07
 - Verified RR-surface-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-surface-06
 - Verified RR-surface-05 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-surface-05
-- Revised RR-surface-04: grok-4.7
+- Revised RR-surface-04: claude-opus-5-6
 - Verified RR-surface-04 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-surface-04
-- Revised RR-surface-02: grok-4.7
+- Revised RR-surface-02: claude-opus-5-6
 - Verified RR-surface-02 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-surface-02
 - Verified RR-surface-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-surface-01
 - Verified RR-ci-tool-14 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-ci-tool-14
@@ -34,21 +83,21 @@
 - Verified RR-ci-tool-12 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-ci-tool-12
 - Verified RR-ci-tool-11 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-ci-tool-11
 - Verified RR-ci-tool-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-ci-tool-10
-- Revised RR-ci-tool-09: grok-4.7
+- Revised RR-ci-tool-09: claude-opus-5-6
 - Verified RR-ci-tool-09 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-ci-tool-09
-- Revised RR-ci-tool-08: grok-4.7
+- Revised RR-ci-tool-08: claude-opus-5-6
 - Verified RR-ci-tool-08 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-ci-tool-08
 - Verified RR-ci-tool-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-ci-tool-07
 - Verified RR-ci-tool-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-ci-tool-06
 - Verified RR-ci-tool-05 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-ci-tool-05
 - Verified RR-ci-tool-04 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-ci-tool-04
 - Verified RR-ci-tool-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-ci-tool-03
-- Revised RR-ci-tool-02: grok-4.7
+- Revised RR-ci-tool-02: claude-opus-5-6
 - Verified RR-ci-tool-02 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-ci-tool-02
 - Verified RR-ci-tool-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-ci-tool-01
 - Verified RR-gen-model-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-gen-model-10
 - Verified RR-gen-model-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-gen-model-09
-- Revised RR-gen-model-08: grok-4.7
+- Revised RR-gen-model-08: claude-opus-5-6
 - Verified RR-gen-model-08 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-gen-model-08
 - Verified RR-gen-model-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-gen-model-07
 - Verified RR-gen-model-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-gen-model-06
@@ -62,7 +111,7 @@
 - Verified RR-devcli-14 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-devcli-14
 - Verified RR-devcli-13 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-devcli-13
 - Verified RR-devcli-12 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-devcli-12
-- Revised RR-devcli-11: grok-4.7
+- Revised RR-devcli-11: claude-opus-5-6
 - Verified RR-devcli-11 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-devcli-11
 - Verified RR-devcli-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-devcli-10
 - Verified RR-devcli-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-devcli-09
@@ -70,44 +119,44 @@
 - Verified RR-devcli-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-devcli-07
 - Verified RR-devcli-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-devcli-06
 - Verified RR-devcli-05 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-devcli-05
-- Revised RR-devcli-04: grok-4.7
+- Revised RR-devcli-04: claude-opus-5-6
 - Verified RR-devcli-04 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-devcli-04
-- Revised RR-devcli-03: grok-4.7
+- Revised RR-devcli-03: claude-opus-5-6
 - Verified RR-devcli-03 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-devcli-03
 - Verified RR-devcli-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-devcli-02
 - Verified RR-devcli-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-devcli-01
-- Revised RR-repl-19: grok-4.7
+- Revised RR-repl-19: claude-opus-5-6
 - Verified RR-repl-19 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-repl-19
 - Verified RR-repl-18 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-repl-18
-- Revised RR-repl-17: grok-4.7
+- Revised RR-repl-17: claude-opus-5-6
 - Verified RR-repl-17 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-repl-17
 - Verified RR-repl-16 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-repl-16
 - Verified RR-repl-15 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-repl-15
 - Verified RR-repl-14 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-repl-14
-- Revised RR-repl-13: grok-4.7
+- Revised RR-repl-13: claude-opus-5-6
 - Verified RR-repl-13 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-repl-13
 - Verified RR-repl-12 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-repl-12
 - Verified RR-repl-11 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-repl-11
 - Verified RR-repl-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-repl-10
-- Revised RR-repl-09: grok-4.7
+- Revised RR-repl-09: claude-opus-5-6
 - Verified RR-repl-09 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-repl-09
-- Revised RR-repl-08: grok-4.7
+- Revised RR-repl-08: claude-opus-5-6
 - Verified RR-repl-08 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-repl-08
 - Verified RR-repl-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-repl-07
 - Verified RR-repl-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-repl-06
 - Verified RR-repl-05 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-repl-05
-- Revised RR-repl-04: grok-4.7
+- Revised RR-repl-04: claude-opus-5-6
 - Verified RR-repl-04 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-repl-04
-- Revised RR-repl-03: grok-4.7
+- Revised RR-repl-03: claude-opus-5-6
 - Verified RR-repl-03 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-repl-03
 - Verified RR-repl-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-repl-02
 - Verified RR-repl-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-repl-01
 - Verified RR-package-12 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-package-12
-- Revised RR-package-11: grok-4.7
+- Revised RR-package-11: claude-opus-5-6
 - Verified RR-package-11 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-package-11
 - Verified RR-package-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-package-10
 - Verified RR-package-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-package-09
-- Revised RR-package-08: grok-4.7
+- Revised RR-package-08: claude-opus-5-6
 - Verified RR-package-08 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-package-08
 - Verified RR-package-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-package-07
 - Verified RR-package-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-package-06
@@ -119,12 +168,12 @@
 - Verified RR-parsing-16 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-parsing-16
 - Verified RR-parsing-15 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-parsing-15
 - Verified RR-parsing-14 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-parsing-14
-- Revised RR-parsing-13: grok-4.7
+- Revised RR-parsing-13: claude-opus-5-6
 - Verified RR-parsing-13 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-parsing-13
-- Revised RR-parsing-12: grok-4.7
+- Revised RR-parsing-12: claude-opus-5-6
 - Verified RR-parsing-12 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-parsing-12
 - Verified RR-parsing-11 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-parsing-11
-- Revised RR-parsing-10: grok-4.7
+- Revised RR-parsing-10: claude-opus-5-6
 - Verified RR-parsing-10 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-parsing-10
 - Verified RR-parsing-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-parsing-09
 - Verified RR-parsing-08 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-parsing-08
@@ -134,7 +183,7 @@
 - Verified RR-parsing-04 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-parsing-04
 - Verified RR-parsing-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-parsing-03
 - Verified RR-parsing-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-parsing-02
-- Revised RR-parsing-01: grok-4.7
+- Revised RR-parsing-01: claude-opus-5-6
 - Verified RR-parsing-01 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-parsing-01
 - Verified RR-hosts-16 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-hosts-16
 - Verified RR-hosts-15 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-hosts-15
@@ -144,7 +193,7 @@
 - Verified RR-hosts-11 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-hosts-11
 - Verified RR-hosts-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-hosts-10
 - Verified RR-hosts-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-hosts-09
-- Revised RR-hosts-08: grok-4.7
+- Revised RR-hosts-08: claude-opus-5-6
 - Verified RR-hosts-08 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-hosts-08
 - Verified RR-hosts-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-hosts-07
 - Verified RR-hosts-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-hosts-06
@@ -153,11 +202,11 @@
 - Verified RR-hosts-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-hosts-03
 - Verified RR-hosts-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-hosts-02
 - Verified RR-hosts-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-hosts-01
-- Revised RR-core-10: grok-4.7
+- Revised RR-core-10: claude-opus-5-6
 - Verified RR-core-10 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-core-10
 - Verified RR-core-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-core-09
 - Verified RR-core-08 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-core-08
-- Revised RR-core-07: grok-4.7
+- Revised RR-core-07: claude-opus-5-6
 - Verified RR-core-07 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-core-07
 - Verified RR-core-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-core-06
 - Verified RR-core-05 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-core-05
@@ -165,13 +214,13 @@
 - Verified RR-core-03 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-core-03
 - Verified RR-core-02 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-core-02
 - Verified RR-core-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-core-01
-- Revised RR-extract-13: grok-4.7
+- Revised RR-extract-13: claude-opus-5-6
 - Verified RR-extract-13 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-extract-13
 - Verified RR-extract-12 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-extract-12
 - Verified RR-extract-11 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-extract-11
 - Verified RR-extract-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-extract-10
 - Verified RR-extract-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-extract-09
-- Revised RR-extract-08: grok-4.7
+- Revised RR-extract-08: claude-opus-5-6
 - Verified RR-extract-08 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-extract-08
 - Verified RR-extract-07 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-extract-07
 - Verified RR-extract-06 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-extract-06
@@ -182,7 +231,7 @@
 - Verified RR-extract-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-extract-01
 - Verified RR-emit-13 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-emit-13
 - Verified RR-emit-12 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-emit-12
-- Revised RR-emit-11: grok-4.7
+- Revised RR-emit-11: claude-opus-5-6
 - Verified RR-emit-11 round 1: Revise grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-emit-11
 - Verified RR-emit-10 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-emit-10
 - Verified RR-emit-09 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md#RR-emit-09
@@ -196,9 +245,9 @@
 - Verified RR-emit-01 round 1: Uphold grok-4.7 challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md#RR-emit-01
 - Phase: challenge
 - Status: active
-- Next action: drift pass 1: re-verify RR-hosts-15, RR-package-03, RR-package-04, RR-package-08, RR-package-09, RR-package-11, RR-package-12, RR-ci-tool-14, RR-surface-06, RR-surface-11, RR-x-01 against the current code -> reverify/1-<reviewer>.md; split and re-check the coverage.md rows for changelog.md (drifted paths in drift-1.md); then challenge/drift-1/, disposition, and recommendations as comprehensive.md Snapshot drift says, each next action starting `drift pass 1: <step>`; after the pass: challenge round 2: one verdict each, in synthesis ranking order, for the 31 findings round 1 revised (RR-repl-03, RR-devcli-03, RR-hosts-08, RR-repl-04, RR-repl-08, RR-repl-09, RR-surface-02, RR-parsing-01, RR-devcli-04, RR-ci-tool-02, RR-surface-04, RR-extract-08, RR-x-04, RR-parsing-10, RR-repl-13, RR-devcli-11, RR-x-06, RR-parsing-12, RR-ci-tool-08, RR-core-07, RR-parsing-13, RR-gen-model-08, RR-ci-tool-09, RR-surface-12, RR-extract-13, RR-emit-11, RR-repl-17, RR-package-08, RR-package-11, RR-core-10, RR-repl-19). Write challenge/round-2/<challenger>.md. Attack the corrected claim in the round 1 file. No misses were raised. Challenger other than claude-opus-5-6 (raiser of every finding). grok-4.7 / 01a2a327-6b15-7203-bea8-fdb789056208 revised RR-repl-03, RR-devcli-03, and RR-hosts-08 and cannot challenge those three. grok-4.7 / 01a2a33e-d9b0-7f83-b09f-f556a431647e revised the other 28 and cannot challenge them. Session b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4 cannot challenge RR-x-04 or RR-x-06.
+- Next action: drift pass 1: challenge RR-hosts-15, RR-package-03, RR-package-04, RR-package-08, RR-package-09, RR-package-11, RR-package-12, RR-ci-tool-14, RR-surface-06, RR-surface-11, RR-x-01: one verdict each -> challenge/drift-1/<challenger>.md. Attack the claim in reverify/1-opus-2591b6ec-7e51-44a7-af66-86f1963d10f1.md, not the boundary text. Challenger other than claude-opus-5-6 (raiser and re-verifier of all 11). grok-4.7 / 01a2a33e-d9b0-7f83-b09f-f556a431647e revised RR-package-08 and RR-package-11 in round 1 and cannot challenge those two. Fill the Challenge column in findings.md. Then drift pass 1: disposition of the 11 (disposition.md is not started), as comprehensive.md Snapshot drift says; after the pass: challenge round 2: one verdict each, in synthesis ranking order, for the 31 findings round 1 revised (RR-repl-03, RR-devcli-03, RR-hosts-08, RR-repl-04, RR-repl-08, RR-repl-09, RR-surface-02, RR-parsing-01, RR-devcli-04, RR-ci-tool-02, RR-surface-04, RR-extract-08, RR-x-04, RR-parsing-10, RR-repl-13, RR-devcli-11, RR-x-06, RR-parsing-12, RR-ci-tool-08, RR-core-07, RR-parsing-13, RR-gen-model-08, RR-ci-tool-09, RR-surface-12, RR-extract-13, RR-emit-11, RR-repl-17, RR-package-08, RR-package-11, RR-core-10, RR-repl-19). Write challenge/round-2/<challenger>.md. Attack the corrected claim in the round 1 file. No misses were raised. Challenger other than claude-opus-5-6 (raiser of every finding). grok-4.7 / 01a2a327-6b15-7203-bea8-fdb789056208 revised RR-repl-03, RR-devcli-03, and RR-hosts-08 and cannot challenge those three. grok-4.7 / 01a2a33e-d9b0-7f83-b09f-f556a431647e revised the other 28 and cannot challenge them. Session b6fb1e28-b71e-4054-8dbf-ddfd39f39fe4 cannot challenge RR-x-04 or RR-x-06.
 - Snapshot: 6459de92a (see drift-1.md, Local change identity)
-- Updated: 2026-12-26 by ganda repo review --resume
+- Updated: 2026-12-26 by claude-opus-5-6 / 2591b6ec-7e51-44a7-af66-86f1963d10f1
 
 ## Budgets
 | Budget | Limit | Used |
@@ -229,6 +278,8 @@ Boundary order: emit, extract, core, hosts, parsing, package, repl, devcli, gen-
 - 2026-12-23 challenge round 1 partial, grok-4.7 / 01a2a327-6b15-7203-bea8-fdb789056208 -> challenge/round-1/grok-01a2a327-6b15-7203-bea8-fdb789056208.md, findings.md (ranks 1-26; coverage unchanged)
 - 2026-12-23 challenge round 1 done, grok-4.7 / 01a2a33e-d9b0-7f83-b09f-f556a431647e -> challenge/round-1/grok-01a2a33e-d9b0-7f83-b09f-f556a431647e.md, findings.md (ranks 27-157; coverage unchanged)
 - 2026-12-26 drift 1 recorded by ganda repo review --resume: identity 147fcc6478801b8aade9ee140bfd234be57c9cd0 (was e69de29bb2d1d6434b8b29ae775ad8c2e48c5391, scope.md); 86 drifted paths; unverified RR-hosts-15, RR-package-03, RR-package-04, RR-package-08, RR-package-09, RR-package-11, RR-package-12, RR-ci-tool-14, RR-surface-06, RR-surface-11, RR-x-01 -> drift-1.md, findings.md
+- 2026-12-26 drift pass 1 re-verification done, claude-opus-5-6 / 2591b6ec-7e51-44a7-af66-86f1963d10f1 -> reverify/1-opus-2591b6ec-7e51-44a7-af66-86f1963d10f1.md, findings.md, coverage.md (all 11 hold: 6 as written, 5 as revised)
 
 ## Failures
 - 2026-12-23 challenge unit on reviewer-grok failed: grok exited 1
+- 2026-12-26 drift 1 marking missed 12 findings that cite changed files, because findings.md shortens their paths: RR-core-09, RR-core-10, RR-devcli-01, RR-devcli-08, RR-devcli-09, RR-devcli-14, RR-devcli-15, RR-ci-tool-02, RR-ci-tool-04, RR-ci-tool-08, RR-ci-tool-09, RR-ci-tool-12. They were not re-verified and keep their status. Read the current code before relying on them (reverify/1-opus-2591b6ec-7e51-44a7-af66-86f1963d10f1.md, last section).

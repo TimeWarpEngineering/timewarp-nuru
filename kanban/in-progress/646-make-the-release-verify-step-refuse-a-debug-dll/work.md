@@ -1,0 +1,35 @@
+## Goal (implementer restatement)
+
+- Make the release verify step refuse a Debug DLL
+- TimeWarpEngineering/timewarp-amuru#174
+- In the verify step of `TimeWarp.Nuru.DevCli`, open every packed DLL, analyzers included, and refuse one that was built in Debug. Name the package and the DLL in the error.
+- Test with a Release package and a Debug one.
+- List our repositories whose current packages would be refused in `work.md`.
+- A repository that takes this check needs Release packages first, or its next release is refused.
+
+## Session
+
+2026-12-26 — Amuru 174 is done. Checked review 173 decisions, T33, disposition and RR-build-01 against the current single-assembly gate.
+
+## Repositories whose packages would be refused
+
+On 2026-12-26 I ran the shared check on 79 package IDs, using the latest versions in the NuGet.org flat-container indexes for cached TimeWarp.*, TimeWarp-* and Roslynk IDs plus published IDs found in local source projects. This covers available public packages. Private feeds and unpublished projects were outside the survey. Each DLL below reported Debug and flags 0x107.
+
+- timewarp-amuru — TimeWarp.Amuru 3.0.0-beta.18 contains timewarp-amuru.dll and analyzers/dotnet/cs/timewarp-amuru-analyzers.dll. TimeWarp.Amuru.Tools at the same version contains timewarp-amuru-tools.dll. Both locally built beta.19 packages pass after task 174.
+- timewarp-builder — TimeWarp.Builder 2.1.0-beta.3 contains TimeWarp.Builder.dll.
+- timewarp-nuru — TimeWarp.Nuru.Search 4.0.0-beta.31 bundles TimeWarp.Builder.dll and timewarp-amuru.dll. The local Release build reproduced both failures. Upgrade both dependencies to published Release builds before the next release. The older TimeWarp.Nuru.Mcp 3.0.0-beta.76 also contains TimeWarp.Nuru.Mcp.dll, TimeWarp.Nuru.dll and timewarp-amuru.dll. MCP packing is now opt-in.
+- timewarp-ganda — TimeWarp.Skills 1.0.0-beta.23 bundles TimeWarp.Nuru.dll, timewarp-amuru-tools.dll and timewarp-amuru.dll.
+
+Optimized dependencies can omit AssemblyConfiguration, including Microsoft's logging abstractions. Native SQLite and graphics DLLs have no CLR metadata. The scan opens those entries and applies the Debug checks to managed assemblies. The existing stricter Release requirement for Nuru's main assembly stays in place.
+
+## Results
+
+Release verification now inspects every DLL in the downloaded packages before push. The shared DevCli check reports the package and entry path for each managed DLL marked Debug or built with optimizations disabled, including analyzers and bundled dependencies. Nuru.Search currently fails this check until its Builder and Amuru dependencies ship optimized builds and Nuru takes them.
+
+### How to validate
+
+- Smoke — run the focused package tests below and inspect the reported failures from the shared check against the packages listed above.
+- Expect — optimized Release packages pass. A Debug DLL in a later package, including an analyzer, stops promotion and identifies both the package and the DLL. Native dependencies do not trigger the managed check.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/nupkg-layout-03-release-configuration.cs` passed all five tests after correcting TWA0023 names in the fixture.
+- `ganda repo audit --fix` passed with 44 checks, zero failures and two warnings. The audit advanced the package version to 4.0.0-beta.32.

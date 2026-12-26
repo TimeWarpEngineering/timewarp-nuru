@@ -283,6 +283,18 @@ public sealed partial class WorkflowCommand
           return WorkflowStageSpan.Result.Stop(WorkflowStageSpan.PipelineAbort);
         }
 
+        IReadOnlyList<string> debugAssemblies = NupkgLayoutCheck.FindDebugAssemblies(actualNupkgPaths);
+        if (debugAssemblies.Count > 0)
+        {
+          foreach (string failure in debugAssemblies)
+          {
+            Terminal.WriteErrorLine($"Release gate failed: Debug or unoptimized DLL in {failure}.");
+          }
+
+          AbortPipeline("downloaded packages contain Debug or unoptimized assemblies");
+          return WorkflowStageSpan.Result.Stop(WorkflowStageSpan.PipelineAbort);
+        }
+
         Terminal.WriteLine("Package set verified.");
         return WorkflowStageSpan.Result.DoneResult;
       }).ConfigureAwait(false);

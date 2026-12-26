@@ -1,7 +1,7 @@
 # Repository review state
 
-- Challenge replies this run: 8
-- Challenge calls this run: 11 of 192
+- Challenge replies this run: 9
+- Challenge calls this run: 12 of 192
 - Drift RR-x-06: pending
 - Drift RR-x-04: pending
 - Drift RR-x-01: pending
@@ -22,8 +22,8 @@
 - Drift RR-devcli-11: pending
 - Drift RR-devcli-04: pending
 - Drift RR-devcli-03: pending
-- Drift RR-repl-19: pending
-- Drift RR-repl-17: pending
+- Drift RR-repl-19: Revise grok-4.7 challenge/drift-1/rr-repl-19.md
+- Drift RR-repl-17: Revise grok-4.7 challenge/drift-1/rr-repl-17.md
 - Drift RR-repl-13: Uphold grok-4.7 challenge/drift-1/rr-repl-13.md
 - Drift RR-repl-09: Uphold grok-4.7 challenge/drift-1/rr-repl-09.md
 - Drift RR-repl-08: Uphold grok-4.7 challenge/drift-1/rr-repl-08.md

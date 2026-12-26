@@ -14,6 +14,7 @@ Move the release pipeline into TimeWarp.Nuru.DevCli
 All nine probe the version tag, resolve its commit against HEAD, check ancestry against origin/master with local fallback, query successful workflow.yml runs by SHA and download a named Packages artifact into artifacts/packages. Amuru, Nuru and Ramani match on both Git checks after stripping comments and whitespace. Builder and Muundo match each other, as do Multiavatar and Pele. Differences include result names, diagnostics, cancellation and error handling. Roslynk builds gh arguments directly and restricts pushes to GitHub Packages. Pele and Muundo deserialize run JSON even without the fluent WithJson call. The others use the four-field projection through gh or its builder.
 
 Nuru checks downloaded DLL configuration and optimization after package-set verification, traces stages and reuses downloads for green-key carry. Amuru and Multiavatar dispatch software-site updates with package versions. Builder, Taratibu, Muundo, Pele and Ramani use NuGet.org with differing source constants and credential checks. Amuru reports push failure via exit status while Nuru throws. Keep Nuru's fail-closed gates and allow feed and post-publish customization. No other repository changes.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T06:06:22Z
 
 ## Results
 

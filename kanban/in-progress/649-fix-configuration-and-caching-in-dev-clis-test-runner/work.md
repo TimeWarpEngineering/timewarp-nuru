@@ -2,6 +2,7 @@
 
 - Implementer in the claimed task 649 worktree, 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:31:27Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 503b52c1-e105-4726-9889-8c1670735584, max-turns 80, artifacts verdict.json — 2026-12-26T23:35:32Z
 
 ## Goal (implementer restatement)
 
@@ -21,6 +22,10 @@
 - “Delete the ProjectReference at tests/Directory.Build.props:33” and “put #:project ... timewarp-builder.csproj in each test file” describe the Builder checkout. Nuru references its own library and analyzer. Use the card's WithNoCache() alternative in the shared Jaribu runner. This covers the files that DevCli launches. Direct SDK runs and child processes launched by custom suites keep their own caching and configuration.
 - “The test command is a private copy” and “delete --filter (RR-dev-cli-02)” refer to Builder's private endpoint. Nuru has no tools/dev-cli/endpoints/test.cs. Its partial TestCommand adds only phase and coverage. The shared route already rejects --filter for Jaribu and exposes it for custom runners. There is no private option to delete here.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
+
 ## Notes
 
 - Before changing the runner, used Nuru's installed shared runner with a small runfile that prints Probe.Value and an adjacent library referenced only through the test directory's Directory.Build.props. Ran `./bin/dev test artifacts/probe649/tests/check.cs`, changed only the library from “first” to “second”, and repeated the command. Both runs passed and printed “first” (11.2 s and 2.3 s).
@@ -37,3 +42,10 @@ The shared Jaribu runner now checks project references on each invocation, inclu
 - `./bin/dev build` passed.
 - `./bin/dev test tests/timewarp-nuru-tests/devcli/dev-test-01-session.cs` passed all 13 tests after correcting two TWA0023 local names.
 - `ganda repo audit --fix` passed with 47 checks passed, 0 failures and 3 warnings (kanban-landed, task-live-dead-end, written-paths).
+
+### Review
+
+- Round 1, effort 1, roster `general`, reviewer-claude, 2026-12-27. Commit 5a0075df5777fbebb4f0e8403e7c028f825f5b5b.
+- Open: 1 bug (M1, standalone phase children still reuse stale library builds), 1 suggestion (M2, changelog entry), 1 nit (M3, outdated comment in source/Directory.Build.props). No disposition yet; a fix pass is needed.
+- No misread: the Goal restatement matches the task, and the spec corrections hold in this repository.
+- Host files: `review/review-framework.md`, `review/round-1/`.

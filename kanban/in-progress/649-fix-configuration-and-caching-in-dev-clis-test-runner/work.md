@@ -1,0 +1,39 @@
+## Session
+
+- Implementer in the claimed task 649 worktree, 2026-12-27.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:31:27Z
+
+## Goal (implementer restatement)
+
+- Fix configuration and caching in DevCli's test runner.
+- RR-dev-cli-01: `dev test` can pass against an old copy of the library.
+- RR-dev-cli-04: The `test` command is a private copy of one that DevCli ships (deletion).
+- In timewarp-nuru, `JaribuDevTestRunner` passes no configuration, so it cannot test a Release build.
+- It also does not pass `--no-cache`, so it can reuse an old library build when the reference comes from a `Directory.Build.props`.
+- Check `tools/dev-cli/endpoints/test.cs:115-136` and `tests/Directory.Build.props:33` against snapshot 1a1eaf9f3.
+- Delete the `ProjectReference` and put `#:project $(RepositoryRoot)source/timewarp-builder/timewarp-builder.csproj` in each test file for dev test, coverage runs and direct runs. The alternative is `WithNoCache()` in test.cs.
+- Delete `--filter` (RR-dev-cli-02).
+- Change only what this card names. Stop before a release.
+- Test the caching problem in a repository that uses the shared runner before changing it. It was measured only in timewarp-builder.
+
+## Spec corrections
+
+- “Delete the ProjectReference at tests/Directory.Build.props:33” and “put #:project ... timewarp-builder.csproj in each test file” describe the Builder checkout. Nuru references its own library and analyzer. Use the card's WithNoCache() alternative in the shared Jaribu runner. This covers the files that DevCli launches. Direct SDK runs and child processes launched by custom suites keep their own caching and configuration.
+- “The test command is a private copy” and “delete --filter (RR-dev-cli-02)” refer to Builder's private endpoint. Nuru has no tools/dev-cli/endpoints/test.cs. Its partial TestCommand adds only phase and coverage. The shared route already rejects --filter for Jaribu and exposes it for custom runners. There is no private option to delete here.
+
+## Notes
+
+- Before changing the runner, used Nuru's installed shared runner with a small runfile that prints Probe.Value and an adjacent library referenced only through the test directory's Directory.Build.props. Ran `./bin/dev test artifacts/probe649/tests/check.cs`, changed only the library from “first” to “second”, and repeated the command. Both runs passed and printed “first” (11.2 s and 2.3 s).
+- Reinstalled the CLI with `dotnet run --file tools/dev-cli/dev.cs -- self-install`. Added the assembly configuration to the probe output. With the runfile now held constant, editing only the library changed the result from “second” to “third”. Both runs reported Release (10.5 s and 10.1 s). Bypassing the cache costs time on repeat runs.
+
+## Results
+
+The shared Jaribu runner now checks project references on each invocation, including references supplied by Directory.Build.props. Named files and suite runfiles default to Release to match dev build. Consumers can select another configuration when registering the runner. A regression test covers both Release and an explicit Debug override.
+
+### How to validate
+
+- Smoke: Run a file that prints a referenced library value and its assembly configuration through `dev test`. Supply the project reference through Directory.Build.props. Change only the library value and repeat.
+- Expect: Both runs report Release and the second prints the new value. Confirmed with the probe above.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/dev-test-01-session.cs` passed all 13 tests after correcting two TWA0023 local names.
+- `ganda repo audit --fix` passed with 47 checks passed, 0 failures and 3 warnings (kanban-landed, task-live-dead-end, written-paths).

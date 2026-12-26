@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-dev-cli-01:** `dev test` can pass against an old copy of the library.
-- [ ] **RR-dev-cli-04:** The `test` command is a private copy of one that DevCli ships (deletion).
+- [x] **RR-dev-cli-01:** `dev test` can pass against an old copy of the library.
+- [x] **RR-dev-cli-04:** The `test` command is a private copy of one that DevCli ships (deletion).
 
 ## What to do
 

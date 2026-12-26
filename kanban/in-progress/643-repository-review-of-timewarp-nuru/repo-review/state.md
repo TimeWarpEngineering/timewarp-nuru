@@ -1,7 +1,7 @@
 # Repository review state
 
-- Challenge replies this run: 5
-- Challenge calls this run: 8 of 192
+- Challenge replies this run: 6
+- Challenge calls this run: 9 of 192
 - Drift RR-x-06: pending
 - Drift RR-x-04: pending
 - Drift RR-x-01: pending
@@ -29,7 +29,7 @@
 - Drift RR-repl-08: pending
 - Drift RR-repl-04: pending
 - Drift RR-repl-03: pending
-- Drift RR-package-12: pending
+- Drift RR-package-12: Revise grok-4.7 challenge/drift-1/rr-package-12.md
 - Revised RR-package-12: claude-opus-5-6
 - Drift RR-package-11: pending
 - Drift RR-package-09: pending

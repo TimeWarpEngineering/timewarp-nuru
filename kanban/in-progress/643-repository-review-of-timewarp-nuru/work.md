@@ -27,6 +27,38 @@
 - 2026-12-26 disposition unit: claude-opus-5-6 / 18cde71e-24d3-4b2b-ad6e-ccf9cb4da12f
 - 2026-12-26 recommendations unit: claude-opus-5-6 / fc74137b-4e82-493c-893e-f7f2703b4d29
 
-## Review running
+## Owner questions
 
-twe-002
+### Owner question
+
+| Q1 | May `dev doctor --fix` keep writing the GitHub token to your `NuGet.Config` in clear text? The token has the `admin:org` scope, and on this machine gh itself keeps it in the keyring, not on disk. (RR-devcli-03) | No. Print the command instead, and let the person use a token with `read:packages` only | T72 |
+
+Answer:
+
+### Owner question
+
+| Q2 | Should `dev doctor` ask for the GitHub Packages feed only in repositories that declare it? Today it asks everywhere. (RR-devcli-04) | Yes. It also removes most of the need behind Q1 | T71, T72 |
+
+Answer:
+
+### Owner question
+
+| Q3 | Should the AOT check in `dev doctor` accept `gcc` when `clang` is missing, and stop asking for the zlib headers? (RR-devcli-11) | No. No org machine without `clang` is known, so the finding can close with no change | T73 |
+
+Answer:
+
+### Owner question
+
+| Q4 | Should Ctrl+V in the REPL read the Wayland clipboard with `wl-paste` first, or should the system clipboard code be deleted, so that pasting is left to the terminal? On Wayland, Ctrl+V took 0.7 s and pasted one byte. (RR-repl-08) | Delete it. The clipboard is the only reason every Nuru app receives Amuru | T74, T75 |
+
+Answer:
+
+### Owner question
+
+| Q5 | Should Nuru keep the session and command service lifetimes (`AddSessionScoped`, `AddCommandScoped`)? No org repository was found to use them. (RR-core-04) | Remove them. That also closes RR-emit-08 | T76 |
+
+Answer:
+
+## Blocked
+
+waiting on Steven: 76 recommendations to decide

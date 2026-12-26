@@ -129,6 +129,8 @@ public sealed class EndpointCapability
 
   public bool? OpenWorld { get; init; }
 
+  public string? Details { get; init; }
+
   public string? Title { get; init; }
 }
 

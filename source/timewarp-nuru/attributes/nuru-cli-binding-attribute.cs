@@ -3,8 +3,7 @@
 #endregion
 
 #region Design
-// Exists because the TimeWarp.Contracts CliOperationBinding carries Pattern only, and the group
-// path is a Nuru concern. OperationEndpointExtractor applies Group only when no [NuruRouteGroup]
+// The CLI prefix is a Nuru concern. EndpointExtractor applies Group only when no [NuruRouteGroup]
 // prefix is inherited, so one source of group path wins and the two never concatenate.
 // Inherited = true lets a base request class carry the binding for its derivatives.
 // Group path precedence: a containing [NuruRouteGroup] wins, otherwise Group, otherwise the endpoint is

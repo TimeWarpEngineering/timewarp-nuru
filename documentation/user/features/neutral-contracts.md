@@ -8,7 +8,7 @@ A contracts-first calculator lives next to the attribute calculator at `samples/
 
 ## What the generator derives
 
-The route literal is the operation name. A name with a space is invalid; put the extra words in a group. The description is `[Operation(Description = "...")]`.
+The route literal is the operation name. A name with a space is invalid; put the extra words in a group. Command lists use `[Operation(Description = "...")]` as the summary. Route help and MCP tool descriptions also show `Details` after the summary and preserve its line breaks. Blank values for either field count as missing.
 
 Each public settable property is an option, including an `init` property and one inherited from a base type. A base marked `[NuruRouteGroup]` is a group, not a source of options. The option name is the property identifier as declared, so `--capabilities` `name` and the `--json-args` key are that same identifier. A camelCase property such as `solutionId` is the option `--solutionId`, and the generated code sets `solutionId`.
 
@@ -98,7 +98,7 @@ A non-nullable `bool` with no initializer is required. Nuru does not invent `fal
 
 1. `[Operation("get_symbol", Group = "symbols")]` with a non-blank `Group`. The group is metadata: it becomes `groupPath`, split on `.` or space (`"symbols.read"` and `"symbols read"` are both `["symbols", "read"]`). It is not a route prefix or a command prefix, so the command stays `get_symbol` and so does the MCP tool name. No `[NuruRouteGroup]` prefix or `[NuruCliBinding(Group)]` is added on top of it.
 2. Otherwise a containing `[NuruRouteGroup]`, including nested groups. This is the same prefix attribute-declared routes use, and it is part of the command.
-3. Otherwise `[NuruCliBinding(Group = "segment")]`. `Group` is one prefix. Spaces separate literals, the same way one `[NuruRouteGroup]` prefix does. `TimeWarp.Contracts.CliOperationBinding` has `Pattern` only, so this group lives on the Nuru attribute.
+3. Otherwise `[NuruCliBinding(Group = "segment")]`. `Group` is one prefix. Spaces separate literals, the same way one `[NuruRouteGroup]` prefix does.
 4. Otherwise the endpoint is ungrouped and `groupPath` is empty.
 
 A blank `[Operation(Group)]` is ungrouped, so steps 2 to 4 apply. A `[NuruRouteGroup]` wins over `[NuruCliBinding]` when both are present. Only `[NuruRouteGroup]` adds a group type, so `DiscoverEndpoints(typeof(SomeGroup))` follows `[NuruRouteGroup]` only, including for an operation whose `Group` replaced the prefix. MCP tool filtering (`groupFilter`) reads this same group path.

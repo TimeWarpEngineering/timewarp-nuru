@@ -245,6 +245,11 @@ internal static class CapabilitiesEmitter
       stringBuilder.AppendLine($"        OpenWorld = {(openWorld ? "true" : "false")},");
     }
 
+    if (routeDefinition.Details is not null)
+    {
+      stringBuilder.AppendLine($"        Details = \"{EmitterStringUtils.EscapeForStringLiteral(routeDefinition.Details)}\",");
+    }
+
     if (routeDefinition.Title is not null)
     {
       stringBuilder.AppendLine($"        Title = \"{EmitterStringUtils.EscapeForStringLiteral(routeDefinition.Title)}\",");

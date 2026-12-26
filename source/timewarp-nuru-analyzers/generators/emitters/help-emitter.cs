@@ -234,7 +234,7 @@ internal static class HelpEmitter
       return false;
     }
 
-    return routeDefinition.Parameters.Any() || routeDefinition.Options.Any() || routeDefinition.HasExamples;
+    return routeDefinition.Parameters.Any() || routeDefinition.Options.Any() || routeDefinition.HasExamples || routeDefinition.Details is not null;
   }
 
   private static void EmitPromotedDescriptions(StringBuilder stringBuilder, List<RouteDefinition> promotedRoutes)
@@ -242,13 +242,19 @@ internal static class HelpEmitter
     bool wroteDescription = false;
     foreach (RouteDefinition routeDefinition in promotedRoutes)
     {
-      if (string.IsNullOrEmpty(routeDefinition.Description))
+      if (!string.IsNullOrEmpty(routeDefinition.Description))
       {
-        continue;
+        stringBuilder.AppendLine($"    terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(routeDefinition.Description)}\");");
+        wroteDescription = true;
       }
 
-      stringBuilder.AppendLine($"    terminal.WriteLine(\"  {EmitterStringUtils.EscapeForStringLiteral(routeDefinition.Description)}\");");
-      wroteDescription = true;
+      if (routeDefinition.Details is not null)
+      {
+        if (wroteDescription)
+          stringBuilder.AppendLine("    terminal.WriteLine();");
+        stringBuilder.AppendLine($"    terminal.WriteLine(\"{EmitterStringUtils.EscapeForStringLiteral(routeDefinition.Details)}\");");
+        wroteDescription = true;
+      }
     }
 
     if (wroteDescription)

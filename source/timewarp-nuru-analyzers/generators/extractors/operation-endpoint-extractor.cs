@@ -15,11 +15,11 @@
 // groupPath, split on '.' or space, and adds no route or command prefix. It also replaces any
 // [NuruRouteGroup] prefix and [NuruCliBinding(Group)]; the group type hierarchy stays for
 // DiscoverEndpoints(typeof(...)) filtering. Otherwise a containing [NuruRouteGroup] prefix wins,
-// then [NuruCliBinding(Group)], otherwise the endpoint is ungrouped. CliOperationBinding has
-// Pattern only.
+// then [NuruCliBinding(Group)], otherwise the endpoint is ungrouped.
 // Handler and renderer lookups are cached per compilation and skip framework assemblies.
 // A registered IResponseRenderer<T> wins; otherwise one visible parameterless renderer.
 // A problem pair looks up IResponseRenderer<SharedProblemDetails> the same way.
+// Roslyn skips attribute setters, so blank operation Description and Details count as missing here.
 // An absent [NuruRoute] description keeps the [Operation] description. Empty clears it.
 // A referenced-assembly constructor or nested Handler counts only when this compilation can access it.
 // Title is OperationAttribute.Title. Blank or whitespace is no title. [DisplayName] is not a title
@@ -51,7 +51,8 @@ internal static partial class EndpointExtractor
     Location Location,
     bool HasNuruRoute,
     bool HasOperation,
-    string? OperationGroup = null);
+    string? OperationGroup = null,
+    string? Details = null);
 
   private readonly record struct ResponseShape(
     bool ReturnsProblemPair,
@@ -64,6 +65,12 @@ internal static partial class EndpointExtractor
   private static bool IsMetadataAttribute(AttributeData attributeData, string metadataName) =>
     attributeData.AttributeClass?.ToDisplayString() == metadataName;
 
+  private static string? OperationText(AttributeData attributeData, string name)
+  {
+    string? value = NamedString(attributeData, name);
+    return string.IsNullOrWhiteSpace(value) ? null : value;
+  }
+
   private static RouteIdentity ResolveRouteIdentity(INamedTypeSymbol classNamedTypeSymbol, Compilation compilation, Location fallbackLocation)
   {
     string? routePattern = null;
@@ -72,6 +79,7 @@ internal static partial class EndpointExtractor
     bool hasNuruRoute = false;
     string? operationName = null;
     string? operationDescription = null;
+    string? details = null;
     string? operationGroup = null;
     Location operationLocation = Location.None;
     bool hasOperation = false;
@@ -91,7 +99,8 @@ internal static partial class EndpointExtractor
         hasOperation = true;
         if (attributeData.ConstructorArguments.Length > 0)
           operationName = attributeData.ConstructorArguments[0].Value as string;
-        operationDescription = NamedString(attributeData, "Description");
+        operationDescription = OperationText(attributeData, "Description");
+        details = OperationText(attributeData, "Details");
         operationGroup = NamedString(attributeData, "Group");
         operationLocation = AttributeLocation(attributeData, compilation, fallbackLocation);
       }
@@ -99,11 +108,11 @@ internal static partial class EndpointExtractor
 
     if (hasNuruRoute)
     {
-      return new RouteIdentity(routePattern, routeDescription ?? operationDescription, routeLocation, true, hasOperation, operationGroup);
+      return new RouteIdentity(routePattern, routeDescription ?? operationDescription, routeLocation, true, hasOperation, operationGroup, details);
     }
 
     if (hasOperation)
-      return new RouteIdentity(operationName, operationDescription, operationLocation, false, true, operationGroup);
+      return new RouteIdentity(operationName, operationDescription, operationLocation, false, true, operationGroup, details);
 
     return new RouteIdentity(null, null, Location.None, false, false);
   }

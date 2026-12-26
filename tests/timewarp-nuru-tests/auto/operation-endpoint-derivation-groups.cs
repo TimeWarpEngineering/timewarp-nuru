@@ -140,6 +140,23 @@ public class OperationEndpointDerivationGroupTests
     testTerminal.OutputContains("blank").ShouldBeTrue();
   }
 
+  public static async Task Should_show_details_only_in_long_help_and_omit_blank_operation_text()
+  {
+    using TestTerminal testTerminal = new();
+    CreateApp(testTerminal);
+
+    EndpointCapability blankEndpointCapability = NuruApp.CapabilitiesResponse.Endpoints.Single(endpointCapability => endpointCapability.Pattern == "t514blankcli t514blank");
+    blankEndpointCapability.Description.ShouldBeNull();
+    blankEndpointCapability.Details.ShouldBeNull();
+
+    (await NuruApp.RunAsync(["--help"])).ShouldBe(0);
+    testTerminal.Output.ShouldContain("Short summary");
+    testTerminal.Output.ShouldNotContain("More information.");
+
+    (await NuruApp.RunAsync(["t514dotted", "--help"])).ShouldBe(0);
+    testTerminal.Output.ShouldContain("More information.\n  Indented line.");
+  }
+
   public static async Task Should_list_the_operation_group_as_group_path()
   {
     using TestTerminal testTerminal = new();
@@ -224,7 +241,7 @@ internal sealed class T508PrecedenceQuery : T508WinsGroup, IQuery<string>
   }
 }
 
-[Operation("t514dotted", Group = "t514ops.symbols")]
+[Operation("t514dotted", Description = "Short summary", Details = "More information.\n  Indented line.", Group = "t514ops.symbols")]
 internal sealed class T514DottedGroupQuery : IQuery<string>
 {
   public sealed class Handler : IRequestHandler<T514DottedGroupQuery, string>
@@ -270,7 +287,7 @@ internal sealed class T514ContractWinsQuery : T514RouteGroup, IQuery<string>
   }
 }
 
-[Operation("t514blank", Group = "  ")]
+[Operation("t514blank", Description = "  ", Details = "\t", Group = "  ")]
 [NuruCliBinding(Group = "t514blankcli")]
 internal sealed class T514BlankGroupQuery : IQuery<string>
 {

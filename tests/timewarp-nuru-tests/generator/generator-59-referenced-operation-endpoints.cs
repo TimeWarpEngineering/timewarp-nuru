@@ -50,7 +50,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
 
       namespace RefContracts;
 
-      [Operation("ref-add", Description = "Add two numbers")]
+      [Operation("ref-add", Description = "Add two numbers", Details = "First line.\nSecond line.", Group = "math.basic", Title = "Addition")]
       public sealed class RefAddQuery : IQuery<int>
       {
         [Description("Left operand")]
@@ -148,7 +148,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
       output.Generated.ShouldContain("\"ref-add\"");
       output.Generated.ShouldContain("global::RefContracts.RefAddQuery");
       output.Generated.ShouldContain("global::RefContracts.RefAddQuery.Handler");
-      output.Generated.ShouldContain("Add two numbers");
+      output.Generated.ShouldContain("Description = \"Add two numbers\"");
+      output.Generated.ShouldContain("Details = \"First line.\\nSecond line.\"");
+      output.Generated.ShouldContain("GroupPath = [\"math\", \"basic\"]");
+      output.Generated.ShouldContain("Title = \"Addition\"");
       output.Generated.ShouldContain("Left operand");
       await Task.CompletedTask;
     }

@@ -195,6 +195,7 @@ internal static partial class EndpointExtractor
       handlerDefinition: handlerDefinition,
       messageType: messageType,
       description: description,
+      details: routeIdentity.Details,
       groupPrefix: groupInfo.FullPrefix,
       groupTypeHierarchyEquatableArray: groupInfo.TypeHierarchy,
       computedSpecificity: specificity,

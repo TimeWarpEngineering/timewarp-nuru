@@ -64,7 +64,7 @@ public class McpHostToolsProtocolTests
     EndpointCapability secondEndpointCapability = Endpoint("deploy {env} {tag}", EndpointKind.Command);
     CapabilitiesResponse catalogCapabilitiesResponse = new() { Name = "x", Version = "1", Endpoints = [firstEndpointCapability, secondEndpointCapability] };
 
-    string[] names = [.. NuruMcpToolCatalog.CreateTools(catalogCapabilitiesResponse).Select(t => t.Tool.Name)];
+    string[] names = [.. NuruMcpToolCatalog.CreateTools(catalogCapabilitiesResponse).Select(nuruMcpToolDefinition => nuruMcpToolDefinition.Tool.Name)];
 
     names.ShouldBe(["deploy", "deploy_2"]);
     NuruMcpToolCatalog.GetToolName(Endpoint("", EndpointKind.Command)).ShouldBe(NuruMcpHostOptions.DefaultRouteToolName);
@@ -76,7 +76,7 @@ public class McpHostToolsProtocolTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = CreateApp(testTerminal);
 
-    string[] names = [.. NuruMcpToolCatalog.CreateTools(nuruApp.CapabilitiesResponse, new NuruMcpHostOptions { GroupFilter = "MH-ADMIN" }).Select(t => t.Tool.Name)];
+    string[] names = [.. NuruMcpToolCatalog.CreateTools(nuruApp.CapabilitiesResponse, new NuruMcpHostOptions { GroupFilter = "MH-ADMIN" }).Select(nuruMcpToolDefinition => nuruMcpToolDefinition.Tool.Name)];
 
     names.ShouldBe(["mh-admin_reset"]);
     await Task.CompletedTask;
@@ -91,13 +91,15 @@ public class McpHostToolsProtocolTests
     {
       NuruMcpToolDefinition[] tools = [.. NuruMcpToolCatalog.CreateTools(nuruApp.CapabilitiesResponse, new NuruMcpHostOptions { GroupFilter = filter })];
 
-      tools.Select(t => t.Tool.Name).ShouldBe(["mh-get-symbol"]);
+      tools.Select(nuruMcpToolDefinition => nuruMcpToolDefinition.Tool.Name).ShouldBe(["mh-get-symbol"]);
+      tools[0].Tool.Description.ShouldBe("Look up a symbol\n\nUse the full name.\nCase matters.");
+      tools[0].EndpointCapability.Description.ShouldBe("Look up a symbol");
       tools[0].EndpointCapability.Pattern.ShouldBe("mh-get-symbol");
       tools[0].EndpointCapability.GroupPath.ShouldBe(["mh-symbols", "read"]);
     }
 
     NuruMcpToolCatalog.CreateTools(nuruApp.CapabilitiesResponse, new NuruMcpHostOptions { GroupFilter = "mh-symbols.write" }).ShouldBeEmpty();
-    NuruMcpToolCatalog.CreateTools(nuruApp.CapabilitiesResponse).Select(t => t.Tool.Name).ShouldContain("mh-get-symbol");
+    NuruMcpToolCatalog.CreateTools(nuruApp.CapabilitiesResponse).Select(nuruMcpToolDefinition => nuruMcpToolDefinition.Tool.Name).ShouldContain("mh-get-symbol");
     await Task.CompletedTask;
   }
 
@@ -170,12 +172,12 @@ public class McpHostToolsProtocolTests
   {
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = CreateApp(testTerminal);
-    EndpointCapability greetEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mh-greet {name}");
+    EndpointCapability greetEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(endpointCapability => endpointCapability.Pattern == "mh-greet {name}");
     using JsonDocument argumentsJsonDocument = JsonDocument.Parse("""{"name":"Ada","nope":1}""");
 
     nuruApp.TryBind(greetEndpointCapability.Pattern, argumentsJsonDocument.RootElement, out _, out NuruBindError? nuruBindError).ShouldBeFalse();
     NuruMcpToolInvoker nuruMcpToolInvoker = new(nuruApp);
-    CallToolResult callToolResult = await nuruMcpToolInvoker.CallAsync(greetEndpointCapability, argumentsJsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone()));
+    CallToolResult callToolResult = await nuruMcpToolInvoker.CallAsync(greetEndpointCapability, argumentsJsonDocument.RootElement.EnumerateObject().ToDictionary(jsonProperty => jsonProperty.Name, jsonProperty => jsonProperty.Value.Clone()));
 
     callToolResult.IsError.ShouldBe(true);
     ((TextContentBlock)callToolResult.Content[0]).Text.ShouldBe(nuruBindError!.Message);
@@ -185,8 +187,8 @@ public class McpHostToolsProtocolTests
   {
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = CreateApp(testTerminal);
-    EndpointCapability greetEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mh-greet {name}");
-    EndpointCapability runEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("mh-run", StringComparison.Ordinal));
+    EndpointCapability greetEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(endpointCapability => endpointCapability.Pattern == "mh-greet {name}");
+    EndpointCapability runEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(endpointCapability => endpointCapability.Pattern.StartsWith("mh-run", StringComparison.Ordinal));
 
     McpRecordingForwarder mcpRecordingForwarder = new(new NuruForwardResult(0, "", "", "Hello from server\n"));
     nuruApp.NuruRouteForwarder = mcpRecordingForwarder;
@@ -283,7 +285,7 @@ public class McpHostToolsProtocolTests
   private static Dictionary<string, JsonElement> Args(string json)
   {
     using JsonDocument jsonDocument = JsonDocument.Parse(json);
-    return jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
+    return jsonDocument.RootElement.EnumerateObject().ToDictionary(jsonProperty => jsonProperty.Name, jsonProperty => jsonProperty.Value.Clone());
   }
 
   private static bool IsError(JsonElement result) =>
@@ -359,7 +361,7 @@ internal sealed class RawMcpSession : IAsyncDisposable
   }
 }
 
-[Operation("mh-get-symbol", Description = "Look up a symbol", Group = "mh-symbols.read")]
+[Operation("mh-get-symbol", Description = "Look up a symbol", Details = "Use the full name.\nCase matters.", Group = "mh-symbols.read")]
 public sealed class MhSymbolQuery : IQuery<string>
 {
   public string Name { get; set; } = "";

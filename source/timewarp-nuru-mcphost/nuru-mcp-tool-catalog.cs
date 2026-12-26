@@ -68,7 +68,7 @@ public static partial class NuruMcpToolCatalog
       {
         Name = name,
         Title = toolAnnotations.Title,
-        Description = endpointCapability.Description,
+        Description = ToolDescription(endpointCapability),
         InputSchema = CreateInputSchema(endpointCapability),
         Annotations = toolAnnotations
       };
@@ -77,6 +77,16 @@ public static partial class NuruMcpToolCatalog
     }
 
     return tools;
+  }
+
+  private static string? ToolDescription(EndpointCapability endpointCapability)
+  {
+    if (string.IsNullOrWhiteSpace(endpointCapability.Details))
+      return endpointCapability.Description;
+
+    return string.IsNullOrWhiteSpace(endpointCapability.Description)
+      ? endpointCapability.Details
+      : $"{endpointCapability.Description}\n\n{endpointCapability.Details}";
   }
 
   public static string GetToolName(EndpointCapability endpointCapability, string separator = NuruMcpHostOptions.DefaultToolNameSeparator)

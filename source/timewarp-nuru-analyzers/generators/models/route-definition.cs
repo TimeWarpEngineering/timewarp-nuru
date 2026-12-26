@@ -51,7 +51,8 @@ public sealed record RouteDefinition(
   bool? OpenWorld = null,
   string? Title = null,
   bool IsExplicitOnly = false,
-  EquatableArray<GroupDescriptionDefinition> GroupDescriptionsEquatableArray = default)
+  EquatableArray<GroupDescriptionDefinition> GroupDescriptionsEquatableArray = default,
+  string? Details = null)
 {
   public static RouteDefinition Create(
     string originalPattern,
@@ -73,13 +74,15 @@ public sealed record RouteDefinition(
     bool isExclusive = false,
     bool? openWorld = null,
     string? title = null,
-    EquatableArray<GroupDescriptionDefinition>? groupDescriptionsEquatableArray = null)
+    EquatableArray<GroupDescriptionDefinition>? groupDescriptionsEquatableArray = null,
+    string? details = null)
   {
     return new RouteDefinition(
       OriginalPattern: originalPattern,
       SegmentsEquatableArray: segmentsEquatableArray,
       MessageType: messageType,
       Description: description,
+      Details: details,
       HandlerDefinition: handlerDefinition,
       PipelineDefinition: pipelineDefinition,
       AliasesEquatableArray: aliasesEquatableArray ?? [],

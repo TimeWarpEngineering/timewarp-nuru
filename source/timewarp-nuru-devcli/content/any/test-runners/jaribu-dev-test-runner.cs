@@ -6,6 +6,8 @@
 // one file and the full suite are the same call: the suite is the repo's runner runfile.
 // Each runs from the repo root, with the extra environment the repo passes (nuru's
 // NURU_CI_PHASE and coverage variables) and its output streamed.
+// Match dev build's Release default. The SDK runfile cache can miss library edits when a
+// ProjectReference comes from Directory.Build.props, so always ask MSBuild to check inputs.
 //
 // In runfile mode Jaribu reads its tag filters from JARIBU_FILTER_TAG and JARIBU_EXCLUDE_TAG
 // (comma lists), and those reach a multi-mode suite and the runfiles it starts. That is all a
@@ -32,9 +34,18 @@ internal sealed class JaribuDevTestRunner : IDevTestRunner
   private readonly string SuiteRunfile;
   private readonly IReadOnlyDictionary<string, string> RunEnvironment;
 
-  public JaribuDevTestRunner(string suiteRunfile, IReadOnlyDictionary<string, string>? environment = null)
+  private readonly string Configuration;
+
+  public JaribuDevTestRunner
+  (
+    string suiteRunfile,
+    IReadOnlyDictionary<string, string>? environment = null,
+    string configuration = "Release"
+  )
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(suiteRunfile);
+    ArgumentException.ThrowIfNullOrWhiteSpace(configuration);
+    Configuration = configuration;
     SuiteRunfile = suiteRunfile;
     RunEnvironment = environment ?? new Dictionary<string, string>(StringComparer.Ordinal);
   }
@@ -73,7 +84,14 @@ internal sealed class JaribuDevTestRunner : IDevTestRunner
       throw new FileNotFoundException($"Jaribu runfile not found: {runfile}", runfile);
     }
 
+    return await CreateRun(runfile, devTestContext).RunAsync(cancellationToken).ConfigureAwait(false);
+  }
+
+  internal CommandResult CreateRun(string runfile, DevTestContext devTestContext)
+  {
     DotNetRunBuilder dotNetRunBuilder = DotNet.Run()
+      .WithConfiguration(Configuration)
+      .WithNoCache()
       .WithFile(runfile)
       .WithWorkingDirectory(devTestContext.RepoRoot)
       .WithNoValidation();
@@ -83,7 +101,7 @@ internal sealed class JaribuDevTestRunner : IDevTestRunner
       dotNetRunBuilder = dotNetRunBuilder.WithEnvironmentVariable(environmentKeyValuePair.Key, environmentKeyValuePair.Value);
     }
 
-    return await dotNetRunBuilder.RunAsync(cancellationToken).ConfigureAwait(false);
+    return dotNetRunBuilder.Build();
   }
 
   private static void AddTags(Dictionary<string, string> variables, string variable, string option, IReadOnlyList<string> tags)

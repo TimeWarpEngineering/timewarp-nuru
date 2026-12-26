@@ -12,7 +12,7 @@ Nine of our repositories hold their own copy of the release pipeline. A fix in o
 
 - [x] Compare the bodies of the copies first. The review compared only the method names. Record what really differs.
 - [x] Move the release mode into DevCli as one tested service. A repository supplies only what differs, such as the feed and the site to notify.
-- [ ] Use it in this repository, and prove it with `dev release --dry-run`.
+- [x] Use it in this repository, and prove it with `dev release --dry-run`.
 - [x] If the pipeline reads the CI run list, use `ListRunsAsync` from `TimeWarp.Amuru.Tools`, or say in `work.md` why not. Amuru deletes that method when nothing calls it.
 
 ## Constraints

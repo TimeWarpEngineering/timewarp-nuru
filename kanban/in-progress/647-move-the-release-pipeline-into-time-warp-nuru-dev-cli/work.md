@@ -26,3 +26,6 @@ TimeWarp.Nuru.DevCli now owns release promotion from the tag and ancestry gates 
   - release-04-pipeline.cs passed both tests for tag refusal and typed run selection.
   - nupkg-layout-03-release-configuration.cs passed all five assembly checks.
 - Smoke with `./bin/dev release --dry-run`. Expect guards to refuse a dirty checkout or a task branch. On clean, synced master with an eligible version and CI artifact, expect a target preview without a tag or release.
+- The dry run authenticated and refused the dirty tree. After the product commit it confirmed a clean tree and exited 1 at the master-only guard. This does not exercise a successful master preview or live run selection.
+- `GITHUB_EVENT_NAME=release GITHUB_REF_NAME=invalid-test-tag ./bin/dev workflow --mode release` entered the shared pipeline and exited 1 at stage 1 as expected, reporting the required v4.0.0-beta.32 tag. Nothing was published.
+- `ganda repo audit --fix` passed 44 checks with zero failures. Two notices concerned task 643 and a live-task store read.

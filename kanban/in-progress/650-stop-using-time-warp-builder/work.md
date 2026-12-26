@@ -18,7 +18,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - The tracked C# sources contain six interface declarations on concrete builders and no parameter, field, constraint, cast or pattern consuming either generic interface. The presentation uses an unrelated non-generic name.
@@ -48,3 +48,5 @@ Removed Nuru's direct dependency on TimeWarp.Builder and the unused interfaces f
 ### Review
 
 - Round 1 (effort 1, general, reviewed 203fef297): one open bug, M1. The `TimeWarp.Nuru` pin moved to 4.0.0-beta.31 without the task 570 proof recapture its comment requires. The fix pass recaptured the proof and updated its version notes.
+- Round 2 (effort 1, general, reviewed 8f1eb0685): M1 fixed, no new findings. Final counts: 1 bug fixed, 0 open, 0 wontfix.
+- Disposition: `clean`. Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md` (written by the host).

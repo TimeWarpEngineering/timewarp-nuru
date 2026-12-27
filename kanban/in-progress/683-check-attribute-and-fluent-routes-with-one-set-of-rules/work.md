@@ -32,6 +32,8 @@
 - 2026-12-27 · Round 1 fixes. M1 checks matcher locals separately from generated command properties and shares option naming with the emitter. M2 filed timewarp-ganda task 954 (published at 05c2737). M3 reports the first required segment per misplaced optional. M4 aligns runtime messages and documentation with the shared rules. M5 expands the test record below.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T08:30:49Z
 - 2026-12-27 · Integrated origin/master c1fd6a8b9. Count fluent pattern errors in the affected app while retaining its tracing and logging context. Keep the complete task log.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T08:35:38Z
+- Conflict: verify found origin/master (c1fd6a8b9) conflicting in source/timewarp-nuru-analyzers/generators/nuru-generator.model.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T08:30:53Z
 
 ## Results
 

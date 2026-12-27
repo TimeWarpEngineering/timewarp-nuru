@@ -150,7 +150,7 @@ public class UndoRedoTests
         .WithHandler(() => "Hello!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -174,7 +174,7 @@ public class UndoRedoTests
         .WithHandler(() => "Full text!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -197,7 +197,7 @@ public class UndoRedoTests
         .WithHandler(() => "Hello!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -222,7 +222,7 @@ public class UndoRedoTests
         .WithHandler(() => "ABC!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -247,7 +247,7 @@ public class UndoRedoTests
         .WithHandler(() => "OK!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -269,7 +269,7 @@ public class UndoRedoTests
         .WithHandler(() => "Hello!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -291,7 +291,7 @@ public class UndoRedoTests
         .WithHandler(() => "Hello!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -315,7 +315,7 @@ public class UndoRedoTests
         .WithHandler(() => "X!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

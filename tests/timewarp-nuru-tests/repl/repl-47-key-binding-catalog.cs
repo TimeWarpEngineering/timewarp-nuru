@@ -65,9 +65,9 @@ public class KeyBindingCatalogTests
     IReadOnlyList<KeyBindingRow> rows = KeyBindingCatalog.List("Default", function: "BeginningOfLine");
 
     rows.Count.ShouldBe(2);
-    rows.ShouldContain(row => row.Key == "Ctrl+a");
-    rows.ShouldContain(row => row.Key == "Home");
-    rows.ShouldAllBe(row => row.Function == "BeginningOfLine");
+    rows.ShouldContain(keyBindingRow => keyBindingRow.Key == "Ctrl+a");
+    rows.ShouldContain(keyBindingRow => keyBindingRow.Key == "Home");
+    rows.ShouldAllBe(keyBindingRow => keyBindingRow.Function == "BeginningOfLine");
 
     IReadOnlyList<KeyBindingRow> folded = KeyBindingCatalog.List("Default", function: "beginningofline");
     folded.Count.ShouldBe(rows.Count);
@@ -85,8 +85,8 @@ public class KeyBindingCatalogTests
     folded[0].Function.ShouldBe("BeginningOfLine");
 
     IReadOnlyList<KeyBindingRow> arrows = KeyBindingCatalog.List("Default", key: "Arrow");
-    arrows.ShouldContain(row => row.Key == "LeftArrow");
-    arrows.ShouldAllBe(row => row.Key.Contains("Arrow", StringComparison.OrdinalIgnoreCase));
+    arrows.ShouldContain(keyBindingRow => keyBindingRow.Key == "LeftArrow");
+    arrows.ShouldAllBe(keyBindingRow => keyBindingRow.Key.Contains("Arrow", StringComparison.OrdinalIgnoreCase));
     return Task.CompletedTask;
   }
 
@@ -124,7 +124,7 @@ public class KeyBindingCatalogTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .AddRepl()
-      .ConfigureHelp(options => options.ShowReplCommandsInCli = true)
+      .ConfigureHelp(helpOptions => helpOptions.ShowReplCommandsInCli = true)
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["--help"]);
@@ -175,13 +175,13 @@ public class KeyBindingCatalogTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableColors = false;
-        options.PersistHistory = false;
-        options.WelcomeMessage = null;
-        options.ShowTiming = false;
-        options.KeyBindingProfile = new DefaultKeyBindingProfile();
+        replOptions.EnableColors = false;
+        replOptions.PersistHistory = false;
+        replOptions.WelcomeMessage = null;
+        replOptions.ShowTiming = false;
+        replOptions.KeyBindingProfile = new DefaultKeyBindingProfile();
       })
       .Build();
     await nuruApp.RunAsync(["--interactive"]);
@@ -200,13 +200,13 @@ public class KeyBindingCatalogTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableColors = false;
-        options.PersistHistory = false;
-        options.WelcomeMessage = null;
-        options.ShowTiming = false;
-        options.KeyBindingProfile = new DefaultKeyBindingProfile();
+        replOptions.EnableColors = false;
+        replOptions.PersistHistory = false;
+        replOptions.WelcomeMessage = null;
+        replOptions.ShowTiming = false;
+        replOptions.KeyBindingProfile = new DefaultKeyBindingProfile();
       })
       .Build();
     await nuruApp.RunAsync(["--interactive"]);
@@ -224,13 +224,13 @@ public class KeyBindingCatalogTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableColors = false;
-        options.PersistHistory = false;
-        options.WelcomeMessage = null;
-        options.ShowTiming = false;
-        options.KeyBindingProfile = new EmacsKeyBindingProfile();
+        replOptions.EnableColors = false;
+        replOptions.PersistHistory = false;
+        replOptions.WelcomeMessage = null;
+        replOptions.ShowTiming = false;
+        replOptions.KeyBindingProfile = new EmacsKeyBindingProfile();
       })
       .Build();
     await nuruApp.RunAsync(["--interactive"]);
@@ -248,13 +248,13 @@ public class KeyBindingCatalogTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableColors = false;
-        options.PersistHistory = false;
-        options.WelcomeMessage = null;
-        options.ShowTiming = false;
-        options.KeyBindingProfile = new DefaultKeyBindingProfile();
+        replOptions.EnableColors = false;
+        replOptions.PersistHistory = false;
+        replOptions.WelcomeMessage = null;
+        replOptions.ShowTiming = false;
+        replOptions.KeyBindingProfile = new DefaultKeyBindingProfile();
       })
       .Build();
     await nuruApp.RunAsync(["--interactive"]);
@@ -272,13 +272,13 @@ public class KeyBindingCatalogTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableColors = false;
-        options.PersistHistory = false;
-        options.WelcomeMessage = null;
-        options.ShowTiming = false;
-        options.KeyBindingProfile = new CustomKeyBindingProfile(new DefaultKeyBindingProfile()).WithName("Mine");
+        replOptions.EnableColors = false;
+        replOptions.PersistHistory = false;
+        replOptions.WelcomeMessage = null;
+        replOptions.ShowTiming = false;
+        replOptions.KeyBindingProfile = new CustomKeyBindingProfile(new DefaultKeyBindingProfile()).WithName("Mine");
       })
       .Build();
     await nuruApp.RunAsync(["--interactive"]);
@@ -303,12 +303,12 @@ public class KeyBindingCatalogTests
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .AddRepl(options =>
+        .AddRepl(replOptions =>
         {
-          options.EnableColors = false;
-          options.PersistHistory = false;
-          options.WelcomeMessage = null;
-          options.ShowTiming = false;
+          replOptions.EnableColors = false;
+          replOptions.PersistHistory = false;
+          replOptions.WelcomeMessage = null;
+          replOptions.ShowTiming = false;
         })
         .Build();
       await nuruApp.RunAsync(["--interactive"]);
@@ -333,13 +333,13 @@ public class KeyBindingCatalogTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableColors = false;
-        options.PersistHistory = false;
-        options.WelcomeMessage = null;
-        options.ShowTiming = false;
-        options.KeyBindingProfile = new DefaultKeyBindingProfile();
+        replOptions.EnableColors = false;
+        replOptions.PersistHistory = false;
+        replOptions.WelcomeMessage = null;
+        replOptions.ShowTiming = false;
+        replOptions.KeyBindingProfile = new DefaultKeyBindingProfile();
       })
       .Build();
     await nuruApp.RunAsync(["--interactive"]);

@@ -176,7 +176,7 @@ public class KillRingTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -208,7 +208,7 @@ public class KillRingTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -235,7 +235,7 @@ public class KillRingTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -262,7 +262,7 @@ public class KillRingTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -295,7 +295,7 @@ public class KillRingTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -322,7 +322,7 @@ public class KillRingTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -351,7 +351,7 @@ public class KillRingTests
         .WithHandler(() => "Got hello!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

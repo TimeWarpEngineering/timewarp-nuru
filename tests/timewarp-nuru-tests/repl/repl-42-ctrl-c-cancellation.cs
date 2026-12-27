@@ -95,7 +95,7 @@ public class CtrlCCancellationTests
         .WithHandler(() => "AFTER-RAN")
         .AsCommand()
         .Done()
-      .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
       .Build();
 
     Task<int> repl = nuruApp.RunAsync(["--interactive"]);
@@ -125,7 +125,7 @@ public class CtrlCCancellationTests
         .WithHandler(() => "SECOND-RAN")
         .AsCommand()
         .Done()
-      .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]).WaitAsync(TimeSpan.FromSeconds(10));
@@ -150,7 +150,7 @@ public class CtrlCCancellationTests
         .WithHandler(() => "SECOND-RAN")
         .AsCommand()
         .Done()
-      .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]).WaitAsync(TimeSpan.FromSeconds(10));
@@ -170,7 +170,7 @@ public class CtrlCCancellationTests
         .WithHandler(HangHandler)
         .AsCommand()
         .Done()
-      .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
       .Build();
 
     Task repl = nuruApp.RunReplAsync(externalCancellationTokenSource.Token);
@@ -197,7 +197,7 @@ public class CtrlCCancellationTests
         .WithHandler(() => "AFTER-RAN")
         .AsCommand()
         .Done()
-      .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]).WaitAsync(TimeSpan.FromSeconds(10));
@@ -224,11 +224,11 @@ public class CtrlCCancellationTests
         .WithHandler(() => "AFTER-RAN")
         .AsCommand()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableColors = false;
-        options.PersistHistory = false;
-        options.ContinueOnError = false;
+        replOptions.EnableColors = false;
+        replOptions.PersistHistory = false;
+        replOptions.ContinueOnError = false;
       })
       .Build();
 

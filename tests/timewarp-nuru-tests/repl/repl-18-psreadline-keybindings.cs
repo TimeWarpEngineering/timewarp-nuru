@@ -57,10 +57,10 @@ public class PSReadLineKeybindingsTests
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableArrowHistory = true;
-        options.EnableColors = false;
+        replOptions.EnableArrowHistory = true;
+        replOptions.EnableColors = false;
       })
       .Build();
 

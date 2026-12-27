@@ -180,10 +180,10 @@ public class KeyBindingConfigSearchTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfile = customKeyBindingProfile;
-        options.WelcomeMessage = null;
+        replOptions.KeyBindingProfile = customKeyBindingProfile;
+        replOptions.WelcomeMessage = null;
       })
       .Build();
 

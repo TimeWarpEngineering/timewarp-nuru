@@ -48,7 +48,7 @@ public class CrlfClipboardPasteTests
         .WithHandler(() => "PASTE-OK")
         .AsQuery()
         .Done()
-      .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -75,7 +75,7 @@ public class CrlfClipboardPasteTests
         .WithHandler(() => "PASTE-CURSOR-OK")
         .AsQuery()
         .Done()
-      .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -102,7 +102,7 @@ public class CrlfClipboardPasteTests
         .WithHandler(() => "PASTE-REPLACE-OK")
         .AsQuery()
         .Done()
-      .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -129,7 +129,7 @@ public class CrlfClipboardPasteTests
         .WithHandler(() => "PASTE-MULTILINE-OK")
         .AsQuery()
         .Done()
-      .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

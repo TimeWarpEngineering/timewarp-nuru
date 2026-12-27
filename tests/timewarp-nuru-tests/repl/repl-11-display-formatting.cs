@@ -24,7 +24,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.DisplayFormatting
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options => options.WelcomeMessage = "Welcome to My App!")
+      .AddRepl(replOptions => replOptions.WelcomeMessage = "Welcome to My App!")
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -40,7 +40,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.DisplayFormatting
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options => options.GoodbyeMessage = "Farewell!")
+      .AddRepl(replOptions => replOptions.GoodbyeMessage = "Farewell!")
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -56,7 +56,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.DisplayFormatting
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options => options.Prompt = ">>> ")
+      .AddRepl(replOptions => replOptions.Prompt = ">>> ")
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -74,7 +74,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.DisplayFormatting
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
-      .AddRepl(options => options.ShowExitCode = true)
+      .AddRepl(replOptions => replOptions.ShowExitCode = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -92,7 +92,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.DisplayFormatting
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
-      .AddRepl(options => options.ShowExitCode = false)
+      .AddRepl(replOptions => replOptions.ShowExitCode = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -110,7 +110,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.DisplayFormatting
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
-      .AddRepl(options => options.ShowTiming = true)
+      .AddRepl(replOptions => replOptions.ShowTiming = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -128,7 +128,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.DisplayFormatting
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
-      .AddRepl(options => options.ShowTiming = false)
+      .AddRepl(replOptions => replOptions.ShowTiming = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -144,7 +144,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.DisplayFormatting
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options => options.EnableColors = true)
+      .AddRepl(replOptions => replOptions.EnableColors = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -160,7 +160,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.DisplayFormatting
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

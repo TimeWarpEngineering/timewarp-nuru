@@ -47,7 +47,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SessionLifecycle
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options => options.WelcomeMessage = "Custom Welcome!")
+      .AddRepl(replOptions => replOptions.WelcomeMessage = "Custom Welcome!")
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -111,7 +111,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SessionLifecycle
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options => options.GoodbyeMessage = "See you later!")
+      .AddRepl(replOptions => replOptions.GoodbyeMessage = "See you later!")
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -175,7 +175,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SessionLifecycle
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.ShowTiming = true)
+      .AddRepl(replOptions => replOptions.ShowTiming = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -196,7 +196,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SessionLifecycle
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.ShowTiming = false)
+      .AddRepl(replOptions => replOptions.ShowTiming = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

@@ -32,7 +32,7 @@ public class WordOperationDeleteUndoEdgeTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -59,7 +59,7 @@ public class WordOperationDeleteUndoEdgeTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -85,7 +85,7 @@ public class WordOperationDeleteUndoEdgeTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -112,7 +112,7 @@ public class WordOperationDeleteUndoEdgeTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -137,7 +137,7 @@ public class WordOperationDeleteUndoEdgeTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -162,7 +162,7 @@ public class WordOperationDeleteUndoEdgeTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -187,7 +187,7 @@ public class WordOperationDeleteUndoEdgeTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

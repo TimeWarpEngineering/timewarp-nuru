@@ -145,7 +145,16 @@ Round 2, effort 2, roster `general` (tw-implementation-reviewer, claude-opus-5-6
 - Command run for M7: `dotnet run tests/timewarp-nuru-tests/generator/generator-35-m8-idata-service.cs`, 0 passed and 1 failed.
 - Records: `review/round-2/`.
 
+Round 3, effort 2, roster `general` (tw-implementation-reviewer, claude-opus-5-6). Reviewed a15dab34d. Disposition: `accepted-exceptions`, 0 open.
+
+- Fixed: M1, M2, M3, M7, M8. No new findings.
+- Wontfix, constructed triggers: M4, M5, M6. Rationale is in each finding.
+- Final counts: bug 3 fixed; nit 2 fixed and 3 wontfix.
+- No test was run in this round. M7 rests on the recorded run of all 48 standalone generator files.
+- Records: `review/round-3/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Blocked — open M7, M8
+- Round 3: Done

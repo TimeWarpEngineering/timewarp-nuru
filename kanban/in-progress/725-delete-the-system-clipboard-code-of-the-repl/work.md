@@ -32,7 +32,3 @@ Removed the REPL's system clipboard helpers, Paste action and Ctrl+V bindings. C
   - `repl-45-selection-kill-ring.cs` passed all 4 tests.
   - `repl-46-key-binding-config-loader.cs` passed all 8 tests.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. It removed the deleted clipboard file from the suppression baseline.
-
-## Blocked
-
-2026-12-27: Amend task 725 to retain Amuru for capability search, or authorize a replacement for search process execution. The repository bans ProcessStartInfo, and removing Amuru now would break compilation.

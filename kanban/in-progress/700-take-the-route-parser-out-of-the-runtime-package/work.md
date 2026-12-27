@@ -77,6 +77,13 @@ unzip -p "$pkg" lib/net11.0/TimeWarp.Nuru.dll | cmp - source/timewarp-nuru/bin/R
   - `tests/timewarp-nuru-tests/generator/generator-80-startup-work-omission.cs` passed 4 tests.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three notices about active task 703, one unreadable live task record and 101 unmatched written paths.
 
+### Review disposition
+
+- Outcome is accepted-exceptions after 3 rounds with the general reviewer at effort 2.
+- Final counts are 4 suggestions fixed (M1 to M4), 1 nit fixed (M5), 1 nit wontfix (M6) and 0 open.
+- M6 covers `generator-78-member-and-type-names.cs` lines 14 and 19, which still give CS0433 as the reason for the reference filter. The filter is correct and only the stated reason is out of date. Correct it the next time that file changes.
+- See `review/review-framework.md`, `review/round-3/merged.md` and `review/disposition.md`.
+
 ## Learnings
 
 - Misread (review round 1): the task states an outcome, "no type is defined in two assemblies, which is what forces most standalone test runs today". The restatement turned it into a check, "Check that no type is defined in two assemblies that tests use together", and no result was recorded. The runtime no longer shares types with the analyzer library, but the CI assembly now references TimeWarp.Nuru.Parsing, which does. See finding M3.
@@ -85,3 +92,4 @@ unzip -p "$pkg" lib/net11.0/TimeWarp.Nuru.dll | cmp - source/timewarp-nuru/bin/R
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Blocked — open M5
+- Round 3: Done

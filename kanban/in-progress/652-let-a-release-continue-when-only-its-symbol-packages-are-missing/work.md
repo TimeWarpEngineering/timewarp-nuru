@@ -16,6 +16,8 @@ Let a release continue when only its symbol packages are missing.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:05:45Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 45c6b6d7-6bc6-4b6f-841b-d7f276297dfb, max-turns 80, artifacts verdict.json — 2026-12-27T00:07:59Z
 
+- Fix pass 2 — Address M1 by pushing matching symbol packages explicitly and M2 by exercising the tag decision through the pipeline.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
@@ -28,9 +30,17 @@ Task 644 added remote parent handling to Nuru's TelemetryBehavior. The dev CLI r
 
 ## Results
 
-DevCli now retries an already published version when its tag points to HEAD, allowing missing symbol packages to be pushed from verified CI artifacts. The version check still refuses an untagged retry and standalone checks still require a version bump. Nuru's dev CLI now relies on the built-in telemetry behavior to join the caller's trace.
+DevCli now retries an already published version when its tag points to HEAD, pushing each matching .snupkg from the CI artifact separately even when the .nupkg returns HTTP 409. A failed symbol push stops the release before notification. The version check still refuses an untagged retry and standalone checks still require a version bump. Nuru's dev CLI now relies on the built-in telemetry behavior to join the caller's trace.
 
 ### How to validate
+
+- Smoke — Run the pipeline test below. It uses temporary Git repositories, a simulated version lookup and a loopback NuGet v3 feed.
+- Expect — A tag at HEAD reaches Step 3. An untagged run refuses the published version at Step 2. Both an initial publish and a retry after HTTP 409 upload symbols once. HTTP 400 on symbols prevents notification.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/release-04-pipeline.cs` passed all 9 tests after fixing analyzer diagnostics and handling trailing slashes on NuGet PUT requests.
+- `ganda repo audit --fix` passed all 48 checks with two warnings. One live task could not be read and 104 written paths were unmatched.
+
+### Initial implementation gates
 
 - Smoke — Run the three files below together with `./bin/dev test`. The version test simulates a fully published feed with a matching pin, no pin and a different version.
 - Expect — Only the matching version exits successfully with a symbol retry message. A wrong release tag stops before lookup. Command spans inherit a valid remote parent when no ambient activity exists.
@@ -46,3 +56,8 @@ DevCli now retries an already published version when its tag points to HEAD, all
 - M1 (bug): the retry passes the version check, but `dotnet nuget push x.nupkg --skip-duplicate` does not send the companion `.snupkg` when the feed answers 409 for the `.nupkg`. The missing symbols stay missing and the run reports success.
 - M2 (suggestion): no test covers the pipeline step that turns a `Match` tag pin into permission to continue.
 - Findings: `review/round-1/merged.md`.
+
+### Round 1 fixes
+
+- M1 — Disabled implicit symbol pushes and added separate duplicate-safe pushes for matching .snupkg files. Documented the CI artifact requirement and tested success, conflict and failure against a local HTTP feed.
+- M2 — Exercised the pipeline with and without the version tag at HEAD, using attestation off and a fully published fixture version.

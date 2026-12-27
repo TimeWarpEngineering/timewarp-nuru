@@ -2,6 +2,8 @@
 
 - Implementation: task 722, Codex, uncapped (2026-12-27 UTC)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T15:05:15Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d7a9ac1e-df15-4e19-b093-251b577307c0, max-turns 120, artifacts verdict.json — 2026-12-27T15:08:23Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T15:11:19Z
 
 ## Goal (implementer restatement)
 
@@ -17,6 +19,10 @@ Correct the pattern rules and the REPL guides
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
 - A finding that the review marked as not confirmed needs a check first: RR-repl-19. If it does not hold in the current code, drop that part and say so in `work.md`.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -52,7 +58,16 @@ foreach (var category in bindings.GroupBy(b => b.row.Category))
 
 The route guide now explains how generated dispatch scores each route form, with worked examples for options, flags and catch-alls. The analyzer and help pages clarify brace diagnostics, type names and punctuation. The parsing readme describes its internal role in one paragraph. The REPL guide resolves the history path under the user's home directory. The key reference compares all four built-in profiles from the task 704 catalog and explains Emacs navigation and Linux terminal differences.
 
+### Review
+
+- Round 1, general reviewer, effort 2. One nit is open (M1) and one nit is wontfix (M2). Not yet dispositioned.
+- M1: design principle 2 in `specificity-algorithm.md` is wrong for endpoint classes. A fix pass is needed.
+- M2: `route-pattern-anatomy.md:127` still says typed routes match before untyped ones. This card does not name that page, so it needs a separate task.
+- Files: `review/review-framework.md` and `review/round-1/`.
+
 ### How to validate
+- Smoke — Compare design principle 2 with the fluent examples in the score table and the endpoint extractors in `endpoint-extractor.properties.cs` and `endpoint-extractor.option-attributes.cs`.
+- Expect — Fluent patterns use `?`. A nullable `[Parameter]` is optional. An `[Option]` defaults to optional unless `IsRequired = true`. Confirmed for M1 in the fix pass.
 
 - Smoke — Compare the score table with `SegmentDefinition.SpecificityContribution` and sum each example as `RouteForm` does. Check the brace and description examples against the parser.
 - Expect — `git commit --message {msg}` scores 2075. Both `delay {ms:int}` and `delay {duration}` score 1100. Missing and extra braces give NURU_P002 and NURU_P006 respectively. The help text retains parentheses and slashes.
@@ -60,5 +75,5 @@ The route guide now explains how generated dispatch scores each route form, with
 - Expect — The comparison matches all 62 actions and 261 bindings (Default 82, Emacs 72, Vi 56, VSCode 51). Emacs has no plain arrows. Default and Emacs include Alt+P, Alt+N and Alt+M. The history example resolves the home directory without relying on tilde expansion.
 - Catalog generation and comparison passed, including per-profile uniqueness and checks for the arrow and Alt bindings. The new source links resolve.
 - No test files or production code changed. No file-based test gate applies.
-- `./bin/dev build` passed for all seven projects.
-- `ganda repo audit --fix` passed with 47 checks, no failures and three warnings covering concurrent tasks, a failed task-store read and 84 unmatched paths.
+- `./bin/dev build` passed for all seven projects on both the initial and M1 fix passes.
+- `ganda repo audit --fix` passed on both the initial and M1 fix passes with 47 checks, no failures and three warnings covering concurrent tasks, a failed task-store read and 84 unmatched paths.

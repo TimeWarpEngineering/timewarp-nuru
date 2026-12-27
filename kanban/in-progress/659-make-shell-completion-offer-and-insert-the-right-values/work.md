@@ -53,7 +53,7 @@ Shell and REPL completion now offer only commands the app can route. The generat
 
 #### Resume after CI timeout
 
-PR #491's previous checks finished successfully. The remote branch conflicted with master on the park note in work.md. The local resume commits already reconciled it. Integrating origin/master at 1065939ff retained all eight product and test changes without manual edits.
+PR #491's previous checks finished successfully. The remote branch conflicted with master on the park note in work.md. The local resume commits already reconciled it. Integrating origin/master at 25371f944 retained all eight product and test changes without manual edits.
 
 - `./bin/dev build` passed.
 - `./bin/dev test tests/timewarp-nuru-tests/completion/{completion-27-endpoint-protocol,completion-29-directive,completion-30-bare-bash}.cs` ran sequentially.

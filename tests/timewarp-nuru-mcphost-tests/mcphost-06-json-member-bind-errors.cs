@@ -65,7 +65,7 @@ public class McpHostJsonMemberBindErrorsTests
       .Map<JbBatchQuery>()
       .AddServeRoute()
       .Build();
-    nuruApp.ProblemRenderer = (_, problem) => Outline(problem);
+    nuruApp.ProblemRenderer = (_, sharedProblemDetails) => Outline(sharedProblemDetails);
     return nuruApp;
   }
 
@@ -73,22 +73,22 @@ public class McpHostJsonMemberBindErrorsTests
     $"error={sharedProblemDetails.Type}\nerrorMessage={sharedProblemDetails.Detail}";
 
   private static string Pattern(NuruApp nuruApp) =>
-    nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern.StartsWith("jb-batch", StringComparison.Ordinal)).Pattern;
+    nuruApp.CapabilitiesResponse.Endpoints.Single(endpointCapability => endpointCapability.Pattern.StartsWith("jb-batch", StringComparison.Ordinal)).Pattern;
 
   private static Dictionary<string, JsonElement> Args(string json)
   {
     using JsonDocument jsonDocument = JsonDocument.Parse(json);
-    return jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
+    return jsonDocument.RootElement.EnumerateObject().ToDictionary(jsonProperty => jsonProperty.Name, jsonProperty => jsonProperty.Value.Clone());
   }
 
   private static Task<CallToolResult> CallAsync(NuruApp nuruApp, string json)
   {
-    EndpointCapability endpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == Pattern(nuruApp));
+    EndpointCapability endpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(endpointCapability => endpointCapability.Pattern == Pattern(nuruApp));
     return new NuruMcpToolInvoker(nuruApp).CallAsync(endpointCapability, Args(json));
   }
 
   private static string Text(CallToolResult callToolResult) =>
-    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(block => block.Text));
+    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(textContentBlock => textContentBlock.Text));
 
   public static async Task Should_return_an_invalid_value_bind_error_from_try_bind()
   {
@@ -270,7 +270,7 @@ public sealed class JbBatchQuery : IQuery<string>
       if (query.Steps.Count == 0)
         throw new InvalidOperationException("no steps");
 
-      return ValueTask.FromResult(string.Join(",", query.Steps.Select(s => s.Tool)));
+      return ValueTask.FromResult(string.Join(",", query.Steps.Select(jbStep => jbStep.Tool)));
     }
   }
 }

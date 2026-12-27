@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Hosts use ConsoleRedirect for the lifetime of a session. Individual calls use the router.
 // Swapping Console.Out per call cannot work with concurrent calls: the writer is process-wide. Instead the
 // router is installed once as Console.Out and Console.Error (wrapping whatever writers were there) and picks
 // the destination on every write from NuruCallContext.Current: the call's terminal Out/Error when the call
@@ -126,4 +127,23 @@ internal sealed class NuruConsoleRouter : TextWriter
   public override Task FlushAsync() => TargetTextWriter.FlushAsync();
 }
 #pragma warning restore CA2213
+
+internal static class ConsoleRedirect
+{
+  public static (TextWriter Out, TextWriter Error) Redirect(TextWriter outputTextWriter, TextWriter errorTextWriter)
+  {
+    (TextWriter Out, TextWriter Error) previous = (Console.Out, Console.Error);
+    Console.SetOut(outputTextWriter);
+    Console.SetError(errorTextWriter);
+    return previous;
+  }
+
+  public static (TextWriter Out, TextWriter Error) RedirectOutToError() => Redirect(Console.Error, Console.Error);
+
+  public static void Restore((TextWriter Out, TextWriter Error) previous)
+  {
+    Console.SetOut(previous.Out);
+    Console.SetError(previous.Error);
+  }
+}
 #pragma warning restore RS0030

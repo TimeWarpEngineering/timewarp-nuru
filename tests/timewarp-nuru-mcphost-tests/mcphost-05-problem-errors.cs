@@ -43,7 +43,7 @@ public class McpHostProblemErrorsTests
   private static NuruApp CreateRenderingApp()
   {
     NuruApp nuruApp = CreateApp();
-    nuruApp.ProblemRenderer = (_, problem) => Outline(problem);
+    nuruApp.ProblemRenderer = (_, sharedProblemDetails) => Outline(sharedProblemDetails);
     return nuruApp;
   }
 
@@ -53,17 +53,17 @@ public class McpHostProblemErrorsTests
   private static Dictionary<string, JsonElement> Args(string json)
   {
     using JsonDocument jsonDocument = JsonDocument.Parse(json);
-    return jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
+    return jsonDocument.RootElement.EnumerateObject().ToDictionary(jsonProperty => jsonProperty.Name, jsonProperty => jsonProperty.Value.Clone());
   }
 
   private static Task<CallToolResult> CallAsync(NuruApp nuruApp, string pattern, string json)
   {
-    EndpointCapability endpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == pattern);
+    EndpointCapability endpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(endpointCapability => endpointCapability.Pattern == pattern);
     return new NuruMcpToolInvoker(nuruApp).CallAsync(endpointCapability, Args(json));
   }
 
   private static string Text(CallToolResult callToolResult) =>
-    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(block => block.Text));
+    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(textContentBlock => textContentBlock.Text));
 
   public static async Task Should_render_a_bind_failure_through_the_problem_renderer()
   {

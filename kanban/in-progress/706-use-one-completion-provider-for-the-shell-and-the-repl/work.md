@@ -7,6 +7,8 @@
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T12:55:56Z
 - Conflict: verify found origin/master (9127f0984) conflicting in changelog.md, source/timewarp-nuru/repl/repl-session.cs, tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T12:51:47Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T13:05:13Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T13:21:42Z
+- Conflict: ci found origin/master (21720a1be) conflicting in changelog.md, source/timewarp-nuru/repl/repl-session.cs; implement merges that commit and resolves (try 2 of 2) — 2026-12-27T13:16:56Z
 
 ## Goal (implementer restatement)
 
@@ -93,6 +95,20 @@ Kept both breaking change entries and the full task history. The shared GetConso
 - `tests/timewarp-nuru-tests/completion/completion-28-parameter-info.cs` passed 7 tests.
 - `tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 17 tests.
 - `ganda repo audit --fix` passed 47 checks with zero failures. The three notices covered the live task 707 worktree, one unreadable task store and 101 unmatched written paths.
+
+### Fix pass 4 — CI conflict resolution
+
+Merged origin/master at 8079b1dc4, including 21720a1be. ReplSession.RunAsync passes shellCompletionProvider without restoring CurrentReplSession. The changelog retains both migration entries and names the surviving parameters.
+
+- Smoke — Run the following files together with `./bin/dev test`.
+- Expect — Session startup, cancellation and highlighting work, and the REPL uses the registered shell sources for endpoint and type completion.
+- `./bin/dev build` passed.
+- `tests/timewarp-nuru-tests/repl/repl-01-session-lifecycle.cs` passed 11 tests.
+- `tests/timewarp-nuru-tests/repl/repl-42-ctrl-c-cancellation.cs` passed 6 tests.
+- `tests/timewarp-nuru-tests/repl/repl-08-syntax-highlighting.cs` passed 9 tests.
+- `tests/timewarp-nuru-tests/completion/completion-27-endpoint-protocol.cs` passed 16 tests.
+- `tests/timewarp-nuru-tests/completion/completion-28-parameter-info.cs` passed 7 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable task store and 101 unmatched written paths.
 
 ### Review disposition
 

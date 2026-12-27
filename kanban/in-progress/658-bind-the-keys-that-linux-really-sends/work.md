@@ -16,6 +16,7 @@ Bind the keys that Linux really sends
 ## Session
 
 - Implementation via ganda task work 658 (2026-12-27).
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:04:31Z
 
 ## Notes
 

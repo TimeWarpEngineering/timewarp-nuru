@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-repl-04:** Several default shortcuts cannot be typed on Linux.
-- [ ] **RR-repl-03:** Ctrl+Z suspends the app, although every profile binds it to Undo.
+- [x] **RR-repl-04:** Several default shortcuts cannot be typed on Linux.
+- [x] **RR-repl-03:** Ctrl+Z suspends the app, although every profile binds it to Undo.
 
 ## What to do
 

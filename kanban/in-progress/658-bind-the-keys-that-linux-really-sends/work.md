@@ -1,0 +1,43 @@
+## Goal (implementer restatement)
+
+Bind the keys that Linux really sends
+- **RR-repl-04:** Several default shortcuts cannot be typed on Linux.
+- **RR-repl-03:** Ctrl+Z suspends the app, although every profile binds it to Undo.
+- **Confirm first:** the key codes that .NET reports for Ctrl+J, Ctrl+_, Ctrl+H and Alt with punctuation, in a pseudo-terminal.
+- Bind `(D7, Control)` to undo. Bind `(Enter, Control)` to accept in the binding table and in `GetExitKeys`. Move the Alt actions to chords that have a key code.
+- **Confirm the Ctrl+Z fix before writing it.** The proposal is to leave Ctrl+Z unbound on Unix and say so in the profile Design, because Ctrl+_ then does the undo. Ignoring the suspend signal does not work: the terminal discards the key. The round 2 challenger rejected the proposal, because the process still stops and the profile Design chose Undo for that key. The other way is to turn the terminal's signal keys off while the reader waits, but Ctrl+C then arrives as a key too.
+- **Done when** a pseudo-terminal test sends the bytes of each documented chord and the documented action runs.
+- **Fix:** bind `(D7, Control)` to undo, and `(Enter, Control)` to accept in the binding table **and** in `GetExitKeys`. Move the Alt actions to chords that have a key code. Correct the Oem7 sentence.
+- **Fix:** The challenger wrote: "ignore `SIGTSTP` while the session runs so the existing `(Z, Control)` binding runs". That does not work. **Checked here** in a pseudo-terminal: with the signal ignored, the terminal discards the key and the program reads nothing. The key arrives only when the terminal's signal keys are off.
+- Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
+- Change only what this card names. Stop before a release.
+- A finding that the review marked as not confirmed needs a check first: RR-repl-04, RR-repl-03. If it does not hold in the current code, drop that part and say so in `work.md`.
+
+## Session
+
+- Implementation via ganda task work 658 (2026-12-27).
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:04:31Z
+
+## Notes
+
+- Confirmed both findings against the claimed source. Before editing, a .NET 11 Linux PTY reported LF as Ctrl+Enter, 0x1f as Ctrl+D7 and BS as Ctrl+Backspace. Alt with =, quote, <, > and _ had no usable key code. Alt+. produced Alt+OemPeriod and Alt+M/P/N produced their letter codes when sent as individual chords.
+- With TreatControlCAsInput enabled, the probe read 0x1a and 0x03 as Ctrl+Z and Ctrl+C. The reader restores the previous setting in finally after each key. Ctrl+C uses the existing copy/cancel binding while editing.
+- Physical keys sending identical BS bytes cannot be distinguished. Default and Emacs prefer Ctrl+H for that byte. The word-delete test supplies a distinct Ctrl+Backspace event. Renamed lambda parameters in related regression files to satisfy TWA0023.
+
+## Results
+
+Linux users can undo with Ctrl+Z across all four REPL profiles. Default and Emacs also accept Ctrl+_ for undo, Ctrl+J for submission and Ctrl+H for single-character deletion. Alt+M lists completions, Alt+P and Alt+N jump to the beginning and end of history, and Alt+. inserts the last argument. Existing OEM bindings remain available on terminals that report them.
+
+### How to validate
+
+Smoke — From the repository root run the commands below. The four C# paths were passed together to `./bin/dev test` and the word-delete file was rerun after correcting its key event.
+
+- `./bin/dev build` passed after resolving analyzer diagnostics.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-50-linux-shortcuts.cs` passed 1 test.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 18 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-42-ctrl-c-cancellation.cs` passed 6 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-29b-word-delete-undo-and-edge.cs` passed 7 tests.
+- `python3 tests/timewarp-nuru-tests/repl/repl-50-linux-shortcuts.py` passed 22 PTY cases on Linux.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 104 unmatched written paths.
+
+Expect — Default and Emacs each pass nine byte sequences. Vi and VSCode each pass the two shared sequences. Ctrl+Z undoes without suspending, Ctrl+C clears the line and the terminal returns to signal mode after submission. The catalog matches the profiles and command cancellation still works.

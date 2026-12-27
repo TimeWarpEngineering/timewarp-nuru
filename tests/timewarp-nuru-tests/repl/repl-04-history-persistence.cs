@@ -5,8 +5,6 @@
 // Pins REPL history persistence: saving to and loading from the history file (Section 4 of the test plan).
 #endregion
 
-using System.Runtime.InteropServices;
-
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -22,7 +20,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
   private static string GetTestHistoryPath() =>
     Path.Combine(Path.GetTempPath(), $"nuru-test-history-{Guid.NewGuid()}.txt");
 
-  public static async Task Should_save_history_on_exit_when_enabled()
+  public static async Task Should_save_history_when_enabled()
   {
     string historyPath = GetTestHistoryPath();
     try
@@ -38,10 +36,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
           .Done()
-        .AddRepl(options =>
+        .AddRepl(sessionReplOptions =>
         {
-          options.PersistHistory = true;
-          options.HistoryFilePath = historyPath;
+          sessionReplOptions.PersistHistory = true;
+          sessionReplOptions.HistoryFilePath = historyPath;
         })
         .Build();
 
@@ -70,10 +68,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .AddRepl(options =>
+        .AddRepl(sessionReplOptions =>
         {
-          options.PersistHistory = true;
-          options.HistoryFilePath = historyPath;
+          sessionReplOptions.PersistHistory = true;
+          sessionReplOptions.HistoryFilePath = historyPath;
         })
         .Build();
 
@@ -88,24 +86,47 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
     }
   }
 
-  public static async Task Should_use_default_history_location()
+  public static async Task Tests_disable_history_by_default()
   {
-    using TestTerminal testTerminal = new();
-    testTerminal.QueueLine("exit");
+    new ReplOptions().PersistHistory.ShouldBeFalse();
+    await Task.CompletedTask;
+  }
 
-    NuruApp nuruApp = NuruApp.CreateBuilder()
-      .UseTerminal(testTerminal)
-      .AddRepl(options => options.PersistHistory = true)
-      .Build();
+  public static async Task Should_append_before_disposal_and_clear_across_sessions()
+  {
+    string historyPath = GetTestHistoryPath();
+    try
+    {
+      await File.WriteAllTextAsync(historyPath, "previous");
+      using TestTerminal testTerminal = new();
+      ReplOptions replOptions = new() { PersistHistory = true, HistoryFilePath = historyPath };
+      ReplHistory replHistory = new(replOptions, testTerminal);
+      replHistory.Load();
+      replHistory.Add("latest");
+      replHistory.Add("latest");
+      replHistory.Add("password hidden");
+      (await File.ReadAllLinesAsync(historyPath)).ShouldBe((string[])["previous", "latest"]);
 
-    await nuruApp.RunAsync(["--interactive"]);
+      testTerminal.QueueLine("clear-history");
+      testTerminal.QueueLine("exit");
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
+        .AddRepl(sessionReplOptions =>
+        {
+          sessionReplOptions.PersistHistory = true;
+          sessionReplOptions.HistoryFilePath = historyPath;
+        })
+        .Build();
 
-    string expectedDir = Path.Combine(
-      System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile),
-      ".nuru",
-      "history");
-
-    Directory.Exists(expectedDir).ShouldBeTrue("Default history directory should exist");
+      await nuruApp.RunAsync(["--interactive"]);
+      File.Exists(historyPath).ShouldBeFalse();
+      replHistory.Load();
+      replHistory.Count.ShouldBe(0);
+    }
+    finally
+    {
+      File.Delete(historyPath);
+    }
   }
 
   public static async Task Should_create_missing_history_directory()
@@ -125,10 +146,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
           .WithHandler(() => "OK")
           .AsCommand()
           .Done()
-        .AddRepl(options =>
+        .AddRepl(sessionReplOptions =>
         {
-          options.PersistHistory = true;
-          options.HistoryFilePath = historyPath;
+          sessionReplOptions.PersistHistory = true;
+          sessionReplOptions.HistoryFilePath = historyPath;
         })
         .Build();
 
@@ -144,26 +165,25 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
 
   public static async Task Should_handle_file_access_errors_gracefully()
   {
-    string invalidPath = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-      ? "Z:\\nonexistent\\invalid\\path\\history.txt"
-      : "/nonexistent/invalid/path/history.txt";
+    string invalidPath = Path.GetTempPath();
 
     using TestTerminal testTerminal = new();
+    testTerminal.QueueLine("test-command");
     testTerminal.QueueLine("exit");
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(sessionReplOptions =>
       {
-        options.PersistHistory = true;
-        options.HistoryFilePath = invalidPath;
+        sessionReplOptions.PersistHistory = true;
+        sessionReplOptions.HistoryFilePath = invalidPath;
       })
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
 
-    testTerminal.OutputContains("Goodbye!")
-      .ShouldBeTrue("Session should continue despite file error");
+    testTerminal.OutputContains("Warning:").ShouldBeTrue();
+    testTerminal.OutputContains("Goodbye!").ShouldBeTrue();
   }
 
   public static async Task Should_trim_history_to_max_size_when_loading()
@@ -172,25 +192,25 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
     try
     {
       string[] manyCommands = [.. Enumerable.Range(1, 200).Select(i => $"command-{i}")];
-      await File.WriteAllLinesAsync(historyPath, manyCommands);
+      await File.WriteAllLinesAsync(historyPath, [.. manyCommands, "command-152", "", "command-151"]);
 
       using TestTerminal testTerminal = new();
       testTerminal.QueueLine("exit");
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .AddRepl(options =>
+        .AddRepl(sessionReplOptions =>
         {
-          options.PersistHistory = true;
-          options.HistoryFilePath = historyPath;
-          options.MaxHistorySize = 50;
+          sessionReplOptions.PersistHistory = true;
+          sessionReplOptions.HistoryFilePath = historyPath;
+          sessionReplOptions.MaxHistorySize = 50;
         })
         .Build();
 
       await nuruApp.RunAsync(["--interactive"]);
 
-      testTerminal.OutputContains("Goodbye!")
-        .ShouldBeTrue("Session should complete normally with trimmed history");
+      string[] expected = [.. manyCommands.Skip(152), "command-152", "command-151"];
+      (await File.ReadAllLinesAsync(historyPath)).ShouldBe(expected);
     }
     finally
     {
@@ -213,10 +233,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
           .WithHandler(() => "OK")
           .AsCommand()
           .Done()
-        .AddRepl(options =>
+        .AddRepl(sessionReplOptions =>
         {
-          options.PersistHistory = false;
-          options.HistoryFilePath = historyPath;
+          sessionReplOptions.PersistHistory = false;
+          sessionReplOptions.HistoryFilePath = historyPath;
         })
         .Build();
 
@@ -242,10 +262,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .AddRepl(options =>
+        .AddRepl(sessionReplOptions =>
         {
-          options.PersistHistory = true;
-          options.HistoryFilePath = historyPath;
+          sessionReplOptions.PersistHistory = true;
+          sessionReplOptions.HistoryFilePath = historyPath;
         })
         .Build();
 

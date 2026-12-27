@@ -12,7 +12,7 @@
 // RunAsync does not cancel the session token or start its termination timeout. Only executed
 // commands set the exit code, so a piped script whose last command failed still exits non-zero.
 // - CurrentSession is guaranteed non-null while REPL commands execute.
-// - Dispose is idempotent; it unhooks the Ctrl+C handler and saves history. The goodbye message
+// - Dispose is idempotent; it unhooks the Ctrl+C handler. The goodbye message
 //   is cosmetic and not part of the critical cleanup.
 // - RunAsync clears CurrentSession only if it still points at this session, so a newer session is
 //   never nulled.
@@ -86,9 +86,6 @@ public sealed class ReplSession : IDisposable
     if (Disposed) return;
 
     Terminal.CancelKeyPress -= OnCancelKeyPress;
-
-    if (ReplOptions.PersistHistory)
-      ReplHistory.Save();
 
     Disposed = true;
   }

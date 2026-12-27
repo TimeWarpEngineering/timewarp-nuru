@@ -7,14 +7,15 @@
 // - History directories (~/.nuru and ~/.nuru/history) are private: 0700 on Unix, and files are
 //   0600. Windows relies on user-profile ACLs. Directory.CreateDirectory(path, mode) only applies
 //   the mode to the leaf, so missing ancestors are created one by one. An existing file is
-//   re-chmodded because FileMode.Create keeps the prior mode.
+//   restricted before appending.
 // - Ignore patterns are wildcards (* any run, ? one character) converted to regexes once in the
 //   constructor.
 // - Add skips ignored commands and an exact repeat of the last entry, and trims to MaxHistorySize.
-// - Load replaces the in-memory items, so calling it twice does not duplicate entries.
-// - Save merges with the file as it is on disk (disk entries first, then new in-memory ones,
-//   deduplicated by exact line, capped to MaxHistorySize) so a concurrent instance's entries are
-//   not clobbered. IO and permission failures print a warning rather than throw.
+// - Add persists before execution. Clear deletes the file. Disposal never replays stale entries.
+// - Load keeps the newest occurrence of each command and atomically replaces a trimmed file.
+//   A per-user mutex serializes appends and clears with the whole read/replace operation.
+//   An abandoned mutex grants ownership to the next waiter after a process dies.
+//   Append checks the final byte because an interrupted write may lack its newline.
 // - The default path is per app: ~/.nuru/history/<app name>, unless HistoryFilePath is set.
 #endregion
 
@@ -65,7 +66,7 @@ internal sealed class ReplHistory
 
   public void Add(string command)
   {
-    if (ShouldIgnore(command)) return;
+    if (ReplOptions.MaxHistorySize <= 0 || ShouldIgnore(command)) return;
 
     if (Items.Count > 0 && Items[^1] == command) return;
 
@@ -75,11 +76,25 @@ internal sealed class ReplHistory
     {
       Items.RemoveAt(0);
     }
+
+    WithHistoryFile("append to", path =>
+    {
+      string? directory = Path.GetDirectoryName(path);
+      if (!string.IsNullOrEmpty(directory)) EnsureOwnerOnlyDirectory(directory);
+
+      using FileStream fileStream = OpenOwnerOnly(path, FileMode.OpenOrCreate);
+      if (fileStream.Length > 0) fileStream.Seek(-1, SeekOrigin.End);
+      bool needsSeparator = fileStream.Length > 0 && fileStream.ReadByte() != '\n';
+      using StreamWriter streamWriter = new(fileStream);
+      if (needsSeparator) streamWriter.WriteLine();
+      streamWriter.WriteLine(command);
+    });
   }
 
   public void Clear()
   {
     Items.Clear();
+    WithHistoryFile("delete", File.Delete);
   }
 
   public bool ShouldIgnore(string command)
@@ -95,86 +110,72 @@ internal sealed class ReplHistory
 
   public void Load()
   {
-    string historyPath = GetHistoryFilePath();
-    if (!File.Exists(historyPath))
+    WithHistoryFile("load", path =>
     {
-      return;
-    }
+      Items.Clear();
+      if (!File.Exists(path)) return;
 
-    Items.Clear();
+      string[] lines = File.ReadAllLines(path);
+      HashSet<string> seen = [with(StringComparer.Ordinal)];
+      for (int i = lines.Length - 1; i >= 0 && Items.Count < ReplOptions.MaxHistorySize; i--)
+      {
+        if (!string.IsNullOrWhiteSpace(lines[i]) && seen.Add(lines[i]))
+          Items.Add(lines[i]);
+      }
 
+      Items.Reverse();
+      if (Items.Count != lines.Length) ReplaceHistory(path);
+    });
+  }
+
+  private void ReplaceHistory(string path)
+  {
+    string temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
     try
     {
-      string[] lines = File.ReadAllLines(historyPath);
-      foreach (string line in lines.TakeLast(ReplOptions.MaxHistorySize))
+      using (FileStream fileStream = OpenOwnerOnly(temporaryPath, FileMode.CreateNew))
+      using (StreamWriter streamWriter = new(fileStream))
       {
-        if (!string.IsNullOrWhiteSpace(line))
-        {
-          Items.Add(line);
-        }
+        foreach (string item in Items) streamWriter.WriteLine(item);
       }
+
+      File.Move(temporaryPath, path, overwrite: true);
     }
-    catch (IOException ioException)
+    finally
     {
-      Terminal.WriteLine($"Warning: Could not load history from {historyPath}");
-      Terminal.WriteLine($"  Reason: {ioException.Message}");
-    }
-    catch (UnauthorizedAccessException)
-    {
-      Terminal.WriteLine($"Warning: Permission denied loading history from {historyPath}");
-      Terminal.WriteLine("  Set ReplOptions.HistoryFilePath to a writable location or disable with PersistHistory=false");
+      File.Delete(temporaryPath);
     }
   }
 
-  public void Save()
+  private void WithHistoryFile(string operation, Action<string> action)
   {
-    string historyPath = GetHistoryFilePath();
+    if (!ReplOptions.PersistHistory) return;
 
+    string path = GetHistoryFilePath();
     try
     {
-      string? directory = Path.GetDirectoryName(historyPath);
-      if (!string.IsNullOrEmpty(directory))
+      using Mutex mutex = new(false, "TimeWarp.Nuru.History", new NamedWaitHandleOptions { CurrentUserOnly = true });
+      try
       {
-        EnsureOwnerOnlyDirectory(directory);
+        mutex.WaitOne();
+      }
+      catch (AbandonedMutexException)
+      {
       }
 
-      List<string> merged = [];
-      HashSet<string> seen = [with(StringComparer.Ordinal)];
-      if (File.Exists(historyPath))
+      try
       {
-        foreach (string line in File.ReadAllLines(historyPath))
-        {
-          if (!string.IsNullOrWhiteSpace(line) && seen.Add(line))
-          {
-            merged.Add(line);
-          }
-        }
+        action(path);
       }
-
-      foreach (string item in Items)
+      finally
       {
-        if (!string.IsNullOrWhiteSpace(item) && seen.Add(item))
-        {
-          merged.Add(item);
-        }
+        mutex.ReleaseMutex();
       }
-
-      if (merged.Count > ReplOptions.MaxHistorySize)
-      {
-        merged.RemoveRange(0, merged.Count - ReplOptions.MaxHistorySize);
-      }
-
-      WriteOwnerOnlyLines(historyPath, merged);
     }
-    catch (IOException ioException)
+    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
     {
-      Terminal.WriteLine($"Warning: Could not save history to {historyPath}");
-      Terminal.WriteLine($"  Reason: {ioException.Message}");
-    }
-    catch (UnauthorizedAccessException)
-    {
-      Terminal.WriteLine($"Warning: Permission denied saving history to {historyPath}");
-      Terminal.WriteLine("  Set ReplOptions.HistoryFilePath to a writable location or disable with PersistHistory=false");
+      Terminal.WriteLine($"Warning: Could not {operation} history file {path}");
+      Terminal.WriteLine($"  Reason: {exception.Message}");
     }
   }
 
@@ -190,8 +191,6 @@ internal sealed class ReplHistory
       ".nuru"
     );
     string historyDir = Path.Combine(nuruDir, "history");
-
-    EnsureOwnerOnlyDirectory(historyDir);
 
     string appName = AppNameDetector.GetEffectiveAppName();
     return Path.Combine(historyDir, appName);
@@ -219,32 +218,22 @@ internal sealed class ReplHistory
     Directory.CreateDirectory(directory, OwnerOnlyDirectoryUnixFileMode);
   }
 
-  private static void WriteOwnerOnlyLines(string historyPath, IEnumerable<string> lines)
+  private static FileStream OpenOwnerOnly(string path, FileMode fileMode)
   {
     FileStreamOptions fileStreamOptions = new()
     {
-      Mode = FileMode.Create,
-      Access = FileAccess.Write,
+      Mode = fileMode,
+      Access = FileAccess.ReadWrite,
       Share = FileShare.None
     };
 
     if (!OperatingSystem.IsWindows())
     {
       fileStreamOptions.UnixCreateMode = OwnerOnlyUnixFileMode;
+      if (fileMode == FileMode.OpenOrCreate && File.Exists(path))
+        File.SetUnixFileMode(path, OwnerOnlyUnixFileMode);
     }
 
-    using (FileStream fileStream = new(historyPath, fileStreamOptions))
-    using (StreamWriter streamWriter = new(fileStream))
-    {
-      foreach (string line in lines)
-      {
-        streamWriter.WriteLine(line);
-      }
-    }
-
-    if (!OperatingSystem.IsWindows())
-    {
-      File.SetUnixFileMode(historyPath, OwnerOnlyUnixFileMode);
-    }
+    return new FileStream(path, fileStreamOptions);
   }
 }

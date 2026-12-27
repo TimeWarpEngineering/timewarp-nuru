@@ -34,7 +34,8 @@ public class ReplOptions
 
   public string? GoodbyeMessage { get; set; } = "Goodbye!";
 
-  public bool PersistHistory { get; set; } = true;
+  public bool PersistHistory { get; set; } =
+    !AppContext.TryGetSwitch("TimeWarp.Nuru.DisableHistoryByDefault", out bool disabled) || !disabled;
 
   public string? HistoryFilePath { get; set; }
 

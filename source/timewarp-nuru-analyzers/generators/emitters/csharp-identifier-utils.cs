@@ -16,6 +16,8 @@ internal static class CSharpIdentifierUtils
 {
   public static string BindingLocal(string name) => "__bound_" + Bare(name);
 
+  public static string ConstructorLocal(string name) => "__dependency_" + Bare(name);
+
   public static string TypeNameSuffix(string typeName)
   {
     StringBuilder suffixStringBuilder = new();

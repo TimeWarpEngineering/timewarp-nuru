@@ -11,7 +11,7 @@
 // - The unknown-option check emits before the option-guard skip so a typo of the missing form is recorded
 //   first.
 // - Typed and catch-all positional captures use a unique temp name before conversion; untyped ones use the
-//   final identifier, escaped if it is a keyword.
+//   __bound_ local from CSharpIdentifierUtils.BindingLocal.
 // - The trailing values of the rightmost greedy repeated-option run go back to unbound required positionals;
 //   an optional positional adds nothing, and the run keeps one value when its element is required.
 // - A match guard exists for an unbound discriminator flag, a required value option, an option whose value is

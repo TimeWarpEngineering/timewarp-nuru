@@ -6,8 +6,8 @@
 // - `Order` is the execution order; lower values run first.
 // - `FilterTypeName` is the filter interface (TFilter of `INuruBehavior<TFilter>`); null means a global
 //   behavior. A filtered behavior only applies to routes whose command implements that interface.
-// - `StateTypeName` names a nested State class; when null the generator creates an empty `<Short>_GeneratedState`.
-// - `SafeIdentifierName` replaces dots with underscores after dropping `global::`, for field names in generated code.
+// - StateTypeName names a custom nested state. Generated state and behavior field names use
+//   CSharpIdentifierUtils.TypeNameSuffix to encode the full type, including generic arguments.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -73,7 +73,7 @@ public sealed record BehaviorDefinition(
 
   public bool IsFiltered => FilterTypeName is not null;
 
-  public string EffectiveStateTypeName => StateTypeName ?? $"{ShortTypeName}_GeneratedState";
+  public string EffectiveStateTypeName => StateTypeName ?? $"{CSharpIdentifierUtils.TypeNameSuffix(FullTypeName)}_GeneratedState";
 
   public string ShortTypeName
   {
@@ -85,18 +85,6 @@ public sealed record BehaviorDefinition(
 
       int lastDot = typeName.LastIndexOf('.', StringComparison.Ordinal);
       return lastDot >= 0 ? typeName[(lastDot + 1)..] : typeName;
-    }
-  }
-
-  public string SafeIdentifierName
-  {
-    get
-    {
-      string typeName = FullTypeName;
-      if (typeName.StartsWith("global::", StringComparison.Ordinal))
-        typeName = typeName[8..];
-
-      return typeName.Replace(".", "_", StringComparison.Ordinal);
     }
   }
 }

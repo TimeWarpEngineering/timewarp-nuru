@@ -128,6 +128,29 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
           return await app.RunAsync(args);
           """, ["alias_skip_0_0:;", "alias_skip_0_1:;", "__bound_result"]),
         ("""
+          using Microsoft.Extensions.Configuration;
+          NuruApp app = NuruApp.CreateBuilder().AddConfiguration()
+            .ConfigureServices(s => s.AddSingleton<IBox, Box>())
+            .Map("read").WithHandler((IBox result, IBox app, IConfiguration configuration,
+              IOptions<Settings> options, IBox optionsValue) => "ok").AsQuery().Done().Build();
+          return await app.RunAsync(args);
+          public interface IBox { }
+          public sealed class Box(ILogger<A.Item> first, ILogger<A_Item> second) : IBox;
+          namespace A { public sealed class Item; }
+          public sealed class A_Item;
+          public sealed class Settings { }
+          """, ["__bound_result", "__bound_app", "__bound_configuration = configuration", "__bound_optionsValue", "__result =",
+            "__fw_ILogger_A_002EItem", "__fw_ILogger_A_005FItem"]),
+        ("""
+          NuruApp app = NuruApp.CreateBuilder().AddBehavior(typeof(B<int>))
+            .Map("run").WithHandler(() => "ok").AsQuery().Done().Build();
+          return await app.RunAsync(args);
+          public sealed class B<T> : INuruBehavior
+          {
+            public ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed) => proceed();
+          }
+          """, ["__behavior_B_003C"]),
+        ("""
           using Defaults = Domain.Values;
           NuruApp app = NuruApp.CreateBuilder().Map<Pick>().Build();
           return await app.RunAsync(args);
@@ -137,7 +160,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
           {
             [Option("letter")] public char? Letter { get; set; }
             [Option("name")] public string Name { get; set; } = Defaults.First ?? "!";
-            public sealed class Handler : IRequestHandler<Pick, int>
+            public sealed class Handler(ILogger<Pick> result) : IRequestHandler<Pick, int>
             {
               public ValueTask<int> Handle(Pick command, CancellationToken token) => ValueTask.FromResult(0);
             }
@@ -326,8 +349,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
       CompileResult compileResult = Compile(Source);
       ShouldCompile(compileResult);
 
-      compileResult.Generated.ShouldContain("global::Ns1.Mode result");
-      compileResult.Generated.ShouldContain("global::Ns2.Mode result");
+      compileResult.Generated.ShouldContain("global::Ns1.Mode __result");
+      compileResult.Generated.ShouldContain("global::Ns2.Mode __result");
       compileResult.Generated.ShouldContain("global::System.Threading.Tasks.Task<global::Ns1.Mode>");
       List<string> shortNames = [];
       foreach (string line in compileResult.Generated.Split('\n'))
@@ -357,8 +380,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
 
       CompileResult compileResult = Compile(Source);
       ShouldCompile(compileResult);
-      compileResult.Generated.ShouldContain("global::TimeWarp.Mediator.Unit result");
-      compileResult.Generated.ShouldNotContain("\n    Unit result");
+      compileResult.Generated.ShouldContain("global::TimeWarp.Mediator.Unit __result");
+      compileResult.Generated.ShouldNotContain("\n    Unit __result");
 
       await Task.CompletedTask;
     }

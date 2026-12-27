@@ -55,14 +55,14 @@ internal static partial class HandlerInvokerEmitter
 
           string resolution = ResolveServiceForCommand(dependencyParameterBinding.ParameterTypeName, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix);
           stringBuilder.AppendLine(
-            $"{indent}{dependencyParameterBinding.ParameterTypeName} __{dependencyParameterBinding.ParameterName} = {resolution};");
+            $"{indent}{dependencyParameterBinding.ParameterTypeName} {CSharpIdentifierUtils.ConstructorLocal(dependencyParameterBinding.ParameterName)} = {resolution};");
         }
 
         stringBuilder.AppendLine();
       }
 
       stringBuilder.AppendLine($"{indent}// Create handler and invoke");
-      string constructorArgs = string.Join(", ", handlerDefinition.ConstructorDependenciesEquatableArray.Select(parameterBinding => $"__{parameterBinding.ParameterName}"));
+      string constructorArgs = string.Join(", ", handlerDefinition.ConstructorDependenciesEquatableArray.Select(parameterBinding => CSharpIdentifierUtils.ConstructorLocal(parameterBinding.ParameterName)));
       stringBuilder.AppendLine(
         $"{indent}{handlerTypeName} __handler = new({constructorArgs});");
 
@@ -70,7 +70,7 @@ internal static partial class HandlerInvokerEmitter
       {
         string resultTypeName = handlerDefinition.HandlerReturnType.UnwrappedTypeName ?? handlerDefinition.HandlerReturnType.FullTypeName;
         stringBuilder.AppendLine(
-          $"{indent}{resultTypeName} result = await __handler.Handle(__command, cancellationToken);");
+          $"{indent}{resultTypeName} __result = await __handler.Handle(__command, cancellationToken);");
         EmitCommandResultOrCapture(stringBuilder, indent, handlerDefinition, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, captureResultInto, verbatimRendererOutput);
       }
       else
@@ -102,7 +102,7 @@ internal static partial class HandlerInvokerEmitter
     {
       string resultTypeName = handlerDefinition.HandlerReturnType.UnwrappedTypeName ?? handlerDefinition.HandlerReturnType.FullTypeName;
       stringBuilder.AppendLine(
-        $"{indent}{resultTypeName} result = await __mediator.Send(__command, cancellationToken);");
+        $"{indent}{resultTypeName} __result = await __mediator.Send(__command, cancellationToken);");
       EmitCommandResultOrCapture(stringBuilder, indent, handlerDefinition, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, captureResultInto, verbatimRendererOutput);
     }
     else
@@ -126,7 +126,7 @@ internal static partial class HandlerInvokerEmitter
   {
     if (captureResultInto is not null)
     {
-      stringBuilder.AppendLine($"{indent}{captureResultInto} = result;");
+      stringBuilder.AppendLine($"{indent}{captureResultInto} = __result;");
       return;
     }
 
@@ -149,7 +149,7 @@ internal static partial class HandlerInvokerEmitter
       return;
 
     string resultTypeName = handlerDefinition.HandlerReturnType.UnwrappedTypeName ?? handlerDefinition.HandlerReturnType.FullTypeName;
-    string valueName = "result";
+    string valueName = "__result";
     string valueType = resultTypeName;
     ResultValueKind resultValueKind = handlerDefinition.HandlerReturnType.ResultValueKind;
     RendererLookup rendererLookup = new(services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix);
@@ -159,9 +159,9 @@ internal static partial class HandlerInvokerEmitter
     if (handlerDefinition.ReturnsProblemPair && handlerDefinition.SuccessTypeName is string successType)
     {
       problemPair = true;
-      stringBuilder.AppendLine($"{indent}if (result.IsT1)");
+      stringBuilder.AppendLine($"{indent}if (__result.IsT1)");
       stringBuilder.AppendLine($"{indent}{{");
-      stringBuilder.AppendLine($"{indent}  {ProblemDetailsTypeName} __problem = result.AsT1;");
+      stringBuilder.AppendLine($"{indent}  {ProblemDetailsTypeName} __problem = __result.AsT1;");
       string writeProblem = verbatimRendererOutput ? $"{terminal}.Error.Write" : $"{terminal}.WriteErrorLine";
       EmitRendererOrFallback(
         stringBuilder,
@@ -184,7 +184,7 @@ internal static partial class HandlerInvokerEmitter
       stringBuilder.AppendLine($"{indent}else");
       stringBuilder.AppendLine($"{indent}{{");
       bodyIndent = indent + "  ";
-      stringBuilder.AppendLine($"{bodyIndent}{successType} __success = result.AsT0;");
+      stringBuilder.AppendLine($"{bodyIndent}{successType} __success = __result.AsT0;");
       valueName = "__success";
       valueType = successType;
       resultValueKind = handlerDefinition.SuccessResultValueKind;
@@ -366,7 +366,7 @@ internal static partial class HandlerInvokerEmitter
       string resultTypeName = handlerDefinition.HandlerReturnType.UnwrappedTypeName ?? handlerDefinition.HandlerReturnType.FullTypeName;
 
       stringBuilder.AppendLine(
-        $"{indent}{resultTypeName} result = {awaitKeyword}{typeName}.{methodName}({args});");
+        $"{indent}{resultTypeName} __result = {awaitKeyword}{typeName}.{methodName}({args});");
       EmitResultOrCapture(stringBuilder, indent, resultTypeName, handlerDefinition.HandlerReturnType.ResultValueKind, captureResultInto);
     }
     else
@@ -380,7 +380,7 @@ internal static partial class HandlerInvokerEmitter
   {
     if (captureResultInto is not null)
     {
-      stringBuilder.AppendLine($"{indent}{captureResultInto} = result;");
+      stringBuilder.AppendLine($"{indent}{captureResultInto} = __result;");
       return;
     }
 

@@ -30,7 +30,7 @@ The first test location exceeded the 500-line limit. Moved the cases into the ex
 
 ## Results
 
-Use route-local alias indexes and ban string hashes in the analyzer. Prefix route bindings, encode full service type names, emit each typed HTTP field once, and preserve the original client parameter. Generate nullable conversions directly from the conversion map. Filter out validators that generated code cannot construct and qualify copied source in its original semantic context.
+Use route-local alias indexes and ban string hashes in the analyzer. Separate route and service bindings, constructor dependencies, options temporaries and handler results. Encode service, behavior and framework type names with one helper, emit each typed HTTP field once, and preserve the original client parameter. Generate nullable conversions directly from the conversion map. Filter out validators that generated code cannot construct and qualify copied source in its original semantic context.
 
 ### How to validate
 
@@ -56,6 +56,16 @@ Smoke with `./bin/dev build` and one `./bin/dev test` invocation with the files 
 - `tests/timewarp-nuru-tests/generator/generator-78-member-and-type-names.cs` passed 5 tests.
 - `tests/timewarp-nuru-tests/routing/routing-03-optional-parameters.cs` passed 15 tests.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The report mentioned a concurrent walk, a live-task store read failure and 103 unmatched paths.
+
+#### Round 1 fix pass
+
+M1 gives service declarations and both invocation paths matching `__bound_` locals. The handler result is `__result`. Constructor dependencies have their own prefix so a constructor parameter named result remains safe. Options temporaries cannot shadow a service named optionsValue. M2 uses TypeNameSuffix for behavior fields, generated state and generic framework service arguments. M3 updates the design notes for bindings and validator discovery.
+
+Smoke with the commands below. Expect the table to compile services named result, app and configuration, an endpoint constructor parameter named result, a closed generic behavior and distinct logger fields for A.Item and A_Item. NURU_H005 classified the initial NuruApp app fixture as a route parameter, so the final fixture uses a registered IBox service named app.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-78-member-and-type-names.cs` passed all 5 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Two warnings covered a live-task store read failure and 103 unmatched paths.
 
 ### Review
 

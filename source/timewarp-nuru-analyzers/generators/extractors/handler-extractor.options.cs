@@ -5,8 +5,9 @@
 #region Design
 // - The IOptions<T> configuration key comes from a [ConfigurationKey] attribute on T, else from the class
 //   name with the "Options" suffix stripped.
-// - The IValidateOptions<T> validator is searched across all non-abstract, non-interface types in the
-//   compilation; more than one validator for the same options type throws InvalidOperationException.
+// - IValidateOptions<T> candidates must be concrete, non-generic and visible outside their file.
+//   Generated code needs access to both the type and a parameterless constructor. Multiple eligible
+//   validators for the same options type throw InvalidOperationException.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;

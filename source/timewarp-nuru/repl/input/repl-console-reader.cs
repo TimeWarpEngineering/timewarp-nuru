@@ -4,6 +4,9 @@
 #endregion
 
 #region Design
+// Linux ISIG consumes Ctrl+Z before Undo can see it. Disable signal keys only during ReadKey
+// so Ctrl+C copies or cancels while editing and interrupts commands during execution.
+// BS (0x08) is Ctrl+H. Preserve distinct Ctrl+Backspace events and profiles without Ctrl+H.
 // The reader is public, but handlers are internal: key-binding profiles receive the reader in
 // IKeyBindingProfile.GetBindings(this) and bind Func<Task> delegates to those handlers, so the
 // binding table is data (profile or JSON config) rather than a switch in the read loop.
@@ -129,7 +132,7 @@ public sealed partial class ReplConsoleReader
 
     while (true)
     {
-      ConsoleKeyInfo consoleKeyInfo = Terminal.ReadKey(true);
+      ConsoleKeyInfo consoleKeyInfo = ReadEditingKey();
 
       ReplLoggerMessages.KeyPressed(Logger, consoleKeyInfo.Key.ToString(), CursorPosition, null);
 
@@ -144,6 +147,13 @@ public sealed partial class ReplConsoleReader
 
       ConsoleModifiers normalizedConsoleModifiers = consoleKeyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift);
       (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (consoleKeyInfo.Key, normalizedConsoleModifiers);
+
+      if (OperatingSystem.IsLinux() && consoleKeyInfo.KeyChar == '\b'
+          && keyBinding == (ConsoleKey.Backspace, ConsoleModifiers.Control)
+          && KeyBindings.ContainsKey((ConsoleKey.H, ConsoleModifiers.Control)))
+      {
+        keyBinding = (ConsoleKey.H, ConsoleModifiers.Control);
+      }
 
       if (KeyBindings.TryGetValue(keyBinding, out Func<Task>? handler))
       {
@@ -164,6 +174,23 @@ public sealed partial class ReplConsoleReader
       {
         HandleCharacter(consoleKeyInfo.KeyChar);
       }
+    }
+  }
+
+  private ConsoleKeyInfo ReadEditingKey()
+  {
+    if (!OperatingSystem.IsLinux())
+      return Terminal.ReadKey(true);
+
+    bool previous = Terminal.TreatControlCAsInput;
+    try
+    {
+      Terminal.TreatControlCAsInput = true;
+      return Terminal.ReadKey(true);
+    }
+    finally
+    {
+      Terminal.TreatControlCAsInput = previous;
     }
   }
 

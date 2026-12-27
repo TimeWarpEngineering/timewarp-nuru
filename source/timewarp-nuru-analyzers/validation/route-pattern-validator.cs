@@ -3,8 +3,8 @@
 #endregion
 
 #region Design
-// Attribute and fluent routes share the same segments. Compare both parameter names used for
-// binding and the exact property names emitted for the command, including flag properties.
+// Every route emits matcher locals. Only delegate and method handlers also emit command
+// properties. Check each scope separately because endpoints supply their own properties.
 #endregion
 
 namespace TimeWarp.Nuru.Validation;
@@ -16,29 +16,37 @@ internal sealed class RoutePatternValidator(Location location, List<Diagnostic> 
   public bool IsValid(RouteDefinition routeDefinition)
   {
     int before = diagnostics.Count;
-    HashSet<string> members = [];
+    HashSet<string> locals = [];
+    HashSet<string>? members = CommandClassEmitter.HasCommandClass(routeDefinition) ? [] : null;
     foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
     {
+      string? local = null;
       string? member = null;
       switch (segmentDefinition)
       {
         case ParameterDefinition parameterDefinition:
           Parameter(parameterDefinition, parameterDefinition.Name, parameterDefinition.IsOptional, parameterDefinition.IsCatchAll, parameterDefinition.IsRaw, parameterDefinition.HasTypeConstraint);
-          member = CommandClassEmitter.GetParameterPropertyName(parameterDefinition);
+          local = parameterDefinition.CamelCaseName;
+          if (members is not null)
+            member = CommandClassEmitter.GetParameterPropertyName(parameterDefinition);
           break;
         case LiteralDefinition literalDefinition:
           Literal(literalDefinition.Value);
           break;
         case OptionDefinition optionDefinition:
           Option(optionDefinition, optionDefinition.LongForm, optionDefinition.ShortForm, optionDefinition.ParameterName);
-          member = CommandClassEmitter.GetOptionPropertyName(optionDefinition);
+          local = RouteMatcherEmitter.GetOptionLocalName(optionDefinition);
+          if (members is not null)
+            member = CommandClassEmitter.GetOptionPropertyName(optionDefinition);
           break;
         case EndOfOptionsSeparatorDefinition:
           Separator(segmentDefinition);
           break;
       }
 
-      if (member is not null && !members.Add(member) && !ReferenceEquals(DuplicateSegmentDefinition, segmentDefinition))
+      if (local is not null && !locals.Add(local) && !ReferenceEquals(DuplicateSegmentDefinition, segmentDefinition))
+        Duplicate(segmentDefinition, local);
+      if (member is not null && members?.Add(member) == false && !ReferenceEquals(DuplicateSegmentDefinition, segmentDefinition))
         Duplicate(segmentDefinition, member);
     }
 

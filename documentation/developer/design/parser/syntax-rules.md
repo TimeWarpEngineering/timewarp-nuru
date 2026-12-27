@@ -158,7 +158,7 @@ Semantic errors are detected after successful parsing, during validation of the 
 
 #### NURU_S006: Optional Parameters Must Come After Required
 
-Optional positional parameters must appear after all required parameters.
+An optional positional parameter must follow all required positional parameters and literals.
 
 ```csharp
 // ✅ Valid: Required before optional
@@ -172,13 +172,13 @@ Optional positional parameters must appear after all required parameters.
 
 #### NURU_S002: Only ONE Optional Positional Parameter Allowed
 
-Having multiple consecutive optional parameters creates parsing ambiguity.
+Only one positional parameter may be optional, even when options separate the parameters.
 
 ```csharp
 // ✅ Valid: Single optional at end
 .Map("deploy {env} {version?}", (string env, string? version) => ...)
 
-// ❌ Error NURU_S002: Multiple consecutive optionals
+// ❌ Error NURU_S002: Multiple optional positional parameters
 .Map("deploy {env?} {version?}", (string? env, string? version) => ...)
 ```
 

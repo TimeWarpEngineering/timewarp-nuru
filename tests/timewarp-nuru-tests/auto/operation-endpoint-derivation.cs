@@ -252,8 +252,8 @@ public class OperationEndpointDerivationTests
 
     JsonElement quoteEndpoint = FindEndpoint(testTerminal.Output, "t508quote");
     JsonElement attributeEndpoint = FindEndpoint(testTerminal.Output, "t508attr");
-    string[] derivedEndpointKeys = [.. quoteEndpoint.EnumerateObject().Select(property => property.Name).Order()];
-    string[] attributeEndpointKeys = [.. attributeEndpoint.EnumerateObject().Select(property => property.Name).Order()];
+    string[] derivedEndpointKeys = [.. quoteEndpoint.EnumerateObject().Select(jsonProperty => jsonProperty.Name).Order()];
+    string[] attributeEndpointKeys = [.. attributeEndpoint.EnumerateObject().Select(jsonProperty => jsonProperty.Name).Order()];
     derivedEndpointKeys.ShouldBe(attributeEndpointKeys);
 
     JsonElement kept = FindEndpoint(testTerminal.Output, "t508keepdesc");
@@ -355,7 +355,7 @@ public sealed class T508BoolQuery : IQuery<string>
     public ValueTask<string> Handle(T508BoolQuery query, CancellationToken cancellationToken)
     {
       _ = cancellationToken;
-      string maybe = query.Maybe is null ? "null" : query.Maybe.Value ? "true" : "false";
+      string maybe = query.Maybe switch { true => "true", false => "false", null => "null" };
       return ValueTask.FromResult(
         $"analyzers:{(query.IncludeAnalyzers ? "true" : "false")}|verbose:{(query.Verbose ? "true" : "false")}|maybe:{maybe}");
     }

@@ -54,7 +54,7 @@ All types below live in `source/timewarp-nuru-parsing/parsing/`.
 | Class | Type | Description |
 |-------|------|-------------|
 | `Parser` | **Transformation** | Converts syntax (tokens) to a `Syntax` tree; returns a `ParseResult<Syntax>` |
-| `SemanticValidator` | **Validation** | Checks the `Syntax` tree for meaning-level errors (duplicate parameters, catch-all position, etc.) |
+| `PatternRules` | **Validation** | `PatternErrors` checks syntax segments for the public parser. `RoutePatternValidator` checks completed routes for the generator. |
 | `Compiler` | **Transformation** | Converts the `Syntax` tree to the runtime `CompiledRoute` |
 | `PatternParser` | **Facade** | Static entry point (`Parse`, `TryParse`) that runs `Parser` and `Compiler` |
 

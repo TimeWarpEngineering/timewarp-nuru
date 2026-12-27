@@ -168,7 +168,7 @@ public sealed class T5086MultiQuery : IQuery<string>
     public ValueTask<string> Handle(T5086MultiQuery query, CancellationToken cancellationToken)
     {
       _ = cancellationToken;
-      return ValueTask.FromResult(string.Join(";", query.operations.Select(operation => $"{operation.Tool}({operation.Arguments})")));
+      return ValueTask.FromResult(string.Join(";", query.operations.Select(t5086Operation => $"{t5086Operation.Tool}({t5086Operation.Arguments})")));
     }
   }
 }

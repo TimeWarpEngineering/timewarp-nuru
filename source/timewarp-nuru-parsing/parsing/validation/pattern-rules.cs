@@ -21,6 +21,7 @@ internal abstract class PatternRules<T> where T : class
   private (T Segment, string Name)? FirstCatchAll;
   private T? PendingSeparator;
   private bool AfterSeparator;
+  private bool ReportedRequired;
   private int ParameterCount;
 
   protected abstract void Duplicate(T segment, string name);
@@ -53,6 +54,7 @@ internal abstract class PatternRules<T> where T : class
       if (Optional is { } previous)
         Conflicting(segment, previous.Name, name);
       Optional = (segment, name);
+      ReportedRequired = false;
       OptionalNames.Add(name);
     }
     else
@@ -69,8 +71,11 @@ internal abstract class PatternRules<T> where T : class
 
   private void CheckRequired(string name)
   {
-    if (Optional is { } previous)
+    if (!ReportedRequired && Optional is { } previous)
+    {
       Required(previous.Segment, previous.Name, name);
+      ReportedRequired = true;
+    }
   }
 
   private void Positional(string name, bool catchAll)

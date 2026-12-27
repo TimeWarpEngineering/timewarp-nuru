@@ -168,15 +168,15 @@ myapp deploy production        // env="production", tag=null
 ```
 
 **Constraints**:
-- Cannot be consecutive optional parameters (creates ambiguity)
-- Workaround: Use literals to separate them
+- Only one positional parameter may be optional. It must follow all required positional parameters and literals.
+- Use named options for additional optional values.
 
 ```csharp
 // ❌ Ambiguous - won't work
 builder.Map("backup {source?} {dest?}").WithHandler(handler).Done()
 
-// ✅ Clear separation
-builder.Map("backup {source?} to {dest?}").WithHandler(handler).Done()
+// ✅ Optional destination supplied by name
+builder.Map("backup {source?} --to? {dest?}").WithHandler(handler).Done()
 ```
 
 ### Catch-all Parameters

@@ -133,7 +133,7 @@ builder.Map("run {source} {dest}").WithHandler(handler).AsCommand().Done();
 ```
 
 ### NURU_S002: Conflicting Optional Parameters
-Having multiple consecutive optional parameters creates parsing ambiguity.
+Only one positional parameter may be optional, even when options separate the parameters.
 
 ```csharp
 // ❌ Error: Multiple optionals - ambiguous!
@@ -182,7 +182,7 @@ builder.Map("build --config,-c {m} --count,-n {n}").WithHandler(handler).AsComma
 ```
 
 ### NURU_S006: Optional Before Required
-Optional parameters must appear after all required parameters.
+An optional positional parameter must follow all required positional parameters and literals.
 
 ```csharp
 // ❌ Error: Optional before required

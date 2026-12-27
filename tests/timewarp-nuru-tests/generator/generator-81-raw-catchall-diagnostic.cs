@@ -209,7 +209,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen81RawCatchAllDiagnostic
         using TimeWarp.Nuru;
 
         NuruApp app = NuruApp.CreateBuilder([])
-          .Map("move {from?} now").WithHandler(() => 0).AsCommand().Done()
+          .Map("move {from?} now to here").WithHandler(() => 0).AsCommand().Done()
           .Map("copy {src?} --mode {mode} {dest}").WithHandler(() => 0).AsCommand().Done()
           .Map("show {first?} --mode {mode} {second?}").WithHandler(() => 0).AsCommand().Done()
           .Map("valid {src} --mode {mode} {dest?}").WithHandler(() => 0).AsCommand().Done()
@@ -245,6 +245,49 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen81RawCatchAllDiagnostic
       generatorDriverRunResult.Diagnostics.Count(diagnostic => diagnostic.Id == "NURU_S001").ShouldBe(2);
       Generated(generatorDriverRunResult).ShouldNotContain("// Route: deploy");
       Generated(generatorDriverRunResult).ShouldNotContain("// Route: go");
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_check_endpoint_locals_without_synthesizing_command_properties()
+    {
+      const string Source = """
+        #nullable enable
+        using TimeWarp.Nuru;
+        using TimeWarp.Mediator;
+
+        NuruApp app = NuruApp.CreateBuilder().DiscoverEndpoints().Build();
+        app.RunAsync([]);
+
+        [NuruRoute("conflict")]
+        public sealed class Conflict : ICommand<Unit>
+        {
+          [Option("force")] public bool Enabled { get; set; }
+          [Option("level")] public string? Force { get; set; }
+
+          public sealed class Handler : IRequestHandler<Conflict, Unit>
+          {
+            public ValueTask<Unit> Handle(Conflict command, CancellationToken cancellationToken) => Unit.ValueTask;
+          }
+        }
+
+        [NuruRoute("export")]
+        public sealed class Export : ICommand<Unit>
+        {
+          [Parameter] public string Output { get; set; } = "";
+          [Option("output")] public string? OutputPath { get; set; }
+
+          public sealed class Handler : IRequestHandler<Export, Unit>
+          {
+            public ValueTask<Unit> Handle(Export command, CancellationToken cancellationToken) => Unit.ValueTask;
+          }
+        }
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = Run(Source);
+      generatorDriverRunResult.Diagnostics.Count(diagnostic => diagnostic.Id == "NURU_S001").ShouldBe(1);
+      string generated = Generated(generatorDriverRunResult);
+      generated.ShouldNotContain("// Route: conflict");
+      generated.ShouldContain("// Route: export");
       await Task.CompletedTask;
     }
 

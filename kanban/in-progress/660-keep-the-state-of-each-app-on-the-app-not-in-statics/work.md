@@ -16,6 +16,7 @@ Task 660, implementer pass after task 727.
 
 Confirmed the runtime root, AddLogging factory and behavior caches were static after 727. The old app comparison reset source-generated services and only logging-dependent behaviors. Each call now selects its own app's state. The app owner calls DisposeAsync after the final call. The source-gen mediator bridge borrows its service graph, so disposing it independently would release borrowed objects twice.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T18:21:42Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 7b44d8d3-a331-4de2-92f8-3f73286ecf9a, max-turns 120, artifacts verdict.json — 2026-12-27T18:26:07Z
 
 ## Results
 
@@ -35,3 +36,16 @@ Expect — Each terminal starts at one. A advances to two, B releases its writer
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings concerning another live kitchen, a task store read and unmatched paths.
 
 The four files ran serially in one dev test invocation. Only the first two needed a second invocation.
+
+### Review
+
+- Round 1 (effort 2, roster general, commit e819cd037): not yet disposed. Open: M1 (bug), M2 (suggestion). No fixed or wontfix findings.
+- Findings are under `review/round-1/`.
+
+## Learnings
+
+- Misread, found in review round 1: the goal restatement keeps only the headline of RR-emit-02. Its evidence in task 643 lists three pieces of state, and the third is the telemetry logger factory going stale on a second `RunAsync` of the same app. The card's fix text also names refreshing the logger factory. That case still fails (M1).
+
+## Review
+
+- Round 1: Blocked — open M1, M2

@@ -170,7 +170,7 @@ if (hyperfineCheckCommandOutput.ExitCode != 0)
 }
 
 string hyperfineResultsFile = Path.Combine(resultsDir, $"hyperfine-{Guid.NewGuid():N}.md");
-string hyperfineJsonFile = Path.Combine(resultsDir, "hyperfine-results.json");
+string hyperfineJsonFile = Path.ChangeExtension(hyperfineResultsFile, ".json");
 
 StringBuilder hyperfineCmdStringBuilder = new();
 hyperfineCmdStringBuilder.Append("hyperfine --warmup 3 --runs 100 --ignore-failure ");
@@ -193,9 +193,9 @@ CommandResult hyperfineCommandResult = Shell.Builder("bash")
 try
 {
     int exitCode = await hyperfineCommandResult.RunAsync();
-    if (exitCode != 0 || !File.Exists(hyperfineResultsFile))
+    if (exitCode != 0 || !File.Exists(hyperfineResultsFile) || !File.Exists(hyperfineJsonFile))
     {
-        WriteLine($"  ERROR: hyperfine exited with code {exitCode} without a successful Markdown export.");
+        WriteLine($"  ERROR: hyperfine exited with code {exitCode} without a successful pair of Markdown and JSON exports.");
         Environment.ExitCode = 1;
         await GenerateReport();
         return;
@@ -203,12 +203,14 @@ try
 
     string markdown = await File.ReadAllTextAsync(hyperfineResultsFile);
     File.Move(hyperfineResultsFile, Path.Combine(resultsDir, "hyperfine-results.md"), overwrite: true);
+    File.Move(hyperfineJsonFile, Path.Combine(resultsDir, "hyperfine-results.json"), overwrite: true);
     WriteLine();
     await GenerateReport(markdown);
 }
 finally
 {
     File.Delete(hyperfineResultsFile);
+    File.Delete(hyperfineJsonFile);
 }
 
 return;

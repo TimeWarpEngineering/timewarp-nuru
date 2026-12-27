@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-hosts-12:** The daemon and the MCP host each have their own copy of "run one call".
+- [x] **RR-hosts-12:** The daemon and the MCP host each have their own copy of "run one call".
 
 ## What to do
 

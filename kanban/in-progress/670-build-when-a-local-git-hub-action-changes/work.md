@@ -19,7 +19,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Confirmed the classifier skipped local actions, including the workflow's setup-dotnet action. The push filter and manifest each exclude eight paths. The three non-build additions in dev.jsonc complement the classifier defaults.
@@ -39,6 +39,8 @@ Pull requests that change only a local GitHub action now require a build and tes
 - Round 1 (effort 1, roster: general), commit 720aab49b: no bugs, 2 open suggestions. The restated goal matches the task.
 - M1: the packaged DevCli readme still says local actions skip the build. M2: the changelog and migration notes do not mention the new default.
 - Fix pass 2 addressed M1 in the packaged readme and M2 in the Unreleased changelog and migration notes. See `review/round-1/`.
+- Round 2 (effort 1, roster: general), commit 4ebc225be: M1 and M2 fixed, no new findings.
+- Final counts: 2 suggestions fixed, 0 open, 0 wontfix. Disposition: clean. See `review/round-2/`.
 
 ### Gates
 

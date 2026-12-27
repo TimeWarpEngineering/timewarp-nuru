@@ -1,0 +1,29 @@
+## Session
+
+2026-12-27 · Task 662 · Implementer · uncapped
+
+## Goal (implementer restatement)
+
+- Start a new server when a library of the app changed.
+- RR-hosts-01: A rebuilt app keeps using the old server when only a library changed.
+- Add the write times of the app's own assemblies to the build id.
+- The files of `TRUSTED_PLATFORM_ASSEMBLIES` under `AppContext.BaseDirectory` give that list.
+- For a native or single-file app the list is empty and the entry file is enough.
+- Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+Confirmed that GetBuild used only the entry timestamp and that ResolveSocketPath already uses GetBuildId for default sockets. Fixed naming, comment placement and async file diagnostics from the first build and test attempts.
+
+## Results
+
+A library-only rebuild now selects a new default daemon socket. The build ID includes a digest of sorted app-local assembly paths and UTC write times. Apps without local assembly entries keep their existing entry-only ID. Fixed socket selection is unchanged.
+
+### How to validate
+
+- `./bin/dev build` passed with no warnings or errors.
+- `./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-01b-server-build-identity.cs` passed all 11 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task store and 104 unmatched written paths.
+- Smoke — Run the identity test above. It supplies two temporary app-local assembly paths and changes only one write time.
+- Expect — The ID and socket change. Reordering the list and excluding a sibling directory leave the ID stable. An absent list and an external-only list yield the same ID.

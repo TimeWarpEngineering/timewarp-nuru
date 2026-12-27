@@ -20,6 +20,7 @@ Bind the keys that Linux really sends
 - M5. Replace the Python driver with a C# runfile that gets its PTY from util-linux `script`, run it from the standalone phase and record that run.
 
 ## Session
+- Resumed after the CI timeout on PR #490. The earlier checks passed. Moved the Linux entry below the related REPL fix (655) to avoid a concurrent insertion under Fixed on master. No runtime changes were needed. The build, all six files and the audit passed again with the results below.
 
 - Implementation via ganda task work 658 (2026-12-27).
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:04:31Z

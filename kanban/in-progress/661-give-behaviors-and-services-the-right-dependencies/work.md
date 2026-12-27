@@ -24,7 +24,7 @@ Give behaviors and services the right dependencies
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 Task 660 moved lazy behaviors into app state. The initializer still combined registrations from all apps and used command resolution. The framework prefix checks and options exemptions were also present.
@@ -45,4 +45,9 @@ Each app now initializes its own behaviors using its runtime root provider or ge
 
 ### Review
 
-- Round 1 (effort 2, axis `general`) on `cc610b5af`: 3 bugs and 1 suggestion open (M1 to M4), 1 constructed nit `wontfix` (M5). No disposition yet; a fix pass is needed. The findings are in `review/round-1/`.
+- Round 1 (effort 2, axis `general`) on `cc610b5af`: 3 bugs and 1 suggestion open (M1 to M4), 1 constructed nit `wontfix` (M5). A fix pass was needed. The findings are in `review/round-1/`.
+- Round 2 (effort 2, axis `general`) on `249ca8dc9`: M1 to M4 `fixed`. No open findings.
+- Disposition: `accepted-exceptions`. Final counts: 3 bugs and 1 suggestion `fixed`, 3 nits `wontfix`. The findings are in `review/round-2/`.
+  - M5: constructed trigger. A user type named `IOptions<T>` with no namespace counts as the framework type.
+  - M6: constructed trigger. Under runtime DI, a service or behavior that takes `IOptions<T>` fails generation when `T` has two validators. Delegate handlers already had this limit.
+  - M7: the Design region of `service-resolver-emitter.cs` does not list service and behavior constructors as users of the shared options binding. The regions of the files that own that path do describe it.

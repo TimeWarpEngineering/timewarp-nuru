@@ -155,6 +155,16 @@ Reproduced exit 255 with an empty PATH. Amuru beta.19 reports a missing executab
 - 2026-12-27T14:55:58Z — `ganda repo audit --fix` refused the older source-file-line-cap baseline. All nine errors were shrink-only entries removed on origin/master. The task has no line-cap baseline diff. 46 checks passed and three notices were reported. Verify must integrate the newer baseline and repeat the audit.
 - During audit origin/master advanced to a0e8fc663. A second merge-tree preview found modify/delete conflicts for run-all-tests.cs, run-nuru-tests.cs, run-repl-tests.cs and run-tests-sequential.cs in tests/scripts. Commit 5920c9559 retired these runners. Keep the deletions during integration because this branch only migrated those scripts to the new API. No new obsolete calls appeared in the incoming changes.
 
+#### Verify conflict fix against a0e8fc663
+
+- Integrated origin/master into task 708. Kept task 717’s removal of the four obsolete scripts and retained the Amuru file targets in the active runners. Preserved the task branch’s additional validation notes.
+- No retired script references remain in tests, tools, source or workflows. Checked source, tools, tests, runfiles and samples again for old Amuru run calls. No new callers were found.
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` and `./bin/dev build` passed.
+- Smoke with `./bin/dev test tests/timewarp-nuru-tests/devcli/dev-test-{01-session,02-endpoint}.cs`. Expect serial execution and a nonzero status on failure.
+- `tests/timewarp-nuru-tests/devcli/dev-test-01-session.cs` passed 13 tests.
+- `tests/timewarp-nuru-tests/devcli/dev-test-02-endpoint.cs` passed 8 tests.
+- `ganda repo audit --fix` passed 47 checks with zero failures. Three notices covered other active tasks, an unreadable task record and 84 unmatched paths.
+
 ## Learnings
 
 - Misread: the restatement left out two instructions from the resume note, to merge origin/master first and to put the package update in its own commit before the card's change. Commit eef71d2a3 holds both the package pins and the packaging change. The Session section explains why history was kept and why master was not merged. Product behavior is not affected.

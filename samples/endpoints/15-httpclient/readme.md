@@ -70,7 +70,11 @@ public sealed class OpenMeteoService(HttpClient httpClient) : IOpenMeteoService
 ### Query Handler with Injection
 
 ```csharp
-[NuruRoute("weather {city}", Description = "Get current weather for a city")]
+using HttpClientSample.Services;
+using TimeWarp.Mediator;
+using TimeWarp.Nuru;
+
+[NuruRoute("weather", Description = "Get current weather for a city")]
 public sealed class CurrentWeatherQuery : IQuery<string>
 {
   [Parameter(Description = "City name")]
@@ -83,7 +87,9 @@ public sealed class CurrentWeatherQuery : IQuery<string>
     public async ValueTask<string> Handle(CurrentWeatherQuery query, CancellationToken ct)
     {
       var weather = await OpenMeteo.GetCurrentWeatherAsync(query.City, ct);
-      // Format and return result
+      return weather is null
+        ? $"No weather data for {query.City}"
+        : $"{weather.City}: {weather.TemperatureC:F1}°C";
     }
   }
 }
@@ -129,7 +135,7 @@ The sample handles:
 ├── endpoint-httpclient-openmeteo.cs     # Main runfile
 ├── readme.md                            # This file
 ├── endpoints/
-│   └── CurrentWeatherEndpoint.cs        # [NuruRoute("weather {city}")]
+│   └── CurrentWeatherEndpoint.cs        # [NuruRoute("weather")]
 └── services/
     ├── IOpenMeteoService.cs             # Service interface
     ├── OpenMeteoService.cs              # Service implementation

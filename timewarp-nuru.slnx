@@ -14,8 +14,4 @@
     <Project Path="source/timewarp-nuru-parsing/timewarp-nuru-parsing.csproj" />
     <Project Path="source/timewarp-nuru-search/timewarp-nuru-search.csproj" />
   </Folder>
-  <Folder Name="/tests/">
-    <!-- Commented out: intentionally has unreachable route errors for testing analyzer diagnostics -->
-    <!-- <Project Path="tests/test-apps/timewarp-nuru-testapp-delegates/timewarp-nuru-testapp-delegates.csproj" /> -->
-  </Folder>
 </Solution>

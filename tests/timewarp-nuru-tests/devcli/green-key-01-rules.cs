@@ -62,49 +62,78 @@ public class GreenKeyRulesTests
       + "100644 blob 777777\tassets/mascot/nuru.png\n"
       + "100644 blob 888888\tassets/timewarp-nuru-avatar.svg\n";
 
-    GreenKeyComputation computedGreenKeyComputation = GreenKeyTree.FromLsTree(lsTree, "11.0.0", "dpkg:abc", []);
+    GreenKeyComputation computedGreenKeyComputation = GreenKeyTree.FromLsTree(lsTree, "11.0.0", "dpkg:abc", [], NuruGreenKey.GreenKeyPaths);
     computedGreenKeyComputation.Key.ShouldBe(PinnedKey);
     computedGreenKeyComputation.Manifest.ShouldBe(PinnedManifest);
     computedGreenKeyComputation.TreeCount.ShouldBe(2);
     await Task.CompletedTask;
   }
 
+  public static async Task Excluded_prefixes_must_end_in_a_slash()
+  {
+    foreach (string prefix in new[] { "", "kanban" })
+    {
+      ArgumentException argumentException = Should.Throw<ArgumentException>(
+        () => new GreenKeyPaths(["notes/", prefix], []));
+      argumentException.Message.ShouldContain($"'{prefix}'");
+      argumentException.Message.ShouldContain("must end in '/'");
+    }
+
+    await Task.CompletedTask;
+  }
+
+  public static async Task Consumer_exclusions_replace_nuru_paths_and_keep_explicit_components()
+  {
+    GreenKeyPaths greenKeyPaths = new(["notes/", ".github/"], ["skip.md"]);
+    const string Tree = "100644 blob 111111\tkanban/task.md\n"
+      + "100644 blob 222222\tnotes/a.md\n"
+      + "100644 blob 333333\tskip.md\n"
+      + "100644 blob 444444\t.github/scripts/build.sh\n"
+      + "100644 blob 555555\tnotes-extra/a.md\n";
+    GreenKeyComputation greenKeyComputation = GreenKeyTree.FromLsTree(Tree, "11", "runner", [], greenKeyPaths);
+    greenKeyComputation.TreeCount.ShouldBe(2);
+    greenKeyComputation.Manifest.ShouldContain("tree kanban/task.md 111111");
+    greenKeyComputation.Manifest.ShouldContain("tree notes-extra/a.md 555555");
+    greenKeyComputation.Manifest.ShouldContain("script .github/scripts/build.sh 444444");
+    await Task.CompletedTask;
+  }
+
   public static async Task Code_inputs_keep_packed_files_and_drop_nuru_exclusions()
   {
-    GreenKeyManifest.IsCodeInputPath("readme.md").ShouldBeTrue();
-    GreenKeyManifest.IsCodeInputPath("assets/logo.png").ShouldBeTrue();
-    GreenKeyManifest.IsCodeInputPath("source/app.cs").ShouldBeTrue();
-    GreenKeyManifest.IsCodeInputPath("kanban/task.md").ShouldBeFalse();
-    GreenKeyManifest.IsCodeInputPath("documentation/guide.md").ShouldBeFalse();
-    GreenKeyManifest.IsCodeInputPath(".agent/notes.md").ShouldBeFalse();
-    GreenKeyManifest.IsCodeInputPath(".claude/settings.json").ShouldBeFalse();
-    GreenKeyManifest.IsCodeInputPath("skills/tw-nuru/SKILL.md").ShouldBeFalse();
-    GreenKeyManifest.IsCodeInputPath("assets/mascot/nuru.png").ShouldBeFalse();
-    GreenKeyManifest.IsCodeInputPath("changelog.md").ShouldBeFalse();
-    GreenKeyManifest.IsCodeInputPath("assets/timewarp-nuru-avatar.svg").ShouldBeFalse();
-    GreenKeyManifest.IsCodeInputPath("global.json").ShouldBeFalse();
-    GreenKeyManifest.IsCodeInputPath(".github/workflows/workflow.yml").ShouldBeFalse();
-    GreenKeyManifest.IsCodeInputPath(".github/scripts/build.sh").ShouldBeFalse();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath("readme.md").ShouldBeTrue();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath("assets/logo.png").ShouldBeTrue();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath("source/app.cs").ShouldBeTrue();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath("kanban/task.md").ShouldBeFalse();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath("documentation/guide.md").ShouldBeFalse();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath(".agent/notes.md").ShouldBeFalse();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath(".claude/settings.json").ShouldBeFalse();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath("skills/tw-nuru/SKILL.md").ShouldBeFalse();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath("assets/mascot/nuru.png").ShouldBeFalse();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath("changelog.md").ShouldBeFalse();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath("assets/timewarp-nuru-avatar.svg").ShouldBeFalse();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath("global.json").ShouldBeFalse();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath(".github/workflows/workflow.yml").ShouldBeFalse();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath(".github/scripts/build.sh").ShouldBeFalse();
     await Task.CompletedTask;
   }
 
   public static async Task Tool_config_baselines_and_hooks_stay_code_inputs_in_both_layouts()
   {
-    GreenKeyManifest.IsCodeInputPath(".tools/devcli/dev.jsonc").ShouldBeTrue();
-    GreenKeyManifest.IsCodeInputPath(".tools/ganda/audit/suppression-baseline.json").ShouldBeTrue();
-    GreenKeyManifest.IsCodeInputPath(".tools/ganda/audit/line-cap-baseline.json").ShouldBeTrue();
-    GreenKeyManifest.IsCodeInputPath(".tools/ganda/hooks/pre-commit").ShouldBeTrue();
-    GreenKeyManifest.IsCodeInputPath(".timewarp/dev.jsonc").ShouldBeTrue();
-    GreenKeyManifest.IsCodeInputPath(".timewarp/suppression-baseline.json").ShouldBeTrue();
-    GreenKeyManifest.IsCodeInputPath(".githooks/pre-commit").ShouldBeTrue();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath(".tools/devcli/dev.jsonc").ShouldBeTrue();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath(".tools/ganda/audit/suppression-baseline.json").ShouldBeTrue();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath(".tools/ganda/audit/line-cap-baseline.json").ShouldBeTrue();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath(".tools/ganda/hooks/pre-commit").ShouldBeTrue();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath(".timewarp/dev.jsonc").ShouldBeTrue();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath(".timewarp/suppression-baseline.json").ShouldBeTrue();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath(".githooks/pre-commit").ShouldBeTrue();
     await Task.CompletedTask;
   }
 
   public static async Task Vendor_scoped_tool_paths_stay_code_inputs()
   {
-    GreenKeyManifest.IsCodeInputPath(".tools/timewarp/dev-cli/dev.jsonc").ShouldBeTrue();
-    GreenKeyManifest.IsCodeInputPath(".tools/timewarp/ganda/audit/suppression-baseline.json").ShouldBeTrue();
-    GreenKeyManifest.IsCodeInputPath(".tools/timewarp/ganda/audit/line-cap-baseline.json").ShouldBeTrue();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath(".tools/timewarp/dev-cli/dev.jsonc").ShouldBeTrue();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath(".tools/timewarp/ganda/audit/suppression-baseline.json").ShouldBeTrue();
+    NuruGreenKey.GreenKeyPaths.IsCodeInputPath(".tools/timewarp/ganda/audit/line-cap-baseline.json").ShouldBeTrue();
     await Task.CompletedTask;
   }
 
@@ -377,7 +406,7 @@ public class GreenKeyRulesTests
     ];
 
     ignored.Length.ShouldBeGreaterThan(0);
-    ignored.ShouldBe(GreenKeyManifest.ExcludedPatterns.Order(StringComparer.Ordinal).ToArray());
+    ignored.ShouldBe(NuruGreenKey.GreenKeyPaths.ExcludedPatterns.Order(StringComparer.Ordinal).ToArray());
   }
 
   public static async Task Workflow_skips_stages_and_republishes_carried_packages()

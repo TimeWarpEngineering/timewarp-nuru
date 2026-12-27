@@ -7,8 +7,7 @@
 // Kanban 528: an app that calls AddCheckUpdatesRoute() must compile against TimeWarp.Nuru's
 // public surface. The generated FetchGitHubReleasesAsync named the internal
 // CheckUpdatesJsonSerializerContext, so every consumer failed with CS0122. routing-21 never saw it
-// because source/timewarp-nuru/internals-visible-to.g.cs grants InternalsVisibleTo to every test
-// assembly name in the repo.
+// because the shared test assembly has access to runtime internals.
 #endregion
 
 #region Design

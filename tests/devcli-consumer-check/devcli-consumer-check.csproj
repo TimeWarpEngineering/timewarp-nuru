@@ -59,6 +59,7 @@
     <!-- Compile the opt-in commands, both test runners and the release pipeline under consumer settings. -->
     <Compile Include="$(NuruDevCliContentDirectory)build/build-command.cs" />
     <Compile Include="$(NuruDevCliContentDirectory)release/*.cs" />
+    <Compile Include="$(NuruDevCliContentDirectory)green-key/*.cs" />
     <Compile Include="$(NuruDevCliContentDirectory)test/*.cs" />
     <Compile Include="$(NuruDevCliContentDirectory)test-runners/jaribu-dev-test-runner.cs" />
     <Compile Include="$(NuruDevCliContentDirectory)test-runners/dotnet-dev-test-runner.cs" />

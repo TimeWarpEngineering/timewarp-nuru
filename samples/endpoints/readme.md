@@ -12,7 +12,18 @@ The **Endpoint DSL** provides:
 ## Quick Example
 
 ```csharp
-[NuruRoute("greet {name}", Description = "Greet someone")]
+using TimeWarp.Mediator;
+using TimeWarp.Nuru;
+using TimeWarp.Terminal;
+
+// Main program
+NuruApp app = NuruApp.CreateBuilder()
+  .DiscoverEndpoints()
+  .Build();
+
+return await app.RunAsync(args);
+
+[NuruRoute("greet", Description = "Greet someone")]
 public sealed class GreetCommand : IQuery<Unit>
 {
   [Parameter(Description = "Name to greet")]
@@ -27,13 +38,6 @@ public sealed class GreetCommand : IQuery<Unit>
     }
   }
 }
-
-// Main program
-NuruApp app = NuruApp.CreateBuilder()
-  .DiscoverEndpoints()
-  .Build();
-
-return await app.RunAsync(args);
 ```
 
 ## Learning Path

@@ -3,6 +3,8 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
   <PropertyGroup>
+    <!-- All file-based tests share one friend grant. devcli-consumer-check imports the root props directly. -->
+    <AssemblyName>TimeWarp.Nuru.Tests</AssemblyName>
     <!-- Tests should not be packaged -->
     <IsPackable>false</IsPackable>
     <!-- Tests treat warnings as errors. Suppress only the diagnostics listed below. -->

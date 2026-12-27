@@ -20,6 +20,9 @@ The parser and lexer runfiles now resolve types from TimeWarp.Nuru.Parsing throu
 Round 1 fix pass covers the breaking change notice, parser guidance, CI comments and multi-mode and package checks.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:55:39Z
 
+Round 2 fix pass addresses M5 in the ten Roslyn-hosted generator tests. The CI props document the multi-mode parsing type collision.
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T12:03:41Z
+
 ## Results
 
 Removed the route parser and its exception metadata from TimeWarp.Nuru.dll. Parser, lexer and route specificity tests now use the internal parsing project directly. The generator already uses the syntax tree from its first parse. Exception serialization still includes inner exceptions without reflection.
@@ -57,6 +60,23 @@ unzip -Z1 "$pkg" | grep -c 'TimeWarp.Nuru.Parsing.dll'
 unzip -p "$pkg" lib/net11.0/TimeWarp.Nuru.dll | cmp - source/timewarp-nuru/bin/Release/net11.0/TimeWarp.Nuru.dll
 ```
 
+#### Round 2 fixes
+
+- Smoke with `git grep -nE "timewarp-nuru \(CS0433\)|timewarp-nuru's parsing" -- tests`. Expect no matches. The search returned none.
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-{63,65,67,68,69,72,72b,75,76,80}-*.cs` passed all ten files in one sequential run.
+  - `tests/timewarp-nuru-tests/generator/generator-63-telemetry-without-logging-using.cs` passed 2 tests.
+  - `tests/timewarp-nuru-tests/generator/generator-65-check-updates-consumer-no-ivt.cs` passed 3 tests.
+  - `tests/timewarp-nuru-tests/generator/generator-67-delegate-handler-service-resolution.cs` passed 11 tests.
+  - `tests/timewarp-nuru-tests/generator/generator-68-add-logging-call-shapes.cs` passed 8 tests.
+  - `tests/timewarp-nuru-tests/generator/generator-69-endpoint-constructor-logger-warning.cs` passed 7 tests.
+  - `tests/timewarp-nuru-tests/generator/generator-72-run-async-not-intercepted-diagnostic.cs` passed 9 tests.
+  - `tests/timewarp-nuru-tests/generator/generator-72b-run-async-not-intercepted-closures.cs` passed 10 tests.
+  - `tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs` passed 6 tests.
+  - `tests/timewarp-nuru-tests/generator/generator-76-converter-constraint-alias.cs` passed 5 tests.
+  - `tests/timewarp-nuru-tests/generator/generator-80-startup-work-omission.cs` passed 4 tests.
+- `ganda repo audit --fix` passed 47 checks with zero failures and three notices about active task 703, one unreadable live task record and 101 unmatched written paths.
+
 ## Learnings
 
 - Misread (review round 1): the task states an outcome, "no type is defined in two assemblies, which is what forces most standalone test runs today". The restatement turned it into a check, "Check that no type is defined in two assemblies that tests use together", and no result was recorded. The runtime no longer shares types with the analyzer library, but the CI assembly now references TimeWarp.Nuru.Parsing, which does. See finding M3.
@@ -64,3 +84,4 @@ unzip -p "$pkg" lib/net11.0/TimeWarp.Nuru.dll | cmp - source/timewarp-nuru/bin/R
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
+- Round 2: Blocked — open M5

@@ -21,6 +21,38 @@ public class ReleasePipelineTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<ReleasePipelineTests>();
 
+  public static async Task Missing_tools_report_launch_failures()
+  {
+    DirectoryInfo emptyDirectoryInfo = Directory.CreateTempSubdirectory("missing-tools-");
+    string? originalPath = Environment.GetEnvironmentVariable("PATH");
+    try
+    {
+      Environment.SetEnvironmentVariable("PATH", emptyDirectoryInfo.FullName);
+      CommandOutput? doctorCommandOutput = await DevDoctorPath.RunAsync(
+        "missing-doctor-tool-708", [], emptyDirectoryInfo.FullName, CancellationToken.None);
+      doctorCommandOutput.ShouldBeNull();
+
+      CommandOutput authCommandOutput = await Gh.Auth().Status().WithNoValidation().CaptureAsync(CancellationToken.None);
+      GuardVerdict guardVerdict = ReleaseGuard.CheckAuthentication(authCommandOutput);
+      guardVerdict.Ok.ShouldBeFalse();
+      guardVerdict.Reason!.ShouldContain("install gh");
+
+      ReleasePipeline.LocateRunOutcome locateRunOutcome = await ReleasePipeline.LocateCiRunForHeadAsync("abc123");
+      locateRunOutcome.LocateRunStatus.ShouldBe(ReleasePipeline.LocateRunStatus.GhUnavailable);
+
+      AttestationEvaluation attestationEvaluation = new(
+        AttestationVerificationStatus.ReadyToVerify, new AttestationNoteDto(), [], [], "fixture", null);
+      AttestationVerifyOutcome attestationVerifyOutcome = await AttestationVerifyRunner.VerifySignatureAsync(
+        "abc123", attestationEvaluation, CancellationToken.None);
+      attestationVerifyOutcome.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.VerifierUnavailable);
+    }
+    finally
+    {
+      Environment.SetEnvironmentVariable("PATH", originalPath);
+      emptyDirectoryInfo.Delete();
+    }
+  }
+
   public static async Task Wrong_tag_stops_before_version_lookup_or_notification()
   {
     string? originalEvent = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME");

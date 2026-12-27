@@ -109,6 +109,21 @@ internal static class ReleaseGuard
 
   public const int ReleaseTargetWalkLimit = 50;
 
+  public static GuardVerdict CheckAuthentication(CommandOutput? ghAuthCommandOutput)
+  {
+    if (ghAuthCommandOutput?.NotFound != false)
+    {
+      return GuardVerdict.Fail("gh CLI not found — install gh, then run 'gh auth login'.");
+    }
+
+    if (ghAuthCommandOutput.ExitCode != 0)
+    {
+      return GuardVerdict.Fail($"gh is not authenticated — run 'gh auth login'.\n{ghAuthCommandOutput.Stderr.Trim()}");
+    }
+
+    return new(true, "✓ gh authenticated".Green());
+  }
+
   public static GuardVerdict CheckWorkingTree(int exitCode, string statusPorcelainOutput)
   {
     ArgumentNullException.ThrowIfNull(statusPorcelainOutput);

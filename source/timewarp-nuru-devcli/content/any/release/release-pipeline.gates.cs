@@ -23,8 +23,8 @@
 // exits 0 with an empty JSON array when nothing matches; that is NoMatchingRun, distinct from gh
 // being unusable. Two unusable-gh outcomes stay distinct, matching the TagPinOutcome and
 // AncestorCheckOutcome GitError precedent of surfacing the real detail. GhUnavailable means gh
-// could not be launched (a missing binary throws Win32Exception from Process.Start, caught so the
-// gate says to install gh and run gh auth login). GhFailed means gh ran but exited nonzero
+// could not be launched (Amuru reports NotFound for a missing binary, while other start
+// errors can throw Win32Exception). GhFailed means gh ran but exited nonzero
 // (expired token, network failure, rate limit); its stderr is real diagnostics and must not hide
 // behind the install gh message, which is misleading where gh is installed and authenticated via
 // GH_TOKEN.
@@ -151,14 +151,22 @@ internal sealed partial class ReleasePipeline
       throw new InvalidOperationException($"Could not determine HEAD commit: {headResultCommandOutput.Stderr.Trim()}");
     }
 
-    string headSha = headResultCommandOutput.Stdout.Trim();
+    return await LocateCiRunForHeadAsync(headResultCommandOutput.Stdout.Trim()).ConfigureAwait(false);
+  }
 
+  internal static async Task<LocateRunOutcome> LocateCiRunForHeadAsync(string headSha)
+  {
     GhRunListResult ghRunListResult;
     try
     {
       ghRunListResult = await CiRunLookup.ListRunsAsync(headSha, CancellationToken.None).ConfigureAwait(false);
     }
     catch (System.ComponentModel.Win32Exception)
+    {
+      return new LocateRunOutcome(LocateRunStatus.GhUnavailable, headSha, [], null);
+    }
+
+    if (ghRunListResult.Output.NotFound)
     {
       return new LocateRunOutcome(LocateRunStatus.GhUnavailable, headSha, [], null);
     }
@@ -215,7 +223,7 @@ internal sealed partial class ReleasePipeline
 
       terminal.WriteLine($"Downloading artifact '{runArtifact.Name}' from run {ciRunSummary.DatabaseId} ({ciRunSummary.Event})...");
 
-      int exitCode = await Gh.Run().Download(ciRunSummary.DatabaseId.ToString(System.Globalization.CultureInfo.InvariantCulture))
+      int exitCode = await Gh.Run().Download(ciRunSummary.DatabaseId)
         .WithName(runArtifact.Name)
         .WithDirectory(artifactsDir)
         .WithWorkingDirectory(repoRoot)

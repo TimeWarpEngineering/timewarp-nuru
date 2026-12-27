@@ -188,7 +188,7 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
 
       async Task<GuardVerdict> CheckAuthenticationAsync()
       {
-        CommandOutput ghAuthCommandOutput;
+        CommandOutput? ghAuthCommandOutput;
         try
         {
           ghAuthCommandOutput = await Gh.Auth().Status()
@@ -198,15 +198,10 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
         }
         catch (System.ComponentModel.Win32Exception)
         {
-          return GuardVerdict.Fail("gh CLI not found — install gh, then run 'gh auth login'.");
+          ghAuthCommandOutput = null;
         }
 
-        if (ghAuthCommandOutput.ExitCode != 0)
-        {
-          return GuardVerdict.Fail($"gh is not authenticated — run 'gh auth login'.\n{ghAuthCommandOutput.Stderr.Trim()}");
-        }
-
-        return new(true, "✓ gh authenticated".Green());
+        return ReleaseGuard.CheckAuthentication(ghAuthCommandOutput);
       }
 
       async Task<GuardVerdict> CheckTreeAsync()

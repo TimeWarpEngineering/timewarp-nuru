@@ -11,6 +11,7 @@ TimeWarp.Nuru provides powerful terminal abstractions (`IConsole` and `ITerminal
 
 ```csharp
 using TimeWarp.Nuru;
+using TimeWarp.Terminal;
 
 Console.WriteLine("Error: Something went wrong".Red().Bold());
 Console.WriteLine("Success: Operation completed".Green());
@@ -144,6 +145,7 @@ TimeWarp.Nuru includes fluent extension methods for colored output:
 "text".BrightRed()
 "text".BrightGreen()
 "text".BrightYellow()
+"text".BrightBlue()
 // ... etc
 
 // Background colors
@@ -160,17 +162,6 @@ TimeWarp.Nuru includes fluent extension methods for colored output:
 "text".Strikethrough()
 "text".Reverse()
 
-// CSS Named Colors
-"text".Orange()
-"text".Pink()
-"text".Purple()
-"text".Gold()
-"text".Coral()
-"text".Crimson()
-"text".Teal()
-"text".Navy()
-// ... and more
-
 // Chaining
 "Error".Red().Bold()
 "Alert".Yellow().OnBlack()
@@ -183,6 +174,7 @@ For more control, use `AnsiColors` constants directly:
 
 ```csharp
 using TimeWarp.Nuru;
+using TimeWarp.Terminal;
 
 // Basic usage
 terminal.WriteLine(AnsiColors.Green + "Success!" + AnsiColors.Reset);
@@ -190,15 +182,14 @@ terminal.WriteLine(AnsiColors.Green + "Success!" + AnsiColors.Reset);
 // Combined styles
 terminal.WriteLine(AnsiColors.Bold + AnsiColors.Red + "Error!" + AnsiColors.Reset);
 
-// All CSS named colors available
-terminal.WriteLine(AnsiColors.Coral + "Coral text" + AnsiColors.Reset);
-terminal.WriteLine(AnsiColors.DodgerBlue + "Dodger blue" + AnsiColors.Reset);
+// ANSI colors with WithStyle
+terminal.WriteLine("Cyan message".WithStyle(AnsiColors.Cyan));
+terminal.WriteLine("Magenta alert".WithStyle(AnsiColors.Magenta));
 ```
 
 **Available in `AnsiColors`:**
 - **Basic colors**: Black, Red, Green, Yellow, Blue, Magenta, Cyan, White, Gray
 - **Bright colors**: BrightRed, BrightGreen, BrightYellow, etc.
-- **140+ CSS named colors**: Coral, Crimson, DodgerBlue, Gold, etc.
 - **Background colors**: BgRed, BgGreen, BgBlue, etc.
 - **Formatting**: Bold, Dim, Italic, Underline, Strikethrough, Reverse
 

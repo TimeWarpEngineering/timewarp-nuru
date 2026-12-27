@@ -25,6 +25,7 @@ Confirmed that the scaffold already computes the app's routable endpoints. Both 
 
 Round 1 fixes addressed M1–M3. The first test run found two existing analyzer errors in the directive fixture (TWA0023 and RCS1021) and a new expectation missing the second valid match for the common prefix. Renamed the registry parameter, used an expression lambda and corrected the assertion.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:44:20Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:29:34Z
 
 ## Results
 
@@ -50,6 +51,17 @@ Shell and REPL completion now offer only commands the app can route. The generat
   - `completion-29-directive.cs` passed 11/11.
   - `completion-30-bare-bash.cs` passed 5/5 including PowerShell.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unread live task and 104 unmatched written paths.
+
+#### Resume after CI timeout
+
+PR #491's previous checks finished successfully. The remote branch conflicted with master on the park note in work.md. The local resume commits already reconciled it. Integrating origin/master at 25371f944 retained all eight product and test changes without manual edits.
+
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/completion/{completion-27-endpoint-protocol,completion-29-directive,completion-30-bare-bash}.cs` ran sequentially.
+  - `completion-27-endpoint-protocol.cs` passed 14/14.
+  - `completion-29-directive.cs` passed 11/11.
+  - `completion-30-bare-bash.cs` passed 5/5 including PowerShell.
+- `ganda repo audit --fix` passed 47 checks with zero failures. Three notices covered task 674, an unread live task and 104 unmatched paths.
 
 ### Review disposition
 

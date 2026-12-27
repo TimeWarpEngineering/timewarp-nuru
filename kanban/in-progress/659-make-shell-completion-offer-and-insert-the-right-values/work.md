@@ -17,6 +17,7 @@ Make shell completion offer and insert the right values
 
 Confirmed that the scaffold already computes the app's routable endpoints. Both completion emitters appended every endpoint again. The new middle-word test failed before the provider change with 13 other tests passing. The endpoint test also needed a registry parameter rename for TWA0023. Moved test comments into Design for TWA0053.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:34:55Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 3665fea6-9c46-4e9b-b848-c5efcca0299f, max-turns 120, artifacts verdict.json — 2026-12-27T02:38:17Z
 
 ## Results
 
@@ -32,3 +33,7 @@ Shell and REPL completion now offer only commands the app can route. The generat
   - `completion-30-bare-bash.cs` passed 4/4 with pwsh installed.
 - Also verified the callback received `__complete 1 app host:8` and Bash replied `80` both with and without bash-completion. PowerShell 7.7.1 TabExpansion2 returned the quoted value, the colon value and zero file matches.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 notices about another active task, live-task store access and unmatched written paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3

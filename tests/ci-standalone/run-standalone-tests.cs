@@ -24,6 +24,7 @@
 // - green-key-01: whole body is #if !JARIBU_MULTI; green-key rules compile only into the devcli props.
 // - generator-19 and generator-20: multi-included for the filtered cases, but the #if !JARIBU_MULTI methods
 //   (NoFilter_IncludesAll, Gen20KanbanQuery) only run in this standalone phase.
+// - repl-04-history-persistence: the cross-terminal mutex probe needs its own entry point under #if !JARIBU_MULTI.
 // - operation-endpoint-dispatch: the typed HttpClient case is #if !JARIBU_MULTI (NURU050).
 // - generator-28..76 and generator-78..81: Roslyn-hosted; the timewarp-nuru-analyzers library collides (CS0433).
 // With JARIBU_COVERAGE=1 this runner relaunches itself under dotnet-coverage before any child starts, so every per-file
@@ -32,6 +33,7 @@
 // The shared ProjectReferences are built once (Debug, serially) so the parallel dotnet run invocations do not race on
 // the same obj/bin outputs.
 // generator-75 references the daemon and MCP host packages.
+// Run the Linux PTY driver after the parallel children so it can rebuild project references safely.
 #endregion
 
 using TimeWarp.Amuru;
@@ -62,6 +64,7 @@ string[] standaloneTests =
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "green-key-01-rules.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-19-group-filtering.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-20-parameterized-service-constructor.cs"),
+  Path.Combine(ciDir, "..", "timewarp-nuru-tests", "repl", "repl-04-history-persistence.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-28-interpreter-cycle-guard.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-29-h002-named-arguments.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-30-nuru-r003-overlap.cs"),
@@ -174,6 +177,24 @@ await Parallel.ForEachAsync
     }
   }
 );
+if (OperatingSystem.IsLinux())
+{
+  string script = Path.Combine(ciDir, "linux-shortcuts-pty.cs");
+  WriteLine($"Running standalone: {Path.GetFileName(script)}");
+  CommandOutput commandOutput = await DotNet.Run()
+    .WithNoCache()
+    .WithFile(script)
+    .WithNoValidation()
+    .CaptureAsync();
+  WriteLine(commandOutput.Stdout);
+  if (commandOutput.ExitCode != 0)
+  {
+    standaloneFailures++;
+    WriteLine(commandOutput.Stderr);
+    WriteLine($"❌ {Path.GetFileName(script)} failed with exit code {commandOutput.ExitCode}");
+  }
+}
+
 standaloneExecuteStopwatch.Stop();
 WriteLine
 (

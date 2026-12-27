@@ -4,29 +4,30 @@
 #endregion
 
 #region Design
+// Linux ISIG consumes Ctrl+Z before Undo can see it. Disable signal keys throughout line editing
+// so Ctrl+C copies or cancels while editing and interrupts commands during execution.
+// BS (0x08) is Ctrl+H. Preserve distinct Ctrl+Backspace events and profiles without Ctrl+H.
 // The reader is public, but handlers are internal: key-binding profiles receive the reader in
 // IKeyBindingProfile.GetBindings(this) and bind Func<Task> delegates to those handlers, so the
 // binding table is data (profile or JSON config) rather than a switch in the read loop.
-// UserInput is the single source of truth for the line; the multiline buffer and the single-line
-// wrap layout are projections synced to it before each redraw.
+// UserInput is the source of truth. Search, selection and editing share a wrapped display.
+// Clear only previously drawn cells. Track the end after writing to account for scrolling.
+// Between keys the terminal can move the input. Recover its origin from the live cursor
+// and the visible row offset where we last placed it.
+// Some terminals defer an exact wrap until the next printable character. Complete it once
+// before tracking the end or starting a continuation. Queued characters share one redraw.
 // Cursor and edit math index UserInput by UTF-16 code unit (see word-operations partial).
 // Keys with no binding that are not control characters insert as text; key lookup normalizes
-// modifiers to Ctrl/Alt/Shift only. Search mode is a separate EditMode that bypasses the table.
-// Any command that is not a kill clears kill/yank tracking so consecutive-kill appending and
-// YankPop only apply to directly adjacent commands.
+// modifiers to Ctrl/Alt/Shift only. Search consumes search keys and passes other keys back
+// to normal dispatch. The session owns history.
 // - Partials: cursor-movement, history, editing, search (Ctrl+R/Ctrl+S), kill-ring, undo,
 //   selection, clipboard, and word-operations each hold one handler group.
 // - Profile resolution order: explicit profile instance, then explicit non-default name, then JSON
 //   config, then Default. The resolved profile name is exposed after construction.
 // - ReadLine: Enter, Ctrl+M and Ctrl+J accept the line; handlers that signal EOF (e.g.
-//   DeleteCharOrExit on an empty line) set ShouldExitRepl, which is reset on each read. Accepted
-//   non-empty input that differs from the last entry is added to history, and the multiline
-//   buffer is cleared for the next read. In multiline mode the cursor moves to the end of the last
-//   line and UserInput is synced before returning.
-// - Typing a character saves grouped undo state, replaces any selection (clamped to the current
-//   buffer because history, kill and undo can leave a stale selection end), honors overwrite mode,
-//   and clears prefix search, completion cycling and kill tracking. UserInput containing newlines
-//   (recalled multiline history) switches to multiline rendering.
+//   DeleteCharOrExit on an empty line) set ShouldExitRepl, which is reset on each read.
+// - Typing a character saves grouped undo state, replaces any selection, honors overwrite mode,
+//   and redraws the line. DrawInput handles line breaks in recalled history too.
 // - WriteToTerminal lets custom key-binding actions emit output (e.g. the bell for Ctrl+G).
 // - Search state saves the original input and cursor so cancel restores them; Ctrl+R searches
 //   backward, Ctrl+S forward.
@@ -36,7 +37,7 @@ namespace TimeWarp.Nuru;
 
 public sealed partial class ReplConsoleReader
 {
-  private readonly List<string> History;
+  private readonly IReadOnlyList<string> History;
   private readonly IReplRouteProvider ReplRouteProvider;
   private readonly ReplOptions ReplOptions;
   private readonly SyntaxHighlighter SyntaxHighlighter;
@@ -59,8 +60,7 @@ public sealed partial class ReplConsoleReader
   private bool SearchDirectionIsReverse = true;
 
   private readonly KillRing KillRing = new();
-  private bool LastCommandWasKill;
-  private bool LastCommandWasYank;
+  private CommandKind LastCommandKind;
   private int LastYankStart;
   private int LastYankLength;
 
@@ -70,9 +70,10 @@ public sealed partial class ReplConsoleReader
 
   private bool ShouldExitRepl;
 
-  private int InputStartRow;
   private int LastCursorVisualIndex;
+  private bool PendingRedraw;
   private int LastDrawnDisplayLength;
+  private int HiddenRows;
 
   public ReplConsoleReader
   (
@@ -86,7 +87,7 @@ public sealed partial class ReplConsoleReader
     ArgumentNullException.ThrowIfNull(history);
     ArgumentNullException.ThrowIfNull(terminal);
 
-    History = history?.ToList() ?? throw new ArgumentNullException(nameof(history));
+    History = history as IReadOnlyList<string> ?? history.ToList();
     ReplRouteProvider = replRouteProvider ?? EmptyReplRouteProvider.SharedEmptyReplRouteProvider;
     ReplOptions = replOptions ?? new ReplOptions();
     SyntaxHighlighter = new SyntaxHighlighter(ReplRouteProvider, loggerFactory);
@@ -103,6 +104,7 @@ public sealed partial class ReplConsoleReader
       Logger
     );
     ProfileName = keyBindingProfile.Name;
+    RegisterCommandKinds();
     KeyBindings = keyBindingProfile.GetBindings(this);
     ExitKeys = keyBindingProfile.GetExitKeys();
   }
@@ -113,19 +115,29 @@ public sealed partial class ReplConsoleReader
   {
     ArgumentException.ThrowIfNullOrEmpty(prompt);
 
+    if (!OperatingSystem.IsLinux())
+      return await ReadLineCoreAsync(prompt).ConfigureAwait(false);
+
+    bool previous = Terminal.TreatControlCAsInput;
+    try
+    {
+      Terminal.TreatControlCAsInput = true;
+      return await ReadLineCoreAsync(prompt).ConfigureAwait(false);
+    }
+    finally
+    {
+      Terminal.TreatControlCAsInput = previous;
+    }
+  }
+
+  private async Task<string?> ReadLineCoreAsync(string prompt)
+  {
     ReplLoggerMessages.ReadLineStarted(Logger, prompt, History.Count, null);
 
     string formattedPrompt = PromptFormatter.Format(prompt, ReplOptions.EnableColors, ReplOptions.PromptColor);
     Terminal.Write(formattedPrompt);
 
-    UserInput = string.Empty;
-    CursorPosition = 0;
-    HistoryIndex = History.Count;
-    TabCompletionHandler.Reset();
-    UndoStack.Clear();
-    UndoStack.SetInitialState(string.Empty, 0);
-    InputMultilineBuffer.Clear();
-    InitializeSingleLineDisplay();
+    BeginLine();
 
     while (true)
     {
@@ -133,63 +145,41 @@ public sealed partial class ReplConsoleReader
 
       ReplLoggerMessages.KeyPressed(Logger, consoleKeyInfo.Key.ToString(), CursorPosition, null);
 
-      if (CurrentEditMode == EditMode.Search)
-      {
-        string? result = await HandleSearchModeKeyAsync(consoleKeyInfo).ConfigureAwait(false);
-        if (result is not null)
-          return result;
-
-        continue;
-      }
-
-      ConsoleModifiers normalizedConsoleModifiers = consoleKeyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift);
-      (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (consoleKeyInfo.Key, normalizedConsoleModifiers);
-
-      if (KeyBindings.TryGetValue(keyBinding, out Func<Task>? handler))
-      {
-        await handler().ConfigureAwait(false);
-
-        if (ShouldExitRepl)
-        {
-          ShouldExitRepl = false;
-          return null;
-        }
-
-        if (ExitKeys.Contains(keyBinding))
-        {
-          return UserInput;
-        }
-      }
-      else if (!char.IsControl(consoleKeyInfo.KeyChar))
-      {
-        HandleCharacter(consoleKeyInfo.KeyChar);
-      }
+      if (await DispatchKeyAsync(consoleKeyInfo).ConfigureAwait(false))
+        return ShouldExitRepl ? null : UserInput;
     }
+  }
+
+  internal void BeginLine()
+  {
+    UserInput = string.Empty;
+    CursorPosition = 0;
+    HistoryIndex = History.Count;
+    ShouldExitRepl = false;
+    CurrentEditMode = EditMode.Normal;
+    CurrentSelection.Clear();
+    LastCommandKind = CommandKind.Other;
+    PrepareCommand(CommandKind.Other);
+    UndoStack.Clear();
+    UndoStack.SetInitialState(string.Empty, 0);
+    InitializeSingleLineDisplay();
   }
 
   internal async Task HandleEnterAsync()
   {
-    if (IsMultilineMode)
-    {
-      SyncFromMultilineBuffer();
-    }
+    int width = WrappedLineLayout.EffectiveWindowWidth(Terminal.WindowWidth);
+    if (VisualIndex(CursorPosition, width) / width < LastDrawnDisplayLength / width)
+      PositionCursor(LastDrawnDisplayLength, width);
 
     await Terminal.WriteLineAsync().ConfigureAwait(false);
-
-    if (!string.IsNullOrWhiteSpace(UserInput))
-    {
-      if (History.Count == 0 || History[^1] != UserInput)
-      {
-        History.Add(UserInput);
-      }
-    }
-
-    InputMultilineBuffer.Clear();
   }
 
-  internal Task HandleTabCompletionAsync(bool reverse)
+  internal Task HandleTabAsync() => HandleTabCompletionAsync(reverse: false);
+
+  internal Task HandleReverseTabAsync() => HandleTabCompletionAsync(reverse: true);
+
+  private Task HandleTabCompletionAsync(bool reverse)
   {
-    ClearSelection();
     (UserInput, CursorPosition, bool displayedCandidates) = TabCompletionHandler.HandleTab(UserInput, CursorPosition, reverse);
     if (displayedCandidates)
       AdoptPhysicalCursorAsNewSingleLineAnchor();
@@ -235,99 +225,143 @@ public sealed partial class ReplConsoleReader
       CursorPosition++;
     }
 
-    PrefixSearchString = null;
-    TabCompletionHandler.Reset();
-    ResetKillTracking();
-
     ReplLoggerMessages.UserInputChanged(Logger, UserInput, CursorPosition, null);
+    PendingRedraw = true;
+  }
+
+  private void FlushCharacters()
+  {
+    if (!PendingRedraw) return;
+
+    PendingRedraw = false;
     RedrawLine();
   }
 
-  private void RedrawLine()
-  {
-    if (UserInput.Contains('\n', StringComparison.Ordinal) || UserInput.Contains('\r', StringComparison.Ordinal))
-    {
-      SyncToMultilineBuffer();
-      RedrawMultiline();
-      return;
-    }
-
-    if (IsMultilineMode)
-    {
-      SyncToMultilineBuffer();
-      RedrawMultiline();
-      return;
-    }
-
-    ReplLoggerMessages.LineRedrawn(Logger, UserInput, null);
-
-    int displayLength = ReplOptions.Prompt.Length + UserInput.Length;
-    ClearOccupiedDisplayRows(displayLength);
-    WriteSingleLinePromptAndInput();
-    LastDrawnDisplayLength = displayLength;
-    UpdateCursorPosition();
-  }
+  private void RedrawLine() => DrawInput(ReplOptions.Prompt, UserInput, CursorPosition, search: false);
 
   private void AdoptPhysicalCursorAsNewSingleLineAnchor()
   {
-    (int _, int top) = Terminal.GetCursorPosition();
-    InputStartRow = top < 0 ? 0 : top;
     LastCursorVisualIndex = 0;
     LastDrawnDisplayLength = 0;
+    HiddenRows = 0;
   }
 
   private void InitializeSingleLineDisplay()
   {
-    int promptLength = ReplOptions.Prompt.Length;
-    int windowWidth = WrappedLineLayout.EffectiveWindowWidth(Terminal.WindowWidth);
-    (int _, int top) = Terminal.GetCursorPosition();
-    InputStartRow = WrappedLineLayout.StartRow(top, promptLength, windowWidth);
-    LastCursorVisualIndex = promptLength;
-    LastDrawnDisplayLength = promptLength;
+    int width = WrappedLineLayout.EffectiveWindowWidth(Terminal.WindowWidth);
+    TrackEnd(ReplOptions.Prompt.Length, width);
   }
 
-  private void ClearOccupiedDisplayRows(int nextDisplayLength)
+  private void TrackEnd(int length, int width)
   {
-    int windowWidth = WrappedLineLayout.EffectiveWindowWidth(Terminal.WindowWidth);
-    (int _, int currentTop) = Terminal.GetCursorPosition();
-    int startRow = WrappedLineLayout.StartRow(currentTop, LastCursorVisualIndex, windowWidth);
-    int rowsToClear = WrappedLineLayout.RowsToClear(LastDrawnDisplayLength, nextDisplayLength, windowWidth);
-    string blankRow = new(' ', windowWidth);
+    int left = Terminal.GetCursorPosition().Left;
+    if (length > 0 && length % width == 0 && left == width - 1 && width > 1)
+      Terminal.WriteLine();
 
-    for (int rowOffset = 0; rowOffset < rowsToClear; rowOffset++)
-    {
-      Terminal.SetCursorPosition(0, startRow + rowOffset);
-      Terminal.Write(blankRow);
-    }
+    LastCursorVisualIndex = length;
+    HiddenRows = Terminal.BufferHeight > 0 ? Math.Max(0, (length / width) - Terminal.BufferHeight + 1) : 0;
+    LastDrawnDisplayLength = length;
+  }
 
+  private int GetInputStartRow(int width) =>
+    WrappedLineLayout.StartRow(Terminal.GetCursorPosition().Top, LastCursorVisualIndex, width, HiddenRows);
+
+  private void DrawInput(string prompt, string text, int cursor, bool search)
+  {
+    ReplLoggerMessages.LineRedrawn(Logger, text, null);
+    int width = WrappedLineLayout.EffectiveWindowWidth(Terminal.WindowWidth);
+    int startRow = GetInputStartRow(width);
     Terminal.SetCursorPosition(0, startRow);
-    InputStartRow = startRow;
+    if (LastDrawnDisplayLength > 0)
+    {
+      Terminal.Write(new string(' ', Math.Max(0, LastDrawnDisplayLength - (HiddenRows * width))));
+      Terminal.SetCursorPosition(0, startRow);
+    }
+
+    int offset = 0;
+    int visual = 0;
+    int cursorIndex = 0;
+    while (true)
+    {
+      int end = text.AsSpan(offset).IndexOfAny('\r', '\n');
+      end = end < 0 ? text.Length : offset + end;
+      string prefix = offset == 0 ? prompt : ContinuationPrompt;
+      Terminal.Write(search || !ReplOptions.EnableColors ? prefix : prefix.WithStyle(ReplOptions.PromptColor));
+      visual += prefix.Length;
+      if (cursor >= offset)
+        cursorIndex = visual + Math.Min(cursor, end) - offset;
+
+      WriteContent(text[offset..end], offset, search);
+      visual += end - offset;
+      if (end == text.Length) break;
+
+      if (visual % width != 0 || Terminal.GetCursorPosition().Left != 0)
+        Terminal.WriteLine();
+      visual = WrappedLineLayout.NextLine(visual, width);
+      offset = end + (text.AsSpan(end).StartsWith("\r\n", StringComparison.Ordinal) ? 2 : 1);
+    }
+
+    TrackEnd(visual, width);
+    PositionCursor(cursorIndex, width);
   }
 
-  private void WriteSingleLinePromptAndInput()
+  private void WriteContent(string line, int offset, bool search)
   {
-    Terminal.Write(PromptFormatter.Format(ReplOptions));
+    if (search)
+    {
+      Terminal.Write(line);
+      return;
+    }
 
-    if (ReplOptions.EnableColors)
+    if (CurrentSelection.IsActive && CurrentSelection.IsValidFor(UserInput.Length))
     {
-      Terminal.Write(SyntaxHighlighter.Highlight(UserInput));
+      int start = Math.Clamp(CurrentSelection.Start - offset, 0, line.Length);
+      int end = Math.Clamp(CurrentSelection.End - offset, 0, line.Length);
+      if (start < end)
+      {
+        WriteHighlighted(line[..start]);
+        Terminal.Write($"\u001b[7m{line[start..end]}\u001b[0m");
+        WriteHighlighted(line[end..]);
+        return;
+      }
     }
-    else
+
+    WriteHighlighted(line);
+  }
+
+  private void WriteHighlighted(string text) =>
+    Terminal.Write(ReplOptions.EnableColors ? SyntaxHighlighter.Highlight(text) : text);
+
+  private int VisualIndex(int position, int width)
+  {
+    int index = ReplOptions.Prompt.Length;
+    for (int i = 0; i < position; i++)
     {
-      Terminal.Write(UserInput);
+      if (UserInput[i] is '\r' or '\n')
+      {
+        if (UserInput[i] == '\r' && i + 1 < position && UserInput[i + 1] == '\n') i++;
+        index = WrappedLineLayout.NextLine(index, width) + ContinuationPrompt.Length;
+      }
+      else
+      {
+        index++;
+      }
     }
+
+    return index;
   }
 
   private void UpdateCursorPosition()
   {
-    int promptLength = ReplOptions.Prompt.Length;
-    int visualIndex = promptLength + CursorPosition;
-    int windowWidth = WrappedLineLayout.EffectiveWindowWidth(Terminal.WindowWidth);
-    (int column, int rowOffset) = WrappedLineLayout.MapCursor(visualIndex, windowWidth);
+    int width = WrappedLineLayout.EffectiveWindowWidth(Terminal.WindowWidth);
+    PositionCursor(VisualIndex(CursorPosition, width), width);
+  }
 
-    ReplLoggerMessages.CursorPositionUpdated(Logger, promptLength, CursorPosition, null);
-
-    Terminal.SetCursorPosition(column, InputStartRow + rowOffset);
-    LastCursorVisualIndex = visualIndex;
+  private void PositionCursor(int index, int width)
+  {
+    (int column, int rowOffset) = WrappedLineLayout.MapCursor(index, width);
+    ReplLoggerMessages.CursorPositionUpdated(Logger, ReplOptions.Prompt.Length, CursorPosition, null);
+    Terminal.SetCursorPosition(column, GetInputStartRow(width) + Math.Max(0, rowOffset - HiddenRows));
+    LastCursorVisualIndex = index;
   }
 }

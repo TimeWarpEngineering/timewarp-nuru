@@ -12,7 +12,7 @@
 // RunAsync does not cancel the session token or start its termination timeout. Only executed
 // commands set the exit code, so a piped script whose last command failed still exits non-zero.
 // - CurrentSession is guaranteed non-null while REPL commands execute.
-// - Dispose is idempotent; it unhooks the Ctrl+C handler and saves history. The goodbye message
+// - Dispose is idempotent; it unhooks the Ctrl+C handler. The goodbye message
 //   is cosmetic and not part of the critical cleanup.
 // - RunAsync clears CurrentSession only if it still points at this session, so a newer session is
 //   never nulled.
@@ -21,13 +21,16 @@
 //   token (e.g. an HttpClient timeout) is an ordinary command failure, not a user cancel.
 // - Ctrl+C on a running command reports cancellation, returns to the prompt, and exits 130
 //   (128 + SIGINT). Cancellation is not a command failure, so ContinueOnError does not apply, and
-//   it honors ShowExitCode/ShowTiming without the "Exiting REPL" text. Idle Ctrl+C only prints a
-//   newline; exit with `exit` or Ctrl+D. The handler swallows a cancel racing with disposal and
+//   it honors ShowExitCode/ShowTiming without the "Exiting REPL" text.
+//   At a Linux prompt Ctrl+C copies the selection or cancels the line through the key binding.
+//   Where the console raises a signal, idle Ctrl+C only prints a newline. Exit with `exit` or Ctrl+D.
+//   The handler swallows a cancel racing with disposal and
 //   exceptions thrown by user cancellation callbacks, since an unhandled exception on the console
 //   event thread would kill the process. The field is unpublished before disposal so the handler
 //   never cancels a disposed source (CA2213 is suppressed for that reason).
 // - A general exception from a user command is caught at the command boundary (CA1031 suppressed)
 //   so it cannot tear down the interactive session.
+// - One reader per interactive session preserves the kill ring and overwrite mode across prompts.
 // - Input: built-ins (exit, clear, history) are handled before the route matcher and are not
 //   added to history. With redirected stdin or an unusable console, the key-driven reader is
 //   replaced by whole-line reads (null means EOF) instead of crashing in ReadKey.
@@ -53,7 +56,7 @@ public sealed class ReplSession : IDisposable
   private bool InputUnavailable;
   private bool Disposed;
 
-  private string? ActiveKeyBindingProfileName;
+  private ReplConsoleReader? ReplConsoleReader;
 
 #pragma warning disable CA2213
   private volatile CancellationTokenSource? CurrentCommandCancellationTokenSource;
@@ -86,9 +89,6 @@ public sealed class ReplSession : IDisposable
     if (Disposed) return;
 
     Terminal.CancelKeyPress -= OnCancelKeyPress;
-
-    if (ReplOptions.PersistHistory)
-      ReplHistory.Save();
 
     Disposed = true;
   }
@@ -212,7 +212,7 @@ public sealed class ReplSession : IDisposable
 
     if (args.Length > 0 && args[0] == "key-bindings")
     {
-      string profileName = ActiveKeyBindingProfileName
+      string profileName = ReplConsoleReader?.ProfileName
         ?? (ReplOptions.KeyBindingProfile as IKeyBindingProfile)?.Name
         ?? ReplOptions.KeyBindingProfileName;
       ReplCommands.ShowKeyBindings(args, profileName);
@@ -226,17 +226,16 @@ public sealed class ReplSession : IDisposable
   {
     if (ReplOptions.EnableArrowHistory && !Terminal.IsInputRedirected)
     {
-      ReplConsoleReader replConsoleReader = new(
+      ReplConsoleReader ??= new(
         ReplHistory.AsReadOnly,
         ReplRouteProvider,
         ReplOptions,
         LoggerFactory,
         Terminal);
-      ActiveKeyBindingProfileName = replConsoleReader.ProfileName;
 
       try
       {
-        return await replConsoleReader.ReadLineAsync(ReplOptions.Prompt).ConfigureAwait(false);
+        return await ReplConsoleReader.ReadLineAsync(ReplOptions.Prompt).ConfigureAwait(false);
       }
       catch (InvalidOperationException)
       {

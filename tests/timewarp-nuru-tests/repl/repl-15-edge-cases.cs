@@ -167,7 +167,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EdgeCases
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("cmd{n}").WithHandler((string n) => n).AsCommand().Done()
-      .AddRepl(options => options.MaxHistorySize = 0)
+      .AddRepl(replOptions => replOptions.MaxHistorySize = 0)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

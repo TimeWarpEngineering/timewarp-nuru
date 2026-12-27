@@ -40,6 +40,7 @@ NURU_H006 | Handler.Validation | Error | Discard parameter not supported in hand
 NURU_H007 | Handler.Validation | Warning | ILogger<T> injected without logging configuration
 NURU_H008 | Handler.Validation | Warning | No handler visible for operation
 NURU_H009 | Handler.Validation | Error | Endpoint type has no callable constructor
+NURU_H010 | Handler.Validation | Warning | Route result has no JSON registration
 NURU_I001 | Interception | Warning | RunAsync() call is not intercepted
 NURU_I002 | Interception | Warning | Top-level RunAsync() result is discarded
 NURU_T001 | Telemetry | Warning | UseTelemetry option value is not a compile-time constant

@@ -3,11 +3,9 @@
 #endregion
 
 #region Design
-// Selection is tracked as state in SelectionState and cleared by non-shift movement or edits;
-// bounds are clamped against the current buffer because history, kill, or undo can leave a stale
-// selection longer than the new text. Cut writes to both the OS clipboard and the kill ring, so
-// Ctrl+Y recovers it even without a clipboard tool; copy touches only the clipboard.
-// Shift+movement starts or extends a selection from an anchor; unshifted movement clears it.
+// Shift+movement starts or extends a selection from an anchor. Selection bounds are clamped
+// to the current buffer before slicing. Cut writes to both the OS clipboard and the kill ring,
+// so Ctrl+Y recovers it even without a clipboard tool. Copy touches only the clipboard.
 // Paste prefers the system clipboard and falls back to the kill ring when unavailable. An active
 // selection is replaced first so the insert lands at the splice point. Clipboard text may contain
 // CRLF, so it is inserted through the multiline buffer (one break per CRLF) and UserInput is
@@ -25,7 +23,7 @@ public sealed partial class ReplConsoleReader
       StartOrExtendSelection();
       CursorPosition--;
       CurrentSelection.ExtendTo(CursorPosition);
-      RedrawLineWithSelection();
+      RedrawLine();
     }
 
     return Task.CompletedTask;
@@ -38,7 +36,7 @@ public sealed partial class ReplConsoleReader
       StartOrExtendSelection();
       CursorPosition++;
       CurrentSelection.ExtendTo(CursorPosition);
-      RedrawLineWithSelection();
+      RedrawLine();
     }
 
     return Task.CompletedTask;
@@ -58,7 +56,7 @@ public sealed partial class ReplConsoleReader
 
     CursorPosition = newPos;
     CurrentSelection.ExtendTo(CursorPosition);
-    RedrawLineWithSelection();
+    RedrawLine();
     return Task.CompletedTask;
   }
 
@@ -76,7 +74,7 @@ public sealed partial class ReplConsoleReader
 
     CursorPosition = newPos;
     CurrentSelection.ExtendTo(CursorPosition);
-    RedrawLineWithSelection();
+    RedrawLine();
     return Task.CompletedTask;
   }
 
@@ -85,7 +83,7 @@ public sealed partial class ReplConsoleReader
     StartOrExtendSelection();
     CursorPosition = 0;
     CurrentSelection.ExtendTo(CursorPosition);
-    RedrawLineWithSelection();
+    RedrawLine();
     return Task.CompletedTask;
   }
 
@@ -94,7 +92,7 @@ public sealed partial class ReplConsoleReader
     StartOrExtendSelection();
     CursorPosition = UserInput.Length;
     CurrentSelection.ExtendTo(CursorPosition);
-    RedrawLineWithSelection();
+    RedrawLine();
     return Task.CompletedTask;
   }
 
@@ -103,7 +101,7 @@ public sealed partial class ReplConsoleReader
     CurrentSelection.StartAt(0);
     CursorPosition = UserInput.Length;
     CurrentSelection.ExtendTo(CursorPosition);
-    RedrawLineWithSelection();
+    RedrawLine();
     return Task.CompletedTask;
   }
 
@@ -117,7 +115,7 @@ public sealed partial class ReplConsoleReader
         await SetClipboardTextAsync(selectedText).ConfigureAwait(false);
       }
 
-      ClearSelection();
+      CurrentSelection.Clear();
       RedrawLine();
     }
     else
@@ -144,8 +142,7 @@ public sealed partial class ReplConsoleReader
     UserInput = UserInput[..start] + UserInput[end..];
     CursorPosition = start;
 
-    ClearSelection();
-    ResetKillTracking();
+    CurrentSelection.Clear();
     RedrawLine();
   }
 
@@ -168,14 +165,13 @@ public sealed partial class ReplConsoleReader
       (int start, int end) = CurrentSelection.GetClampedBounds(UserInput.Length);
       UserInput = UserInput[..start] + UserInput[end..];
       CursorPosition = start;
-      ClearSelection();
+      CurrentSelection.Clear();
     }
 
-    SyncToMultilineBuffer();
-    InputMultilineBuffer.InsertText(clipboardText);
-    SyncFromMultilineBuffer();
+    MultilineBuffer multilineBuffer = CreateMultilineBuffer();
+    multilineBuffer.InsertText(clipboardText);
+    SyncFromMultilineBuffer(multilineBuffer);
 
-    ResetKillTracking();
     RedrawLine();
   }
 
@@ -190,8 +186,7 @@ public sealed partial class ReplConsoleReader
     UserInput = UserInput[..start] + UserInput[end..];
     CursorPosition = start;
 
-    ClearSelection();
-    ResetKillTracking();
+    CurrentSelection.Clear();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -202,71 +197,5 @@ public sealed partial class ReplConsoleReader
     {
       CurrentSelection.StartAt(CursorPosition);
     }
-  }
-
-  private void ClearSelection()
-  {
-    CurrentSelection.Clear();
-  }
-
-  private void ClearSelectionOnMovement()
-  {
-    if (CurrentSelection.IsActive)
-    {
-      ClearSelection();
-      RedrawLine();
-    }
-  }
-
-  private void RedrawLineWithSelection()
-  {
-    int displayLength = ReplOptions.Prompt.Length + UserInput.Length;
-    ClearOccupiedDisplayRows(displayLength);
-
-    Terminal.Write(PromptFormatter.Format(ReplOptions));
-
-    if (CurrentSelection.IsActive && CurrentSelection.IsValidFor(UserInput.Length))
-    {
-      int start = Math.Min(CurrentSelection.Start, UserInput.Length);
-      int end = Math.Min(CurrentSelection.End, UserInput.Length);
-
-      if (start > 0)
-      {
-        string before = UserInput[..start];
-        if (ReplOptions.EnableColors)
-          Terminal.Write(SyntaxHighlighter.Highlight(before));
-        else
-          Terminal.Write(before);
-      }
-
-      if (end > start)
-      {
-        string selected = UserInput[start..end];
-        Terminal.Write($"\u001b[7m{selected}\u001b[0m");
-      }
-
-      if (end < UserInput.Length)
-      {
-        string after = UserInput[end..];
-        if (ReplOptions.EnableColors)
-          Terminal.Write(SyntaxHighlighter.Highlight(after));
-        else
-          Terminal.Write(after);
-      }
-    }
-    else
-    {
-      if (ReplOptions.EnableColors)
-      {
-        Terminal.Write(SyntaxHighlighter.Highlight(UserInput));
-      }
-      else
-      {
-        Terminal.Write(UserInput);
-      }
-    }
-
-    LastDrawnDisplayLength = displayLength;
-    UpdateCursorPosition();
   }
 }

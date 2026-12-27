@@ -179,14 +179,24 @@ internal static partial class AppExtractor
     if (generatorSyntaxContext.Node is not InvocationExpressionSyntax buildInvocationExpressionSyntax)
       return ExtractionResult.EmptyExtractionResult;
 
-    if (!BuildLocator.IsConfirmedBuildCall(buildInvocationExpressionSyntax, generatorSyntaxContext.SemanticModel, cancellationToken))
+    return ExtractFromBuildCall(buildInvocationExpressionSyntax, generatorSyntaxContext.SemanticModel, cancellationToken);
+  }
+
+  internal static ExtractionResult ExtractFromBuildCall
+  (
+    InvocationExpressionSyntax buildInvocationExpressionSyntax,
+    SemanticModel semanticModel,
+    CancellationToken cancellationToken
+  )
+  {
+    if (!BuildLocator.IsConfirmedBuildCall(buildInvocationExpressionSyntax, semanticModel, cancellationToken))
       return ExtractionResult.EmptyExtractionResult;
 
     CompilationUnitSyntax? compilationUnitSyntax = FindCompilationUnit(buildInvocationExpressionSyntax);
     if (compilationUnitSyntax is null)
       return ExtractionResult.EmptyExtractionResult;
 
-    DslInterpreter dslInterpreter = new(generatorSyntaxContext.SemanticModel, cancellationToken);
+    DslInterpreter dslInterpreter = new(semanticModel, cancellationToken);
     RoslynSyntaxNode? scopeSyntaxNode = (RoslynSyntaxNode?)FindContainingBlock(buildInvocationExpressionSyntax)
       ?? (IsInTopLevelStatement(buildInvocationExpressionSyntax) ? compilationUnitSyntax : null);
     ExtractionResult extractionResult = dslInterpreter.InterpretBuildCall(scopeSyntaxNode, buildInvocationExpressionSyntax);
@@ -197,14 +207,14 @@ internal static partial class AppExtractor
       string buildLocation = buildInvocationExpressionSyntax.GetLocation().GetLineSpan().ToString();
 
       EquatableArray<InterceptSiteGroup> interceptSitesEquatableArray = extractionResult.AppModel.InterceptSitesByMethodEquatableArray;
-      IFieldSymbol? fieldSymbol = FindFieldAssignmentTarget(buildInvocationExpressionSyntax, generatorSyntaxContext.SemanticModel);
+      IFieldSymbol? fieldSymbol = FindFieldAssignmentTarget(buildInvocationExpressionSyntax, semanticModel);
 
       List<Diagnostic> diagnostics = [.. extractionResult.Diagnostics];
 
       if (fieldSymbol is not null)
       {
         ImmutableArray<(string MethodName, InterceptSiteModel Site)> additionalSites =
-          FindEntryPointCallsOnField(fieldSymbol, generatorSyntaxContext.SemanticModel, cancellationToken);
+          FindEntryPointCallsOnField(fieldSymbol, semanticModel, cancellationToken);
 
         Dictionary<string, List<InterceptSiteModel>> siteMap =
           interceptSitesEquatableArray.ToDictionary(interceptSiteGroup => interceptSiteGroup.MethodName, interceptSiteGroup => interceptSiteGroup.SitesEquatableArray.ToList());

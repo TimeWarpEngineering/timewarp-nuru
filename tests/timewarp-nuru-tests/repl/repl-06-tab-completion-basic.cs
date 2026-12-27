@@ -32,7 +32,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
         .WithHandler(() => "OK")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -54,7 +54,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
       .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "Status OK").AsQuery().Done()
       .Map("start").WithHandler(() => "Started").AsCommand().Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -78,7 +78,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
       .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "Status OK").AsQuery().Done()
       .Map("start").WithHandler(() => "Started").AsCommand().Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -102,7 +102,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
       .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "Status OK").AsQuery().Done()
       .Map("start").WithHandler(() => "Started").AsCommand().Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -125,7 +125,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "Status OK").AsQuery().Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -146,7 +146,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
       .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "Status OK").AsQuery().Done()
       .Map("start").WithHandler(() => "Started").AsCommand().Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -167,7 +167,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("deploy").WithHandler(() => "Deployed!").AsCommand().Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -191,7 +191,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.TabCompletionBasic
         .WithHandler((string env) => $"Deployed to {env}")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

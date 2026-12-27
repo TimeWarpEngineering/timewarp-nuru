@@ -9,8 +9,8 @@
 #region Design
 // Handler methods are internal rather than private so the source-generated interceptor can reference the
 // method group.
-// History Load replaces existing entries rather than appending, and Save merges with entries written by
-// another REPL instance instead of clobbering them.
+// History Load replaces existing entries rather than appending, and concurrent sessions append without
+// replaying their in-memory entries.
 // Completion template filters tokenize via the AST, not a naive split. Only the ':' directive line is
 // stripped; a standalone number is a valid candidate.
 // The REPL must survive an unexpected command exception such as TimeoutException (not just Argument or
@@ -59,7 +59,7 @@ public class LowSevSweepTests
     }
   }
 
-  public static async Task Save_merges_a_concurrent_writers_entries()
+  public static async Task Sessions_append_without_overwriting_each_other()
   {
     string path = TempHistoryPath();
     try
@@ -67,18 +67,14 @@ public class LowSevSweepTests
       using TestTerminal testTerminal = new();
       ReplOptions replOptions = new() { HistoryFilePath = path, PersistHistory = true };
       ReplHistory replHistory = new(replOptions, testTerminal);
+      ReplHistory otherReplHistory = new(replOptions, testTerminal);
       replHistory.Add("mine-1");
+      otherReplHistory.Add("other-1");
       replHistory.Add("mine-2");
-
-      await File.WriteAllLinesAsync(path, ["other-1", "other-2"]);
-
-      replHistory.Save();
+      otherReplHistory.Add("other-2");
 
       string[] saved = await File.ReadAllLinesAsync(path);
-      saved.ShouldContain("other-1");
-      saved.ShouldContain("other-2");
-      saved.ShouldContain("mine-1");
-      saved.ShouldContain("mine-2");
+      saved.ShouldBe((string[])["mine-1", "other-1", "mine-2", "other-2"]);
     }
     finally
     {
@@ -128,11 +124,11 @@ public class LowSevSweepTests
         .WithHandler(() => "OK-RAN")
         .AsCommand()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableColors = false;
-        options.ContinueOnError = true;
-        options.PersistHistory = false;
+        replOptions.EnableColors = false;
+        replOptions.ContinueOnError = true;
+        replOptions.PersistHistory = false;
       })
       .Build();
 

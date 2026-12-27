@@ -162,7 +162,7 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
 
-      GuardVerdict treeGuardVerdict = ReleaseGuard.CheckWorkingTree(statusCommandOutput.Stdout);
+      GuardVerdict treeGuardVerdict = ReleaseGuard.CheckWorkingTree(statusCommandOutput.ExitCode, statusCommandOutput.Stdout);
       if (!treeGuardVerdict.Ok)
       {
         Terminal.WriteErrorLine($"Error: {treeGuardVerdict.Reason}");

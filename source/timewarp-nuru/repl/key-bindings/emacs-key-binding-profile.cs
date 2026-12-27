@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// Linux reports Ctrl+_ as Ctrl+D7 and Ctrl+J as Ctrl+Enter. Alt+P/N jump to the first/newest
+// history positions and Alt+M shows completions. Keep OEM aliases for terminals that emit them.
 // Follows GNU Readline conventions: Ctrl+A/E/B/F navigation, Ctrl+K/U/W kill operations. Ctrl+D
 // deletes a character or, on an empty line, signals EOF through the reader's exit flag rather than
 // through exit-key membership. Ctrl+M and Ctrl+J are exit keys because terminals deliver them as
@@ -27,9 +29,10 @@ public sealed class EmacsKeyBindingProfile : IKeyBindingProfile
       [(ConsoleKey.Enter, ConsoleModifiers.None)] = replConsoleReader.HandleEnterAsync,
       [(ConsoleKey.Enter, ConsoleModifiers.Shift)] = replConsoleReader.HandleAddLineAsync,
 
-      [(ConsoleKey.Tab, ConsoleModifiers.None)] = () => replConsoleReader.HandleTabCompletionAsync(reverse: false),
-      [(ConsoleKey.Tab, ConsoleModifiers.Shift)] = () => replConsoleReader.HandleTabCompletionAsync(reverse: true),
+      [(ConsoleKey.Tab, ConsoleModifiers.None)] = replConsoleReader.HandleTabAsync,
+      [(ConsoleKey.Tab, ConsoleModifiers.Shift)] = replConsoleReader.HandleReverseTabAsync,
       [(ConsoleKey.Oem7, ConsoleModifiers.Alt)] = replConsoleReader.HandlePossibleCompletionsAsync,
+      [(ConsoleKey.M, ConsoleModifiers.Alt)] = replConsoleReader.HandlePossibleCompletionsAsync,
 
       [(ConsoleKey.F, ConsoleModifiers.Control)] = replConsoleReader.HandleForwardCharAsync,
       [(ConsoleKey.B, ConsoleModifiers.Control)] = replConsoleReader.HandleBackwardCharAsync,
@@ -44,7 +47,9 @@ public sealed class EmacsKeyBindingProfile : IKeyBindingProfile
       [(ConsoleKey.N, ConsoleModifiers.Control)] = replConsoleReader.HandleNextHistoryAsync,
 
       [(ConsoleKey.OemComma, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = replConsoleReader.HandleBeginningOfHistoryAsync,
+      [(ConsoleKey.P, ConsoleModifiers.Alt)] = replConsoleReader.HandleBeginningOfHistoryAsync,
       [(ConsoleKey.OemPeriod, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = replConsoleReader.HandleEndOfHistoryAsync,
+      [(ConsoleKey.N, ConsoleModifiers.Alt)] = replConsoleReader.HandleEndOfHistoryAsync,
 
       [(ConsoleKey.R, ConsoleModifiers.Control)] = replConsoleReader.HandleReverseSearchHistoryAsync,
       [(ConsoleKey.S, ConsoleModifiers.Control)] = replConsoleReader.HandleForwardSearchHistoryAsync,
@@ -67,16 +72,16 @@ public sealed class EmacsKeyBindingProfile : IKeyBindingProfile
       [(ConsoleKey.OemMinus, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = replConsoleReader.HandleYankLastArgAsync,
       [(ConsoleKey.Y, ConsoleModifiers.Alt | ConsoleModifiers.Control)] = replConsoleReader.HandleYankNthArgAsync,
 
-      [(ConsoleKey.D0, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(0); return Task.CompletedTask; },
-      [(ConsoleKey.D1, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(1); return Task.CompletedTask; },
-      [(ConsoleKey.D2, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(2); return Task.CompletedTask; },
-      [(ConsoleKey.D3, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(3); return Task.CompletedTask; },
-      [(ConsoleKey.D4, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(4); return Task.CompletedTask; },
-      [(ConsoleKey.D5, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(5); return Task.CompletedTask; },
-      [(ConsoleKey.D6, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(6); return Task.CompletedTask; },
-      [(ConsoleKey.D7, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(7); return Task.CompletedTask; },
-      [(ConsoleKey.D8, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(8); return Task.CompletedTask; },
-      [(ConsoleKey.D9, ConsoleModifiers.Alt)] = () => { replConsoleReader.HandleDigitArgument(9); return Task.CompletedTask; },
+      [(ConsoleKey.D0, ConsoleModifiers.Alt)] = replConsoleReader.BindDigit(0),
+      [(ConsoleKey.D1, ConsoleModifiers.Alt)] = replConsoleReader.BindDigit(1),
+      [(ConsoleKey.D2, ConsoleModifiers.Alt)] = replConsoleReader.BindDigit(2),
+      [(ConsoleKey.D3, ConsoleModifiers.Alt)] = replConsoleReader.BindDigit(3),
+      [(ConsoleKey.D4, ConsoleModifiers.Alt)] = replConsoleReader.BindDigit(4),
+      [(ConsoleKey.D5, ConsoleModifiers.Alt)] = replConsoleReader.BindDigit(5),
+      [(ConsoleKey.D6, ConsoleModifiers.Alt)] = replConsoleReader.BindDigit(6),
+      [(ConsoleKey.D7, ConsoleModifiers.Alt)] = replConsoleReader.BindDigit(7),
+      [(ConsoleKey.D8, ConsoleModifiers.Alt)] = replConsoleReader.BindDigit(8),
+      [(ConsoleKey.D9, ConsoleModifiers.Alt)] = replConsoleReader.BindDigit(9),
 
       [(ConsoleKey.U, ConsoleModifiers.Alt)] = replConsoleReader.HandleUpcaseWordAsync,
       [(ConsoleKey.L, ConsoleModifiers.Alt)] = replConsoleReader.HandleDowncaseWordAsync,
@@ -87,6 +92,7 @@ public sealed class EmacsKeyBindingProfile : IKeyBindingProfile
       [(ConsoleKey.Backspace, ConsoleModifiers.Control)] = replConsoleReader.HandleBackwardDeleteWordAsync,
 
       [(ConsoleKey.OemMinus, ConsoleModifiers.Control)] = replConsoleReader.HandleUndoAsync,
+      [(ConsoleKey.D7, ConsoleModifiers.Control)] = replConsoleReader.HandleUndoAsync,
       [(ConsoleKey.Z, ConsoleModifiers.Control)] = replConsoleReader.HandleUndoAsync,
       [(ConsoleKey.Z, ConsoleModifiers.Control | ConsoleModifiers.Shift)] = replConsoleReader.HandleRedoAsync,
       [(ConsoleKey.R, ConsoleModifiers.Alt)] = replConsoleReader.HandleRevertLineAsync,
@@ -111,6 +117,7 @@ public sealed class EmacsKeyBindingProfile : IKeyBindingProfile
 
       [(ConsoleKey.M, ConsoleModifiers.Control)] = replConsoleReader.HandleEnterAsync,
       [(ConsoleKey.J, ConsoleModifiers.Control)] = replConsoleReader.HandleEnterAsync,
+      [(ConsoleKey.Enter, ConsoleModifiers.Control)] = replConsoleReader.HandleEnterAsync,
 
       [(ConsoleKey.Escape, ConsoleModifiers.None)] = replConsoleReader.HandleEscapeAsync,
     };
@@ -121,5 +128,6 @@ public sealed class EmacsKeyBindingProfile : IKeyBindingProfile
     (ConsoleKey.Enter, ConsoleModifiers.None),
     (ConsoleKey.M, ConsoleModifiers.Control),
     (ConsoleKey.J, ConsoleModifiers.Control),
+    (ConsoleKey.Enter, ConsoleModifiers.Control),
   ];
 }

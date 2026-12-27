@@ -62,7 +62,7 @@ public class MultilineEditingTests
         .WithHandler(() => "SHOULD NOT EXECUTE")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -94,7 +94,7 @@ public class MultilineEditingTests
         .WithHandler(() => "command-matched")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -117,7 +117,7 @@ public class MultilineEditingTests
         .WithHandler((string env) => $"DEPLOYED: {env}")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -138,10 +138,10 @@ public class MultilineEditingTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("testcmd {*args}")
-        .WithHandler((string[] args) => "OK")
+        .WithHandler((string[] args) => { _ = args; return "OK"; })
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -169,10 +169,10 @@ public class MultilineEditingTests
         .WithHandler(() => "second-ok")
         .AsCommand()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableColors = false;
-        options.ContinuationPrompt = ">> ";
+        replOptions.EnableColors = false;
+        replOptions.ContinuationPrompt = ">> ";
       })
       .Build();
 
@@ -200,10 +200,10 @@ public class MultilineEditingTests
         .WithHandler(() => "second-ok")
         .AsCommand()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableColors = false;
-        options.ContinuationPrompt = "... ";
+        replOptions.EnableColors = false;
+        replOptions.ContinuationPrompt = "... ";
       })
       .Build();
 
@@ -234,7 +234,7 @@ public class MultilineEditingTests
         .WithHandler((string message) => $"ECHO:message='{message}'")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -257,7 +257,7 @@ public class MultilineEditingTests
         .WithHandler(() => "content-ok")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -282,7 +282,7 @@ public class MultilineEditingTests
         .WithHandler(() => "TEST OK")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

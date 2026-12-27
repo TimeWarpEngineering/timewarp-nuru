@@ -9,9 +9,9 @@
 // - Option enum params (--option {enumParam}) fail - generator doesn't emit conversion code
 //
 // Expected behavior (both should work):
-// - Explicit: .Map("deploy {env:environment}") with handler (Environment env)
-// - Implicit: .Map("deploy {env}") with handler (Environment env) - infer type from handler
-// - Options: .Map("deploy --env {env}") with handler (Environment env)
+// - Explicit: .Map("deploy {environment:environment}") with handler (Environment environment)
+// - Implicit: .Map("deploy {environment}") with handler (Environment environment) - infer type from handler
+// - Options: .Map("deploy --env {environment}") with handler (Environment environment)
 //
 // Tests use [Skip] attribute until #387 is fixed. Tests exist to expose the bug, not mask it.
 #endregion
@@ -55,11 +55,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .Map("deploy {env:environment}")
-          .WithHandler((Environment env) => $"Deploying to {env}")
+        .Map("deploy {environment:environment}")
+          .WithHandler((Environment environment) => $"Deploying to {environment}")
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableColors = false)
+        .AddRepl(replOptions => replOptions.EnableColors = false)
         .Build();
 
       await nuruApp.RunAsync(["--interactive"]);
@@ -79,11 +79,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .Map("deploy {env:environment}")
-          .WithHandler((Environment env) => $"Deploying to {env}")
+        .Map("deploy {environment:environment}")
+          .WithHandler((Environment environment) => $"Deploying to {environment}")
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableColors = false)
+        .AddRepl(replOptions => replOptions.EnableColors = false)
         .Build();
 
       await nuruApp.RunAsync(["--interactive"]);
@@ -101,11 +101,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .Map("log {level:loglevel}")
-          .WithHandler((LogLevel level) => $"Log level: {level}")
+        .Map("log {logLevel:loglevel}")
+          .WithHandler((LogLevel logLevel) => $"Log level: {logLevel}")
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableColors = false)
+        .AddRepl(replOptions => replOptions.EnableColors = false)
         .Build();
 
       await nuruApp.RunAsync(["--interactive"]);
@@ -123,11 +123,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .Map("deploy {env:environment}")
-          .WithHandler((Environment env) => $"Deploying to {env}")
+        .Map("deploy {environment:environment}")
+          .WithHandler((Environment environment) => $"Deploying to {environment}")
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableColors = false)
+        .AddRepl(replOptions => replOptions.EnableColors = false)
         .Build();
 
       await nuruApp.RunAsync(["--interactive"]);
@@ -144,11 +144,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .Map("deploy {env:environment}")
-          .WithHandler((Environment env) => $"Deploying to {env}")
+        .Map("deploy {environment:environment}")
+          .WithHandler((Environment environment) => $"Deploying to {environment}")
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableColors = false)
+        .AddRepl(replOptions => replOptions.EnableColors = false)
         .Build();
 
       await nuruApp.RunAsync(["--interactive"]);
@@ -166,11 +166,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .Map("deploy {name} {env:environment}")
-          .WithHandler((string name, Environment env) => $"Deploying {name} to {env}")
+        .Map("deploy {name} {environment:environment}")
+          .WithHandler((string name, Environment environment) => $"Deploying {name} to {environment}")
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableColors = false)
+        .AddRepl(replOptions => replOptions.EnableColors = false)
         .Build();
 
       await nuruApp.RunAsync(["--interactive"]);
@@ -189,11 +189,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.EnumCompletion
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .Map("deploy {name} {env:environment}")
-          .WithHandler((string name, Environment env) => $"Deploying {name} to {env}")
+        .Map("deploy {name} {environment:environment}")
+          .WithHandler((string name, Environment environment) => $"Deploying {name} to {environment}")
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableColors = false)
+        .AddRepl(replOptions => replOptions.EnableColors = false)
         .Build();
 
       await nuruApp.RunAsync(["--interactive"]);

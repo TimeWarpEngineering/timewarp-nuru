@@ -4,12 +4,15 @@ Part of [TimeWarp.Nuru.DevCli](readme.md). Newest release first.
 
 ## Next release after 4.0.0-beta.31
 
-To replace a local release pipeline, include the shared sources in your dev CLI
-after importing the package props.
+After upgrading, you can remove `.github/actions` from `pullRequestBuild.buildPaths` in `dev.jsonc`.
+Changes under that directory always trigger a pull request build, even if `nonBuildPaths` includes `.github/**`.
 
-```xml
-<Compile Include="$(NuruDevCliContentDirectory)release/*.cs" />
-```
+DevCli now declares dependencies on `TimeWarp.Nuru`, `TimeWarp.Terminal`, `TimeWarp.Mediator`, `TimeWarp.Amuru`
+and `TimeWarp.Amuru.Tools`. Older direct pins fail restore with `NU1605`. Match `TimeWarp.Nuru` to DevCli's
+version and raise other outdated pins to at least the versions DevCli requires.
+
+To replace a local release pipeline, add `<Compile Include="$(NuruDevCliContentDirectory)release/*.cs" />`
+after importing the dev CLI package props.
 
 In the release workflow handler, pass the existing services and repository settings.
 
@@ -19,26 +22,23 @@ ReleasePipeline pipeline = new(terminal, nuGetVersionService, repoConfigService,
 await pipeline.RunAsync(repoRoot, apiKey, cliAttestationMode);
 ```
 
-Include `.snupkg` files in the CI `Packages-*` artifact. To retry missing symbols,
-rerun at the tagged commit. Each file pushes separately with `--skip-duplicate`.
-Untagged runs and standalone `dev check-version` still refuse a published version.
+Include `.snupkg` files in the CI `Packages-*` artifact. To retry missing symbols, rerun at the tagged commit.
+Each file pushes separately with `--skip-duplicate`. Untagged runs and standalone `dev check-version` still
+refuse a published version.
 
-Omit `feed` for NuGet.org. The optional callback takes
-`(IReadOnlyList<PackableProject> projects, string version)` and returns a Task.
-It runs once after all pushes succeed. An exception fails the push stage.
-The shared pipeline checks downloaded assemblies for Debug or unoptimized builds.
+Omit `feed` for NuGet.org. The optional callback takes `(IReadOnlyList<PackableProject> projects, string
+version)` and returns a Task. It runs once after all pushes succeed. An exception fails the push stage. The
+shared pipeline checks downloaded assemblies for Debug or unoptimized builds.
 
-Before enabling this check, build your packages in Release with optimizations
-enabled and upgrade any bundled Debug dependencies, including analyzers.
-Otherwise the check will refuse your next release.
+Before enabling this check, build your packages in Release with optimizations enabled and upgrade any bundled
+Debug dependencies, including analyzers. Otherwise the check will refuse your next release.
 
-If you maintain your own release pipeline, updating DevCli alone leaves the
-check inactive. After `CiRunPromotion.VerifyPackageSet` succeeds, call
-`NupkgLayoutCheck.FindDebugAssemblies` with the downloaded `.nupkg` paths.
-Print each returned failure and stop before pushing if the list is nonempty.
+If you maintain your own release pipeline, updating DevCli alone leaves the check inactive. After
+`CiRunPromotion.VerifyPackageSet` succeeds, call `NupkgLayoutCheck.FindDebugAssemblies` with the downloaded
+`.nupkg` paths. Print each returned failure and stop before pushing if the list is nonempty.
 
-`NupkgLayoutCheck.ReadAssemblyBuildInfo` can now return `null` for a native DLL.
-Check for `null` before reading managed build attributes.
+`NupkgLayoutCheck.ReadAssemblyBuildInfo` can now return `null` for a native DLL. Check for `null` before
+reading managed build attributes.
 
 ## Next release after 4.0.0-beta.26: content compiles under TimeWarp.SourceGenerators 1.0.0-beta.23 (kanban task 637)
 

@@ -100,7 +100,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NuruAppIntegration
       .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .Map("version").WithHandler(() => "1.0.0").AsQuery().Done()
-      .AddRepl(options => options.Prompt = ">>> ")
+      .AddRepl(replOptions => replOptions.Prompt = ">>> ")
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

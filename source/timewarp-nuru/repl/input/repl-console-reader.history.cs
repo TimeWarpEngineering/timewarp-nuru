@@ -3,7 +3,6 @@
 #endregion
 
 #region Design
-// Up/Down/Home/End navigate history; any normal history move clears PrefixSearchString.
 // HistorySearchBackward/Forward match entries case-insensitively by prefix. The prefix is the current
 // input when no prefix search is active, and is kept across repeated presses so results stay
 // anchored to the original text. With no match the current state is left unchanged.
@@ -18,10 +17,8 @@ public sealed partial class ReplConsoleReader
     if (HistoryIndex > 0)
     {
       HistoryIndex--;
-      ClearSelection();
       UserInput = History[HistoryIndex];
       CursorPosition = UserInput.Length;
-      PrefixSearchString = null;
       RedrawLine();
     }
 
@@ -33,19 +30,15 @@ public sealed partial class ReplConsoleReader
     if (HistoryIndex < History.Count - 1)
     {
       HistoryIndex++;
-      ClearSelection();
       UserInput = History[HistoryIndex];
       CursorPosition = UserInput.Length;
-      PrefixSearchString = null;
       RedrawLine();
     }
     else if (HistoryIndex == History.Count - 1)
     {
       HistoryIndex = History.Count;
-      ClearSelection();
       UserInput = string.Empty;
       CursorPosition = 0;
-      PrefixSearchString = null;
       RedrawLine();
     }
 
@@ -57,10 +50,8 @@ public sealed partial class ReplConsoleReader
     if (History.Count > 0)
     {
       HistoryIndex = 0;
-      ClearSelection();
       UserInput = History[HistoryIndex];
       CursorPosition = UserInput.Length;
-      PrefixSearchString = null;
       RedrawLine();
     }
 
@@ -70,10 +61,8 @@ public sealed partial class ReplConsoleReader
   internal Task HandleEndOfHistoryAsync()
   {
     HistoryIndex = History.Count;
-    ClearSelection();
     UserInput = string.Empty;
     CursorPosition = 0;
-    PrefixSearchString = null;
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -91,7 +80,6 @@ public sealed partial class ReplConsoleReader
       if (History[searchIndex].StartsWith(PrefixSearchString, StringComparison.OrdinalIgnoreCase))
       {
         HistoryIndex = searchIndex;
-        ClearSelection();
         UserInput = History[HistoryIndex];
         CursorPosition = UserInput.Length;
         RedrawLine();
@@ -117,7 +105,6 @@ public sealed partial class ReplConsoleReader
       if (History[searchIndex].StartsWith(PrefixSearchString, StringComparison.OrdinalIgnoreCase))
       {
         HistoryIndex = searchIndex;
-        ClearSelection();
         UserInput = History[HistoryIndex];
         CursorPosition = UserInput.Length;
         RedrawLine();

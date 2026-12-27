@@ -20,14 +20,7 @@
       "CA1014": 1,
       "CA1724": 1,
       "CA1812": 1,
-      "IDE0290": 1,
-      "IL2026": 1,
-      "IL2067": 1,
-      "IL2070": 1,
-      "IL2075": 1,
-      "IL2104": 1,
-      "IL3050": 1,
-      "IL3053": 1
+      "IDE0290": 1
     },
     "benchmarks/aot-benchmarks/Directory.Build.props": {
       "IL2026": 1,

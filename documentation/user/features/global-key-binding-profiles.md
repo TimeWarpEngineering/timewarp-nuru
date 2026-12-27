@@ -75,7 +75,7 @@ Arrow aliases: `Left`, `Right`, `Up`, `Down` (or the `LeftArrow` enum names). Ot
 
 Punctuation that needs Shift on a US keyboard includes Shift in the result: `+` is `OemPlus` + Shift, `<` is `OemComma` + Shift, `_` is `OemMinus` + Shift. `=` is `OemPlus` without Shift.
 
-The built-in Alt+= binding (possible completions) uses `ConsoleKey.Oem7`, which is the quote key on a US keyboard. To remove that binding, use `Alt+Oem7`.
+Default and Emacs bind possible completions to `Alt+M` and `Alt+Oem7` (the quote key on a US keyboard). Remove both chords to disable that action.
 
 ## Action names
 

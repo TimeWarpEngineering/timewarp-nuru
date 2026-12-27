@@ -22,28 +22,53 @@
     TaskName="TimeWarp.Nuru.Build.GenerateNuruJsonContextTask" 
     AssemblyFile="$(_NuruBuildTaskDir)TimeWarp.Nuru.Build.dll" />
 
-  <Target 
-    Name="GenerateNuruJsonContext" 
-    BeforeTargets="CoreCompile"
-    Condition="'@(Compile)' != '' and '$(DesignTimeBuild)' != 'true'">
-    
+  <!-- Resolve the path after the SDK has finalized IntermediateOutputPath. -->
+  <Target Name="_SetNuruJsonContextPaths">
+    <PropertyGroup>
+      <_NuruContext>$(IntermediateOutputPath)NuruUserTypesJsonContext.g.cs</_NuruContext>
+      <_NuruStamp>$(_NuruContext).stamp</_NuruStamp>
+      <_NuruInputs>$(_NuruContext).inputs</_NuruInputs>
+    </PropertyGroup>
+  </Target>
+
+  <!-- Track membership changes (including deletions) and command-line parse options. -->
+  <Target Name="_PrepareNuruJsonContext" DependsOnTargets="_SetNuruJsonContextPaths">
+    <WriteLinesToFile File="$(_NuruInputs)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="$(LangVersion);$(DefineConstants);@(Compile);@(ReferencePath);$(MSBuildAllProjects)" />
+    <!-- An empty stamp means the last run needed no context. -->
+    <ReadLinesFromFile File="$(_NuruStamp)" Condition="Exists('$(_NuruStamp)') and !Exists('$(_NuruContext)')">
+      <Output TaskParameter="Lines" ItemName="_NuruMissingContext" />
+    </ReadLinesFromFile>
+    <Delete Files="$(_NuruStamp)" Condition="'@(_NuruMissingContext)' != ''" />
+  </Target>
+
+  <Target Name="GenerateNuruJsonContext" Condition="'$(DesignTimeBuild)' != 'true'"
+          DependsOnTargets="_PrepareNuruJsonContext"
+          Inputs="@(Compile);@(ReferencePath);$(MSBuildAllProjects);$(MSBuildProjectFullPath);$(_NuruInputs);$(_NuruBuildTaskDir)TimeWarp.Nuru.Build.dll;$(_NuruBuildTaskDir)TimeWarp.Nuru.Analyzers.dll"
+          Outputs="$(_NuruStamp)">
     <GenerateNuruJsonContextTask
       SourceFiles="@(Compile)"
       References="@(ReferencePath)"
+      DefineConstants="$(DefineConstants)"
+      LangVersion="$(LangVersion)"
       IntermediateOutputPath="$(IntermediateOutputPath)">
       <Output TaskParameter="GeneratedFiles" ItemName="_NuruGeneratedJsonContext" />
     </GenerateNuruJsonContextTask>
+    <WriteLinesToFile File="$(_NuruStamp)" Lines="@(_NuruGeneratedJsonContext)" Overwrite="true" />
+  </Target>
 
-    <!-- Include generated file in compilation -->
-    <ItemGroup Condition="'@(_NuruGeneratedJsonContext)' != ''">
-      <Compile Include="@(_NuruGeneratedJsonContext)" />
+  <Target Name="_IncludeNuruJsonContext" BeforeTargets="CoreCompile"
+          Condition="'@(Compile)' != ''"
+          DependsOnTargets="_SetNuruJsonContextPaths;GenerateNuruJsonContext">
+    <!-- Keep the editor flag off the shared GeneratedMSBuildEditorConfig input. -->
+    <PropertyGroup Condition="'$(DesignTimeBuild)' == 'true'">
+      <DefineConstants>$(DefineConstants);NURU_DESIGN_TIME_BUILD</DefineConstants>
+    </PropertyGroup>
+    <ItemGroup>
+      <Compile Include="$(_NuruContext)" Condition="Exists('$(_NuruContext)')" />
+      <FileWrites Include="$(_NuruInputs);$(_NuruStamp)" />
+      <FileWrites Include="$(_NuruContext)" Condition="Exists('$(_NuruContext)')" />
     </ItemGroup>
-    
-    <Message 
-      Text="TimeWarp.Nuru.Build: Added @(_NuruGeneratedJsonContext) to compilation" 
-      Importance="low"
-      Condition="'@(_NuruGeneratedJsonContext)' != ''" />
-    
   </Target>
 
 </Project>

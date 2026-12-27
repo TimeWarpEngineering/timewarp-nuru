@@ -324,12 +324,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
     {
       ReplOptions replOptions = new()
       {
+        PersistHistory = true,
         HistoryFilePath = historyPath,
         HistoryIgnorePatterns = []
       };
       ReplHistory replHistory = new(replOptions, ReplSessionHelper!.Terminal);
       replHistory.Add("echo hello");
-      replHistory.Save();
 
       Directory.Exists(nuruDir).ShouldBeTrue();
       Directory.Exists(historyDir).ShouldBeTrue();
@@ -341,7 +341,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistorySecurity
       File.SetUnixFileMode(historyPath, UnixFileMode.UserRead | UnixFileMode.UserWrite |
         UnixFileMode.GroupRead | UnixFileMode.OtherRead);
       replHistory.Add("echo again");
-      replHistory.Save();
       File.GetUnixFileMode(historyPath).ShouldBe(OwnerOnlyFileUnixFileMode);
     }
     finally

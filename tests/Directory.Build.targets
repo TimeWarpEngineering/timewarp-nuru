@@ -1,4 +1,9 @@
 <Project>
+  <!-- Standalone and combined tests opt in only with an isolated history path. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="TimeWarp.Nuru.DisableHistoryByDefault" Value="true" />
+  </ItemGroup>
+
   <!-- File-based tests do not restore the Nuru package, so they do not import
        build/TimeWarp.Nuru.targets. Point the AOT JSON context task at the local build. -->
   <PropertyGroup>

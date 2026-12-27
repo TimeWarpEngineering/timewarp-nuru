@@ -33,7 +33,7 @@ public class WordOperationTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -61,7 +61,7 @@ public class WordOperationTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -87,7 +87,7 @@ public class WordOperationTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -115,7 +115,7 @@ public class WordOperationTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -141,7 +141,7 @@ public class WordOperationTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -167,7 +167,7 @@ public class WordOperationTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -195,7 +195,7 @@ public class WordOperationTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -220,7 +220,7 @@ public class WordOperationTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -246,7 +246,7 @@ public class WordOperationTests
         .WithHandler(() => "Success!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

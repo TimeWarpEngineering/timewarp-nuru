@@ -75,8 +75,7 @@ source/timewarp-nuru-analyzers/generators/
 │
 ├── locators/                  ◄── PHASE 1: Find syntax patterns (syntactic)
 │   ├── build-locator.cs           Find Build() calls
-│   ├── run-async-locator.cs       Find RunAsync() calls
-│   └── map-locator.cs             Find Map() calls
+│   └── run-async-locator.cs       Find RunAsync() and RunReplAsync() calls
 │
 ├── extractors/                ◄── PHASE 2: Extract semantic information
 │   ├── app-extractor.cs           Main extraction orchestrator

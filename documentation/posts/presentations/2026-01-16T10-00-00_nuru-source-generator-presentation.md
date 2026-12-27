@@ -98,10 +98,10 @@ source/timewarp-nuru-analyzers/generators/
 │
 ├── 🔍 locators/          [STEP 1] Fast syntactic filtering
 │   ├── build-locator.cs
-│   ├── map-locator.cs
-│   ├── run-async-locator.cs
-│   └── nuru-route-attribute-locator.cs
-│   └── ...20+ more locators
+│   ├── add-configuration-locator.cs
+│   ├── create-builder-locator.cs
+│   ├── referenced-endpoint-locator.cs
+│   └── run-async-locator.cs
 │
 ├── 📦 extractors/        [STEP 2] Pull semantic information
 │   ├── app-extractor.cs

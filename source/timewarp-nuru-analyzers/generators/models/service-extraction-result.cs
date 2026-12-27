@@ -8,7 +8,6 @@
 //   not a Roslyn `Location`, so the record keeps value equality across edits and does not defeat the emit cache.
 // - `HttpClientConfiguration.ClientName` is null for typed clients; `ConfigurationLambdaBody` is emitted
 //   verbatim; `LambdaParameterName` defaults to `client`.
-// - `Merge` concatenates services, extension calls and HttpClient configurations.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -34,14 +33,4 @@ public sealed record ServiceExtractionResult(
 
   public static ServiceExtractionResult FromServices(EquatableArray<ServiceDefinition> servicesEquatableArray) =>
     new(servicesEquatableArray, [], []);
-
-  public ServiceExtractionResult Merge(ServiceExtractionResult otherServiceExtractionResult)
-  {
-    ArgumentNullException.ThrowIfNull(otherServiceExtractionResult);
-
-    return new ServiceExtractionResult(
-      ServicesEquatableArray.AddRange(otherServiceExtractionResult.ServicesEquatableArray),
-      ExtensionMethodsEquatableArray.AddRange(otherServiceExtractionResult.ExtensionMethodsEquatableArray),
-      HttpClientConfigurationsEquatableArray.AddRange(otherServiceExtractionResult.HttpClientConfigurationsEquatableArray));
-  }
 }

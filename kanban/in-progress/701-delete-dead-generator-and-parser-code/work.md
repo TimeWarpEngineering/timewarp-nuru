@@ -15,11 +15,21 @@ Delete dead generator and parser code.
 - Write one closure check that takes AnonymousFunctionExpressionSyntax.
 - Check each place against the review snapshot, drop unconfirmed parts and stop before a release.
 
+## Checklist additions
+
+- M1. Keep NURU_P006 for unexpected tokens before a closing brace and test missing braces before another parameter.
+- M2. Remove ServiceExtractionResult.Merge and its design note.
+- M3. Document the diagnostic changes and public removals in Unreleased.
+- M4. Correct the locator tree in the architecture presentation.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
+
+- Fixed round 1 M1–M4. Confirmed no Merge callers in source, tests, tools or benchmarks. Updated both presentation trees that still listed deleted locators and documented the upgrade impact in Unreleased.
+- The first parser test run flagged TWA0023 and CA1826. Named the lambda parameter parseError and indexed the error list directly.
 
 - Checked each locator by class name in source, tests, tools and benchmarks. Only AddConfigurationLocator, BuildLocator, CreateBuilderLocator, ReferencedEndpointLocator and RunAsyncLocator had callers. The last three unused Extract methods were on BuildLocator, CreateBuilderLocator and RunAsyncLocator.
 - Checked the RR-extract-13 challenge list. The generator and build task use ExtractFromBuildCall. Kept Interpret, InterpretTopLevelStatements, AnalyzableMethods, IsServiceTypeRegistered, the symbol-based property default reader, WithAlias and single-item WithImplements. ExtractTypeOfArgument and ExtractServiceTypes were already absent. ValidationContext.Literals was also gone.
@@ -28,9 +38,21 @@ Delete dead generator and parser code.
 
 ## Results
 
-NURU_I001 now identifies untraced RunReplAsync calls and matches traced sites by method. NURU_I002 remains specific to RunAsync. A missing parameter closing brace raises NURU_P002 with the affected span. Removed NURU_P003, 22 unused locators, obsolete extraction paths and unused parser code. Lambdas and anonymous methods now share one closure check.
+NURU_I001 now identifies untraced RunReplAsync calls and matches traced sites by method. NURU_I002 remains specific to RunAsync. A missing parameter closing brace raises NURU_P002 with the affected span. Balanced parameters with extra tokens retain NURU_P006 at the unexpected token. Removed NURU_P003, 22 unused locators, obsolete extraction paths and unused parser code. Lambdas and anonymous methods now share one closure check.
 
 ### How to validate
+
+Smoke `greet {first name}`. Expect NURU_P006 on `name` at position 13 and no NURU_P002. Expect NURU_P002 on `{env` in both `deploy {env {tag}` and `deploy {env --force`.
+
+#### Round 1 fixes
+
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `./bin/dev test tests/timewarp-nuru-tests/parser/parser-12-error-reporting.cs tests/timewarp-nuru-tests/generator/generator-72b-run-async-not-intercepted-closures.cs` ran sequentially.
+  - `parser-12-error-reporting.cs` passed all 32 tests on retry with `./bin/dev test tests/timewarp-nuru-tests/parser/parser-12-error-reporting.cs` after the analyzer fixes.
+  - `generator-72b-run-async-not-intercepted-closures.cs` passed all 10 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task store and 103 unmatched written paths.
+
+#### Initial implementation
 
 Smoke the generator with both entry points on a built app and a conditional RunReplAsync call on a parameter. Expect one NURU_I001 on the parameter call. Check captured locals in lambda and delegate handlers for NURU_H002. Parse `deploy {env` and expect UnbalancedBracesError at position 7 with length 4. Expect NURU_P002 and no generated route for an unterminated parameter.
 

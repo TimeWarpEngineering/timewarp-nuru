@@ -64,57 +64,6 @@ public sealed record ServiceDefinition(
     (!ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty && ConstructorDependencyTypesEquatableArray.Length > 0) ||
     (!ConstructorParametersEquatableArray.IsDefaultOrEmpty && ConstructorParametersEquatableArray.Length > 0);
 
-  public static ServiceDefinition Singleton(
-    string serviceType,
-    string implementationType,
-    EquatableArray<string> constructorDependencyTypesEquatableArray = default,
-    EquatableArray<ConstructorParameter> constructorParametersEquatableArray = default,
-    bool isFactoryRegistration = false,
-    bool isInternalType = false,
-    LocationInfo? registrationLocationInfo = null) => new(
-    ServiceTypeName: serviceType,
-    ImplementationTypeName: implementationType,
-    ServiceLifetime: ServiceLifetime.Singleton,
-    ConstructorDependencyTypesEquatableArray: constructorDependencyTypesEquatableArray,
-    ConstructorParametersEquatableArray: constructorParametersEquatableArray,
-    ServiceRegistrationKind: isFactoryRegistration ? ServiceRegistrationKind.Factory : ServiceRegistrationKind.Type,
-    IsInternalType: isInternalType,
-    RegistrationLocationInfo: registrationLocationInfo);
-
-  public static ServiceDefinition Scoped(
-    string serviceType,
-    string implementationType,
-    EquatableArray<string> constructorDependencyTypesEquatableArray = default,
-    EquatableArray<ConstructorParameter> constructorParametersEquatableArray = default,
-    bool isFactoryRegistration = false,
-    bool isInternalType = false,
-    LocationInfo? registrationLocationInfo = null) => new(
-    ServiceTypeName: serviceType,
-    ImplementationTypeName: implementationType,
-    ServiceLifetime: ServiceLifetime.Scoped,
-    ConstructorDependencyTypesEquatableArray: constructorDependencyTypesEquatableArray,
-    ConstructorParametersEquatableArray: constructorParametersEquatableArray,
-    ServiceRegistrationKind: isFactoryRegistration ? ServiceRegistrationKind.Factory : ServiceRegistrationKind.Type,
-    IsInternalType: isInternalType,
-    RegistrationLocationInfo: registrationLocationInfo);
-
-  public static ServiceDefinition Transient(
-    string serviceType,
-    string implementationType,
-    EquatableArray<string> constructorDependencyTypesEquatableArray = default,
-    EquatableArray<ConstructorParameter> constructorParametersEquatableArray = default,
-    bool isFactoryRegistration = false,
-    bool isInternalType = false,
-    LocationInfo? registrationLocationInfo = null) => new(
-    ServiceTypeName: serviceType,
-    ImplementationTypeName: implementationType,
-    ServiceLifetime: ServiceLifetime.Transient,
-    ConstructorDependencyTypesEquatableArray: constructorDependencyTypesEquatableArray,
-    ConstructorParametersEquatableArray: constructorParametersEquatableArray,
-    ServiceRegistrationKind: isFactoryRegistration ? ServiceRegistrationKind.Factory : ServiceRegistrationKind.Type,
-    IsInternalType: isInternalType,
-    RegistrationLocationInfo: registrationLocationInfo);
-
   public string ShortServiceTypeName => GetShortName(ServiceTypeName);
 
   public string ShortImplementationTypeName => GetShortName(ImplementationTypeName);

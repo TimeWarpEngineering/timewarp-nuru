@@ -1,5 +1,5 @@
 #region Purpose
-// Lifetime registration lowering and service/implementation type resolution (ExtensionMethodLowerer partial).
+// Lifetime registration lowering and generic type substitution (ExtensionMethodLowerer partial).
 #endregion
 
 namespace TimeWarp.Nuru.Generators;

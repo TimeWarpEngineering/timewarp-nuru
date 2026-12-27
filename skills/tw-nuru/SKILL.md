@@ -436,7 +436,7 @@ Nuru has two DI modes:
 2. **Runtime DI** (opt-in with `.UseMicrosoftDependencyInjection()`):
    - Use when you need complex DI features like:
      - Extension methods beyond the supported ones
-     - Factory delegates with `sp => new Service()`
+     - Factory delegates with `sp => new Service()` or supplied instances with `services.AddSingleton(instance)` <!-- why: task 689 review M1 -->
    - Slightly slower startup, but full MS DI capabilities
 
 Example of AddHttpClient with source-gen DI:

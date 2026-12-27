@@ -14,6 +14,7 @@ Read registrations correctly across files, namespaces and assemblies
 - 2026-12-27 Implement task 689 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:02:27Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1a627a04-8a8f-4f57-a9ed-794c0fee36aa, max-turns 200, artifacts verdict.json — 2026-12-27T09:06:40Z
+- 2026-12-27 Fix pass for round 1 findings M1, M2 and M3. The original goal and checklist above still apply.
 
 ## Review
 
@@ -39,8 +40,23 @@ The generator now binds partial declarations in their own files and keeps servic
   - `tests/ci-standalone/run-standalone-tests.cs` is a CI driver without a standalone Jaribu guard. CI runs it.
 - `ganda repo audit --fix` — passed 47 checks, 0 failures, 3 warnings. The report noted a live task store read failure, unmatched paths and another active kitchen.
 
+#### Round 1 fixes
+
+- Smoke with `./bin/dev build` — passed with zero warnings and errors.
+- Smoke with `./bin/dev test tests/timewarp-nuru-tests/generator/generator-{42,44,68,82}-*.cs` in one call.
+  - `generator-42-extension-method-lowering-diagnostics.cs` — 10 passed. Expect extension lowering diagnostics to hold.
+  - `generator-44-referenced-type-arguments.cs` — 2 passed. Expect referenced generic arguments to retain their qualified names.
+  - `generator-68-add-logging-call-shapes.cs` — 8 passed. Expect supported logging calls to configure logging and unsupported delegates to warn.
+  - `generator-82-registration-extraction.cs` — 4 passed. Expect all four task cases to hold.
+- `generator-17-local-function-config.cs` has no standalone Jaribu guard. CI runs it.
+- `ganda repo audit --fix` — initial skill line cap failure resolved by combining both runtime DI examples in one bullet. Rerun passed 47 checks with 0 failures and 3 warnings (task store, unmatched paths and another active kitchen).
+
 ### Review
 
 - Round 1 (effort 3, roster `general`) reviewed 40eb7279e. No bugs. The four recommendations are implemented as the card asks, and the restatement matches the card.
 - Open for a fix pass: M1 (suggestion), M2 (suggestion), M3 (nit). M4 (nit) is `wontfix`: constructed trigger, no observable failure.
 - Disposition: pending the fix pass. The round is under `review/round-1/`.
+
+- Fix pass addressed M1 by documenting supplied instances and updating the diagnostic title and extractor comments.
+- M2 removed three unused ServiceDefinition helpers after confirming no callers in source or tests.
+- M3 routed logging and HTTP client method groups through ForNode. Only the helper now calls `semanticModel.Compilation.GetSemanticModel` in the analyzer.

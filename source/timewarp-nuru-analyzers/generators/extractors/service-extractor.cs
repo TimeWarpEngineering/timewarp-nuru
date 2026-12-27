@@ -6,7 +6,7 @@
 // Handles .ConfigureServices(services => { ... }) and .ConfigureServices(ConfigureServices) (method group),
 // services registered via AddTransient, AddScoped, AddSingleton, AddSessionScoped, AddCommandScoped, TryAdd*,
 // in-project AddX via syntax and referenced AddX via decompile. Also detects:
-// - Factory delegate registrations (NURU053)
+// - Factory delegates and supplied instances (NURU053)
 // - Constructor dependencies of implementation types (NURU051)
 // - Internal types (NURU054)
 // - Opaque extension method calls (NURU052) after lowering fails

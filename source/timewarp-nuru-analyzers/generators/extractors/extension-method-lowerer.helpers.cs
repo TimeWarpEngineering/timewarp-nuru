@@ -1,5 +1,5 @@
 #region Purpose
-// Argument checks, chain flattening and method symbol helpers (ExtensionMethodLowerer partial).
+// Registration, collection receiver and method symbol helpers (ExtensionMethodLowerer partial).
 #endregion
 
 #region Design

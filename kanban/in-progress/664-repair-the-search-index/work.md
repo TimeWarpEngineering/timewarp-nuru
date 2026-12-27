@@ -23,12 +23,13 @@ Repair the search index
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Fix pass 2 addressed M1 and M2. The invocation guide identifies the indexed fields. The changelog explains the cache reset, recovery commands and public API changes. The readme and search skill describe the executable timestamp check.
 
 ## Notes
 
 Confirmed the five findings against the claimed tree. Rebuild already skips unresolved paths, but a process start failure could still escape the client. The missing-program test calls the client directly. The rebuild test also puts a missing entry before a working one.
 
-The first open discards the unversioned cache in a transaction. Re-add previously indexed tools with `index rebuild --cli <path>` or search by executable name on PATH. Freshness follows the stored executable timestamp. A change to a separate DLL alone can go undetected.
+The first open discards the unversioned cache in a transaction. Re-add previously indexed tools with `index rebuild --cli <path>` or search by executable name on PATH with a search term. Freshness follows the stored executable timestamp. A change to a separate DLL alone can go undetected.
 
 ## Results
 
@@ -46,3 +47,9 @@ Search refreshes a CLI when its executable is newer than the indexed UTC timesta
 - `search-06-index-rebuild-path.cs` passed 4 tests.
 - `search-07-cli-key.cs` passed 8 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 104 unmatched written paths.
+
+#### Fix pass 2
+
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-search-tests/search-07-cli-key.cs` passed all 8 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 104 unmatched paths.

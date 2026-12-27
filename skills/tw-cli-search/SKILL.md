@@ -46,7 +46,8 @@ nuru index clear --cli my-cli      # Clear one CLI (app name or executable name)
 ## How It Works
 
 1. **On-demand indexing** - When you search, the tool checks if the CLI is indexed
-2. **Auto-index** - If not indexed or version changed, runs `cli --capabilities` and indexes results
+2. **Auto-index** - `search --cli` runs `cli --capabilities` and indexes the results if the CLI is missing from the index or its executable is newer than its index entry.
+   <!-- why: task 664, review round 1 M2 -->
 3. **SQLite FTS5** - Full-text search with Porter stemmer for fast keyword matching
 4. **Database location** - `~/.nuru/index.db`
 

@@ -43,3 +43,18 @@ The repository review found the problems below. This task fixes them together.
 ## Notes
 
 Steven asked on 2026-12-26 to file the recommendations of the finished repository reviews, with the suggested answers, and to start them. This card is recommendation T54 of the repository review in task 643. The evidence is in `repo-review/boundaries/` there, and the final wording in `repo-review/disposition.md`.
+
+## Resume note
+
+2026-12-27
+
+```text
+Resume note from the coordinator (CodeAlta session), 2026-12-27.
+The scope expansion is approved: take the package update in this card, because no other card of this repository has done it and the audit requires it once the pin file changes. That is TimeWarp.Amuru and TimeWarp.Amuru.Tools 3.0.0-beta.19, TimeWarp.SourceGenerators 1.0.0-beta.24 and TimeWarp.Terminal 2.0.0-beta.11. Put it in a commit of its own, before this card's change.
+What the releases change:
+- Amuru beta.19: `DotNetRunBuilder` has no `WithFile` and no `WithProject` any more, run ids of the gh commands are `long`, the `Download` signature changed, and `dotnet tool run` gets its own `--`, so callers must not pass one.
+- SourceGenerators beta.24: the `excluded_files` option of TW0001 and TW0007 is deleted. Use a section for the same files with `severity = none`.
+The same update is already merged in the sibling repositories, so copy their solution: timewarp-ganda pull request 983, and the current master of timewarp-jaribu and timewarp-muundo (tools/dev-cli and .editorconfig).
+Important here: this repository also SHIPS code that calls Amuru, in `source/timewarp-nuru-devcli/content/` (for example `test-runners/jaribu-dev-test-runner.cs` calls `WithFile`). It compiles in every consumer, so it must work with Amuru beta.19 too, and the package must require at least that version. Look for the old calls in all of `source/`, `tools/`, `tests/`, `runfiles/` and `samples/`.
+Merge origin/master first. Run the build, `dev self-install`, the tests and the audit, remove the `## Blocked` section, commit, and go on.
+```

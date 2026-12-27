@@ -20,6 +20,7 @@ Confirmed the duplicate feed loops, the pipeline exit-code read and the missing 
 
 The focused run first caught identifier and nullability diagnostics. Compiling the CLI also identified three guards that could be static and a nested conditional. Fixed these before the passing runs below.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:21:25Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d16d8ce5-9f8c-4839-b356-3d979a1eb27b, max-turns 200, artifacts verdict.json — 2026-12-27T06:24:36Z
 
 ## Results
 
@@ -39,3 +40,7 @@ Smoke with the following commands. The five files ran together in one invocation
 - `ganda repo audit --fix` passed 48 checks with 0 failures. Warnings covered one live task skipped after a store read failure and 104 unmatched paths.
 
 Expect an older source version to exit 1 without reporting it safe. An equal, fully published version permits a symbol retry only at the matching pin. A failed feed lookup names the cause. No release was attempted.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4

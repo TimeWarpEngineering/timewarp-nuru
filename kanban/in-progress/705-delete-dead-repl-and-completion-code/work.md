@@ -25,7 +25,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 - Checked task 643's corrected RR-repl-17 list against source, tests and samples. Dropped InitializeMultilineFromSingleLine because it is already absent. ReplOptions.KeyBindingProfile now takes IKeyBindingProfile directly. KeyBindingResult still cannot supply one, and there is no nested builder construction site.
@@ -40,7 +40,9 @@ Removed the unused REPL key binding builders, multiline editing helpers, session
 ### Review
 
 - Round 1 (effort 3, axis general) reviewed 7dabe0446. The restatement matches the task. Open: 2 suggestions (M1, M2), 2 nits (M3, M4). The fix pass corrected both completion references (M1), documented the breaking changes and removed stale rename guidance (M2), and corrected the completion and multiline Design comments (M3, M4).
-- Findings are in `review/round-1/`.
+- Round 2 (effort 1, axis general) reviewed the fix delta at da4d8ac63. M1, M2, M3 and M4 are fixed, with no new findings.
+- Final counts: 0 open, 4 fixed (2 suggestions, 2 nits), 0 wontfix. Disposition: clean.
+- Findings are in `review/round-1/` and `review/round-2/`. The budget is in `review/review-framework.md`.
 
 ### How to validate
 

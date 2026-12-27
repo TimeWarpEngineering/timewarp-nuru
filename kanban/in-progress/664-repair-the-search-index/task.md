@@ -6,11 +6,11 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-hosts-03:** One missing executable stops index rebuild --all.
-- [ ] **RR-hosts-04:** index list prints local time and labels it UTC.
-- [ ] **RR-hosts-06:** A crash during index clear leaves CLIs that look indexed but have no endpoints.
-- [ ] **RR-hosts-13:** The search index stores JSON that no command reads.
-- [ ] **RR-hosts-14:** The search index does not notice an upgraded CLI.
+- [x] **RR-hosts-03:** One missing executable stops index rebuild --all.
+- [x] **RR-hosts-04:** index list prints local time and labels it UTC.
+- [x] **RR-hosts-06:** A crash during index clear leaves CLIs that look indexed but have no endpoints.
+- [x] **RR-hosts-13:** The search index stores JSON that no command reads.
+- [x] **RR-hosts-14:** The search index does not notice an upgraded CLI.
 
 ## What to do
 

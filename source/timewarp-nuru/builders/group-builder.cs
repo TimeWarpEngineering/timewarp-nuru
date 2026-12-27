@@ -27,10 +27,10 @@ public sealed class GroupBuilder<TParent>
 
   public TParent Done() => ParentBuilder;
 
-  public GroupEndpointBuilder<TParent> Map(string pattern)
+  public EndpointBuilder<GroupBuilder<TParent>> Map(string pattern)
   {
     _ = pattern;
-    return new GroupEndpointBuilder<TParent>(this);
+    return new EndpointBuilder<GroupBuilder<TParent>>(this);
   }
 
   public GroupBuilder<GroupBuilder<TParent>> WithGroupPrefix(string prefix)

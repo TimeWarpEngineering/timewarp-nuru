@@ -8,8 +8,8 @@
 //   `InterceptableLocation` or `SyntaxTree`); a captured location defeats value equality and re-runs the emit
 //   stage on every keystroke.
 // - `FilePath`, `Line` and `Column` (1-based) are for diagnostics only.
-// - `BuildInterceptSite.ReceiverTypeName` is the fully qualified (`global::`) type that declares the
-//   intercepted `Build()`; it is declared on both `NuruAppBuilder` and `EndpointBuilder<TBuilder>`, so the
+// - `BuildInterceptSite.ReceiverTypeName` is the fully qualified (`global::`) receiver of the
+//   intercepted `Build()`. The endpoint overload is an extension method, so the
 //   interceptor's `this` parameter type comes from the call's method symbol.
 // - `InterceptSiteGroup` replaces an `ImmutableDictionary` (reference equality defeats caching);
 //   `TryGetSites` mirrors `TryGetValue`.

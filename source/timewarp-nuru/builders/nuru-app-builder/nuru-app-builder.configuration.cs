@@ -38,43 +38,46 @@
 
 namespace TimeWarp.Nuru;
 
-public partial class NuruAppBuilder
+public sealed partial class NuruAppBuilder
 {
-  public virtual NuruAppBuilder AddConfiguration(string[]? args = null)
+  public NuruAppBuilder AddConfiguration(string[]? args = null)
   {
+    _ = args;
     return this;
   }
 
-  public virtual NuruAppBuilder ConfigureServices(Action<IServiceCollection> configure)
+  public NuruAppBuilder ConfigureServices(Action<IServiceCollection> configure)
   {
+    _ = configure;
     return this;
   }
 
-  public virtual NuruAppBuilder UseTerminal(ITerminal terminal)
+  public NuruAppBuilder UseTerminal(ITerminal terminal)
   {
     ArgumentNullException.ThrowIfNull(terminal);
     Terminal = terminal;
     return this;
   }
 
-  public virtual NuruAppBuilder UseTelemetry()
+  public NuruAppBuilder UseTelemetry()
   {
     return this;
   }
 
-  public virtual NuruAppBuilder UseTelemetry(Action<NuruTelemetryOptions> configure)
+  public NuruAppBuilder UseTelemetry(Action<NuruTelemetryOptions> configure)
+  {
+    _ = configure;
+    return this;
+  }
+
+  public NuruAppBuilder UseMicrosoftDependencyInjection()
   {
     return this;
   }
 
-  public virtual NuruAppBuilder UseMicrosoftDependencyInjection()
-  {
-    return this;
-  }
+  public NuruAppBuilder UseDirectInvoke() => this;
 
-  public virtual NuruAppBuilder UseDirectInvoke() => this;
+  public NuruAppBuilder UseVerbatimRendererOutput() => this;
 
-  public virtual NuruAppBuilder UseVerbatimRendererOutput() => this;
-
-  public virtual NuruAppBuilder UseProblemRendererForErrors() => this;
+  public NuruAppBuilder UseProblemRendererForErrors() => this;
 }

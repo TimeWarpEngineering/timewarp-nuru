@@ -21,10 +21,10 @@
 
 namespace TimeWarp.Nuru;
 
-public partial class NuruAppBuilder
+public sealed partial class NuruAppBuilder
 {
-  private protected ReplOptions? ReplOptions;
-  private protected ITerminal? Terminal;
+  private ReplOptions? ReplOptions;
+  private ITerminal? Terminal;
 
   internal Action<CompletionSourceRegistry>? CompletionRegistryConfiguration { get; set; }
 
@@ -36,25 +36,25 @@ public partial class NuruAppBuilder
       "The Services collection is not available on NuruAppBuilder. Use ConfigureServices(...) to register services. For a runtime Microsoft.Extensions.DependencyInjection container, call UseMicrosoftDependencyInjection() before ConfigureServices.");
 #pragma warning restore CA1822
 
-  public virtual NuruAppBuilder AddBehavior(Type behaviorType)
+  public NuruAppBuilder AddBehavior(Type behaviorType)
   {
     _ = behaviorType;
     return this;
   }
 
-  public virtual NuruAppBuilder WithName(string name)
+  public NuruAppBuilder WithName(string name)
   {
     _ = name;
     return this;
   }
 
-  public virtual NuruAppBuilder WithDescription(string description)
+  public NuruAppBuilder WithDescription(string description)
   {
     _ = description;
     return this;
   }
 
-  public virtual NuruAppBuilder ConfigureHelp(Action<HelpOptions> configure)
+  public NuruAppBuilder ConfigureHelp(Action<HelpOptions> configure)
   {
     ArgumentNullException.ThrowIfNull(configure);
     return this;

@@ -360,7 +360,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
       ShouldCompileAsConsumer(Source, ["global::Gen75Status"], [],
         [
           "global::TimeWarp.Nuru.BehaviorContext", "global::TimeWarp.Nuru.TelemetryBehavior",
-          "global::Gen75AuditBehavior", "global::Gen75DeployCommand",
+          "global::Gen75AuditBehavior", "global::Gen75DeployCommand", "new global::Gen75Http(__httpClient_",
           "global::TimeWarp.Nuru.NuruAsyncLease.For", "global::TimeWarp.Nuru.NuruOtlpEndpoint.Configure", "Gen75Settings"
         ]);
       await Task.CompletedTask;

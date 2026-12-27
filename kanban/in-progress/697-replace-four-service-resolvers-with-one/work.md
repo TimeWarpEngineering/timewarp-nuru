@@ -19,9 +19,11 @@ Verified the four paths and renderer string check against the current tree. Task
 Round 1 fix M2 distinguishes an unsupported registration from a missing dependency. M1 remains marked wontfix in the review.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T19:36:39Z
 
+CI fix for PR #556, run 52161026121. The single-type AddHttpClient registration must resolve Gen75Http in the consumer endpoint handler.
+
 ## Results
 
-Delegates, endpoint handlers, behaviors and registered service constructors now share one resolver with the validator. It defers expression generation until cycle checks pass. Typed HTTP clients now reach behavior and service constructors. Missing required dependencies produce NURU050 or NURU051, while optional parameters and renderers keep their fallbacks without inspecting generated text. Factory, instance and inaccessible registrations retain their own diagnostics without extra missing-service errors.
+Delegates, endpoint handlers, behaviors and registered service constructors now share one resolver with the validator. It defers expression generation until cycle checks pass. Typed HTTP clients now reach behavior and service constructors. For AddHttpClient<TClient>, the generator uses TClient as both service and implementation. Missing required dependencies produce NURU050 or NURU051, while optional parameters and renderers keep their fallbacks without inspecting generated text. Factory, instance and inaccessible registrations retain their own diagnostics without extra missing-service errors.
 
 ### How to validate
 
@@ -45,6 +47,14 @@ Delegates, endpoint handlers, behaviors and registered service constructors now 
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-42-extension-method-lowering-diagnostics.cs` passed 10 tests including all three registration variants.
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-67-delegate-handler-service-resolution.cs` passed 14 tests after moving the new cases to the existing generator-42 fixture to respect the file limit and using equality checks in the assertion expression tree.
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-82-registration-extraction.cs` passed 4 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable task store entry and 32 unmatched paths.
+
+#### CI fix for PR #556
+
+- Smoke by compiling the generator-75 consumer with AddHttpClient<Gen75Http> and an endpoint that requires Gen75Http.
+- Expect the handler to compile without NURU050 and the generated source to construct Gen75Http with the configured HTTP client.
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs` passed all 6 tests, including the endpoint case from run 52161026121.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable task store entry and 32 unmatched paths.
 
 ### Review disposition

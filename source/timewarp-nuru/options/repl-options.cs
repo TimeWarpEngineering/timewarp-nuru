@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// tests/Directory.Build.targets sets TimeWarp.Nuru.DisableHistoryByDefault to disable persistence
+// by default in test hosts, while apps keep PersistHistory set to true by default.
 // The AddRepl lambda runs at run time and populates this object, which the generated REPL uses
 // directly. The one exception is AutoStartWhenEmpty: ReplOptionsExtractor reads it at compile
 // time because it decides whether the generated default route starts the REPL, so it must be a

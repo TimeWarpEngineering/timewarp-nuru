@@ -1,11 +1,25 @@
 #!/usr/bin/env -S dotnet --
+#:package TimeWarp.Amuru
 #:project $(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj
 
 #region Purpose
 // Pins REPL history persistence: saving to and loading from the history file (Section 4 of the test plan).
 #endregion
 
+#region Design
+// The standalone Linux test uses setsid to probe the lock from another terminal session.
+// Mutex ownership is thread-affine, so the acquiring thread waits synchronously for the child.
+#endregion
+
 #if !JARIBU_MULTI
+if (args is ["--probe-history-mutex"])
+{
+  using Mutex mutex = ReplHistory.CreateHistoryMutex();
+  if (!mutex.WaitOne(0)) return 0;
+  mutex.ReleaseMutex();
+  return 1;
+}
+
 return await RunAllTests();
 #endif
 
@@ -127,6 +141,54 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
     {
       File.Delete(historyPath);
     }
+  }
+
+#if !JARIBU_MULTI
+  public static async Task Should_share_history_mutex_across_terminal_sessions()
+  {
+    if (!OperatingSystem.IsLinux()) return;
+
+    await Task.Run(ProbeHistoryMutex);
+  }
+
+  private static void ProbeHistoryMutex()
+  {
+    string[] arguments = Path.GetFileName(Environment.ProcessPath) == "dotnet"
+      ? ["--wait", Environment.ProcessPath!, Environment.GetCommandLineArgs()[0], "--probe-history-mutex"]
+      : ["--wait", Environment.ProcessPath!, "--probe-history-mutex"];
+
+    using Mutex mutex = ReplHistory.CreateHistoryMutex();
+    mutex.WaitOne(TimeSpan.FromSeconds(10)).ShouldBeTrue();
+    try
+    {
+      int exitCode = TimeWarp.Amuru.Shell.Builder("setsid")
+        .WithArguments(arguments)
+        .WithTimeout(TimeSpan.FromSeconds(10))
+        .RunAsync().GetAwaiter().GetResult();
+      exitCode.ShouldBe(0, "A separate terminal must see the held mutex");
+    }
+    finally
+    {
+      mutex.ReleaseMutex();
+    }
+  }
+#endif
+
+  public static async Task Should_clear_before_the_first_save_without_warning()
+  {
+    string directory = GetTestHistoryPath();
+    using TestTerminal testTerminal = new();
+    ReplOptions replOptions = new()
+    {
+      PersistHistory = true,
+      HistoryFilePath = Path.Combine(directory, "history")
+    };
+
+    new ReplHistory(replOptions, testTerminal).Clear();
+
+    testTerminal.OutputContains("Warning:").ShouldBeFalse();
+    Directory.Exists(directory).ShouldBeFalse();
+    await Task.CompletedTask;
   }
 
   public static async Task Should_create_missing_history_directory()

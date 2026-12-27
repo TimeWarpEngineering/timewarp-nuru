@@ -13,7 +13,7 @@
 // - Add skips ignored commands and an exact repeat of the last entry, and trims to MaxHistorySize.
 // - Add persists before execution. Clear deletes the file. Disposal never replays stale entries.
 // - Load keeps the newest occurrence of each command and atomically replaces a trimmed file.
-//   A per-user mutex serializes appends and clears with the whole read/replace operation.
+//   A per-user mutex across terminal sessions serializes appends and clears with the whole read/replace operation.
 //   An abandoned mutex grants ownership to the next waiter after a process dies.
 //   Append checks the final byte because an interrupted write may lack its newline.
 // - The default path is per app: ~/.nuru/history/<app name>, unless HistoryFilePath is set.
@@ -94,7 +94,10 @@ internal sealed class ReplHistory
   public void Clear()
   {
     Items.Clear();
-    WithHistoryFile("delete", File.Delete);
+    WithHistoryFile("delete", path =>
+    {
+      if (File.Exists(path)) File.Delete(path);
+    });
   }
 
   public bool ShouldIgnore(string command)
@@ -147,6 +150,13 @@ internal sealed class ReplHistory
     }
   }
 
+  internal static Mutex CreateHistoryMutex() =>
+    new(false, "TimeWarp.Nuru.History", new NamedWaitHandleOptions
+    {
+      CurrentUserOnly = true,
+      CurrentSessionOnly = false
+    });
+
   private void WithHistoryFile(string operation, Action<string> action)
   {
     if (!ReplOptions.PersistHistory) return;
@@ -154,7 +164,7 @@ internal sealed class ReplHistory
     string path = GetHistoryFilePath();
     try
     {
-      using Mutex mutex = new(false, "TimeWarp.Nuru.History", new NamedWaitHandleOptions { CurrentUserOnly = true });
+      using Mutex mutex = CreateHistoryMutex();
       try
       {
         mutex.WaitOne();

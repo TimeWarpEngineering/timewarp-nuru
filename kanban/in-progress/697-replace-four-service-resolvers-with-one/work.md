@@ -47,6 +47,14 @@ Delegates, endpoint handlers, behaviors and registered service constructors now 
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-82-registration-extraction.cs` passed 4 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable task store entry and 32 unmatched paths.
 
+### Review disposition
+
+- Two rounds at effort 2 with the general reviewer. Disposition is accepted-exceptions with 0 open findings.
+- M2 (bug) is fixed. Unsupported registrations report only NURU053 or NURU054.
+- M1 (nit) is wontfix because its trigger is constructed. One class registered under two interfaces, where another service's constructor takes the second interface, still passes validation and then makes the generator throw (CS8785). Round 1 found no org app with this setup.
+- The record is in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M2
+- Round 2: Done

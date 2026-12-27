@@ -25,7 +25,7 @@
 ## Review
 
 - Round 1 requested changes. Fix pass 2 addressed M1 and M2.
-
+- Round 2: Blocked — open M3
 ## Notes
 
 The review's assumption that deleting clipboard access removes the last use of Amuru no longer holds. Commit `31dd34267` added `source/timewarp-nuru/capabilities/capability-search.cs`. Its `SearchAsync` calls `Shell.Builder("nuru")` and uses `CommandOutput` to forward stdout, stderr and the exit code. The generated routes call this method for `--capabilities --search`. Removing the package and its global import would break compilation. `BannedSymbols.txt` directs process execution through Amuru and bans `System.Diagnostics.ProcessStartInfo`.
@@ -61,6 +61,9 @@ Removed the REPL's system clipboard helpers, Paste action, Ctrl+V bindings and u
 - M1: `changelog.md` now documents the removed `Paste` action and Ctrl+V bindings. M2: `MultilineBuffer.InsertText` and its private helper were removed along with their insertion tests.
 - The goal restatement matches the task. No misread.
 - Findings: `review/round-1/merged.md` (written by the host).
+- Round 2 (effort 3, roster: general) reviewed b262c50d0. M1 and M2 are fixed. One new suggestion is open, so there is no final disposition yet.
+- Round 2 counts: 0 bugs. 3 suggestions, 1 open (M3) and 2 fixed (M1, M2). 0 nits.
+- M3: `documentation/user/features/repl-key-bindings.md`, taken from master in the merge, still lists the removed Paste and Ctrl+V row and says that cut uses the clipboard.
 
 ### Merge conflict validation
 

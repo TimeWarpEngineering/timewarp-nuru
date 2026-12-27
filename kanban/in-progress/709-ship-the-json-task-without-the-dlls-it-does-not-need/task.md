@@ -11,7 +11,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-package-08:** The JSON task ships 12 MB it does not need, and runs slower because of it.
+- [x] **RR-package-08:** The JSON task ships 12 MB it does not need, and runs slower because of it.
 
 ## What to do
 

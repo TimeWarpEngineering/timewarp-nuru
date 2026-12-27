@@ -24,6 +24,7 @@ Repair the first steps, the links and the performance numbers
 
 Before deleting the tutorials index, the scan found 68 broken links among 475 relative paths across 27 affected Markdown files. It excluded kanban and .agent/workspace, as in the review. All six tutorial targets were missing. Removed the one incoming index link and the obsolete Cocona sample references. The new samples check tests inline local paths, including images, and skips external URLs and heading fragments.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T14:44:06Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 206bc711-fe2c-4b20-9ab7-d4ae96ffd162, max-turns 200, artifacts verdict.json — 2026-12-27T14:46:35Z
 
 ## Results
 
@@ -35,3 +36,7 @@ The README and getting-started guide install Nuru 4.0 prereleases and give runna
 - `./bin/dev build` passed. No standalone test references VerifySamplesCommand or MarkdownLinks. The changed test plans are Markdown.
 - `./bin/dev verify-samples --category hybrid` rejected a temporary link to `missing-719.md#example` in readme.md as expected. After removing it, the check passed and all four hybrid samples built. An independent scan found zero missing paths among 483 relative links.
 - `ganda repo audit --fix` passed with 47 checks, zero failures and three warnings. The report lists other active task kitchens, an unavailable task store read and 33 unmatched written paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5

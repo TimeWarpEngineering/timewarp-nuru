@@ -29,6 +29,14 @@ Confirmed RR-devcli-04 against the claimed tree. Both checks run unconditionally
 - M1 documentation fix — `./bin/dev doctor --only nuget` passed both checks as not applicable in timewarp-nuru, as the updated guide and README describe. No test file changed or was requested for this fix.
 - M1 `ganda repo audit --fix` passed 47 checks with 0 failures and the same 3 warnings.
 
+### Review disposition
+
+- Accepted exceptions after 2 rounds, effort 1, roster `general`. Final counts: 0 open, 1 fixed (M1, suggestion), 1 wontfix (M2, nit).
+- M1 fixed in e6acf2212: the doctor guide and the DevCli readme say when both checks apply, and the wrong timewarp-nuru example is gone.
+- M2 wontfix, decided by the reviewer: an invalid `checkVersionConfig.feeds` value reads as not applicable in doctor. The trigger is constructed, and `dev check-version` and `dev release` still refuse the value.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md` (written by the host).
+
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done

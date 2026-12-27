@@ -9,9 +9,9 @@
 
 #region Purpose
 // Kanban 529: the consumer-compile lane. Generated code is part of the consumer's assembly, so it may
-// name only the public surface of the TimeWarp.Nuru* runtime assemblies. Every repo test assembly is
-// listed in internals-visible-to.g.cs, so a generated reference to an internal type or member
-// compiles in every other repo test and still fails in a real consumer with CS0122 (kanban 528:
+// name only the public surface of the TimeWarp.Nuru* runtime assemblies. The shared test assembly
+// has friend access, so a generated reference to an internal type or member can compile in
+// repo tests and still fail in a real consumer with CS0122 (kanban 528:
 // AddCheckUpdatesRoute named the internal CheckUpdatesJsonSerializerContext).
 #endregion
 

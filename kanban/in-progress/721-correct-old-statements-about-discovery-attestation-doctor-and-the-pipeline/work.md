@@ -17,6 +17,11 @@ Correct old statements about discovery, attestation, doctor and the pipeline
 
 - Implementation: 01a2b801-ef7d-7bf1-a477-de45836a0c79 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T15:08:15Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d60fb042-d201-41de-a4e5-4f0c22dd18a3, max-turns 80, artifacts verdict.json, disposition.md — 2026-12-27T15:10:07Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -36,3 +41,11 @@ Corrected the route discovery and build comments, the workflow attestation optio
 - `./bin/dev build` passed.
 - No test files applied. Verified that all C# edits were comments and no executable code changed.
 - `ganda repo audit --fix` passed with 47 checks, zero failures and three warnings. The report noted other active tasks, a task store read failure and unmatched paths.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`, reviewed at 1026acc6c.
+- Findings: 0 bugs, 0 suggestions, 1 nit (`wontfix`). Open: 0.
+- Disposition: `accepted-exceptions`.
+- M1 (nit, `wontfix`): the Design region in `dev-doctor-nuget-checks.cs:18-19` still says a source with no credential makes every restore fail with 401, which this task corrected in `dev-doctor.md`. This card does not name that sentence. It is the reason given for the token write that task 724 removes, so task 724 should correct it.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.

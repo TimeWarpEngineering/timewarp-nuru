@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-ci-tool-03:** dev build --clean does not clean what it builds.
-- [ ] **RR-ci-tool-05:** dev analyze depends on a tool that nothing installs.
-- [ ] **RR-ci-tool-13:** The telemetry proof is 772 lines that nothing runs.
+- [x] **RR-ci-tool-03:** dev build --clean does not clean what it builds.
+- [x] **RR-ci-tool-05:** dev analyze depends on a tool that nothing installs.
+- [x] **RR-ci-tool-13:** The telemetry proof is 772 lines that nothing runs.
 
 ## What to do
 

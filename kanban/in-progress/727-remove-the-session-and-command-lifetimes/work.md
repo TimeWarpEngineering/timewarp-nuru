@@ -27,7 +27,9 @@ Removed the session and command registrations, caches, construction provider and
 
 ### Review disposition
 
-- Round 1 (2026-12-27, effort 3, roster `general`) reviewed 8e42a84bf. Open: 1 suggestion (M1, stale lifetime text in the unreleased changelog) and 1 nit (M2, unused global using). No bugs. Disposition pending a fix pass. Files are under `review/round-1/`.
+- Round 1 (2026-12-27, effort 3, roster `general`) reviewed 8e42a84bf. Open: 1 suggestion (M1, stale lifetime text in the unreleased changelog) and 1 nit (M2, unused global using). No bugs. Sent to a fix pass. Files are under `review/round-1/`.
+- Round 2 (2026-12-27, effort 1, roster `general`) reviewed the fix delta 8e42a84bf..5919b8bb7. M1 and M2 are fixed and there are no new findings. Files are under `review/round-2/`.
+- Final counts: 0 open, 2 fixed (1 suggestion, 1 nit), 0 wontfix. Disposition: `clean`.
 
 ### How to validate
 
@@ -64,3 +66,4 @@ Merged origin/master at 57f4efd8a into the task branch. Compared the Removed sec
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done

@@ -19,7 +19,7 @@ Task 709 implementer, 2026-12-27, claimed task worktree.
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 Both the pack list and the layout check still required all eight DLLs. The SDK Roslyn ceiling remains in .editorconfig. Before editing product code, I restored a net11.0 consumer from isolated feeds for 4.0.0-beta.31 with and without the six support DLLs listed in review 643. Both generated the same context for a query returning an Item record. The shared fallback excluded TimeWarp.Nuru.
@@ -27,6 +27,8 @@ Both the pack list and the layout check still required all eight DLLs. The SDK R
 ## Results
 
 The JSON task now loads Roslyn from the SDK selected by MSBuild. The package and layout check retain the task, analyzer and decompiler under build/net11.0. Removing eight DLLs saves 12,247,912 uncompressed bytes. In three local rebuilds per configuration, median task time fell from 1,120 ms to 502 ms with byte-identical generated contexts.
+
+Review disposition: clean after 2 rounds at effort 1 (roster: general). One nit was raised (M1, a stale comment in Directory.Packages.props) and fixed. No findings are open or wontfix. See `review/review-framework.md` and `review/round-2/merged.md`.
 
 ### How to validate
 

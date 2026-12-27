@@ -37,6 +37,7 @@ Fix pass 2 — M1–M5 cover queued connections, interrupted reads, safe retries
 - Round 1: Blocked — open M1, M2, M3, M4, M5
 - Round 2: Blocked — open M6, M7, M8
 - Round 3: Blocked — open M9
+- Round 4: Done
 ## Notes
 
 The forwarder now returns a non-null result. Custom forwarders should use `NuruForwardResult.RunHere()` for local execution. Client stop callers must handle `NuruDaemonStopResult` instead of a Boolean. The generated CLI still uses the existing int-returning stop route and nullable exit-code forwarding helper. Auto can execute locally after an explicit pre-execution refusal. An ambiguous disconnect never triggers a retry.
@@ -46,6 +47,10 @@ The first test run exposed existing TWA0023 lambda names in the daemon fixtures 
 ## Results
 
 The daemon counts accepted connections under the idle lock, removes the socket path and drains queued connections before closing the listener. It replies `stopping` to requests that cannot start. Auto can then run locally. After a shutdown refusal or a failed connection following a successful ping, AutoStart and Require probe for a replacement, start one if needed and retry once. A failed replacement launch reports the reason with one error prefix. A lost reply never triggers another attempt. Four concurrent clients exercised ten short idle shutdowns without losing a connected request. It continues serving after accept errors and malformed requests. Forwarding distinguishes local execution, command completion, safe refusal, and a lost reply. The CLI reports a server still answering after the stop deadline as a failure and includes the child's stderr when startup fails.
+
+### Review disposition
+
+Clean after 4 rounds with one general reviewer. All nine findings are fixed (M1, M2, M3, M6 and M9 bugs; M4, M5 and M7 suggestions; M8 nit). None are open or wontfix. The findings are in `review/round-1/` to `review/round-4/`, and `review/round-4/merged.md` has the final status.
 
 ### How to validate
 

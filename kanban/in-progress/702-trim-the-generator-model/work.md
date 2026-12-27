@@ -3,6 +3,7 @@
 - Implementation under ganda task work 702, 2026-12-27. Tasks 688 and 701 are in done.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), audit deferred to verify — 2026-12-27T11:36:15Z
 - Verify: merged origin/master (788cee530) after the source-file-line-cap refusal "source-file-line-cap" — 2026-12-27T11:37:00Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 408c5940-69a4-4a0f-82bf-447798933779, max-turns 200, artifacts verdict.json — 2026-12-27T11:39:00Z
 
 ## Goal (implementer restatement)
 
@@ -16,6 +17,10 @@
 - Check that each place still looks as described before changing it. Drop any part that does not hold and say so here.
 - Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Verified the challenge list against the claimed tree. Task 688 made ParameterBinding.DefaultValueExpression live in route rebinding and handler emission, HasDefaultValue in JSON argument emission, and IsFromRoute in route rebinding. Kept all three. The separate custom converter type names and ConstructorParameter defaults also remain live.
@@ -26,6 +31,11 @@
 ## Results
 
 The generator now uses the existing MessageType enum for route classification and a single constructor parameter list for dependency resolution and validation. The app model keeps REPL registration and auto-start as separate flags. Removed unused model types, metadata and extraction paths while preserving the parameter defaults and binding checks used by current emitters. Builder coverage now checks the four message types and both REPL flags.
+
+### Review
+
+- Round 1, effort 3, roster general, reviewed 0a3c223ad. No findings (bug 0, suggestion 0, nit 0). Disposition: clean.
+- Files are under `review/`: `review-framework.md` and `round-1/`.
 
 ### How to validate
 

@@ -23,14 +23,12 @@ internal static partial class EndpointExtractor
       ParameterDefinition { IsCatchAll: true } parameterDefinition =>
         ParameterBinding.FromCatchAll(name, parameterDefinition.ResolvedClrTypeName!, parameterDefinition.Name),
       ParameterDefinition parameterDefinition =>
-        ParameterBinding.FromParameter(name, parameterDefinition.ResolvedClrTypeName!, parameterDefinition.Name, parameterDefinition.IsOptional,
-          requiresConversion: parameterDefinition.ResolvedClrTypeName != "global::System.String"),
+        ParameterBinding.FromParameter(name, parameterDefinition.ResolvedClrTypeName!, parameterDefinition.Name, parameterDefinition.IsOptional),
       OptionDefinition { IsFlag: true } optionDefinition =>
         ParameterBinding.FromFlag(name, optionDefinition.LongForm!),
       OptionDefinition optionDefinition =>
         ParameterBinding.FromOption(name, optionDefinition.ResolvedClrTypeName!, optionDefinition.LongForm!, optionDefinition.IsOptional,
           isArray: optionDefinition.IsRepeated,
-          requiresConversion: optionDefinition.ResolvedClrTypeName != "global::System.String",
           isEnumType: HandlerExtractor.IsEnumBindableType(propertySymbol.Type)),
       _ => throw new InvalidOperationException("A property must be a parameter or option.")
     };

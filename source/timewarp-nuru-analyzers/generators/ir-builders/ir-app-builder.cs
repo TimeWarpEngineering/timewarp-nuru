@@ -36,7 +36,7 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
   private bool HasHelp;
   private HelpModel? OptionsHelpModel;
   private bool HasRepl;
-  private ReplModel? OptionsReplModel;
+  private bool AutoStartWhenEmpty;
   private bool HasConfiguration;
   private bool HasCheckUpdatesRoute;
   private McpRouteModel? McpRouteModel;
@@ -95,17 +95,10 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     return (TSelf)this;
   }
 
-  public TSelf AddRepl()
+  public TSelf AddRepl(bool autoStartWhenEmpty = false)
   {
     HasRepl = true;
-    OptionsReplModel = ReplModel.DefaultReplModel;
-    return (TSelf)this;
-  }
-
-  public TSelf AddRepl(ReplModel optionsReplModel)
-  {
-    HasRepl = true;
-    OptionsReplModel = optionsReplModel;
+    AutoStartWhenEmpty = autoStartWhenEmpty;
     return (TSelf)this;
   }
 
@@ -215,7 +208,7 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
       HasHelp: HasHelp,
       OptionsHelpModel: OptionsHelpModel,
       HasRepl: HasRepl,
-      OptionsReplModel: OptionsReplModel,
+      AutoStartWhenEmpty: AutoStartWhenEmpty,
       HasConfiguration: HasConfiguration,
       HasCheckUpdatesRoute: HasCheckUpdatesRoute,
       RoutesEquatableArray: [.. Routes],
@@ -266,8 +259,7 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
   IIrAppBuilder IIrAppBuilder.WithDescription(string description) => WithDescription(description);
   IIrAppBuilder IIrAppBuilder.WithAiPrompt(string aiPrompt) => WithAiPrompt(aiPrompt);
   IIrAppBuilder IIrAppBuilder.ConfigureHelp(HelpModel optionsHelpModel) => ConfigureHelp(optionsHelpModel);
-  IIrAppBuilder IIrAppBuilder.AddRepl() => AddRepl();
-  IIrAppBuilder IIrAppBuilder.AddRepl(ReplModel optionsReplModel) => AddRepl(optionsReplModel);
+  IIrAppBuilder IIrAppBuilder.AddRepl(bool autoStartWhenEmpty) => AddRepl(autoStartWhenEmpty);
   IIrAppBuilder IIrAppBuilder.AddConfiguration() => AddConfiguration();
   IIrAppBuilder IIrAppBuilder.SetLoggingConfiguration(LoggingConfiguration loggingConfiguration) => SetLoggingConfiguration(loggingConfiguration);
   IIrAppBuilder IIrAppBuilder.AddHttpClientConfiguration(HttpClientConfiguration httpClientConfiguration) => AddHttpClientConfiguration(httpClientConfiguration);

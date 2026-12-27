@@ -147,9 +147,6 @@ public sealed partial class DslInterpreter
       UnbalancedBracesError eUnbalancedBracesError =>
         Diagnostic.Create(DiagnosticDescriptors.UnbalancedBracesDiagnosticDescriptor, location, eUnbalancedBracesError.Pattern),
 
-      InvalidOptionFormatError eInvalidOptionFormatError =>
-        Diagnostic.Create(DiagnosticDescriptors.InvalidOptionFormatDiagnosticDescriptor, location, eInvalidOptionFormatError.InvalidOption),
-
       InvalidTypeConstraintError eInvalidTypeConstraintError =>
         Diagnostic.Create(DiagnosticDescriptors.InvalidTypeConstraintDiagnosticDescriptor, location, eInvalidTypeConstraintError.InvalidType),
 

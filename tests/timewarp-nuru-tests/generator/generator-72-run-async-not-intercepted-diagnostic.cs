@@ -104,6 +104,31 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotIntercepted
       await Task.CompletedTask;
     }
 
+    public static async Task Should_warn_only_for_untraced_repl_calls()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+        NuruApp app = NuruApp.CreateBuilder()
+          .AddRepl()
+          .Map("work").WithHandler(() => "work").AsCommand().Done()
+          .Build();
+        await app.RunReplAsync();
+        return await app.RunAsync(args);
+
+        static System.Threading.Tasks.Task<int>? Run(NuruApp? target) => target?.RunReplAsync();
+        """;
+
+      GeneratorRun generatorRun = Run(Source);
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      Diagnostic[] warnings = I001(generatorRun);
+      warnings.Length.ShouldBe(1, Describe(generatorRun.GeneratorDiagnostics));
+      warnings[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("RunReplAsync()");
+      warnings[0].Location.GetLineSpan().StartLinePosition.Line.ShouldBe(8);
+      generatorRun.GeneratorDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "NURU_I002");
+
+      await Task.CompletedTask;
+    }
+
     public static async Task Should_warn_for_run_async_on_a_parameter()
     {
       const string Source = """

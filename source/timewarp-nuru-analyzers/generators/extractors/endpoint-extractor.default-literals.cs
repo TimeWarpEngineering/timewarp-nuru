@@ -203,14 +203,4 @@ internal static partial class EndpointExtractor
 
     return text + suffix;
   }
-
-  private static string? ExtractPropertyDefaultValue(PropertyDeclarationSyntax propertyDeclarationSyntax)
-  {
-    if (propertyDeclarationSyntax.Initializer?.Value is { } initializerValueExpressionSyntax)
-    {
-      return initializerValueExpressionSyntax.ToString();
-    }
-
-    return null;
-  }
 }

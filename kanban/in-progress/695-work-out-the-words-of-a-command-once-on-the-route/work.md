@@ -27,6 +27,8 @@ Confirmed RR-x-06 before editing. RouteDefinition splits the group for catalog, 
 - Fix pass 4 traced all 12 failures in [run 52101676710](https://github.com/TimeWarpEngineering/timewarp-nuru/actions/runs/52101676710) to the retired example server. CI tested d1ca4846f on base 9af1c7a75. Its GetExampleTool read the live master copy of samples/examples.json and received HTTP 404 without a cached manifest.
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, audit deferred to verify — 2026-12-27T11:50:44Z
 
+- Resolved the conflict with origin/master (9aff56c53). Task 702 removed the unused GroupHierarchyBuilder. Its only task 695 edit read GroupWords, which remains on the route for active consumers.
+
 ## Results
 
 Each route now supplies its primary spelling and aliases with independent specificity scores. Dispatch and overlap checks agree on their order. JSON binding, help and completion use the same parsed segments and prefixes. Generated endpoints publish the main spelling’s literal words, including group prefixes. MCP uses only these words to name tools, so descriptions cannot leak into names. Older catalogs still deserialize. Missing and empty word lists both produce the default tool name.
@@ -92,6 +94,19 @@ Smoke by checking the new PR merge tree for tests/timewarp-nuru-mcp-tests and ru
 - `./bin/dev build` passed with zero warnings and errors.
 - `Configuration=Release ./bin/dev test tests/timewarp-nuru-mcp-tests/mcp-01-example-retrieval.cs` passed all 12 tests on the task branch.
 - `ganda repo audit --fix` refused the shrink-only line-cap baseline at 2026-12-27T11:50:39Z (46 passed, 1 failed, 3 warnings). The branch still lists tests/timewarp-nuru-mcp-tests/mcp-test-plan.md in .tools/timewarp/ganda/audit/line-cap-baseline.json. Current origin/master removed that entry with the test plan. Verify must bring in the newer base and repeat the audit.
+
+Conflict resolution gates for 9aff56c53
+
+Smoke by running the five files below in one sequential invocation. Expect nested prefixes and aliases to dispatch correctly and group help and capabilities to retain their hierarchy.
+
+- `./bin/dev build` passed after `dotnet run --file tools/dev-cli/dev.cs -- self-install` refreshed the stale build list that referenced the removed MCP project.
+- `Configuration=Release ./bin/dev test` passed all 28 tests.
+  - `tests/timewarp-nuru-tests/routing/routing-27-nested-route-groups.cs` passed 4.
+  - `tests/timewarp-nuru-tests/routing/routing-28-group-alias.cs` passed 7.
+  - `tests/timewarp-nuru-tests/routing/routing-29-multiword-group-alias.cs` passed 4.
+  - `tests/timewarp-nuru-tests/help/help-04-group-level-help.cs` passed 6.
+  - `tests/timewarp-nuru-tests/capabilities/capabilities-03-groups.cs` passed 7.
+- `ganda repo audit --fix` passed 47 checks with zero failures and three warnings.
 
 ### Review
 

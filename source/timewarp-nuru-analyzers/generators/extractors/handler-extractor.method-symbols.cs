@@ -45,7 +45,6 @@ internal static partial class HandlerExtractor
           segmentName: parameterSymbol.Name.ToLowerInvariant(),
           isOptional: isOptional,
           defaultValue: defaultValue,
-          requiresConversion: typeName != "global::System.String",
           isEnumType: isEnumType));
       }
     }
@@ -99,7 +98,6 @@ internal static partial class HandlerExtractor
           segmentName: parameterSymbol.Name.ToLowerInvariant(),
           isOptional: isOptional,
           defaultValue: defaultValue,
-          requiresConversion: typeName != "global::System.String",
           isEnumType: isEnumType));
       }
     }

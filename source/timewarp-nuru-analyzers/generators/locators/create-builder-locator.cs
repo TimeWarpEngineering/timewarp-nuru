@@ -27,27 +27,4 @@ internal static class CreateBuilderLocator
 
     return false;
   }
-
-  public static InvocationExpressionSyntax? Extract
-  (
-    GeneratorSyntaxContext generatorSyntaxContext,
-    CancellationToken cancellationToken
-  )
-  {
-    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax invocationExpressionSyntax)
-      return null;
-
-    SymbolInfo symbolInfo = generatorSyntaxContext.SemanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
-
-    if (symbolInfo.Symbol is not IMethodSymbol methodSymbol)
-      return null;
-
-    if (methodSymbol.ContainingType?.Name != TypeName)
-      return null;
-
-    if (methodSymbol.Name != MethodName)
-      return null;
-
-    return invocationExpressionSyntax;
-  }
 }

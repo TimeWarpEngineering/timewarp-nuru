@@ -98,7 +98,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     int appFileCount = DiscoverEndpointsValidator.CountAppFiles(uniqueApps.Values);
 
     HashSet<string>? registeredResults = isDesignTimeBuild ? null : GetRegisteredJsonResults(compilation);
-    ImmutableHashSet<InterceptSiteModel>.Builder tracedRunAsyncSitesBuilder = ImmutableHashSet.CreateBuilder<InterceptSiteModel>();
+    ImmutableHashSet<(string MethodName, InterceptSiteModel Site)>.Builder tracedRunAsyncSitesBuilder = ImmutableHashSet.CreateBuilder<(string, InterceptSiteModel)>();
     bool hasLoggingConfigured = false;
     List<AppModel> apps = [];
     foreach ((string key, AppModel extractedAppModel) in uniqueApps)
@@ -109,8 +109,14 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         RoutesEquatableArray = ModelValidator.ValidatePatterns(extractedAppModel.RoutesEquatableArray, routeLocations, allDiagnostics)
       };
 
-      if (appModel.InterceptSitesByMethodEquatableArray.TryGetSites("RunAsync", out EquatableArray<InterceptSiteModel> sitesEquatableArray))
-        tracedRunAsyncSitesBuilder.UnionWith(sitesEquatableArray);
+      foreach (InterceptSiteGroup interceptSiteGroup in appModel.InterceptSitesByMethodEquatableArray)
+      {
+        if (interceptSiteGroup.MethodName is "RunAsync" or "RunReplAsync")
+        {
+          foreach (InterceptSiteModel interceptSiteModel in interceptSiteGroup.SitesEquatableArray)
+            tracedRunAsyncSitesBuilder.Add((interceptSiteGroup.MethodName, interceptSiteModel));
+        }
+      }
 
       hasLoggingConfigured |= appModel.HasLogging || (appModel.HasTelemetry && (appModel.OptionsTelemetryModel?.EnableLogging ?? true));
 
@@ -201,7 +207,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       ServiceResolverEmitter.IsConfigurationType(typeName) || ServiceResolverEmitter.TryGetOptionsInnerType(typeName, out _);
 
     return appModel.ServicesEquatableArray.Any(serviceDefinition =>
-        serviceDefinition.ConstructorDependencyTypesEquatableArray.Any(IsConfiguration) ||
         serviceDefinition.ConstructorParametersEquatableArray.Any(constructorParameter => IsConfiguration(constructorParameter.TypeName))) ||
       routes.Any(routeDefinition => routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray.Any(
         parameterBinding => IsConfiguration(parameterBinding.ParameterTypeName))) ||
@@ -335,6 +340,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
   private sealed record GeneratorModelWithDiagnostics(
     GeneratorModel? GeneratorModel,
     ImmutableArray<Diagnostic> Diagnostics,
-    ImmutableHashSet<InterceptSiteModel> TracedRunAsyncSites,
+    ImmutableHashSet<(string MethodName, InterceptSiteModel Site)> TracedRunAsyncSites,
     bool HasLoggingConfigured);
 }

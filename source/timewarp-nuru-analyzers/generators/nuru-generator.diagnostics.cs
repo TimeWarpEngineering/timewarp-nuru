@@ -1,5 +1,5 @@
 #region Purpose
-// Compile-time warning reporting for unintercepted RunAsync and logger configuration (NuruGenerator
+// Compile-time warning reporting for unintercepted entry points and logger configuration (NuruGenerator
 // partial).
 #endregion
 
@@ -50,7 +50,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
           DiagnosticDescriptors.DiscardedRunAsyncDiagnosticDescriptor, runAsyncCall.Location));
       }
 
-      if (runAsyncCall.InterceptSiteModel is not null && generatorModelWithDiagnostics?.TracedRunAsyncSites.Contains(runAsyncCall.InterceptSiteModel) == true)
+      if (runAsyncCall.InterceptSiteModel is not null && generatorModelWithDiagnostics?.TracedRunAsyncSites.Contains((runAsyncCall.MethodName, runAsyncCall.InterceptSiteModel)) == true)
         continue;
 
       if (errorScopes.Contains(runAsyncCall.ScopeLocation))
@@ -59,7 +59,8 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       sourceProductionContext.ReportDiagnostic(Diagnostic.Create(
         DiagnosticDescriptors.RunAsyncNotInterceptedDiagnosticDescriptor,
         runAsyncCall.Location,
-        runAsyncCall.ReceiverText));
+        runAsyncCall.ReceiverText,
+        runAsyncCall.MethodName));
     }
   }
 
@@ -71,8 +72,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         routeDefinition.HandlerDefinition.ServiceParameters.Concat(routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray)))
       .Select(parameterBinding => parameterBinding.ParameterTypeName)
       .Concat(generatorModel.AllServices.SelectMany(serviceDefinition =>
-        serviceDefinition.ConstructorParametersEquatableArray.Select(constructorParameter => constructorParameter.TypeName)
-          .Concat(serviceDefinition.ConstructorDependencyTypesEquatableArray)));
+        serviceDefinition.ConstructorParametersEquatableArray.Select(constructorParameter => constructorParameter.TypeName)));
 
     HashSet<string> reportedCategories = [with(StringComparer.Ordinal)];
     foreach (string typeName in loggerSiteTypes)

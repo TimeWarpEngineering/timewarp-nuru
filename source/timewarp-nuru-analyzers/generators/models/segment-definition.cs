@@ -7,7 +7,6 @@
 // - Specificity contributions: literal 1000; required parameter 100; optional parameter 50; catch-all 10;
 //   required option 75; optional option 25; end-of-options separator 0 (a structural marker, not a
 //   discriminator).
-// - `LiteralDefinition.NormalizedValue` is lowercased for matching.
 // - `ParameterDefinition.PatternSyntax` renders PatternParser syntax: `{name}`, `{name:type}`, `{name?}`,
 //   `{name:type?}`, `{*name:type}` for catch-all and `{**name}` for raw; optional is never `[name]`.
 //   `TypeConstraint` keeps a trailing `?` when the source wrote `{name:type?}`.
@@ -37,8 +36,6 @@ public sealed record LiteralDefinition(int Position, string Value)
   : SegmentDefinition(Position)
 {
   public override int SpecificityContribution => 1000;
-
-  public string NormalizedValue => Value.ToLowerInvariant();
 }
 
 public sealed record ParameterDefinition(
@@ -130,17 +127,6 @@ public sealed record OptionDefinition(
   public string? LongFormWithPrefix => LongForm is not null ? $"--{LongForm}" : null;
 
   public string? ShortFormWithPrefix => ShortForm is not null ? $"-{ShortForm}" : null;
-
-  public IEnumerable<string> AllForms
-  {
-    get
-    {
-      if (LongFormWithPrefix is not null)
-        yield return LongFormWithPrefix;
-      if (ShortFormWithPrefix is not null)
-        yield return ShortFormWithPrefix;
-    }
-  }
 
   public string PatternSyntax
   {

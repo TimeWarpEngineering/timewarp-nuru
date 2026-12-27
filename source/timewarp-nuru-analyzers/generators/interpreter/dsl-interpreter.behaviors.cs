@@ -14,8 +14,6 @@
 // - AddTypeConverter resolves the converter type with GetSymbolInfo, then GetTypeInfo; TypeKind.Error means
 //   unresolved. Failing both is a genuine generator error, never an unqualified or broken name.
 // - AddTypeConverter reports NURU_D001 when its argument is not a converter construction.
-// - AddBehavior's nested State class counts only when it inherits from BehaviorContext; otherwise it is
-//   ignored.
 // - Filter type extraction throws when a behavior implements more than one INuruBehavior<T>; a non-generic
 //   INuruBehavior or none yields a null filter.
 // - UseTerminal is a no-op because the terminal is runtime only.
@@ -53,8 +51,6 @@ public sealed partial class DslInterpreter
 
         ImmutableArray<ParameterBinding> constructorDeps = ExtractBehaviorConstructorDependencies(namedTypeSymbol);
 
-        string? stateTypeName = FindNestedStateClass(namedTypeSymbol);
-
         string? filterTypeName = ExtractBehaviorFilterType(namedTypeSymbol, invocationExpressionSyntax);
 
         BehaviorDefinition behaviorDefinition = filterTypeName is not null
@@ -62,13 +58,11 @@ public sealed partial class DslInterpreter
               typeName,
               filterTypeName,
               order: 0,
-              constructorDependenciesEquatableArray: constructorDeps,
-              stateTypeName: stateTypeName)
+              constructorDependenciesEquatableArray: constructorDeps)
           : BehaviorDefinition.ForAll(
               typeName,
               order: 0,
-              constructorDependenciesEquatableArray: constructorDeps,
-              stateTypeName: stateTypeName);
+              constructorDependenciesEquatableArray: constructorDeps);
 
         return irAppBuilder.AddBehavior(behaviorDefinition);
       }
@@ -121,28 +115,6 @@ public sealed partial class DslInterpreter
     }
 
     return dependenciesBuilder.ToImmutable();
-  }
-
-  private static string? FindNestedStateClass(INamedTypeSymbol behaviorNamedTypeSymbol)
-  {
-    INamedTypeSymbol? stateNamedTypeSymbol = behaviorNamedTypeSymbol.GetTypeMembers("State").FirstOrDefault();
-
-    if (stateNamedTypeSymbol is null)
-      return null;
-
-    INamedTypeSymbol? baseNamedTypeSymbol = stateNamedTypeSymbol.BaseType;
-    while (baseNamedTypeSymbol is not null)
-    {
-      if (baseNamedTypeSymbol.Name == "BehaviorContext" &&
-          baseNamedTypeSymbol.ContainingNamespace.ToDisplayString() == "TimeWarp.Nuru")
-      {
-        return stateNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-      }
-
-      baseNamedTypeSymbol = baseNamedTypeSymbol.BaseType;
-    }
-
-    return null;
   }
 
   private static object? DispatchUseTerminal(object? receiver)

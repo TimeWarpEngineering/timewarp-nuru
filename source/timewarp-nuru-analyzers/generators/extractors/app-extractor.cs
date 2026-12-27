@@ -10,9 +10,6 @@
 //   extracted once.
 // - When the Build() result is stored in a field, RunAsync/RunReplAsync calls on that field in other methods
 //   of the type are merged in as intercept sites, without duplicates.
-// - When a block yields several models, the one owning a call is matched by the intercept site's file path,
-//   line and column.
-// - Endpoint routes are appended after the fluent routes.
 // - When no model is produced, diagnostics collected before the abort must be returned through Failure(), not
 // Empty: the generator reports them from every result, and dropping them lets the app compile and then crash
 //   at runtime with "RunAsync was not intercepted".
@@ -41,134 +38,6 @@ internal static partial class AppExtractor
     "TimeWarp.Nuru",
     "TimeWarp.Terminal"
   ];
-
-  public static AppModel? Extract
-  (
-    GeneratorSyntaxContext generatorSyntaxContext,
-    CancellationToken cancellationToken
-  )
-  {
-    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax runAsyncInvocationExpressionSyntax)
-      return null;
-
-    CompilationUnitSyntax? compilationUnitSyntax = FindCompilationUnit(runAsyncInvocationExpressionSyntax);
-    if (compilationUnitSyntax is null)
-      return null;
-
-    DslInterpreter dslInterpreter = new(generatorSyntaxContext.SemanticModel, cancellationToken);
-    IReadOnlyList<AppModel> models;
-
-    BlockSyntax? blockSyntax = FindContainingBlock(runAsyncInvocationExpressionSyntax);
-    if (blockSyntax is not null)
-    {
-      models = dslInterpreter.Interpret(blockSyntax);
-    }
-    else
-    {
-      models = dslInterpreter.InterpretTopLevelStatements(compilationUnitSyntax);
-    }
-
-    if (models.Count == 0)
-      return null;
-
-    ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax, generatorSyntaxContext.SemanticModel, cancellationToken);
-
-    if (models.Count == 1)
-      return models[0] with { UserUsingsEquatableArray = userUsings };
-
-    InterceptSiteModel? currentInterceptSiteModel = InterceptSiteExtractor.Extract(generatorSyntaxContext.SemanticModel, runAsyncInvocationExpressionSyntax);
-    if (currentInterceptSiteModel is null)
-      return models[0] with { UserUsingsEquatableArray = userUsings };
-
-    foreach (AppModel appModel in models)
-    {
-      if (!appModel.InterceptSitesByMethodEquatableArray.TryGetSites("RunAsync", out EquatableArray<InterceptSiteModel> sitesEquatableArray))
-        continue;
-
-      foreach (InterceptSiteModel interceptSiteModel in sitesEquatableArray)
-      {
-        if (interceptSiteModel.FilePath == currentInterceptSiteModel.FilePath &&
-            interceptSiteModel.Line == currentInterceptSiteModel.Line &&
-            interceptSiteModel.Column == currentInterceptSiteModel.Column)
-        {
-          return appModel with { UserUsingsEquatableArray = userUsings };
-        }
-      }
-    }
-
-    return models[0] with { UserUsingsEquatableArray = userUsings };
-  }
-
-  public static AppModel? ExtractWithEndpoints
-  (
-    GeneratorSyntaxContext generatorSyntaxContext,
-    ImmutableArray<RouteDefinition> endpoints,
-    CancellationToken cancellationToken
-  )
-  {
-    AppModel? baseAppModel = Extract(generatorSyntaxContext, cancellationToken);
-    if (baseAppModel is null)
-      return null;
-
-    if (endpoints.Length == 0)
-      return baseAppModel;
-
-    ImmutableArray<RouteDefinition> mergedRoutes = baseAppModel.RoutesEquatableArray.AddRange(endpoints);
-
-    return baseAppModel with { RoutesEquatableArray = mergedRoutes };
-  }
-
-  public static ExtractionResult ExtractWithDiagnostics
-  (
-    GeneratorSyntaxContext generatorSyntaxContext,
-    CancellationToken cancellationToken
-  )
-  {
-    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax runAsyncInvocationExpressionSyntax)
-      return ExtractionResult.EmptyExtractionResult;
-
-    CompilationUnitSyntax? compilationUnitSyntax = FindCompilationUnit(runAsyncInvocationExpressionSyntax);
-    if (compilationUnitSyntax is null)
-      return ExtractionResult.EmptyExtractionResult;
-
-    DslInterpreter dslInterpreter = new(generatorSyntaxContext.SemanticModel, cancellationToken);
-    ExtractionResult extractionResult = dslInterpreter.ExtractFromEntryPointCall(runAsyncInvocationExpressionSyntax, isReplCall: false);
-
-    if (extractionResult.AppModel is not null)
-    {
-      ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax, generatorSyntaxContext.SemanticModel, cancellationToken);
-      AppModel withUsingsAppModel = extractionResult.AppModel with { UserUsingsEquatableArray = userUsings };
-      return new ExtractionResult(withUsingsAppModel, extractionResult.Diagnostics);
-    }
-
-    return extractionResult;
-  }
-
-  public static ExtractionResult ExtractRunReplAsyncWithDiagnostics
-  (
-    GeneratorSyntaxContext generatorSyntaxContext,
-    CancellationToken cancellationToken
-  )
-  {
-    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax runReplAsyncInvocationExpressionSyntax)
-      return ExtractionResult.EmptyExtractionResult;
-
-    CompilationUnitSyntax? compilationUnitSyntax = FindCompilationUnit(runReplAsyncInvocationExpressionSyntax);
-    if (compilationUnitSyntax is null)
-      return ExtractionResult.EmptyExtractionResult;
-
-    DslInterpreter dslInterpreter = new(generatorSyntaxContext.SemanticModel, cancellationToken);
-    ExtractionResult extractionResult = dslInterpreter.ExtractFromEntryPointCall(runReplAsyncInvocationExpressionSyntax, isReplCall: true);
-
-    if (extractionResult.AppModel is not null)
-    {
-      ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax, generatorSyntaxContext.SemanticModel, cancellationToken);
-      AppModel withUsingsAppModel = extractionResult.AppModel with { UserUsingsEquatableArray = userUsings };
-      return new ExtractionResult(withUsingsAppModel, extractionResult.Diagnostics);
-    }
-
-    return extractionResult;
-  }
 
   public static ExtractionResult ExtractFromBuildCall
   (
@@ -309,25 +178,5 @@ internal static partial class AppExtractor
     }
 
     return sitesBuilder.ToImmutable();
-  }
-
-  public static ExtractionResult ExtractWithEndpointsAndDiagnostics
-  (
-    GeneratorSyntaxContext generatorSyntaxContext,
-    ImmutableArray<RouteDefinition> endpoints,
-    CancellationToken cancellationToken
-  )
-  {
-    ExtractionResult baseExtractionResult = ExtractWithDiagnostics(generatorSyntaxContext, cancellationToken);
-    if (baseExtractionResult.AppModel is null)
-      return baseExtractionResult;
-
-    if (endpoints.Length == 0)
-      return baseExtractionResult;
-
-    ImmutableArray<RouteDefinition> mergedRoutes = baseExtractionResult.AppModel.RoutesEquatableArray.AddRange(endpoints);
-    AppModel mergedAppModel = baseExtractionResult.AppModel with { RoutesEquatableArray = mergedRoutes };
-
-    return new ExtractionResult(mergedAppModel, baseExtractionResult.Diagnostics);
   }
 }

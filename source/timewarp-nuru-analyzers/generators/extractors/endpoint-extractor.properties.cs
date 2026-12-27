@@ -23,7 +23,7 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
-  private static string InferMessageType(INamedTypeSymbol classNamedTypeSymbol)
+  private static MessageType InferMessageType(INamedTypeSymbol classNamedTypeSymbol)
   {
     bool isCommand = false;
     bool isIdempotent = false;
@@ -36,7 +36,7 @@ internal static partial class EndpointExtractor
       switch (interfaceNamedTypeSymbol.Name)
       {
         case "IQuery":
-          return "Query";
+          return MessageType.Query;
         case "IIdempotentCommand":
           isCommand = true;
           isIdempotent = true;
@@ -51,9 +51,9 @@ internal static partial class EndpointExtractor
     }
 
     if (!isCommand)
-      return "Unspecified";
+      return MessageType.Unspecified;
 
-    return isIdempotent ? "IdempotentCommand" : "Command";
+    return isIdempotent ? MessageType.IdempotentCommand : MessageType.Command;
   }
 
   private static bool IsMediatorInterface(INamedTypeSymbol interfaceNamedTypeSymbol) =>

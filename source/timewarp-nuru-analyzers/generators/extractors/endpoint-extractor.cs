@@ -53,7 +53,6 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 internal static partial class EndpointExtractor
 {
-  private const string NuruRouteAttributeName = "NuruRoute";
   private const string NuruRouteAliasAttributeName = "NuruRouteAlias";
   private const string NuruRouteExampleAttributeName = "NuruRouteExample";
   private const string DestructiveAttributeFullName = "TimeWarp.Contracts.DestructiveAttribute";
@@ -107,8 +106,8 @@ internal static partial class EndpointExtractor
     if (pattern is null)
       return EndpointExtractionResult.EmptyEndpointExtractionResult;
 
-    string messageType = InferMessageType(classNamedTypeSymbol);
-    if (!routeIdentity.HasNuruRoute && messageType == "Unspecified")
+    MessageType messageType = InferMessageType(classNamedTypeSymbol);
+    if (!routeIdentity.HasNuruRoute && messageType == MessageType.Unspecified)
       return EndpointExtractionResult.EmptyEndpointExtractionResult;
 
     Diagnostic? patternDiagnostic = ValidateRoutePattern(pattern, attributeLocation);

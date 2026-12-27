@@ -35,7 +35,6 @@ namespace TimeWarp.Nuru;
 [JsonSerializable(typeof(ParseError))]
 [JsonSerializable(typeof(InvalidParameterSyntaxError))]
 [JsonSerializable(typeof(UnbalancedBracesError))]
-[JsonSerializable(typeof(InvalidOptionFormatError))]
 [JsonSerializable(typeof(InvalidTypeConstraintError))]
 [JsonSerializable(typeof(InvalidCharacterError))]
 [JsonSerializable(typeof(UnexpectedTokenError))]

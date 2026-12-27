@@ -38,16 +38,6 @@ public record UnbalancedBracesError(
     $"Error at position {Position}: Unbalanced braces in route pattern: {Pattern}";
 }
 
-public record InvalidOptionFormatError(
-  int Position,
-  int Length,
-  string InvalidOption
-) : ParseError(Position, Length)
-{
-  public override string ToString() =>
-    $"Error at position {Position}: Invalid option format '{InvalidOption}' - options must start with '--' or '-'";
-}
-
 public record InvalidTypeConstraintError(
   int Position,
   int Length,

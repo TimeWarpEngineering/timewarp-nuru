@@ -24,7 +24,7 @@ internal static class ReplDefaultRouteValidator
     ArgumentNullException.ThrowIfNull(appModel);
     ArgumentNullException.ThrowIfNull(routeLocations);
 
-    if (!appModel.HasRepl || appModel.OptionsReplModel is not { AutoStartWhenEmpty: true })
+    if (!appModel.HasRepl || !appModel.AutoStartWhenEmpty)
       return [];
 
     List<Diagnostic> diagnostics = [];

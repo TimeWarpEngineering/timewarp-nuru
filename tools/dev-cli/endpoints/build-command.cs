@@ -8,11 +8,11 @@
 // Some projects are intentionally not built: timewarp-nuru-repl needs NuruApp properties not yet
 // implemented, timewarp-nuru-testapp-delegates has a catch-all parameter generator bug, and
 // benchmarks and samples are not needed for CI validation.
-// Order matters: timewarp-nuru-build must build before timewarp-nuru because timewarp-nuru
-// includes its output DLLs in the NuGet package via wildcard. timewarp-nuru also builds before mcp
-// so its first pack (GeneratePackageOnBuild) happens in its own step with the build-task payload
-// present. Otherwise the mcp ProjectReference side-effect-packs timewarp-nuru first and produces
-// hollow nupkgs. The explicit payload includes in timewarp-nuru.csproj are a second guard.
+// Build timewarp-nuru-build first so its DLLs are available when timewarp-nuru packs.
+// Build timewarp-nuru before the projects that reference it (mcphost, daemon, search)
+// so GeneratePackageOnBuild first packs it in its own Release step (task 461).
+// As a second guard, timewarp-nuru.csproj lists each DLL explicitly so a missing
+// file fails the pack instead of silently leaving the build tasks out of the package.
 #endregion
 
 namespace DevCli;
@@ -85,7 +85,6 @@ public sealed class BuildCommand : ICommand<Unit>
         "source/timewarp-nuru/timewarp-nuru.csproj",
         "source/timewarp-nuru-mcphost/timewarp-nuru-mcphost.csproj",
         "source/timewarp-nuru-daemon/timewarp-nuru-daemon.csproj",
-        "source/timewarp-nuru-mcp/timewarp-nuru-mcp.csproj",
         "source/timewarp-nuru-search/timewarp-nuru-search.csproj",
         "source/timewarp-nuru-devcli/timewarp-nuru-devcli.csproj"
       ];

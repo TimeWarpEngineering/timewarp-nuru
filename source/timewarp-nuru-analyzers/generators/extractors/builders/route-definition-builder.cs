@@ -7,8 +7,7 @@
 // - Pattern parsing -> segments
 // - Fluent chain analysis -> description, aliases
 // - Delegate analysis -> handler definition
-// - Middleware analysis -> pipeline definition
-// - Route registration context -> group prefix, order
+// - Route registration context -> group prefix
 // - Build() rebinds handler parameters to the route segments: the handler extractor marks every parameter as
 //   BindingSource.Parameter, so flags, options and catch-all need rebinding from the actual segments.
 // - Service and cancellation-token bindings are kept as they are during rebinding.
@@ -20,13 +19,11 @@ internal sealed class RouteDefinitionBuilder
 {
   private string? Pattern;
   private ImmutableArray<SegmentDefinition> Segments = [];
-  private string MessageType = "Unspecified";
+  private MessageType MessageType = MessageType.Unspecified;
   private string? Description;
   private HandlerDefinition? HandlerDefinition;
-  private PipelineDefinition? PipelineDefinition;
   private ImmutableArray<string> Aliases = [];
   private string? GroupPrefix;
-  private int Order;
   private ImmutableArray<InterfaceImplementationDefinition> Implements = [];
   private ImmutableArray<ExampleDefinition> Examples = [];
   private bool LocalOnly;
@@ -44,7 +41,7 @@ internal sealed class RouteDefinitionBuilder
     return this;
   }
 
-  public RouteDefinitionBuilder WithMessageType(string messageType)
+  public RouteDefinitionBuilder WithMessageType(MessageType messageType)
   {
     MessageType = messageType;
     return this;
@@ -62,18 +59,6 @@ internal sealed class RouteDefinitionBuilder
     return this;
   }
 
-  public RouteDefinitionBuilder WithPipeline(PipelineDefinition? pipelineDefinition)
-  {
-    PipelineDefinition = pipelineDefinition;
-    return this;
-  }
-
-  public RouteDefinitionBuilder WithAliases(ImmutableArray<string> aliases)
-  {
-    Aliases = aliases;
-    return this;
-  }
-
   public RouteDefinitionBuilder WithAlias(string alias)
   {
     Aliases = Aliases.Add(alias);
@@ -86,21 +71,9 @@ internal sealed class RouteDefinitionBuilder
     return this;
   }
 
-  public RouteDefinitionBuilder WithOrder(int order)
-  {
-    Order = order;
-    return this;
-  }
-
   public RouteDefinitionBuilder WithImplements(InterfaceImplementationDefinition interfaceImplementationDefinition)
   {
     Implements = Implements.Add(interfaceImplementationDefinition);
-    return this;
-  }
-
-  public RouteDefinitionBuilder WithImplements(ImmutableArray<InterfaceImplementationDefinition> implementations)
-  {
-    Implements = implementations;
     return this;
   }
 
@@ -143,10 +116,9 @@ internal sealed class RouteDefinitionBuilder
       MessageType: MessageType,
       Description: Description,
       HandlerDefinition: reboundHandlerDefinition,
-      PipelineDefinition: PipelineDefinition,
       AliasesEquatableArray: Aliases,
       GroupPrefix: GroupPrefix,
-      Order: Order,
+      Order: 0,
       ImplementsEquatableArray: Implements,
       ExamplesEquatableArray: Examples,
       IsLocalOnly: LocalOnly,

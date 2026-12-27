@@ -7,7 +7,7 @@
 
 An MCP tool and its CLI route therefore have the same name and take the same arguments. A request that `--json-args` rejects is rejected by `tools/call` with the same message. See [Agent invocation](agent-invocation.md) for the CLI side of the contract.
 
-The direction is Nuru routes to MCP tools. `TimeWarp.Nuru.McpBridge` (task 507) maps the other way, from `[McpServerTool]` methods to Nuru routes, and is a separate package. `TimeWarp.Nuru.Mcp` is the frozen dev-assist server and is not related to either.
+The direction is Nuru routes to MCP tools. `TimeWarp.Nuru.McpBridge` (task 507) maps the other way, from `[McpServerTool]` methods to Nuru routes, and is a separate package.
 
 ## Stdio: the built-in `mcp` route
 

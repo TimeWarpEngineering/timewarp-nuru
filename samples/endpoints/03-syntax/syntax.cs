@@ -6,13 +6,7 @@
 //
 // DSL: Endpoint (class-based with [NuruRoute], [Parameter], [Option] attributes)
 //
-// IMPORTANT: This file is used by the TimeWarp.Nuru MCP Server
-// ============================================================================
-// The MCP server extracts code snippets to provide syntax documentation
-// to AI assistants and IDE integrations.
-//
-// This file MUST compile successfully - it serves as both documentation
-// and validation that all syntax examples are correct and working.
+// This file serves as a syntax reference and must compile successfully.
 // ═══════════════════════════════════════════════════════════════════════════════
 #:project $(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj
 

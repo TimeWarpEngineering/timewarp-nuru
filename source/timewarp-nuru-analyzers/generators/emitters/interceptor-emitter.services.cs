@@ -247,17 +247,6 @@ internal static partial class InterceptorEmitter
           }
         }
       }
-
-      if (!serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
-      {
-        foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
-        {
-          if (FrameworkServices.IsFrameworkServiceType(depType))
-          {
-            frameworkTypes.Add(depType);
-          }
-        }
-      }
     }
 
     return frameworkTypes;

@@ -24,6 +24,8 @@ Kept user imports. The search project reproduced CS0433 when two logging assembl
 
 The first test location exceeded the 500-line limit. Moved the cases into the existing member and type name compilation harness and restored generator-75 unchanged. The table uses an interface for the generic service so Nuru recognizes it as an injected dependency.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:38:38Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:42:49Z
+- Conflict: verify found origin/master (5a7dd7e6d) conflicting in source/timewarp-nuru-analyzers/generators/emitters/handler-invoker-emitter.output.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T09:38:42Z
 
 ## Results
 

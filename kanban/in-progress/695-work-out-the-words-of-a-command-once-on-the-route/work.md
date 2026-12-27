@@ -120,9 +120,12 @@ Smoke by running the five files below in one sequential invocation. Expect neste
 - Disposition: accepted-exceptions. M5 (completion after a middle literal) is a constructed trigger that no route in this repo has. Findings are under `review/round-2/`.
 - Round 3 (roster: general) reviewed the delta 0c98509cf..1786bad3b, the generator-59 fix for CI run 52099231767. The new assertion does not weaken the check, and there are no new findings.
 - Final counts after round 3 are unchanged: 0 open, 4 fixed (M1 to M4), 1 wontfix (M5). Disposition: accepted-exceptions. Findings are under `review/round-3/`.
+- Round 4 (effort 1, roster: general) reviewed the delta 1786bad3b..0a204ea8d, fix pass 4 and the merge of origin/master (9aff56c53). All 12 failures in CI run 52101676710 are ExampleRetrieval cases that got HTTP 404 for the retired manifest, and the merge removes that suite. The merge keeps only task 695 edits on top of master, and there are no new findings.
+- Final counts after round 4 are unchanged: 0 open, 4 fixed (M1 to M4), 1 wontfix (M5). Disposition: accepted-exceptions. Findings are under `review/round-4/`. CI run 52105114664 on the merged tree was still pending at review time.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Done
 - Round 3: Done
+- Round 4: Done

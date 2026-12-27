@@ -10,6 +10,7 @@ Keep key bindings in one table.
 ## Session
 
 Task 704 in the claimed worktree. Confirmed the four handler dictionaries duplicate the catalog, the command looks up only a name, and startup accepts an object and string.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T12:28:20Z
 
 ## Results
 

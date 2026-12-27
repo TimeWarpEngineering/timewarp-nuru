@@ -65,6 +65,8 @@ The route guide now explains how generated dispatch scores each route form, with
 - Files: `review/review-framework.md` and `review/round-1/`.
 
 ### How to validate
+- Smoke — Compare design principle 2 with the fluent examples in the score table and the endpoint extractors in `endpoint-extractor.properties.cs` and `endpoint-extractor.option-attributes.cs`.
+- Expect — Fluent patterns use `?`. A nullable `[Parameter]` is optional. An `[Option]` defaults to optional unless `IsRequired = true`. Confirmed for M1 in the fix pass.
 
 - Smoke — Compare the score table with `SegmentDefinition.SpecificityContribution` and sum each example as `RouteForm` does. Check the brace and description examples against the parser.
 - Expect — `git commit --message {msg}` scores 2075. Both `delay {ms:int}` and `delay {duration}` score 1100. Missing and extra braces give NURU_P002 and NURU_P006 respectively. The help text retains parentheses and slashes.
@@ -72,5 +74,5 @@ The route guide now explains how generated dispatch scores each route form, with
 - Expect — The comparison matches all 62 actions and 261 bindings (Default 82, Emacs 72, Vi 56, VSCode 51). Emacs has no plain arrows. Default and Emacs include Alt+P, Alt+N and Alt+M. The history example resolves the home directory without relying on tilde expansion.
 - Catalog generation and comparison passed, including per-profile uniqueness and checks for the arrow and Alt bindings. The new source links resolve.
 - No test files or production code changed. No file-based test gate applies.
-- `./bin/dev build` passed for all seven projects.
-- `ganda repo audit --fix` passed with 47 checks, no failures and three warnings covering concurrent tasks, a failed task-store read and 84 unmatched paths.
+- `./bin/dev build` passed for all seven projects on both the initial and M1 fix passes.
+- `ganda repo audit --fix` passed on both the initial and M1 fix passes with 47 checks, no failures and three warnings covering concurrent tasks, a failed task-store read and 84 unmatched paths.

@@ -70,7 +70,7 @@ The pattern determines the points. In a fluent pattern, `test --verbose` scores 
 ## Key Design Principles
 
 1. **Specificity Wins**: More specific routes always match before general ones
-2. **Optional segments**: Mark optional segments explicitly in the pattern
+2. **Optional segments**: In a fluent pattern, mark optional segments with `?`. In an endpoint class, a nullable `[Parameter]` property is optional, and an `[Option]` is optional unless `IsRequired = true`.
 3. **Progressive Enhancement**: Add specific intercepts without breaking general patterns
 4. **Fallback Safety**: Always have a catch-all for unhandled cases
 5. **Order Matters**: Equal scores preserve the order of route forms supplied to the generator

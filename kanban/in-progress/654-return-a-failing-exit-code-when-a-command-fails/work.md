@@ -14,6 +14,7 @@ Return a failing exit code when a command fails
 
 2026-12-27. Verified the twelve entry points. The DevCli example moved to line 462.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:32:45Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ad729010-8a14-4428-8bd8-a33bf67a7bad, max-turns 200, artifacts verdict.json — 2026-12-27T00:35:02Z
 
 ## Spec corrections
 
@@ -38,3 +39,7 @@ Search now returns exit code 1 and reports failures on stderr, including failed 
 - Ran the Release search executable with `--capabilities --search deploy` in a temporary HOME with and without a PATH entry for `nuru`. Both returned 1 with the expected distinct diagnostics.
 - `./bin/dev verify-samples` passed all 68 sample builds with warnings treated as errors.
 - `ganda repo audit --fix` passed 47 checks with zero failures after fitting the skill provenance note within the line cap. Nonblocking reports covered another live task, a task store read and unmatched written paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4

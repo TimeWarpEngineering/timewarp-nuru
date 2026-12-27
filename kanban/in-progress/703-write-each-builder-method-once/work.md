@@ -2,6 +2,8 @@
 
 - Implementation of task 703 after task 686.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:58:13Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 3224f5ff-53e7-48cd-ae50-8bada7043390, max-turns 200, artifacts verdict.json — 2026-12-27T12:01:57Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T12:06:09Z
 
 ## Goal (implementer restatement)
 
@@ -13,14 +15,21 @@ Write each builder method once.
 - Delete ir-builders/abstractions/.
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
+- Fix round 1 findings M1 through M4. Preserve parent conversions, test route prefixes and correct the upgrade notes, completion reference and builder design notes.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
 Both findings still applied after 686. Sealing the runtime builder also required concrete receivers for completion, updates, MCP and daemon extensions. App-only Map and Build now extend EndpointBuilder<NuruAppBuilder>. The Build interceptor takes its receiver from Roslyn's method symbol. The interpreter passes the existing parse result to the shared route source.
 
+Round 1 fixes addressed M1 through M4. The interpreter now completes a route when Roslyn binds the endpoint conversion, before caching the parent. Updated the changelog, shell completion reference and design notes.
+
 ## Results
 
-Sealed NuruAppBuilder and replaced the separate app and group endpoint implementations with one builder typed by its parent. The interpreter now calls a single sealed IrAppBuilder with void configuration methods. Apps and groups share route creation, prefix accumulation and registration through IrRouteSource. Removed the forwarding interfaces and added coverage for an alias on a nested route.
+Sealed NuruAppBuilder and replaced the separate app and group endpoint implementations with one builder typed by its parent. The interpreter now calls a single sealed IrAppBuilder with void configuration methods. Apps and groups share route creation, prefix accumulation and registration through IrRouteSource. Removed the forwarding interfaces and added coverage for an alias on a nested route. Implicit conversions now return the correct parent so a subsequent route keeps its intended prefix.
 
 ### How to validate
 
@@ -32,3 +41,11 @@ Smoke with the build and the three files below in one dev test invocation. Expec
   - `tests/timewarp-nuru-tests/builder/builder-02-endpoint-builder-build.cs` passed 3/3.
   - `tests/timewarp-nuru-tests/routing/routing-27-nested-route-groups.cs` passed 4/4.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The report mentions other live walks, a live task store read failure and unmatched paths.
+
+#### Round 1 fixes
+
+Smoke with the generator test below. Expect `admin users` and root `status` after group conversion, then `list`, `ops jobs` and `ops daily run` after app conversion and group reassignment.
+
+- `./bin/dev build` passed with zero warnings and errors after correcting IDE0011.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-83-builder-coverage.cs` passed 5/5 after moving expected patterns to a static readonly field for CA1861.
+- `ganda repo audit --fix` passed 48 checks with 0 failures. Two warnings covered a task store read failure and 101 unmatched paths.

@@ -30,6 +30,7 @@ Removed the session and command registrations, caches, construction provider and
 
 - Round 1 (2026-12-27, effort 3, roster `general`) reviewed 8e42a84bf. Open: 1 suggestion (M1, stale lifetime text in the unreleased changelog) and 1 nit (M2, unused global using). No bugs. Sent to a fix pass. Files are under `review/round-1/`.
 - Round 2 (2026-12-27, effort 1, roster `general`) reviewed the fix delta 8e42a84bf..5919b8bb7. M1 and M2 are fixed and there are no new findings. Files are under `review/round-2/`.
+- Round 3 (2026-12-28, effort 1, roster `general`) reviewed the resume delta 5919b8bb7..dc1d7ab8f, which moves one changelog entry. M1 and M2 stay fixed and there are no new findings. A trial merge with origin/master at 88a456771 has no conflicts. Files are under `review/round-3/`.
 - Final counts: 0 open, 2 fixed (1 suggestion, 1 nit), 0 wontfix. Disposition: `clean`.
 
 ### How to validate
@@ -81,3 +82,4 @@ Moved the 727 removal below the 708 entry so the DevCli removal from 711 can lan
 
 - Round 1: Blocked — open M1, M2
 - Round 2: Done
+- Round 3: Done

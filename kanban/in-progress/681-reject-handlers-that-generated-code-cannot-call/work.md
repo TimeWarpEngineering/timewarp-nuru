@@ -14,10 +14,18 @@ Reject handlers that generated code cannot call
 - Change only what this card names. Stop before a release.
 - A finding that the review marked as not confirmed needs a check first: RR-surface-02, RR-parsing-10. If it does not hold in the current code, drop that part and say so in `work.md`.
 
+- Review M1 — Delete NURU_H004 from NoWarn and delete its comment line, keeping the comment’s closing marker on the CS8785 line.
+
 ## Session
 
 - 2026-12-27 implementation in claim 681.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T08:23:46Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ab8e3c37-14ca-473c-bea3-c67a55e1ab93, max-turns 120, artifacts verdict.json — 2026-12-27T08:27:57Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T08:31:27Z
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -27,10 +35,11 @@ Task 680 already omits an app with an extraction error. Raising H004 to an error
 
 ## Results
 
-NURU_H004 now stops generation for apps that register a local function or an inaccessible method group. Both bare and qualified references use Roslyn to check method and containing type accessibility, with an explicit check for file-local types. Local functions get their own message. H001, H003 and the AOT example now recommend handlers that generated code can call.
+NURU_H004 now stops generation for apps that register a local function or an inaccessible method group. Both bare and qualified references use Roslyn to check method and containing type accessibility, with an explicit check for file-local types. Local functions get their own message. H001, H003 and the AOT example now recommend handlers that generated code can call. Test projects now report H004 at compile time so invalid handlers cannot silently skip generation and fail at runtime.
 
 ### How to validate
 
+- Fix pass 2 repeated the gates below after removing the suppression and its baseline entry for M1.
 - Smoke — run the generator test file below against the built analyzer.
 - Expect — local functions, private methods and methods hidden by private or file-local types report H004 as an error without generated source or secondary C# errors. An accessible nested handler emits and compiles.
 - `./bin/dev build` passed with zero warnings and errors.

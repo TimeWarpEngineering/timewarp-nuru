@@ -26,7 +26,7 @@ Delete old scripts, reports and trials.
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Checked task 643's RR-surface-12 disposition and challenge against this checkout and snapshot 1bd08a7dd. The MCP runner, server script and MCP plan were already removed. The four remaining run scripts only forward to `tests/ci-tests/run-ci-tests.cs`.
@@ -53,3 +53,10 @@ Removed obsolete test wrappers, workspace reports, the unused delegates app, the
 - Expect — The token kind is `RouteTokenType`. The public parser returns ordered matchers in a `CompiledRoute`. The generator converts syntax nodes to `SegmentDefinition` records. All three entries matched the source.
 - Fix pass `./bin/dev build` passed. No test files changed or were named in either finding.
 - Fix pass `ganda repo audit --fix` passed 48 checks with zero failures and the same two warnings.
+
+### Review disposition
+
+- Disposition: `accepted-exceptions`. Two rounds, roster `general` (effort 3, then effort 1).
+- Final counts: 0 open, 2 fixed (M1 suggestion, M2 nit), 1 wontfix (M3 nit).
+- M3: the `CompiledRoute` glossary entry does not mention that a `--` separator produces no matcher. Accepted because the glossary does not call the separator a segment, and `compiler.cs` states the rule in its Design region.
+- Files: `review/review-framework.md`, `review/round-2/merged.md` and `review/disposition.md`.

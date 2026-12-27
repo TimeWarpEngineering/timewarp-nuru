@@ -68,8 +68,12 @@ The REPL now appends each accepted command before execution and deletes persiste
 - Targeted checks: two small runfiles outside the repo tested the named mutex across `setsid` sessions (M1) and `File.Delete` under a missing folder (M2). No build, test or audit gate was run.
 - Round 2 (effort 2, roster general) reviewed the fix delta 63a02d47f..dec63f984: M1, M2, M3 and M4 are fixed. One new open finding, M5 (bug): the cross-terminal mutex test is compiled out of the combined CI assembly and repl-04 is not in the standalone list, so CI never runs it. No disposition yet. A fix pass is needed for M5.
 - Round 2 read the code and the recorded results only. No command was run to test a suspected bug, and no build, test or audit gate was run.
+- Round 3 (effort 1, roster general) reviewed the fix delta dec63f984..746d3e8f7: M5 is fixed, because repl-04 is now in the standalone list. No new findings.
+- Disposition: clean after 3 rounds. Final counts: 3 bug, 1 suggestion and 1 nit, all fixed; 0 open; 0 wontfix. The rounds are under `review/round-1/`, `review/round-2/` and `review/round-3/`.
+- Fix pass 3 records repl-04 passing on its own. It does not record a run of the whole standalone driver with the new entry; the first such run is the CI `test-standalone` job. Round 3 ran no build, test or audit gate.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Blocked — open M5
+- Round 3: Done

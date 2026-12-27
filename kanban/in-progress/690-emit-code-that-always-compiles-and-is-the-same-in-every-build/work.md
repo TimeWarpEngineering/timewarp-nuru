@@ -23,6 +23,7 @@ The current emitters still used process-specific hashes, replacement inside conv
 Kept user imports. The search project reproduced CS0433 when two logging assemblies exposed LoggingBuilderExtensions. The qualifier keeps extension syntax for ambiguous containers and qualifies the arguments. Conditional and ref extension calls can also need imports. Repeated typed HTTP registrations share one field and use the first configuration.
 
 The first test location exceeded the 500-line limit. Moved the cases into the existing member and type name compilation harness and restored generator-75 unchanged. The table uses an interface for the generic service so Nuru recognizes it as an injected dependency.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:38:38Z
 
 ## Results
 

@@ -11,6 +11,7 @@
 ## Session
 
 Confirmed RR-x-06 before editing. RouteDefinition splits the group for catalog, literals and positional matching. Both subset filters split it again. Help and argv rebuild prefixes, JSON checks and binding split aliases separately, and completion joins literals. Overlap builds alias routes but dispatch orders whole routes by primary specificity. MCP splits the pattern text and keeps later words of descriptions.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T10:49:55Z
 
 ## Results
 

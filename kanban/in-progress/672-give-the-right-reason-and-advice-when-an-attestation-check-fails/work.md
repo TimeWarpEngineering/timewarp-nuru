@@ -17,6 +17,8 @@ Give the right reason and advice when an attestation check fails.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T05:43:44Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a37b2b31-0ab2-458e-87ab-12bc5a2b88dc, max-turns 80, artifacts verdict.json — 2026-12-27T05:46:39Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T05:55:17Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T06:17:05Z
+- Conflict: ci found origin/master (f2798ac39) conflicting in source/timewarp-nuru-devcli/migration-notes.md; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T06:05:10Z
 
 ## Review
 
@@ -44,3 +46,15 @@ Review disposition: clean after 2 rounds (effort 1, `general` reviewer). Final c
   - `release-04-pipeline.cs` passed 9/9.
 - `tests/ci-standalone/run-standalone-tests.cs` is the CI driver with no `#if !JARIBU_MULTI` guard. CI runs it.
 - `ganda repo audit --fix` passed 48 checks with 0 failures after shortening the migration notes to 500 lines. Two warnings remain for a live-task store read failure and 104 unmatched paths.
+
+#### Fix pass 3
+
+Merged `origin/master` at `f2798ac39` into the task branch. The only conflict was in the next-release section of DevCli’s migration notes. It now includes both the required `isPullRequest` argument and the automatic build rule for `.github/actions`.
+
+- Smoke by checking the two entries under “Next release after 4.0.0-beta.31” and running the targeted tests below.
+- Expect PR warnings to omit master advice and changes under `.github/actions` to require a build even when `.github/**` is excluded.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/release-03-target-attestation.cs tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` passed both files in sequence.
+  - `release-03-target-attestation.cs` passed 9/9.
+  - `pull-request-build-01-classifier.cs` passed 24/24.
+- `ganda repo audit --fix` passed 48 checks with 0 failures. The live-task store read failed for one task and 104 written paths were unmatched.

@@ -1,8 +1,11 @@
 #region Purpose
-// Sends Console.Out/Error writes made inside a call with CaptureConsole to that call's terminal.
+// ConsoleRedirect redirects process writers for a host session and restores them when it ends.
+// NuruConsoleRouter sends captured writes to the current call's terminal.
 #endregion
 
 #region Design
+// MCP sends stray stdout writes to stderr so they cannot corrupt the stdio protocol stream.
+// A detached daemon discards uncaptured writes because its launching terminal can disappear.
 // Swapping Console.Out per call cannot work with concurrent calls: the writer is process-wide. Instead the
 // router is installed once as Console.Out and Console.Error (wrapping whatever writers were there) and picks
 // the destination on every write from NuruCallContext.Current: the call's terminal Out/Error when the call
@@ -126,4 +129,23 @@ internal sealed class NuruConsoleRouter : TextWriter
   public override Task FlushAsync() => TargetTextWriter.FlushAsync();
 }
 #pragma warning restore CA2213
+
+internal static class ConsoleRedirect
+{
+  public static (TextWriter Out, TextWriter Error) Redirect(TextWriter outputTextWriter, TextWriter errorTextWriter)
+  {
+    (TextWriter Out, TextWriter Error) previous = (Console.Out, Console.Error);
+    Console.SetOut(outputTextWriter);
+    Console.SetError(errorTextWriter);
+    return previous;
+  }
+
+  public static (TextWriter Out, TextWriter Error) RedirectOutToError() => Redirect(Console.Error, Console.Error);
+
+  public static void Restore((TextWriter Out, TextWriter Error) previous)
+  {
+    Console.SetOut(previous.Out);
+    Console.SetError(previous.Error);
+  }
+}
 #pragma warning restore RS0030

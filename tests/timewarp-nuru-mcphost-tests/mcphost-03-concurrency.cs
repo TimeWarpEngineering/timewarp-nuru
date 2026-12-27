@@ -75,12 +75,12 @@ public class McpHostConcurrencyTests
     return new CallToolRequestParams
     {
       Name = name,
-      Arguments = jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone())
+      Arguments = jsonDocument.RootElement.EnumerateObject().ToDictionary(jsonProperty => jsonProperty.Name, jsonProperty => jsonProperty.Value.Clone())
     };
   }
 
   private static string Text(CallToolResult callToolResult) =>
-    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(c => c.Text));
+    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(textContentBlock => textContentBlock.Text));
 
   public static async Task Should_run_tool_calls_concurrently_over_one_session()
   {
@@ -184,18 +184,18 @@ public class McpHostConcurrencyTests
   public static async Task Should_serialize_in_process_calls_with_exclusive_calls()
   {
     NuruApp nuruApp = CreateApp();
-    EndpointCapability freeEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "mcc-free {n:int}");
+    EndpointCapability freeEndpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single(endpointCapability => endpointCapability.Pattern == "mcc-free {n:int}");
 
     CcTracker.CurrentCcTracker = new CcTracker();
     NuruMcpToolInvoker concurrentNuruMcpToolInvoker = new(nuruApp);
     CallToolResult[] results = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => concurrentNuruMcpToolInvoker.CallAsync(freeEndpointCapability, Args($$"""{"n":{{i}}}""")))).WaitAsync(Limit);
-    results.ShouldAllBe(result => result.IsError != true);
+    results.ShouldAllBe(callToolResult => callToolResult.IsError != true);
     CcTracker.CurrentCcTracker.MaxActive.ShouldBeGreaterThan(1);
 
     CcTracker.CurrentCcTracker = new CcTracker();
     NuruMcpToolInvoker serialNuruMcpToolInvoker = new(nuruApp, new NuruMcpHostOptions { ExclusiveCalls = true });
     results = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => serialNuruMcpToolInvoker.CallAsync(freeEndpointCapability, Args($$"""{"n":{{i}}}""")))).WaitAsync(Limit);
-    results.ShouldAllBe(result => result.IsError != true);
+    results.ShouldAllBe(callToolResult => callToolResult.IsError != true);
     CcTracker.CurrentCcTracker.MaxActive.ShouldBe(1);
   }
 
@@ -245,7 +245,7 @@ public class McpHostConcurrencyTests
   private static Dictionary<string, JsonElement> Args(string json)
   {
     using JsonDocument jsonDocument = JsonDocument.Parse(json);
-    return jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
+    return jsonDocument.RootElement.EnumerateObject().ToDictionary(jsonProperty => jsonProperty.Name, jsonProperty => jsonProperty.Value.Clone());
   }
 }
 

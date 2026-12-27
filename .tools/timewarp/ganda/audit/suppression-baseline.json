@@ -101,21 +101,11 @@
       "NU5100": 1,
       "NU5128": 1
     },
-    "source/timewarp-nuru-daemon/console-redirect.cs": {
-      "RS0030": 1
-    },
     "source/timewarp-nuru-daemon/nuru-daemon-launcher.cs": {
       "RS0030": 1
     },
     "source/timewarp-nuru-daemon/nuru-daemon-server.session.cs": {
-      "CA1031": 2,
       "CA2025": 1
-    },
-    "source/timewarp-nuru-mcphost/console-redirect.cs": {
-      "RS0030": 1
-    },
-    "source/timewarp-nuru-mcphost/nuru-mcp-tool-invoker.cs": {
-      "CA1031": 2
     },
     "source/timewarp-nuru-search/services/search-index.query.cs": {
       "CA2100": 1

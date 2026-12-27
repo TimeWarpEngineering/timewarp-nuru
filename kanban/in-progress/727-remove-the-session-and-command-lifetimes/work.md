@@ -3,6 +3,7 @@
 - Remove the session and command lifetimes.
 - RR-core-04. Under runtime DI, session and command services are also tracked by the container, so they are disposed too often or kept too long.
 - RR-emit-08. One service that throws on dispose leaves the REPL command scope half closed.
+- Take the list, clear the fields and flag first, then dispose every item and rethrow the collected errors.
 - Delete the two caches, the construction provider, the registrations and the emitter paths.
 - The lease keeps its scope for AddScoped in the REPL.
 - Task 660 edits the same emitters. If both are planned, do this one first.
@@ -50,6 +51,13 @@ Merged origin/master at 57f4efd8a into the task branch. Compared the Removed sec
 - `./bin/dev test tests/timewarp-nuru-tests/devcli/{green-key-01-rules,pull-request-build-01-classifier}.cs` passed both files in sequence.
 - `tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` passed 23 tests.
 - `tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` passed 24 tests.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings covering task 716’s live walk, a task store read failure and 32 unmatched paths.
+
+#### Round 1 fixes
+
+- M1. Corrected the Unreleased scope description and removed the obsolete NURU056 example.
+- M2. Removed the unused DI extensions import after confirming no callers remain.
+- `./bin/dev build` passed. Neither finding named a test file and this pass changed none, so no tests were rerun.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings covering task 716’s live walk, a task store read failure and 32 unmatched paths.
 
 ## Review

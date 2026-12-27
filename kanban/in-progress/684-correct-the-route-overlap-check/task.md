@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-parsing-07:** Constructed: NURU_R003 calls a route unreachable when it can run.
-- [ ] **RR-parsing-08:** Constructed: NURU_R001 compares the wrong options.
-- [ ] **RR-parsing-09:** Constructed: route aliases are left out of the overlap check.
+- [x] **RR-parsing-07:** Constructed: NURU_R003 calls a route unreachable when it can run.
+- [x] **RR-parsing-08:** Constructed: NURU_R001 compares the wrong options.
+- [x] **RR-parsing-09:** Constructed: route aliases are left out of the overlap check.
 
 ## What to do
 

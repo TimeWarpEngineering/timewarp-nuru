@@ -16,13 +16,10 @@
 //   match, so it is part of the required signature and differs from `list {filter?}`.
 // - Both signatures include the group prefix, and the structure signature uses the option's long form with
 //   its value normalized.
-// - Exact duplicate patterns are reported (by EffectivePattern) before type-constraint conflicts, so
-//   ConstraintsDiffer assumes the caller checked duplicates first.
-// - A conflict exists when one parameter is typed and the other is not, or both are typed differently; option
-//   value constraints are compared by option name when both options take a value.
-// - Within a required-signature group routes are sorted by descending specificity; the earlier route shadows
-//   the later ones, and with equal specificity the first wins and the second is unreachable. Identical
-//   patterns are left to duplicate detection and each unreachable route is reported once.
+// - Option value syntax omits types, so compare constraints by position before testing for duplicate text.
+// - Aliases replace all literals and the group prefix. The declaring route supplies location and dispatch order.
+// - A shared required signature only identifies candidates. The earlier route must accept every option form
+//   and positional input of the later route before it can shadow that spelling.
 #endregion
 
 namespace TimeWarp.Nuru.Validation;
@@ -38,36 +35,35 @@ internal static class OverlapValidator
 
     List<Diagnostic> diagnostics = [];
 
-    Dictionary<string, List<RouteDefinition>> routesBySignature = [];
-
+    List<RouteForm> forms = [];
     foreach (RouteDefinition routeDefinition in routes)
     {
-      string signature = ComputeStructureSignature(routeDefinition);
-
-      if (!routesBySignature.TryGetValue(signature, out List<RouteDefinition>? group))
+      forms.Add(new(routeDefinition, routeDefinition));
+      foreach (string alias in routeDefinition.AliasesEquatableArray)
       {
-        group = [];
-        routesBySignature[signature] = group;
+        RouteDefinition aliasRouteDefinition = routeDefinition with
+        {
+          GroupPrefix = string.Join(" ", alias.Split(' ', StringSplitOptions.RemoveEmptyEntries)),
+          SegmentsEquatableArray = [.. routeDefinition.SegmentsEquatableArray.Where(segmentDefinition => segmentDefinition is not LiteralDefinition)]
+        };
+        forms.Add(new(routeDefinition, aliasRouteDefinition));
       }
-
-      group.Add(routeDefinition);
     }
 
-    foreach (KeyValuePair<string, List<RouteDefinition>> entryKeyValuePair in routesBySignature)
+    foreach (IGrouping<string, RouteForm> routeGrouping in forms.GroupBy(routeForm => ComputeStructureSignature(routeForm.PatternRouteDefinition)))
     {
-      List<RouteDefinition> group = entryKeyValuePair.Value;
-      if (group.Count < 2)
-        continue;
-
-      ImmutableArray<Diagnostic> groupDiagnostics = CheckGroupForTypeConflicts(group, routeLocations);
-      diagnostics.AddRange(groupDiagnostics);
+      diagnostics.AddRange(CheckGroupForTypeConflicts([.. routeGrouping], routeLocations));
     }
 
-    ImmutableArray<Diagnostic> unreachableDiagnostics = CheckForUnreachableRoutes(routes, routeLocations);
-    diagnostics.AddRange(unreachableDiagnostics);
+    foreach (IGrouping<string, RouteForm> routeGrouping in forms.GroupBy(routeForm => ComputeRequiredSignature(routeForm.PatternRouteDefinition)))
+    {
+      diagnostics.AddRange(CheckForUnreachableRoutes([.. routeGrouping], routeLocations));
+    }
 
     return [.. diagnostics];
   }
+
+  private readonly record struct RouteForm(RouteDefinition SourceRouteDefinition, RouteDefinition PatternRouteDefinition);
 
   private static string ComputeStructureSignature(RouteDefinition routeDefinition)
   {
@@ -133,7 +129,7 @@ internal static class OverlapValidator
   }
 
   private static ImmutableArray<Diagnostic> CheckGroupForTypeConflicts(
-    List<RouteDefinition> group,
+    List<RouteForm> group,
     IReadOnlyDictionary<string, Location> routeLocations)
   {
     List<Diagnostic> diagnostics = [];
@@ -142,33 +138,26 @@ internal static class OverlapValidator
     {
       for (int j = i + 1; j < group.Count; j++)
       {
-        RouteDefinition firstRouteDefinition = group[i];
-        RouteDefinition secondRouteDefinition = group[j];
-
-        if (firstRouteDefinition.EffectivePattern == secondRouteDefinition.EffectivePattern)
-        {
-          Location location = RouteLocationLookup.FindOrNone(firstRouteDefinition, routeLocations);
-
-          Diagnostic diagnostic = Diagnostic.Create(
-            DiagnosticDescriptors.DuplicateRoutePatternDiagnosticDescriptor,
-            location,
-            firstRouteDefinition.EffectivePattern);
-
-          diagnostics.Add(diagnostic);
+        if (ReferenceEquals(group[i].SourceRouteDefinition, group[j].SourceRouteDefinition))
           continue;
-        }
+
+        RouteDefinition firstRouteDefinition = group[i].PatternRouteDefinition;
+        RouteDefinition secondRouteDefinition = group[j].PatternRouteDefinition;
 
         if (HaveDifferentTypeConstraints(firstRouteDefinition, secondRouteDefinition))
         {
-          Location location = RouteLocationLookup.FindOrNone(firstRouteDefinition, routeLocations);
-
-          Diagnostic diagnostic = Diagnostic.Create(
+          diagnostics.Add(Diagnostic.Create(
             DiagnosticDescriptors.OverlappingTypeConstraintsDiagnosticDescriptor,
-            location,
+            RouteLocationLookup.FindOrNone(group[i].SourceRouteDefinition, routeLocations),
             firstRouteDefinition.EffectivePattern,
-            secondRouteDefinition.EffectivePattern);
-
-          diagnostics.Add(diagnostic);
+            secondRouteDefinition.EffectivePattern));
+        }
+        else if (firstRouteDefinition.EffectivePattern == secondRouteDefinition.EffectivePattern)
+        {
+          diagnostics.Add(Diagnostic.Create(
+            DiagnosticDescriptors.DuplicateRoutePatternDiagnosticDescriptor,
+            RouteLocationLookup.FindOrNone(group[i].SourceRouteDefinition, routeLocations),
+            firstRouteDefinition.EffectivePattern));
         }
       }
     }
@@ -206,13 +195,13 @@ internal static class OverlapValidator
     List<OptionDefinition> opts1 = [.. firstRouteDefinition.Options];
     List<OptionDefinition> opts2 = [.. secondRouteDefinition.Options];
 
-    foreach (OptionDefinition firstOptionDefinition in opts1)
-    {
-      OptionDefinition? secondOptionDefinition = opts2.FirstOrDefault(optionDefinition =>
-        optionDefinition.LongForm == firstOptionDefinition.LongForm || optionDefinition.ShortForm == firstOptionDefinition.ShortForm);
+    if (opts1.Count != opts2.Count)
+      return false;
 
-      if (secondOptionDefinition is null)
-        continue;
+    for (int i = 0; i < opts1.Count; i++)
+    {
+      OptionDefinition firstOptionDefinition = opts1[i];
+      OptionDefinition secondOptionDefinition = opts2[i];
 
       if (firstOptionDefinition.ExpectsValue && secondOptionDefinition.ExpectsValue)
       {
@@ -279,76 +268,113 @@ internal static class OverlapValidator
     return signatureStringBuilder.ToString();
   }
 
-  private static ImmutableArray<Diagnostic> CheckForUnreachableRoutes(
-    ImmutableArray<RouteDefinition> routes,
-    IReadOnlyDictionary<string, Location> routeLocations)
+  private static bool Covers(RouteDefinition higherRouteDefinition, RouteDefinition lowerRouteDefinition)
   {
-    List<Diagnostic> diagnostics = [];
-
-    Dictionary<string, List<RouteDefinition>> routesByRequiredSignature = [];
-
-    foreach (RouteDefinition routeDefinition in routes)
+    foreach (OptionDefinition optionDefinition in lowerRouteDefinition.Options)
     {
-      string requiredSig = ComputeRequiredSignature(routeDefinition);
-
-      if (!routesByRequiredSignature.TryGetValue(requiredSig, out List<RouteDefinition>? group))
+      if (!higherRouteDefinition.Options.Any(candidateOptionDefinition =>
+        (optionDefinition.LongForm is null || candidateOptionDefinition.LongForm == optionDefinition.LongForm) &&
+        (optionDefinition.ShortForm is null || candidateOptionDefinition.ShortForm == optionDefinition.ShortForm) &&
+        candidateOptionDefinition.ExpectsValue == optionDefinition.ExpectsValue &&
+        (!optionDefinition.ParameterIsOptional || candidateOptionDefinition.ParameterIsOptional) &&
+        (!optionDefinition.IsRepeated || candidateOptionDefinition.IsRepeated) &&
+        AcceptsType(candidateOptionDefinition.TypeConstraint, optionDefinition.TypeConstraint)))
       {
-        group = [];
-        routesByRequiredSignature[requiredSig] = group;
+        return false;
       }
-
-      group.Add(routeDefinition);
     }
 
-    foreach (KeyValuePair<string, List<RouteDefinition>> entryKeyValuePair in routesByRequiredSignature)
+    if (higherRouteDefinition.HasRawCatchAll != lowerRouteDefinition.HasRawCatchAll)
+      return false;
+
+    using IEnumerator<SegmentDefinition> positionEnumerator = Positionals(higherRouteDefinition).GetEnumerator();
+    foreach (SegmentDefinition segmentDefinition in Positionals(lowerRouteDefinition))
     {
-      List<RouteDefinition> group = entryKeyValuePair.Value;
-      if (group.Count < 2)
-        continue;
+      if (!positionEnumerator.MoveNext())
+        return false;
 
-      List<RouteDefinition> sortedGroup = [.. group.OrderByDescending(eachRouteDefinition => eachRouteDefinition.ComputedSpecificity)];
+      if (positionEnumerator.Current is ParameterDefinition { IsCatchAll: true })
+        return true;
 
-      HashSet<string> reportedUnreachable = [];
-
-      for (int i = 0; i < sortedGroup.Count; i++)
+      if (positionEnumerator.Current is ParameterDefinition parameterDefinition && segmentDefinition is ParameterDefinition otherParameterDefinition)
       {
-        RouteDefinition higherRouteDefinition = sortedGroup[i];
-
-        for (int j = i + 1; j < sortedGroup.Count; j++)
+        if (otherParameterDefinition.IsCatchAll || (otherParameterDefinition.IsOptional && !parameterDefinition.IsOptional) ||
+            !AcceptsType(parameterDefinition.TypeConstraint, otherParameterDefinition.TypeConstraint))
         {
-          RouteDefinition lowerRouteDefinition = sortedGroup[j];
-
-          if (higherRouteDefinition.EffectivePattern == lowerRouteDefinition.EffectivePattern)
-            continue;
-
-          if (reportedUnreachable.Contains(lowerRouteDefinition.EffectivePattern))
-            continue;
-
-          {
-            Location location = RouteLocationLookup.FindOrNone(lowerRouteDefinition, routeLocations);
-
-            Location? higherLocation = RouteLocationLookup.Find(higherRouteDefinition, routeLocations);
-
-            IEnumerable<Location> additionalLocations = higherLocation is not null
-              ? [higherLocation]
-              : [];
-
-            string higherLocationString = FormatLocation(higherLocation);
-
-            Diagnostic diagnostic = Diagnostic.Create(
-              DiagnosticDescriptors.UnreachableRouteDiagnosticDescriptor,
-              location,
-              additionalLocations,
-              lowerRouteDefinition.EffectivePattern,
-              higherRouteDefinition.EffectivePattern,
-              higherRouteDefinition.ComputedSpecificity,
-              lowerRouteDefinition.ComputedSpecificity,
-              higherLocationString);
-
-            diagnostics.Add(diagnostic);
-            reportedUnreachable.Add(lowerRouteDefinition.EffectivePattern);
-          }
+          return false;
         }
+      }
+      else if (positionEnumerator.Current is LiteralDefinition literalDefinition && segmentDefinition is LiteralDefinition otherLiteralDefinition)
+      {
+        if (literalDefinition.Value != otherLiteralDefinition.Value)
+          return false;
+      }
+      else if (positionEnumerator.Current is not EndOfOptionsSeparatorDefinition || segmentDefinition is not EndOfOptionsSeparatorDefinition)
+      {
+        return false;
+      }
+    }
+
+    return true;
+
+    static bool AcceptsType(string? first, string? second) =>
+      string.IsNullOrEmpty(first) || first == "string" || first == second;
+
+    static IEnumerable<SegmentDefinition> Positionals(RouteDefinition routeDefinition)
+    {
+      if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix))
+      {
+        foreach (string word in routeDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+          yield return new LiteralDefinition(0, word);
+      }
+
+      foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
+      {
+        if (segmentDefinition is not OptionDefinition)
+          yield return segmentDefinition;
+      }
+    }
+  }
+
+  private static ImmutableArray<Diagnostic> CheckForUnreachableRoutes(
+    List<RouteForm> group,
+    IReadOnlyDictionary<string, Location> routeLocations)
+  {
+    if (group.Count < 2)
+      return [];
+
+    List<Diagnostic> diagnostics = [];
+    List<RouteForm> sortedGroup = [.. group.OrderByDescending(routeForm => routeForm.SourceRouteDefinition.ComputedSpecificity)];
+    HashSet<string> reportedUnreachable = [];
+
+    for (int i = 0; i < sortedGroup.Count; i++)
+    {
+      RouteForm higherRouteForm = sortedGroup[i];
+      for (int j = i + 1; j < sortedGroup.Count; j++)
+      {
+        RouteForm lowerRouteForm = sortedGroup[j];
+        if (ReferenceEquals(higherRouteForm.SourceRouteDefinition, lowerRouteForm.SourceRouteDefinition) ||
+            higherRouteForm.PatternRouteDefinition.EffectivePattern == lowerRouteForm.PatternRouteDefinition.EffectivePattern ||
+            reportedUnreachable.Contains(lowerRouteForm.PatternRouteDefinition.EffectivePattern) ||
+            !Covers(higherRouteForm.PatternRouteDefinition, lowerRouteForm.PatternRouteDefinition))
+        {
+          continue;
+        }
+
+        Location location = RouteLocationLookup.FindOrNone(lowerRouteForm.SourceRouteDefinition, routeLocations);
+        Location? higherLocation = RouteLocationLookup.Find(higherRouteForm.SourceRouteDefinition, routeLocations);
+        IEnumerable<Location> additionalLocations = higherLocation is not null ? [higherLocation] : [];
+
+        diagnostics.Add(Diagnostic.Create(
+          DiagnosticDescriptors.UnreachableRouteDiagnosticDescriptor,
+          location,
+          additionalLocations,
+          lowerRouteForm.PatternRouteDefinition.EffectivePattern,
+          higherRouteForm.PatternRouteDefinition.EffectivePattern,
+          higherRouteForm.SourceRouteDefinition.ComputedSpecificity,
+          lowerRouteForm.SourceRouteDefinition.ComputedSpecificity,
+          FormatLocation(higherLocation)));
+        reportedUnreachable.Add(lowerRouteForm.PatternRouteDefinition.EffectivePattern);
       }
     }
 

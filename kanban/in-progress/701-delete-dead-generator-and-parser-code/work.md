@@ -2,6 +2,7 @@
 
 - Implementation under ganda task work 701, 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:04:04Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 4a6ef8f3-acf1-4fca-80bd-f7089820cb54, max-turns 200, artifacts verdict.json — 2026-12-27T11:06:29Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +14,10 @@ Delete dead generator and parser code.
 - RR-parsing-15: Delete dead and duplicate code in the parser and validators. Raise NURU_P002 where a closing brace is missing, and delete NURU_P003 and the unused log messages.
 - Write one closure check that takes AnonymousFunctionExpressionSyntax.
 - Check each place against the review snapshot, drop unconfirmed parts and stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 

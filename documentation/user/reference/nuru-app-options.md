@@ -41,7 +41,7 @@ NuruApp.CreateBuilder()
     options.GoodbyeMessage = "See you next time!";
     options.MaxHistorySize = 500;
     options.ShowTiming = true;
-    options.KeyBindingProfileName = "Emacs";  // Or "Vi", "VSCode", "Default"
+    options.KeyBindingProfileName = KeyBindingProfileName.Emacs;
   });
 ```
 
@@ -63,8 +63,8 @@ NuruApp.CreateBuilder()
 | `ShowTiming` | `bool` | `true` | Show execution time |
 | `EnableArrowHistory` | `bool` | `true` | Arrow key history navigation |
 | `HistoryIgnorePatterns` | `IList<string>?` | Sensitive patterns | Best-effort patterns to exclude from history |
-| `KeyBindingProfileName` | `string` | `"Default"` | Key binding profile name |
-| `KeyBindingProfile` | `object?` | `null` | Custom key binding profile instance |
+| `KeyBindingProfileName` | `KeyBindingProfileName` | `KeyBindingProfileName.Default` | Built-in profile |
+| `KeyBindingProfile` | `IKeyBindingProfile?` | `null` | Custom key binding profile instance |
 | `AutoStartWhenEmpty` | `bool` | `false` | Start the REPL when the app is run with no arguments |
 
 `HistoryIgnorePatterns` entries support the wildcards `*` (any characters) and `?` (one
@@ -231,7 +231,7 @@ NuruApp app = NuruApp.CreateBuilder()
   {
     options.Prompt = "calc> ";
     options.WelcomeMessage = "Calculator REPL - Type 'help' for commands";
-    options.KeyBindingProfileName = "Emacs";
+    options.KeyBindingProfileName = KeyBindingProfileName.Emacs;
   })
   // Configure telemetry
   .UseTelemetry(options =>

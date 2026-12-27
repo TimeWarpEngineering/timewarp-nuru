@@ -111,6 +111,8 @@ public sealed partial class ReplConsoleReader
 
   internal string ProfileName { get; }
 
+  internal IReadOnlyDictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> ActiveBindings => KeyBindings;
+
   public async Task<string?> ReadLineAsync(string prompt)
   {
     ArgumentException.ThrowIfNullOrEmpty(prompt);

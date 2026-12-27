@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-surface-01:** Every Nuru app silently discards some arguments, even with no configuration.
-- [ ] **RR-gen-model-03:** Constructed: a class in a referenced library gets an empty configuration, with no warning.
+- [x] **RR-surface-01:** Every Nuru app silently discards some arguments, even with no configuration.
+- [x] **RR-gen-model-03:** Constructed: a class in a referenced library gets an empty configuration, with no warning.
 
 ## What to do
 

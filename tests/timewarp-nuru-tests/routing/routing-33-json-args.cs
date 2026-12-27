@@ -15,7 +15,7 @@ namespace TimeWarp.Nuru.Tests.Routing
 [TestTag("Routing")]
 public class JsonArgsTests
 {
-  public enum DeployEnv
+  public enum Env
   {
     Dev,
     Staging,
@@ -153,7 +153,7 @@ public class JsonArgsTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("deploy --env {env}")
-        .WithHandler((DeployEnv env) => $"env:{env}")
+        .WithHandler((Env env) => $"env:{env}")
         .AsCommand()
         .Done()
       .Build();
@@ -235,7 +235,7 @@ public class JsonArgsTests
     testTerminal.ErrorContains("does not accept URIs").ShouldBeTrue();
   }
 
-  public static async Task Should_reject_each_attached_form()
+  public static async Task Should_reject_attached_long_options_and_preserve_slash_paths()
   {
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
@@ -256,13 +256,13 @@ public class JsonArgsTests
 
     testTerminal.Clear();
     int slashEquals = await nuruApp.RunAsync(["deploy", "/json-args={}"]);
-    slashEquals.ShouldBe(1);
-    testTerminal.ErrorContains("must be a separate token").ShouldBeTrue();
+    slashEquals.ShouldBe(0);
+    testTerminal.OutputContains("pos:/json-args={}").ShouldBeTrue();
 
     testTerminal.Clear();
     int slashColon = await nuruApp.RunAsync(["deploy", "/json-args:{}"]);
-    slashColon.ShouldBe(1);
-    testTerminal.ErrorContains("must be a separate token").ShouldBeTrue();
+    slashColon.ShouldBe(0);
+    testTerminal.OutputContains("pos:/json-args:{}").ShouldBeTrue();
   }
 
   public static async Task Should_list_both_patterns_when_literal_counts_tie()
@@ -343,7 +343,7 @@ public class JsonArgsTests
         .WithHandler((string env) => $"pos:{env}")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

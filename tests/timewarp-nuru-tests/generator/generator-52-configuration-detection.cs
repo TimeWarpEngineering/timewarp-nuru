@@ -34,7 +34,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
     private const string FullMarker = "CONFIGURATION (from AddConfiguration())";
     private const string MinimalMarker = "Minimal configuration for service initialization";
 
-    private static GeneratorDriverRunResult RunNuruGenerator(string source)
+    private static GeneratorDriverRunResult RunNuruGenerator(string source, string? library = null)
     {
       SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
@@ -43,6 +43,16 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
       foreach (string path in tpa.Split(Path.PathSeparator))
       {
         references.Add(MetadataReference.CreateFromFile(path));
+      }
+
+      if (library is not null)
+      {
+        CSharpCompilation libraryCSharpCompilation = CSharpCompilation.Create(
+          "ExternalServices", [CSharpSyntaxTree.ParseText(library)], references,
+          new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using MemoryStream memoryStream = new();
+        libraryCSharpCompilation.Emit(memoryStream).Success.ShouldBeTrue();
+        references.Add(MetadataReference.CreateFromImage(memoryStream.ToArray()));
       }
 
       CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
@@ -72,19 +82,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
       generatedSource.ShouldNotContain(MinimalMarker);
     }
 
-    private static void ShouldEmitMinimal(string source)
-    {
-      string generatedSource = GeneratedSource(RunNuruGenerator(source));
-      generatedSource.ShouldContain(MinimalMarker);
-      generatedSource.ShouldNotContain(FullMarker);
-    }
-
     private static void ShouldEmitNone(string source)
     {
       string generatedSource = GeneratedSource(RunNuruGenerator(source));
       generatedSource.ShouldNotContain(FullMarker);
       generatedSource.ShouldNotContain(MinimalMarker);
       generatedSource.ShouldNotContain("ConfigurationBuilder()");
+      generatedSource.ShouldNotContain("__configArgList");
       generatedSource.ShouldContain("EnsureServicesInitialized(app, null);");
     }
 
@@ -434,7 +438,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
     public static async Task RegisteredServiceConstructorIConfiguration_Should_EmitFullConfiguration()
     {
       const string Source = """
-        using Microsoft.Extensions.Configuration;
         using Microsoft.Extensions.DependencyInjection;
         using TimeWarp.Nuru;
 
@@ -448,18 +451,23 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
 
         return await app.RunAsync(args);
 
+        """;
+      const string Library = """
         public interface IGreeter
         {
           string Greet();
         }
 
-        public sealed class Greeter(IConfiguration configuration) : IGreeter
+        public sealed class Greeter(Microsoft.Extensions.Configuration.IConfiguration configuration) : IGreeter
         {
           public string Greet() => configuration["Greeting"] ?? "";
         }
         """;
 
-      ShouldEmitFull(Source);
+      ShouldEmitFull(Source + "\n" + Library);
+      string generatedSource = GeneratedSource(RunNuruGenerator(Source, Library));
+      generatedSource.ShouldContain(FullMarker);
+      generatedSource.ShouldContain("__configArgList");
       await Task.CompletedTask;
     }
 

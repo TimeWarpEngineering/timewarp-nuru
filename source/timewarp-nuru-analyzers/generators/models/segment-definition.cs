@@ -22,7 +22,7 @@
 //   string.
 // - `CapabilityRequired`, `CapabilityType` and `CapabilityDefaultValue` override what `--capabilities`
 //   reports when it differs from the pattern; a null `CapabilityDefaultValue` omits the default.
-// - `DefaultValueLiteral` is the literal source of the property default (e.g. `1`, `"default"`).
+// - `DefaultValueLiteral` is the literal source of the property or handler parameter default (e.g. `1`, `"default"`).
 // - `IsInitOnly` and `IsRequiredMember` record the `init` accessor and the C# `required` modifier.
 #endregion
 

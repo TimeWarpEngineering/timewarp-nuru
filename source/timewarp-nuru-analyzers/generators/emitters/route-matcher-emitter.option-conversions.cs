@@ -240,7 +240,7 @@ internal static partial class RouteMatcherEmitter
 
     if (optionDefinition.ParameterIsOptional)
     {
-      stringBuilder.AppendLine($"      {targetType}? {varName} = null;");
+      stringBuilder.AppendLine($"      {targetType}? {varName} = {optionDefinition.DefaultValueLiteral ?? "null"};");
       stringBuilder.AppendLine($"      if ({rawVarName} is not null)");
       stringBuilder.AppendLine("      {");
       stringBuilder.AppendLine($"        var {converterVarName} = new {customConverterDefinition.ConverterTypeName}();");
@@ -261,7 +261,7 @@ internal static partial class RouteMatcherEmitter
       stringBuilder.AppendLine($"        app.WriteArgumentError($\"Error: Invalid {targetType} value for option '{optionDefinition.LongForm ?? optionDefinition.ShortForm}': '{{{rawVarName}}}'\", \"{optionDefinition.LongForm ?? optionDefinition.ShortForm}\");");
       stringBuilder.AppendLine("        return 1;");
       stringBuilder.AppendLine("      }");
-      stringBuilder.AppendLine($"      {targetType} {varName} = {tempVarName} is not null ? ({targetType}){tempVarName} : default;");
+      stringBuilder.AppendLine($"      {targetType} {varName} = {tempVarName} is not null ? ({targetType}){tempVarName} : {optionDefinition.DefaultValueLiteral ?? "default"};");
     }
   }
 

@@ -6,7 +6,7 @@
 // - `SourceName` is the segment name, option name or service type; for a service it is the configuration key
 //   when one is given (from `[ConfigurationKey]` or convention), otherwise the service type name.
 // - `IsArray` marks repeated options; a catch-all binding is always an optional array because it may be empty.
-// - Flag bindings are always optional booleans with default `"false"`.
+// - Flag bindings are optional booleans that default to `"false"` unless the handler parameter has a C# default.
 // - `ValidatorTypeName` is only for `IOptions<T>`: the type implementing `IValidateOptions<T>`.
 // - `IsEnumType` is true when the element type uses `EnumTypeConverter` (enum, nullable enum, or an array or
 //   collection of either).

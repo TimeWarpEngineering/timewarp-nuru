@@ -248,7 +248,7 @@ internal static partial class HandlerInvokerEmitter
             string varName = routeParameterDefinition.IsCatchAll && (!routeParameterDefinition.HasTypeConstraint || isStringTypedCatchAll)
               ? $"__{routeParameterDefinition.CamelCaseName}_{routeIndex}"
               : CSharpIdentifierUtils.EscapeIfKeyword(routeParameterDefinition.CamelCaseName);
-            args.Add(PositionalArgument(parameterBinding, routeParameterDefinition, varName));
+            args.Add(RouteArgument(parameterBinding, routeParameterDefinition, varName));
             routeParamIndex++;
           }
           else
@@ -271,7 +271,7 @@ internal static partial class HandlerInvokerEmitter
             string optVarName = matchingOptionDefinition.ExpectsValue
               ? ToCamelCase(matchingOptionDefinition.ParameterName ?? matchingOptionDefinition.LongForm ?? matchingOptionDefinition.ShortForm ?? parameterBinding.ParameterName)
               : ToCamelCase(matchingOptionDefinition.LongForm ?? matchingOptionDefinition.ShortForm ?? parameterBinding.ParameterName);
-            args.Add(CSharpIdentifierUtils.EscapeIfKeyword(optVarName));
+            args.Add(RouteArgument(parameterBinding, matchingOptionDefinition, CSharpIdentifierUtils.EscapeIfKeyword(optVarName)));
           }
           else
           {
@@ -293,10 +293,13 @@ internal static partial class HandlerInvokerEmitter
     return string.Join(", ", args);
   }
 
-  private static string PositionalArgument(ParameterBinding parameterBinding, ParameterDefinition? parameterDefinition, string name)
+  internal static string RouteArgument(ParameterBinding? parameterBinding, SegmentDefinition? segmentDefinition, string name)
   {
-    if (parameterDefinition is not { IsOptional: true, IsCatchAll: false } || parameterBinding.DefaultValueExpression is not { } literal)
+    if (segmentDefinition is not (ParameterDefinition { IsOptional: true, IsCatchAll: false } or OptionDefinition { ParameterIsOptional: true })
+        || parameterBinding?.DefaultValueExpression is not { } literal)
+    {
       return name;
+    }
 
     return literal switch
     {
@@ -317,10 +320,14 @@ internal static partial class HandlerInvokerEmitter
       {
         case BindingSource.Parameter:
           ParameterDefinition? parameterDefinition = routeDefinition.Parameters.FirstOrDefault(candidateParameterDefinition => candidateParameterDefinition.Name == parameterBinding.SourceName);
-          args.Add(PositionalArgument(parameterBinding, parameterDefinition, CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName)));
+          args.Add(RouteArgument(parameterBinding, parameterDefinition, CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName)));
           break;
 
         case BindingSource.Option:
+          OptionDefinition? optionDefinition = OptionBindingMatcher.Match(routeDefinition, parameterBinding);
+          args.Add(RouteArgument(parameterBinding, optionDefinition, CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName)));
+          break;
+
         case BindingSource.Flag:
         case BindingSource.CatchAll:
           args.Add(CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName));

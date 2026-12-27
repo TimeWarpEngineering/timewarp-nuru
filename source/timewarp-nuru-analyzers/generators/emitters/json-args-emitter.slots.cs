@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// - Optional positionals stay nullable until the handler invocation applies its C# default.
+// - Optional positionals and option values stay nullable until command creation or invocation applies the C# default.
 // - Option names match exactly first (`--Quiet` and `--quiet` differ); the same matcher drives command
 //   construction so both agree on the slot and its `__supplied_` flag.
 // - A required member is always in the object initializer and reads no `__supplied_` flag; constructor
@@ -195,7 +195,8 @@ internal static partial class JsonArgsEmitter
 
       bool nullable = slot.IsNullable || (parameterBinding.ParameterTypeName?.EndsWith('?', StringComparison.Ordinal) ?? false);
       string? declared = parameterBinding.ParameterTypeName ?? slot.DeclaredType ?? "string";
-      if (routeParameterDefinition is { IsOptional: true, IsCatchAll: false } && parameterBinding.HasDefaultValue
+      if ((routeParameterDefinition is { IsOptional: true, IsCatchAll: false } || optionDefinition is { ParameterIsOptional: true })
+          && parameterBinding.HasDefaultValue
           && !declared.EndsWith('?', StringComparison.Ordinal))
       {
         declared += "?";

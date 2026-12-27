@@ -27,6 +27,7 @@ Read every builder call, or report it.
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Round 2: Blocked — open M8
+- Round 3: Done
 ## Notes
 
 Checked the findings against the claimed sources. The two-parameter ConfigureServices overload had no active callers. Removing it is a source compatibility change for anyone using it. The single-parameter overload now preserves each body in a separate generated method, including its parameter binding and local scope.
@@ -46,6 +47,10 @@ The interpreter reports unknown builder extensions with NURU_S999, checks the de
 - Round 2 (effort 2, roster general) reviewed the fix delta at a1c47e411 on 2026-12-27. M1 to M6 are fixed and M7 stays `wontfix` (constructed trigger). One new suggestion, M8, is open, so a fix pass is needed before disposition.
 - M8: the rewritten DataAnnotations example validates nothing in a handler and throws in a service, because the runtime DI container has no `IConfiguration`.
 - Findings are in `review/round-2/`.
+- Round 3 (effort 2, roster general) reviewed the documentation fix at 778d1f105 on 2026-12-27. M8 is fixed and there are no new findings.
+- Disposition: `accepted-exceptions`. Final counts: 0 open, 7 fixed (1 bug, 5 suggestions, 1 nit), 1 `wontfix`.
+- M7 (nit) is the exception. Its trigger is constructed: no org app passes an unsupported delegate form to `ConfigureServices` under generated DI.
+- Findings are in `review/round-3/`.
 
 ### How to validate
 

@@ -6,23 +6,13 @@
 // build/net10.0, breaking consumers with MSB4062 on clean restores). Tests
 // exercise project references, never the packed nupkg — this gate is the only
 // thing that looks inside the package.
-//
-// NuruRequiredPackageEntries (kanban 462) is the static required-payload list
-// used by `dev workflow`. It must stay in sync with the explicit Pack="true"
-// None items under build/ and analyzers/ in timewarp-nuru.csproj — the
-// nupkg-layout-02-csproj-gate-parity test diffs those two sets. Do NOT parse
-// the csproj on the release path; keep this array hand-maintained and
-// fail-closed.
 #endregion
 #region Design
 // Pure-ish: opens the zip read-only, compares entry names ordinally against a
 // caller-supplied required list, returns the missing subset. No Terminal, no
 // process execution — callers decide how loudly to fail (CI: abort the run).
 //
-// NuruRequiredPackageEntries mirrors the explicit Pack includes under build/ and analyzers/ plus
-// the packed lib assembly; entry names are forward-slash zip paths compared ordinally.
-//
-// ReadPackedAssemblyBuildInfo feeds the gate that refuses to ship a Debug build. It copies the
+// ReadAssemblyBuildInfo feeds the gate that refuses to ship a Debug build. It copies the
 // entry into memory and reads AssemblyConfiguration and Debuggable with
 // System.Reflection.Metadata, so nothing is loaded into the process. The DisableOptimizations
 // flag 0x100 decides IsOptimized; the legacy two-bool DebuggableAttribute form is also read.
@@ -44,19 +34,6 @@ internal sealed record AssemblyBuildInfo(string Configuration, int DebuggableFla
 internal static partial class NupkgLayoutCheck
 {
   private const int DisableOptimizationsFlag = 0x100;
-
-  public static readonly string[] NuruRequiredPackageEntries =
-  [
-    "build/TimeWarp.Nuru.targets",
-    "build/TimeWarp.Nuru.props",
-    "buildTransitive/TimeWarp.Nuru.props",
-    "build/net11.0/TimeWarp.Nuru.Build.dll",
-    "build/net11.0/TimeWarp.Nuru.Analyzers.dll",
-    "build/net11.0/ICSharpCode.Decompiler.dll",
-    "analyzers/dotnet/cs/TimeWarp.Nuru.Analyzers.dll",
-    "analyzers/dotnet/cs/ICSharpCode.Decompiler.dll",
-    "lib/net11.0/TimeWarp.Nuru.dll"
-  ];
 
   public static IReadOnlyList<string> FindMissing(string nupkgPath, IReadOnlyList<string> requiredEntries)
   {
@@ -80,19 +57,6 @@ internal static partial class NupkgLayoutCheck
     }
 
     return missing;
-  }
-
-  public static AssemblyBuildInfo ReadPackedAssemblyBuildInfo(string nupkgPath, string entryName)
-  {
-    ArgumentException.ThrowIfNullOrWhiteSpace(nupkgPath);
-    ArgumentException.ThrowIfNullOrWhiteSpace(entryName);
-
-    using System.IO.Compression.ZipArchive zipArchive = System.IO.Compression.ZipFile.OpenRead(nupkgPath);
-    System.IO.Compression.ZipArchiveEntry zipArchiveEntry = zipArchive.GetEntry(entryName)
-      ?? throw new FileNotFoundException($"Entry '{entryName}' not found in {nupkgPath}.");
-
-    return ReadPackedAssemblyBuildInfo(zipArchiveEntry)
-      ?? throw new BadImageFormatException($"Expected a managed assembly in {nupkgPath}: {entryName}.");
   }
 
   public static IReadOnlyList<string> FindDebugAssemblies(IEnumerable<string> packagePaths)

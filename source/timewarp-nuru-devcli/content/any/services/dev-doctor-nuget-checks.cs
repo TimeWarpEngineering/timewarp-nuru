@@ -70,7 +70,7 @@ internal static class DevDoctorNuGetConfig
     IReadOnlyList<string> paths = ConfigPaths(userConfigPath, repoRoot);
     if (Find([.. paths.Skip(1)]) is null)
     {
-      string? configPath = DevCliConfigLocator.LocateInRoot(repoRoot).ConfigPath;
+      string? configPath = DevCliConfigLocator.LocateInRoot(repoRoot);
       RepoConfig? repoConfig = configPath is null ? null : RepoConfigService.Parse(File.ReadAllText(configPath));
       PackageFeeds packageFeeds = PackageFeedsResolver.Resolve(repoConfig?.CheckVersionConfig?.Feeds).ResolvedPackageFeeds;
       if (!packageFeeds.HasFlag(PackageFeeds.GitHubPackages))

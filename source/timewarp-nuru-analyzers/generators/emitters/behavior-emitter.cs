@@ -4,11 +4,7 @@
 #endregion
 
 #region Design
-// - Behaviors are static Lazy singletons built on first use after EnsureServicesInitialized; the routing
-//   terminal service follows each call's terminal.
-// - A behavior that takes a logger is rebuilt per app (EmitLoggingBehaviorResets) so it logs through that
-//   app's factory, which is why its field is not readonly. Without a logging source every app shares one
-//   NullLogger and nothing is rebuilt.
+// - Each app owns its lazy behaviors. Constructor dependencies resolve on first use in that app.
 // - Behaviors apply in registration order, first is outermost. Global behaviors always apply; filtered
 //   behaviors apply only when the route implements the filter interface.
 // - Endpoint routes need `__command` even when no behavior applies, because HandlerInvokerEmitter.Emit
@@ -24,46 +20,27 @@ internal static class BehaviorEmitter
 {
   public static void EmitBehaviorFields(
     StringBuilder stringBuilder,
-    ImmutableArray<BehaviorDefinition> behaviors,
-    ImmutableArray<ServiceDefinition> services,
-    string? loggerFactoryFieldName)
+    ImmutableArray<BehaviorDefinition> behaviors)
   {
-    if (behaviors.Length == 0)
-      return;
-
-    stringBuilder.AppendLine("  // Static behavior fields (Singleton pattern with thread-safe lazy initialization)");
-
     foreach (BehaviorDefinition behaviorDefinition in behaviors)
     {
       string fieldName = GetBehaviorFieldName(behaviorDefinition);
-      string constructorArgs = BuildConstructorArgs(behaviorDefinition, services, loggerFactoryFieldName);
-
-      string modifiers = HasLoggingDependency(behaviorDefinition) ? "private static" : "private static readonly";
-      stringBuilder.AppendLine(
-        $"  {modifiers} global::System.Lazy<{behaviorDefinition.FullTypeName}> {fieldName} = new(() => new {behaviorDefinition.FullTypeName}({constructorArgs}));");
+      stringBuilder.AppendLine($"  private sealed partial class __AppState {{ public global::System.Lazy<{behaviorDefinition.FullTypeName}> {fieldName} = null!; }}");
     }
-
-    stringBuilder.AppendLine();
   }
 
-  public static void EmitLoggingBehaviorResets(
+  public static void EmitBehaviorInitializers(
     StringBuilder stringBuilder,
     ImmutableArray<BehaviorDefinition> behaviors,
     ImmutableArray<ServiceDefinition> services,
     string? loggerFactoryFieldName)
   {
-    if (loggerFactoryFieldName is null || behaviors.IsDefaultOrEmpty)
-      return;
-
-    foreach (BehaviorDefinition behaviorDefinition in behaviors.Where(HasLoggingDependency))
+    foreach (BehaviorDefinition behaviorDefinition in behaviors)
     {
       string constructorArgs = BuildConstructorArgs(behaviorDefinition, services, loggerFactoryFieldName);
-      stringBuilder.AppendLine($"    {GetBehaviorFieldName(behaviorDefinition)} = new(() => new {behaviorDefinition.FullTypeName}({constructorArgs}));");
+      stringBuilder.AppendLine($"    __State.{GetBehaviorFieldName(behaviorDefinition)} = new(() => __State.Own(new {behaviorDefinition.FullTypeName}({constructorArgs})));");
     }
   }
-
-  private static bool HasLoggingDependency(BehaviorDefinition behaviorDefinition) =>
-    behaviorDefinition.ConstructorDependenciesEquatableArray.Any(static parameterBinding => LoggerExpressions.IsLoggingServiceType(parameterBinding.ParameterTypeName));
 
   public static void EmitPipelineWrapper(
     StringBuilder stringBuilder,
@@ -249,11 +226,11 @@ internal static class BehaviorEmitter
       stringBuilder.AppendLine($"{ind}  Command = ({filterType})__command");
       stringBuilder.AppendLine($"{ind}}};");
 
-      stringBuilder.AppendLine($"{ind}await {fieldName}.Value.HandleAsync(__typedContext_{behaviorIndex}, async () =>");
+      stringBuilder.AppendLine($"{ind}await __State.{fieldName}.Value.HandleAsync(__typedContext_{behaviorIndex}, async () =>");
     }
     else
     {
-      stringBuilder.AppendLine($"{ind}await {fieldName}.Value.HandleAsync(__behaviorContext, async () =>");
+      stringBuilder.AppendLine($"{ind}await __State.{fieldName}.Value.HandleAsync(__behaviorContext, async () =>");
     }
 
     stringBuilder.AppendLine($"{ind}{{");

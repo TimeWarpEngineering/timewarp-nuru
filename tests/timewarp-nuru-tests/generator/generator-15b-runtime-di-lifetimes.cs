@@ -7,7 +7,7 @@
 
 #region Design
 // Split from generator-15 (#392): the counter types live with the lifetime tests so each file defines every type it uses.
-// Transient and singleton counters are separate types so they do not conflict through the shared ServiceProvider.
+// Build twice at the same site to exercise the same generated interceptor with two runtime DI roots.
 #endregion
 
 using System.Globalization;
@@ -17,6 +17,37 @@ using Microsoft.Extensions.DependencyInjection;
 return await RunAllTests();
 #endif
 
+public interface IRdi15Writer
+{
+  void Write();
+}
+
+public sealed class Rdi15Writer(ITerminal terminal) : IRdi15Writer, IAsyncDisposable
+{
+  private int Count;
+
+  public void Write() => terminal.WriteLine($"write-{++Count}");
+
+  public async ValueTask DisposeAsync()
+  {
+    await terminal.WriteLineAsync("writer-disposed");
+  }
+}
+
+public sealed class Rdi15Behavior(ITerminal terminal) : INuruBehavior, IDisposable
+{
+  private int Count;
+
+  public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
+  {
+    ArgumentNullException.ThrowIfNull(proceed);
+    await terminal.WriteLineAsync($"behavior-{++Count}");
+    await proceed();
+  }
+
+  public void Dispose() => terminal.WriteLine("behavior-disposed");
+}
+
 public interface IRdi15TransientCounter
 {
   int GetInstanceId();
@@ -24,17 +55,17 @@ public interface IRdi15TransientCounter
 
 public class Rdi15TransientCounter : IRdi15TransientCounter
 {
-  private static int s_instanceCount;
-  private readonly int _instanceId;
+  private static int InstanceCount;
+  private readonly int InstanceId;
 
   public Rdi15TransientCounter()
   {
-    _instanceId = Interlocked.Increment(ref s_instanceCount);
+    InstanceId = Interlocked.Increment(ref InstanceCount);
   }
 
-  public int GetInstanceId() => _instanceId;
+  public int GetInstanceId() => InstanceId;
 
-  public static void Reset() => s_instanceCount = 0;
+  public static void Reset() => InstanceCount = 0;
 }
 
 public interface IRdi15SingletonCounter
@@ -44,17 +75,17 @@ public interface IRdi15SingletonCounter
 
 public class Rdi15SingletonCounter : IRdi15SingletonCounter
 {
-  private static int s_instanceCount;
-  private readonly int _instanceId;
+  private static int InstanceCount;
+  private readonly int InstanceId;
 
   public Rdi15SingletonCounter()
   {
-    _instanceId = Interlocked.Increment(ref s_instanceCount);
+    InstanceId = Interlocked.Increment(ref InstanceCount);
   }
 
-  public int GetInstanceId() => _instanceId;
+  public int GetInstanceId() => InstanceId;
 
-  public static void Reset() => s_instanceCount = 0;
+  public static void Reset() => InstanceCount = 0;
 }
 
 namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
@@ -68,6 +99,59 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
     [ModuleInitializer]
     internal static void Register() => RegisterTests<RuntimeDILifetimeTests>();
 
+    public static async Task Should_keep_runtime_roots_and_behaviors_on_their_app()
+    {
+      using TestTerminal firstTestTerminal = new();
+      using TestTerminal secondTestTerminal = new();
+      List<NuruApp> nuruApps = [];
+      foreach (TestTerminal testTerminal in new[] { firstTestTerminal, secondTestTerminal })
+      {
+        NuruApp nuruApp = NuruApp.CreateBuilder()
+          .UseTerminal(testTerminal)
+          .UseMicrosoftDependencyInjection()
+          .ConfigureServices(serviceCollection => serviceCollection.AddSingleton<IRdi15Writer, Rdi15Writer>())
+          .AddBehavior(typeof(Rdi15Behavior))
+          .Map("rdi15-write").WithHandler((IRdi15Writer rdi15Writer) => rdi15Writer.Write()).AsCommand().Done()
+          .Build();
+        nuruApps.Add(nuruApp);
+      }
+
+      await VerifyIsolationAsync(nuruApps, firstTestTerminal, secondTestTerminal);
+    }
+
+    public static async Task Should_keep_generated_singletons_and_behaviors_on_their_app()
+    {
+      using TestTerminal firstTestTerminal = new();
+      using TestTerminal secondTestTerminal = new();
+      List<NuruApp> nuruApps = [];
+      foreach (TestTerminal testTerminal in new[] { firstTestTerminal, secondTestTerminal })
+      {
+        NuruApp nuruApp = NuruApp.CreateBuilder()
+          .UseTerminal(testTerminal)
+          .ConfigureServices(serviceCollection => serviceCollection.AddSingleton<IRdi15Writer, Rdi15Writer>())
+          .AddBehavior(typeof(Rdi15Behavior))
+          .Map("rdi15-write").WithHandler((IRdi15Writer rdi15Writer) => rdi15Writer.Write()).AsCommand().Done()
+          .Build();
+        nuruApps.Add(nuruApp);
+      }
+
+      await VerifyIsolationAsync(nuruApps, firstTestTerminal, secondTestTerminal);
+    }
+
+    private static async Task VerifyIsolationAsync(List<NuruApp> nuruApps, TestTerminal firstTestTerminal, TestTerminal secondTestTerminal)
+    {
+      await nuruApps[0].ExecuteAsync(["rdi15-write"]);
+      await nuruApps[1].ExecuteAsync(["rdi15-write"]);
+      await nuruApps[1].DisposeAsync();
+      await nuruApps[1].DisposeAsync();
+      await nuruApps[0].ExecuteAsync(["rdi15-write"]);
+
+      firstTestTerminal.Output.Trim().ShouldBe($"behavior-1{Environment.NewLine}write-1{Environment.NewLine}behavior-2{Environment.NewLine}write-2");
+      string.Join(",", secondTestTerminal.Output.Trim().Split(Environment.NewLine).Order(StringComparer.Ordinal)).ShouldBe("behavior-1,behavior-disposed,write-1,writer-disposed");
+      await nuruApps[0].DisposeAsync();
+      firstTestTerminal.Output.ShouldContain("writer-disposed");
+    }
+
     public static async Task Should_respect_transient_lifetime()
     {
       Rdi15TransientCounter.Reset();
@@ -76,12 +160,9 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
-        .ConfigureServices(services =>
-        {
-          services.AddTransient<IRdi15TransientCounter, Rdi15TransientCounter>();
-        })
+        .ConfigureServices(serviceCollection => serviceCollection.AddTransient<IRdi15TransientCounter, Rdi15TransientCounter>())
         .Map("rdi15-transient-counter")
-          .WithHandler((IRdi15TransientCounter counter) => counter.GetInstanceId().ToString(CultureInfo.InvariantCulture))
+          .WithHandler((IRdi15TransientCounter rdi15TransientCounter) => rdi15TransientCounter.GetInstanceId().ToString(CultureInfo.InvariantCulture))
           .AsQuery()
           .Done()
         .Build();
@@ -105,12 +186,9 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
-        .ConfigureServices(services =>
-        {
-          services.AddSingleton<IRdi15SingletonCounter, Rdi15SingletonCounter>();
-        })
+        .ConfigureServices(serviceCollection => serviceCollection.AddSingleton<IRdi15SingletonCounter, Rdi15SingletonCounter>())
         .Map("rdi15-singleton-counter")
-          .WithHandler((IRdi15SingletonCounter counter) => counter.GetInstanceId().ToString(CultureInfo.InvariantCulture))
+          .WithHandler((IRdi15SingletonCounter rdi15SingletonCounter) => rdi15SingletonCounter.GetInstanceId().ToString(CultureInfo.InvariantCulture))
           .AsQuery()
           .Done()
         .Build();

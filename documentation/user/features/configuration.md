@@ -161,11 +161,23 @@ In the REPL it follows command scope.
 
 | Registration | Single CLI invocation | REPL |
 |---|---|---|
-| `AddSingleton` | One instance | One instance for the process |
-| `AddScoped` | One instance (same as a single run has always done) | Command scope: a new instance per command, disposed after that command |
+| `AddSingleton` | One instance per app | One instance per app |
+| `AddScoped` | One instance per app | Command scope: a new instance per command, disposed after that command |
 | `AddTransient` | A new instance per resolution | A new instance per resolution |
 
-`IDisposable` and `IAsyncDisposable` instances are disposed at the end of that lifetime. When a type implements both, Nuru calls `DisposeAsync` only.
+The caller owns the `NuruApp`. Dispose it after its last call to release the DI root,
+disposable singletons, single-invocation scoped services, behaviors and `AddLogging` factories.
+Use `await using` so disposal also runs when a command throws.
+
+```csharp
+await using NuruApp app = NuruApp.CreateBuilder()
+  .Map("hello").WithHandler(() => "Hello").AsQuery().Done()
+  .Build();
+
+return await app.RunAsync(args);
+```
+
+When an instance implements both `IDisposable` and `IAsyncDisposable`, Nuru calls `DisposeAsync` only.
 
 ```csharp
 .ConfigureServices(services =>

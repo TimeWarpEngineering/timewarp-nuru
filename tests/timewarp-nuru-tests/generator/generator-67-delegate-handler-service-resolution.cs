@@ -19,7 +19,7 @@
 // The reference filter mirrors a consumer build, which loads TimeWarp.Nuru.Analyzers as an analyzer only.
 // ILogger<ILoggerFactory> ends with ILoggerFactory but is a logger, so it gets CreateLogger<T>() and warns like any other category.
 // A user interface whose name merely contains ILogger is an ordinary service, not a logger.
-// UseTelemetry() logs through app.LoggerFactory, so the logger is not a NullLogger.
+// UseTelemetry() logs through app.TelemetryLoggerFactory, so the logger is not a NullLogger.
 #endregion
 
 #if !JARIBU_MULTI
@@ -255,7 +255,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
       GeneratorRun generatorRun = Run(Source);
 
       generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
-      generatorRun.GeneratedSource.ShouldContain("logger = (app.LoggerFactory?.CreateLogger<global::Gen67Category>()");
+      generatorRun.GeneratedSource.ShouldContain("logger = (app.TelemetryLoggerFactory?.CreateLogger<global::Gen67Category>()");
       generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
 
       await Task.CompletedTask;

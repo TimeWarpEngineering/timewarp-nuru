@@ -6,9 +6,7 @@
 // This ensures route patterns don't leak between different NuruApp instances.
 // - Service infrastructure is emitted for source-gen DI and runtime DI apps alike, because apps in one
 //   compilation can mix strategies (some use UseMicrosoftDependencyInjection, others do not).
-// - Shared static state (service framework fields, behavior instances, the mediator container) is built for
-//   whichever app runs, so it reads the running app's factory, set by EnsureServicesInitialized. Each app's
-//   handlers log through its own factory, not the first app's.
+// - Each invocation selects the running app's service state for framework services, behaviors and logging.
 // - Nested handlers get explicit constructor factories in every container that holds the generated mediator,
 //   so CA1812 sees them instantiated.
 // - A Build() interceptor is emitted once even when two app models share the site. RunAsync_Intercepted is
@@ -25,8 +23,7 @@
 //   Build() was not intercepted.
 // - `--daemon` and `--no-daemon` choose between a running server and this process; they are removed before
 //   routing so they work with every route and never reach the server.
-// - LoggerFactory is static and must not be disposed after each command, because that would break REPL mode;
-//   it is disposed at app shutdown via NuruApp.
+// - The generated logger factory lives until the caller disposes NuruApp so REPL commands share it.
 // - The serve route and the forwarding client share the daemon options factory so both use the same socket.
 // - The problem renderer and error-output flags are set by the Build() interceptor; ExecuteRouteAsync sets
 //   them only for an app whose Build() was not intercepted.
@@ -85,7 +82,7 @@ internal static partial class InterceptorEmitter
     EmitLoggingFactoryFields(stringBuilder, generatorModel);
     EmitHttpClientFields(stringBuilder, generatorModel);
 
-    BehaviorEmitter.EmitBehaviorFields(stringBuilder, allBehaviors, allServices, currentAppLoggerFactory);
+    BehaviorEmitter.EmitBehaviorFields(stringBuilder, allBehaviors);
     JsonArgsEmitter.EmitReadMethod(stringBuilder);
 
     HashSet<string> emittedBuildSites = [with(StringComparer.Ordinal)];

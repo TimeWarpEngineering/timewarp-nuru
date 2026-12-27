@@ -10,11 +10,8 @@
 // - No OpenTelemetry usings are emitted: TelemetryEmitter writes every OpenTelemetry type and extension call
 //   fully qualified, so they cannot clash with the user's usings.
 // - HttpClient field names strip `global::` first because a global-namespace type has no dot.
-// - Logger factory has two sources per app. Static field (`__loggerFactory`, or `__loggerFactory_N` with
-//   several apps): used when ConfigureServices calls AddLogging; created at static initialization, so it is
-//   AOT-friendly with zero runtime cost. Instance property (`app.LoggerFactory`): used when UseTelemetry() is
-//   called, because the OTLP endpoint is runtime configuration; created in RunAsync_Intercepted. The static
-//   field wins if an app configures both.
+// - Explicit AddLogging creates a factory on first use in each app. It takes precedence over the
+//   forwarding factory (app.TelemetryLoggerFactory) that follows each run.
 // - The logger source is chosen per app: app B never logs through app A's factory, and an app with neither
 //   gets NullLogger. Code emitted once for every app (service framework fields, behavior instances, the
 //   mediator container) reads `__nuruLoggerFactory`, which EnsureServicesInitialized sets from the running
@@ -131,7 +128,7 @@ internal static partial class InterceptorEmitter
       return GetLoggerFactoryFieldName(appIndex, generatorModel.AppsEquatableArray.Length);
 
     if (HasLoggerFactorySource(appModel))
-      return "app.LoggerFactory";
+      return "app.TelemetryLoggerFactory";
 
     return null;
   }

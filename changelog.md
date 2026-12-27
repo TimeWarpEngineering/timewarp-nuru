@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **NuruApp** implements `IAsyncDisposable`. Each app owns its DI root, singletons, behaviors and logging state. [Dispose the app after its last call](documentation/user/features/configuration.md#service-lifetimes) with `await using`. Cached services now log through the current telemetry factory on repeated runs (660).
 - **Analyzer** NURU_R006 warns when a built-in REPL command hides an application route or alias. Builds that treat warnings as errors will fail. Rename the conflicting route or alias (707).
 - **MCP hosting** adds [`NuruMcpHostOptions.RouteFilter`](documentation/user/features/mcp-hosting.md#filtering) so apps can exclude individual routes from their MCP tools (694).
 - **Analyzer** NURU_D001 fails the build when the generator cannot read a builder argument. Use constants for help options and REPL `AutoStartWhenEmpty`. See [builder argument examples](documentation/user/features/analyzer.md#all-error-codes) for endpoint filters, behaviors, converters and service callbacks (686).

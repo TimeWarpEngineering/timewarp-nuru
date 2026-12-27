@@ -10,17 +10,19 @@
 // the runtime container would hide Configure, because a closed IOptions<T> beats AddOptions'
 // open-generic TryAdd.
 // - REPL commands and isolated calls keep Scoped instances on __NuruCall so concurrent calls
-//   never share or dispose each other's scope. CLI runs use process fields.
+//   never share or dispose each other's scope. CLI runs use app fields.
 // - Framework service fields are collected
 //   from all services including Transient, because Transient services are instantiated inline but still need
 //   them.
 // - Service fields are built on first read by their `__Resolve` accessor, so a call that never reaches a
 //   service (a built-in, a parse error, a forwarded route) never constructs it.
-// - The mediator container is rebuilt per app and the logger factory is read per resolve, so it uses the
-//   running app's factory.
-// - EnsureServicesInitialized compares the app instance rather than a boolean flag so multiple app instances
-//   in one process (CI multi-mode tests) work. A new app clears the previous app's singletons and
-//   process-scoped services, and concurrent first calls (a daemon or MCP host) must not set up an app twice.
+// - The caller disposes NuruApp after its last call. Its generated state releases owned instances in
+//   reverse creation order. Runtime DI disposes its own singletons when the state disposes the root.
+//   Source-generated singletons, CLI scoped instances, behaviors and AddLogging factories are tracked
+//   directly. The terminal and telemetry logger factory are borrowed. Command leases own call scopes.
+// - The source-gen mediator bridge returns borrowed services through transient factories. Disposing that
+//   bridge would dispose the same singleton or command instance again for every resolution.
+// - AsyncLocal selects a call and its app, including nested dispatch. The app lock serializes first use.
 // - EnsureServicesInitialized receives the running app's own logger factory (see GetLoggerFactorySource) and
 //   a null `configuration` when the app reads none (see ResolveBlankConfiguration). A service's ILogger<T> or
 //   ILoggerFactory comes from the AddLogging or telemetry factory, like a handler's or behavior's, and reads
@@ -44,10 +46,30 @@ internal static partial class InterceptorEmitter
         .DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)
     ];
 
-    stringBuilder.AppendLine("  // Static service fields, built on first read by their __Resolve accessors");
+    stringBuilder.AppendLine("""
+      private sealed partial class __AppState : global::System.IAsyncDisposable
+      {
+        public readonly global::System.Threading.Lock InitLock = new();
+        private readonly global::System.Collections.Generic.List<object> Owned = new();
 
-    stringBuilder.AppendLine("  private static global::TimeWarp.Terminal.ITerminal? __fw_ITerminal;");
-    stringBuilder.AppendLine("  private static global::TimeWarp.Nuru.NuruApp? __fw_NuruApp;");
+        public T Own<T>(T instance)
+        {
+          if (instance is global::System.IDisposable or global::System.IAsyncDisposable)
+          {
+            lock (InitLock)
+              Owned.Add(instance);
+          }
+          return instance;
+        }
+
+        public global::System.Threading.Tasks.ValueTask DisposeAsync() => DisposeServicesAsync(Owned.ToArray());
+      }
+
+      private static __AppState __State => __CurrentCall.State;
+      private static global::System.Threading.Lock __nuruInitLock => __State.InitLock;
+    """);
+    EmitAppField(stringBuilder, "global::TimeWarp.Terminal.ITerminal", "__fw_ITerminal");
+    EmitAppField(stringBuilder, "global::TimeWarp.Nuru.NuruApp", "__fw_NuruApp");
 
     HashSet<string> frameworkFieldNames = [with(StringComparer.Ordinal), "__fw_ITerminal", "__fw_NuruApp"];
     foreach (string frameworkType in frameworkServiceTypes)
@@ -56,17 +78,16 @@ internal static partial class InterceptorEmitter
       if (!frameworkFieldNames.Add(fieldName))
         continue;
 
-      stringBuilder.AppendLine($"  private static {frameworkType}? {fieldName};");
+      EmitAppField(stringBuilder, frameworkType, fieldName);
     }
 
     if (loggerFactoryFieldName is not null)
-      stringBuilder.AppendLine($"  private static global::Microsoft.Extensions.Logging.ILoggerFactory? {loggerFactoryFieldName};");
+      EmitAppField(stringBuilder, "global::Microsoft.Extensions.Logging.ILoggerFactory", loggerFactoryFieldName);
 
     foreach (ServiceDefinition serviceDefinition in processServices)
     {
       string fieldName = GetServiceFieldName(serviceDefinition.ImplementationTypeName);
-      stringBuilder.AppendLine(
-        $"  private static {serviceDefinition.ImplementationTypeName}? {fieldName};");
+      EmitAppField(stringBuilder, serviceDefinition.ImplementationTypeName, fieldName);
     }
 
     List<(string TypeName, string Name)> callFields =
@@ -76,18 +97,17 @@ internal static partial class InterceptorEmitter
         .Select(static eachServiceDefinition => (eachServiceDefinition.ImplementationTypeName, ServiceScopeExpressions.CommandField(eachServiceDefinition.ImplementationTypeName)))
     ];
 
-    stringBuilder.AppendLine("  private sealed partial class __NuruCall");
+    stringBuilder.AppendLine("  private sealed partial class __NuruCall(__AppState state)");
     stringBuilder.AppendLine("  {");
+    stringBuilder.AppendLine("    public readonly __AppState State = state;");
     stringBuilder.AppendLine("    public bool ReplCommandActive;");
     stringBuilder.AppendLine("    public readonly global::System.Collections.Generic.List<object> CommandDisposables = new();");
     foreach ((string typeName, string name) in callFields)
       stringBuilder.AppendLine($"    public {typeName}? {name};");
     stringBuilder.AppendLine("  }");
     stringBuilder.AppendLine();
-    stringBuilder.AppendLine("  private static readonly __NuruCall __nuruProcessCall = new();");
     stringBuilder.AppendLine("  private static readonly global::System.Threading.AsyncLocal<__NuruCall?> __nuruCall = new();");
-    stringBuilder.AppendLine("  private static readonly global::System.Threading.Lock __nuruInitLock = new();");
-    stringBuilder.AppendLine("  private static __NuruCall __CurrentCall => __nuruCall.Value ?? __nuruProcessCall;");
+    stringBuilder.AppendLine("  private static __NuruCall __CurrentCall => __nuruCall.Value!;");
     foreach ((string typeName, string name) in callFields)
       stringBuilder.AppendLine($"  private static {typeName}? {name} {{ get => __CurrentCall.{name}; set => __CurrentCall.{name} = value; }}");
 
@@ -96,11 +116,17 @@ internal static partial class InterceptorEmitter
 
     stringBuilder.AppendLine();
 
-    EmitEnsureServicesInitialized(stringBuilder, processServices, frameworkServiceTypes, requiresMediator, loggerFactoryFieldName, behaviors, behaviorServices);
+    EmitEnsureServicesInitialized(stringBuilder, frameworkServiceTypes, requiresMediator, loggerFactoryFieldName, behaviors, behaviorServices);
     EmitSourceGenScopeMethods(stringBuilder, allServices, processServices);
 
     if (requiresMediator)
       EmitSourceGenMediator(stringBuilder, allServices, generatedMediatorNamespace, loggerFactoryFieldName, httpClientConfigurations, handlerFactories, endpointOptionsBindings);
+  }
+
+  private static void EmitAppField(StringBuilder stringBuilder, string typeName, string fieldName)
+  {
+    stringBuilder.AppendLine($"  private sealed partial class __AppState {{ public {typeName}? {fieldName}; }}");
+    stringBuilder.AppendLine($"  private static {typeName}? {fieldName} {{ get => __State.{fieldName}; set => __State.{fieldName} = value; }}");
   }
 
   private static void EmitSourceGenMediator(StringBuilder stringBuilder, ImmutableArray<ServiceDefinition> allServices, string? generatedMediatorNamespace, string? loggerFactoryFieldName, ImmutableArray<HttpClientConfiguration> httpClientConfigurations = default, ImmutableArray<HandlerDefinition> handlerFactories = default, ImmutableArray<ParameterBinding> endpointOptionsBindings = default)
@@ -108,8 +134,8 @@ internal static partial class InterceptorEmitter
     const string Sce = "global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions";
 
     stringBuilder.AppendLine("  // Source-gen DI: ISender / IPublisher / IMediator from the TimeWarp.Mediator generated mediator");
-    stringBuilder.AppendLine("  private static global::Microsoft.Extensions.Configuration.IConfigurationRoot? __mediatorConfiguration;");
-    stringBuilder.AppendLine("  private static global::System.IServiceProvider? __mediatorServiceProvider;");
+    EmitAppField(stringBuilder, "global::Microsoft.Extensions.Configuration.IConfigurationRoot", "__mediatorConfiguration");
+    EmitAppField(stringBuilder, "global::System.IServiceProvider", "__mediatorServiceProvider");
     stringBuilder.AppendLine();
     stringBuilder.AppendLine("  private static global::TimeWarp.Mediator.IMediator __GetMediator()");
     stringBuilder.AppendLine("  {");
@@ -222,7 +248,7 @@ internal static partial class InterceptorEmitter
     return frameworkTypes;
   }
 
-  private static void EmitEnsureServicesInitialized(StringBuilder stringBuilder, ImmutableArray<ServiceDefinition> processServices, HashSet<string> frameworkServiceTypes, bool requiresMediator, string? loggerFactoryFieldName, ImmutableArray<BehaviorDefinition> behaviors, ImmutableArray<ServiceDefinition> behaviorServices)
+  private static void EmitEnsureServicesInitialized(StringBuilder stringBuilder, HashSet<string> frameworkServiceTypes, bool requiresMediator, string? loggerFactoryFieldName, ImmutableArray<BehaviorDefinition> behaviors, ImmutableArray<ServiceDefinition> behaviorServices)
   {
     string loggerFactoryParameter = loggerFactoryFieldName is null
       ? ""
@@ -247,7 +273,6 @@ internal static partial class InterceptorEmitter
     }
 
     stringBuilder.AppendLine("    // Framework services");
-    stringBuilder.AppendLine("    __fw_NuruApp = app;");
     stringBuilder.AppendLine("    __fw_ITerminal = new global::TimeWarp.Nuru.NuruCallTerminal(app);");
     if (requiresMediator)
     {
@@ -273,11 +298,8 @@ internal static partial class InterceptorEmitter
 
     stringBuilder.AppendLine();
 
-    stringBuilder.AppendLine("    // User services: built on first read; a new app drops the previous app's instances");
-    foreach (ServiceDefinition serviceDefinition in processServices)
-      stringBuilder.AppendLine($"    {GetServiceFieldName(serviceDefinition.ImplementationTypeName)} = null;");
-
-    BehaviorEmitter.EmitLoggingBehaviorResets(stringBuilder, behaviors, behaviorServices, loggerFactoryFieldName);
+    BehaviorEmitter.EmitBehaviorInitializers(stringBuilder, behaviors, behaviorServices, loggerFactoryFieldName);
+    stringBuilder.AppendLine("    __fw_NuruApp = app;");
 
     stringBuilder.AppendLine("  }");
     stringBuilder.AppendLine();

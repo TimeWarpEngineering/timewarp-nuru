@@ -1,0 +1,32 @@
+## Goal (implementer restatement)
+
+Give the right reason and advice when an attestation check fails.
+
+- RR-devcli-07: A failed fetch of the attestation notes is reported as a missing attestation.
+- RR-ci-tool-02: On a pull request, the attestation warning gives advice that cannot work.
+- Confirm first: ci-tool-02. On a pull request, the warning tells the author to attest master, which attests a different tree.
+- Add a `FetchFailed` status with the first line of the git error and the advice to try again.
+- On a pull request, leave out the two sentences of advice. Both texts are in DevCli, so every consumer gets the fix.
+- Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
+- Change only what this card names. Stop before a release.
+- If RR-ci-tool-02 does not hold in the current code, drop that part and say so in `work.md`.
+
+## Session
+
+- Implementation by Codex for task 672 on 2026-12-27.
+
+## Notes
+
+Confirmed both findings before editing. The runner discards fetch errors other than a missing ref when local lookup returns no note. The release guard then recommends attesting. Both workflow-command.cs and workflow-command.green-key.cs use the shared policy step in release-pipeline.gates.cs. With the default warn policy in dev.jsonc, Describe suggests pulling master for the PR tree and the banner suggests enforcing the shared policy. The repeated advisory also includes the master advice.
+
+## Results
+
+DevCli now reports `FetchFailed` with the first Git error line and retry advice when a notes fetch fails and no local note is available. A missing remote ref and a missing tree note retain their distinct outcomes. Pull request builds and green-key skips still verify the tree, but their warnings omit the suggestions to pull master and enforce attestation. Merge and release guidance stays in place.
+
+### How to validate
+
+- Smoke by running the targeted test file below. Its temporary Git repositories exercise an unreachable origin, a missing ref, a missing tree note and a signed local note.
+- Expect retry advice for a failed fetch, refusal under require and continuation under warn. Expect the PR advisory and its repeat to identify the unattested tree without master or enforcement advice. Merge warnings keep both suggestions.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/release-03-target-attestation.cs` passed all 9 tests after correcting TWA0053 and CA1859 in the fixture.
+- `ganda repo audit --fix` passed with 47 checks, 0 failures and 3 notices covering task 670, a live-task store read failure and 104 unmatched paths.

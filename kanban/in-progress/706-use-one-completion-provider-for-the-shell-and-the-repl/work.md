@@ -6,6 +6,7 @@
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T12:51:43Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T12:55:56Z
 - Conflict: verify found origin/master (9127f0984) conflicting in changelog.md, source/timewarp-nuru/repl/repl-session.cs, tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T12:51:47Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T13:05:13Z
 
 ## Goal (implementer restatement)
 
@@ -20,7 +21,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
-
+- Round 2: Blocked — open M7, M8
 ## Notes
 
 The sample registers env and tag sources before AddRepl. The reviewed split was still present after 659. ReplEmitter generated a second provider and TabCompletionHandler bypassed DynamicCompletionHandler. The scaffold already emits the shell provider for REPL-only apps. Direct RunReplAsync also needs the app's idempotent registry setup.
@@ -76,3 +77,18 @@ Kept both breaking change entries and the full task history. The shared GetConso
 - `tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 17 tests.
 - `tests/timewarp-nuru-tests/completion/completion-27-endpoint-protocol.cs` passed 16 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task store and 101 unmatched written paths.
+
+#### Round 2 fixes
+
+- M7 — A failed source now starts its diagnostic on a fresh line. Both completion actions tell the reader to adopt the new cursor position before redrawing the prompt and input.
+- M8 — The shared handler's Design section explains why words starting with `-` bypass registered sources.
+- Smoke — Run the two completion error cases in repl-43 at width 20. The test profile binds Alt+= to PossibleCompletions. Default shortcuts remain unchanged.
+- Expect — After Tab or Alt+=, the complete error remains visible above the wrapped prompt and unchanged command. Enter submits the original input.
+- `./bin/dev build` passed with zero warnings and errors, including after generating the new test assembly's internal access entries.
+- Serial `./bin/dev test` results follow. TWA0038 required moving the five layout tests to repl-43b. Its rerun passed after adding the missing internal access grant (CS0122).
+- `tests/timewarp-nuru-tests/repl/repl-43-wrapped-line-redraw.cs` passed 17 tests.
+- `tests/timewarp-nuru-tests/repl/repl-43b-wrapped-line-layout.cs` passed 5 tests.
+- `tests/timewarp-nuru-tests/completion/completion-27-endpoint-protocol.cs` passed 16 tests.
+- `tests/timewarp-nuru-tests/completion/completion-28-parameter-info.cs` passed 7 tests.
+- `tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 17 tests.
+- `ganda repo audit --fix` passed 47 checks with zero failures. The three notices covered the live task 707 worktree, one unreadable task store and 101 unmatched written paths.

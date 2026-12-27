@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-ci-tool-01:** Every master push tests again what its pull request already proved.
-- [ ] **RR-ci-tool-07:** Constructed: a marker or a package set from a fork is trusted by its name.
-- [ ] **RR-ci-tool-09:** Some green-key code serves a finished trial or inputs that do not exist.
+- [x] **RR-ci-tool-01:** Every master push tests again what its pull request already proved.
+- [x] **RR-ci-tool-07:** Constructed: a marker or a package set from a fork is trusted by its name.
+- [x] **RR-ci-tool-09:** Some green-key code serves a finished trial or inputs that do not exist.
 
 ## What to do
 

@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// The artifact's workflow_run omits the event. A PR can also have a branch named master.
 // Split from green-key-ledger.cs so each file stays within the line limit. Lookup uses gh api.
 // A run step has no ACTIONS_RUNTIME_TOKEN, so Stage writes a file and a GITHUB_OUTPUT name
 // for the workflow upload step. It does not call the artifact service.
@@ -22,7 +23,7 @@ internal static partial class GreenKeyLedger
   {
     if (!GreenKeyManifest.IsKey(key))
     {
-      return new GreenKeyLookup(false, null, "unavailable", []);
+      return new GreenKeyLookup(null, LookupStatus.Unavailable, []);
     }
 
     string name = GreenKeyMarkers.ArtifactName(key);
@@ -40,12 +41,12 @@ internal static partial class GreenKeyLedger
     }
     catch (System.ComponentModel.Win32Exception)
     {
-      return new GreenKeyLookup(false, null, "unavailable", []);
+      return new GreenKeyLookup(null, LookupStatus.Unavailable, []);
     }
 
     if (listedCommandOutput.ExitCode != 0)
     {
-      return new GreenKeyLookup(false, null, "failed", []);
+      return new GreenKeyLookup(null, LookupStatus.Failed, []);
     }
 
     List<GreenKeyArtifactRow> rows = [];
@@ -58,7 +59,7 @@ internal static partial class GreenKeyLedger
       }
     }
 
-    return new GreenKeyLookup(true, GreenKeyMarkers.SelectMarker(key, rows), "ok", rows);
+    return new GreenKeyLookup(GreenKeyMarkers.SelectMarker(key, rows), LookupStatus.Ok, rows);
   }
 
   private static async Task<PackageProbe> ProbePackagesAsync(
@@ -67,37 +68,38 @@ internal static partial class GreenKeyLedger
     long runId,
     CancellationToken cancellationToken)
   {
-    string path = "repos/" + repository + "/actions/runs/"
-      + runId.ToString(CultureInfo.InvariantCulture) + "/artifacts?per_page=100";
-    CommandOutput listedCommandOutput;
+    string path = "repos/" + repository + "/actions/runs/" + runId.ToString(CultureInfo.InvariantCulture);
     try
     {
-      listedCommandOutput = await Gh.Api(path)
+      CommandOutput runCommandOutput = await Gh.Api(path)
+        .WithJq(".event")
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
+      if (runCommandOutput.ExitCode != 0)
+      {
+        return PackageProbe.Unknown;
+      }
+
+      if (GreenKeySkip.CheckRunEvent(runCommandOutput.Stdout) is PackageProbe packageProbe)
+      {
+        return packageProbe;
+      }
+
+      CommandOutput artifactsCommandOutput = await Gh.Api(path + "/artifacts?per_page=100")
+        .WithWorkingDirectory(repoRoot)
+        .WithNoValidation()
+        .CaptureAsync(cancellationToken)
+        .ConfigureAwait(false);
+      return artifactsCommandOutput.ExitCode == 0 && !string.IsNullOrWhiteSpace(artifactsCommandOutput.Stdout)
+        ? GreenKeySkip.CheckPackages(artifactsCommandOutput.Stdout, runId)
+        : PackageProbe.Unknown;
     }
     catch (System.ComponentModel.Win32Exception)
     {
       return PackageProbe.Unknown;
     }
-
-    if (listedCommandOutput.ExitCode != 0 || string.IsNullOrWhiteSpace(listedCommandOutput.Stdout))
-    {
-      return PackageProbe.Unknown;
-    }
-
-    try
-    {
-      using JsonDocument jsonDocument = JsonDocument.Parse(listedCommandOutput.Stdout);
-    }
-    catch (JsonException)
-    {
-      return PackageProbe.Unknown;
-    }
-
-    return GreenKeySkip.HasLivePackagesArtifact(listedCommandOutput.Stdout) ? PackageProbe.Live : PackageProbe.None;
   }
 
   private static GreenKeyStageResult Stage(string repoRoot, string key, string runId, string commit)
@@ -223,16 +225,10 @@ internal static partial class GreenKeyLedger
 
   private static async Task<string> RunnerImageAsync(CancellationToken cancellationToken)
   {
-    string? overrideImage = Environment.GetEnvironmentVariable("GREEN_KEY_RUNNER_IMAGE");
     string? imageOs = Environment.GetEnvironmentVariable("ImageOS");
     string? imageVersion = Environment.GetEnvironmentVariable("ImageVersion");
-    string? dpkgHash = null;
-    if (string.IsNullOrWhiteSpace(overrideImage))
-    {
-      dpkgHash = await DpkgStatusHashAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    return GreenKeyRunnerImage.Describe(overrideImage, imageOs, imageVersion, dpkgHash);
+    string? dpkgHash = await DpkgStatusHashAsync(cancellationToken).ConfigureAwait(false);
+    return GreenKeyRunnerImage.Describe(imageOs, imageVersion, dpkgHash);
   }
 
   private static async Task<string?> DpkgStatusHashAsync(CancellationToken cancellationToken)
@@ -347,12 +343,5 @@ internal static partial class GreenKeyLedger
     NotSet,
     FullRun,
     Unreadable
-  }
-
-  private enum PackageProbe
-  {
-    None,
-    Live,
-    Unknown
   }
 }

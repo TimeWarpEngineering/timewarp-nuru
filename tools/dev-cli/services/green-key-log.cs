@@ -42,7 +42,7 @@ internal static class GreenKeyLog
 
   private const string FormatId = GreenKeyManifest.FormatId;
 
-  private static string Mode => GreenKeyShadow.Enabled ? " shadow=log-only" : " mode=skip";
+  private const string Mode = " mode=skip";
 
   private static readonly Regex SecretRegex = new(
     @"(sig|token|password|Bearer)(\s*[=: ]\s*)([^&\s]+)",
@@ -55,7 +55,7 @@ internal static class GreenKeyLog
     string key,
     string runId,
     string commit,
-    string? lookup,
+    LookupStatus lookupStatus,
     GreenKeyMarker? greenKeyMarker)
   {
     ArgumentNullException.ThrowIfNull(reason);
@@ -79,7 +79,12 @@ internal static class GreenKeyLog
         + " writer=" + writer;
     }
 
-    string lookupText = string.IsNullOrWhiteSpace(lookup) ? "ok" : One(lookup);
+    string lookupText = lookupStatus switch
+    {
+      LookupStatus.Ok => "ok",
+      LookupStatus.Failed => "failed",
+      _ => "unavailable"
+    };
     return FormatId + Mode + " outcome=miss key=" + One(key)
       + " run=" + One(runId) + " commit=" + One(commit)
       + " lookup=" + lookupText + " writer=" + writer;
@@ -103,14 +108,13 @@ internal static class GreenKeyLog
       + " run=" + One(runId) + " commit=" + One(commit);
   }
 
-  internal static string FormatWould(string would, string reason, string key, string runId, string commit, long? carryRunId)
+  internal static string FormatWould(GreenKeyRunKind greenKeyRunKind, string reason, string key, string runId, string commit, long? carryRunId)
   {
-    ArgumentNullException.ThrowIfNull(would);
     ArgumentNullException.ThrowIfNull(reason);
     ArgumentNullException.ThrowIfNull(key);
     ArgumentNullException.ThrowIfNull(runId);
     ArgumentNullException.ThrowIfNull(commit);
-    string line = FormatId + Mode + " would=" + One(would) + " reason=" + One(reason)
+    string line = FormatId + Mode + " would=" + RunKindName(greenKeyRunKind) + " reason=" + One(reason)
       + " key=" + One(key) + " run=" + One(runId) + " commit=" + One(commit);
     if (carryRunId is long carry)
     {
@@ -119,13 +123,6 @@ internal static class GreenKeyLog
 
     return line;
   }
-
-  internal static GreenKeyRunKind RunKindFromWould(string would) => would switch
-  {
-    RunSkip => GreenKeyRunKind.Skip,
-    RunPackOnly => GreenKeyRunKind.PackOnly,
-    _ => GreenKeyRunKind.Full
-  };
 
   internal static string RunKindName(GreenKeyRunKind greenKeyRunKind) => greenKeyRunKind switch
   {
@@ -156,7 +153,7 @@ internal static class GreenKeyLog
 
     if (greenKeyRunKind == GreenKeyRunKind.Skip && greenKeyMarker is not null)
     {
-      return FormatSkip(key, runId, commit, greenKeyMarker, carryRunId, null);
+      return FormatSkip(key, runId, commit, greenKeyMarker, carryRunId);
     }
 
     if (greenKeyRunKind == GreenKeyRunKind.PackOnly && greenKeyMarker is not null)
@@ -172,8 +169,7 @@ internal static class GreenKeyLog
     string runId,
     string commit,
     GreenKeyMarker trustedGreenKeyMarker,
-    long? carryRunId,
-    string? carryArtifact)
+    long? carryRunId)
   {
     ArgumentNullException.ThrowIfNull(key);
     ArgumentNullException.ThrowIfNull(runId);
@@ -186,10 +182,6 @@ internal static class GreenKeyLog
     if (carryRunId is long carry)
     {
       line += " carry_run=" + carry.ToString(CultureInfo.InvariantCulture);
-      if (!string.IsNullOrWhiteSpace(carryArtifact))
-      {
-        line += " carry_artifact=" + One(carryArtifact);
-      }
     }
 
     return line;
@@ -219,7 +211,7 @@ internal static class GreenKeyLog
       + " key=" + One(key) + " run=" + One(runId) + " commit=" + One(commit);
   }
 
-  internal static string PipelineFor(string? runKind, string? stageResult, string? carryResult)
+  internal static string PipelineFor(string? greenKeyRunKind, string? stageResult, string? carryResult)
   {
     if (string.Equals(stageResult, Cancelled, StringComparison.Ordinal))
     {
@@ -228,12 +220,12 @@ internal static class GreenKeyLog
 
     bool stageOk = string.Equals(stageResult, "success", StringComparison.Ordinal)
       || string.Equals(stageResult, Succeeded, StringComparison.Ordinal);
-    if (string.Equals(runKind, RunSkip, StringComparison.Ordinal))
+    if (string.Equals(greenKeyRunKind, RunSkip, StringComparison.Ordinal))
     {
       return string.Equals(carryResult, "failure", StringComparison.Ordinal) ? KeySkipFailed : KeySkipped;
     }
 
-    if (string.Equals(runKind, RunPackOnly, StringComparison.Ordinal))
+    if (string.Equals(greenKeyRunKind, RunPackOnly, StringComparison.Ordinal))
     {
       return stageOk ? RunPackOnly : PackOnlyFailed;
     }
@@ -259,12 +251,6 @@ internal static class GreenKeyLog
       + " run=" + One(runId)
       + " commit=" + One(commit);
   }
-
-  internal static string NormalizePipeline(string? pipeline) =>
-    pipeline is Succeeded or Failed or PathSkipped or Cancelled
-      or KeySkipped or KeySkipFailed or RunPackOnly or PackOnlyFailed
-      ? pipeline
-      : Failed;
 
   internal static bool CountsTowardHitRate(string pipeline) =>
     string.Equals(pipeline, Succeeded, StringComparison.Ordinal)
@@ -309,4 +295,11 @@ internal static class GreenKeyLog
   }
 
   private static string One(string value) => GreenKeyManifest.OneLine(value);
+}
+
+internal enum LookupStatus
+{
+  Ok,
+  Failed,
+  Unavailable
 }

@@ -3,8 +3,9 @@
 #endregion
 
 #region Design
+// A hit requires a successful lookup with a repository.
 // Observe logs the key and writes green_key_run (full, skip, or pack-only) for the workflow.
-// GreenKeyShadow.Effective forces full while the shadow flag is on. A marker is staged only after
+// A marker is staged only after
 // a same-repo candidate's full pipeline succeeded. A skip and a pack-only run do not stage one:
 // they did not retest. Forks, path-filter skips, and excluded events stage nothing.
 // Lookup uses gh api. A run step has no ACTIONS_RUNTIME_TOKEN, so this type does not call the
@@ -20,8 +21,6 @@ namespace DevCli;
 
 internal static partial class GreenKeyLedger
 {
-  private const int CarryRunLimit = 8;
-
   internal static async Task<GreenKeyObservation> ObserveAsync(
     ITerminal terminal,
     bool releaseMode,
@@ -42,7 +41,7 @@ internal static partial class GreenKeyLedger
       }
 
       string line = GreenKeyLog.FormatError(exception.Message, runId, commit);
-      string would = GreenKeyLog.FormatWould("full", "error", "", runId, commit, null);
+      string would = GreenKeyLog.FormatWould(GreenKeyRunKind.Full, "error", "", runId, commit, null);
       terminal.WriteLine(line);
       terminal.WriteLine(would);
       AppendSummary(GreenKeyLog.FormatSummary(line, would));
@@ -147,13 +146,11 @@ internal static partial class GreenKeyLedger
       earlier = "error";
     }
 
-    string? runKind = Environment.GetEnvironmentVariable("GREEN_KEY_RUN");
-    string pipeline = string.IsNullOrWhiteSpace(runKind)
-      ? GreenKeyLog.NormalizePipeline(Environment.GetEnvironmentVariable("GREEN_KEY_PIPELINE"))
-      : GreenKeyLog.PipelineFor(
-        runKind,
-        Environment.GetEnvironmentVariable("GREEN_KEY_STAGE"),
-        Environment.GetEnvironmentVariable("GREEN_KEY_CARRY"));
+    string? greenKeyRunKind = Environment.GetEnvironmentVariable("GREEN_KEY_RUN");
+    string pipeline = GreenKeyLog.PipelineFor(
+      greenKeyRunKind,
+      Environment.GetEnvironmentVariable("GREEN_KEY_STAGE"),
+      Environment.GetEnvironmentVariable("GREEN_KEY_CARRY"));
 
     bool writer = string.Equals(
       Environment.GetEnvironmentVariable("GREEN_KEY_WRITER"),
@@ -232,7 +229,7 @@ internal static partial class GreenKeyLedger
     GreenKeyComputation computedGreenKeyComputation = GreenKeyTree.FromLsTree(listedCommandOutput.Stdout, sdk, runner, imageLines);
     GreenKeyMarker? greenKeyMarker = null;
     IReadOnlyList<GreenKeyArtifactRow> rows = [];
-    string? lookup = null;
+    LookupStatus lookupStatus = LookupStatus.Unavailable;
     string earlier;
     if (greenKeyDisposition == GreenKeyDisposition.Excluded)
     {
@@ -240,49 +237,58 @@ internal static partial class GreenKeyLedger
     }
     else if (string.IsNullOrWhiteSpace(repository))
     {
-      lookup = "unavailable";
       earlier = "miss";
     }
     else
     {
       GreenKeyLookup foundGreenKeyLookup = await FindAsync(repository, repoRoot, computedGreenKeyComputation.Key, cancellationToken).ConfigureAwait(false);
-      lookup = foundGreenKeyLookup.Lookup;
+      lookupStatus = foundGreenKeyLookup.LookupStatus;
       greenKeyMarker = foundGreenKeyLookup.GreenKeyMarker;
       rows = foundGreenKeyLookup.Rows;
       earlier = greenKeyMarker is null ? "miss" : "hit";
     }
 
-    (string would, string wouldReason, long? carryRun) = await PredictAsync(
-      greenKeyDisposition,
-      reason,
-      earlier,
-      eventName,
-      githubRef,
-      repository,
-      repoRoot,
-      eventJson,
-      commit,
-      rows,
-      cancellationToken).ConfigureAwait(false);
+    bool hit = greenKeyMarker is not null;
+    bool masterPush = GreenKeySkip.IsMasterPush(eventName, githubRef);
+    ForceRead forceRead = greenKeyDisposition == GreenKeyDisposition.Candidate && hit
+      ? await ReadForceAsync(eventName, eventJson, repoRoot, commit, cancellationToken).ConfigureAwait(false)
+      : ForceRead.NotSet;
+    PackageProbe packageProbe = PackageProbe.None;
+    long? carryRun = null;
+    if (masterPush && GreenKeySkip.ShouldSkipPipeline(greenKeyDisposition, hit, forceRead != ForceRead.NotSet))
+    {
+      (packageProbe, carryRun) = await GreenKeySkip.FindCarryAsync(
+        rows,
+        id => ProbePackagesAsync(repository!, repoRoot, id, cancellationToken)).ConfigureAwait(false);
+    }
 
-    GreenKeyRunKind effectiveGreenKeyRunKind = GreenKeyShadow.Effective(GreenKeyLog.RunKindFromWould(would));
-    string? acted = GreenKeyShadow.Enabled
-      ? null
-      : GreenKeyLog.FormatActed(effectiveGreenKeyRunKind, wouldReason, computedGreenKeyComputation.Key, runId, commit, greenKeyMarker, carryRun, earlier);
-    string decision = acted ?? GreenKeyLog.FormatWould(would, wouldReason, computedGreenKeyComputation.Key, runId, commit, carryRun);
-    string line = GreenKeyLog.FormatObservation(greenKeyDisposition, reason, computedGreenKeyComputation.Key, runId, commit, lookup, greenKeyMarker);
+    GreenKeyRunKind greenKeyRunKind = GreenKeySkip.RunKind(greenKeyDisposition, hit, forceRead != ForceRead.NotSet, masterPush, packageProbe);
+    string decisionReason = greenKeyDisposition switch
+    {
+      not GreenKeyDisposition.Candidate => reason,
+      _ when !hit => "miss",
+      _ when forceRead == ForceRead.Unreadable => "trailer-unreadable",
+      _ when forceRead == ForceRead.FullRun => "force-trailer",
+      _ when !masterPush => "hit",
+      _ when packageProbe == PackageProbe.Unknown => "carry-unknown",
+      _ when packageProbe == PackageProbe.Live => "carried",
+      _ => "no-packages-to-carry"
+    };
+    string decision = GreenKeyLog.FormatActed(greenKeyRunKind, decisionReason, computedGreenKeyComputation.Key, runId, commit, greenKeyMarker, carryRun, earlier)
+      ?? GreenKeyLog.FormatWould(greenKeyRunKind, decisionReason, computedGreenKeyComputation.Key, runId, commit, carryRun);
+    string line = GreenKeyLog.FormatObservation(greenKeyDisposition, reason, computedGreenKeyComputation.Key, runId, commit, lookupStatus, greenKeyMarker);
     terminal.WriteLine(line);
     terminal.WriteLine(GreenKeyLog.FormatDetail(sdk, runner, imageLines.Count, computedGreenKeyComputation.TreeCount));
     terminal.WriteLine(decision);
     AppendSummary(GreenKeyLog.FormatSummary(line, decision));
 
     bool allowWrite = greenKeyDisposition == GreenKeyDisposition.Candidate && GreenKeyManifest.IsKey(computedGreenKeyComputation.Key);
-    long? carryOutput = effectiveGreenKeyRunKind == GreenKeyRunKind.Skip ? carryRun : null;
+    long? carryOutput = greenKeyRunKind == GreenKeyRunKind.Skip ? carryRun : null;
     await WriteOutputsAsync(
       computedGreenKeyComputation.Key,
       allowWrite,
       earlier,
-      GreenKeyLog.RunKindName(effectiveGreenKeyRunKind),
+      GreenKeyLog.RunKindName(greenKeyRunKind),
       carryOutput,
       cancellationToken).ConfigureAwait(false);
     return new GreenKeyObservation
@@ -306,7 +312,7 @@ internal static partial class GreenKeyLedger
     CancellationToken cancellationToken)
   {
     string line = GreenKeyLog.FormatError(error, runId, commit);
-    string would = GreenKeyLog.FormatWould("full", "error", "", runId, commit, null);
+    string would = GreenKeyLog.FormatWould(GreenKeyRunKind.Full, "error", "", runId, commit, null);
     terminal.WriteLine(line);
     terminal.WriteLine(would);
     AppendSummary(GreenKeyLog.FormatSummary(line, would));
@@ -322,90 +328,6 @@ internal static partial class GreenKeyLedger
       AllowWrite = false,
       ObservationLine = line
     };
-  }
-
-  private static async Task<(string Would, string Reason, long? CarryRun)> PredictAsync(
-    GreenKeyDisposition greenKeyDisposition,
-    string reason,
-    string earlier,
-    string? eventName,
-    string? githubRef,
-    string? repository,
-    string repoRoot,
-    string? eventJson,
-    string commit,
-    IReadOnlyList<GreenKeyArtifactRow> rows,
-    CancellationToken cancellationToken)
-  {
-    if (greenKeyDisposition != GreenKeyDisposition.Candidate)
-    {
-      return ("full", reason, null);
-    }
-
-    if (!string.Equals(earlier, "hit", StringComparison.Ordinal))
-    {
-      string missReason = string.Equals(earlier, "error", StringComparison.Ordinal) ? "error" : "miss";
-      return ("full", missReason, null);
-    }
-
-    ForceRead forceRead = await ReadForceAsync(eventName, eventJson, repoRoot, commit, cancellationToken).ConfigureAwait(false);
-    if (forceRead == ForceRead.Unreadable)
-    {
-      return ("full", "trailer-unreadable", null);
-    }
-
-    if (forceRead == ForceRead.FullRun)
-    {
-      return ("full", "force-trailer", null);
-    }
-
-    if (!GreenKeySkip.IsMasterPush(eventName, githubRef))
-    {
-      return ("skip", "hit", null);
-    }
-
-    return await PredictMasterCarryAsync(repository, repoRoot, rows, cancellationToken).ConfigureAwait(false);
-  }
-
-  private static async Task<(string Would, string Reason, long? CarryRun)> PredictMasterCarryAsync(
-    string? repository,
-    string repoRoot,
-    IReadOnlyList<GreenKeyArtifactRow> rows,
-    CancellationToken cancellationToken)
-  {
-    if (string.IsNullOrWhiteSpace(repository))
-    {
-      return ("full", "carry-unknown", null);
-    }
-
-    IReadOnlyList<long> runs = GreenKeySkip.CarryCandidateRuns(rows);
-    if (runs.Count == 0)
-    {
-      return ("full", "carry-unknown", null);
-    }
-
-    int probed = 0;
-    foreach (long runId in runs)
-    {
-      if (probed >= CarryRunLimit)
-      {
-        break;
-      }
-
-      probed++;
-      PackageProbe packageProbe = await ProbePackagesAsync(repository, repoRoot, runId, cancellationToken).ConfigureAwait(false);
-      if (packageProbe == PackageProbe.Unknown)
-      {
-        return ("full", "carry-unknown", null);
-      }
-
-      if (packageProbe == PackageProbe.Live)
-      {
-        return ("skip", "carried", runId);
-      }
-    }
-
-    return ("pack-only", "no-packages-to-carry", null);
   }
 
   private static async Task<ForceRead> ReadForceAsync(
@@ -480,9 +402,8 @@ internal sealed class GreenKeyObservation
 }
 
 internal readonly record struct GreenKeyLookup(
-  bool StoreAvailable,
   GreenKeyMarker? GreenKeyMarker,
-  string Lookup,
+  LookupStatus LookupStatus,
   IReadOnlyList<GreenKeyArtifactRow> Rows);
 
 internal readonly record struct GreenKeyStageResult(bool Staged, string? Detail);

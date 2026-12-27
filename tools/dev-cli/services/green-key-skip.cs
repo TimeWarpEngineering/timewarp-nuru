@@ -8,12 +8,8 @@
 // still has a live Packages-* artifact. Otherwise the master run packs only (it builds this commit and
 // does not retest). Pull request runs never upload Packages-*, so a pull request hit skips with nothing
 // to carry. Carry probes read master rows only. A pull-request marker has no Packages-* and must not
-// consume the probe limit. GreenKeyShadow.Enabled false means the workflow acts on this decision.
+// consume the probe limit. A failed probe requires a full run.
 // The key does not hash the attestation git note, so a skip still runs attestation.
-// GreenKeyShadow.Enabled is a property, not a const: a const false makes the full-run branch
-// unreachable to the compiler. When Enabled is true the effective kind is forced to Full (log
-// only). Artifact rows use the short branch name master, not refs/heads/master, and only a push to
-// refs/heads/master uploads Packages-*.
 // Phase-2 kind: a miss, a non-candidate, or the force trailer is Full. A candidate hit off master
 // is Skip. On a master push, carried true is Skip and false is PackOnly. Skip runs attestation
 // only and, on master, republishes the carried Packages-*. PackOnly builds and packs without
@@ -40,14 +36,14 @@ internal static class GreenKeySkip
     bool hit,
     bool forceFullRun,
     bool masterPush,
-    bool carried)
+    PackageProbe packageProbe)
   {
-    if (!ShouldSkipPipeline(greenKeyDisposition, hit, forceFullRun))
+    if (packageProbe == PackageProbe.Unknown || !ShouldSkipPipeline(greenKeyDisposition, hit, forceFullRun))
     {
       return GreenKeyRunKind.Full;
     }
 
-    if (!masterPush || carried)
+    if (!masterPush || packageProbe == PackageProbe.Live)
     {
       return GreenKeyRunKind.Skip;
     }
@@ -114,40 +110,68 @@ internal static class GreenKeySkip
     ];
   }
 
-  internal static bool HasLivePackagesArtifact(string? artifactsJson)
+  internal static async Task<(PackageProbe Probe, long? CarryRun)> FindCarryAsync(
+    IEnumerable<GreenKeyArtifactRow> rows,
+    Func<long, Task<PackageProbe>> probe)
   {
-    if (string.IsNullOrWhiteSpace(artifactsJson))
+    ArgumentNullException.ThrowIfNull(probe);
+    foreach (long runId in CarryCandidateRuns(rows).Take(8))
     {
-      return false;
+      PackageProbe packageProbe = await probe(runId).ConfigureAwait(false);
+      if (packageProbe != PackageProbe.None)
+      {
+        return (packageProbe, packageProbe == PackageProbe.Live ? runId : null);
+      }
     }
 
+    return (PackageProbe.None, null);
+  }
+
+  internal static PackageProbe? CheckRunEvent(string? runEvent) => runEvent?.Trim() switch
+  {
+    "push" => null,
+    null or "" or "null" => PackageProbe.Unknown,
+    _ => PackageProbe.None
+  };
+
+  internal static PackageProbe CheckPackages(string artifactsJson, long runId)
+  {
     try
     {
       using JsonDocument jsonDocument = JsonDocument.Parse(artifactsJson);
-      if (!jsonDocument.RootElement.TryGetProperty("artifacts", out JsonElement artifacts)
+      if (jsonDocument.RootElement.ValueKind != JsonValueKind.Object
+        || !jsonDocument.RootElement.TryGetProperty("artifacts", out JsonElement artifacts)
         || artifacts.ValueKind != JsonValueKind.Array)
       {
-        return false;
+        return PackageProbe.Unknown;
       }
 
       foreach (JsonElement artifact in artifacts.EnumerateArray())
       {
-        string? name = GreenKeyEvent.JsonText(artifact, "name");
-        bool expired = artifact.TryGetProperty("expired", out JsonElement expiredElement)
-          && expiredElement.ValueKind == JsonValueKind.True;
-        if (!expired && name?.StartsWith(PackagesPrefix, StringComparison.Ordinal) == true)
+        if (GreenKeyMarkers.IsSameRepository(artifact, out JsonElement run)
+          && run.TryGetProperty("id", out JsonElement id)
+          && id.ValueKind == JsonValueKind.Number && id.TryGetInt64(out long found) && found == runId
+          && artifact.TryGetProperty("expired", out JsonElement expired) && expired.ValueKind == JsonValueKind.False
+          && GreenKeyEvent.JsonText(artifact, "name")?.StartsWith(PackagesPrefix, StringComparison.Ordinal) == true)
         {
-          return true;
+          return PackageProbe.Live;
         }
       }
     }
     catch (JsonException)
     {
-      return false;
+      return PackageProbe.Unknown;
     }
 
-    return false;
+    return PackageProbe.None;
   }
+}
+
+internal enum PackageProbe
+{
+  None,
+  Live,
+  Unknown
 }
 
 internal enum GreenKeyRunKind
@@ -157,12 +181,4 @@ internal enum GreenKeyRunKind
   Skip,
 
   PackOnly
-}
-
-internal static class GreenKeyShadow
-{
-  internal static bool Enabled => false;
-
-  internal static GreenKeyRunKind Effective(GreenKeyRunKind greenKeyRunKind) =>
-    Enabled ? GreenKeyRunKind.Full : greenKeyRunKind;
 }

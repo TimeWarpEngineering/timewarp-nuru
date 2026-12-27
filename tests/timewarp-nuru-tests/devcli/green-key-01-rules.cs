@@ -146,11 +146,11 @@ public class GreenKeyRulesTests
   public static async Task Carry_candidates_are_newest_master_rows()
   {
     GreenKeyMarkers.TryParseArtifactRow(
-      """{"id":7,"expired":false,"created_at":"2026-06-01T00:00:00Z","run_id":70,"head_sha":"abc","head_branch":"master"}""",
+      """{"id":7,"expired":false,"created_at":"2026-06-01T00:00:00Z","workflow_run":{"id":70,"repository_id":1,"head_repository_id":1,"head_sha":"abc","head_branch":"master"}}""",
       out GreenKeyArtifactRow parsedGreenKeyArtifactRow).ShouldBeTrue();
     parsedGreenKeyArtifactRow.HeadBranch.ShouldBe(GreenKeySkip.MasterBranchName);
     parsedGreenKeyArtifactRow.RunId.ShouldBe(70L);
-    GreenKeyMarkers.ArtifactListJq.ShouldContain("head_branch:.workflow_run.head_branch");
+    GreenKeyMarkers.ArtifactListJq.ShouldContain("workflow_run");
 
     GreenKeyArtifactRow[] rows =
     [
@@ -167,15 +167,53 @@ public class GreenKeyRulesTests
     await Task.CompletedTask;
   }
 
-  public static async Task Live_packages_ignore_expired_and_other_names()
+  public static async Task Master_push_after_green_pull_request_packs_without_testing()
   {
-    GreenKeySkip.HasLivePackagesArtifact(
-      """{"artifacts":[{"name":"Packages-12","expired":false}]}""").ShouldBeTrue();
-    GreenKeySkip.HasLivePackagesArtifact(
-      """{"artifacts":[{"name":"Packages-12","expired":true},{"name":"staged-packages","expired":false}]}""")
-      .ShouldBeFalse();
-    GreenKeySkip.HasLivePackagesArtifact("").ShouldBeFalse();
-    GreenKeySkip.HasLivePackagesArtifact("not-json").ShouldBeFalse();
+    GreenKeyMarkers.TryParseArtifactRow(
+      """{"id":7,"expired":false,"workflow_run":{"id":70,"repository_id":1,"head_repository_id":1,"head_branch":"task/665"}}""",
+      out GreenKeyArtifactRow greenKeyArtifactRow).ShouldBeTrue();
+    GreenKeyMarker? greenKeyMarker = GreenKeyMarkers.SelectMarker(PinnedKey, [greenKeyArtifactRow]);
+    greenKeyMarker.ShouldNotBeNull();
+    (PackageProbe packageProbe, long? carryRun) = await GreenKeySkip.FindCarryAsync([greenKeyArtifactRow], _ => throw new InvalidOperationException("Unexpected probe"));
+    carryRun.ShouldBeNull();
+    GreenKeyRunKind greenKeyRunKind = GreenKeySkip.RunKind(GreenKeyDisposition.Candidate, greenKeyMarker is not null, false, true, packageProbe);
+    GreenKeyLog.RunKindName(greenKeyRunKind).ShouldBe("pack-only");
+  }
+
+  public static async Task Failed_probe_requires_full_run()
+  {
+    GreenKeyArtifactRow greenKeyArtifactRow = new(1, false, null, 10, "abc", "master");
+    (PackageProbe packageProbe, long? carryRun) = await GreenKeySkip.FindCarryAsync([greenKeyArtifactRow], _ => Task.FromResult(PackageProbe.Unknown));
+    carryRun.ShouldBeNull();
+    GreenKeySkip.RunKind(GreenKeyDisposition.Candidate, true, false, true, packageProbe).ShouldBe(GreenKeyRunKind.Full);
+  }
+
+  public static async Task Fork_and_missing_repository_ids_cannot_supply_markers()
+  {
+    GreenKeyMarkers.TryParseArtifactRow(
+      """{"id":7,"workflow_run":{"id":70,"repository_id":1,"head_repository_id":2,"head_branch":"master"}}""",
+      out _).ShouldBeFalse();
+    GreenKeyMarkers.TryParseArtifactRow("""{"id":7,"workflow_run":{"id":70}}""", out _).ShouldBeFalse();
+    await Task.CompletedTask;
+  }
+
+  public static async Task Only_live_same_repository_push_packages_can_be_carried()
+  {
+    const string Live = """
+      {"artifacts":[{"name":"Packages-12","expired":false,"workflow_run":{"id":70,"repository_id":1,"head_repository_id":1}}]}
+      """;
+    GreenKeySkip.CheckRunEvent("push\n").ShouldBeNull();
+    GreenKeySkip.CheckRunEvent("pull_request").ShouldBe(PackageProbe.None);
+    GreenKeySkip.CheckRunEvent("").ShouldBe(PackageProbe.Unknown);
+    GreenKeySkip.CheckPackages(Live, 70).ShouldBe(PackageProbe.Live);
+    GreenKeySkip.CheckPackages(Live, 71).ShouldBe(PackageProbe.None);
+    GreenKeySkip.CheckPackages(Live.Replace("false", "true", StringComparison.Ordinal), 70).ShouldBe(PackageProbe.None);
+    GreenKeySkip.CheckPackages(Live.Replace("Packages-", "other-", StringComparison.Ordinal), 70).ShouldBe(PackageProbe.None);
+    GreenKeySkip.CheckPackages(
+      """{"artifacts":[{"name":"Packages-12","expired":false,"workflow_run":{"id":70,"repository_id":1,"head_repository_id":2}}]}""",
+      70).ShouldBe(PackageProbe.None);
+    GreenKeySkip.CheckPackages("""{"artifacts":[{"name":"Packages-12","expired":false}]}""", 70).ShouldBe(PackageProbe.None);
+    GreenKeySkip.CheckPackages("not-json", 70).ShouldBe(PackageProbe.Unknown);
     await Task.CompletedTask;
   }
 
@@ -190,13 +228,13 @@ public class GreenKeyRulesTests
 
   public static async Task Run_kind_matches_phase_two()
   {
-    GreenKeySkip.RunKind(GreenKeyDisposition.Candidate, true, false, false, false).ShouldBe(GreenKeyRunKind.Skip);
-    GreenKeySkip.RunKind(GreenKeyDisposition.Candidate, true, false, true, true).ShouldBe(GreenKeyRunKind.Skip);
-    GreenKeySkip.RunKind(GreenKeyDisposition.Candidate, true, false, true, false).ShouldBe(GreenKeyRunKind.PackOnly);
-    GreenKeySkip.RunKind(GreenKeyDisposition.Candidate, true, true, true, true).ShouldBe(GreenKeyRunKind.Full);
-    GreenKeySkip.RunKind(GreenKeyDisposition.Candidate, false, false, false, false).ShouldBe(GreenKeyRunKind.Full);
-    GreenKeySkip.RunKind(GreenKeyDisposition.Fork, true, false, false, false).ShouldBe(GreenKeyRunKind.Full);
-    GreenKeySkip.RunKind(GreenKeyDisposition.Excluded, true, false, true, true).ShouldBe(GreenKeyRunKind.Full);
+    GreenKeySkip.RunKind(GreenKeyDisposition.Candidate, true, false, false, PackageProbe.None).ShouldBe(GreenKeyRunKind.Skip);
+    GreenKeySkip.RunKind(GreenKeyDisposition.Candidate, true, false, true, PackageProbe.Live).ShouldBe(GreenKeyRunKind.Skip);
+    GreenKeySkip.RunKind(GreenKeyDisposition.Candidate, true, false, true, PackageProbe.None).ShouldBe(GreenKeyRunKind.PackOnly);
+    GreenKeySkip.RunKind(GreenKeyDisposition.Candidate, true, true, true, PackageProbe.Live).ShouldBe(GreenKeyRunKind.Full);
+    GreenKeySkip.RunKind(GreenKeyDisposition.Candidate, false, false, false, PackageProbe.None).ShouldBe(GreenKeyRunKind.Full);
+    GreenKeySkip.RunKind(GreenKeyDisposition.Fork, true, false, false, PackageProbe.None).ShouldBe(GreenKeyRunKind.Full);
+    GreenKeySkip.RunKind(GreenKeyDisposition.Excluded, true, false, true, PackageProbe.Live).ShouldBe(GreenKeyRunKind.Full);
     await Task.CompletedTask;
   }
 
@@ -226,20 +264,16 @@ public class GreenKeyRulesTests
     keySkipped.ShouldContain("rate=out");
     GreenKeyLog.CountsTowardHitRate(GreenKeyLog.KeySkipped).ShouldBeFalse();
     GreenKeyLog.CountsTowardHitRate(GreenKeyLog.RunPackOnly).ShouldBeFalse();
-    GreenKeyLog.NormalizePipeline(GreenKeyLog.KeySkipped).ShouldBe(GreenKeyLog.KeySkipped);
-    GreenKeyLog.NormalizePipeline(GreenKeyLog.Cancelled).ShouldBe(GreenKeyLog.Cancelled);
-    GreenKeyLog.NormalizePipeline("nope").ShouldBe(GreenKeyLog.Failed);
-    GreenKeyLog.NormalizePipeline(null).ShouldBe(GreenKeyLog.Failed);
     await Task.CompletedTask;
   }
 
   public static async Task Acted_line_names_the_trusted_run_and_the_carry()
   {
     GreenKeyMarker trustedGreenKeyMarker = new(PinnedKey, 42, "deadbeef", 7);
-    string skip = GreenKeyLog.FormatSkip(PinnedKey, "9", "abc", trustedGreenKeyMarker, 44, "Packages-12");
+    string skip = GreenKeyLog.FormatSkip(PinnedKey, "9", "abc", trustedGreenKeyMarker, 44);
     skip.ShouldBe(
       "green-key-v1 skip=yes key=" + PinnedKey
-      + " run=9 commit=abc trusted_run=42 trusted_commit=deadbeef carry_run=44 carry_artifact=Packages-12");
+      + " run=9 commit=abc trusted_run=42 trusted_commit=deadbeef carry_run=44");
     skip.ShouldNotContain("shadow=log-only");
 
     string pack = GreenKeyLog.FormatPackOnly(PinnedKey, "9", "abc", trustedGreenKeyMarker, "no-packages-to-carry");
@@ -264,7 +298,7 @@ public class GreenKeyRulesTests
     acted.ShouldContain("carry_run=44");
     GreenKeyLog.FormatActed(GreenKeyRunKind.Full, "miss", PinnedKey, "9", "abc", null, null, "miss").ShouldBeNull();
 
-    string would = GreenKeyLog.FormatWould("full", "miss", PinnedKey, "9", "abc", null);
+    string would = GreenKeyLog.FormatWould(GreenKeyRunKind.Full, "miss", PinnedKey, "9", "abc", null);
     would.ShouldContain("mode=skip");
     would.ShouldContain("would=full");
     would.ShouldNotContain("shadow=log-only");
@@ -274,12 +308,7 @@ public class GreenKeyRulesTests
 
   public static async Task Enable_acts_on_the_run_kind()
   {
-    GreenKeyShadow.Enabled.ShouldBeFalse();
-    GreenKeyShadow.Effective(GreenKeyRunKind.Skip).ShouldBe(GreenKeyRunKind.Skip);
-    GreenKeyShadow.Effective(GreenKeyRunKind.PackOnly).ShouldBe(GreenKeyRunKind.PackOnly);
-    GreenKeyShadow.Effective(GreenKeyRunKind.Full).ShouldBe(GreenKeyRunKind.Full);
     GreenKeyLog.RunKindName(GreenKeyRunKind.Skip).ShouldBe(GreenKeyLog.RunSkip);
-    GreenKeyLog.RunKindFromWould("pack-only").ShouldBe(GreenKeyRunKind.PackOnly);
     GreenKeyLog.PipelineFor("skip", "skipped", "success").ShouldBe(GreenKeyLog.KeySkipped);
     GreenKeyLog.PipelineFor("skip", "skipped", "failure").ShouldBe(GreenKeyLog.KeySkipFailed);
     GreenKeyLog.PipelineFor("skip", "cancelled", "success").ShouldBe(GreenKeyLog.Cancelled);
@@ -293,11 +322,10 @@ public class GreenKeyRulesTests
 
   public static async Task Runner_describe_and_workflow_image_pulls()
   {
-    GreenKeyRunnerImage.Describe("override", "ubuntu", "1", "abc").ShouldBe("override");
-    GreenKeyRunnerImage.Describe(null, "ubuntu24", "20260101.1.1", "ABCDEF")
+    GreenKeyRunnerImage.Describe("ubuntu24", "20260101.1.1", "ABCDEF")
       .ShouldBe("hosted-image:ubuntu24:20260101.1.1|dpkg:abcdef");
-    GreenKeyRunnerImage.Describe(null, null, null, "abc").ShouldBe("dpkg:abc");
-    GreenKeyRunnerImage.Describe(null, null, null, null).ShouldBe("unknown");
+    GreenKeyRunnerImage.Describe(null, null, "abc").ShouldBe("dpkg:abc");
+    GreenKeyRunnerImage.Describe(null, null, null).ShouldBe("unknown");
 
     string workflow = File.ReadAllText(Path.Combine(RepoRoot(), ".github", "workflows", "workflow.yml"));
     GreenKeyRunnerImage.FindImagePulls(workflow).ShouldBeEmpty();

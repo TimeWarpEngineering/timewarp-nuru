@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// The repository-scoped endpoint supplies the base id. Missing ids cannot prove provenance.
 // Markers are GitHub Actions artifacts named green-key-v1-&lt;key&gt;. Artifacts are repo-scoped, so a master
 // push can see a pull request marker. The Actions cache is branch-scoped and would miss that case.
 // A run step does not receive ACTIONS_RUNTIME_TOKEN, so dev workflow does not call the artifact service.
@@ -23,8 +24,23 @@ internal static class GreenKeyMarkers
 
   internal const string ArtifactOutputName = "green_key_artifact";
 
-  internal const string ArtifactListJq =
-    ".artifacts[] | {id,expired,created_at,run_id:.workflow_run.id,head_sha:.workflow_run.head_sha,head_branch:.workflow_run.head_branch}";
+  internal const string ArtifactListJq = ".artifacts[] | {id,expired,created_at,workflow_run}";
+
+  internal static bool IsSameRepository(JsonElement artifact, out JsonElement run)
+  {
+    run = default;
+    return artifact.ValueKind == JsonValueKind.Object
+      && artifact.TryGetProperty("workflow_run", out run)
+      && run.ValueKind == JsonValueKind.Object
+      && run.TryGetProperty("repository_id", out JsonElement repository)
+      && repository.ValueKind == JsonValueKind.Number
+      && repository.TryGetInt64(out long id)
+      && id > 0
+      && run.TryGetProperty("head_repository_id", out JsonElement head)
+      && head.ValueKind == JsonValueKind.Number
+      && head.TryGetInt64(out long headId)
+      && headId == id;
+  }
 
   internal static string ArtifactName(string key)
   {
@@ -44,7 +60,10 @@ internal static class GreenKeyMarkers
     {
       using JsonDocument jsonDocument = JsonDocument.Parse(jsonLine);
       JsonElement root = jsonDocument.RootElement;
-      if (!root.TryGetProperty("id", out JsonElement idElement) || !idElement.TryGetInt64(out long id))
+      if (!IsSameRepository(root, out JsonElement run)
+        || !root.TryGetProperty("id", out JsonElement idElement)
+        || idElement.ValueKind != JsonValueKind.Number
+        || !idElement.TryGetInt64(out long id))
       {
         return false;
       }
@@ -53,7 +72,7 @@ internal static class GreenKeyMarkers
         && expiredElement.ValueKind == JsonValueKind.True;
       string? createdAt = GreenKeyEvent.JsonText(root, "created_at");
       long? runId = null;
-      if (root.TryGetProperty("run_id", out JsonElement runElement)
+      if (run.TryGetProperty("id", out JsonElement runElement)
         && runElement.ValueKind == JsonValueKind.Number
         && runElement.TryGetInt64(out long parsedRun))
       {
@@ -65,8 +84,8 @@ internal static class GreenKeyMarkers
         expired,
         createdAt,
         runId,
-        GreenKeyEvent.JsonText(root, "head_sha"),
-        GreenKeyEvent.JsonText(root, "head_branch"));
+        GreenKeyEvent.JsonText(run, "head_sha"),
+        GreenKeyEvent.JsonText(run, "head_branch"));
       return true;
     }
     catch (JsonException)

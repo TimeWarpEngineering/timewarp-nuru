@@ -22,6 +22,8 @@
 // - doctor-02-endpoint: whole body is #if !JARIBU_MULTI; needs DoctorCommand and its own AddRepoChecks.
 // - dev-test-02-endpoint: whole body is #if !JARIBU_MULTI; needs TestCommand and its own ConfigureRunner.
 // - green-key-01: whole body is #if !JARIBU_MULTI; green-key rules compile only into the devcli props.
+// - release-03: Pull_request_omits_master_and_enforcement_advice_without_skipping_verification needs
+//   ReleasePipeline, which only the standalone devcli tests compile. The other cases also run in multi mode.
 // - generator-19 and generator-20: multi-included for the filtered cases, but the #if !JARIBU_MULTI methods
 //   (NoFilter_IncludesAll, Gen20KanbanQuery) only run in this standalone phase.
 // - operation-endpoint-dispatch: the typed HttpClient case is #if !JARIBU_MULTI (NURU050).
@@ -54,6 +56,7 @@ string[] standaloneTests =
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-17-local-function-config.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "check-version-04-endpoint-zero-package.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "check-version-07-endpoint-fail-closed.cs"),
+  Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "release-03-target-attestation.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "release-04-pipeline.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "check-version-07b-endpoint-declared-feeds.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "audit-02-endpoint.cs"),

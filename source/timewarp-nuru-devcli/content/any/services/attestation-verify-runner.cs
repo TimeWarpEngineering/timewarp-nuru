@@ -164,7 +164,7 @@ internal static class AttestationVerifyRunner
     }
   }
 
-  public static string Describe(AttestationVerifyOutcome attestationVerifyOutcome, bool isPullRequest = false)
+  public static string Describe(AttestationVerifyOutcome attestationVerifyOutcome, bool isPullRequest)
   {
     ArgumentNullException.ThrowIfNull(attestationVerifyOutcome);
 

@@ -27,12 +27,17 @@ Confirmed both findings before editing. The runner discards fetch errors other t
 
 ## Results
 
-DevCli now reports `FetchFailed` with the first Git error line and retry advice when a notes fetch fails and no local note is available. A missing remote ref and a missing tree note retain their distinct outcomes. Pull request builds and green-key skips still verify the tree, but their warnings omit the suggestions to pull master and enforce attestation. Merge and release guidance stays in place.
+DevCli now reports `FetchFailed` with the first Git error line and retry advice when a notes fetch fails and no local note is available. A missing remote ref and a missing tree note retain their distinct outcomes. Pull request builds and green-key skips still verify the tree, but their warnings omit the suggestions to pull master and enforce attestation. Merge and release guidance stays in place. Callers of `AttestationVerifyRunner.Describe` now supply `isPullRequest` explicitly.
+
+Round 1 disposition — fixed M1 by registering release-03 in standalone CI, M2 by documenting the fetch refusal and PR wording, and M3 by requiring explicit context in both methods and removing the environment fallback.
 
 ### How to validate
 
-- Smoke by running the targeted test file below. Its temporary Git repositories exercise an unreachable origin, a missing ref, a missing tree note and a signed local note.
+- Smoke by running the two targeted files below. The attestation suite’s temporary Git repositories exercise an unreachable origin, a missing ref, a missing tree note and a signed local note.
 - Expect retry advice for a failed fetch, refusal under require and continuation under warn. Expect the PR advisory and its repeat to identify the unattested tree without master or enforcement advice. Merge warnings keep both suggestions.
 - `./bin/dev build` passed.
-- `./bin/dev test tests/timewarp-nuru-tests/devcli/release-03-target-attestation.cs` passed all 9 tests after correcting TWA0053 and CA1859 in the fixture.
-- `ganda repo audit --fix` passed with 47 checks, 0 failures and 3 notices covering task 670, a live-task store read failure and 104 unmatched paths.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/release-03-target-attestation.cs tests/timewarp-nuru-tests/devcli/release-04-pipeline.cs` passed both files in sequence.
+  - `release-03-target-attestation.cs` passed 9/9 including the PR wording case.
+  - `release-04-pipeline.cs` passed 9/9.
+- `tests/ci-standalone/run-standalone-tests.cs` is the CI driver with no `#if !JARIBU_MULTI` guard. CI runs it.
+- `ganda repo audit --fix` passed 48 checks with 0 failures after shortening the migration notes to 500 lines. Two warnings remain for a live-task store read failure and 104 unmatched paths.

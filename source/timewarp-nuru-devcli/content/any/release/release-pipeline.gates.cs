@@ -235,7 +235,7 @@ internal sealed partial class ReleasePipeline
     string repoRoot,
     string? cliAttestationMode,
     AttestationMode whenUnsetAttestationMode,
-    CiMode? ciMode = null)
+    CiMode ciMode)
   {
     RepoConfig repoConfig = await repoConfigService.GetConfigAsync(CancellationToken.None).ConfigureAwait(false);
     string? rawMode = cliAttestationMode is not null
@@ -264,9 +264,7 @@ internal sealed partial class ReleasePipeline
       return new AttestationStepResult(ShouldAbort: false, RepeatAdvisory: null);
     }
 
-    bool isPullRequest = ciMode.HasValue
-      ? ciMode == CiMode.Pr
-      : Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") == "pull_request";
+    bool isPullRequest = ciMode == CiMode.Pr;
     string message = AttestationVerifyRunner.Describe(attestationVerifyOutcome, isPullRequest);
 
     if (attestationMode == AttestationMode.Require)

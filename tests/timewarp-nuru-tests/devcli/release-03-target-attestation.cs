@@ -60,7 +60,7 @@ public class ReleaseTargetAttestationTests
     attestationVerifyOutcome.AttestationVerificationStatus.ShouldBe(AttestationVerificationStatus.FetchFailed);
     attestationVerifyOutcome.Detail!.ShouldContain("missing-origin");
     attestationVerifyOutcome.Detail!.ShouldNotContain("\n");
-    string message = AttestationVerifyRunner.Describe(attestationVerifyOutcome);
+    string message = AttestationVerifyRunner.Describe(attestationVerifyOutcome, isPullRequest: false);
     message.ShouldContain(attestationVerifyOutcome.Detail!);
     message.ShouldContain("try again");
     message.ShouldNotContain("unattested");

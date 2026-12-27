@@ -407,6 +407,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
           .Map("leave").WithAlias("q").WithHandler(() => "leave").AsCommand().Done()
           .Map("key-bindings show").WithHandler(() => "keys").AsQuery().Done()
           .Map("exit {code:int}").WithHandler((int code) => "code").AsCommand().Done()
+          .Map("clear --force").WithHandler((bool force) => "clear").AsCommand().Done()
+          .Map("cls --all").WithHandler(() => "all").AsCommand().Done()
           .Map("clear cache").WithHandler(() => "cache").AsCommand().Done()
           .Map("help").WithHandler(() => "custom-help").AsQuery().Done()
           .WithGroupPrefix("admin")
@@ -419,8 +421,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
 
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
       List<Diagnostic> diagnostics = DiagnosticsWithId(generatorDriverRunResult, "NURU_R006");
-      diagnostics.Count.ShouldBe(3);
-      foreach (string command in new[] { "history", "q", "key-bindings" })
+      diagnostics.Count.ShouldBe(4);
+      foreach (string command in new[] { "history", "q", "key-bindings", "clear" })
       {
         Diagnostic diagnostic = diagnostics.Single(candidateDiagnostic => candidateDiagnostic.GetMessage(CultureInfo.InvariantCulture).Contains($"'{command}'", StringComparison.Ordinal));
         diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);

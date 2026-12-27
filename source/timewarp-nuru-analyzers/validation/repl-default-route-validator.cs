@@ -9,7 +9,8 @@
 // EmitInteractiveFlag checks routeArgs.Length == 0 and starts the REPL before user routes
 // are matched. A top-level "" route that matches that empty list is unreachable.
 // A "" route inside a group still requires its prefix, so it does not conflict.
-// A required parameter or required option does not match length 0, so it does not conflict.
+// A handler-bound flag accepts omission even without a trailing ?. An unbound flag
+// without ? is a required discriminator.
 // - IsTopLevelDefaultRoute mirrors the matcher's skip: required non-catch-all parameters raise
 //   minPositionalArgs and a missing required option jumps to route_skip, so length 0 never selects those
 //   routes.
@@ -70,5 +71,6 @@ internal static class ReplDefaultRouteValidator
 
   private static bool AcceptsNoArguments(RouteDefinition routeDefinition) =>
     !routeDefinition.Parameters.Any(parameterDefinition => !parameterDefinition.IsOptional && !parameterDefinition.IsCatchAll)
-    && !routeDefinition.Options.Any(optionDefinition => !optionDefinition.IsOptional);
+    && !routeDefinition.Options.Any(optionDefinition =>
+      !optionDefinition.IsOptional && !(optionDefinition.IsFlag && optionDefinition.IsFlagBound(routeDefinition)));
 }

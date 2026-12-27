@@ -85,8 +85,9 @@ $
 
 ### Special REPL Commands
 
+Built-in commands take precedence over application routes. NURU_R006 warns when a built-in hides a route or alias.
+
 - `exit`, `quit`, `q` - Exit REPL mode
-- `help`, `?` - Show help and available commands
 - `history` - Show command history
 - `clear`, `cls` - Clear the screen
 - `clear-history` - Clear command history
@@ -133,26 +134,9 @@ Command executed successfully
 (150ms)
 ```
 
-### Enhanced Help
+### Application Help
 
-The `help` command shows available application commands with descriptions:
-
-```bash
-myapp> help
-REPL Commands:
-  exit, quit, q     - Exit the REPL
-  help, ?           - Show this help
-  history           - Show command history
-  clear, cls        - Clear the screen
-  clear-history     - Clear command history
-  key-bindings      - List key bindings for the active built-in profile
-
-Any other input is executed as an application command.
-
-Available Application Commands:
-  greet {name} - Greet someone by name
-  version - Show application version
-```
+Type `--help` at the REPL prompt to list application commands. The app can define its own routes for `help` and `?`.
 
 ## Configuration Options
 
@@ -275,19 +259,6 @@ not a guarantee. For hard control, set `PersistHistory = false` or point
 })
 ```
 
-## Integration with Completion
-
-REPL integrates with shell completion (`EnableCompletion()`) for enhanced help:
-
-```csharp
-// If CompletionProvider is available, help shows command descriptions
-myapp> help
-Available Application Commands:
-  greet {name} - Greet someone by name
-  deploy {env} {version} - Deploy to environment
-  config set {key} {value} - Set configuration value
-```
-
 ## Cross-Platform Considerations
 
 REPL works on Windows, Linux, and macOS:
@@ -342,7 +313,7 @@ NuruApp app = NuruApp.CreateBuilder()
   .AddRepl(options =>
   {
     options.Prompt = "calc> ";
-    options.WelcomeMessage = "Calculator REPL - Type 'help' for operations";
+    options.WelcomeMessage = "Calculator REPL - Type '--help' for operations";
   })
   .Build();
 

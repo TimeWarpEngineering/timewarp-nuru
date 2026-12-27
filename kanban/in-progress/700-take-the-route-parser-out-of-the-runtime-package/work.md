@@ -21,6 +21,7 @@ Round 1 fix pass covers the breaking change notice, parser guidance, CI comments
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:55:39Z
 
 Round 2 fix pass addresses M5 in the ten Roslyn-hosted generator tests. The CI props document the multi-mode parsing type collision.
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T12:03:41Z
 
 ## Results
 

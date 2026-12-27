@@ -2,6 +2,7 @@
 
 - Implementation: Codex, task 666 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T04:18:21Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session badb1158-0ce2-4833-9e31-51fc768e6cb8, max-turns 80, artifacts verdict.json — 2026-12-27T04:20:25Z
 
 ## Goal (implementer restatement)
 
@@ -15,6 +16,10 @@ Fix three faults in the CI pipeline
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
 - Delete ReadPropsVersion, a second copy of PropsVersionReader, so that all gates agree on the version.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -32,3 +37,10 @@ The workflow now uses Git.FindRoot() so that running from a subfolder finds the 
 - Smoke with `cd tools && ../bin/dev workflow --mode pr --stage samples`. Expect the repository samples directory, one consumer check and a successful pipeline. All 68 samples passed and the consumer project built with zero warnings or errors. SHA-256 checks confirmed all six packages were unchanged.
 - Parse `.github/workflows/workflow.yml` with PyYAML. Expect the pruning step to allow failure, the CI stage to remain blocking and no separate consumer step. All three assertions passed. Live artifact deletion was not exercised.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings were task-live-dead-end (store read failed for one task) and written-paths (104 unmatched paths).
+
+### Review
+
+- Round 1, effort 1, roster general, reviewed 58ddce196. Disposition: clean.
+- Findings: 0 bugs, 0 suggestions, 0 nits. None open, fixed or wontfix.
+- The goal restatement matches the task. The reviewer read the diff and the record above and ran no build, test or audit.
+- Paths: `review/review-framework.md` and `review/round-1/`.

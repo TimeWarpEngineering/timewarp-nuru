@@ -2,17 +2,15 @@
 
 ## Description
 
-[Brief description of the task]
+Bump pins in TimeWarpEngineering/timewarp-nuru.
+An upstream repo released these packages in this wave, and the central pin is behind that version:
+- TimeWarp.Amuru 3.0.0-beta.19 -> 3.0.0-beta.20 (library: source/timewarp-nuru-devcli/timewarp-nuru-devcli.csproj has no PrivateAssets=all; a dev-only reference does not relax this pin)
+- TimeWarp.Amuru.Tools 3.0.0-beta.19 -> 3.0.0-beta.20 (library: source/timewarp-nuru-devcli/timewarp-nuru-devcli.csproj has no PrivateAssets=all; a dev-only reference does not relax this pin)
+Move each pin to the released version.
 
-## Checklist
-
-- [ ] Item 1
-- [ ] Item 2
+Version: set <Version> in source/Directory.Build.props from 4.0.0-beta.32 to 4.0.0-beta.33 in this pull request. The prerelease suffix is -beta.N, never +beta.N. The wave releases it after merge.
 
 ## Session
 
-- Created: 3051416 (2026-12-27)
-
-## Notes
-
-[Additional context]
+- Minted by ganda task wave run 20261227T201055Z-924303
+- Wave plan: release 4.0.0-beta.33

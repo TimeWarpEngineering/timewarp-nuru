@@ -15,6 +15,7 @@ Read registrations correctly across files, namespaces and assemblies
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:02:27Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1a627a04-8a8f-4f57-a9ed-794c0fee36aa, max-turns 200, artifacts verdict.json — 2026-12-27T09:06:40Z
 - 2026-12-27 Fix pass for round 1 findings M1, M2 and M3. The original goal and checklist above still apply.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T09:11:23Z
 
 ## Review
 

@@ -44,7 +44,7 @@ public class YankArgumentNthAndEdgeTests
         .WithHandler((string arg) => $"Got: {arg}")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -75,7 +75,7 @@ public class YankArgumentNthAndEdgeTests
         .WithHandler((string arg) => $"Got: {arg}")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -103,7 +103,7 @@ public class YankArgumentNthAndEdgeTests
         .WithHandler((string arg) => $"Got: {arg}")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -130,7 +130,7 @@ public class YankArgumentNthAndEdgeTests
         .WithHandler((string arg) => $"Echo: {arg}")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -165,7 +165,7 @@ public class YankArgumentNthAndEdgeTests
         .WithHandler((string text) => $"Got: {text}")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -192,7 +192,7 @@ public class YankArgumentNthAndEdgeTests
         .WithHandler((string name) => $"Hi, {name}!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

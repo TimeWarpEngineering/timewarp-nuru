@@ -46,7 +46,7 @@ public class StaleSelectionCharacterInsertTests
         .WithHandler(() => "KILL-REPRO-OK")
         .AsQuery()
         .Done()
-      .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -76,7 +76,7 @@ public class StaleSelectionCharacterInsertTests
         .WithHandler(() => "HISTORY-REPRO-OK")
         .AsQuery()
         .Done()
-      .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -104,7 +104,7 @@ public class StaleSelectionCharacterInsertTests
         .WithHandler(() => "UNDO-REPRO-OK")
         .AsQuery()
         .Done()
-      .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

@@ -41,7 +41,7 @@ public class BasicEditingEnhancementTests
         .WithHandler(() => "Ctrl+D deleted char!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -60,7 +60,7 @@ public class BasicEditingEnhancementTests
         .WithHandler(() => "Should not see this")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -83,7 +83,7 @@ public class BasicEditingEnhancementTests
         .WithHandler(() => "Middle delete worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -105,7 +105,7 @@ public class BasicEditingEnhancementTests
         .WithHandler(() => "Ctrl+H worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -126,7 +126,7 @@ public class BasicEditingEnhancementTests
         .WithHandler(() => "Accept line worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -147,7 +147,7 @@ public class BasicEditingEnhancementTests
         .WithHandler(() => "Accept line worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -169,7 +169,7 @@ public class BasicEditingEnhancementTests
         .WithHandler(() => "After clear!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -194,7 +194,7 @@ public class BasicEditingEnhancementTests
         .WithHandler(() => "Overwrite worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -219,7 +219,7 @@ public class BasicEditingEnhancementTests
         .WithHandler(() => "Insert mode restored!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -242,7 +242,7 @@ public class BasicEditingEnhancementTests
         .WithHandler(() => "Ctrl+D deleted selection!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -264,7 +264,7 @@ public class BasicEditingEnhancementTests
         .WithHandler(() => "No crash!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -287,7 +287,7 @@ public class BasicEditingEnhancementTests
         .WithHandler(() => "No crash!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

@@ -15,9 +15,6 @@ public sealed partial class ReplConsoleReader
 {
   internal Task HandleBackwardCharAsync()
   {
-    EndUndoCharacterGrouping();
-    ClearSelectionOnMovement();
-
     if (CursorPosition > 0)
       CursorPosition--;
 
@@ -27,9 +24,6 @@ public sealed partial class ReplConsoleReader
 
   internal Task HandleForwardCharAsync()
   {
-    EndUndoCharacterGrouping();
-    ClearSelectionOnMovement();
-
     if (CursorPosition < UserInput.Length)
       CursorPosition++;
 
@@ -39,9 +33,6 @@ public sealed partial class ReplConsoleReader
 
   internal Task HandleBackwardWordAsync()
   {
-    EndUndoCharacterGrouping();
-    ClearSelectionOnMovement();
-
     int newPos = CursorPosition;
 
     while (newPos > 0 && char.IsWhiteSpace(UserInput[newPos - 1]))
@@ -58,9 +49,6 @@ public sealed partial class ReplConsoleReader
 
   internal Task HandleForwardWordAsync()
   {
-    EndUndoCharacterGrouping();
-    ClearSelectionOnMovement();
-
     int newPos = CursorPosition;
 
     while (newPos < UserInput.Length && char.IsWhiteSpace(UserInput[newPos]))
@@ -77,8 +65,6 @@ public sealed partial class ReplConsoleReader
 
   internal Task HandleBeginningOfLineAsync()
   {
-    EndUndoCharacterGrouping();
-    ClearSelectionOnMovement();
     CursorPosition = 0;
     UpdateCursorPosition();
     return Task.CompletedTask;
@@ -86,8 +72,6 @@ public sealed partial class ReplConsoleReader
 
   internal Task HandleEndOfLineAsync()
   {
-    EndUndoCharacterGrouping();
-    ClearSelectionOnMovement();
     CursorPosition = UserInput.Length;
     UpdateCursorPosition();
     return Task.CompletedTask;

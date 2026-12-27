@@ -19,6 +19,9 @@ The default-location test explicitly enabled persistence under the developer pro
 - Fix pass 2, 2026-12-27. Rechecked the goal above and confirmed the session-scoped mutex, unconditional delete and undocumented test switch in round 1.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:39:44Z
 
+- Fix pass 3, 2026-12-27. Rechecked the goal above. M5 concerns the cross-terminal history test gated by `#if !JARIBU_MULTI` and missing from the standalone CI list.
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:45:23Z
+
 ## Results
 
 The REPL now appends each accepted command before execution and deletes persisted history on clear. Startup keeps the most recent copy of each command up to the configured limit and replaces a trimmed file by renaming a private temporary file. A per-user mutex protects the read and replacement from competing writes across terminal sessions. Clearing before the first save is silent. Tests default to in-memory history.
@@ -50,12 +53,33 @@ The REPL now appends each accepted command before execution and deletes persiste
 - M4. ReplOptions Design documents the switch set by tests/Directory.Build.targets and the unchanged application default. Tests_disable_history_by_default passed in both hosts.
 - `ganda repo audit --fix` passed 48 checks with zero failures. The two warnings concerned a task store lookup and unmatched written paths.
 
+#### Fix pass 3
+
+- M5. Smoke the standalone CI phase on Linux. Expect the runner to execute the cross-terminal mutex probe. The file remains in the combined assembly for its other cases.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-04-history-persistence.cs` passed all 11 tests, including `Should_share_history_mutex_across_terminal_sessions`.
+- `tests/ci-standalone/run-standalone-tests.cs` is the CI suite driver with no `#if !JARIBU_MULTI` guard. CI runs the driver.
+- `ganda repo audit --fix` passed 47 checks with zero failures. Three warnings covered an unusable claim worktree, a task store read failure and unmatched paths.
+
 ### Review
 
 - Round 1 (effort 2, roster general) reviewed 63a02d47f: 4 open findings (2 bug, 1 suggestion, 1 nit). No disposition yet. A fix pass is needed for M1, M2, M3 and M4.
 - The goal restatement matches the task. No misread recorded.
 - Targeted checks: two small runfiles outside the repo tested the named mutex across `setsid` sessions (M1) and `File.Delete` under a missing folder (M2). No build, test or audit gate was run.
+- Round 2 (effort 2, roster general) reviewed the fix delta 63a02d47f..dec63f984: M1, M2, M3 and M4 are fixed. One new open finding, M5 (bug): the cross-terminal mutex test is compiled out of the combined CI assembly and repl-04 is not in the standalone list, so CI never runs it. No disposition yet. A fix pass is needed for M5.
+- Round 2 read the code and the recorded results only. No command was run to test a suspected bug, and no build, test or audit gate was run.
+- Round 3 (effort 1, roster general) reviewed the fix delta dec63f984..746d3e8f7: M5 is fixed, because repl-04 is now in the standalone list. No new findings.
+- Disposition: clean after 3 rounds. Final counts: 3 bug, 1 suggestion and 1 nit, all fixed; 0 open; 0 wontfix. The rounds are under `review/round-1/`, `review/round-2/` and `review/round-3/`.
+- Fix pass 3 records repl-04 passing on its own. It does not record a run of the whole standalone driver with the new entry; the first such run is the CI `test-standalone` job. Round 3 ran no build, test or audit gate.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
+- Round 2: Blocked — open M5
+- Round 3: Done
+
+## Parked
+
+2026-12-27 at ci: PR #489 CI still pending after wait timeout; refusing merge.
+
+No failing command output.

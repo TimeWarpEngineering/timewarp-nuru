@@ -40,7 +40,7 @@ public class TextSelectionActionsTests
         .WithHandler(() => "Backspace delete worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -63,7 +63,7 @@ public class TextSelectionActionsTests
         .WithHandler(() => "Delete key worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -86,7 +86,7 @@ public class TextSelectionActionsTests
         .WithHandler(() => "Replace worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -111,7 +111,7 @@ public class TextSelectionActionsTests
         .WithHandler(() => "Selection cleared!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -137,7 +137,7 @@ public class TextSelectionActionsTests
         .WithHandler(() => "Escape cleared!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -160,7 +160,7 @@ public class TextSelectionActionsTests
         .WithHandler(() => "Cancel worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -184,7 +184,7 @@ public class TextSelectionActionsTests
         .WithHandler(() => "Kill ring worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

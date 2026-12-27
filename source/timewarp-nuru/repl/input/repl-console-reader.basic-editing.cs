@@ -35,8 +35,6 @@ public sealed partial class ReplConsoleReader
     {
       SaveUndoState(isCharacterInput: false);
       UserInput = UserInput[..CursorPosition] + UserInput[(CursorPosition + 1)..];
-      TabCompletionHandler.Reset();
-      ResetKillTracking();
       RedrawLine();
     }
 

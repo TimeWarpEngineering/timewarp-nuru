@@ -10,7 +10,7 @@
 // use ContinuationPrompt (default ">> ").
 // AddLine splits the current line at the cursor: text after it moves to a new line and the cursor
 // lands at the start of that line. It saves undo state, syncs UserInput into the buffer before
-// the edit and back after it, and resets kill/yank tracking.
+// the edit and back after it.
 // Redraw moves to the first input row (accounting for scrolling), clears all rows, then repaints
 // each row and positions the cursor.
 #endregion
@@ -34,10 +34,6 @@ public sealed partial class ReplConsoleReader
     InputMultilineBuffer.AddLine();
 
     SyncFromMultilineBuffer();
-
-    PrefixSearchString = null;
-    TabCompletionHandler.Reset();
-    ResetKillTracking();
 
     RedrawMultiline();
     return Task.CompletedTask;

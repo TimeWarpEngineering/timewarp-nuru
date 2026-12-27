@@ -59,10 +59,10 @@ public class DoubleTabBugTests
         .WithHandler((int n) => n)
         .AsQuery()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.Prompt = "demo> ";
-        options.EnableArrowHistory = true;
+        replOptions.Prompt = "demo> ";
+        replOptions.EnableArrowHistory = true;
       })
       .Build();
 

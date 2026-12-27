@@ -19,21 +19,21 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
 
     private sealed class TestReplRouteProvider : IReplRouteProvider
     {
-      private readonly string[] _commandPrefixes;
-      private readonly List<CompletionCandidate> _completions;
+      private readonly string[] CommandPrefixes;
+      private readonly List<CompletionCandidate> Completions;
 
       public TestReplRouteProvider(string[] commandPrefixes, List<CompletionCandidate> completions)
       {
-        _commandPrefixes = commandPrefixes;
-        _completions = completions;
+        CommandPrefixes = commandPrefixes;
+        Completions = completions;
       }
 
-      public IReadOnlyList<string> GetCommandPrefixes() => _commandPrefixes;
+      public IReadOnlyList<string> GetCommandPrefixes() => CommandPrefixes;
 
-      public IEnumerable<CompletionCandidate> GetCompletions(string[] args, bool hasTrailingSpace) => _completions;
+      public IEnumerable<CompletionCandidate> GetCompletions(string[] args, bool hasTrailingSpace) => Completions;
 
       public bool IsKnownCommand(string token) =>
-        _commandPrefixes.Any(p => p.Equals(token, StringComparison.OrdinalIgnoreCase) ||
+        CommandPrefixes.Any(p => p.Equals(token, StringComparison.OrdinalIgnoreCase) ||
                                   p.StartsWith(token + " ", StringComparison.OrdinalIgnoreCase));
     }
 
@@ -58,7 +58,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
         }
       }
 
-      global::System.Collections.Generic.HashSet<string> yielded = new(global::System.StringComparer.OrdinalIgnoreCase);
+      HashSet<string> yielded = [with(StringComparer.OrdinalIgnoreCase)];
       List<CompletionCandidate> deduplicated = [];
 
       foreach (CompletionCandidate c2CompletionCandidate in completions)
@@ -96,10 +96,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .Map("deploy --force,-f --verbose,-v")
-          .WithHandler((bool force, bool verbose) => force ? "Force!" : verbose ? "Verbose!" : "Normal!")
+          .WithHandler((bool force, bool verbose) => (force, verbose) switch { (true, _) => "Force!", (_, true) => "Verbose!", _ => "Normal!" })
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableArrowHistory = true)
+        .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
         .Build();
 
       await nuruApp.RunAsync(["--interactive"]);
@@ -121,10 +121,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .Map("deploy --force,-f --verbose,-v")
-          .WithHandler((bool force, bool verbose) => force ? "Force!" : verbose ? "Verbose!" : "Normal!")
+          .WithHandler((bool force, bool verbose) => (force, verbose) switch { (true, _) => "Force!", (_, true) => "Verbose!", _ => "Normal!" })
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableArrowHistory = true)
+        .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
         .Build();
 
       await nuruApp.RunAsync(["--interactive"]);

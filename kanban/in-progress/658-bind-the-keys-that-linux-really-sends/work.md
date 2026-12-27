@@ -37,21 +37,23 @@ Bind the keys that Linux really sends
 - With TreatControlCAsInput enabled, the probe read 0x1a and 0x03 as Ctrl+Z and Ctrl+C. The reader restores the previous setting in finally after each line read. Ctrl+C uses the existing copy/cancel binding while editing.
 - Physical keys sending identical BS bytes cannot be distinguished. Default and Emacs prefer Ctrl+H for that byte. The word-delete test supplies a distinct Ctrl+Backspace event. Renamed lambda parameters in related regression files to satisfy TWA0023.
 
+- Integrated origin/master at e4136298f. Kept both changelog entries and routed Linux Ctrl+H through task 655’s DispatchKeyAsync before handler lookup. Kept the newer round 2 task records.
+
 ## Results
 
 Linux users can undo with Ctrl+Z across all four REPL profiles. The reader keeps signal keys disabled through handlers and redraws, then restores the previous setting before commands run. Ctrl+C copies the selection or cancels the line. Linux standalone CI runs the PTY checks through a C# driver and util-linux `script`, removing the dependency on Python. Default and Emacs also accept Ctrl+_ for undo, Ctrl+J for submission and Ctrl+H for single-character deletion. Alt+M lists completions, Alt+P and Alt+N jump to the beginning and end of history, and Alt+. inserts the last argument. Existing OEM bindings remain available on terminals that report them.
 
 ### How to validate
 
-Smoke — From the repository root run the commands below. In the initial pass the four C# paths were passed together to `./bin/dev test` and the word-delete file was rerun after correcting its key event.
+Smoke — Run `./bin/dev build`, then pass the six files below together to `./bin/dev test` in order. The merge fix passed the build and all six files.
 
-- `./bin/dev build` passed after resolving analyzer diagnostics.
-- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-50-linux-shortcuts.cs` passed 2 tests on the fix pass, including the setting during and after a handler.
-- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 18 tests.
-- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-42-ctrl-c-cancellation.cs` passed 6 tests.
-- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-29b-word-delete-undo-and-edge.cs` passed 7 tests.
-- `./bin/dev test tests/ci-standalone/linux-shortcuts-pty.cs` passed 22 Linux PTY cases after correcting analyzer diagnostics. This driver has no `#if !JARIBU_MULTI` guard and runs only as a standalone program.
-- `./bin/dev test --phase standalone --coverage` ran `tests/ci-standalone/run-standalone-tests.cs` (no `#if !JARIBU_MULTI` guard) after moving its PTY comment into Design. All 57 files and the Linux PTY driver passed with zero failures. Coverage was written to `artifacts/coverage/coverage.cobertura.xml`.
+- `tests/timewarp-nuru-tests/repl/repl-29b-word-delete-undo-and-edge.cs` passed 7 tests.
+- `tests/timewarp-nuru-tests/repl/repl-40-reader-state-desync.cs` passed 11 tests.
+- `tests/timewarp-nuru-tests/repl/repl-42-ctrl-c-cancellation.cs` passed 6 tests.
+- `tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 18 tests.
+- `tests/timewarp-nuru-tests/repl/repl-50-linux-shortcuts.cs` passed 2 tests.
+- `tests/ci-standalone/linux-shortcuts-pty.cs` passed 22 Linux PTY cases. This standalone driver has no `#if !JARIBU_MULTI` guard.
+- `./bin/dev test --phase standalone --coverage` previously ran `tests/ci-standalone/run-standalone-tests.cs` (no `#if !JARIBU_MULTI` guard) after moving its PTY comment into Design. All 57 files and the Linux PTY driver passed with zero failures. Coverage was written to `artifacts/coverage/coverage.cobertura.xml`.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 104 unmatched written paths.
 
 Expect — Default and Emacs each pass nine byte sequences. Vi and VSCode each pass the two shared sequences. Ctrl+Z undoes without suspending, Ctrl+C clears the line and the terminal returns to signal mode after submission. The catalog matches the profiles and command cancellation still works.

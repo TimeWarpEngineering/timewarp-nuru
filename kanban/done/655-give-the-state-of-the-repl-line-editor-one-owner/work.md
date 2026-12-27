@@ -24,6 +24,9 @@ Confirmed the duplicated dispatch in search, manual handler resets, per-prompt r
 
 - Fix pass 2 covers M1 through M4 with REPL suite evidence, four exact reader outcomes, corrected Design regions and release notes.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:29:04Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:48:01Z
+- Conflict: ci found origin/master (b4b3782a0) conflicting in changelog.md; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T01:41:40Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:51:48Z
 
 ## Results
 
@@ -94,6 +97,22 @@ The REPL now keeps one reader per interactive session. Kill-ring contents and ov
 - Expect every generated key to leave the cursor between zero and the text length inclusive, without an exception.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three notices. Task 657 is in a separate live walk, one live task store read failed, and 104 written paths were unmatched.
 
+#### Fix pass 3
+
+- Smoke with `git diff origin/master -- changelog.md`. Expect only the task 655 REPL entry added under Unreleased → Fixed. A byte comparison confirmed the task 654 Search entry and all other upstream text survived unchanged from b4b3782a0.
+- `./bin/dev build` passed on the resolved tree.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` passed both files in sequence.
+- `green-key-01-rules.cs` passed all 16 tests.
+- `pull-request-build-01-classifier.cs` passed all 23 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Two warnings covered one unreadable live task and 104 unmatched paths.
+
+#### Verify follow-up
+
+No product change: verify found only missing task 655 work notes on origin-home.
+
+- Smoke with `ganda kanban reconcile --task-id 655 --dry-run`. Expect no drift after `ganda kanban reconcile --task-id 655` landed the missing notes.
+- `ganda repo audit --fix` passed 48 checks with zero failures. One live task store read failed and 104 paths were unmatched. No test files changed or were named in the finding.
+
 ### Review
 
 - Round 1 (effort 3, general), reviewed at 9e0ee166d: no bugs, 3 suggestions and 1 nit open. No disposition yet. Fix pass needed.
@@ -103,8 +122,9 @@ The REPL now keeps one reader per interactive session. Kill-ring contents and ov
 - M4 (nit): `changelog.md` has no entry for the user-visible REPL fixes.
 - The goal restatement matches the task. Findings: `review/round-1/merged.md`.
 - Round 2 (effort 3, general), reviewed the fix delta at c638dc26c: M1, M2, M3 and M4 are fixed, with no new findings.
+- Round 3 (effort 1, general), reviewed the merge of origin/master and the work notes at 8a2871f8a: the only conflict was in `changelog.md` and both entries survive. REPL source and tests are unchanged since round 2. No new findings.
 - Final counts: 0 open, 4 fixed (3 suggestions, 1 nit), 0 wontfix.
-- Disposition: clean. Paths: `review/review-framework.md`, `review/round-2/merged.md`.
+- Disposition: clean. Paths: `review/review-framework.md`, `review/round-3/merged.md`.
 
 ## Review
 
@@ -115,3 +135,4 @@ The REPL now keeps one reader per interactive session. Kill-ring contents and ov
 - M1 and M2 are covered by the per-file results and the four reader regressions above.
 - M3 and M4 are covered by the dispatch and session Design notes and the Unreleased Fixed entry for 655.
 - Round 2: Done
+- Round 3: Done

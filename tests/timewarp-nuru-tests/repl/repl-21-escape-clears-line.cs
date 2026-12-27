@@ -33,10 +33,10 @@ public class EscapeClearsLineTests
         .WithHandler(() => { })
         .AsQuery()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.Prompt = "demo> ";
-        options.EnableArrowHistory = true;
+        replOptions.Prompt = "demo> ";
+        replOptions.EnableArrowHistory = true;
       })
       .Build();
 
@@ -71,10 +71,10 @@ public class EscapeClearsLineTests
         .WithHandler(() => { })
         .AsCommand()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.Prompt = "> ";
-        options.EnableArrowHistory = true;
+        replOptions.Prompt = "> ";
+        replOptions.EnableArrowHistory = true;
       })
       .Build();
 
@@ -106,10 +106,10 @@ public class EscapeClearsLineTests
         .WithHandler(() => { })
         .AsCommand()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.Prompt = "> ";
-        options.EnableArrowHistory = true;
+        replOptions.Prompt = "> ";
+        replOptions.EnableArrowHistory = true;
       })
       .Build();
 

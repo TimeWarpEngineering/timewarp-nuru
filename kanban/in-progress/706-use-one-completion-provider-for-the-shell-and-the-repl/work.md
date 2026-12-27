@@ -2,6 +2,10 @@
 
 2026-12-27 · Task 706 in the claimed worktree, following 659.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T12:44:02Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6dc7bc27-3a13-4855-8976-5a229645f83c, max-turns 120, artifacts verdict.json — 2026-12-27T12:46:28Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T12:51:43Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T12:55:56Z
+- Conflict: verify found origin/master (9127f0984) conflicting in changelog.md, source/timewarp-nuru/repl/repl-session.cs, tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T12:51:47Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +17,10 @@
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+
 ## Notes
 
 The sample registers env and tag sources before AddRepl. The reviewed split was still present after 659. ReplEmitter generated a second provider and TabCompletionHandler bypassed DynamicCompletionHandler. The scaffold already emits the shell provider for REPL-only apps. Direct RunReplAsync also needs the app's idempotent registry setup.
@@ -21,7 +29,7 @@ The public IReplRouteProvider contract was removed. Direct callers of ReplSessio
 
 ## Results
 
-Shell completion and REPL Tab now share one generated provider and DynamicCompletionHandler's lookup by parameter name, then type, then generated candidates. The REPL uses the app's registered sources for both interactive startup and direct RunReplAsync. Syntax highlighting reuses the shared command prefixes. The duplicate provider and its emitted completion method are gone.
+Shell completion and REPL Tab now share one generated provider and DynamicCompletionHandler's lookup by parameter name, then type, then generated candidates. The REPL uses the app's registered sources for both interactive startup and direct RunReplAsync. Syntax highlighting reuses the shared command prefixes. The duplicate provider and its emitted completion method are gone. Tab filters values by the typed prefix and keeps input editable if a source fails. Both paths preserve generated options when a positional source is registered.
 
 ### How to validate
 
@@ -41,4 +49,30 @@ Shell completion and REPL Tab now share one generated provider and DynamicComple
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-08-syntax-highlighting.cs` passed.
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-14-performance.cs` passed.
 - `./bin/dev test tests/timewarp-nuru-tests/completion/completion-28-parameter-info.cs` passed.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task store and 101 unmatched written paths.
+
+#### Round 1 fixes
+
+- M1–M3 — Smoke the completion sample with `deploy d` and `deploy --v` followed by Tab. Expect `development` and `--version` respectively. Compare the latter with `__complete 2 app deploy --v`. The endpoint test also completes and submits a partially typed command after a source throws during enumeration.
+- M4–M6 — Updated the source registration docs and breaking change notes. Removed duplicate fallback logic, stale emitter references and blank lines.
+- `./bin/dev build` passed with zero warnings and errors after fixing CA1307, CA1031 and TWA0053.
+- Serial `./bin/dev test` results follow.
+- `./bin/dev test tests/timewarp-nuru-tests/completion/completion-27-endpoint-protocol.cs` passed 16 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/completion/completion-28-parameter-info.cs` passed 7 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-40-reader-state-desync.cs` passed 11 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-43-wrapped-line-redraw.cs` passed 20 tests on the single-file rerun after keeping the 25-character wrapped input and giving it a matching final word.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-46-key-binding-config-loader.cs` passed 8 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-46b-key-binding-config-search.cs` passed 5 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 18 tests.
+- `ganda repo audit --fix` passed 48 checks with no failures. Warnings covered one unreadable live task store and 101 unmatched written paths.
+
+#### Integration with origin/master at 9127f0984
+
+Kept both breaking change entries and the full task history. The shared GetConsoleReader introduced by task 704 now receives the shell completion provider and the app's source registry. The upstream catalog tests exercise the session directly, so the removed test reader and its provider stub stay removed.
+
+- Smoke — Run the two files below together with `./bin/dev test`.
+- Expect — The REPL reports effective custom and JSON bindings and completes registered values just like the shell.
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 17 tests.
+- `tests/timewarp-nuru-tests/completion/completion-27-endpoint-protocol.cs` passed 16 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task store and 101 unmatched written paths.

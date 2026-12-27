@@ -12,6 +12,7 @@
 
 Task 723 landed in dde25e8e7. Confirmed that the source check still resolves a GitHub token and passes it to dotnet with --store-password-in-clear-text off Windows. The Design assumes gh already stores it on disk, even though the resolver also accepts environment variables. No live token is needed to confirm this.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T16:10:14Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 2dd6916f-4109-4ca6-ab9e-dbd6471e4bde, max-turns 80, artifacts verdict.json — 2026-12-27T16:12:19Z
 
 ## Results
 
@@ -24,3 +25,15 @@ Task 723 landed in dde25e8e7. Confirmed that the source check still resolves a G
 - Smoke with the test's temporary checkout declaring GitHub Packages and no user config. Run the source check and invoke its fix.
 - Expect a NeedsHuman warning with the source command, placeholders and scope guidance. No config is created. An existing config masked by a checkout clear remains unchanged. Undeclared feeds skip both checks.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three notices covering task 716, a live-task store read failure and 32 unmatched paths.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`, reviewed at 8f821589b. Outcome: accepted-exceptions, 0 open.
+- Counts: 0 bugs, 0 suggestions, 2 nits (both wontfix).
+- M1 (nit, wontfix): the printed command fails when the user NuGet.Config does not exist. Constructed trigger: any `dotnet restore` creates that file, and building `./bin/dev` runs one.
+- M2 (nit, wontfix): the `NeedsHuman` descriptions do not list a remedy that needs a secret from the person. The rule itself, that `--fix` never runs it, still holds.
+- The goal restatement matches the task; no misread. Files: `review/review-framework.md`, `review/round-1/`.
+
+## Review
+
+- Round 1: Done

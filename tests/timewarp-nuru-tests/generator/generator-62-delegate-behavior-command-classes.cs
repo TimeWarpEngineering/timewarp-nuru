@@ -24,6 +24,30 @@ public class DelegateBehaviorCommandClassTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<DelegateBehaviorCommandClassTests>();
 
+  public static async Task Should_pass_the_same_defaults_to_behavior_and_handler()
+  {
+    DbcTrace.CommandsCollection.Clear();
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .AddBehavior(typeof(DbcTraceBehavior))
+      .Map("dbc-guest {name?}")
+        .Implements<IDbcGreet>(static _ => { })
+        .WithHandler((string name = "guest") => $"hello {name}").AsQuery().Done()
+      .Map("dbc-defaults {count:int?} --limit? {limit:int?}")
+        .Implements<IDbcDefaults>(static _ => { })
+        .WithHandler((int count = 7, int limit = 9) => $"{count}:{limit}")
+        .AsQuery().Done()
+      .Build();
+
+    (await nuruApp.RunAsync(["dbc-guest"])).ShouldBe(0);
+    testTerminal.Output.ShouldContain("hello guest");
+    DbcTrace.CommandsCollection[0].ShouldEndWith("|Name=guest");
+    (await nuruApp.RunAsync(["dbc-defaults"])).ShouldBe(0);
+    testTerminal.Output.ShouldContain("7:9");
+    DbcTrace.CommandsCollection[1].ShouldEndWith("|7:9");
+  }
+
   public static async Task Should_compile_and_dispatch_two_apps_with_behaviors_on_delegate_routes()
   {
     DbcTrace.CommandsCollection.Clear();
@@ -66,6 +90,12 @@ public class DelegateBehaviorCommandClassTests
   }
 }
 
+public interface IDbcDefaults
+{
+  int Count { get; }
+  int Limit { get; }
+}
+
 public interface IDbcGreet
 {
   string Name { get; }
@@ -91,6 +121,7 @@ public sealed class DbcTraceBehavior : INuruBehavior
 
     string properties = behaviorContext.Command switch
     {
+      IDbcDefaults dbcDefaults => $"{dbcDefaults.Count}:{dbcDefaults.Limit}",
       IDbcGreet dbcGreet => $"Name={dbcGreet.Name}",
       IDbcDeploy dbcDeploy => $"Env={dbcDeploy.Env},Replicas={dbcDeploy.Replicas}",
       object command when command.GetType().Name == behaviorContext.CommandTypeName => "",

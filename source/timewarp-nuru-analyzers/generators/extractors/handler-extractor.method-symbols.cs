@@ -36,7 +36,7 @@ internal static partial class HandlerExtractor
       else
       {
         bool isOptional = parameterSymbol.IsOptional || parameterSymbol.NullableAnnotation == NullableAnnotation.Annotated;
-        string? defaultValue = parameterSymbol.HasExplicitDefaultValue ? parameterSymbol.ExplicitDefaultValue?.ToString() : null;
+        string? defaultValue = EndpointExtractor.ParameterDefaultLiteral(parameterSymbol);
         bool isEnumType = IsEnumBindableType(parameterSymbol.Type);
 
         parametersBuilder.Add(ParameterBinding.FromParameter(
@@ -90,7 +90,7 @@ internal static partial class HandlerExtractor
       else
       {
         bool isOptional = parameterSymbol.IsOptional || parameterSymbol.NullableAnnotation == NullableAnnotation.Annotated;
-        string? defaultValue = parameterSymbol.HasExplicitDefaultValue ? parameterSymbol.ExplicitDefaultValue?.ToString() : null;
+        string? defaultValue = EndpointExtractor.ParameterDefaultLiteral(parameterSymbol);
         bool isEnumType = IsEnumBindableType(parameterSymbol.Type);
 
         parametersBuilder.Add(ParameterBinding.FromParameter(

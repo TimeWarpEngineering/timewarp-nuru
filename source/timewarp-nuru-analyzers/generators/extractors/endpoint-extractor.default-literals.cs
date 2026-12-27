@@ -13,6 +13,9 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class EndpointExtractor
 {
+  internal static string? ParameterDefaultLiteral(IParameterSymbol parameterSymbol) =>
+    ParameterDefault(parameterSymbol, parameterSymbol.Type).Code;
+
   private static PropertyDefault ParameterDefault(IParameterSymbol parameterSymbol, ITypeSymbol propertyTypeSymbol)
   {
     if (!parameterSymbol.HasExplicitDefaultValue)

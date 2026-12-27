@@ -53,8 +53,15 @@ public class BareBashTests
     (int exitCode, string stdout, string stderr) = await RunBareBash(directive: 4, specialValues: true);
 
     exitCode.ShouldBe(0, stderr);
-    stdout.Split('\n').ShouldContain(@"two\ words");
-    stdout.Split('\n').ShouldContain("80");
+    stdout.Trim().ShouldBe("two\\ words\n80\nlater\nseparate\ntwo\\ words\ntwo\\ wards");
+  }
+
+  public static async Task Should_leave_spaced_candidates_raw_for_readline_in_filename_mode()
+  {
+    (int exitCode, string stdout, string stderr) = await RunBareBash(directive: 0, specialValues: true);
+
+    exitCode.ShouldBe(0, stderr);
+    stdout.Split('\n').ShouldContain("two words");
   }
 
   public static async Task PowerShell_should_quote_values_and_suppress_file_fallback()
@@ -112,21 +119,28 @@ public class BareBashTests
         cd '{{dir}}' || exit 3
         source ./app-completion.bash
         app() {
-            case "$*" in
-                "__complete 1 app tw") printf 'two words\n:4\n' ;;
-                "__complete 1 app host:8") printf 'host:80\n:4\n' ;;
+            case "$# $*" in
+                "4 __complete 1 app tw") printf 'two words\n:{{directive}}\n' ;;
+                "4 __complete 1 app two w") printf 'two words\ntwo wards\n:4\n' ;;
+                "4 __complete 1 app host:8") printf 'host:80\n:4\n' ;;
+                "6 __complete 3 app connect host:80 la") printf 'later\n:4\n' ;;
+                "8 __complete 5 app connect host : 80 se") printf 'separate\n:4\n' ;;
             esac
         }
-        COMP_WORDS=(app tw)
-        COMP_CWORD=1
-        _app_completions
-        printf '%s\n' "${COMPREPLY[@]}"
-        COMP_LINE='app host:8'
-        COMP_POINT=${#COMP_LINE}
-        COMP_WORDS=(app host : 8)
-        COMP_CWORD=3
-        _app_completions
-        printf '%s\n' "${COMPREPLY[@]}"
+        probe() {
+            COMP_LINE=$1
+            COMP_POINT=${#COMP_LINE}
+            shift
+            COMP_WORDS=("$@")
+            COMP_CWORD=$(($# - 1))
+            _app_completions
+            printf '%s\n' "${COMPREPLY[@]}"
+        }
+        probe 'app tw' app tw
+        probe 'app host:8' app host : 8
+        probe 'app connect host:80 la' app connect host : 80 la
+        probe 'app connect host : 80 se' app connect host : 80 se
+        probe 'app two\ w' app 'two\ w'
         """ : $$"""
         cd '{{dir}}' || exit 3
         app() { printf 'deploy\tDeploy it\nstatus\n:{{directive}}\n'; }

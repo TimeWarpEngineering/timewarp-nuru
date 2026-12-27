@@ -13,18 +13,32 @@ _{{APP_NAME}}_completions()
         COMPREPLY=()
         words=("${COMP_WORDS[@]}")
         cword=$COMP_CWORD
-        cur="${COMP_WORDS[COMP_CWORD]}"
-        # Readline splits host:8 into host, :, 8. Join only adjacent pieces
-        # of the current word, preserving the index sent to __complete.
-        local line=${COMP_LINE:0:COMP_POINT}
-        while (( cword > 1 )) && [[ $COMP_WORDBREAKS == *:* ]]; do
-            prev=${words[cword-1]}
-            [[ $prev == : || ${words[cword]} == : ]] || break
-            [[ $line == *"$prev$cur" ]] || break
-            cur=$prev$cur
-            unset 'words[cword]'
-            (( --cword ))
-        done
+        # Readline splits host:80 even in earlier arguments. Consume the
+        # original line in order so whitespace around a colon stays significant.
+        if [[ $COMP_WORDBREAKS == *:* && $COMP_LINE == *:* ]]; then
+            local line=$COMP_LINE piece i
+            cword=0
+            line=${line#*"${words[0]}"}
+            for (( i=1; i<=COMP_CWORD; i++ )); do
+                piece=${COMP_WORDS[i]}
+                if [[ -n $piece && $line == "$piece"* &&
+                      ( $piece == +(:) || ${COMP_WORDS[i-1]} == +(:) ) ]]; then
+                    words[cword]+=$piece
+                else
+                    (( ++cword ))
+                    words[cword]=$piece
+                fi
+                line=${line#*"$piece"}
+            done
+            words=("${words[@]:0:cword+1}")
+        fi
+        cur=${words[cword]}
+    fi
+
+    # A previous Tab may have inserted backslash escapes in a common
+    # prefix. Bash read removes those escapes without evaluating the input.
+    if [[ $cur == *\\* ]]; then
+        IFS= read cur <<< "$cur"
         words[cword]=$cur
     fi
 
@@ -57,7 +71,10 @@ _{{APP_NAME}}_completions()
     fi
     for s in "${suggestions[@]}"; do
         if [[ "$s" == "$cur"* ]]; then
-            printf -v s '%q' "${s#"$colon_prefix"}"
+            s="${s#"$colon_prefix"}"
+            if (( directive & 4 )); then
+                printf -v s '%q' "$s"
+            fi
             COMPREPLY+=("$s")
         fi
     done
@@ -76,8 +93,9 @@ _{{APP_NAME}}_completions()
             while IFS= read -r path; do
                 COMPREPLY+=("$path")
             done < <(compgen "$mode" -- "$cur")
-            compopt -o filenames 2>/dev/null
         fi
+        # Readline quotes every reply in filename mode, even without path matches.
+        compopt -o filenames 2>/dev/null
     fi
 
     if (( directive & 8 )); then

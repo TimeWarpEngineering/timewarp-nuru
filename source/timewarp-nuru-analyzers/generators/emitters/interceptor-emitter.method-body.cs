@@ -11,11 +11,11 @@
 //   every later return.
 // - Only this app's routes (plus filtered endpoints) feed the route index lookup. Using model.AllRoutes would
 //   cause route index collisions between apps.
-// - EmitPrepare reads long options so a declared `--name=value` is not taken as configuration. Full
-//   configuration sources are built after EmitPrepare when AddConfiguration() ran or a handler takes
-//   configuration, because AddCommandLine reads only the overrides the route filter dropped. Otherwise a
-//   blank root is built, and only when generated code reads it; a container (generated mediator or runtime
-//   DI) can hand IConfiguration to any type, so it always gets one.
+// - EmitPrepare normalizes declared --name:value options. Only configured apps filter undeclared
+//   --Section:Key=value overrides for AddCommandLine, so full sources are built after EmitPrepare.
+//   The compilation-wide syntax search and per-app constructor checks both enable full sources.
+//   Otherwise a blank root is built only for generated readers or containers (mediator or runtime DI)
+//   that can hand IConfiguration to any type.
 // - Services are built when a handler or behavior first reads them, not at dispatch start.
 // - Emission order in the body: `--interactive` check, then group-level and shared-prefix help, then user
 //   routes in specificity order (highest first), then built-ins, then the no-match fallback. Interactive must

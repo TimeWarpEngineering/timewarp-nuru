@@ -230,23 +230,13 @@ command line, or the route does not match.
 | `-vo x` (bundled short options) | Not supported. Write `-v -o x`. |
 | `--OUTPUT` | Not matched. Option names are case-sensitive. Enum values are not. |
 
-Before `--`, a configuration override is removed from the arguments before route matching, so
-`Microsoft.Extensions.Configuration` can read it:
+Before `--`, declared long options bind both `--format=json` and `--format:json`.
+Only configured apps consume undeclared [hierarchical overrides](../features/configuration.md#command-line-overrides)
+such as `--Database:Host=prod`. Undeclared flat options are errors on ordinary routes.
+Slash tokens are values. `-o=value` binds a declared short value option. `-o:value` does not bind.
 
-- `--name=value` or `--name:value` whose name is not a long option declared by any route
-  (`--Database:Host=prod`). Name matching is ordinal (case-sensitive). When the name is a declared long
-  option, the token binds instead: `--format=json` and `--format:json` both bind `--format` to `json`.
-  (Before the release after 4.0.0-beta.14, `--name=value` was always taken as configuration and never bound;
-  fixed in task 591-001.)
-- Every `/name=value` and `/name:value`, even when `name` is a declared option. The slash form is never an
-  option.
-
-Configuration reads only these removed overrides, never a token that reaches the route.
-`-o=value` binds a declared short value option. `-o:value` does not bind.
-
-If your users and scripts depend on several long aliases per option, or `--flag false`, rewrite the
-arguments in `Program.cs` before `RunAsync`. An alias that is not a declared option is read as configuration
-when written `--alias=value`, so map it to the canonical name first:
+If users rely on several long aliases per option or `--flag false`, rewrite arguments in
+`Program.cs` before `RunAsync`. Map `--alias=value` to its declared name to avoid an unknown option error.
 
 ```csharp
 // Program.cs: --dt sqlite -> --databasetype sqlite, --dt=sqlite -> --databasetype sqlite
@@ -374,11 +364,10 @@ Two rules decide what lands in the catch-all:
   `myapp get url --pretty=all` fails with `Unknown option`. A catch-all only takes `-x` or `--name` tokens
   after `--`. `-` alone and negative numbers (`-5`) are positionals.
 - **Tokens after `--` are never removed.** `--name=value`, `--name:value`, `/name=value`, and `/name:value`
-  after `--` reach the catch-all unchanged and never become configuration overrides. Before `--`, undeclared
-  tokens of that shape are still taken as configuration. See [Option syntax](#option-syntax).
+  after `--` reach the catch-all unchanged and never become configuration overrides.
+  See [Option syntax](#option-syntax) for overrides before `--`.
 
-Items such as `key=value`, `key:=json`, `Header:value`, and `:3000/path` do not start with `--` or `/letter`, so
-they arrive unchanged.
+Items such as `key=value`, `key:=json`, `Header:value`, `:3000/path` and `/Mode=fast` arrive unchanged.
 
 ## `--` passthrough
 

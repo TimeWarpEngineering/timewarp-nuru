@@ -9,6 +9,8 @@
 // A mutating command with options that receives an option it does not declare must fail instead of running.
 // An alias block must skip to its own label, not the primary route's skip label; otherwise a failed option
 // guard on an alias loops.
+// Only standalone runs test rejection of --Section:Key=value because other apps in the combined
+// compilation enable configuration for every builder.
 #endregion
 
 #if !JARIBU_MULTI
@@ -43,6 +45,13 @@ public class UnknownOptionTests
       testTerminal.ErrorContains($"Unknown option '{option.Split('=')[0]}'").ShouldBeTrue();
       testTerminal.OutputContains("deployed:").ShouldBeFalse();
     }
+
+#if !JARIBU_MULTI
+    testTerminal.Clear();
+    (await nuruApp.RunAsync(["deploy", "prod", "--Section:Key=value"])).ShouldBe(1);
+    testTerminal.ErrorContains("Unknown option").ShouldBeTrue();
+    testTerminal.OutputContains("deployed:").ShouldBeFalse();
+#endif
 
     foreach (string path in new[] { "/tmp/ab", "/tmp/a=b", "/src:/dst" })
     {

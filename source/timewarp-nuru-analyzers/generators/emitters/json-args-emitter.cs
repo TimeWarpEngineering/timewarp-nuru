@@ -8,10 +8,9 @@
 //   after a literal `--` in a route pattern.
 // - Tokens after the first `--` skip the config filter; before it, a declared long option's `--name:value` is
 //   rewritten to `--name=value` so the matcher binds it.
-// - Dropped configuration overrides go to `__configArgList` for ConfigurationEmitter, which must run after
-//   this emitter.
-// - A raw catch-all route also reads `__rawRouteArgs` (peeled args before the config filter) so `--key=value`
-//   reaches its handler.
+// - Only configured apps collect undeclared --Section:Key=value overrides in __configArgList
+//   for ConfigurationEmitter. Flat options and slash paths stay in the route arguments.
+// - Raw catch-alls read __rawRouteArgs before filtering so even --Section:Key=value reaches the handler.
 // - The reader is its own method so a call without `--json-args` never JIT-compiles it.
 // - AddServeRoute offers the selected route to the forwarder with the resolved JSON object so the server
 //   never reads this process's stdin or resolves `@path` from its own directory.

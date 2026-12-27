@@ -22,7 +22,7 @@ Checked the current emitter, syntax locator, startup branch, routing tests and t
 
 ## Results
 
-Nuru preserves absolute paths and rejects undeclared flat options such as `--dry-rnu=true` before a deploy handler can run. Only configured apps consume `--Section:Key=value`. Declared `--name:value` options still bind. The generator now detects configuration dependencies on services, handlers and behaviors even when their constructors live in a referenced assembly.
+Nuru preserves absolute paths and rejects undeclared flat options such as `--dry-rnu=true` before a deploy handler can run. Only configured apps consume undeclared `--Section:Key=value` before `--`. Flat and slash overrides were intentionally removed. Raw catch-alls still receive every override, and flat tokens reach only the handler. Declared `--name:value` options still bind. The generator now detects configuration dependencies on services, handlers and behaviors even when their constructors live in a referenced assembly.
 
 ### How to validate
 
@@ -37,6 +37,30 @@ Smoke the deploy and open routes in routing-37 with the six inputs from task 643
 - `tests/timewarp-nuru-tests/routing/routing-41-argv-fuzz-property.cs` passed 4 with one existing task 497 conversion skip. Pinned walks ran with opt-in exploration off.
 - `tests/timewarp-nuru-tests/routing/routing-42-option-equals-and-end-of-options.cs` passed 9.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three notices covering a live task, a task store read and unmatched paths.
+
+#### Round 1 fixes
+
+Smoke `tail --Tail:Lines=40` and `tail --lines=40` on the configured raw route. Expect both tokens unchanged and only the hierarchical key to set configuration. Run routing-37 standalone and expect `deploy prod --Section:Key=value` to fail before dispatch. In generator-52 expect full configuration and an override list for a referenced service, direct-invoke endpoint with `IOptions<T>`, and behavior with `IConfiguration`.
+
+M1–M3 update the injection, raw and colon tests. M4 links routing and migration guidance to the override rule and records the breaking change in the changelog. M5 checks the referenced constructors. M6 distinguishes compilation-wide syntax detection from per-app model checks in the generator comments.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test <files>` ran the following files sequentially. The first glob also passed a settings JSON file to the compiler in error. Excluded that fixture and reran only the four affected C# files after fixing file length, comment placement and parameter naming diagnostics.
+- `tests/timewarp-nuru-tests/configuration/configuration-01-validate-on-start.cs` passed 5.
+- `tests/timewarp-nuru-tests/configuration/configuration-02-cli-overrides.cs` passed 6.
+- `tests/timewarp-nuru-tests/generator/generator-13-ioptions-parameter-injection.cs` passed 5.
+- `tests/timewarp-nuru-tests/generator/generator-14-options-validation.cs` passed 5.
+- `tests/timewarp-nuru-tests/generator/generator-52-configuration-detection.cs` passed 17.
+- `tests/timewarp-nuru-tests/generator/generator-77-endpoint-handler-ioptions.cs` passed 5.
+- `tests/timewarp-nuru-tests/routing/routing-12-colon-filtering.cs` passed 11.
+- `tests/timewarp-nuru-tests/routing/routing-24-enum-option-parameters.cs` passed 10.
+- `tests/timewarp-nuru-tests/routing/routing-33-json-args.cs` passed 15.
+- `tests/timewarp-nuru-tests/routing/routing-37-unknown-options.cs` passed 19.
+- `tests/timewarp-nuru-tests/routing/routing-41-argv-fuzz-property.cs` passed 4 with one existing task 497 skip. Random exploration was off.
+- `tests/timewarp-nuru-tests/routing/routing-42-option-equals-and-end-of-options.cs` passed 9.
+- `tests/timewarp-nuru-tests/routing/routing-43-raw-catchall.cs` passed 19.
+- `tests/timewarp-nuru-tests/routing/routing-45-binding-strictness.cs` passed 20.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one live task whose store could not be read and 104 unmatched paths.
 
 ### Review
 

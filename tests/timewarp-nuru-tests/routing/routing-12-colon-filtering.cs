@@ -88,6 +88,7 @@ public class ColonFilteringTests
   {
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
+      .AddConfiguration()
       .UseTerminal(testTerminal)
       .Map("connect {dataSource}").WithHandler((string dataSource) => $"ds:{dataSource}")
       .AsCommand().Done()
@@ -133,6 +134,7 @@ public class ColonFilteringTests
   {
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
+      .AddConfiguration()
       .UseTerminal(testTerminal)
       .Map("run {param}").WithHandler((string param) => $"param:{param}")
       .AsCommand().Done()
@@ -182,6 +184,7 @@ public class ColonFilteringTests
   {
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
+      .AddConfiguration()
       .UseTerminal(testTerminal)
       .Map("run {param}").WithHandler((string param) => $"param:{param}")
       .AsCommand().Done()

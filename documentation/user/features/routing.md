@@ -362,7 +362,10 @@ public sealed class TailCommand : ICommand<Unit>
 # args = ["-n", "40"]
 
 ./cli tail --lines=40
-# args = ["--lines=40"]    # kept, and applied to configuration when AddConfiguration() is on
+# args = ["--lines=40"]    # handler only
+
+./cli tail --Tail:Lines=40
+# args = ["--Tail:Lines=40"]    # also sets Tail:Lines when configuration is enabled
 
 ./cli tail --help
 # args = ["--help"]        # not Nuru's help
@@ -375,7 +378,7 @@ A route with no leading literal (`{**args}`) is the whole program: `myapp --help
 - `IsRaw` requires `IsCatchAll`. `IsRaw` alone is the same error and does not become a catch-all
 - Handler parameter is `string[]`
 - `--json-args` is still peeled before routing. `--interactive` / `-i` with no other tokens still starts the REPL when `AddRepl()` is on. `tail -i` is an argument
-- A `--key=value` or `--key:value` token reaches the handler and, when the app calls `AddConfiguration()`, is applied to configuration as well. Put that token after the route's leading literals. An override before them (`myapp --Logging:LogLevel:Default=Debug tail -n 4`) stays in the raw argument list, so the literal does not match
+- A raw handler receives [configuration overrides](configuration.md#command-line-overrides) even when Nuru applies them. Put overrides after the leading literals. An override before them (`myapp --Logging:LogLevel:Default=Debug tail -n 4`) stays in the raw argument list, so the literal does not match.
 
 ## Unknown Options
 
@@ -389,7 +392,7 @@ and never ignored:
 
 - Negative numbers (`-5`, `-1.5e10`) and a lone `-` are values, not options.
 - Everything after `--` is a value, even `--port` or `-la`.
-- `--key=value` and `--key:value` are configuration overrides and are removed before routing. A raw catch-all keeps them for the handler and still applies them to configuration. An override before the raw route's leading literals stops that route from matching. See [Raw catch-all](#raw-catch-all).
+- Configured apps remove only undeclared [hierarchical overrides](configuration.md#command-line-overrides) such as `--Database:Host=prod` before matching. A [raw catch-all](#raw-catch-all) also receives them. Undeclared flat options such as `--dry-rnu=true` fail on ordinary routes. Slash paths are values.
 - An extra token that is not option-shaped still reports `Unknown command`.
 - A REPL line follows the same rules.
 

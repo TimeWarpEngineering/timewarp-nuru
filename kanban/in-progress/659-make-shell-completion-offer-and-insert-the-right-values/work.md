@@ -65,13 +65,14 @@ PR #491's previous checks finished successfully. The remote branch conflicted wi
 
 ### Review disposition
 
-- Rounds: 2. Effort 2, roster `general`.
+- Rounds: 3. Effort 2, roster `general`. Round 3 reviewed the merge of origin/master (25371f944) and raised no new finding.
 - Outcome: `accepted-exceptions`, 0 open.
 - Final counts: bug 3 fixed (M1, M2, M3); nit 1 wontfix (M4); no suggestions.
 - M4 (nit, wontfix, constructed trigger): in Bash filename mode (directive bit 4 clear), two colon values with a shared start, such as `host:80` and `host:81`, lose `host:` on the second Tab. No org repo has a completion source that mixes File or Directory candidates with colon values.
-- Files: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Files: `review/review-framework.md`, `review/round-3/merged.md`, `review/disposition.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Done
+- Round 3: Done

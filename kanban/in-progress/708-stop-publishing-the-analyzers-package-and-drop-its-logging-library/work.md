@@ -20,6 +20,9 @@
 - M2. Document analyzer package retirement and the DevCli dependency minimums.
 - Merge origin/master into the task branch, resolve each conflict so both changes stand, and run the tests that cover those files.
 
+- Fix the colored output and terminal injection samples for Terminal beta.11.
+- Distinguish failed capability search from a missing tool with Amuru beta.19.
+
 ## Session
 
 Verified the current pack items and warning settings. The main project is source/timewarp-nuru/timewarp-nuru.csproj. Keep the decompiler output copy because the main package reads it from the analyzer build.
@@ -40,7 +43,7 @@ The earlier commit eef71d2a3 already contains the package updates and packaging 
 
 ## Results
 
-TimeWarp.Nuru now ships the analyzer and its decompiler without the unused logging DLL. The analyzer project no longer produces a separate package, and generator failures surface as errors in tests. DevCLI and the test runners use Amuru beta.19 file targets, verbosity values and numeric run IDs. The DevCli consumer check follows the central SourceGenerators pin. The changelog and migration notes list the new DevCli minimums. Existing analyzer package versions still need manual unlisting.
+TimeWarp.Nuru now ships the analyzer and its decompiler without the unused logging DLL. The analyzer project no longer produces a separate package, and generator failures surface as errors in tests. DevCLI and the test runners use Amuru beta.19 file targets, verbosity values and numeric run IDs. The DevCli consumer check follows the central SourceGenerators pin. The changelog and migration notes list the new DevCli minimums. Capability search uses Amuru’s NotFound flag for missing tools, and both fluent color samples use the Terminal beta.11 ANSI palette. Existing analyzer package versions still need manual unlisting.
 
 ### How to validate
 
@@ -98,6 +101,16 @@ Merged origin/master into the task branch. Kept the removal of the clean option 
 - tests/timewarp-nuru-tests/devcli/dev-test-02-endpoint.cs passed all eight tests including Release and verbosity in the shipped DevCli.
 - tests/timewarp-nuru-tests/devcli/workflow-03-stage-spans.cs passed its workflow stage test.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable task record and 101 unmatched paths.
+
+#### CI run 52121402281
+
+Reproduced exit 255 with an empty PATH. Amuru beta.19 reports a missing executable in the command result. The old exception handler never ran. Terminal beta.11 removed the CSS color names used by both samples.
+
+- Smoke with `./bin/dev build`. Passed with zero warnings and errors.
+- `./bin/dev test tests/timewarp-nuru-search-tests/search-05-search-query-output.cs` passed all four tests. Expect exit 1 and installation guidance for a missing tool and the tool’s own stderr when it runs and fails.
+- `dotnet run --file samples/fluent/06-testing/fluent-testing-colored-output.cs` passed all assertions, including the bright ANSI palette.
+- `dotnet run --file samples/fluent/06-testing/fluent-testing-terminal-injection.cs` passed all assertions, including WithStyle.
+- `ganda repo audit --fix` passed 47 checks with zero failures. Three notices covered live task 716, an unreadable task record and 101 unmatched paths.
 
 ### Review
 

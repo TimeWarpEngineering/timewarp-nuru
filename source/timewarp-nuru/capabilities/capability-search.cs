@@ -15,15 +15,12 @@ public static class CapabilitySearch
       arguments.AddRange(["--group", groupFilter]);
     arguments.AddRange(["--query", query]);
 
-    CommandOutput commandOutput;
-    try
-    {
-      commandOutput = await Shell.Builder("nuru")
-        .WithArguments([.. arguments])
-        .WithNoValidation()
-        .CaptureAsync().ConfigureAwait(false);
-    }
-    catch (Win32Exception win32Exception) when (win32Exception.NativeErrorCode == 2)
+    CommandOutput commandOutput = await Shell.Builder("nuru")
+      .WithArguments([.. arguments])
+      .WithNoValidation()
+      .CaptureAsync().ConfigureAwait(false);
+
+    if (commandOutput.NotFound)
     {
       await terminal.WriteErrorLineAsync("Search requires TimeWarp.Nuru.Search to be installed.").ConfigureAwait(false);
       await terminal.WriteErrorLineAsync("Install with: dotnet tool install --global TimeWarp.Nuru.Search").ConfigureAwait(false);

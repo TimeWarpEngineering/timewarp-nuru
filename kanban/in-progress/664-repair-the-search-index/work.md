@@ -16,10 +16,13 @@ Repair the search index
 
 ## Session
 
+- Resumed on 2026-12-27 after the CI timeout on PR #494. The prior checks passed.
+
 - Implementation by Codex on 2026-12-27
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T03:34:18Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session abe00602-c298-4913-99b9-38bd297f8033, max-turns 120, artifacts verdict.json — 2026-12-27T03:37:57Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T03:42:17Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:59:48Z
 
 ## Review
 
@@ -54,6 +57,19 @@ Search refreshes a CLI when its executable is newer than the indexed UTC timesta
 - `./bin/dev build` passed.
 - `./bin/dev test tests/timewarp-nuru-search-tests/search-07-cli-key.cs` passed all 8 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 104 unmatched paths.
+
+#### Resume after CI timeout
+
+Moved the two search entries within Unreleased → Changed. A three-way preview against `origin/master` at `4e8d0bb65` preserved every upstream entry and added only those two lines.
+
+- `./bin/dev build` passed.
+- `TZ=Asia/Bangkok ./bin/dev test tests/timewarp-nuru-search-tests/search-0{2,3,5,6,7}-*.cs` passed sequentially.
+- `search-02-version-formatter.cs` passed 4 tests.
+- `search-03-search-index.cs` passed 13 tests.
+- `search-05-search-query-output.cs` passed 4 tests.
+- `search-06-index-rebuild-path.cs` passed 4 tests.
+- `search-07-cli-key.cs` passed 8 tests.
+- `ganda repo audit --fix` passed 47 checks with zero failures and three warnings covering another live walk, an unreadable task and 104 unmatched paths.
 
 ### Review disposition
 

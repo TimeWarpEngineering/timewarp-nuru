@@ -19,7 +19,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 Confirmed RR-ci-tool-08 before editing. MSBuild reported IsPackable=true and PackageId=Probe710 for a temporary source/probe710/probe.csproj outside the build list. The original build exited 0 with five packages and no Probe710 package. The workflow checked the main package layout and configuration only. The release comparison moved to source/timewarp-nuru-devcli/content/any/release/release-pipeline.cs. Green-key carry also checked filenames. Both use CiRunPromotion.VerifyPackageSet.
@@ -29,6 +29,10 @@ M1 — CI runners start from a fresh checkout. The clean command only removes bi
 ## Results
 
 The local build and CI build stage now compare package filenames against MSBuild's packable projects and the repository version before reporting success. They share the green-key carry check and report missing and unexpected filenames together. After restore, the build removes top-level *.nupkg files from artifacts/packages so leftovers cannot hide an omitted project or fail a valid rebuild. Downloaded artifacts still undergo comparison without cleanup. The ordered build list still includes the non-packable analyzer and build projects.
+
+### Review disposition
+
+Clean after 2 rounds (effort 1, general reviewer). One finding was raised: M1 (bug), fixed in 9aeaf5954. Final counts are 0 open, 1 fixed, 0 wontfix. The record is in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
 
 ### How to validate
 

@@ -16,7 +16,7 @@ internal sealed class BuildCommand : ICommand<Unit>
   internal CommandResult CreateBuild(string repoRoot) =>
     DotNet.Build()
       .WithConfiguration("Release")
-      .WithVerbosity(Verbose ? "normal" : "minimal")
+      .WithVerbosity(Verbose ? Verbosity.Normal : Verbosity.Minimal)
       .WithWorkingDirectory(repoRoot)
       .WithNoValidation()
       .Build();

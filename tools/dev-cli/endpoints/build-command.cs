@@ -62,10 +62,10 @@ public sealed class BuildCommand : ICommand<Unit>
         throw new InvalidOperationException("Restore failed!");
       }
 
+      Verbosity verbosity = command.Verbose ? Verbosity.Normal : Verbosity.Minimal;
       if (command.Clean)
       {
         Terminal.WriteLine("\nCleaning before build...");
-        string verbosity = command.Verbose ? "normal" : "minimal";
 
         CommandResult cleanCommandResult = DotNet.Clean()
           .WithProject(Path.Combine(repoRoot, "timewarp-nuru.slnx"))
@@ -89,8 +89,6 @@ public sealed class BuildCommand : ICommand<Unit>
         "source/timewarp-nuru-devcli/timewarp-nuru-devcli.csproj"
       ];
 
-      string verbosityLevel = command.Verbose ? "normal" : "minimal";
-
       foreach (string projectPath in projectsToBuild)
       {
         string fullPath = Path.Combine(repoRoot, projectPath);
@@ -100,7 +98,7 @@ public sealed class BuildCommand : ICommand<Unit>
           .WithProject(fullPath)
           .WithConfiguration("Release")
           .WithNoRestore()
-          .WithVerbosity(verbosityLevel)
+          .WithVerbosity(verbosity)
           .Build();
 
         if (command.Verbose)

@@ -153,7 +153,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
         CommandOutput commandOutput = await DotNet.Build()
           .WithProject(fullPath)
           .WithConfiguration("Release")
-          .WithVerbosity("quiet")
+          .WithVerbosity(Verbosity.Quiet)
           .WithNoValidation()
           .CaptureAsync(cancellationToken);
 
@@ -181,7 +181,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
         CommandOutput commandOutput = await DotNet.Build()
           .WithProject(fullPath)
           .WithConfiguration("Release")
-          .WithVerbosity("quiet")
+          .WithVerbosity(Verbosity.Quiet)
           .WithNoValidation()
           .CaptureAsync(cancellationToken);
 
@@ -228,7 +228,7 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
           CommandOutput commandOutput = await DotNet.Build()
             .WithProject(sample)
             .WithConfiguration("Release")
-            .WithVerbosity("quiet")
+            .WithVerbosity(Verbosity.Quiet)
             .WithNoDependencies()
             .WithNoValidation()
             .WithEnvironmentVariable("DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER", "1")

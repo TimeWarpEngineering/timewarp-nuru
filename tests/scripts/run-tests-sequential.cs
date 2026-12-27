@@ -25,7 +25,7 @@ await Terminal.WriteLineAsync("(Legacy sequential hand-lists removed; UseNewGen 
 await Terminal.WriteLineAsync();
 
 return await DotNet.Run()
-  .WithFile(ciTestRunner)
+  .WithTarget(RunTarget.File(ciTestRunner))
   .WithArguments([.. args])
   .WithWorkingDirectory(repoRoot)
   .WithNoValidation()

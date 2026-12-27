@@ -24,7 +24,7 @@ await Terminal.WriteLineAsync("Delegating to tests/ci-tests/run-ci-tests.cs (off
 await Terminal.WriteLineAsync();
 
 return await DotNet.Run()
-  .WithFile(ciTestRunner)
+  .WithTarget(RunTarget.File(ciTestRunner))
   .WithArguments([.. args])
   .WithWorkingDirectory(repoRoot)
   .WithNoValidation()

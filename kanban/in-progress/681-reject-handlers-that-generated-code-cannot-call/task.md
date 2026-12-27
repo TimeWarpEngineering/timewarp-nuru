@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-surface-02:** A local function cannot be a handler, although the error message recommends one.
-- [ ] **RR-parsing-10:** Constructed: NURU_H004 promises a fallback that does not exist, and the build then fails.
+- [x] **RR-surface-02:** A local function cannot be a handler, although the error message recommends one.
+- [x] **RR-parsing-10:** Constructed: NURU_H004 promises a fallback that does not exist, and the build then fails.
 
 ## What to do
 

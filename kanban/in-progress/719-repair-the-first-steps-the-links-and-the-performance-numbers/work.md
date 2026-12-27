@@ -23,6 +23,7 @@ Repair the first steps, the links and the performance numbers
 2026-12-27 — Checked the claimed worktree and compared the review findings with the current layout.
 
 Before deleting the tutorials index, the scan found 68 broken links among 475 relative paths across 27 affected Markdown files. It excluded kanban and .agent/workspace, as in the review. All six tutorial targets were missing. Removed the one incoming index link and the obsolete Cocona sample references. The new samples check tests inline local paths, including images, and skips external URLs and heading fragments.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T14:44:06Z
 
 ## Results
 

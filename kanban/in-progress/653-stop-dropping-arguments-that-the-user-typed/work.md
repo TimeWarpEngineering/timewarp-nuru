@@ -75,6 +75,14 @@ Merged origin/master at c9188f689 into task 653 and kept the task branch's updat
 - `tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` passed 23.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three notices about task 654, a task store read failure and 104 unmatched paths.
 
+#### Round 2 fix (M7)
+
+Corrected the agent invocation guide to match how Nuru handles slash-prefixed values. Smoke the `deploy {env}` route with each spelling below. Expect `--json-args={}` and `--json-args:{}` to exit 1. Expect `/json-args={}` and `/json-args:{}` to reach the handler unchanged and exit 0.
+
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/routing/routing-33-json-args.cs` passed all 15 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one task store read failure and 104 unmatched paths.
+
 ### Review
 
 - Round 1, effort 2, axis general, reviewed `ea07cf0ac`. Not dispositioned. Open: 3 bugs (M1, M2, M3), 2 suggestions (M4, M5), 1 nit (M6).

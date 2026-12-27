@@ -152,7 +152,7 @@ int exitCode = await app.RenderAsync(request, result, text);        // the CLI's
 | `@path` | Read that filesystem path as UTF-8 JSON. `~/` may be expanded. |
 | `{...}` | Inline JSON object. Use this for tests and tiny calls. It still counts against `ARG_MAX`. |
 
-Any other value exits 1. Attached forms (`--json-args=`, `--json-args:`, `/json-args=`, `/json-args:`) exit 1. The `@` prefix is special only as the value of `--json-args`.
+Any other value exits 1. Attaching the value with `--json-args=` or `--json-args:` also exits 1. Nuru treats `/json-args={}` and `/json-args:{}` as ordinary positional values. The `@` prefix is special only as the value of `--json-args`.
 
 Inside the REPL, `-` exits 1. `@path` and a quoted inline object work there.
 

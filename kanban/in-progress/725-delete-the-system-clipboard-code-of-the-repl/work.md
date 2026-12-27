@@ -4,15 +4,17 @@
 - Pasting is left to the terminal.
 - RR-repl-08: Paste with Ctrl+V does not try the Wayland clipboard.
 - Ctrl+V goes too, and the text for cut and copy says that they stay inside the REPL.
-- `TimeWarp.Nuru` then drops its reference to Amuru.
+- `TimeWarp.Nuru` keeps its reference to Amuru, because `capability-search.cs` uses it (decided 2026-12-28).
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
 
 ## Session
+- Resumed 2026-12-28 after the Amuru decision. Retained capability search and its process execution unchanged.
 
 - Implementation of task 725 on 2026-12-27. Confirmed the clipboard partial probes PowerShell and X11 tools and all four binding tables include Paste.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T15:40:31Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T17:11:21Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T17:15:16Z
 
 ## Notes
 
@@ -22,7 +24,7 @@ The card limits changes to what it names. Decided 2026-12-28: `TimeWarp.Nuru` ke
 
 ## Results
 
-Removed the REPL's system clipboard helpers, Paste action and Ctrl+V bindings. Cut and copy now keep selections in the REPL kill ring for Ctrl+Y. The key descriptions and user guide explain local editing and terminal paste. TimeWarp.Nuru still needs Amuru for capability search.
+Removed the REPL's system clipboard helpers, Paste action and Ctrl+V bindings. Cut and copy now keep selections in the REPL kill ring for Ctrl+Y. The key descriptions and user guide explain local editing and terminal paste. The migration guide now explains that TimeWarp.Nuru keeps Amuru for capability search.
 
 ### How to validate
 
@@ -32,4 +34,4 @@ Removed the REPL's system clipboard helpers, Paste action and Ctrl+V bindings. C
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-45-selection-kill-ring.cs tests/timewarp-nuru-tests/repl/repl-46-key-binding-config-loader.cs` passed in one invocation.
   - `repl-45-selection-kill-ring.cs` passed all 4 tests.
   - `repl-46-key-binding-config-loader.cs` passed all 8 tests.
-- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. It removed the deleted clipboard file from the suppression baseline.
+- `ganda repo audit --fix` passed 48 checks with 0 failures and 2 warnings (one live task could not be read and 32 paths were unmatched). The audit marked the selection test executable. The earlier pass removed the deleted clipboard file from the suppression baseline.

@@ -51,7 +51,7 @@ internal static partial class InterceptorEmitter
       stringBuilder.AppendLine("    if (instance is not null)");
       stringBuilder.AppendLine("      return instance;");
       stringBuilder.AppendLine("    lock (__nuruInitLock)");
-      stringBuilder.AppendLine($"      return {fieldName} ??= __State.Own({constructed});");
+      stringBuilder.AppendLine($"      return {fieldName} ??= {constructed};");
       stringBuilder.AppendLine("  }");
       stringBuilder.AppendLine();
     }

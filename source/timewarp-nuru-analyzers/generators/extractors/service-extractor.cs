@@ -220,7 +220,7 @@ internal static partial class ServiceExtractor
 
     if (implementationTypeSymbol is INamedTypeSymbol implementationNamedTypeSymbol && serviceRegistrationKind == ServiceRegistrationKind.Type)
     {
-      constructorParams = ExtractConstructorParameters(implementationNamedTypeSymbol);
+      constructorParams = GetConstructorParameters(implementationNamedTypeSymbol, semanticModel.Compilation);
       isInternalType = IsInternalType(implementationNamedTypeSymbol, semanticModel.Compilation);
     }
 

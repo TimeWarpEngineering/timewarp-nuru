@@ -177,6 +177,24 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen56ProblemRenderer
       await Task.CompletedTask;
     }
 
+    public static async Task Should_release_transient_problem_renderers_after_each_render()
+    {
+      string generated = Generate(
+        """
+        NuruApp app = NuruApp.CreateBuilder()
+          .ConfigureServices(services => services.AddTransient<IResponseRenderer<SharedProblemDetails>, T511RegisteredProblemRenderer>())
+          .Map<T511GenQuery>()
+          .Build();
+
+        app.RunAsync([]);
+        """,
+        Endpoint + "\n" + RegisteredRenderer);
+
+      generated.ShouldContain("return __renderScope.Own(new global::T511RegisteredProblemRenderer()).Render(__problem);");
+      generated.ShouldContain("__renderScope.DisposeAsync()");
+      await Task.CompletedTask;
+    }
+
     public static async Task Should_prefer_a_registered_problem_renderer()
     {
       string generated = Generate(

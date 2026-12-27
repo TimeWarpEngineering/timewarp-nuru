@@ -99,7 +99,7 @@ public sealed partial class DslInterpreter
     return filterTypes.Count == 1 ? filterTypes[0] : null;
   }
 
-  private static ImmutableArray<ParameterBinding> ExtractBehaviorConstructorDependencies(INamedTypeSymbol behaviorNamedTypeSymbol)
+  private ImmutableArray<ParameterBinding> ExtractBehaviorConstructorDependencies(INamedTypeSymbol behaviorNamedTypeSymbol)
   {
     IMethodSymbol? constructorMethodSymbol = behaviorNamedTypeSymbol.Constructors
       .FirstOrDefault(methodSymbol => !methodSymbol.IsImplicitlyDeclared && methodSymbol.DeclaredAccessibility == Accessibility.Public);
@@ -112,7 +112,7 @@ public sealed partial class DslInterpreter
     foreach (IParameterSymbol parameterSymbol in constructorMethodSymbol.Parameters)
     {
       string paramTypeName = parameterSymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-      dependenciesBuilder.Add(ParameterBinding.FromService(parameterSymbol.Name, paramTypeName));
+      dependenciesBuilder.Add(HandlerExtractor.CreateServiceBinding(parameterSymbol, paramTypeName, SemanticModel.Compilation));
     }
 
     return dependenciesBuilder.ToImmutable();

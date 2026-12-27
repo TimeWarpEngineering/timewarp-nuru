@@ -3,13 +3,12 @@
 #endregion
 
 #region Design
-// - Framework services (IConfiguration, ILogger, ITerminal, NuruApp, CancellationToken, IOptions*) are
+// - Framework services (IConfiguration, ILogger, ITerminal, NuruApp, CancellationToken, IOptions<T>) are
 //   provided by the runtime and need no registration; Mediator types (`ISender`, `IPublisher`, `IMediator`)
 //   are resolved through `MediatorExpression` instead.
 // - Generic framework fields encode the qualified argument with TypeNameSuffix so punctuation
 //   and underscores remain distinct.
-// - `GetInitExpression` for ILogger<T> uses a NullLogger factory because no logging is configured at that
-//   point; `IOptions<T>` is not initialized here and must be handled in service resolution.
+// - Options resolve lazily from the app configuration.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -32,19 +31,14 @@ internal static class FrameworkServices
 
   public static bool IsFrameworkServiceType(string typeName)
   {
-    string normalized = typeName;
-
-    if (normalized.StartsWith("global::", StringComparison.Ordinal))
-      normalized = normalized[8..];
-
-    return normalized.StartsWith("Microsoft.Extensions.Configuration.IConfiguration", StringComparison.Ordinal)
-        || normalized.StartsWith("Microsoft.Extensions.Logging.ILogger", StringComparison.Ordinal)
-        || normalized.StartsWith("TimeWarp.Terminal.ITerminal", StringComparison.Ordinal)
-        || normalized.StartsWith("TimeWarp.Nuru.NuruApp", StringComparison.Ordinal)
-        || normalized == "System.Threading.CancellationToken"
-        || normalized.StartsWith("Microsoft.Extensions.Options.IOptions", StringComparison.Ordinal)
-        || normalized.StartsWith("Microsoft.Extensions.Options.IOptionsSnapshot", StringComparison.Ordinal)
-        || normalized.StartsWith("Microsoft.Extensions.Options.IOptionsMonitor", StringComparison.Ordinal);
+    string normalized = CSharpIdentifierUtils.WithoutGlobalPrefix(typeName);
+    return normalized is "Microsoft.Extensions.Configuration.IConfiguration"
+        or "Microsoft.Extensions.Configuration.IConfigurationRoot"
+        or "TimeWarp.Terminal.ITerminal"
+        or "TimeWarp.Nuru.NuruApp"
+        or "System.Threading.CancellationToken"
+        || LoggerExpressions.IsLoggingServiceType(normalized)
+        || ServiceResolverEmitter.TryGetOptionsInnerType(normalized, out _);
   }
 
   public static string GetFieldName(string typeName)
@@ -74,36 +68,25 @@ internal static class FrameworkServices
     return $"__fw_{simpleName}";
   }
 
+  public static string GetFieldRead(string typeName)
+  {
+    if (ServiceResolverEmitter.TryGetOptionsInnerType(typeName, out _))
+      return ServiceScopeExpressions.ResolverName(GetFieldName(typeName)) + "()";
+
+    return CSharpIdentifierUtils.WithoutGlobalPrefix(typeName) == "System.Threading.CancellationToken"
+      ? "__fw_CancellationToken.GetValueOrDefault()"
+      : GetFieldName(typeName) + "!";
+  }
+
   public static string GetInitExpression(string typeName)
   {
-    string normalized = typeName;
-
-    if (normalized.StartsWith("global::", StringComparison.Ordinal))
-      normalized = normalized[8..];
-
-    if (normalized.StartsWith("TimeWarp.Terminal.ITerminal", StringComparison.Ordinal))
-      return "new global::TimeWarp.Nuru.NuruCallTerminal(app)";
-
-    if (normalized.StartsWith("Microsoft.Extensions.Configuration.IConfiguration", StringComparison.Ordinal))
-      return "configuration";
-
-    if (normalized.StartsWith("TimeWarp.Nuru.NuruApp", StringComparison.Ordinal))
-      return "app";
-
-    if (normalized.StartsWith("Microsoft.Extensions.Logging.ILogger", StringComparison.Ordinal))
+    return CSharpIdentifierUtils.WithoutGlobalPrefix(typeName) switch
     {
-      int start = normalized.IndexOf('<', StringComparison.Ordinal);
-      int end = normalized.LastIndexOf('>', StringComparison.Ordinal);
-      string typeArg = start >= 0 && end > start ? normalized[(start + 1)..end] : "object";
-      return $"global::Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance.CreateLogger<{typeArg}>()";
-    }
-
-    if (normalized == "System.Threading.CancellationToken")
-      return "cancellationToken";
-
-    if (normalized.StartsWith("Microsoft.Extensions.Options.IOptions", StringComparison.Ordinal))
-      return "default! /* IOptions<T> should be handled in service resolution */";
-
-    return $"default! /* Unknown framework service: {typeName} */";
+      "TimeWarp.Terminal.ITerminal" => "new global::TimeWarp.Nuru.NuruCallTerminal(app)",
+      "Microsoft.Extensions.Configuration.IConfiguration" or "Microsoft.Extensions.Configuration.IConfigurationRoot" => "configuration",
+      "TimeWarp.Nuru.NuruApp" => "app",
+      "System.Threading.CancellationToken" => "global::System.Threading.CancellationToken.None",
+      _ => throw new InvalidOperationException($"Unknown framework service: {typeName}")
+    };
   }
 }

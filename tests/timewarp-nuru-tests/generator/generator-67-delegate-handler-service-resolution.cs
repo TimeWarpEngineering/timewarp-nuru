@@ -294,6 +294,93 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
       await Task.CompletedTask;
     }
 
+    public static async Task Should_report_missing_service_constructor_dependencies_by_exact_type()
+    {
+      const string Source = """
+        using Microsoft.Extensions.Configuration;
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Logging;
+        using Microsoft.Extensions.Options;
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder()
+          .ConfigureServices(services => services.AddSingleton<IGen67Service, Gen67Service>())
+          .Map("check").WithHandler((IGen67Service service) => "ok").AsQuery().Done()
+          .Build();
+        return await app.RunAsync([]);
+
+        public sealed class Gen67Options;
+        public interface IGen67Service;
+        public sealed class Gen67Service(IOptionsMonitor<Gen67Options> monitor, IOptionsSnapshot<Gen67Options> snapshot,
+          IConfigurationSection section, ILoggerProvider provider, IConfigurationRoot root, IOptions<Gen67Options> bound) : IGen67Service;
+        """;
+
+      GeneratorRun generatorRun = Run(Source);
+      Diagnostic diagnostic = generatorRun.GeneratorDiagnostics.Single(static diagnostic => diagnostic.Id == "NURU051");
+      string message = diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture);
+      message.ShouldContain("IOptionsMonitor<");
+      message.ShouldContain("IOptionsSnapshot<");
+      message.ShouldContain("IConfigurationSection");
+      message.ShouldContain("ILoggerProvider");
+      message.ShouldNotContain("IConfigurationRoot");
+      message.ShouldNotContain("IOptions<");
+
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_bind_options_for_service_and_behavior_constructors()
+    {
+      const string Source = """
+        using System;
+        using System.Threading.Tasks;
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Options;
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder()
+          .ConfigureServices(services => services.AddSingleton<IGen67Service, Gen67Service>())
+          .AddBehavior(typeof(Gen67Behavior))
+          .Map("check").WithHandler((IGen67Service service) => service.Name).AsQuery().Done()
+          .Build();
+        return await app.RunAsync([]);
+
+        [ConfigurationKey("Api")]
+        public sealed class Gen67Options { public string Name { get; set; } = "ok"; }
+        [ConfigurationKey("Pipeline")]
+        public sealed class Gen67Settings { public string Name { get; set; } = "ok"; }
+        public sealed class ApiValidator : IValidateOptions<Gen67Options>
+        {
+          public ValidateOptionsResult Validate(string? name, Gen67Options options) => ValidateOptionsResult.Success;
+        }
+        public sealed class PipelineValidator : IValidateOptions<Gen67Settings>
+        {
+          public ValidateOptionsResult Validate(string? name, Gen67Settings options) => ValidateOptionsResult.Success;
+        }
+        public interface IGen67Service { string Name { get; } }
+        public sealed class Gen67Service(IOptions<Gen67Options> options) : IGen67Service
+        {
+          public string Name => options.Value.Name;
+        }
+        public sealed class Gen67Behavior(IOptions<Gen67Settings> options) : INuruBehavior
+        {
+          public ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed) =>
+            options.Value.Name.Length > 0 ? proceed() : ValueTask.CompletedTask;
+        }
+        """;
+
+      GeneratorRun generatorRun = Run(Source);
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      generatorRun.GeneratedSource.ShouldNotBeEmpty(Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratedSource.ShouldContain("GetSection(\"Api\")");
+      generatorRun.GeneratedSource.ShouldContain("GetSection(\"Pipeline\")");
+      generatorRun.GeneratedSource.ShouldContain("new global::ApiValidator()");
+      generatorRun.GeneratedSource.ShouldContain("new global::PipelineValidator()");
+      generatorRun.GeneratedSource.ShouldContain("new global::Gen67Service(__Resolve__fw_IOptions_");
+      generatorRun.GeneratedSource.ShouldContain("new global::Gen67Behavior(__Resolve__fw_IOptions_");
+
+      await Task.CompletedTask;
+    }
+
     public static async Task Should_report_nuru050_for_unbound_options_monitor()
     {
       const string Source = """

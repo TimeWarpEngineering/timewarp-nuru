@@ -13,11 +13,12 @@
 namespace TimeWarp.Nuru.Generators;
 
 public sealed record ConstructorParameter(
-  string ParameterName,
-  string TypeName,
+  ParameterBinding ParameterBinding,
   bool HasDefaultValue = false,
   string? DefaultValue = null)
 {
+  public string ParameterName => ParameterBinding.ParameterName;
+  public string TypeName => ParameterBinding.ParameterTypeName;
   public string ShortTypeName => GetShortName(TypeName);
 
   private static string GetShortName(string typeName)

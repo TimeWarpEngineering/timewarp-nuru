@@ -3,10 +3,8 @@
 #endregion
 
 #region Design
-// - A Scoped service that injects a session or command service is built per run in its command slot on the
-//   call, tracked with the command, and cleared when the run ends.
 // - Process instances (singletons, non-REPL Scoped) take the init lock so concurrent served calls build one.
-//   Session and command fields belong to the call (`__NuruCall`) and need no lock; the command scope likewise
+//   Scoped fields belong to the call (`__NuruCall`) and need no lock; the command scope likewise
 //   belongs to the call, so concurrent served calls each have one.
 // - Runtime DI emits per app a static __ConfigureServices (from the lambda body when available, else from
 //   registrations extracted at compile time) and GetServiceProvider. A service whose type equals its
@@ -28,14 +26,10 @@ internal static partial class InterceptorEmitter
     ImmutableArray<ServiceDefinition> cachedProcessServices
   )
   {
-    ImmutableArray<ServiceDefinition> sessionServices =
-    [.. allServices.Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.SessionScoped).DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)];
-    ImmutableArray<ServiceDefinition> commandServices =
-    [.. allServices.Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.CommandScoped).DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)];
     ImmutableArray<ServiceDefinition> replCommandServices =
     [
       .. allServices
-        .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime is ServiceLifetime.CommandScoped or ServiceLifetime.Scoped)
+        .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.Scoped)
         .DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)
     ];
 
@@ -46,34 +40,6 @@ internal static partial class InterceptorEmitter
     stringBuilder.AppendLine("    return instance;");
     stringBuilder.AppendLine("  }");
     stringBuilder.AppendLine();
-    stringBuilder.AppendLine("  private static T __TrackSession<T>(T instance) where T : class");
-    stringBuilder.AppendLine("  {");
-    stringBuilder.AppendLine("    if (instance is global::System.IDisposable or global::System.IAsyncDisposable)");
-    stringBuilder.AppendLine("      __sessionDisposables.Add(instance);");
-    stringBuilder.AppendLine("    return instance;");
-    stringBuilder.AppendLine("  }");
-    stringBuilder.AppendLine();
-    stringBuilder.AppendLine("  private static async global::System.Threading.Tasks.ValueTask __DisposeTrackedAsync(global::System.Collections.Generic.List<object> items)");
-    stringBuilder.AppendLine("  {");
-    stringBuilder.AppendLine("    for (int i = items.Count - 1; i >= 0; i--)");
-    stringBuilder.AppendLine("    {");
-    stringBuilder.AppendLine("      object instance = items[i];");
-    stringBuilder.AppendLine("      if (instance is global::System.IAsyncDisposable asyncDisposable)");
-    stringBuilder.AppendLine("        await asyncDisposable.DisposeAsync().ConfigureAwait(false);");
-    stringBuilder.AppendLine("      else if (instance is global::System.IDisposable disposable)");
-    stringBuilder.AppendLine("        disposable.Dispose();");
-    stringBuilder.AppendLine("    }");
-    stringBuilder.AppendLine("    items.Clear();");
-    stringBuilder.AppendLine("  }");
-    stringBuilder.AppendLine();
-
-    ImmutableArray<ServiceDefinition> lateScoped =
-    [
-      .. replCommandServices.Where(eachServiceDefinition =>
-        eachServiceDefinition.ServiceLifetime == ServiceLifetime.Scoped &&
-        ServiceScopeExpressions.IsPerRun(eachServiceDefinition, allServices))
-    ];
-
     foreach (ServiceDefinition serviceDefinition in cachedProcessServices)
     {
       string fieldName = GetServiceFieldName(serviceDefinition.ImplementationTypeName);
@@ -90,32 +56,30 @@ internal static partial class InterceptorEmitter
       stringBuilder.AppendLine();
     }
 
-    EmitScopeResolvers(stringBuilder, sessionServices, allServices, ServiceResolveMode.Session, ServiceScopeExpressions.SessionField);
     EmitScopeResolvers(stringBuilder, replCommandServices, allServices, ServiceResolveMode.Command, ServiceScopeExpressions.CommandField);
 
-    stringBuilder.AppendLine("  private static async global::System.Threading.Tasks.ValueTask EndReplCommandServicesAsync()");
+    stringBuilder.AppendLine("  private static async global::System.Threading.Tasks.ValueTask EndCommandServicesAsync()");
     stringBuilder.AppendLine("  {");
-    stringBuilder.AppendLine("    await __DisposeTrackedAsync(__commandDisposables).ConfigureAwait(false);");
+    stringBuilder.AppendLine("    var items = __commandDisposables.ToArray();");
+    stringBuilder.AppendLine("    __commandDisposables.Clear();");
     EmitNullAssignments(stringBuilder, replCommandServices, ServiceScopeExpressions.CommandField, "    ");
     stringBuilder.AppendLine("    __replCommandActive = false;");
-    stringBuilder.AppendLine("  }");
-    stringBuilder.AppendLine();
-
-    stringBuilder.AppendLine("  private static async global::System.Threading.Tasks.ValueTask EndSingleRunServicesAsync()");
-    stringBuilder.AppendLine("  {");
-    stringBuilder.AppendLine("    await __DisposeTrackedAsync(__commandDisposables).ConfigureAwait(false);");
-    stringBuilder.AppendLine("    await __DisposeTrackedAsync(__sessionDisposables).ConfigureAwait(false);");
-    EmitNullAssignments(stringBuilder, commandServices, ServiceScopeExpressions.CommandField, "    ");
-    EmitNullAssignments(stringBuilder, sessionServices, ServiceScopeExpressions.SessionField, "    ");
-    EmitNullAssignments(stringBuilder, lateScoped, ServiceScopeExpressions.CommandField, "    ");
-    stringBuilder.AppendLine("    __replCommandActive = false;");
-    stringBuilder.AppendLine("  }");
-    stringBuilder.AppendLine();
-
-    stringBuilder.AppendLine("  private static async global::System.Threading.Tasks.ValueTask EndReplSessionServicesAsync()");
-    stringBuilder.AppendLine("  {");
-    stringBuilder.AppendLine("    await __DisposeTrackedAsync(__sessionDisposables).ConfigureAwait(false);");
-    EmitNullAssignments(stringBuilder, sessionServices, ServiceScopeExpressions.SessionField, "    ");
+    stringBuilder.AppendLine("    global::System.Collections.Generic.List<global::System.Exception>? errors = null;");
+    stringBuilder.AppendLine("    for (int i = items.Length - 1; i >= 0; i--)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      try");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine("        if (items[i] is global::System.IAsyncDisposable asyncDisposable)");
+    stringBuilder.AppendLine("          await asyncDisposable.DisposeAsync().ConfigureAwait(false);");
+    stringBuilder.AppendLine("        else if (items[i] is global::System.IDisposable disposable)");
+    stringBuilder.AppendLine("          disposable.Dispose();");
+    stringBuilder.AppendLine("      }");
+    stringBuilder.AppendLine("      catch (global::System.Exception error)");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine("        (errors ??= new()).Add(error);");
+    stringBuilder.AppendLine("      }");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine("    if (errors is not null) throw new global::System.AggregateException(errors);");
     stringBuilder.AppendLine("  }");
     stringBuilder.AppendLine();
   }
@@ -229,26 +193,22 @@ internal static partial class InterceptorEmitter
         stringBuilder.AppendLine("    // MS DI handles constructor dependency resolution automatically");
         foreach (ServiceDefinition serviceDefinition in appModel.ServicesEquatableArray)
         {
-          string owner = serviceDefinition.ServiceLifetime is ServiceLifetime.SessionScoped or ServiceLifetime.CommandScoped
-            ? "global::TimeWarp.Nuru.NuruServiceCollectionExtensions"
-            : "global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions";
+          const string Sce = "global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions";
           string methodName = serviceDefinition.ServiceLifetime switch
           {
             ServiceLifetime.Singleton => "AddSingleton",
             ServiceLifetime.Scoped => "AddScoped",
             ServiceLifetime.Transient => "AddTransient",
-            ServiceLifetime.SessionScoped => "AddSessionScoped",
-            ServiceLifetime.CommandScoped => "AddCommandScoped",
             _ => "AddSingleton"
           };
 
           if (serviceDefinition.ServiceTypeName == serviceDefinition.ImplementationTypeName)
           {
-            stringBuilder.AppendLine($"    {owner}.{methodName}<{serviceDefinition.ImplementationTypeName}>(services);");
+            stringBuilder.AppendLine($"    {Sce}.{methodName}<{serviceDefinition.ImplementationTypeName}>(services);");
           }
           else
           {
-            stringBuilder.AppendLine($"    {owner}.{methodName}<{serviceDefinition.ServiceTypeName}, {serviceDefinition.ImplementationTypeName}>(services);");
+            stringBuilder.AppendLine($"    {Sce}.{methodName}<{serviceDefinition.ServiceTypeName}, {serviceDefinition.ImplementationTypeName}>(services);");
           }
         }
       }

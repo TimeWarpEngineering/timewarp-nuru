@@ -1,13 +1,11 @@
 #!/usr/bin/env -S dotnet --
 
 #region Purpose
-// Pins that a singleton injecting a Scoped service that injects a command-scoped service gets its own copy,
-// so it never keeps an instance the run disposes.
+// A singleton keeps its process dependency while REPL commands get fresh Scoped instances.
 #endregion
 
 #region Design
-// Each run's handler holder carries that run's token, which is live during the handler and disposed when the run ends.
-// The singleton keeps its own holder: never a run's instance, never a disposed token.
+// Each command disposes its own holder dependency. The singleton retains its own live token.
 #endregion
 
 #pragma warning disable CA1063 // Probes only record Dispose calls.
@@ -73,11 +71,9 @@ internal static class G57Handlers
 
   internal static void Register(IServiceCollection serviceCollection)
   {
-    serviceCollection.AddCommandScoped<IG57Token, G57Token>();
+    serviceCollection.AddScoped<IG57Token, G57Token>();
     serviceCollection.AddScoped<IG57Holder, G57Holder>();
-#pragma warning disable NURU056 // The singleton outlives the per-run holder on purpose: this is the case under test.
     serviceCollection.AddSingleton<IG57Root, G57Root>();
-#pragma warning restore NURU056
   }
 }
 
@@ -95,11 +91,14 @@ public class SingletonOverPerRunScopedTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .ConfigureServices(G57Handlers.Register)
+      .AddRepl()
       .Map("g57-go").WithHandler(G57Handlers.Go).AsQuery().Done()
       .Build();
 
-    (await nuruApp.ExecuteAsync(["g57-go"])).ShouldBe(0);
-    (await nuruApp.ExecuteAsync(["g57-go"])).ShouldBe(0);
+    testTerminal.QueueLine("g57-go");
+    testTerminal.QueueLine("g57-go");
+    testTerminal.QueueLine("exit");
+    await nuruApp.RunAsync(["--interactive"]);
 
     G57Handlers.Seen.Count.ShouldBe(2);
     G57Seen firstG57Seen = G57Handlers.Seen[0];

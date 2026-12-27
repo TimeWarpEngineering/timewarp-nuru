@@ -4,7 +4,7 @@
 #region Design
 // A static extension call passes the collection explicitly, including in ILSpy output.
 // Handles .ConfigureServices(services => { ... }) and .ConfigureServices(ConfigureServices) (method group),
-// services registered via AddTransient, AddScoped, AddSingleton, AddSessionScoped, AddCommandScoped, TryAdd*,
+// services registered via AddTransient, AddScoped, AddSingleton, TryAdd*,
 // in-project AddX via syntax and referenced AddX via decompile. Also detects:
 // - Factory delegates and supplied instances (NURU053)
 // - Constructor dependencies of implementation types (NURU051)
@@ -32,13 +32,9 @@ internal static partial class ServiceExtractor
     "AddTransient",
     "AddScoped",
     "AddSingleton",
-    "AddSessionScoped",
-    "AddCommandScoped",
     "TryAddTransient",
     "TryAddScoped",
-    "TryAddSingleton",
-    "TryAddSessionScoped",
-    "TryAddCommandScoped"
+    "TryAddSingleton"
   ];
 
   public static ServiceExtractionResult Extract

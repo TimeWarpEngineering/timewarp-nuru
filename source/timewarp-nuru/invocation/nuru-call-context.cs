@@ -19,8 +19,7 @@
 // can acquire their own gates independently. Restore any host-held gates when the nested call exits.
 // WorkingDirectory is always absolute: a null or empty argument uses the current call's directory, else the
 // process directory, and a relative one is resolved against that. CaptureConsole defaults to false.
-// The States dictionary holds per-call state other components keep for this call (generated DI, the command
-// and session caches), keyed by reference.
+// The States dictionary holds per-call state such as generated DI, keyed by reference.
 #endregion
 
 namespace TimeWarp.Nuru;

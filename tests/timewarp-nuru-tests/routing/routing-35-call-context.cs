@@ -146,13 +146,16 @@ public class CallContextTests
     Environment.ExitCode.ShouldBe(0);
   }
 
+  internal static void SetExitCode(int code) => NuruCallContext.CurrentExitCode = code;
+
   public static async Task Should_set_the_process_exit_code_for_a_plain_run()
   {
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("rcc-exit {code:int}").WithHandler((int code) => { NuruCallContext.CurrentExitCode = code; }).AsCommand().Done()
+      .Map("rcc-exit {code:int}").WithHandler(CallContextTests.SetExitCode).AsCommand().Done()
       .Build();
+
     int exitCode = await nuruApp.RunAsync(["rcc-exit", "5"]);
     int processExitCode = Environment.ExitCode;
     Environment.ExitCode = 0;
@@ -224,16 +227,11 @@ public class CallContextTests
   public static async Task Should_give_each_concurrent_call_its_own_service_scope()
   {
     NuruApp nuruApp = NuruApp.CreateBuilder()
-      .ConfigureServices(services =>
-      {
-        services.AddScoped<IRccScoped, RccScoped>();
-        services.AddCommandScoped<IRccCommand, RccCommand>();
-        services.AddSessionScoped<IRccSession, RccSession>();
-      })
-      .Map("rcc-scope {name}").WithHandler(async (string name, IRccScoped scoped, IRccCommand command, IRccSession session, CancellationToken cancellationToken) =>
+      .ConfigureServices(serviceCollection => serviceCollection.AddScoped<IRccScoped, RccScoped>())
+      .Map("rcc-scope {name}").WithHandler(async (string name, IRccScoped rccScoped, CancellationToken cancellationToken) =>
       {
         await CcRendezvous.CurrentCcRendezvous.EnterAsync(name, cancellationToken);
-        return $"{scoped.Id}:{command.Id}:{session.Id}:{scoped.Disposed}{command.Disposed}{session.Disposed}";
+        return $"{rccScoped.Id}:{rccScoped.Disposed}";
       }).AsQuery().Done()
       .Build();
 
@@ -244,16 +242,11 @@ public class CallContextTests
   {
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseMicrosoftDependencyInjection()
-      .ConfigureServices(services =>
-      {
-        services.AddScoped<IRccScoped, RccScoped>();
-        services.AddCommandScoped<IRccCommand, RccCommand>();
-        services.AddSessionScoped<IRccSession, RccSession>();
-      })
-      .Map("rcc-scope {name}").WithHandler(async (string name, IRccScoped scoped, IRccCommand command, IRccSession session, CancellationToken cancellationToken) =>
+      .ConfigureServices(serviceCollection => serviceCollection.AddScoped<IRccScoped, RccScoped>())
+      .Map("rcc-scope {name}").WithHandler(async (string name, IRccScoped rccScoped, CancellationToken cancellationToken) =>
       {
         await CcRendezvous.CurrentCcRendezvous.EnterAsync(name, cancellationToken);
-        return $"{scoped.Id}:{command.Id}:{session.Id}:{scoped.Disposed}{command.Disposed}{session.Disposed}";
+        return $"{rccScoped.Id}:{rccScoped.Disposed}";
       }).AsQuery().Done()
       .Build();
 
@@ -281,13 +274,11 @@ public class CallContextTests
       string[] partsA = aTestTerminal.Output.Trim().Split(':');
       string[] partsB = bTestTerminal.Output.Trim().Split(':');
       partsA[0].ShouldNotBe(partsB[0]);
-      partsA[1].ShouldNotBe(partsB[1]);
-      partsA[2].ShouldNotBe(partsB[2]);
-      partsA[3].ShouldBe("FalseFalseFalse");
-      partsB[3].ShouldBe("FalseFalseFalse");
+      partsA[1].ShouldBe("False");
+      partsB[1].ShouldBe("False");
 
-      RccProbe.Created.Count.ShouldBe(6);
-      RccProbe.Created.ShouldAllBe(probe => probe.Disposed);
+      RccProbe.Created.Count.ShouldBe(2);
+      RccProbe.Created.ShouldAllBe(rccProbe => rccProbe.Disposed);
     }
   }
 }
@@ -342,10 +333,6 @@ public interface IRccProbe
 
 public interface IRccScoped : IRccProbe;
 
-public interface IRccCommand : IRccProbe;
-
-public interface IRccSession : IRccProbe;
-
 public abstract class RccProbe : IRccProbe, IDisposable
 {
   private static int NextId;
@@ -372,7 +359,3 @@ public abstract class RccProbe : IRccProbe, IDisposable
 }
 
 public sealed class RccScoped : RccProbe, IRccScoped;
-
-public sealed class RccCommand : RccProbe, IRccCommand;
-
-public sealed class RccSession : RccProbe, IRccSession;

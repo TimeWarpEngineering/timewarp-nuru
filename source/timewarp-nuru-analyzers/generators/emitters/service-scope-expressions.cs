@@ -4,12 +4,7 @@
 
 #region Design
 // A read calls the field's __Resolve accessor, which builds the instance on first use.
-// Command resolution reads the REPL ternary for Scoped. A Scoped service that injects a session or
-// command service always reads the run's command slot, and a process-lifetime constructor builds
-// its own copy of a per-run service instead of keeping the run's.
-// - A process-lifetime constructor (a singleton, reported by NURU056) must not keep the run's instance,
-//   because the run disposes it; it builds its own copy.
-// - A Scoped service that injects a session or command service lives in the run's command slot.
+// Scoped dependencies resolve against the active REPL or isolated call scope, or the process for CLI runs.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -18,43 +13,27 @@ internal enum ServiceResolveMode
 {
   ProcessInit,
 
-  Command,
-
-  Session
+  Command
 }
 
 internal static class ServiceScopeExpressions
 {
-  internal static string SessionField(string implementationTypeName) =>
-    "__ses_" + CSharpIdentifierUtils.TypeNameSuffix(implementationTypeName);
-
   internal static string CommandField(string implementationTypeName) =>
     "__cmd_" + CSharpIdentifierUtils.TypeNameSuffix(implementationTypeName);
 
   internal static string ResolverName(string fieldName) => "__Resolve" + fieldName;
 
-  internal static bool IsPerRun(ServiceDefinition serviceDefinition, ImmutableArray<ServiceDefinition> services) =>
-    serviceDefinition.ServiceLifetime is ServiceLifetime.SessionScoped or ServiceLifetime.CommandScoped ||
-    (serviceDefinition.ServiceLifetime == ServiceLifetime.Scoped && DependencyGraphBuilder.DependsOnInvocationScope(serviceDefinition, services));
-
   internal static string Read
   (
     ServiceDefinition serviceDefinition,
-    ImmutableArray<ServiceDefinition> services,
     ServiceResolveMode serviceResolveMode
   )
   {
-    if (serviceResolveMode == ServiceResolveMode.ProcessInit && IsPerRun(serviceDefinition, services))
-      return Construct(serviceDefinition, services, serviceResolveMode);
-
     string implementationTypeName = serviceDefinition.ImplementationTypeName;
     string processRead = ResolveCall(InterceptorEmitter.GetServiceFieldName(implementationTypeName));
     return serviceDefinition.ServiceLifetime switch
     {
       ServiceLifetime.Singleton => processRead,
-      ServiceLifetime.SessionScoped => ResolveCall(SessionField(implementationTypeName)),
-      ServiceLifetime.CommandScoped => ResolveCall(CommandField(implementationTypeName)),
-      ServiceLifetime.Scoped when IsPerRun(serviceDefinition, services) => ResolveCall(CommandField(implementationTypeName)),
       ServiceLifetime.Scoped => serviceResolveMode == ServiceResolveMode.Command
         ? $"(__replCommandActive ? {ResolveCall(CommandField(implementationTypeName))} : {processRead})"
         : processRead,
@@ -81,7 +60,6 @@ internal static class ServiceScopeExpressions
   internal static string TrackMethod(ServiceResolveMode serviceResolveMode) => serviceResolveMode switch
   {
     ServiceResolveMode.Command => "__TrackCommand",
-    ServiceResolveMode.Session => "__TrackSession",
     _ => ""
   };
 

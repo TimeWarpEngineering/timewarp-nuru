@@ -140,9 +140,6 @@
     "source/timewarp-nuru/completion/completion/install-completion-handler.cs": {
       "CA1303": 1
     },
-    "source/timewarp-nuru/dependency-injection/nuru-command-lease.cs": {
-      "IL2075": 1
-    },
     "source/timewarp-nuru/help/help-options.cs": {
       "CA2227": 1
     },
@@ -347,8 +344,7 @@
     },
     "tests/timewarp-nuru-tests/generator/generator-57-singleton-over-per-run-scoped.cs": {
       "CA1063": 1,
-      "CA1816": 1,
-      "NURU056": 1
+      "CA1816": 1
     },
     "tests/timewarp-nuru-tests/generator/generator-64-discover-endpoints-across-apps.cs": {
       "NURU_A003": 1,

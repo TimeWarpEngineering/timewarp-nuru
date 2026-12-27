@@ -5,10 +5,7 @@
 
 #region Design
 // - Framework service types are always available and are skipped when building dependency edges.
-// - Scoped is compatible with Singleton because a single CLI run treats Scoped as one instance, unless the
-//   Scoped service injects a session-scoped or command-scoped service (IsCaptiveScopedDependency).
-// - DependsOnInvocationScope marks a scoped service that is built once per run in the run's command slot, not
-//   in a process field.
+// - Scoped is compatible with Singleton because a single CLI run shares the process instance.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -128,8 +125,7 @@ internal static class DependencyGraphBuilder
         if (serviceByImpl.TryGetValue(normalizedDep, out ServiceDefinition? dependencyServiceDefinition) ||
             TryFindServiceByServiceType(services, normalizedDep, out dependencyServiceDefinition))
         {
-          if (IsCaptiveDependency(serviceDefinition.ServiceLifetime, dependencyServiceDefinition!.ServiceLifetime) ||
-              IsCaptiveScopedDependency(serviceDefinition, dependencyServiceDefinition, services))
+          if (IsCaptiveDependency(serviceDefinition.ServiceLifetime, dependencyServiceDefinition!.ServiceLifetime))
           {
             mismatches.Add((
               serviceDefinition.ShortImplementationTypeName,
@@ -152,97 +148,6 @@ internal static class DependencyGraphBuilder
     if (dependencyServiceLifetime == ServiceLifetime.Transient)
       return true;
 
-    if (dependentServiceLifetime == ServiceLifetime.Singleton &&
-        dependencyServiceLifetime is ServiceLifetime.SessionScoped or ServiceLifetime.CommandScoped)
-    {
-      return true;
-    }
-
-    if (dependentServiceLifetime == ServiceLifetime.SessionScoped &&
-        dependencyServiceLifetime is ServiceLifetime.CommandScoped or ServiceLifetime.Scoped)
-    {
-      return true;
-    }
-
-    return false;
-  }
-
-  private static bool IsCaptiveScopedDependency(
-    ServiceDefinition dependentServiceDefinition,
-    ServiceDefinition dependencyServiceDefinition,
-    ImmutableArray<ServiceDefinition> services)
-  {
-    return dependentServiceDefinition.ServiceLifetime == ServiceLifetime.Singleton &&
-      dependencyServiceDefinition.ServiceLifetime == ServiceLifetime.Scoped &&
-      DependsOnInvocationScope(dependencyServiceDefinition, services);
-  }
-
-  internal static bool DependsOnInvocationScope(
-    ServiceDefinition serviceDefinition,
-    ImmutableArray<ServiceDefinition> services)
-  {
-    return WalkInvocationScope(serviceDefinition, services, [with(StringComparer.Ordinal)]);
-  }
-
-  private static bool WalkInvocationScope(
-    ServiceDefinition serviceDefinition,
-    ImmutableArray<ServiceDefinition> services,
-    HashSet<string> stack)
-  {
-    string name = CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ImplementationTypeName);
-    if (!stack.Add(name))
-      return false;
-
-    try
-    {
-      if (serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty)
-        return false;
-
-      foreach (ConstructorParameter constructorParameter in serviceDefinition.ConstructorParametersEquatableArray)
-      {
-        if (FrameworkServices.IsFrameworkServiceType(constructorParameter.TypeName))
-          continue;
-
-        if (!TryFindServiceByServiceType(services, constructorParameter.TypeName, out ServiceDefinition? dependencyServiceDefinition) &&
-            !TryFindByImplementation(services, constructorParameter.TypeName, out dependencyServiceDefinition))
-        {
-          continue;
-        }
-
-        if (dependencyServiceDefinition!.ServiceLifetime is ServiceLifetime.SessionScoped or ServiceLifetime.CommandScoped)
-          return true;
-
-        if (dependencyServiceDefinition.ServiceLifetime == ServiceLifetime.Scoped &&
-            WalkInvocationScope(dependencyServiceDefinition, services, stack))
-        {
-          return true;
-        }
-      }
-
-      return false;
-    }
-    finally
-    {
-      stack.Remove(name);
-    }
-  }
-
-  private static bool TryFindByImplementation(
-    ImmutableArray<ServiceDefinition> services,
-    string typeName,
-    out ServiceDefinition? serviceDefinition)
-  {
-    string normalized = CSharpIdentifierUtils.WithoutGlobalPrefix(typeName);
-    foreach (ServiceDefinition candidateServiceDefinition in services)
-    {
-      if (CSharpIdentifierUtils.WithoutGlobalPrefix(candidateServiceDefinition.ImplementationTypeName) == normalized)
-      {
-        serviceDefinition = candidateServiceDefinition;
-        return true;
-      }
-    }
-
-    serviceDefinition = null;
     return false;
   }
 

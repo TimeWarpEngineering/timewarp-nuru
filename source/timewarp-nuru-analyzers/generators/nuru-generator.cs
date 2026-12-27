@@ -156,7 +156,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       .Combine(assemblyMetadataIncrementalValueProvider)
       .Combine(generatedMediatorNamespaceIncrementalValueProvider)
       .Combine(hasConfigurationIncrementalValueProvider)
-      .Combine(context.CompilationProvider)
+      .Combine(context.CompilationProvider.Combine(context.AnalyzerConfigOptionsProvider))
       .Select(static (data, cancellationToken) => CreateGeneratorModelWithValidation(
         data.Left.Left.Left.Left.Left.Left.Left,
         data.Left.Left.Left.Left.Left.Left.Right,
@@ -165,7 +165,9 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         data.Left.Left.Left.Right,
         data.Left.Left.Right,
         data.Left.Right,
-        data.Right,
+        data.Right.Left,
+        data.Right.Right.GlobalOptions.TryGetValue("build_property.DesignTimeBuild", out string? designTimeBuild) &&
+          string.Equals(designTimeBuild, "true", StringComparison.OrdinalIgnoreCase),
         cancellationToken));
 
     IncrementalValueProvider<GeneratorModel?> modelIncrementalValueProvider =

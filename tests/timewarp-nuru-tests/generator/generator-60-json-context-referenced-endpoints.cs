@@ -4,6 +4,7 @@
 #:project $(SourceDirectory)timewarp-nuru-analyzers/timewarp-nuru-analyzers.csproj
 #:package Microsoft.CodeAnalysis.CSharp
 #:package Microsoft.Build.Utilities.Core
+#:package TimeWarp.Amuru.Tools
 
 #region Purpose
 // Regression for kanban 508-013: the JSON context MSBuild task registers JSON types of
@@ -27,7 +28,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen60JsonContextReferencedEndpoints
   using TaskItem = Microsoft.Build.Utilities.TaskItem;
   using Microsoft.CodeAnalysis;
   using Microsoft.CodeAnalysis.CSharp;
+  using Microsoft.CodeAnalysis.Diagnostics;
   using Microsoft.CodeAnalysis.Emit;
+  using TimeWarp.Amuru;
   using TimeWarp.Nuru.Build;
 
   [TestTag("generator")]
@@ -170,8 +173,67 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen60JsonContextReferencedEndpoints
         generators: [new TimeWarp.Nuru.Generators.NuruGenerator().AsSourceGenerator()], parseOptions: cSharpParseOptions);
       Diagnostic diagnostic = generatorDriver.RunGenerators(cSharpCompilation).GetRunResult().Diagnostics.Single(eachDiagnostic => eachDiagnostic.Id == "NURU_H010");
       diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("Second");
+      GeneratorDriver designTimeGeneratorDriver = generatorDriver.WithUpdatedAnalyzerConfigOptions(new DesignTimeOptionsProvider());
+      designTimeGeneratorDriver.RunGenerators(cSharpCompilation).GetRunResult().Diagnostics
+        .Any(eachDiagnostic => eachDiagnostic.Id == "NURU_H010").ShouldBeFalse();
       await Task.CompletedTask;
     }
+
+    private sealed class DesignTimeOptionsProvider : AnalyzerConfigOptionsProvider
+    {
+      public override AnalyzerConfigOptions GlobalOptions { get; } = new DesignTimeOptions();
+      public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
+      public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => GlobalOptions;
+
+      private sealed class DesignTimeOptions : AnalyzerConfigOptions
+      {
+        public override bool TryGetValue(string key, out string value)
+        {
+          value = "true";
+          return key == "build_property.DesignTimeBuild";
+        }
+      }
+    }
+
+    public static async Task Should_include_existing_context_without_generating_during_design_time()
+    {
+      string targets = GetTargetsPath();
+      DirectoryInfo directoryInfo = Directory.CreateTempSubdirectory("gen60-");
+      try
+      {
+        string project = Path.Combine(directoryInfo.FullName, "DesignTime.proj");
+        await File.WriteAllTextAsync(project, $"""
+          <Project>
+            <PropertyGroup>
+              <DesignTimeBuild>true</DesignTimeBuild>
+              <IntermediateOutputPath>obj/</IntermediateOutputPath>
+            </PropertyGroup>
+            <ItemGroup><Compile Include="app.cs" /></ItemGroup>
+            <Import Project="{System.Security.SecurityElement.Escape(targets)}" />
+            <Target Name="CoreCompile">
+              <Error Condition="'@(Compile)' != 'app.cs;obj/NuruUserTypesJsonContext.g.cs'" Text="Unexpected Compile items: @(Compile)" />
+              <Error Condition="'@(CompilerVisibleProperty)' != 'DesignTimeBuild'" Text="DesignTimeBuild must reach the generator" />
+            </Target>
+          </Project>
+          """);
+        string output = directoryInfo.CreateSubdirectory("obj").FullName;
+        await File.WriteAllTextAsync(Path.Combine(output, "NuruUserTypesJsonContext.g.cs"), "");
+        int exitCode = await DotNet.MsBuild()
+          .WithProject(project)
+          .WithTarget("CoreCompile")
+          .RunAsync();
+        exitCode.ShouldBe(0);
+        Directory.GetFiles(output).Length.ShouldBe(1);
+      }
+      finally
+      {
+        directoryInfo.Delete(recursive: true);
+      }
+    }
+
+    private static string GetTargetsPath([CallerFilePath] string thisFile = "") =>
+      Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "..",
+        "source", "timewarp-nuru-build", "build", "TimeWarp.Nuru.Build.targets"));
 
     private static string RunTask(string source, string constants = "")
     {

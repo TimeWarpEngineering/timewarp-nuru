@@ -4,6 +4,7 @@
 #endregion
 
 #region Design
+// Design-time builds can have a stale context or none until the first real build.
 // - Constructors in referenced assemblies have no syntax in the consuming compilation.
 // - Apps are deduplicated by BuildLocation, the source location of the Build() call, which uniquely
 //   identifies an app.
@@ -38,6 +39,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     string? generatedMediatorNamespace,
     bool hasConfiguration,
     Compilation compilation,
+    bool isDesignTimeBuild,
     CancellationToken cancellationToken
   )
   {
@@ -92,7 +94,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
     int appFileCount = DiscoverEndpointsValidator.CountAppFiles(uniqueApps.Values);
 
-    HashSet<string> registeredResults = GetRegisteredJsonResults(compilation);
+    HashSet<string>? registeredResults = isDesignTimeBuild ? null : GetRegisteredJsonResults(compilation);
     List<AppModel> apps = [];
     foreach (AppModel appModel in uniqueApps.Values)
     {
@@ -105,7 +107,8 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
       foreach (RouteDefinition routeDefinition in combinedRoutes)
       {
-        if (HandlerInvokerEmitter.GetJsonResultType(routeDefinition.HandlerDefinition) is string resultType &&
+        if (registeredResults is not null &&
+            HandlerInvokerEmitter.GetJsonResultType(routeDefinition.HandlerDefinition) is string resultType &&
             !registeredResults.Contains(resultType))
         {
           allDiagnostics.Add(Diagnostic.Create(

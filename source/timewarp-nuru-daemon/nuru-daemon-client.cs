@@ -19,10 +19,17 @@
 // treats a server that does not answer within its timeout as unusable, because a live server answers
 // ping without waiting for calls. StopAsync ignores a failure while the stop is answered (the server
 // may stop mid-reply or may not be one we understand) and waits until the socket stops answering; the
-// server cancels and finishes running calls before it closes the socket.
+// listener closes before running calls finish. A server that keeps answering is reported separately.
 #endregion
 
 namespace TimeWarp.Nuru.Daemon;
+
+public enum NuruDaemonStopResult
+{
+  NotRunning,
+  Stopped,
+  StillAnswering
+}
 
 public sealed class NuruDaemonClient : INuruRouteForwarder
 {
@@ -39,35 +46,35 @@ public sealed class NuruDaemonClient : INuruRouteForwarder
 
   public string ResolveSocketPath(NuruApp nuruApp) => NuruDaemonOptions.ResolveSocketPath(nuruApp);
 
-  public async Task<NuruForwardResult?> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken)
+  public async Task<NuruForwardResult> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(nuruApp);
     ArgumentNullException.ThrowIfNull(nuruForwardRequest);
 
     if (nuruForwardRequest.NuruForwardMode == NuruForwardMode.Never || NuruDaemonServer.IsServing(nuruApp))
-      return null;
+      return NuruForwardResult.RunHere();
 
     string socketPath = NuruDaemonOptions.ResolveSocketPath(nuruApp);
     bool mayStart = nuruForwardRequest.NuruForwardMode == NuruForwardMode.Require || NuruDaemonOptions.AutoStart;
     if (NuruDaemonPaths.CheckSocketDirectory(socketPath) is { } unsafeDirectory)
-      return nuruForwardRequest.NuruForwardMode == NuruForwardMode.Require ? new NuruForwardResult(1, "", unsafeDirectory + "\n") : null;
+      return nuruForwardRequest.NuruForwardMode == NuruForwardMode.Require ? NuruForwardResult.NotStarted(unsafeDirectory + "\n") : NuruForwardResult.RunHere();
 
     NuruDaemonBuild nuruDaemonBuild = NuruDaemonPaths.GetBuild(nuruApp);
     string buildId = nuruDaemonBuild.Id;
     NuruDaemonStatus? nuruDaemonStatus = await PingAsync(socketPath, cancellationToken).ConfigureAwait(false);
     if (nuruDaemonStatus is not null && nuruDaemonStatus.BuildId != buildId)
     {
-      return mayStart ? new NuruForwardResult(1, "", OtherBuildMessage(nuruApp.CapabilitiesResponse.Name, socketPath, nuruDaemonStatus, nuruDaemonBuild) + "\n") : null;
+      return mayStart ? NuruForwardResult.NotStarted(OtherBuildMessage(nuruApp.CapabilitiesResponse.Name, socketPath, nuruDaemonStatus, nuruDaemonBuild) + "\n") : NuruForwardResult.RunHere();
     }
 
     if (nuruDaemonStatus is null)
     {
       if (!mayStart)
-        return null;
+        return NuruForwardResult.RunHere();
 
       string? failure = await NuruDaemonLauncher.StartAsync(nuruApp, NuruDaemonOptions, socketPath, nuruDaemonBuild, cancellationToken).ConfigureAwait(false);
       if (failure is not null)
-        return nuruForwardRequest.NuruForwardMode == NuruForwardMode.Require ? new NuruForwardResult(1, "", failure + "\n") : null;
+        return nuruForwardRequest.NuruForwardMode == NuruForwardMode.Require ? NuruForwardResult.NotStarted(failure + "\n") : NuruForwardResult.RunHere();
     }
 
     byte[] payload = nuruForwardRequest.Args is { } args
@@ -78,25 +85,28 @@ public sealed class NuruDaemonClient : INuruRouteForwarder
     if (socket is null)
     {
       return nuruForwardRequest.NuruForwardMode == NuruForwardMode.Require
-        ? new NuruForwardResult(1, "", $"Error: no {nuruApp.CapabilitiesResponse.Name} server answers on {socketPath}.\n")
-        : null;
+        ? NuruForwardResult.NotStarted($"Error: no {nuruApp.CapabilitiesResponse.Name} server answers on {socketPath}.\n")
+        : NuruForwardResult.RunHere();
     }
 
     try
     {
       string line = await ExchangeAsync(socket, payload, cancellationToken).ConfigureAwait(false);
-      return NuruDaemonProtocol.DecodeResult(line);
+      NuruForwardResult nuruForwardResult = NuruDaemonProtocol.DecodeResult(line);
+      return nuruForwardResult.NuruForwardOutcome == NuruForwardOutcome.NotStarted && !mayStart
+        ? NuruForwardResult.RunHere()
+        : nuruForwardResult;
     }
     catch (Exception exception) when (exception is NuruDaemonException or IOException or SocketException or JsonException)
     {
-      return new NuruForwardResult(1, "", $"Error: the {nuruApp.CapabilitiesResponse.Name} server failed the call: {exception.Message}\n");
+      return NuruForwardResult.LostAfterSending($"Error: the {nuruApp.CapabilitiesResponse.Name} server may have run the call but its result was lost: {exception.Message}\n");
     }
   }
 
   public Task<NuruDaemonStatus?> PingAsync(NuruApp nuruApp, CancellationToken cancellationToken = default) =>
     PingAsync(NuruDaemonOptions.ResolveSocketPath(nuruApp), cancellationToken);
 
-  public Task<bool> StopAsync(NuruApp nuruApp, CancellationToken cancellationToken = default) =>
+  public Task<NuruDaemonStopResult> StopAsync(NuruApp nuruApp, CancellationToken cancellationToken = default) =>
     StopAsync(NuruDaemonOptions.ResolveSocketPath(nuruApp), cancellationToken);
 
   public async Task<NuruForwardResult> RunAsync(NuruApp nuruApp, IReadOnlyList<string> args, CancellationToken cancellationToken = default)
@@ -162,11 +172,11 @@ public sealed class NuruDaemonClient : INuruRouteForwarder
     }
   }
 
-  internal static async Task<bool> StopAsync(string socketPath, CancellationToken cancellationToken)
+  internal static async Task<NuruDaemonStopResult> StopAsync(string socketPath, CancellationToken cancellationToken)
   {
     Socket? socket = await TryConnectAsync(socketPath, cancellationToken).ConfigureAwait(false);
     if (socket is null)
-      return false;
+      return NuruDaemonStopResult.NotRunning;
 
     try
     {
@@ -181,11 +191,11 @@ public sealed class NuruDaemonClient : INuruRouteForwarder
     while (Environment.TickCount64 < deadline)
     {
       if (await PingAsync(socketPath, cancellationToken).ConfigureAwait(false) is null)
-        break;
+        return NuruDaemonStopResult.Stopped;
       await Task.Delay(50, cancellationToken).ConfigureAwait(false);
     }
 
-    return true;
+    return NuruDaemonStopResult.StillAnswering;
   }
 
   private async Task<string> SendAsync(NuruApp nuruApp, byte[] payload, CancellationToken cancellationToken)

@@ -48,10 +48,10 @@ public sealed class RecordingForwarder(NuruForwardResult? nuruForwardResult) : I
 {
   public System.Collections.ObjectModel.Collection<NuruForwardRequest> RequestsCollection { get; } = [];
 
-  public Task<NuruForwardResult?> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken)
+  public Task<NuruForwardResult> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken)
   {
     RequestsCollection.Add(nuruForwardRequest);
-    return Task.FromResult(nuruForwardResult);
+    return Task.FromResult(nuruForwardResult ?? NuruForwardResult.RunHere());
   }
 }
 
@@ -115,7 +115,7 @@ public class DaemonForwardingTests
     nuruApp.NuruRouteForwarder = recordingForwarder;
 
     (await nuruApp.ExecuteAsync(["df-remote-endpoint", "x"])).ShouldBe(7);
-    recordingForwarder.RequestsCollection.Single().Route.ShouldBe(nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Description == "Endpoint that forwards").Pattern);
+    recordingForwarder.RequestsCollection.Single().Route.ShouldBe(nuruApp.CapabilitiesResponse.Endpoints.Single(endpointCapability => endpointCapability.Description == "Endpoint that forwards").Pattern);
   }
 
   public static async Task Should_run_locally_when_the_forwarder_declines()
@@ -215,10 +215,10 @@ public class DaemonForwardingTests
     NuruApp nuruApp = CreateApp(testTerminal);
     CapabilitiesResponse catalogCapabilitiesResponse = nuruApp.CapabilitiesResponse;
 
-    catalogCapabilitiesResponse.Endpoints.Single(e => e.Pattern == "df-here").LocalOnly.ShouldBe(true);
-    catalogCapabilitiesResponse.Endpoints.Single(e => e.Pattern == "df-local-endpoint").LocalOnly.ShouldBe(true);
-    catalogCapabilitiesResponse.Endpoints.Single(e => e.Pattern == "df-greet {name}").LocalOnly.ShouldBeNull();
-    catalogCapabilitiesResponse.Endpoints.Single(e => e.Pattern == "df-remote-endpoint").LocalOnly.ShouldBeNull();
+    catalogCapabilitiesResponse.Endpoints.Single(endpointCapability => endpointCapability.Pattern == "df-here").LocalOnly.ShouldBe(true);
+    catalogCapabilitiesResponse.Endpoints.Single(endpointCapability => endpointCapability.Pattern == "df-local-endpoint").LocalOnly.ShouldBe(true);
+    catalogCapabilitiesResponse.Endpoints.Single(endpointCapability => endpointCapability.Pattern == "df-greet {name}").LocalOnly.ShouldBeNull();
+    catalogCapabilitiesResponse.Endpoints.Single(endpointCapability => endpointCapability.Pattern == "df-remote-endpoint").LocalOnly.ShouldBeNull();
 
     (await nuruApp.ExecuteAsync(["--capabilities"])).ShouldBe(0);
     testTerminal.Output.ShouldContain("\"localOnly\": true");

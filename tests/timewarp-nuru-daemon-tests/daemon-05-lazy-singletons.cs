@@ -99,10 +99,10 @@ public sealed class LsServerForwarder : INuruRouteForwarder
 {
   public int Calls { get; private set; }
 
-  public Task<NuruForwardResult?> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken)
+  public Task<NuruForwardResult> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken)
   {
     Calls++;
-    return Task.FromResult<NuruForwardResult?>(new NuruForwardResult(0, "from server\n", ""));
+    return Task.FromResult(new NuruForwardResult(0, "from server\n", ""));
   }
 }
 
@@ -117,9 +117,9 @@ public class DaemonLazySingletonTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .WithName("ls-app")
-      .ConfigureServices(services => services.AddSingleton<ILsWarmState, LsWarmState>())
-      .Map("ls-measure {word}").WithHandler((string word, ILsWarmState state) => state.Measure(word)).AsQuery().Done()
-      .Map("ls-twice {n:int}").WithHandler((int n, ILsWarmState state) => (n * 2) + state.Measure("")).AsQuery().Done()
+      .ConfigureServices(serviceCollection => serviceCollection.AddSingleton<ILsWarmState, LsWarmState>())
+      .Map("ls-measure {word}").WithHandler((string word, ILsWarmState lsWarmState) => lsWarmState.Measure(word)).AsQuery().Done()
+      .Map("ls-twice {n:int}").WithHandler((int n, ILsWarmState lsWarmState) => (n * 2) + lsWarmState.Measure("")).AsQuery().Done()
       .AddServeRoute()
       .Build();
     return nuruApp;
@@ -192,14 +192,14 @@ public class DaemonLazySingletonTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .WithName("ls-behavior-app")
-      .ConfigureServices(services =>
+      .ConfigureServices(serviceCollection =>
       {
-        services.AddSingleton<ILsSharedState, LsSharedState>();
-        services.AddSingleton<ILsWarmState, LsWarmState>();
+        serviceCollection.AddSingleton<ILsSharedState, LsSharedState>();
+        serviceCollection.AddSingleton<ILsWarmState, LsWarmState>();
       })
       .AddBehavior(typeof(LsSharedBehavior))
-      .Map("ls-shared").WithHandler((ILsSharedState state) => global::TimeWarp.Nuru.Tests.Daemon.LazySingletons.LsHandlers.Shared(state)).AsQuery().Done()
-      .Map("ls-other").WithHandler((ILsWarmState state) => state.Measure("x")).AsQuery().Done()
+      .Map("ls-shared").WithHandler((ILsSharedState lsSharedState) => global::TimeWarp.Nuru.Tests.Daemon.LazySingletons.LsHandlers.Shared(lsSharedState)).AsQuery().Done()
+      .Map("ls-other").WithHandler((ILsWarmState lsWarmState) => lsWarmState.Measure("x")).AsQuery().Done()
       .Build();
 
     (await nuruApp.ExecuteAsync(["ls-shared"])).ShouldBe(0);

@@ -203,11 +203,11 @@ public class DaemonServerTests
     using (stopCancellationTokenSource)
     {
       NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
-      (await nuruDaemonClient.StopAsync(nuruApp)).ShouldBeTrue();
+      (await nuruDaemonClient.StopAsync(nuruApp)).ShouldBe(NuruDaemonStopResult.Stopped);
       (await server.WaitAsync(TimeSpan.FromSeconds(10))).ShouldBe(0);
       File.Exists(nuruDaemonOptions.SocketPath).ShouldBeFalse();
       (await nuruDaemonClient.PingAsync(nuruApp)).ShouldBeNull();
-      (await nuruDaemonClient.StopAsync(nuruApp)).ShouldBeFalse();
+      (await nuruDaemonClient.StopAsync(nuruApp)).ShouldBe(NuruDaemonStopResult.NotRunning);
       await Should.ThrowAsync<NuruDaemonException>(() => nuruDaemonClient.RunAsync(nuruApp, ["dm-add", "1", "1"]));
     }
   }
@@ -254,23 +254,23 @@ public class DaemonServerTests
     NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
     NuruForwardRequest nuruForwardRequest = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Auto);
 
-    (await nuruDaemonClient.ForwardAsync(nuruApp, nuruForwardRequest, CancellationToken.None)).ShouldBeNull();
+    (await nuruDaemonClient.ForwardAsync(nuruApp, nuruForwardRequest, CancellationToken.None)).NuruForwardOutcome.ShouldBe(NuruForwardOutcome.RunHere);
 
     NuruForwardRequest neverNuruForwardRequest = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Never);
-    (await nuruDaemonClient.ForwardAsync(nuruApp, neverNuruForwardRequest, CancellationToken.None)).ShouldBeNull();
+    (await nuruDaemonClient.ForwardAsync(nuruApp, neverNuruForwardRequest, CancellationToken.None)).NuruForwardOutcome.ShouldBe(NuruForwardOutcome.RunHere);
 
     (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
     try
     {
       NuruForwardRequest requireNuruForwardRequest = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, NuruForwardMode.Require);
-      (await nuruDaemonClient.ForwardAsync(nuruApp, requireNuruForwardRequest, CancellationToken.None)).ShouldBeNull();
+      (await nuruDaemonClient.ForwardAsync(nuruApp, requireNuruForwardRequest, CancellationToken.None)).NuruForwardOutcome.ShouldBe(NuruForwardOutcome.RunHere);
 
       NuruApp otherNuruApp = NuruApp.CreateBuilder()
         .WithName("dm-app")
         .Map("dm-add {x:int} {y:int}").WithHandler((int x, int y) => x + y).AsQuery().Done()
         .Build();
-      NuruForwardResult? forwardedNuruForwardResult = await nuruDaemonClient.ForwardAsync(otherNuruApp, nuruForwardRequest, CancellationToken.None);
-      forwardedNuruForwardResult.ShouldNotBeNull();
+      NuruForwardResult forwardedNuruForwardResult = await nuruDaemonClient.ForwardAsync(otherNuruApp, nuruForwardRequest, CancellationToken.None);
+      forwardedNuruForwardResult.NuruForwardOutcome.ShouldBe(NuruForwardOutcome.Completed);
       forwardedNuruForwardResult.Output.TrimEnd().ShouldBe("3");
     }
     finally
@@ -289,8 +289,8 @@ public class DaemonServerTests
       NuruApp clientNuruApp = CreateServedApp();
       NuruForwardRequest nuruForwardRequest = NuruForwardRequest.ForArgs(
         "dm-add {x:int} {y:int}", ["dm-add", "--json-args", "-"], """{"x":20,"y":22}""", NuruForwardMode.Auto);
-      NuruForwardResult? forwardedNuruForwardResult = await new NuruDaemonClient(nuruDaemonOptions).ForwardAsync(clientNuruApp, nuruForwardRequest, CancellationToken.None);
-      forwardedNuruForwardResult.ShouldNotBeNull();
+      NuruForwardResult forwardedNuruForwardResult = await new NuruDaemonClient(nuruDaemonOptions).ForwardAsync(clientNuruApp, nuruForwardRequest, CancellationToken.None);
+      forwardedNuruForwardResult.NuruForwardOutcome.ShouldBe(NuruForwardOutcome.Completed);
       forwardedNuruForwardResult.ExitCode.ShouldBe(0, forwardedNuruForwardResult.ErrorOutput);
       forwardedNuruForwardResult.Output.TrimEnd().ShouldBe("42");
     }

@@ -209,8 +209,14 @@ public static partial class NuruDaemonServer
     ArgumentNullException.ThrowIfNull(nuruApp);
     NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
     string name = nuruApp.CapabilitiesResponse.Name;
-    bool stopped = await nuruDaemonClient.StopAsync(nuruApp, cancellationToken).ConfigureAwait(false);
-    await nuruApp.Terminal.WriteLineAsync(stopped ? $"{name} server stopped." : $"{name} server is not running.").ConfigureAwait(false);
+    NuruDaemonStopResult nuruDaemonStopResult = await nuruDaemonClient.StopAsync(nuruApp, cancellationToken).ConfigureAwait(false);
+    if (nuruDaemonStopResult == NuruDaemonStopResult.StillAnswering)
+    {
+      await nuruApp.Terminal.WriteErrorLineAsync($"Error: {name} server is still answering after 10 seconds.").ConfigureAwait(false);
+      return 1;
+    }
+
+    await nuruApp.Terminal.WriteLineAsync(nuruDaemonStopResult == NuruDaemonStopResult.Stopped ? $"{name} server stopped." : $"{name} server is not running.").ConfigureAwait(false);
     return 0;
   }
 

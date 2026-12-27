@@ -103,10 +103,12 @@ internal static class NuruDaemonProtocol
 
   public static byte[] EncodeOk() => Encode(utf8JsonWriter => utf8JsonWriter.WriteBoolean("ok", true));
 
-  public static byte[] EncodeError(string message) => Encode(utf8JsonWriter =>
+  public static byte[] EncodeError(string message, bool notStarted = false) => Encode(utf8JsonWriter =>
   {
     utf8JsonWriter.WriteBoolean("ok", false);
     utf8JsonWriter.WriteString("error", message);
+    if (notStarted)
+      utf8JsonWriter.WriteBoolean("notStarted", true);
   });
 
   public static NuruDaemonRequest? DecodeRequest(string line, out string? error)
@@ -122,7 +124,7 @@ internal static class NuruDaemonProtocol
         return null;
       }
 
-      if (!root.TryGetProperty("v", out JsonElement version) || !version.TryGetInt32(out int v) || v != Version)
+      if (!root.TryGetProperty("v", out JsonElement version) || version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out int v) || v != Version)
       {
         error = $"Unsupported protocol version; this server speaks version {Version.ToString(CultureInfo.InvariantCulture)}.";
         return null;
@@ -137,7 +139,15 @@ internal static class NuruDaemonProtocol
 
       string[]? args = null;
       if (root.TryGetProperty("args", out JsonElement argsElement) && argsElement.ValueKind == JsonValueKind.Array)
-        args = [.. argsElement.EnumerateArray().Select(static a => a.GetString() ?? "")];
+      {
+        if (argsElement.EnumerateArray().Any(static item => item.ValueKind != JsonValueKind.String))
+        {
+          error = "Each argument must be a string.";
+          return null;
+        }
+
+        args = [.. argsElement.EnumerateArray().Select(static item => item.GetString()!)];
+      }
 
       string? arguments = root.TryGetProperty("arguments", out JsonElement argumentsElement)
         ? argumentsElement.GetRawText()
@@ -156,9 +166,18 @@ internal static class NuruDaemonProtocol
   {
     using JsonDocument jsonDocument = JsonDocument.Parse(line);
     JsonElement root = jsonDocument.RootElement;
+    if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("ok", out JsonElement ok) && ok.ValueKind == JsonValueKind.False
+      && root.TryGetProperty("notStarted", out JsonElement notStarted) && notStarted.ValueKind == JsonValueKind.True)
+    {
+      return NuruForwardResult.NotStarted($"Error: {GetString(root, "error") ?? "The server refused the request."}\n");
+    }
+
     ThrowIfError(root);
+    if (!root.TryGetProperty("exitCode", out JsonElement code) || code.ValueKind != JsonValueKind.Number || !code.TryGetInt32(out int exitCode))
+      throw new NuruDaemonException("The server returned no valid exit code.");
+
     return new NuruForwardResult(
-      root.GetProperty("exitCode").GetInt32(),
+      exitCode,
       GetString(root, "stdout") ?? "",
       GetString(root, "stderr") ?? "",
       GetString(root, "rendered") ?? "");
@@ -173,7 +192,7 @@ internal static class NuruDaemonProtocol
       GetString(root, "name") ?? "",
       GetString(root, "version") ?? "",
       GetString(root, "build") ?? "",
-      root.TryGetProperty("pid", out JsonElement pid) && pid.TryGetInt32(out int processId) ? processId : 0,
+      root.TryGetProperty("pid", out JsonElement pid) && pid.ValueKind == JsonValueKind.Number && pid.TryGetInt32(out int processId) ? processId : 0,
       GetString(root, "socket") ?? "",
       GetString(root, "entry") ?? "",
       GetString(root, "written") ?? "");
@@ -187,6 +206,9 @@ internal static class NuruDaemonProtocol
 
   private static void ThrowIfError(JsonElement root)
   {
+    if (root.ValueKind != JsonValueKind.Object)
+      throw new NuruDaemonException("The server response is not an object.");
+
     if (root.TryGetProperty("ok", out JsonElement ok) && ok.ValueKind == JsonValueKind.True)
       return;
 

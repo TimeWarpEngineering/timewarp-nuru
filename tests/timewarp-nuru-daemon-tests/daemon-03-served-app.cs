@@ -43,11 +43,17 @@ public class DaemonServedAppTests
     string workDirectory = Directory.CreateTempSubdirectory("nuru-sa-").FullName;
 
     CommandOutput versionCommandOutput = await RunAsync(socket, build: true, args: ["--version"]);
-    versionCommandOutput.ExitCode.ShouldBe(0, versionCommandOutput.Stderr);
+    versionCommandOutput.ExitCode.ShouldBe(0, versionCommandOutput.Stdout + versionCommandOutput.Stderr);
 
     try
     {
       (await RunAsync(socket, args: ["serve", "--status"])).ExitCode.ShouldBe(1);
+
+      string occupied = Directory.CreateDirectory(Path.Combine(socketDirectory, "occupied.sock")).FullName;
+      CommandOutput launchCommandOutput = await RunAsync(occupied, args: ["--daemon", "pid"]);
+      launchCommandOutput.ExitCode.ShouldBe(1);
+      launchCommandOutput.Stderr.ShouldContain("exited with code");
+      launchCommandOutput.Stderr.ShouldContain("another process took");
 
       int localPid = ParsePid(await RunAsync(socket, args: ["pid"]));
 
@@ -159,12 +165,12 @@ public class DaemonServedAppTests
     return new CallToolRequestParams
     {
       Name = name,
-      Arguments = jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone())
+      Arguments = jsonDocument.RootElement.EnumerateObject().ToDictionary(jsonProperty => jsonProperty.Name, jsonProperty => jsonProperty.Value.Clone())
     };
   }
 
   private static string Text(CallToolResult callToolResult) =>
-    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(c => c.Text));
+    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(textContentBlock => textContentBlock.Text));
 
   private static string SamplePath([CallerFilePath] string thisFile = "") =>
     Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "samples", "endpoints", "16-daemon", "served-app.cs"));

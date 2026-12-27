@@ -55,10 +55,10 @@ public sealed class NuruMcpToolInvoker
 
     if (endpointCapability.LocalOnly != true && NuruApp.NuruRouteForwarder is INuruRouteForwarder nuruRouteForwarder)
     {
-      NuruForwardResult? forwardedNuruForwardResult = await nuruRouteForwarder
+      NuruForwardResult forwardedNuruForwardResult = await nuruRouteForwarder
         .ForwardAsync(NuruApp, NuruForwardRequest.ForInvoke(endpointCapability.Pattern, argumentsJsonDocument.RootElement), cancellationToken)
         .ConfigureAwait(false);
-      if (forwardedNuruForwardResult is not null)
+      if (forwardedNuruForwardResult.NuruForwardOutcome != NuruForwardOutcome.RunHere)
         return ForwardedResult(endpointCapability, forwardedNuruForwardResult);
     }
 

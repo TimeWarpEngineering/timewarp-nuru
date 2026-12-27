@@ -8,6 +8,7 @@
 ## Session
 
 Verified the options expose only a group filter and the catalog names every remaining endpoint. The server passes options through to the catalog for both transports, so filtering there covers both.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T10:34:50Z
 
 ## Results
 

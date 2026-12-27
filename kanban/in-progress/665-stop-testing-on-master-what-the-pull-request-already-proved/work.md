@@ -20,7 +20,7 @@ Task 665 implementation in the claimed worktree.
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Confirmed against the current tree. PredictMasterCarryAsync returns full on zero candidates, and the marker projection and package probe omit provenance. The shadow switch is fixed off, StoreAvailable has no readers, and the only production caller supplies null for carryArtifact. Neither environment override has a producer in the repository. The workflow supplies GREEN_KEY_RUN, GREEN_KEY_STAGE and GREEN_KEY_CARRY. The package download and set verification in the endpoint remain active.
@@ -32,6 +32,10 @@ Round 1 fixes addressed M1 and M2. The finish step parses GREEN_KEY_EARLIER once
 ## Results
 
 A master push with a matching green pull request marker now builds and packs without repeating tests when there are no packages to carry. A failed probe still triggers a full run. Markers and packages require matching repository IDs, and package reuse requires a push run. The ledger distinguishes API status from the lookup result and keeps both typed until it writes logs or workflow outputs. Removed the completed shadow trial and unused inputs.
+
+### Review disposition
+
+Clean after two rounds (effort 2, one general reviewer). Final counts: bug 0, suggestion 1 fixed (M1), nit 1 fixed (M2), open 0, wontfix 0. The framework is `review/review-framework.md`, and the findings are under `review/round-1/` and `review/round-2/`.
 
 ### How to validate
 

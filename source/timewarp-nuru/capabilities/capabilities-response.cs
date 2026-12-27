@@ -132,6 +132,8 @@ public sealed class EndpointCapability
   public string? Title { get; init; }
 
   public string? Details { get; init; }
+
+  public IReadOnlyList<string>? LiteralWords { get; init; }
 }
 
 public sealed class ReturnTypeCapability

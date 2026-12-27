@@ -94,6 +94,9 @@ internal static class CapabilitiesEmitter
     stringBuilder.AppendLine("      {");
     stringBuilder.AppendLine($"        Pattern = \"{pattern}\",");
 
+    string words = string.Join(", ", routeDefinition.WordForms[0].LiteralWords.Select(word => $"\"{EmitterStringUtils.EscapeForStringLiteral(word)}\""));
+    stringBuilder.AppendLine($"        LiteralWords = [{words}],");
+
     stringBuilder.Append("        GroupPath = [");
     for (int i = 0; i < groupPathParts.Count; i++)
     {

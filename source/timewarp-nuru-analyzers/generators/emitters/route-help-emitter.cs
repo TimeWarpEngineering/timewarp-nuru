@@ -35,20 +35,21 @@ internal static class RouteHelpEmitter
 {
   public static void EmitPerRouteHelpCheck(
     StringBuilder stringBuilder,
-    RouteDefinition routeDefinition,
+    RouteForm routeForm,
     int routeIndex,
-    HashSet<RouteDefinition>? sharedPrefixHelpRoutes = null,
+    HashSet<RouteForm>? sharedPrefixHelpRoutes = null,
     int indent = 4)
   {
+    RouteDefinition routeDefinition = routeForm.SourceRouteDefinition;
     if (routeDefinition.HasRawCatchAll)
       return;
 
-    if (sharedPrefixHelpRoutes?.Contains(routeDefinition) == true)
+    if (sharedPrefixHelpRoutes?.Contains(routeForm) == true)
       return;
 
     string indentStr = new(' ', indent);
 
-    List<string> literalPrefix = GetLiteralPrefix(routeDefinition);
+    IReadOnlyList<string> literalPrefix = routeForm.Prefix;
 
     if (literalPrefix.Count == 0)
       return;
@@ -66,52 +67,37 @@ internal static class RouteHelpEmitter
     stringBuilder.AppendLine();
   }
 
-  public static HashSet<RouteDefinition> EmitSharedPrefixHelpChecks(
+  public static HashSet<RouteForm> EmitSharedPrefixHelpChecks(
     StringBuilder stringBuilder,
     IEnumerable<RouteDefinition> routes,
     int indent = 4)
   {
-    HashSet<RouteDefinition> covered = [with(ReferenceEqualityComparer.Instance)];
+    HashSet<RouteForm> covered = [with(ReferenceEqualityComparer.Instance)];
     string indentStr = new(' ', indent);
 
-    List<(RouteDefinition Route, string Key, List<string> Prefix)> prefixed = [];
-    foreach (RouteDefinition routeDefinition in routes)
+    IEnumerable<RouteForm> forms = routes.SelectMany(routeDefinition => routeDefinition.WordForms)
+      .Where(routeForm => !routeForm.SourceRouteDefinition.HasRawCatchAll && !routeForm.Prefix.IsEmpty);
+    foreach (IGrouping<string, RouteForm> grouping in forms.GroupBy(routeForm => string.Join('\u001f', routeForm.Prefix), StringComparer.Ordinal))
     {
-      List<string> prefix = GetLiteralPrefix(routeDefinition);
-      if (routeDefinition.HasRawCatchAll || prefix.Count == 0)
+      List<RouteForm> ordered = [.. grouping.OrderByDescending(routeForm => routeForm.Specificity)];
+      if (ordered.Count < 2)
         continue;
 
-      prefixed.Add((routeDefinition, string.Join('\u001f', prefix), prefix));
-    }
-
-    foreach (IGrouping<string, (RouteDefinition Route, string Key, List<string> Prefix)> grouping in
-      prefixed.GroupBy(entry => entry.Key, StringComparer.Ordinal))
-    {
-      List<(RouteDefinition Route, string Key, List<string> Prefix)> matches = [.. grouping];
-      if (matches.Count < 2)
-        continue;
-
-      List<RouteDefinition> ordered =
-      [
-        .. matches
-          .Select(entry => entry.Route)
-          .OrderByDescending(eachRouteDefinition => eachRouteDefinition.ComputedSpecificity)
-      ];
-
-      string helpPattern = BuildHelpArgsPattern(matches[0].Prefix);
-      string patterns = string.Join(", ", ordered.Select(eachRouteDefinition => eachRouteDefinition.FullPattern));
+      covered.UnionWith(ordered);
+      List<RouteDefinition> matches = [.. ordered.Select(routeForm => routeForm.SourceRouteDefinition).Distinct<RouteDefinition>(ReferenceEqualityComparer.Instance)];
+      string helpPattern = BuildHelpArgsPattern(ordered[0].Prefix);
+      string patterns = string.Join(", ", matches.Select(routeDefinition => routeDefinition.FullPattern));
 
       stringBuilder.AppendLine($"{indentStr}// Shared-prefix help: {patterns}");
       stringBuilder.AppendLine($"{indentStr}if (routeArgs is {helpPattern})");
       stringBuilder.AppendLine($"{indentStr}" + "{");
 
-      for (int index = 0; index < ordered.Count; index++)
+      for (int index = 0; index < matches.Count; index++)
       {
         if (index > 0)
           stringBuilder.AppendLine($"{indentStr}  app.Terminal.WriteLine();");
 
-        EmitRouteHelpContent(stringBuilder, ordered[index], indent + 2);
-        covered.Add(ordered[index]);
+        EmitRouteHelpContent(stringBuilder, matches[index], indent + 2);
       }
 
       stringBuilder.AppendLine($"{indentStr}  return 0;");
@@ -135,33 +121,6 @@ internal static class RouteHelpEmitter
     patternStringBuilder.Append($"{helpFormsPattern}]");
     return patternStringBuilder.ToString();
   }
-
-  internal static List<string> GetLiteralPrefix(RouteDefinition routeDefinition)
-  {
-    List<string> literals = [];
-
-    if (!string.IsNullOrEmpty(routeDefinition.GroupPrefix))
-    {
-      literals.AddRange(routeDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries));
-    }
-
-    foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
-    {
-      if (segmentDefinition is LiteralDefinition literalDefinition)
-      {
-        literals.Add(literalDefinition.Value);
-      }
-      else
-      {
-        break;
-      }
-    }
-
-    return literals;
-  }
-
-  private static bool LiteralPrefixEquals(List<string> prefix, string[] words) =>
-    prefix.Count == words.Length && prefix.SequenceEqual(words, StringComparer.OrdinalIgnoreCase);
 
   private static void EmitRouteHelpContent(StringBuilder stringBuilder, RouteDefinition routeDefinition, int indent)
   {
@@ -305,9 +264,9 @@ internal static class RouteHelpEmitter
       string groupPrefix = grouping.Key;
       List<RouteDefinition> groupRoutes = [.. grouping];
 
-      string[] words = groupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+      ImmutableArray<string> words = groupRoutes[0].GroupWords;
 
-      if (groupRoutes.Any(routeDefinition => routeDefinition.HasRawCatchAll && LiteralPrefixEquals(GetLiteralPrefix(routeDefinition), words)))
+      if (groupRoutes.Any(routeDefinition => routeDefinition.HasRawCatchAll && routeDefinition.WordForms[0].Prefix.SequenceEqual(words, StringComparer.OrdinalIgnoreCase)))
         continue;
 
       string helpPattern = BuildHelpArgsPattern(words);

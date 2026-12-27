@@ -39,7 +39,7 @@ internal static class GroupHierarchyBuilder
         continue;
       }
 
-      string[] segments = routeDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+      ImmutableArray<string> segments = routeDefinition.GroupWords;
 
       if (segments.Length == 0)
       {

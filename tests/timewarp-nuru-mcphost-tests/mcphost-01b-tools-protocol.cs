@@ -58,6 +58,19 @@ public class McpHostToolsProtocolTests
     return nuruApp;
   }
 
+  public static async Task Should_exclude_fluent_descriptions_from_tool_names()
+  {
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .Map("mh-show {name|Full user name} --upper,-u|Convert to uppercase")
+        .WithHandler((string name, bool upper) => upper ? name.ToUpperInvariant() : name).AsQuery().Done()
+      .Build();
+
+    EndpointCapability endpointCapability = nuruApp.CapabilitiesResponse.Endpoints.Single();
+    endpointCapability.LiteralWords.ShouldBe(["mh-show"]);
+    NuruMcpToolCatalog.GetToolName(endpointCapability).ShouldBe("mh-show");
+    await Task.CompletedTask;
+  }
+
   public static async Task Should_suffix_colliding_tool_names()
   {
     EndpointCapability firstEndpointCapability = Endpoint("deploy {env}", EndpointKind.Command);

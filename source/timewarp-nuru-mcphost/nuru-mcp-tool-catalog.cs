@@ -23,6 +23,7 @@
 // pattern count (parameters and options are skipped); the route-group prefix is already in the pattern,
 // and groupPath is metadata that never adds words; characters outside A-Z a-z 0-9 _ - . become _; a
 // route with no literal words is named default.
+// Generated catalogs carry LiteralWords. LegacyWords keeps simple names compatible for older catalogs.
 // CreateInputSchema: a flag option is boolean, binds false when its key is absent, and is never
 // required. Option and parameter descriptions are published as written; a type schema's own
 // description yields to the member's description.
@@ -96,19 +97,36 @@ public static partial class NuruMcpToolCatalog
     ArgumentNullException.ThrowIfNull(endpointCapability);
     ArgumentNullException.ThrowIfNull(separator);
 
-    List<string> words = [];
-    foreach (string token in endpointCapability.Pattern.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-    {
-      if (token.StartsWith('{', StringComparison.Ordinal) || token.StartsWith('-', StringComparison.Ordinal))
-        continue;
-
-      words.Add(token);
-    }
-
+    IReadOnlyList<string> words = endpointCapability.LiteralWords ?? LegacyWords(endpointCapability.Pattern);
     if (words.Count == 0)
       return NuruMcpHostOptions.DefaultRouteToolName;
 
     return Sanitize(string.Join(separator, words));
+  }
+
+  private static List<string> LegacyWords(string pattern)
+  {
+    List<string> words = [];
+    bool inParameter = false;
+    foreach (string token in pattern.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+    {
+      if (inParameter || token.StartsWith('{', StringComparison.Ordinal))
+      {
+        inParameter = !token.Contains('}', StringComparison.Ordinal);
+        continue;
+      }
+
+      if (token.StartsWith('-', StringComparison.Ordinal))
+      {
+        if (token.Contains('|', StringComparison.Ordinal))
+          break;
+        continue;
+      }
+
+      words.Add(token);
+    }
+
+    return words;
   }
 
   public static JsonElement CreateInputSchema(EndpointCapability endpointCapability)

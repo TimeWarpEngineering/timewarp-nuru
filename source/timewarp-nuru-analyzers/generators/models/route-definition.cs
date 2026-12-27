@@ -6,9 +6,8 @@
 // - `MessageType` is one of `Query`, `Command`, `IdempotentCommand` or `Unspecified`.
 // - `FullPattern` is `GroupPrefix` plus `OriginalPattern`; `EffectivePattern` is rebuilt from segments, so
 //   for an endpoint it includes the parameters and options taken from its properties.
-// - `Literals` and `PositionalMatchSegments` prepend the group prefix words as literals and renumber
-//   positions; the matcher emitter relies on that positional order. `PositionalMatchSegments` also includes
-//   the `--` separator.
+// - WordForms expands group words and aliases once per route instance. A weak table keeps derived
+//   data out of record equality and gives copies with a stripped prefix their own forms.
 // - `HasEndOfOptions` means the `--` must be present in the input and is matched as part of the route.
 // - `HasRawCatchAll` (`{**name}`) hands the handler every remaining token, including option-shaped ones.
 // - `ImplementsEquatableArray` declares filter interfaces for delegate routes (`.Implements<T>()`); for endpoints the
@@ -105,9 +104,7 @@ public sealed record RouteDefinition(
       if (!GroupPathEquatableArray.IsDefaultOrEmpty)
         return GroupPathEquatableArray;
 
-      return string.IsNullOrEmpty(GroupPrefix)
-        ? []
-        : GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+      return GroupWords;
     }
   }
 
@@ -127,7 +124,7 @@ public sealed record RouteDefinition(
 
   public RouteDefinition WithStrippedGroupPrefix(string? effectivePrefix)
   {
-    int removed = CountWords(GroupPrefix) - CountWords(effectivePrefix);
+    int removed = GroupWords.Length - CountWords(effectivePrefix);
     if (GroupDescriptionsEquatableArray.IsDefaultOrEmpty || removed <= 0)
       return this with { GroupPrefix = effectivePrefix };
 
@@ -186,59 +183,13 @@ public sealed record RouteDefinition(
     }
   }
 
-  public int ComputedSpecificity =>
-    Literals.Sum(literalDefinition => literalDefinition.SpecificityContribution) +
-    SegmentsEquatableArray.Where(segmentDefinition => segmentDefinition is not LiteralDefinition).Sum(segmentDefinition => segmentDefinition.SpecificityContribution);
+  private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<RouteDefinition, IReadOnlyList<RouteForm>> FormsConditionalWeakTable = [];
 
-  public IEnumerable<LiteralDefinition> Literals
-  {
-    get
-    {
-      int position = 0;
+  internal IReadOnlyList<RouteForm> WordForms => FormsConditionalWeakTable.GetValue(this, RouteForm.Create);
 
-      if (!string.IsNullOrEmpty(GroupPrefix))
-      {
-        foreach (string word in GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-          yield return new LiteralDefinition(position++, word);
-        }
-      }
+  internal ImmutableArray<string> GroupWords => WordForms[0].GroupWords;
 
-      foreach (LiteralDefinition literalDefinition in SegmentsEquatableArray.OfType<LiteralDefinition>())
-      {
-        yield return new LiteralDefinition(position++, literalDefinition.Value);
-      }
-    }
-  }
-
-  public IEnumerable<SegmentDefinition> PositionalMatchSegments
-  {
-    get
-    {
-      int position = 0;
-
-      if (!string.IsNullOrEmpty(GroupPrefix))
-      {
-        foreach (string word in GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-          yield return new LiteralDefinition(position++, word);
-        }
-      }
-
-      foreach (SegmentDefinition segmentDefinition in SegmentsEquatableArray)
-      {
-        switch (segmentDefinition)
-        {
-          case LiteralDefinition literalDefinition:
-            yield return new LiteralDefinition(position++, literalDefinition.Value);
-            break;
-          case EndOfOptionsSeparatorDefinition:
-            yield return new EndOfOptionsSeparatorDefinition(position++);
-            break;
-        }
-      }
-    }
-  }
+  public int ComputedSpecificity => WordForms[0].Specificity;
 
   public IEnumerable<ParameterDefinition> Parameters =>
     SegmentsEquatableArray.OfType<ParameterDefinition>();

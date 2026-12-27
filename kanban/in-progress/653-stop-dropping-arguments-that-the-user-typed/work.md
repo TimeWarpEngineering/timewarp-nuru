@@ -17,6 +17,7 @@ Stop dropping arguments that the user typed.
 Implementing task 653 in its claimed worktree.
 
 Checked the current emitter, syntax locator, startup branch, routing tests and task 643 surface table. The syntax locator still covers runtime DI and mediator dependencies. The model adds per-app detection for constructors in referenced assemblies. The configured-app filter now requires a hierarchical key and an equals sign. This intentionally changes flat overrides so a misspelled safety flag cannot silently run a command. The fuzz walk keeps its stdin guard and disambiguates dash-prefixed positional values.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:17:37Z
 
 ## Results
 

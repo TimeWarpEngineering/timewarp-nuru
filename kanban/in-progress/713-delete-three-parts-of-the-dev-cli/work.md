@@ -22,7 +22,7 @@ Delete three parts of the dev CLI
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 The local build cleaned the default configuration before building Release. The workflow already runs clean separately. The analyze endpoint invoked an unrestored Roslynator tool. No active callers used the manifest or ran the proof. Incoming trace handling now lives in TelemetryBehavior and telemetry-05 already exercises it.
@@ -30,6 +30,8 @@ The local build cleaned the default configuration before building Release. The w
 ## Results
 
 Removed the redundant build clean option, the analyze command and its unused tool manifest. Replaced the standalone OTLP proof with an in-process ActivityListener test for workflow stage parenting, tags, success and abort status. The shared CI assembly now compiles WorkflowStageSpan alongside its test. Existing command span tests cover incoming trace context. Removed both XML imports left by the analyze command.
+
+Review disposition: clean after 2 rounds, general reviewer only. M1 (bug) and M2 (nit) are fixed; 0 open, 0 wontfix. See `review/review-framework.md` and `review/round-2/merged.md`.
 
 ### How to validate
 

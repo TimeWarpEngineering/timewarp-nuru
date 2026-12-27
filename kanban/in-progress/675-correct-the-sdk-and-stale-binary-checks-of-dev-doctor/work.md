@@ -31,7 +31,10 @@ Verified both findings in the claimed worktree. The reader returns null for both
 ### Review
 
 - Round 1, effort 1, roster `general`: 1 bug open (M1), 1 suggestion open (M2). The fix pass addressed both findings with regression tests. Findings are under `review/round-1/`.
+- Round 2, effort 1, roster `general`, on a477412d0: M1 (bug) fixed, M2 (suggestion) fixed, M3 (nit) wontfix, 0 open. M3 notes that no command listed above compiles `self-install-command.cs`; the installed `bin/dev` was built from the fix and CI compiles the file on every run, so it does not hold the walk. Findings are under `review/round-2/`.
+- Disposition: accepted-exceptions (M3).
 
 ## Review
 
 - Round 1 requested changes. M1 now records the install time after publish succeeds. M2 now selects the diagnostic and remedy based on whether the host had a version request.
+- Round 2: Done

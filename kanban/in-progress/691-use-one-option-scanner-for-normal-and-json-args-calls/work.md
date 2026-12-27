@@ -18,6 +18,8 @@
 - Preserve the InvalidValue error for a bare JSON-valued option.
 - Keep the option error when a parameter precedes a matching literal. Cover a mistyped option and a bare value option on `promote {env} now`.
 
+- Keep RefNoteQuery.Title optional and require a value when an optional switch is explicitly passed bare.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
@@ -31,7 +33,7 @@ Confirmed that the JSON loop took just one separated value per occurrence and st
 
 ## Results
 
-Normal and `--json-args` calls now share the generated option scanner. Repeated options collect consecutive values, repeated flags are consumed, and required positionals get trailing values back unless JSON supplies them. A mistyped option can no longer replace the destination supplied by JSON. A bare JSON-valued option reports how to pass it with `--json-args`. Routes such as `promote {env} now` retain option diagnostics when the trailing literal matches. A shared argument table checks both paths, with an additional case for argv overriding a JSON list while JSON supplies the destination.
+Normal and `--json-args` calls now share the generated option scanner. Repeated options collect consecutive values, repeated flags are consumed, and required positionals get trailing values back unless JSON supplies them. A mistyped option can no longer replace the destination supplied by JSON. A bare JSON-valued option reports how to pass it with `--json-args`. Routes such as `promote {env} now` retain option diagnostics when the trailing literal matches. A bare optional switch reports a missing value without labeling the field required. A shared argument table checks both paths, with an additional case for argv overriding a JSON list while JSON supplies the destination.
 
 ### Review disposition
 
@@ -65,3 +67,11 @@ Normal and `--json-args` calls now share the generated option scanner. Repeated 
 - `tests/timewarp-nuru-tests/routing/routing-33-json-args.cs` passed 16/16.
 - `tests/timewarp-nuru-tests/auto/operation-endpoint-derivation-initializers.cs` passed 8/8.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings covering live task 690, task store access and unmatched paths.
+
+#### CI fix for run 52091918574
+
+- Smoke with `./bin/dev test tests/timewarp-nuru-tests/generator/generator-59-referenced-operation-endpoints.cs tests/timewarp-nuru-tests/routing/routing-33b-json-args-stdin-and-defaults.cs`. Expect the generated binder to preserve the constructor default for Title and require Name. Passing `--title` alone still reports a missing option value.
+- `./bin/dev build` passed with zero warnings and errors after renaming the local for TWA0023.
+- `tests/timewarp-nuru-tests/generator/generator-59-referenced-operation-endpoints.cs` passed 9/9 including the failed CI assertion for both reference types.
+- `tests/timewarp-nuru-tests/routing/routing-33b-json-args-stdin-and-defaults.cs` passed 5/5.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Two warnings covered a task store read failure and 103 unmatched paths.

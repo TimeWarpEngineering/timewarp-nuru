@@ -58,9 +58,12 @@ internal static partial class JsonArgsEmitter
     foreach (Slot slot in slots.Where(eachSlot => eachSlot.IsOption && eachSlot.OptionDefinition is not null))
     {
       string? value = slot.IsList ? $"__al_{slot.Id}" : $"__ar_{slot.Id}";
+      Fail missingOptionValueFail = slot.Required
+        ? MissingValue(slot, pattern)
+        : new("MissingValue", KeyLiteral(slot.Key), $"\"Error: Missing value for option '{Escape(slot.Key)}' in '{pattern}'.\"");
       string missing = slot.ValueShape == ValueShape.Json
         ? string.Empty
-        : $"__ok = false; {MissingValue(slot, pattern).Assign()}";
+        : $"__ok = false; {missingOptionValueFail.Assign()}";
       RouteMatcherEmitter.EmitOptionScan(stringBuilder, routeDefinition, slot.OptionDefinition!, ScanIndex, $"__av_{slot.Id}", value, missing);
     }
 

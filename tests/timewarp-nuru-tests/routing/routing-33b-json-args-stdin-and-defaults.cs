@@ -91,7 +91,7 @@ public class JsonArgsStdinAndDefaultsTests
     testTerminal.Clear();
     int missing = await nuruApp.RunAsync(["promote", "prod", "now", "--title", "--json-args", "{}"]);
     missing.ShouldBe(1);
-    testTerminal.ErrorContains("Missing required value 'title'").ShouldBeTrue();
+    testTerminal.ErrorContains("Missing value for option 'title'").ShouldBeTrue();
   }
 
   public static async Task Should_not_call_an_argv_conversion_failure_a_json_type_error()

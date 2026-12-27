@@ -27,6 +27,9 @@
 - Test VerifierUnavailable, GhUnavailable, the install-gh message and a null doctor result.
 - M4. Replace removed CSS color examples and claims with the samples’ ANSI colors.
 
+- Check for new callers of the old Amuru API (WithFile, WithProject, string run ids) after the coordinator’s resume.
+- Keep both sides’ intent. The host handles integration, CI and merge.
+
 ## Session
 
 Verified the current pack items and warning settings. The main project is source/timewarp-nuru/timewarp-nuru.csproj. Keep the decompiler output copy because the main package reads it from the analyzer build.
@@ -42,10 +45,17 @@ Removed the unused central version for the two deleted references. Test apps dis
 - Conflict: ci found origin/master (942af4d57) conflicting in tools/dev-cli/endpoints/build-command.cs; implement merges that commit and resolves (try 2 of 2) — 2026-12-27T14:05:56Z
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T14:35:52Z
 - Implement oracle: implement-fix-5 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T14:48:38Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), audit deferred to verify — 2026-12-27T14:56:04Z
+- Implement oracle: implement-fix-6 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T15:08:09Z
+- Conflict: verify found origin/master (a0e8fc663) conflicting in tests/scripts/run-all-tests.cs, tests/scripts/run-nuru-tests.cs, tests/scripts/run-repl-tests.cs, tests/scripts/run-tests-sequential.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T14:56:10Z
 
 ### Resume 2026-12-27
 
 The earlier commit eef71d2a3 already contains the package updates and packaging changes. Preserved the published history and made the compatibility fixes separately. The implement oracle prohibits merging master. The host handles integration. The first audit failed at verify-build on the old API calls. No excluded_files setting or extra tool separator remained. The WithProject calls belong to other builders.
+
+### PR 536 resume
+
+The remote head ff1dbd94f conflicted only in work.md. The local resume commits through af0aa2063 reconcile that file. No product file changed since 5be127760, so the recorded build and focused tests below still apply.
 
 ## Results
 
@@ -137,6 +147,25 @@ Reproduced exit 255 with an empty PATH. Amuru beta.19 reports a missing executab
 - Round 5 (effort 2, roster general) reviewed the changes since round 4 up to 742bfcd8c, which is the fix for M3 and M4. Both are fixed and there are no new findings. No targeted command was run.
 - Disposition: clean after five rounds. Final counts are one bug fixed (M3), three suggestions fixed (M1, M2, M4), zero nits, zero open and zero wontfix. The rounds are in `review/round-1/` to `review/round-5/`, and the budget is in `review/review-framework.md`.
 - Still to do before merge: CI has not run on the fix commits. GitHub reports PR 536 as conflicting with master, while a local trial merge with cab74c83d is clean and carries the M3 fix into the moved `green-key-ledger-io.cs`.
+
+#### PR 536 resume validation
+
+- Smoke with `git merge-tree --write-tree --name-only HEAD origin/master`. The preview against 0980ae2fa completed without conflicts and kept the missing-tool check in the moved green-key-ledger-io.cs.
+- Expect TimeWarp.Nuru.Tests as the test assembly name and warning promotion without a CS8785 exception. Both were present in the preview.
+- Searched source, tools, tests, runfiles and samples in the preview. No WithFile calls remain. WithProject is used only by Build, Restore, Publish and MsBuild. The gh download takes the numeric DatabaseId.
+
+- 2026-12-27T14:55:58Z — `ganda repo audit --fix` refused the older source-file-line-cap baseline. All nine errors were shrink-only entries removed on origin/master. The task has no line-cap baseline diff. 46 checks passed and three notices were reported. Verify must integrate the newer baseline and repeat the audit.
+- During audit origin/master advanced to a0e8fc663. A second merge-tree preview found modify/delete conflicts for run-all-tests.cs, run-nuru-tests.cs, run-repl-tests.cs and run-tests-sequential.cs in tests/scripts. Commit 5920c9559 retired these runners. Keep the deletions during integration because this branch only migrated those scripts to the new API. No new obsolete calls appeared in the incoming changes.
+
+#### Verify conflict fix against a0e8fc663
+
+- Integrated origin/master into task 708. Kept task 717’s removal of the four obsolete scripts and retained the Amuru file targets in the active runners. Preserved the task branch’s additional validation notes.
+- No retired script references remain in tests, tools, source or workflows. Checked source, tools, tests, runfiles and samples again for old Amuru run calls. No new callers were found.
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` and `./bin/dev build` passed.
+- Smoke with `./bin/dev test tests/timewarp-nuru-tests/devcli/dev-test-{01-session,02-endpoint}.cs`. Expect serial execution and a nonzero status on failure.
+- `tests/timewarp-nuru-tests/devcli/dev-test-01-session.cs` passed 13 tests.
+- `tests/timewarp-nuru-tests/devcli/dev-test-02-endpoint.cs` passed 8 tests.
+- `ganda repo audit --fix` passed 47 checks with zero failures. Three notices covered other active tasks, an unreadable task record and 84 unmatched paths.
 
 ## Learnings
 

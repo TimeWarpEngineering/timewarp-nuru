@@ -25,6 +25,7 @@ namespace TimeWarp.Nuru.Tests.Telemetry
   using System.Collections.Concurrent;
   using System.Net;
   using System.Net.Sockets;
+  using Microsoft.Extensions.DependencyInjection;
   using Microsoft.Extensions.Logging;
   using OpenTelemetry.Exporter;
 
@@ -131,6 +132,38 @@ namespace TimeWarp.Nuru.Tests.Telemetry
       paths.ShouldNotContain("/");
     }
 
+    public static async Task Should_export_cached_and_new_service_logs_on_the_second_run()
+    {
+      using Tel04Environment tel04Environment = new();
+      using Tel04OtlpSink firstTel04OtlpSink = new();
+      using Tel04OtlpSink secondTel04OtlpSink = new();
+      Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+      using TestTerminal testTerminal = new();
+      await using NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
+        .UseTelemetry()
+        .ConfigureServices(serviceCollection =>
+        {
+          serviceCollection.AddSingleton<ITel04Early, Tel04Early>();
+          serviceCollection.AddSingleton<ITel04Late, Tel04Late>();
+        })
+        .Map("tel04-first").WithHandler((ITel04Early tel04Early) => tel04Early.Write()).AsCommand().Done()
+        .Map("tel04-second").WithHandler((ITel04Early tel04Early, ITel04Late tel04Late) =>
+        {
+          tel04Early.Write();
+          tel04Late.Write();
+        }).AsCommand().Done()
+        .Build();
+
+      Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", firstTel04OtlpSink.Prefix);
+      (await nuruApp.RunAsync(["tel04-first"])).ShouldBe(0);
+      firstTel04OtlpSink.LogBody.ShouldContain("tel04 early");
+      Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", secondTel04OtlpSink.Prefix);
+      (await nuruApp.RunAsync(["tel04-second"])).ShouldBe(0);
+      secondTel04OtlpSink.LogBody.ShouldContain("tel04 early");
+      secondTel04OtlpSink.LogBody.ShouldContain("tel04 late");
+    }
+
     public static async Task Should_export_command_span_from_UseTelemetry_alone()
     {
       using Tel04Environment tel04Environment = new();
@@ -160,6 +193,33 @@ namespace TimeWarp.Nuru.Tests.Telemetry
       paths.ShouldContain("/v1/logs");
       paths.ShouldNotContain("/v1/traces");
     }
+  }
+
+  public interface ITel04Early
+  {
+    void Write();
+  }
+
+  public sealed class Tel04Early(ILogger<Tel04Early> logger) : ITel04Early
+  {
+    private static readonly Action<ILogger, Exception?> LogEarly =
+      LoggerMessage.Define(LogLevel.Information, new EventId(2), "tel04 early");
+
+    public void Write() => LogEarly(logger, null);
+  }
+
+  public interface ITel04Late
+  {
+    void Write();
+  }
+
+  public sealed class Tel04Late(ILoggerFactory loggerFactory) : ITel04Late
+  {
+    private static readonly Action<ILogger, Exception?> LogLate =
+      LoggerMessage.Define(LogLevel.Information, new EventId(3), "tel04 late");
+    private readonly ILogger Logger = loggerFactory.CreateLogger("Tel04Late");
+
+    public void Write() => LogLate(Logger, null);
   }
 
   public sealed class Tel04Environment : IDisposable
@@ -212,6 +272,7 @@ namespace TimeWarp.Nuru.Tests.Telemetry
     }
 
     public string Prefix { get; }
+    public string LogBody { get; private set; } = "";
 
     public async Task<string[]> WaitForPathsAsync(params string[] expected)
     {
@@ -250,7 +311,17 @@ namespace TimeWarp.Nuru.Tests.Telemetry
         }
 
         PathsConcurrentQueue.Enqueue(httpListenerContext.Request.Url!.AbsolutePath);
-        await httpListenerContext.Request.InputStream.CopyToAsync(Stream.Null);
+        if (httpListenerContext.Request.Url.AbsolutePath == "/v1/logs")
+        {
+          using MemoryStream memoryStream = new();
+          await httpListenerContext.Request.InputStream.CopyToAsync(memoryStream);
+          LogBody += System.Text.Encoding.UTF8.GetString(memoryStream.ToArray());
+        }
+        else
+        {
+          await httpListenerContext.Request.InputStream.CopyToAsync(Stream.Null);
+        }
+
         httpListenerContext.Response.StatusCode = 200;
         httpListenerContext.Response.Close();
       }

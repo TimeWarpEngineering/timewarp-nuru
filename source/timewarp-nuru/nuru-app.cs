@@ -37,6 +37,7 @@
 //   the start of RunAsync, from generated code.
 // - RouteForwarder is set when the builder calls AddServeRoute() (TimeWarp.Nuru.Daemon); null runs
 //   every route in this process.
+// - TelemetryLoggerFactory forwards cached loggers to the current run. FlushTelemetryAsync owns the target.
 // - FlushTelemetryAsync(timeoutMs): returns immediately when no provider exists. Tracer provider, meter
 //   provider and logger factory shut down in parallel; shutdown exports what is buffered, and the whole
 //   flush waits at most the timeout (a blackholed endpoint costs that long; export threads are
@@ -103,6 +104,26 @@ public partial class NuruApp : IAsyncDisposable
   internal bool ReplOwnsCancellation => Volatile.Read(ref ReplCancellationDepth) > 0;
   public ReplOptions? ReplOptions { get; init; }
   public ILoggerFactory? LoggerFactory { get; set; }
+
+  [EditorBrowsable(EditorBrowsableState.Never)]
+  public ILoggerFactory TelemetryLoggerFactory { get; }
+
+  private sealed class ForwardingLoggerFactory(NuruApp nuruApp) : ILoggerFactory
+  {
+    public ILogger CreateLogger(string categoryName) => new ForwardingLogger(nuruApp, categoryName);
+    public void AddProvider(ILoggerProvider provider) => nuruApp.LoggerFactory?.AddProvider(provider);
+    public void Dispose() { }
+  }
+
+  private sealed class ForwardingLogger(NuruApp nuruApp, string categoryName) : ILogger
+  {
+    private ILogger CurrentLogger => nuruApp.LoggerFactory?.CreateLogger(categoryName) ?? NullLogger.Instance;
+
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => CurrentLogger.BeginScope(state);
+    public bool IsEnabled(LogLevel logLevel) => CurrentLogger.IsEnabled(logLevel);
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+      CurrentLogger.Log(logLevel, eventId, state, exception, formatter);
+  }
 
   public IShellCompletionProvider? ShellCompletionProvider { get; set; }
 
@@ -179,6 +200,7 @@ public partial class NuruApp : IAsyncDisposable
   public NuruApp(ITerminal? terminal = null)
   {
     OwnTerminal = terminal ?? TimeWarpTerminal.Default;
+    TelemetryLoggerFactory = new ForwardingLoggerFactory(this);
   }
 
   public const int DefaultTelemetryFlushTimeoutMs = 2000;

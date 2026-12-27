@@ -18,7 +18,7 @@
 // Assertions read the generator diagnostics and the generated resolution expression.
 // The reference filter mirrors a consumer build, which loads TimeWarp.Nuru.Analyzers as an analyzer only.
 // The service field reads the running app's factory, which the app passes in; with nothing reading configuration it is null.
-// UseTelemetry() logs through app.LoggerFactory, which the app passes to EnsureServicesInitialized; the service logger falls back to a NullLogger when telemetry is off at runtime.
+// UseTelemetry() logs through app.TelemetryLoggerFactory, which the app passes to EnsureServicesInitialized; the service logger falls back to a NullLogger when telemetry is off at runtime.
 // Without a generated mediator the handler is constructed in the route method, and the options section key strips the Options suffix.
 #endregion
 
@@ -250,7 +250,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen69EndpointConstructorLoggerWarning
       GeneratorRun generatorRun = Run(Source);
 
       generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
-      generatorRun.GeneratedSource.ShouldContain("EnsureServicesInitialized(app, null, app.LoggerFactory);");
+      generatorRun.GeneratedSource.ShouldContain("EnsureServicesInitialized(app, null, app.TelemetryLoggerFactory);");
       generatorRun.GeneratedSource.ShouldContain("__fw_ILogger_Gen69Service = (__nuruLoggerFactory?.CreateLogger<global::Gen69Service>()");
       generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
 

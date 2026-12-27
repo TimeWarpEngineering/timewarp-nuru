@@ -11,7 +11,7 @@
 //   fully qualified, so they cannot clash with the user's usings.
 // - HttpClient field names strip `global::` first because a global-namespace type has no dot.
 // - Explicit AddLogging creates a factory on first use in each app. It takes precedence over the
-//   telemetry factory (app.LoggerFactory) created by RunAsync_Intercepted.
+//   forwarding factory (app.TelemetryLoggerFactory) that follows each run.
 // - The logger source is chosen per app: app B never logs through app A's factory, and an app with neither
 //   gets NullLogger. Code emitted once for every app (service framework fields, behavior instances, the
 //   mediator container) reads `__nuruLoggerFactory`, which EnsureServicesInitialized sets from the running
@@ -128,7 +128,7 @@ internal static partial class InterceptorEmitter
       return GetLoggerFactoryFieldName(appIndex, generatorModel.AppsEquatableArray.Length);
 
     if (HasLoggerFactorySource(appModel))
-      return "app.LoggerFactory";
+      return "app.TelemetryLoggerFactory";
 
     return null;
   }

@@ -7,8 +7,8 @@
 #region Design
 // The logger factory source is chosen per app (see InterceptorEmitter.GetLoggerFactorySource)
 // and has two shapes: a per-app __loggerFactory built from AddLogging (the lambda body, or no
-// providers for a parameterless AddLogging(); non-null), or app.LoggerFactory for telemetry
-// logging (nullable, so the expression falls back to a NullLogger). With neither, the logger is a
+// providers for a parameterless AddLogging(); non-null), or app.TelemetryLoggerFactory for telemetry
+// logging (forwards to the current run or a NullLogger). With neither, the logger is a
 // NullLogger and NURU_H007 warns. Code shared by every app in the compilation reads CurrentAppFactory
 // instead, a nullable field EnsureServicesInitialized sets to the running app's source. Types are
 // matched by full name, so a user interface whose name merely contains "ILogger" is resolved as an

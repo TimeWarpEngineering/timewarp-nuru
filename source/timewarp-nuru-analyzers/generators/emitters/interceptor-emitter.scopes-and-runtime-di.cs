@@ -10,7 +10,7 @@
 //   registrations extracted at compile time) and GetServiceProvider. A service whose type equals its
 //   implementation type uses the single type parameter form.
 // - A per-app LoggerFactory is emitted only for explicit AddLogging(); telemetry uses the runtime
-//   `app.LoggerFactory`. AddLogging() with no configure delegate yields a factory with no providers.
+//   `app.TelemetryLoggerFactory`. AddLogging() with no configure delegate yields a factory with no providers.
 // - Configure lambda bodies are normalized to end with a semicolon; HttpClient configuration handles both
 //   block and expression bodies.
 #endregion

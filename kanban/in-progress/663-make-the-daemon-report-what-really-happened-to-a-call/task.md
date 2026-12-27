@@ -6,11 +6,11 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-hosts-05:** A call that arrives as the server goes idle is cancelled or fails.
-- [ ] **RR-hosts-07:** Constructed: one failed connection can stop the server or go unanswered.
-- [ ] **RR-hosts-08:** Constructed: serve --stop says the server stopped when it still answers after 10 seconds.
-- [ ] **RR-hosts-09:** A failed forward looks the same as a failed command.
-- [ ] **RR-hosts-10:** The reason a background server failed to start is thrown away.
+- [x] **RR-hosts-05:** A call that arrives as the server goes idle is cancelled or fails.
+- [x] **RR-hosts-07:** Constructed: one failed connection can stop the server or go unanswered.
+- [x] **RR-hosts-08:** Constructed: serve --stop says the server stopped when it still answers after 10 seconds.
+- [x] **RR-hosts-09:** A failed forward looks the same as a failed command.
+- [x] **RR-hosts-10:** The reason a background server failed to start is thrown away.
 
 ## What to do
 

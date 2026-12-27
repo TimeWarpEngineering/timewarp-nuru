@@ -31,6 +31,14 @@ Round 1 addressed M1–M3. Both hosts return allocation failures through their n
 
 Round 2 addressed M5 and M6. The runner observes handler faults through the task as the CLI does, catches cancellation separately and runs the problem renderer in the call context. A failed or cancelled renderer preserves the original diagnostic. This removes the dead guard and both general catches without adding the proposed CA1031 suppressions, which the task did not authorize.
 
+### Review disposition
+
+Accepted exceptions after 3 rounds at effort 2 on the general axis, with 0 open findings.
+
+- Fixed: M1 and M5 (bugs), M2 and M6 (suggestions), M3 (nit).
+- Wontfix: M4 (nit). A decimal result can become a wrong number in structured content under a comma-decimal culture. This is a constructed trigger, because no org machine or command is known to run a host under such a culture.
+- Trail: `review/review-framework.md` and `review/round-1/` through `review/round-3/`.
+
 ### How to validate
 
 Smoke the served app with CLI and MCP calls, then exercise local MCP JSON tools, failed bindings, concurrent handlers and cancellation with the focused files below. Expect one server PID, typed results without console logs, isolated output and cancellation, and matching rendered errors.
@@ -70,3 +78,4 @@ Smoke cancellation during concurrent calls, daemon disconnects and a failing ren
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Blocked — open M5, M6
+- Round 3: Done

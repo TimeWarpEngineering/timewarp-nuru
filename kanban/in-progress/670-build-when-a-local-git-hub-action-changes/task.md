@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-devcli-06:** A pull request that changes only a local GitHub action skips build and test.
-- [ ] **RR-ci-tool-11:** The list of paths that cannot break the build is kept in three places.
+- [x] **RR-devcli-06:** A pull request that changes only a local GitHub action skips build and test.
+- [x] **RR-ci-tool-11:** The list of paths that cannot break the build is kept in three places.
 
 ## What to do
 

@@ -14,8 +14,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-parsing-16:** Documentation drift: the pattern rules and the parsing readme.
-- [ ] **RR-repl-19:** Documentation drift: the REPL guides.
+- [x] **RR-parsing-16:** Documentation drift: the pattern rules and the parsing readme.
+- [x] **RR-repl-19:** Documentation drift: the REPL guides.
 
 ## What to do
 

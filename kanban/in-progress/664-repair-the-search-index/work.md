@@ -25,7 +25,7 @@ Repair the search index
 
 - Round 1: Blocked — open M1, M2
 - Fix pass 2 addressed M1 and M2. The invocation guide identifies the indexed fields. The changelog explains the cache reset, recovery commands and public API changes. The readme and search skill describe the executable timestamp check.
-
+- Round 2: Done
 ## Notes
 
 Confirmed the five findings against the claimed tree. Rebuild already skips unresolved paths, but a process start failure could still escape the client. The missing-program test calls the client directly. The rebuild test also puts a missing entry before a working one.
@@ -54,3 +54,11 @@ Search refreshes a CLI when its executable is newer than the indexed UTC timesta
 - `./bin/dev build` passed.
 - `./bin/dev test tests/timewarp-nuru-search-tests/search-07-cli-key.cs` passed all 8 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 104 unmatched paths.
+
+### Review disposition
+
+- Rounds: 2. Roster `general`; effort 2 in round 1, effort 1 in round 2.
+- Outcome: `accepted-exceptions`, 0 open.
+- Final counts: suggestion 1 fixed (M1); nit 1 fixed (M2) and 1 wontfix (M3); no bugs.
+- M3 (nit, wontfix, constructed trigger): when an upgraded executable reports a different app name, the entry under the old name stays in the index. No org CLI was found that does this. `nuru index clear --cli <old name>` removes the entry.
+- Files: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.

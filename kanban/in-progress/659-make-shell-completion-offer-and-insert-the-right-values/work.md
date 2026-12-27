@@ -63,9 +63,3 @@ Shell and REPL completion now offer only commands the app can route. The generat
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Done
-
-## Parked
-
-2026-12-27 at ci: PR #491 CI still pending after wait timeout; refusing merge.
-
-No failing command output.

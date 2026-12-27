@@ -14,6 +14,7 @@
 2026-12-28. Confirmed the two invoke paths, both console helpers and the separate MCP result mappers still exist. Task 663 landed the sealed result with NuruForwardOutcome.
 
 The hosts share internal core types through friend assembly grants. ConsoleRedirect lives beside NuruConsoleRouter so process writer access stays in the existing console boundary. MCP uses the same stderr-first error ordering for both paths. Fixed TWA0023 naming diagnostics in four MCP test files to run the focused suites. The sample build needed Configuration=Release to locate the build task produced by dev build.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T18:23:10Z
 
 ## Results
 

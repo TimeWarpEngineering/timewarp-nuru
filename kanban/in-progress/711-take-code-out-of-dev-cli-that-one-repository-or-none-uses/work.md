@@ -22,7 +22,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 - The shared release pipeline still calls FindDebugAssemblies. Its entry reader and ReadAssemblyBuildInfo stay shared. Nuru's workflow and tests compile the two local members through a partial class.
@@ -33,6 +33,12 @@
 ## Results
 
 DevCli now reads only `.tools/timewarp/dev-cli/dev.jsonc`. Move older configurations there before upgrading or the readers will use defaults. The locator returns a nullable path and RepoConfigService now uses a parameterless constructor. Nuru's package entry list and named assembly check now compile only with Nuru's tooling and tests. The shared release check still scans packages for debug assemblies. Removed the unused parser wrapper and tree stamp, retained the repository cache hook, and documented which cache errors propagate.
+
+### Review disposition
+
+- Clean after two rounds with the `general` reviewer (effort 3, then effort 2).
+- Final counts are 0 open, 4 fixed (M1 to M4, all suggestions) and 0 wontfix.
+- See `review/review-framework.md`, `review/round-1/merged.md` and `review/round-2/merged.md`.
 
 ### How to validate
 

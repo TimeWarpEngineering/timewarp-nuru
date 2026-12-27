@@ -4,6 +4,7 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T08:57:05Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 18cb817b-5c04-4818-93e5-8cc4dc2ea383, max-turns 120, artifacts verdict.json — 2026-12-27T09:01:10Z
 - Fix pass 2 addressed M1 through M4 from round 1. The behavior test uses separate routes for the string and integer because NURU_S002 rejects consecutive optional positionals.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T09:06:25Z
 
 ## Goal (implementer restatement)
 

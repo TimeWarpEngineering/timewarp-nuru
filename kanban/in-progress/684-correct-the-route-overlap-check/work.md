@@ -1,0 +1,37 @@
+## Session
+
+- Implemented in task/684-correct-the-route-overlap-check on 2026-12-27.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T08:10:04Z
+
+## Goal (implementer restatement)
+
+Correct the route overlap check
+- **RR-parsing-07:** Constructed: NURU_R003 calls a route unreachable when it can run.
+- **RR-parsing-08:** Constructed: NURU_R001 compares the wrong options.
+- **RR-parsing-09:** Constructed: route aliases are left out of the overlap check.
+- Call a route unreachable only when the first route also accepts everything the second one does.
+- Compare options by position. Include aliases. task 695 gives aliases their final form, and this task does not wait for it.
+- **Fix:** report a route only when the first one also has each of its options and takes at least as many positionals. Partial overlap needs its own message, or none, because the score already decides it.
+- **Fix:** both routes have the same structure signature at this point, so compare options by position, as the parameters above are.
+- **Fix:** add one entry per alias to the groups, with the alias words in place of the group prefix and literals.
+
+- Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+Confirmed the validator grouped only canonical routes, matched absent short forms to one another, and reported every lower-scoring route sharing a required signature. The matcher emits aliases in their declaring route's dispatch order. The validator keeps that order and uses the declaration for source locations.
+
+The grouped fluent fixture produced NURU_I001 because the generator could not trace the builder. The passing alias fixture exercises multiword replacements without a separate group prefix.
+
+## Results
+
+The overlap validator checks that an earlier route accepts the later route's options and positional inputs before reporting NURU_R003. It compares option constraints by position for NURU_R001 and checks aliases against canonical routes and other aliases for all three diagnostics.
+
+### How to validate
+
+- Smoke — run the build, focused generator file and repository audit below.
+- Expect — partial overlaps compile without NURU_R003, full shadows still report it, only differing option constraints trigger NURU_R001, and duplicate aliases report NURU_R002 at the declaration.
+- `./bin/dev build` passed after correcting analyzer naming and brace diagnostics.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-30-nuru-r003-overlap.cs` passed all 8 tests.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The report mentions task 683, a task store read failure and 104 unmatched paths.

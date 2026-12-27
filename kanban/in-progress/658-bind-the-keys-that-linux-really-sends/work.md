@@ -28,7 +28,7 @@ Bind the keys that Linux really sends
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Blocked — open M5
 ## Notes
 
 - Confirmed both findings against the claimed source. Before editing, a .NET 11 Linux PTY reported LF as Ctrl+Enter, 0x1f as Ctrl+D7 and BS as Ctrl+Backspace. Alt with =, quote, <, > and _ had no usable key code. Alt+. produced Alt+OemPeriod and Alt+M/P/N produced their letter codes when sent as individual chords.
@@ -58,4 +58,7 @@ Expect — Default and Emacs each pass nine byte sequences. Vi and VSCode each p
 
 - Round 1 (effort 2, roster general), reviewed commit eb5c45f20d7b56a41d322ba225f6685b3f742db2. Open: 1 bug (M1), 1 suggestion (M2), 2 nits (M3, M4). Fixed: 0. Wontfix: 0.
 - Fix pass addressed M1 with line-scoped signal handling and a handler regression test, M2 with Linux standalone PTY execution, M3 with the corrected session Design and M4 with an Unreleased entry. Findings are under `review/round-1/`.
+- Round 2 (effort 2, roster general), reviewed commit 5118ee310dbb1ad1428f40259681999f34d62b6a. Fixed: M1, M2, M3, M4. Open: 1 bug (M5). Wontfix: 0.
+- M5: the standalone phase now starts `python3`, but the self-hosted runner image `twe-runner-02:latest` that runs `test-standalone` for this repo's pull requests has no `python3`. The recorded validation ran the script directly and not the standalone phase.
+- Disposition: pending. A fix pass is needed for M5.
 - The restatement matches the task, so no misread was recorded.

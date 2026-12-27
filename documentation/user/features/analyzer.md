@@ -91,19 +91,17 @@ grouping (`-la` meaning `-l -a`) is not supported.
 
 ### NURU_P004: Invalid Type Constraint
 
-**Problem**: Using unsupported or misspelled type names
+A type constraint must start with a letter or underscore. The remaining characters can be letters, digits, or underscores.
 
 ```csharp
-// ❌ Error: 'integer' is not supported
-builder.Map("process {id:integer}").WithHandler(handler).AsCommand().Done();
+// ❌ NURU_P004 because the name contains a hyphen
+builder.Map("process {id:my-type}").WithHandler(handler).AsCommand().Done();
 
-// ✅ Correct: Use 'int'
+// ✅ Use int for an integer ID
 builder.Map("process {id:int}").WithHandler(handler).AsCommand().Done();
 ```
 
-**Supported types**: `string`, `int`, `float`, `double`, `bool`, `DateTime`, `Guid`, `long`, `decimal`, `TimeSpan`, `uri`
-
-See [Supported Types](../reference/supported-types.md) for complete list.
+A valid identifier such as `integer` passes the parser. If the analyzer cannot resolve the name, it reports NURU_S010. See [Supported Types](../reference/supported-types.md).
 
 ### NURU_S001: Duplicate Parameter Names
 

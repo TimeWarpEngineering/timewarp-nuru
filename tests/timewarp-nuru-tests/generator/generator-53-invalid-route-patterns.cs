@@ -87,6 +87,18 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen53InvalidRoutePatterns
       generated.ShouldNotContain($"// Route: {pattern}");
     }
 
+    public static async Task Should_suggest_a_single_pair_of_parameter_braces()
+    {
+      AssertDiagnosedAndNotEmitted("deploy <env>", "NURU_P001", "use curly braces: {env}");
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_diagnose_invalid_constraint_names()
+    {
+      AssertDiagnosedAndNotEmitted("use {value:not-a-type}", "NURU_P004", "Invalid type constraint 'not-a-type' - use a valid identifier");
+      await Task.CompletedTask;
+    }
+
     public static async Task Should_diagnose_adjacent_parameters_and_not_emit_route()
     {
       AssertDiagnosedAndNotEmitted

@@ -55,9 +55,7 @@ public record InvalidTypeConstraintError(
 ) : ParseError(Position, Length)
 {
   public override string ToString() =>
-    $"Error at position {Position}: Invalid type constraint '{InvalidType}'. " +
-    $"Built-in types: {BuiltInTypeNames.SupportedList}. " +
-    "For custom types, ensure you register an IRouteTypeConverter and use a valid identifier name (e.g., 'fileinfo', 'MyType').";
+    $"Error at position {Position}: Invalid type constraint '{InvalidType}' - use a valid identifier.";
 }
 
 public record InvalidCharacterError(

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S dotnet --
 
 #region Purpose
-// Pins option-description boundaries, parameter-name shape, and built-in type error text.
+// Pins option-description boundaries, parameter-name shape, and pattern error messages.
 #endregion
 
 #region Design
@@ -20,39 +20,6 @@ public class OptionDescriptionBoundaryTests
 {
   [ModuleInitializer]
   internal static void Register() => RegisterTests<OptionDescriptionBoundaryTests>();
-
-  private static readonly string[] BuiltInTypes =
-  [
-    "string",
-    "int",
-    "byte",
-    "sbyte",
-    "short",
-    "ushort",
-    "uint",
-    "ulong",
-    "long",
-    "float",
-    "double",
-    "decimal",
-    "bool",
-    "char",
-    "DateTime",
-    "Guid",
-    "TimeSpan",
-    "uri",
-    "Uri",
-    "fileinfo",
-    "FileInfo",
-    "directoryinfo",
-    "DirectoryInfo",
-    "ipaddress",
-    "IPAddress",
-    "dateonly",
-    "DateOnly",
-    "timeonly",
-    "TimeOnly"
-  ];
 
   public static async Task Should_keep_end_of_options_after_option_description()
   {
@@ -167,12 +134,21 @@ public class OptionDescriptionBoundaryTests
     await Task.CompletedTask;
   }
 
-  public static async Task Should_list_every_built_in_type_on_invalid_constraint()
+  public static async Task Should_suggest_one_pair_of_braces_for_angle_brackets()
   {
-    foreach (string typeName in BuiltInTypes)
-    {
-      Should.NotThrow(() => PatternParser.Parse($"use {{value:{typeName}}}"));
-    }
+    PatternException patternException = Should.Throw<PatternException>(() => PatternParser.Parse("deploy <env>"));
+
+    patternException.ParseErrors.ShouldNotBeNull();
+    InvalidParameterSyntaxError invalidParameterSyntaxError = patternException.ParseErrors.OfType<InvalidParameterSyntaxError>().Single();
+    invalidParameterSyntaxError.Suggestion.ShouldBe("env");
+    invalidParameterSyntaxError.ToString().ShouldEndWith("use curly braces: {env}");
+
+    await Task.CompletedTask;
+  }
+
+  public static async Task Should_check_constraint_syntax_before_type_resolution()
+  {
+    Should.NotThrow(() => PatternParser.Parse("use {when:DateTimeOffset} {n:Int32} {value:MyType}"));
 
     PatternException patternException = Should.Throw<PatternException>(() =>
       PatternParser.Parse("use {value:not-a-type}")
@@ -180,15 +156,7 @@ public class OptionDescriptionBoundaryTests
 
     patternException.ParseErrors.ShouldNotBeNull();
     InvalidTypeConstraintError invalidTypeConstraintError = patternException.ParseErrors.OfType<InvalidTypeConstraintError>().Single();
-    string message = invalidTypeConstraintError.ToString();
-    const string Marker = "Built-in types: ";
-    int start = message.IndexOf(Marker, StringComparison.Ordinal);
-    start.ShouldBeGreaterThanOrEqualTo(0);
-    string remainder = message[(start + Marker.Length)..];
-    int end = remainder.IndexOf('.', StringComparison.Ordinal);
-    end.ShouldBeGreaterThan(0);
-    string[] listed = remainder[..end].Split(", ");
-    listed.ShouldBe(BuiltInTypes);
+    invalidTypeConstraintError.ToString().ShouldEndWith("Invalid type constraint 'not-a-type' - use a valid identifier.");
 
     await Task.CompletedTask;
   }

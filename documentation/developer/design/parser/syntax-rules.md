@@ -75,25 +75,17 @@ single-dash options.
 
 ### NURU_P004: Invalid Type Constraint
 
-Type constraints must be one of the supported types.
-
-**Supported types:** `string`, `int`, `double`, `bool`, `DateTime`, `Guid`, `long`, `decimal`, `TimeSpan`
+A type constraint must start with a letter or underscore. The remaining characters can be letters, digits, or underscores.
 
 ```csharp
-// ❌ Error: Unsupported type 'integer'
-.Map("process {id:integer}", handler);
+// ❌ NURU_P004 because the name contains a hyphen
+builder.Map("process {id:my-type}").WithHandler(handler).AsCommand().Done();
 
-// ❌ Error: Unsupported type 'float'
-.Map("calc {value:float}", handler);
-
-// ✅ Correct: Use 'int'
-.Map("process {id:int}", handler);
-
-// ✅ Correct: Use 'double' for floating point
-.Map("calc {value:double}", handler);
+// ✅ Use int for an integer ID
+builder.Map("process {id:int}").WithHandler(handler).AsCommand().Done();
 ```
 
-**Why:** Only explicitly supported types ensure proper parameter binding and type conversion.
+A valid identifier such as `integer` passes the parser. If the analyzer cannot resolve the name, it reports NURU_S010. See [Supported Types](../../../user/reference/supported-types.md).
 
 ### NURU_P005: Invalid Character
 

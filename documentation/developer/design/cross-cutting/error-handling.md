@@ -68,7 +68,7 @@ The Parser builds an AST from tokens and validates syntax correctness. Parse err
 - **NURU_P001**: Invalid parameter syntax (`<param>` instead of `{param}`)
 - **NURU_P002**: Unbalanced braces (`deploy {env` missing `}`)
 - **NURU_P003**: Invalid option format (`-verbose` should be `--verbose`)
-- **NURU_P004**: Invalid type constraint (`{id:integer}` should be `{id:int}`)
+- **NURU_P004**: The constraint in `{id:my-type}` contains a hyphen. Start with a letter or underscore and use only letters, digits, and underscores. Unknown identifiers trigger NURU_S010. See [Supported Types](../../../user/reference/supported-types.md).
 - **NURU_P005**: Invalid character (unsupported characters in pattern)
 - **NURU_P006**: Unexpected token (parser encountered unexpected syntax)
 - **NURU_P007**: Null route pattern (pattern string is null)

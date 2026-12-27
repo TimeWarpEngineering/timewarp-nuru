@@ -106,7 +106,7 @@ internal sealed partial class Parser
       }
 
       string baseType = typeConstraint.TrimEnd('?');
-      if (!IsValidTypeConstraint(baseType))
+      if (!IsValidIdentifierFormat(baseType))
       {
         AddParseError
         (
@@ -232,7 +232,6 @@ internal sealed partial class Parser
     if (token.Value.StartsWith('<', StringComparison.Ordinal) && token.Value.EndsWith('>', StringComparison.Ordinal))
     {
       string paramName = token.Value[1..^1];
-      string suggestion = $"{{{paramName}}}";
 
       AddParseError
       (
@@ -241,7 +240,7 @@ internal sealed partial class Parser
           token.Position,
           token.Length,
           token.Value,
-          suggestion
+          paramName
         )
       );
     }

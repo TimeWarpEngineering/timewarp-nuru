@@ -25,7 +25,7 @@ Delete the runtime API from before the generator
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Fix pass 2 addressed M1 and M2. Checked the glossary example against IRouteTypeConverter and searched documentation for the removed names. The migration guide already directs readers to AddRepl. Dated history remains unchanged.
@@ -38,6 +38,13 @@ Delete the runtime API from before the generator
 ## Results
 
 Removed the obsolete runtime converter registry, compiled route builders, unused options and suppression attribute, broken entry-point extensions, NuruTestContext, AddReplOptions and delegate-based Map overloads. ConfigureHelp retains its null check and uses generator extraction without running the callback at runtime. BooleanConverter, public HelpOptions properties, AddConfiguration and CompiledRoute remain available. Generated routes now cover the missing date and time conversions, and the builder reference and glossary describe the supported APIs. Unreleased lists the breaking removals and migration steps.
+
+### Review disposition
+
+- Rounds: 2, effort 1, roster general.
+- Final counts: 0 bugs, 2 suggestions (M1 and M2, both fixed), 0 nits, 0 open.
+- Disposition: clean.
+- Records: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
 
 ### How to validate
 

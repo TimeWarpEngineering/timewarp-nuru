@@ -13,6 +13,7 @@
 Task 657 implementer, 2026-12-27. Confirmed Clear only cleared memory, Dispose saved on exit, and Save rewrote in place keeping the first copy.
 
 The default-location test explicitly enabled persistence under the developer profile. The shared test runtime switch now disables the default in standalone and combined tests. Persistence tests opt in with temporary paths. The initial build flagged comment placement and naming. Two runfiles required parameter naming and array assertion fixes.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:14:18Z
 
 ## Results
 

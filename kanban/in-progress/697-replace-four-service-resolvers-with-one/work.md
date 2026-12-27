@@ -20,6 +20,7 @@ Round 1 fix M2 distinguishes an unsupported registration from a missing dependen
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T19:36:39Z
 
 CI fix for PR #556, run 52161026121. The single-type AddHttpClient registration must resolve Gen75Http in the consumer endpoint handler.
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T19:54:11Z
 
 ## Results
 

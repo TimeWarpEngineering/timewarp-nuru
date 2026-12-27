@@ -6,7 +6,7 @@
 #endregion
 
 #region Design
-// Regression: CursorToPosition, and GetFullText must agree so linear positions index into the
+// Regression: CursorToPosition and GetFullText must agree so linear positions index into the
 // text on every platform. GetFullText joins lines with \n on every platform, because the cursor-mapping math
 // counts one char per line break. Environment.NewLine broke cursor positions on Windows.
 #endregion

@@ -19,6 +19,7 @@
 - Delete CurrentReplSession together with its assignment and its self-clear.
 - Remove the discarded appName parameter from EnableCompletion.
 - Keep EmptyShellCompletionProvider. Change only what this card names and stop before a release.
+- Fix M1–M4 by correcting the completion references, documenting the breaking removals and updating both Design comments.
 
 ## Review
 
@@ -37,7 +38,7 @@ Removed the unused REPL key binding builders, multiline editing helpers, session
 
 ### Review
 
-- Round 1 (effort 3, axis general) reviewed 7dabe0446. The restatement matches the task. Open: 2 suggestions (M1, M2), 2 nits (M3, M4). No disposition yet; a fix pass is needed.
+- Round 1 (effort 3, axis general) reviewed 7dabe0446. The restatement matches the task. Open: 2 suggestions (M1, M2), 2 nits (M3, M4). The fix pass corrected both completion references (M1), documented the breaking changes and removed stale rename guidance (M2), and corrected the completion and multiline Design comments (M3, M4).
 - Findings are in `review/round-1/`.
 
 ### How to validate
@@ -52,3 +53,10 @@ Removed the unused REPL key binding builders, multiline editing helpers, session
 - `tests/timewarp-nuru-tests/repl/repl-08-syntax-highlighting.cs` passed 9/9.
 - `tests/timewarp-nuru-tests/completion/completion-29-directive.cs` passed 11/11.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three notices covering another live kitchen, a task-store read and unmatched paths.
+
+#### Round 1 fixes
+
+- Smoke — compare both completion references with the overloads and check the Unreleased migration notes. Expect only the optional configure callback and no rename advice for removed APIs. Searches confirmed both.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-31b-multiline-buffer-editing.cs` passed 5/5.
+- `ganda repo audit --fix` passed 47 checks with zero failures and three notices about other live tasks, a task-store read failure and unmatched paths.

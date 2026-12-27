@@ -11,7 +11,7 @@
 // Done().
 // - EnableCompletion registers __complete {index:int} {*words}, --generate-completion {shell},
 //   --install-completion {shell?} and the --dry-run form of it.
-// - The application name defaults to the detected executable name at run time.
+// - The application name is always the executable name detected at run time.
 // - The configure callback registers sources by parameter name or by type (see CompletionSourceRegistry).
 #endregion
 

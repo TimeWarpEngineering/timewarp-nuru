@@ -15,6 +15,7 @@
 Task 660, implementer pass after task 727.
 
 Confirmed the runtime root, AddLogging factory and behavior caches were static after 727. The old app comparison reset source-generated services and only logging-dependent behaviors. Each call now selects its own app's state. The app owner calls DisposeAsync after the final call. The source-gen mediator bridge borrows its service graph, so disposing it independently would release borrowed objects twice.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T18:21:42Z
 
 ## Results
 

@@ -174,6 +174,24 @@ await Parallel.ForEachAsync
     }
   }
 );
+// Run after the dotnet children so the PTY runfile can build its project references safely.
+if (OperatingSystem.IsLinux())
+{
+  string script = Path.Combine(ciRepoRoot, "tests", "timewarp-nuru-tests", "repl", "repl-50-linux-shortcuts.py");
+  WriteLine($"Running standalone: {Path.GetFileName(script)}");
+  CommandOutput commandOutput = await Shell.Builder("python3")
+    .WithArguments(script)
+    .WithNoValidation()
+    .CaptureAsync();
+  WriteLine(commandOutput.Stdout);
+  if (commandOutput.ExitCode != 0)
+  {
+    standaloneFailures++;
+    WriteLine(commandOutput.Stderr);
+    WriteLine($"❌ {Path.GetFileName(script)} failed with exit code {commandOutput.ExitCode}");
+  }
+}
+
 standaloneExecuteStopwatch.Stop();
 WriteLine
 (

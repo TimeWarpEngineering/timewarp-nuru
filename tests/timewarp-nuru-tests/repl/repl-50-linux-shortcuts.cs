@@ -40,6 +40,34 @@ public class ShortcutTests
   private static ReplConsoleReader Reader(ITerminal terminal, IKeyBindingProfile keyBindingProfile) =>
     new(["first", "last arg"], new Routes(), new ReplOptions { KeyBindingProfile = keyBindingProfile, EnableColors = false }, null, terminal);
 
+  private sealed class ProbeProfile(ITerminal terminal) : IKeyBindingProfile
+  {
+    public string Name => "Probe";
+    public bool? SignalKeysDisabled { get; private set; }
+
+    public Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> GetBindings(ReplConsoleReader replConsoleReader) =>
+      new()
+      {
+        [(ConsoleKey.Enter, 0)] = () =>
+        {
+          SignalKeysDisabled = terminal.TreatControlCAsInput;
+          return Task.CompletedTask;
+        }
+      };
+
+    public HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> GetExitKeys() => [(ConsoleKey.Enter, 0)];
+  }
+
+  public static async Task Should_keep_signal_keys_disabled_during_linux_handlers_and_restore_afterwards()
+  {
+    using TestTerminal testTerminal = new();
+    ProbeProfile probeProfile = new(testTerminal);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    await Reader(testTerminal, probeProfile).ReadLineAsync("> ");
+    probeProfile.SignalKeysDisabled.ShouldBe(OperatingSystem.IsLinux());
+    testTerminal.TreatControlCAsInput.ShouldBeFalse();
+  }
+
   public static async Task Should_undo_and_submit_with_linux_key_codes()
   {
     IKeyBindingProfile[] keyBindingProfiles = [new DefaultKeyBindingProfile(), new EmacsKeyBindingProfile()];

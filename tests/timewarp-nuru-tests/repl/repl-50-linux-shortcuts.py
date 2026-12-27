@@ -24,7 +24,7 @@ extra = [
 pid, fd = pty.fork()
 if not pid:
     os.environ["TERM"] = "xterm-256color"
-    os.execvp("dotnet", ["dotnet", "run", "--file", str(Path(__file__).with_suffix(".cs")), "--", "--pty"])
+    os.execvp("dotnet", ["dotnet", "run", "--no-cache", "--file", str(Path(__file__).with_suffix(".cs")), "--", "--pty"])
 
 termios.tcsetwinsize(fd, (24, 100))
 pending = b""

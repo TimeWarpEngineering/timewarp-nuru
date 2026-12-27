@@ -51,12 +51,9 @@
     <PackageReference Include="Microsoft.Extensions.Logging" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" />
 
-    <!-- UseTelemetry emits SDK provider setup and OTLP export for traces, metrics and logs.
-         Include Hosting so apps integrating with a .NET host can register OpenTelemetry
-         through IServiceCollection.AddOpenTelemetry() with the same SDK. -->
+    <!-- UseTelemetry emits SDK provider setup and OTLP export for traces, metrics and logs. -->
     <PackageReference Include="OpenTelemetry" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
-    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
 
     <!-- CapabilitySearch.SearchAsync uses Amuru to run nuru search and forward the
          child process's output and exit code to the calling CLI. -->

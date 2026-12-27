@@ -134,6 +134,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Unchanged on purpose: `CapabilitiesResponse.Filter` and `Invocation`, `EndpointCapability.Kind` and `ReturnType`, and `ReturnTypeCapability.Kind` keep their names because they are the serialized member names of `--capabilities` and the search index. `NuruAppBuilder.Services` keeps its name because it is the obsolete guard that sends `builder.Services` callers to `ConfigureServices`.
 
 ### Removed
+- **Telemetry** no longer brings in `OpenTelemetry.Extensions.Hosting`. Apps that call `IServiceCollection.AddOpenTelemetry()` should reference that package directly (726).
 - **DevCli** reads only `.tools/timewarp/dev-cli/dev.jsonc`. Move older config files there before upgrading or DevCli will use defaults. DevCli also removed `DevAuditTreeStamp`. See the [migration notes](source/timewarp-nuru-devcli/migration-notes.md) for API changes and cache setup (711).
 - We no longer publish `TimeWarp.Nuru.Analyzers` separately. Remove its package reference from your project. `TimeWarp.Nuru` already includes the analyzer (708).
 - **BREAKING** Removed `AddSessionScoped`, `AddCommandScoped` and their `TryAdd` variants (727). Use `AddScoped` for a fresh instance per REPL command or isolated call. A singleton lives for the process. Applications that need a shorter session lifetime must manage it explicitly.

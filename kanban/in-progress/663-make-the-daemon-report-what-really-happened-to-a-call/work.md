@@ -32,6 +32,7 @@ Fix pass 2 — M1–M5 cover queued connections, interrupted reads, safe retries
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
 - Round 2: Blocked — open M6, M7, M8
+- Round 3: Blocked — open M9
 ## Notes
 
 The forwarder now returns a non-null result. Custom forwarders should use `NuruForwardResult.RunHere()` for local execution. Client stop callers must handle `NuruDaemonStopResult` instead of a Boolean. The generated CLI still uses the existing int-returning stop route and nullable exit-code forwarding helper. Auto can execute locally after an explicit pre-execution refusal. An ambiguous disconnect never triggers a retry.

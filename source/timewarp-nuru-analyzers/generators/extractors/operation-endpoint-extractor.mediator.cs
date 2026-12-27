@@ -4,6 +4,7 @@
 #endregion
 
 #region Design
+// Commands and queries inherit IRequest<T>. Message kind controls discovery separately.
 // - TimeWarp.Mediator has one handler interface for every message kind, so the kind comes from the message
 //   marker (IQuery<T>, ICommand<T>, IIdempotentCommand<T>), not from the handler.
 // - A same-assembly symbol keeps the internal-accessibility rule; a referenced-assembly symbol must be
@@ -23,6 +24,13 @@ internal static partial class EndpointExtractor
     ITypeSymbol? responseTypeSymbol = MediatorResponseType(requestNamedTypeSymbol);
     string responseTypeName = responseTypeSymbol?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
       ?? "global::TimeWarp.Mediator.Unit";
+
+    HandlerReturnType handlerReturnType = responseTypeSymbol is null
+      ? HandlerReturnType.TaskHandlerReturnType
+      : HandlerReturnType.TaskOf(
+          responseTypeName,
+          responseTypeSymbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+          ResultValueKinds.Of(responseTypeSymbol));
 
     bool problem = false;
     string successTypeName = responseTypeName;
@@ -44,27 +52,18 @@ internal static partial class EndpointExtractor
 
     string? renderer = FindRenderer(compilation, successTypeName, requestNamedTypeSymbol);
     string? problemRenderer = problem ? FindRenderer(compilation, ProblemDetailsMetadataTypeName, requestNamedTypeSymbol) : null;
-    return new ResponseShape(problem, successTypeName, renderer, handlerInterface, problemRenderer, successResultValueKind);
+    return new ResponseShape(handlerReturnType, problem, successTypeName, renderer, handlerInterface, problemRenderer, successResultValueKind);
   }
 
   private static ITypeSymbol? MediatorResponseType(INamedTypeSymbol requestNamedTypeSymbol)
   {
-    ITypeSymbol? idempotentTypeSymbol = null;
-    ITypeSymbol? commandTypeSymbol = null;
     foreach (INamedTypeSymbol interfaceNamedTypeSymbol in requestNamedTypeSymbol.AllInterfaces)
     {
-      if (!interfaceNamedTypeSymbol.IsGenericType || !IsMediatorInterface(interfaceNamedTypeSymbol) || interfaceNamedTypeSymbol.TypeArguments.Length == 0)
-        continue;
-
-      if (interfaceNamedTypeSymbol.Name == "IQuery")
+      if (interfaceNamedTypeSymbol is { Name: "IRequest", Arity: 1 } && IsMediatorInterface(interfaceNamedTypeSymbol))
         return interfaceNamedTypeSymbol.TypeArguments[0];
-      if (interfaceNamedTypeSymbol.Name == "IIdempotentCommand")
-        idempotentTypeSymbol = interfaceNamedTypeSymbol.TypeArguments[0];
-      else if (interfaceNamedTypeSymbol.Name == "ICommand")
-        commandTypeSymbol = interfaceNamedTypeSymbol.TypeArguments[0];
     }
 
-    return idempotentTypeSymbol ?? commandTypeSymbol;
+    return null;
   }
 
   private sealed class MediatorScan

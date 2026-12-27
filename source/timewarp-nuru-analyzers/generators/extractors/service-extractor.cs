@@ -41,14 +41,6 @@ internal static partial class ServiceExtractor
     "TryAddCommandScoped"
   ];
 
-  private static readonly SymbolDisplayFormat FullyQualifiedMemberSymbolDisplayFormat = new
-  (
-    globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Included,
-    typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
-    genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
-    memberOptions: SymbolDisplayMemberOptions.IncludeContainingType
-  );
-
   public static ServiceExtractionResult Extract
   (
     InvocationExpressionSyntax configureServicesInvocationExpressionSyntax,

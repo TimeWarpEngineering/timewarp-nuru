@@ -39,7 +39,6 @@ internal static partial class EndpointExtractor
 
     ImmutableArray<ParameterBinding> constructorDeps = ExtractConstructorDependencies(handlerClassNamedTypeSymbol, compilation);
 
-    HandlerReturnType handlerReturnType = InferReturnTypeFromInterfaces(classNamedTypeSymbol);
     ResponseShape responseShape = DescribeResponse(compilation, classNamedTypeSymbol);
 
     return HandlerDefinition.ForCommand(
@@ -47,7 +46,7 @@ internal static partial class EndpointExtractor
       nestedHandlerTypeName: handlerTypeName,
       propertyBindingsEquatableArray: propertyBindings,
       constructorDependenciesEquatableArray: constructorDeps,
-      handlerReturnType: handlerReturnType) with
+      handlerReturnType: responseShape.HandlerReturnType) with
     {
       HandlerInterfaceName = responseShape.HandlerInterfaceName,
       ReturnsProblemPair = responseShape.ReturnsProblemPair,
@@ -104,28 +103,6 @@ internal static partial class EndpointExtractor
     }
 
     return dependenciesBuilder.ToImmutable();
-  }
-
-  private static HandlerReturnType InferReturnTypeFromInterfaces(INamedTypeSymbol classNamedTypeSymbol)
-  {
-    foreach (INamedTypeSymbol interfaceNamedTypeSymbol in classNamedTypeSymbol.AllInterfaces)
-    {
-      if (!interfaceNamedTypeSymbol.IsGenericType || !IsMediatorInterface(interfaceNamedTypeSymbol))
-        continue;
-
-      if (interfaceNamedTypeSymbol.Name is not ("IQuery" or "ICommand" or "IIdempotentCommand"))
-        continue;
-
-      if (interfaceNamedTypeSymbol.TypeArguments.Length > 0)
-      {
-        ITypeSymbol resultTypeSymbol = interfaceNamedTypeSymbol.TypeArguments[0];
-        string fullTypeName = resultTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        string shortTypeName = resultTypeSymbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
-        return HandlerReturnType.TaskOf(fullTypeName, shortTypeName, ResultValueKinds.Of(resultTypeSymbol));
-      }
-    }
-
-    return HandlerReturnType.TaskHandlerReturnType;
   }
 
   private static ImmutableArray<InterfaceImplementationDefinition> ExtractFilterInterfaces(INamedTypeSymbol classNamedTypeSymbol)

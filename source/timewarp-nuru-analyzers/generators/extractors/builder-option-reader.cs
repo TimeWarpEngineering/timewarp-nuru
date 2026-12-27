@@ -1,5 +1,5 @@
 #region Purpose
-// Read assignments that affect generated help and REPL code.
+// Read assignments that affect generated help, REPL and telemetry code.
 #endregion
 
 #region Design
@@ -14,14 +14,34 @@ internal sealed class BuilderOptionReader(
   Action<Microsoft.CodeAnalysis.SyntaxNode, string> report,
   CancellationToken cancellationToken)
 {
-  public IEnumerable<(string Name, ExpressionSyntax Value)> Assignments(ExpressionSyntax configureExpressionSyntax, bool repl)
+  public IEnumerable<(string Name, ExpressionSyntax Value)> Assignments(
+    ExpressionSyntax configureExpressionSyntax,
+    Func<string, bool> allowed,
+    bool ignoreRuntimeOptions = false)
   {
     if (configureExpressionSyntax is not LambdaExpressionSyntax lambdaExpressionSyntax)
     {
       report(configureExpressionSyntax, "Use an inline lambda to configure generated options");
-      yield break;
+      return [];
     }
 
+    return ReadLambda(lambdaExpressionSyntax, allowed, ReportUnsupported);
+
+    void ReportUnsupported(CSharpSyntaxNode cSharpSyntaxNode)
+    {
+      if (!ignoreRuntimeOptions || cSharpSyntaxNode.DescendantNodesAndSelf().OfType<MemberAccessExpressionSyntax>()
+          .Any(memberAccessExpressionSyntax => allowed(memberAccessExpressionSyntax.Name.Identifier.ValueText)))
+      {
+        report(cSharpSyntaxNode, "Use a direct option assignment in the configuration lambda");
+      }
+    }
+  }
+
+  internal static IEnumerable<(string Name, ExpressionSyntax Value)> ReadLambda(
+    LambdaExpressionSyntax lambdaExpressionSyntax,
+    Func<string, bool> allowed,
+    Action<CSharpSyntaxNode>? unsupported = null)
+  {
     string? parameter = lambdaExpressionSyntax switch
     {
       SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax => simpleLambdaExpressionSyntax.Parameter.Identifier.ValueText,
@@ -38,12 +58,27 @@ internal sealed class BuilderOptionReader(
             Left: MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax identifierNameSyntax } memberAccessExpressionSyntax
           } assignmentExpressionSyntax && identifierNameSyntax.Identifier.ValueText == parameter && assignmentExpressionSyntax.IsKind(SyntaxKind.SimpleAssignmentExpression))
       {
-        yield return (memberAccessExpressionSyntax.Name.Identifier.ValueText, assignmentExpressionSyntax.Right);
+        string name = memberAccessExpressionSyntax.Name.Identifier.ValueText;
+        if (allowed(name))
+          yield return (name, assignmentExpressionSyntax.Right);
+        else
+          unsupported?.Invoke(assignmentExpressionSyntax.Right);
       }
-      else if (!repl || expressionCSharpSyntaxNode.DescendantNodesAndSelf().OfType<MemberAccessExpressionSyntax>()
-        .Any(memberAccessExpressionSyntax => memberAccessExpressionSyntax.Name.Identifier.ValueText == "AutoStartWhenEmpty"))
+      else if (expressionCSharpSyntaxNode is InvocationExpressionSyntax
+               {
+                 Expression: MemberAccessExpressionSyntax
+                 {
+                   Name.Identifier.ValueText: "Add",
+                   Expression: MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax receiverIdentifierNameSyntax } collectionMemberAccessExpressionSyntax
+                 },
+                 ArgumentList.Arguments.Count: 1
+               } invocationExpressionSyntax && receiverIdentifierNameSyntax.Identifier.ValueText == parameter && allowed(collectionMemberAccessExpressionSyntax.Name.Identifier.ValueText + ".Add"))
       {
-        report(expressionCSharpSyntaxNode, "Use a direct option assignment in the configuration lambda");
+        yield return (collectionMemberAccessExpressionSyntax.Name.Identifier.ValueText + ".Add", invocationExpressionSyntax.ArgumentList.Arguments[0].Expression);
+      }
+      else
+      {
+        unsupported?.Invoke(expressionCSharpSyntaxNode);
       }
     }
   }

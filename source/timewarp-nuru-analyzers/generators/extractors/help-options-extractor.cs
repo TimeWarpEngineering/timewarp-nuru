@@ -9,7 +9,9 @@ internal static class HelpOptionsExtractor
   public static HelpModel Extract(ExpressionSyntax configureExpressionSyntax, BuilderOptionReader builderOptionReader)
   {
     HelpModel helpModel = HelpModel.DefaultHelpModel;
-    foreach ((string name, ExpressionSyntax valueExpressionSyntax) in builderOptionReader.Assignments(configureExpressionSyntax, repl: false))
+    foreach ((string name, ExpressionSyntax valueExpressionSyntax) in builderOptionReader.Assignments(
+      configureExpressionSyntax,
+      static name => name is "ShowPerCommandHelpRoutes" or "ShowReplCommandsInCli" or "ShowCompletionRoutes" or "ExcludePatterns"))
     {
       switch (name)
       {
@@ -24,9 +26,6 @@ internal static class HelpOptionsExtractor
           break;
         case "ExcludePatterns":
           helpModel = helpModel with { ExcludePatternsEquatableArray = ExtractPatterns(valueExpressionSyntax, builderOptionReader) };
-          break;
-        default:
-          builderOptionReader.Unsupported(valueExpressionSyntax);
           break;
       }
     }

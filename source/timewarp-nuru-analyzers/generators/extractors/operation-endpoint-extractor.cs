@@ -55,6 +55,7 @@ internal static partial class EndpointExtractor
     string? Details = null);
 
   private readonly record struct ResponseShape(
+    HandlerReturnType HandlerReturnType,
     bool ReturnsProblemPair,
     string? SuccessTypeName,
     string? RendererTypeName,

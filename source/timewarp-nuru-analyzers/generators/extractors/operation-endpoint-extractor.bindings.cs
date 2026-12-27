@@ -45,13 +45,12 @@ internal static partial class EndpointExtractor
     EquatableArray<string> constructorArgumentsEquatableArray = default)
   {
     string commandTypeName = classNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-    HandlerReturnType handlerReturnType = InferReturnTypeFromInterfaces(classNamedTypeSymbol);
     ResponseShape responseShape = DescribeResponse(compilation, classNamedTypeSymbol);
 
     return HandlerDefinition.ForMediator(
       commandTypeName: commandTypeName,
       propertyBindingsEquatableArray: bindings,
-      handlerReturnType: handlerReturnType,
+      handlerReturnType: responseShape.HandlerReturnType,
       handlerVisible: handlerVisible,
       handlerInterfaceName: responseShape.HandlerInterfaceName,
       returnsProblemPair: responseShape.ReturnsProblemPair,

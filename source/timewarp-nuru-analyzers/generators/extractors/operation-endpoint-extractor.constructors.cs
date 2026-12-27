@@ -244,45 +244,7 @@ internal static partial class EndpointExtractor
     if (typeSymbol is INamedTypeSymbol namedTypeSymbol && namedTypeSymbol.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
       return namedTypeSymbol.TypeArguments.Length == 1 && IsScalar(namedTypeSymbol.TypeArguments[0]);
 
-    if (typeSymbol.TypeKind == TypeKind.Enum)
-      return true;
-
-    if (typeSymbol.SpecialType is SpecialType.System_Boolean
-        or SpecialType.System_Char
-        or SpecialType.System_String
-        or SpecialType.System_Byte
-        or SpecialType.System_SByte
-        or SpecialType.System_Int16
-        or SpecialType.System_UInt16
-        or SpecialType.System_Int32
-        or SpecialType.System_UInt32
-        or SpecialType.System_Int64
-        or SpecialType.System_UInt64
-        or SpecialType.System_Single
-        or SpecialType.System_Double
-        or SpecialType.System_Decimal
-        or SpecialType.System_DateTime)
-    {
-      return true;
-    }
-
-    ITypeSymbol scalarTypeSymbol = typeSymbol;
-    if (typeSymbol.IsReferenceType && typeSymbol.NullableAnnotation == NullableAnnotation.Annotated)
-      scalarTypeSymbol = typeSymbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
-
-    string display = scalarTypeSymbol.ToDisplayString();
-
-    return display is "System.DateTimeOffset"
-      or "System.DateOnly"
-      or "System.TimeOnly"
-      or "System.TimeSpan"
-      or "System.Guid"
-      or "System.Uri"
-      or "System.Version"
-      or "System.Numerics.BigInteger"
-      or "System.IO.FileInfo"
-      or "System.IO.DirectoryInfo"
-      or "System.Net.IPAddress";
+    return typeSymbol.TypeKind == TypeKind.Enum || TypeConversionMap.IsBindable(typeSymbol);
   }
 
   private static ITypeSymbol? ElementType(ITypeSymbol typeSymbol)

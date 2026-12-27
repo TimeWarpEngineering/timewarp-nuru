@@ -97,39 +97,62 @@ internal static class TypeConversionMap
     return GetClrTypeName(constraint) is not null;
   }
 
-  public static string? GetClrTypeName(string constraint)
+  private static readonly Dictionary<string, string> ClrNames = [with(StringComparer.OrdinalIgnoreCase)];
+  private static readonly Dictionary<string, string> Constraints = [with(StringComparer.Ordinal)];
+
+  static TypeConversionMap()
   {
-    return constraint.ToLowerInvariant() switch
-    {
-      "int" or "int32" => "global::System.Int32",
-      "long" or "int64" => "global::System.Int64",
-      "short" or "int16" => "global::System.Int16",
-      "byte" => "global::System.Byte",
-      "sbyte" => "global::System.SByte",
-      "ushort" or "uint16" => "global::System.UInt16",
-      "uint" or "uint32" => "global::System.UInt32",
-      "ulong" or "uint64" => "global::System.UInt64",
-      "float" or "single" => "global::System.Single",
-      "double" => "global::System.Double",
-      "decimal" => "global::System.Decimal",
-      "bool" or "boolean" => "global::System.Boolean",
-      "char" => "global::System.Char",
-      "string" => "global::System.String",
-
-      "guid" => "global::System.Guid",
-      "datetime" => "global::System.DateTime",
-      "datetimeoffset" => "global::System.DateTimeOffset",
-      "timespan" => "global::System.TimeSpan",
-      "dateonly" => "global::System.DateOnly",
-      "timeonly" => "global::System.TimeOnly",
-      "uri" => "global::System.Uri",
-      "version" => "global::System.Version",
-      "fileinfo" => "global::System.IO.FileInfo",
-      "directoryinfo" => "global::System.IO.DirectoryInfo",
-      "ipaddress" => "global::System.Net.IPAddress",
-      "biginteger" => "global::System.Numerics.BigInteger",
-
-      _ => null
-    };
+    Register("int", "global::System.Int32", keyword: true);
+    Register("long", "global::System.Int64", keyword: true);
+    Register("short", "global::System.Int16", keyword: true);
+    Register("byte", "global::System.Byte", keyword: true);
+    Register("sbyte", "global::System.SByte", keyword: true);
+    Register("ushort", "global::System.UInt16", keyword: true);
+    Register("uint", "global::System.UInt32", keyword: true);
+    Register("ulong", "global::System.UInt64", keyword: true);
+    Register("float", "global::System.Single", keyword: true);
+    Register("double", "global::System.Double", keyword: true);
+    Register("decimal", "global::System.Decimal", keyword: true);
+    Register("bool", "global::System.Boolean", keyword: true);
+    Register("char", "global::System.Char", keyword: true);
+    Register("string", "global::System.String", keyword: true);
+    Register("guid", "global::System.Guid");
+    Register("datetime", "global::System.DateTime");
+    Register("datetimeoffset", "global::System.DateTimeOffset");
+    Register("timespan", "global::System.TimeSpan");
+    Register("dateonly", "global::System.DateOnly");
+    Register("timeonly", "global::System.TimeOnly");
+    Register("uri", "global::System.Uri");
+    Register("version", "global::System.Version");
+    Register("fileinfo", "global::System.IO.FileInfo");
+    Register("directoryinfo", "global::System.IO.DirectoryInfo");
+    Register("ipaddress", "global::System.Net.IPAddress");
+    Register("biginteger", "global::System.Numerics.BigInteger");
   }
+
+  private static void Register(string constraint, string clrName, bool keyword = false)
+  {
+    string shortName = clrName[(clrName.LastIndexOf('.', StringComparison.Ordinal) + 1)..];
+    ClrNames[constraint] = clrName;
+    ClrNames[shortName] = clrName;
+    Constraints[clrName] = constraint;
+    if (keyword)
+    {
+      Constraints[constraint] = constraint;
+    }
+    else
+    {
+      Constraints[clrName[8..]] = constraint;
+      Constraints[shortName] = constraint;
+    }
+  }
+
+  public static string? GetClrTypeName(string constraint) =>
+    ClrNames.TryGetValue(constraint, out string? name) ? name : null;
+
+  public static string? GetConstraint(string typeName) =>
+    Constraints.TryGetValue(typeName, out string? constraint) ? constraint : null;
+
+  public static bool IsBindable(ITypeSymbol typeSymbol) =>
+    Constraints.ContainsKey(typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
 }

@@ -11,8 +11,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-parsing-12:** The runtime package ships a route parser that only the frozen MCP server and tests run.
-- [ ] **RR-parsing-13:** The generator parses each pattern twice.
+- [x] **RR-parsing-12:** The runtime package ships a route parser that only the frozen MCP server and tests run.
+- [x] **RR-parsing-13:** The generator parses each pattern twice.
 
 ## What to do
 

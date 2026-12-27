@@ -341,6 +341,42 @@ public class DaemonServerBuildIdentityTests
     await Task.CompletedTask;
   }
 
+  public static async Task Should_select_a_new_socket_when_only_an_app_library_changes()
+  {
+    const string AssemblyListKey = "TRUSTED_PLATFORM_ASSEMBLIES";
+    object? original = AppContext.GetData(AssemblyListKey);
+    NuruApp nuruApp = CreateServedApp();
+    string library = Path.Combine(AppContext.BaseDirectory, Path.GetRandomFileName() + ".dll");
+    string other = Path.Combine(AppContext.BaseDirectory, Path.GetRandomFileName() + ".dll");
+    string external = Path.Combine(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory) + "-other", "external.dll");
+    try
+    {
+      await File.WriteAllTextAsync(library, "");
+      await File.WriteAllTextAsync(other, "");
+      AppContext.SetData(AssemblyListKey, null);
+      string entryOnly = NuruDaemonPaths.GetBuildId(nuruApp);
+      AppContext.SetData(AssemblyListKey, external);
+      NuruDaemonPaths.GetBuildId(nuruApp).ShouldBe(entryOnly);
+
+      AppContext.SetData(AssemblyListKey, string.Join(Path.PathSeparator, library, other, external));
+      string before = NuruDaemonPaths.GetBuildId(nuruApp);
+      before.ShouldNotBe(entryOnly);
+      AppContext.SetData(AssemblyListKey, string.Join(Path.PathSeparator, other, library));
+      NuruDaemonPaths.GetBuildId(nuruApp).ShouldBe(before);
+
+      File.SetLastWriteTimeUtc(library, File.GetLastWriteTimeUtc(library).AddMinutes(-1));
+      string after = NuruDaemonPaths.GetBuildId(nuruApp);
+      after.ShouldNotBe(before);
+      NuruDaemonPaths.GetDefaultSocketPath("dm-app", after).ShouldNotBe(NuruDaemonPaths.GetDefaultSocketPath("dm-app", before));
+    }
+    finally
+    {
+      AppContext.SetData(AssemblyListKey, original);
+      File.Delete(library);
+      File.Delete(other);
+    }
+  }
+
   public static async Task Should_default_to_one_socket_per_build()
   {
     string a = NuruDaemonPaths.GetDefaultSocketPath("my app/name", "build-a");

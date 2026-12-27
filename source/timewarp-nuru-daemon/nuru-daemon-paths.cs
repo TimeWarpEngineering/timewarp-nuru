@@ -14,7 +14,9 @@
 // default directory, and only when the user owns it; any other unsafe directory fails. Socket paths are
 // limited to about 104 bytes on macOS and 108 on Linux, so a long name falls back to a hash.
 // The build id lets a client refuse a server started from another build
-// of the same app: same name and version, same entry file, same write time.
+// of the same app: same name and version, same entry file, same entry and app assembly write times.
+// Hash the sorted app-local assembly paths and UTC ticks to keep the id short on every call.
+// Native and bundled apps with no local assemblies keep the entry-only id.
 //
 // Socket per build: the default socket name carries a short hash of the build id, so two
 // builds of one app (a dnx package-cache copy and a global tool, or a local build beside the installed
@@ -183,8 +185,30 @@ public static class NuruDaemonPaths
     DateTime? written = entry.Length > 0 && File.Exists(entry) ? File.GetLastWriteTimeUtc(entry) : null;
     long ticks = written?.Ticks ?? 0;
     string id = string.Join('|', catalogCapabilitiesResponse.Name, catalogCapabilitiesResponse.Version, entry, ticks.ToString(CultureInfo.InvariantCulture));
+    id = IncludeAppAssemblies(id);
     string writeTime = written?.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) ?? "";
     return new NuruDaemonBuild(id, catalogCapabilitiesResponse.Version, entry, writeTime);
+  }
+
+  private static string IncludeAppAssemblies(string id)
+  {
+    if (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") is not string assemblies || assemblies.Length == 0)
+      return id;
+
+    string directory = AppContext.BaseDirectory;
+    if (!Path.EndsInDirectorySeparator(directory))
+      directory += Path.DirectorySeparatorChar;
+
+    StringComparison stringComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+    StringBuilder manifestStringBuilder = new();
+    foreach (string path in assemblies.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+      .Where(path => path.StartsWith(directory, stringComparison)).Order(StringComparer.Ordinal))
+    {
+      manifestStringBuilder.Append(path).Append('\0')
+        .Append(File.GetLastWriteTimeUtc(path).Ticks.ToString(CultureInfo.InvariantCulture)).Append('\0');
+    }
+
+    return manifestStringBuilder.Length == 0 ? id : id + "|" + ShortHash(manifestStringBuilder.ToString(), 32);
   }
 
   internal static string DescribeBuild(string version, string entryPath, string writeTime, string buildId)

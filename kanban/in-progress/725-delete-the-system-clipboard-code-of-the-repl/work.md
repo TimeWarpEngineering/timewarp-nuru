@@ -9,6 +9,7 @@
 - Change only what this card names. Stop before a release.
 
 ## Session
+- Fix pass 3 on 2026-12-28. Regenerated the comparison using task 722’s instructions and removed the temporary generator.
 - On 2026-12-28, merged origin/master (2ac098f78) into task 725. Preserved both changelog entries and retained the newer task record with the round 1 fixes.
 - Fix pass 2 on 2026-12-28. Confirmed only tests still call the clipboard insertion method. Addressed M1 and M2 together.
 - Resumed 2026-12-28 after the Amuru decision. Retained capability search and its process execution unchanged.
@@ -25,7 +26,8 @@
 ## Review
 
 - Round 1 requested changes. Fix pass 2 addressed M1 and M2.
-- Round 2: Blocked — open M3
+- Round 2 requested changes. Fix pass 3 addressed M3.
+
 ## Notes
 
 The review's assumption that deleting clipboard access removes the last use of Amuru no longer holds. Commit `31dd34267` added `source/timewarp-nuru/capabilities/capability-search.cs`. Its `SearchAsync` calls `Shell.Builder("nuru")` and uses `CommandOutput` to forward stdout, stderr and the exit code. The generated routes call this method for `--capabilities --search`. Removing the package and its global import would break compilation. `BannedSymbols.txt` directs process execution through Amuru and bans `System.Diagnostics.ProcessStartInfo`.
@@ -61,9 +63,9 @@ Removed the REPL's system clipboard helpers, Paste action, Ctrl+V bindings and u
 - M1: `changelog.md` now documents the removed `Paste` action and Ctrl+V bindings. M2: `MultilineBuffer.InsertText` and its private helper were removed along with their insertion tests.
 - The goal restatement matches the task. No misread.
 - Findings: `review/round-1/merged.md` (written by the host).
-- Round 2 (effort 3, roster: general) reviewed b262c50d0. M1 and M2 are fixed. One new suggestion is open, so there is no final disposition yet.
+- Round 2 (effort 3, roster: general) reviewed b262c50d0. M1 and M2 are fixed. Round 2 raised M3.
 - Round 2 counts: 0 bugs. 3 suggestions, 1 open (M3) and 2 fixed (M1, M2). 0 nits.
-- M3: `documentation/user/features/repl-key-bindings.md`, taken from master in the merge, still lists the removed Paste and Ctrl+V row and says that cut uses the clipboard.
+- M3: `documentation/user/features/repl-key-bindings.md`, taken from master in the merge, listed Ctrl+V and described a system clipboard cut. Fix pass 3 refreshed the table from the current catalog.
 
 ### Merge conflict validation
 
@@ -73,3 +75,11 @@ Removed the REPL's system clipboard helpers, Paste action, Ctrl+V bindings and u
   - `green-key-01-rules.cs` passed 23 of 23.
   - `pull-request-build-01-classifier.cs` passed 24 of 24.
 - `ganda repo audit --fix` passed 47 checks with 0 failures. The three notices concern task 663 in progress, one unreadable live task and 32 unmatched paths.
+
+### Fix pass 3 validation
+
+- Smoke — Run `dotnet run --file generate722.cs` as described in task 722 and compare the output with the marked section of `documentation/user/features/repl-key-bindings.md`.
+- Expect — The section matched the generated output exactly. All four profiles show copy and cut using the REPL kill ring and omit Ctrl+V.
+- `./bin/dev build` passed.
+- No test files changed or were named in M3. This pass changed only documentation.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 notices covering task 663 in progress, one unreadable live task and 32 unmatched paths.

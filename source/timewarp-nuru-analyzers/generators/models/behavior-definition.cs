@@ -6,7 +6,7 @@
 // - `Order` is the execution order; lower values run first.
 // - `FilterTypeName` is the filter interface (TFilter of `INuruBehavior<TFilter>`); null means a global
 //   behavior. A filtered behavior only applies to routes whose command implements that interface.
-// - StateTypeName names a custom nested state. Generated state and behavior field names use
+// - StateTypeName names a custom nested state. Behavior field names use
 //   CSharpIdentifierUtils.TypeNameSuffix to encode the full type, including generic arguments.
 #endregion
 
@@ -72,21 +72,6 @@ public sealed record BehaviorDefinition(
   public bool HasCustomState => StateTypeName is not null;
 
   public bool IsFiltered => FilterTypeName is not null;
-
-  public string EffectiveStateTypeName => StateTypeName ?? $"{CSharpIdentifierUtils.TypeNameSuffix(FullTypeName)}_GeneratedState";
-
-  public string ShortTypeName
-  {
-    get
-    {
-      string typeName = FullTypeName;
-      if (typeName.StartsWith("global::", StringComparison.Ordinal))
-        typeName = typeName[8..];
-
-      int lastDot = typeName.LastIndexOf('.', StringComparison.Ordinal);
-      return lastDot >= 0 ? typeName[(lastDot + 1)..] : typeName;
-    }
-  }
 }
 
 public enum BehaviorScope

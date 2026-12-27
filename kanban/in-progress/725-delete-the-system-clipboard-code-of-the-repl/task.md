@@ -51,3 +51,9 @@ If it parked at the evidence gate although a screenshot exists: the `covers` cla
 If origin/master already took a package update that blocks this branch, merge master and take its pins and its edits. Do not solve the update a second time.
 In a `covers` clause, write a file name that contains dots with its extension, for example `TimeWarp.State.Plus.lib.module.js`.
 ```
+
+2026-12-27
+
+```text
+The decision this card was blocked on is made and now written in task.md (2026-12-28): TimeWarp.Nuru keeps its reference to Amuru because capability-search.cs uses it. Do not replace the search's process execution. The clipboard removal is implemented and verified; finish the card.
+```

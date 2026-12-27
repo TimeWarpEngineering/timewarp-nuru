@@ -4,7 +4,7 @@
 
 #region Design
 // Blob and submodule (commit) entries count. global.json, the workflow file, and .github/scripts
-// go to their own labeled lines. The rest go through GreenKeyManifest.IsCodeInputPath.
+// go to their own labeled lines. The rest go through GreenKeyPaths.IsCodeInputPath.
 // This type does not run git. The ledger does, and passes the text here, so the rules stay testable.
 #endregion
 
@@ -16,11 +16,13 @@ internal static class GreenKeyTree
     string? lsTree,
     string sdkVersion,
     string runnerImage,
-    IReadOnlyList<string> imageLines)
+    IReadOnlyList<string> imageLines,
+    GreenKeyPaths greenKeyPaths)
   {
     ArgumentNullException.ThrowIfNull(sdkVersion);
     ArgumentNullException.ThrowIfNull(runnerImage);
     ArgumentNullException.ThrowIfNull(imageLines);
+    ArgumentNullException.ThrowIfNull(greenKeyPaths);
 
     string? globalJson = null;
     string? workflow = null;
@@ -72,7 +74,7 @@ internal static class GreenKeyTree
         continue;
       }
 
-      if (GreenKeyManifest.IsCodeInputPath(path))
+      if (greenKeyPaths.IsCodeInputPath(path))
       {
         tree.Add(new GreenKeyEntry(path, sha));
       }

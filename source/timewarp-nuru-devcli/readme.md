@@ -23,6 +23,7 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 
 | Service | Description |
 |---------|-------------|
+| `GreenKeyLedger` | Opt in with `<Compile Include="$(NuruDevCliContentDirectory)green-key/*.cs" />`. Pass `new GreenKeyPaths(ExcludedPrefixes: ["notes/"], ExcludedFiles: ["changes.md"])` as the second argument to `ObserveAsync`. Match workflow `paths-ignore` and exclude only paths CI never reads. See the [consumer example](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/tests/devcli-consumer-check/green-key-workflow.cs). |
 | `IRepoConfigService` / `RepoConfigService` | Reads per-repo config from `.tools/timewarp/dev-cli/dev.jsonc`, else the pilot `.tools/devcli/dev.jsonc`, else the legacy `.timewarp/dev.jsonc`. See [Configuration file location](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-config.md). Takes `ITerminal` for the conflict warning |
 | `DevCliConfigLocator` (`DevCliConfigLocation`, `DevCliConfigSource`) | The one rule for which `dev.jsonc` a repo uses, shared by `RepoConfigService` and `PullRequestBuildClassifier`: resolves the repo or linked-worktree root, selects the file, and reports differing copies |
 | `IPackableProjectService` / `PackableProjectService` | Derives the packable project set (`IsPackable=true`, via real MSBuild evaluation) under a repo's `source/` tree — no hand-maintained project/package-ID lists |

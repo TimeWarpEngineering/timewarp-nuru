@@ -7,10 +7,7 @@
 // The manifest is UTF-8, LF, one fact per line, then SHA-256 hex (lowercase). Same line order as
 // timewarp-ganda: sdk, global.json, the workflow file, .github/scripts, the runner, container image
 // digests, then the code-input tree.
-// Code inputs are the committed tree minus paths no nuru job reads. Ganda's exclusions apply
-// (kanban/, documentation/, .agent/, skills/). Nuru also skips .claude/, assets/mascot/,
-// changelog.md, and assets/timewarp-nuru-avatar.svg: paths-ignore already treats those as non-code,
-// and no job packs or lints them. readme.md and assets/logo.png stay inputs because the packages pack them.
+// The consumer supplies paths that its CI jobs do not read.
 // global.json, the workflow file, and .github/scripts are their own lines, not tree lines.
 // Explicit components (global.json, the workflow file, scripts) are not code-input tree entries
 // but are still hashed on their own lines. Line order is part of the key. Line breaks are dropped
@@ -28,45 +25,10 @@ internal static class GreenKeyManifest
 
   internal const string ScriptsPrefix = ".github/scripts/";
 
-  private static readonly string[] ExcludedPrefixes =
-  [
-    "kanban/",
-    "documentation/",
-    ".agent/",
-    ".claude/",
-    "skills/",
-    "assets/mascot/"
-  ];
-
-  private static readonly string[] ExcludedFiles =
-  [
-    "changelog.md",
-    "assets/timewarp-nuru-avatar.svg"
-  ];
-
-  internal static IEnumerable<string> ExcludedPatterns =>
-    ExcludedPrefixes.Select(prefix => prefix + "**").Concat(ExcludedFiles);
-
-  internal static bool IsCodeInputPath(string relativePath)
-  {
-    string? path = Normalize(relativePath);
-    if (path is null)
-    {
-      return false;
-    }
-
-    if (IsExcluded(path) || IsExplicitComponent(path))
-    {
-      return false;
-    }
-
-    return true;
-  }
-
   internal static string Build(GreenKeyParts greenKeyParts)
   {
     ArgumentNullException.ThrowIfNull(greenKeyParts);
-    StringBuilder stringBuilder = new();
+    System.Text.StringBuilder stringBuilder = new();
     stringBuilder.Append(FormatId).Append('\n');
     stringBuilder.Append("sdk ").Append(Sdk(greenKeyParts.SdkVersion)).Append('\n');
     stringBuilder.Append("global.json ").Append(greenKeyParts.GlobalJsonBlob ?? "missing").Append('\n');
@@ -100,7 +62,7 @@ internal static class GreenKeyManifest
   internal static string Hash(string manifest)
   {
     ArgumentNullException.ThrowIfNull(manifest);
-    return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(manifest)));
+    return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(manifest)));
   }
 
   internal static bool IsKey(string? key)
@@ -129,54 +91,6 @@ internal static class GreenKeyManifest
   {
     string text = OneLine(sdkVersion ?? "");
     return text.Length == 0 ? "unknown" : text;
-  }
-
-  private static bool IsExcluded(string path)
-  {
-    foreach (string file in ExcludedFiles)
-    {
-      if (string.Equals(path, file, StringComparison.Ordinal))
-      {
-        return true;
-      }
-    }
-
-    foreach (string prefix in ExcludedPrefixes)
-    {
-      if (path.StartsWith(prefix, StringComparison.Ordinal))
-      {
-        return true;
-      }
-
-      string bare = prefix.TrimEnd('/');
-      if (string.Equals(path, bare, StringComparison.Ordinal))
-      {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  private static bool IsExplicitComponent(string path) =>
-    string.Equals(path, "global.json", StringComparison.Ordinal)
-    || string.Equals(path, WorkflowPath, StringComparison.Ordinal)
-    || path.StartsWith(ScriptsPrefix, StringComparison.Ordinal);
-
-  private static string? Normalize(string relativePath)
-  {
-    if (string.IsNullOrWhiteSpace(relativePath))
-    {
-      return null;
-    }
-
-    string path = relativePath.Replace('\\', '/').Trim();
-    if (path.StartsWith("./", StringComparison.Ordinal))
-    {
-      path = path[2..];
-    }
-
-    return path.Length == 0 ? null : path;
   }
 
   private static List<GreenKeyEntry> Sorted(IReadOnlyList<GreenKeyEntry> entries)

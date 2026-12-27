@@ -44,9 +44,9 @@ internal static class GreenKeyLog
 
   private const string Mode = " mode=skip";
 
-  private static readonly Regex SecretRegex = new(
+  private static readonly System.Text.RegularExpressions.Regex SecretRegex = new(
     @"(sig|token|password|Bearer)(\s*[=: ]\s*)([^&\s]+)",
-    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+    System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant,
     TimeSpan.FromSeconds(1));
 
   internal static string FormatObservation(
@@ -73,9 +73,9 @@ internal static class GreenKeyLog
     {
       return FormatId + Mode + " outcome=hit key=" + One(key)
         + " run=" + One(runId) + " commit=" + One(commit)
-        + " marker_run=" + greenKeyMarker.RunId.ToString(CultureInfo.InvariantCulture)
+        + " marker_run=" + greenKeyMarker.RunId.ToString(System.Globalization.CultureInfo.InvariantCulture)
         + " marker_commit=" + One(greenKeyMarker.Commit)
-        + " marker_artifact=" + greenKeyMarker.ArtifactId.ToString(CultureInfo.InvariantCulture)
+        + " marker_artifact=" + greenKeyMarker.ArtifactId.ToString(System.Globalization.CultureInfo.InvariantCulture)
         + " writer=" + writer;
     }
 
@@ -96,8 +96,8 @@ internal static class GreenKeyLog
     ArgumentNullException.ThrowIfNull(runnerImage);
     return FormatId + " detail sdk=" + One(sdk)
       + " runner=" + One(runnerImage)
-      + " images=" + imageCount.ToString(CultureInfo.InvariantCulture)
-      + " tree_entries=" + treeCount.ToString(CultureInfo.InvariantCulture);
+      + " images=" + imageCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
+      + " tree_entries=" + treeCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
   }
 
   internal static string FormatError(string? error, string runId, string commit)
@@ -118,7 +118,7 @@ internal static class GreenKeyLog
       + " key=" + One(key) + " run=" + One(runId) + " commit=" + One(commit);
     if (carryRunId is long carry)
     {
-      line += " carry_run=" + carry.ToString(CultureInfo.InvariantCulture);
+      line += " carry_run=" + carry.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     return line;
@@ -193,11 +193,11 @@ internal static class GreenKeyLog
     ArgumentNullException.ThrowIfNull(trustedGreenKeyMarker);
     string line = FormatId + " skip=yes key=" + One(key)
       + " run=" + One(runId) + " commit=" + One(commit)
-      + " trusted_run=" + trustedGreenKeyMarker.RunId.ToString(CultureInfo.InvariantCulture)
+      + " trusted_run=" + trustedGreenKeyMarker.RunId.ToString(System.Globalization.CultureInfo.InvariantCulture)
       + " trusted_commit=" + One(trustedGreenKeyMarker.Commit);
     if (carryRunId is long carry)
     {
-      line += " carry_run=" + carry.ToString(CultureInfo.InvariantCulture);
+      line += " carry_run=" + carry.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     return line;
@@ -212,7 +212,7 @@ internal static class GreenKeyLog
     ArgumentNullException.ThrowIfNull(carry);
     return FormatId + " skip=pack-only key=" + One(key)
       + " run=" + One(runId) + " commit=" + One(commit)
-      + " trusted_run=" + trustedGreenKeyMarker.RunId.ToString(CultureInfo.InvariantCulture)
+      + " trusted_run=" + trustedGreenKeyMarker.RunId.ToString(System.Globalization.CultureInfo.InvariantCulture)
       + " trusted_commit=" + One(trustedGreenKeyMarker.Commit)
       + " carry=" + One(carry);
   }
@@ -286,7 +286,7 @@ internal static class GreenKeyLog
 
   internal static string FormatSummary(string observationLine, string? pipelineLine)
   {
-    StringBuilder stringBuilder = new();
+    System.Text.StringBuilder stringBuilder = new();
     stringBuilder.Append("### Green-key ledger\n\n");
     stringBuilder.Append("- `").Append(observationLine).Append("`\n");
     if (!string.IsNullOrWhiteSpace(pipelineLine))

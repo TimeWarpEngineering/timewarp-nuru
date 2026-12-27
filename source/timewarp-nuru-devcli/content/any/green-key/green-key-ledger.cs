@@ -23,6 +23,7 @@ internal static partial class GreenKeyLedger
 {
   internal static async Task<GreenKeyObservation> ObserveAsync(
     ITerminal terminal,
+    GreenKeyPaths greenKeyPaths,
     bool releaseMode,
     CancellationToken cancellationToken)
   {
@@ -31,7 +32,7 @@ internal static partial class GreenKeyLedger
     string commit = Environment.GetEnvironmentVariable("GITHUB_SHA") ?? "";
     try
     {
-      return await ObserveCoreAsync(terminal, releaseMode, runId, commit, cancellationToken).ConfigureAwait(false);
+      return await ObserveCoreAsync(terminal, greenKeyPaths, releaseMode, runId, commit, cancellationToken).ConfigureAwait(false);
     }
     catch (Exception exception)
     {
@@ -168,6 +169,7 @@ internal static partial class GreenKeyLedger
 
   private static async Task<GreenKeyObservation> ObserveCoreAsync(
     ITerminal terminal,
+    GreenKeyPaths greenKeyPaths,
     bool releaseMode,
     string runId,
     string commit,
@@ -221,7 +223,7 @@ internal static partial class GreenKeyLedger
         .ConfigureAwait(false);
     }
 
-    GreenKeyComputation computedGreenKeyComputation = GreenKeyTree.FromLsTree(listedCommandOutput.Stdout, sdk, runner, imageLines);
+    GreenKeyComputation computedGreenKeyComputation = GreenKeyTree.FromLsTree(listedCommandOutput.Stdout, sdk, runner, imageLines, greenKeyPaths);
     GreenKeyMarker? greenKeyMarker = null;
     IReadOnlyList<GreenKeyArtifactRow> rows = [];
     LookupStatus lookupStatus = LookupStatus.Unavailable;

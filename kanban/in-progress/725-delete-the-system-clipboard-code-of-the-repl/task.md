@@ -7,6 +7,7 @@ The repository review found the problems below. This task fixes them together.
 ## Decisions
 
 - The system clipboard code is deleted. Pasting is left to the terminal.
+- `TimeWarp.Nuru` keeps its reference to Amuru, because `capability-search.cs` uses it (decided 2026-12-28).
 
 ## Checklist
 
@@ -14,8 +15,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## What to do
 
-- **If deleted:** Ctrl+V goes too, and the text for cut and copy says that they stay inside the REPL. `TimeWarp.Nuru` then drops its
-  reference to Amuru.
+- **If deleted:** Ctrl+V goes too, and the text for cut and copy says that they stay inside the REPL. The reference to Amuru
+  stays.
 - **If kept:** use `wl-paste` and `wl-copy` first when `WAYLAND_DISPLAY` is set, and try `pwsh` last on Linux.
 
 ## Findings
@@ -49,4 +50,10 @@ If the branch took TimeWarp.Taratibu 1.0.0-beta.30 and the build reports a chang
 If it parked at the evidence gate although a screenshot exists: the `covers` clause in `evidence/readme.md` counts only when every name in it is a file or route this change adds or modifies. Remove the names of deleted files from it. The page with route "/" is `evidence/page.png`.
 If origin/master already took a package update that blocks this branch, merge master and take its pins and its edits. Do not solve the update a second time.
 In a `covers` clause, write a file name that contains dots with its extension, for example `TimeWarp.State.Plus.lib.module.js`.
+```
+
+2026-12-27
+
+```text
+The decision this card was blocked on is made and now written in task.md (2026-12-28): TimeWarp.Nuru keeps its reference to Amuru because capability-search.cs uses it. Do not replace the search's process execution. The clipboard removal is implemented and verified; finish the card.
 ```

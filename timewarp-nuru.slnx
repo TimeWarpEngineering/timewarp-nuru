@@ -3,7 +3,6 @@
     <!-- <Project Path="benchmarks/timewarp-nuru-benchmarks/timewarp-nuru-benchmarks.csproj" /> -->
   </Folder>
   <Folder Name="/samples/">
-    <!-- <Project Path="samples/timewarp-nuru-sample/timewarp-nuru-sample.csproj" /> -->
   </Folder>
   <Folder Name="/source/">
     <Project Path="source/timewarp-nuru/timewarp-nuru.csproj" />
@@ -14,7 +13,6 @@
     <Project Path="source/timewarp-nuru-mcphost/timewarp-nuru-mcphost.csproj" />
     <Project Path="source/timewarp-nuru-parsing/timewarp-nuru-parsing.csproj" />
     <Project Path="source/timewarp-nuru-search/timewarp-nuru-search.csproj" />
-    <!-- <Project Path="source/timewarp-nuru-repl/timewarp-nuru-repl.csproj" /> -->
   </Folder>
   <Folder Name="/tests/">
     <!-- Commented out: intentionally has unreachable route errors for testing analyzer diagnostics -->

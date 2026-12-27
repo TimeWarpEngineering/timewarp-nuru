@@ -73,6 +73,11 @@ Smoke with `./bin/dev build` (passed after CLI self-install), then run the follo
 
 Expect changelog-only changes to skip a build, local action changes to trigger one, and the release gate to reject an older version. Compared the two documents with both parents and confirmed the entries for 670 and 674, the attestation instructions and the custom pipeline guide link.
 
+### Review disposition
+
+Clean after 2 rounds (effort 3, general reviewer). Final counts are 0 open, 4 fixed (3 suggestions, 1 nit) and 0 wontfix. Round 2 read the fixes for M1–M4 and the merge of origin/master, and raised nothing new. The framework and both rounds are under `review/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
+- Round 2: Done

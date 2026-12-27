@@ -34,7 +34,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
     private const string FullMarker = "CONFIGURATION (from AddConfiguration())";
     private const string MinimalMarker = "Minimal configuration for service initialization";
 
-    private static GeneratorDriverRunResult RunNuruGenerator(string source)
+    private static GeneratorDriverRunResult RunNuruGenerator(string source, string? library = null)
     {
       SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
 
@@ -43,6 +43,16 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
       foreach (string path in tpa.Split(Path.PathSeparator))
       {
         references.Add(MetadataReference.CreateFromFile(path));
+      }
+
+      if (library is not null)
+      {
+        CSharpCompilation libraryCSharpCompilation = CSharpCompilation.Create(
+          "ExternalServices", [CSharpSyntaxTree.ParseText(library)], references,
+          new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using MemoryStream memoryStream = new();
+        libraryCSharpCompilation.Emit(memoryStream).Success.ShouldBeTrue();
+        references.Add(MetadataReference.CreateFromImage(memoryStream.ToArray()));
       }
 
       CSharpCompilation cSharpCompilation = CSharpCompilation.Create(
@@ -65,18 +75,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
         generatorDriverRunResult.Results[0].GeneratedSources.Select(generatedSourceResult => generatedSourceResult.SourceText.ToString()));
     }
 
-    private static void ShouldEmitFull(string source)
+    private static void ShouldEmitFull(string source, string? library = null)
     {
-      string generatedSource = GeneratedSource(RunNuruGenerator(source));
+      string generatedSource = GeneratedSource(RunNuruGenerator(source, library));
       generatedSource.ShouldContain(FullMarker);
+      generatedSource.ShouldContain("__configArgList");
       generatedSource.ShouldNotContain(MinimalMarker);
-    }
-
-    private static void ShouldEmitMinimal(string source)
-    {
-      string generatedSource = GeneratedSource(RunNuruGenerator(source));
-      generatedSource.ShouldContain(MinimalMarker);
-      generatedSource.ShouldNotContain(FullMarker);
     }
 
     private static void ShouldEmitNone(string source)
@@ -85,6 +89,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
       generatedSource.ShouldNotContain(FullMarker);
       generatedSource.ShouldNotContain(MinimalMarker);
       generatedSource.ShouldNotContain("ConfigurationBuilder()");
+      generatedSource.ShouldNotContain("__configArgList");
       generatedSource.ShouldContain("EnsureServicesInitialized(app, null);");
     }
 
@@ -127,82 +132,41 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
       await Task.CompletedTask;
     }
 
+    private static string ShowApp(string handler) => $$"""
+      using Microsoft.Extensions.Configuration;
+      using TimeWarp.Nuru;
+
+      NuruApp app = NuruApp.CreateBuilder()
+        .Map("show")
+          .WithHandler({{handler}})
+          .AsQuery()
+          .Done()
+        .Build();
+
+      return await app.RunAsync(args);
+      """;
+
     public static async Task LambdaIConfiguration_Should_EmitFullConfiguration()
     {
-      const string Source = """
-        using Microsoft.Extensions.Configuration;
-        using TimeWarp.Nuru;
-
-        NuruApp app = NuruApp.CreateBuilder()
-          .Map("show")
-            .WithHandler((IConfiguration configuration) => configuration["k"] ?? "")
-            .AsQuery()
-            .Done()
-          .Build();
-
-        return await app.RunAsync(args);
-        """;
-
-      ShouldEmitFull(Source);
+      ShouldEmitFull(ShowApp("""(IConfiguration configuration) => configuration["k"] ?? string.Empty"""));
       await Task.CompletedTask;
     }
 
     public static async Task NullableIConfiguration_Should_EmitFullConfiguration()
     {
-      const string Source = """
-        using Microsoft.Extensions.Configuration;
-        using TimeWarp.Nuru;
-
-        NuruApp app = NuruApp.CreateBuilder()
-          .Map("show")
-            .WithHandler((IConfiguration? configuration) => configuration?["k"] ?? "")
-            .AsQuery()
-            .Done()
-          .Build();
-
-        return await app.RunAsync(args);
-        """;
-
-      ShouldEmitFull(Source);
+      ShouldEmitFull(ShowApp("""(IConfiguration? configuration) => configuration?["k"] ?? string.Empty"""));
       await Task.CompletedTask;
     }
 
     public static async Task QualifiedIConfiguration_Should_EmitFullConfiguration()
     {
-      const string Source = """
-        using TimeWarp.Nuru;
-
-        NuruApp app = NuruApp.CreateBuilder()
-          .Map("show")
-            .WithHandler((Microsoft.Extensions.Configuration.IConfiguration configuration) => configuration["k"] ?? "")
-            .AsQuery()
-            .Done()
-          .Build();
-
-        return await app.RunAsync(args);
-        """;
-
-      ShouldEmitFull(Source);
+      ShouldEmitFull(ShowApp("""(Microsoft.Extensions.Configuration.IConfiguration configuration) => configuration["k"] ?? string.Empty"""));
       await Task.CompletedTask;
     }
 
     public static async Task LambdaIConfigurationRoot_Should_EmitFullConfiguration()
     {
-      const string Source = """
-        using Microsoft.Extensions.Configuration;
-        using TimeWarp.Nuru;
-
-        NuruApp app = NuruApp.CreateBuilder()
-          .Map("show")
-            .WithHandler((IConfigurationRoot root) => root["k"] ?? "")
-            .AsQuery()
-            .Done()
-          .Build();
-
-        return await app.RunAsync(args);
-        """;
-
-      ShouldEmitFull(Source);
+      ShouldEmitFull(ShowApp("""(IConfigurationRoot root) => root["k"] ?? string.Empty"""));
       await Task.CompletedTask;
     }
 
@@ -305,21 +269,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
 
     public static async Task AnonymousMethodIConfiguration_Should_EmitFullConfiguration()
     {
-      const string Source = """
-        using Microsoft.Extensions.Configuration;
-        using TimeWarp.Nuru;
-
-        NuruApp app = NuruApp.CreateBuilder()
-          .Map("show")
-            .WithHandler(delegate (IConfiguration configuration) { return configuration["k"] ?? ""; })
-            .AsQuery()
-            .Done()
-          .Build();
-
-        return await app.RunAsync(args);
-        """;
-
-      ShouldEmitFull(Source);
+      ShouldEmitFull(ShowApp("""delegate (IConfiguration configuration) { return configuration["k"] ?? ""; }"""));
       await Task.CompletedTask;
     }
 
@@ -358,11 +308,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
 
     public static async Task EndpointConstructorIOptions_Should_EmitFullConfiguration()
     {
-      const string Source = """
+      const string Imports = """
+        using System.Threading;
+        using System.Threading.Tasks;
         using Microsoft.Extensions.Options;
         using TimeWarp.Mediator;
         using TimeWarp.Nuru;
 
+        """;
+      const string Endpoint = """
         public class DatabaseOptions
         {
           public string Host { get; set; } = "";
@@ -382,15 +336,54 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
             }
           }
         }
-
+        """;
+      const string App = """
         NuruApp app = NuruApp.CreateBuilder()
+          .UseDirectInvoke()
           .DiscoverEndpoints()
           .Build();
 
         return await app.RunAsync(args);
         """;
 
-      ShouldEmitFull(Source);
+      ShouldEmitFull(Imports + "\n" + App + "\n" + Endpoint);
+      const string Source = "using TimeWarp.Nuru;\n[assembly: NuruEndpointAssembly(typeof(ShowQuery))]\n" + App;
+      ShouldEmitFull(Source, Imports + "\n" + Endpoint);
+      await Task.CompletedTask;
+    }
+
+    public static async Task ReferencedBehaviorIConfiguration_Should_EmitFullConfiguration()
+    {
+      const string Library = """
+        using System;
+        using System.Threading.Tasks;
+        using Microsoft.Extensions.Configuration;
+        using TimeWarp.Nuru;
+
+        public sealed class ConfigBehavior(IConfiguration configuration) : INuruBehavior
+        {
+          public ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed)
+          {
+            _ = configuration;
+            return proceed();
+          }
+        }
+        """;
+      const string Source = """
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder()
+          .AddBehavior(typeof(ConfigBehavior))
+          .Map("ping")
+            .WithHandler(() => "pong")
+            .AsQuery()
+            .Done()
+          .Build();
+
+        return await app.RunAsync(args);
+        """;
+
+      ShouldEmitFull(Source, Library);
       await Task.CompletedTask;
     }
 
@@ -434,7 +427,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
     public static async Task RegisteredServiceConstructorIConfiguration_Should_EmitFullConfiguration()
     {
       const string Source = """
-        using Microsoft.Extensions.Configuration;
         using Microsoft.Extensions.DependencyInjection;
         using TimeWarp.Nuru;
 
@@ -448,18 +440,21 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen52ConfigurationDetection
 
         return await app.RunAsync(args);
 
+        """;
+      const string Library = """
         public interface IGreeter
         {
           string Greet();
         }
 
-        public sealed class Greeter(IConfiguration configuration) : IGreeter
+        public sealed class Greeter(Microsoft.Extensions.Configuration.IConfiguration configuration) : IGreeter
         {
           public string Greet() => configuration["Greeting"] ?? "";
         }
         """;
 
-      ShouldEmitFull(Source);
+      ShouldEmitFull(Source + "\n" + Library);
+      ShouldEmitFull(Source, Library);
       await Task.CompletedTask;
     }
 

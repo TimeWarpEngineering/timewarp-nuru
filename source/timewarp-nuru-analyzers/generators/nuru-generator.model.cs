@@ -4,6 +4,7 @@
 #endregion
 
 #region Design
+// - Constructors in referenced assemblies have no syntax in the consuming compilation.
 // - Apps are deduplicated by BuildLocation, the source location of the Build() call, which uniquely
 //   identifies an app.
 // - An app with no entry-point call is still emitted when its Build() can be intercepted, so an in- process
@@ -91,6 +92,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
     int appFileCount = DiscoverEndpointsValidator.CountAppFiles(uniqueApps.Values);
 
+    List<AppModel> apps = [];
     foreach (AppModel appModel in uniqueApps.Values)
     {
       ImmutableArray<RouteDefinition> endpointsForApp = FilterEndpointsForApp(appModel, allEndpoints);
@@ -99,6 +101,11 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         DiscoverEndpointsValidator.Validate(appModel, endpointsForApp.Length, appFileCount, compilation));
 
       ImmutableArray<RouteDefinition> combinedRoutes = [.. appModel.RoutesEquatableArray.Concat(endpointsForApp)];
+
+      apps.Add(appModel with
+      {
+        HasConfiguration = appModel.HasConfiguration || ConstructorsUseConfiguration(appModel, combinedRoutes)
+      });
 
       ImmutableArray<Diagnostic> validationDiagnostics = ModelValidator.Validate(
         appModel with { RoutesEquatableArray = combinedRoutes },
@@ -111,7 +118,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     }
 
     GeneratorModel generatorModel = new(
-      AppsEquatableArray: [.. uniqueApps.Values],
+      AppsEquatableArray: [.. apps],
       UserUsingsEquatableArray: userUsings,
       EndpointsEquatableArray: allEndpoints,
       Version: assemblyMetadata.Version,
@@ -121,6 +128,20 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       ProblemRendererTypeName: EndpointExtractor.FindProblemRenderer(compilation));
 
     return new GeneratorModelWithDiagnostics(generatorModel, [.. allDiagnostics]);
+  }
+
+  private static bool ConstructorsUseConfiguration(AppModel appModel, ImmutableArray<RouteDefinition> routes)
+  {
+    static bool IsConfiguration(string typeName) =>
+      ServiceResolverEmitter.IsConfigurationType(typeName) || ServiceResolverEmitter.TryGetOptionsInnerType(typeName, out _);
+
+    return appModel.ServicesEquatableArray.Any(serviceDefinition =>
+        serviceDefinition.ConstructorDependencyTypesEquatableArray.Any(IsConfiguration) ||
+        serviceDefinition.ConstructorParametersEquatableArray.Any(constructorParameter => IsConfiguration(constructorParameter.TypeName))) ||
+      routes.Any(routeDefinition => routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray.Any(
+        parameterBinding => IsConfiguration(parameterBinding.ParameterTypeName))) ||
+      appModel.BehaviorsEquatableArray.Any(behaviorDefinition => behaviorDefinition.ConstructorDependenciesEquatableArray.Any(
+        parameterBinding => IsConfiguration(parameterBinding.ParameterTypeName)));
   }
 
   private static ImmutableArray<RouteDefinition> FilterEndpointsForApp

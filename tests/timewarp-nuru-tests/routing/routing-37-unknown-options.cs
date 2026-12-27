@@ -7,10 +7,10 @@
 
 #region Design
 // A mutating command with options that receives an option it does not declare must fail instead of running.
-// "--key=value" is a configuration override peeled before routing, so the message helper is checked directly
-// for a token that carries "=value".
 // An alias block must skip to its own label, not the primary route's skip label; otherwise a failed option
 // guard on an alias loops.
+// Only standalone runs test rejection of --Section:Key=value because other apps in the combined
+// compilation enable configuration for every builder.
 #endregion
 
 #if !JARIBU_MULTI
@@ -25,6 +25,42 @@ public class UnknownOptionTests
 {
   [ModuleInitializer]
   internal static void Register() => RegisterTests<UnknownOptionTests>();
+
+  public static async Task Should_reject_misspelled_deploy_options_and_preserve_absolute_paths()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("deploy {env} --dry-run --tag? {tag?}")
+        .WithHandler((string env, bool dryRun, string? tag) => $"deployed:{env}|{dryRun}|{tag}")
+        .AsCommand().Done()
+      .Map("open {file}").WithHandler((string file) => $"opened:{file}").AsQuery().Done()
+      .Build();
+
+    foreach (string option in new[] { "--dry-rnu", "--dry-rnu=true", "--tga=v1" })
+    {
+      testTerminal.Clear();
+      int exitCode = await nuruApp.RunAsync(["deploy", "prod", option]);
+      exitCode.ShouldBe(1);
+      testTerminal.ErrorContains($"Unknown option '{option.Split('=')[0]}'").ShouldBeTrue();
+      testTerminal.OutputContains("deployed:").ShouldBeFalse();
+    }
+
+#if !JARIBU_MULTI
+    testTerminal.Clear();
+    (await nuruApp.RunAsync(["deploy", "prod", "--Section:Key=value"])).ShouldBe(1);
+    testTerminal.ErrorContains("Unknown option").ShouldBeTrue();
+    testTerminal.OutputContains("deployed:").ShouldBeFalse();
+#endif
+
+    foreach (string path in new[] { "/tmp/ab", "/tmp/a=b", "/src:/dst" })
+    {
+      testTerminal.Clear();
+      int exitCode = await nuruApp.RunAsync(["open", path]);
+      exitCode.ShouldBe(0);
+      testTerminal.OutputContains($"opened:{path}").ShouldBeTrue();
+    }
+  }
 
   public static async Task Should_reject_unknown_option_on_route_with_options()
   {
@@ -296,7 +332,7 @@ public class UnknownOptionTests
       .UseTerminal(testTerminal)
       .Map("build --verbose").WithHandler((bool verbose) => $"build:{verbose}")
       .AsCommand().Done()
-      .AddRepl(options => options.ContinueOnError = true)
+      .AddRepl(replOptions => replOptions.ContinueOnError = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

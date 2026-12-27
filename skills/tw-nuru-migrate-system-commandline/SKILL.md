@@ -197,10 +197,10 @@ Rules:
 - Tokens after `--` are never removed or taken as configuration, so `/p:Configuration=Release` and
   `--verbosity=quiet` forward through a catch-all unchanged.
 - Before `--`, `--name=value` and `--name:value` bind a declared long option (value = everything after the
-  first `=` or `:`). Undeclared names (`--Section:Key=v`) and every slash form (`/Mode=fast`, declared or
-  not) are still configuration overrides. `-o=value` binds a declared short value option.
-  Before the release after 4.0.0-beta.14, `--name=value` never bound.
-- **Users rely on a legacy alias with `=` (`--old=value`)?** An undeclared alias is taken as configuration.
+  first `=` or `:`). Only configured apps consume undeclared [hierarchical overrides](../../documentation/user/features/configuration.md#command-line-overrides)
+  such as `--Section:Key=v`. Slash forms are ordinary values. `-o=value` binds a declared short value option.
+  <!-- why: task 653 round 1 M4 -->
+- **Users rely on a legacy alias with `=` (`--old=value`)?** An undeclared flat alias raises an unknown option error.
   Rewrite argv in `Program.cs` before `RunAsync`: turn the alias into the canonical name. Stop at `--` and
   copy it and the tail unchanged. Example: [Option syntax](../../documentation/user/guides/migrating-from-system-commandline.md#option-syntax).
 - **Split at `--` first** when the tool takes variable items before `--` *and* forwards items after it (a

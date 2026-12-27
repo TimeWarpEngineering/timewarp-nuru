@@ -3,9 +3,9 @@
 #endregion
 
 #region Design
-// HasConfiguration is compilation-scoped. Endpoint Handler types are not nested in a
-// builder chain, so a match cannot be attributed to one Build() call. One CLI per
-// compilation is the common case; every app in a multi-app compilation shares the flag.
+// This syntax search enables configuration across the compilation because a constructor
+// cannot always be tied to one builder. The model also checks each app's service, endpoint
+// handler and behavior constructors, including those declared in referenced assemblies.
 // A match is .AddConfiguration() on NuruAppBuilder, a constructor parameter of type
 // IConfiguration, IConfigurationRoot, or IOptions<T> on any type, or such a parameter on
 // a handler. Constructors count on any type because registered services, behaviors, and

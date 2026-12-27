@@ -45,8 +45,8 @@ namespace TimeWarp.Nuru.Tests.Generator.IOptionsInjection
         .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("opts13-show-db")
-          .WithHandler((IOptions<DatabaseOptions> opts) =>
-            $"Host: {opts.Value.Host}, Port: {opts.Value.Port}")
+          .WithHandler((IOptions<DatabaseOptions> databaseOptions) =>
+            $"Host: {databaseOptions.Value.Host}, Port: {databaseOptions.Value.Port}")
           .AsQuery()
           .Done()
         .Build();
@@ -67,8 +67,8 @@ namespace TimeWarp.Nuru.Tests.Generator.IOptionsInjection
         .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("opts13-show-api")
-          .WithHandler((IOptions<ApiSettings> opts) =>
-            $"Endpoint: {opts.Value.Endpoint}, Timeout: {opts.Value.TimeoutSeconds}")
+          .WithHandler((IOptions<ApiSettings> apiSettings) =>
+            $"Endpoint: {apiSettings.Value.Endpoint}, Timeout: {apiSettings.Value.TimeoutSeconds}")
           .AsQuery()
           .Done()
         .Build();
@@ -83,14 +83,14 @@ namespace TimeWarp.Nuru.Tests.Generator.IOptionsInjection
     public static async Task Should_inject_iconfiguration()
     {
       using TestTerminal testTerminal = new();
-      string[] testArgs = ["opts13-show-config", "MyKey", "--MyKey=MyValue"];
+      string[] testArgs = ["opts13-show-config", "Test:MyKey", "--Test:MyKey=MyValue"];
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("opts13-show-config {key}")
-          .WithHandler((string key, IConfiguration config) =>
-            $"Value: {config[key] ?? "(not set)"}")
+          .WithHandler((string key, IConfiguration configuration) =>
+            $"Value: {configuration[key] ?? "(not set)"}")
           .AsQuery()
           .Done()
         .Build();
@@ -110,8 +110,8 @@ namespace TimeWarp.Nuru.Tests.Generator.IOptionsInjection
         .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("opts13-defaults")
-          .WithHandler((IOptions<DatabaseOptions> opts) =>
-            $"Host: {opts.Value.Host}, Port: {opts.Value.Port}")
+          .WithHandler((IOptions<DatabaseOptions> databaseOptions) =>
+            $"Host: {databaseOptions.Value.Host}, Port: {databaseOptions.Value.Port}")
           .AsQuery()
           .Done()
         .Build();
@@ -130,15 +130,15 @@ namespace TimeWarp.Nuru.Tests.Generator.IOptionsInjection
         "opts13-show-all",
         "--Database:Host=dbhost",
         "--Api:Endpoint=https://multi.com",
-        "--Environment=Production"
+        "--Test:Environment=Production"
       ];
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .AddConfiguration()
         .Map("opts13-show-all")
-          .WithHandler((IOptions<DatabaseOptions> dbOpts, IOptions<ApiSettings> apiOpts, IConfiguration config) =>
-            $"DB: {dbOpts.Value.Host}, API: {apiOpts.Value.Endpoint}, Env: {config["Environment"] ?? "unknown"}")
+          .WithHandler((IOptions<DatabaseOptions> databaseOptions, IOptions<ApiSettings> apiSettings, IConfiguration configuration) =>
+            $"DB: {databaseOptions.Value.Host}, API: {apiSettings.Value.Endpoint}, Env: {configuration["Test:Environment"] ?? "unknown"}")
           .AsQuery()
           .Done()
         .Build();

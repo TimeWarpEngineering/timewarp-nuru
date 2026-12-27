@@ -85,11 +85,12 @@ public class OptionEqualsAndEndOfOptionsTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
+      .AddConfiguration()
       .Map("report --format {format}").WithHandler((string format) => $"format:{format}")
       .AsQuery().Done()
       .Build();
 
-    int exitCode = await nuruApp.RunAsync(["report", "--format=json", "--Logging:LogLevel:Default=Debug", "/Mode=fast"]);
+    int exitCode = await nuruApp.RunAsync(["report", "--format=json", "--Logging:LogLevel:Default=Debug"]);
 
     exitCode.ShouldBe(0);
     testTerminal.OutputContains("format:json").ShouldBeTrue();
@@ -134,15 +135,15 @@ public class OptionEqualsAndEndOfOptionsTests
       .UseTerminal(testTerminal)
       .AddConfiguration()
       .Map("pass {*args}")
-        .WithHandler((string[] args, IConfiguration config) =>
-          $"pass:{string.Join(",", args)}|before:{config["Before"] ?? "unset"}|after:{config["After"] ?? "unset"}")
+        .WithHandler((string[] args, IConfiguration configuration) =>
+          $"pass:{string.Join(",", args)}|before:{configuration["Test:Before"] ?? "unset"}|after:{configuration["Test:After"] ?? "unset"}")
         .AsQuery().Done()
       .Build();
 
-    int exitCode = await nuruApp.RunAsync(["pass", "--Before=yes", "--", "--After=yes"]);
+    int exitCode = await nuruApp.RunAsync(["pass", "--Test:Before=yes", "--", "--Test:After=yes"]);
 
     exitCode.ShouldBe(0);
-    testTerminal.OutputContains("pass:--After=yes|before:yes|after:unset").ShouldBeTrue();
+    testTerminal.OutputContains("pass:--Test:After=yes|before:yes|after:unset").ShouldBeTrue();
   }
 
   public static async Task Should_keep_override_after_declared_colon_option_with_configuration()
@@ -152,8 +153,8 @@ public class OptionEqualsAndEndOfOptionsTests
       .UseTerminal(testTerminal)
       .AddConfiguration()
       .Map("report --format {format}")
-        .WithHandler((string format, IConfiguration config) =>
-          $"format:{format}|host:{config["Database:Host"] ?? "unset"}|key:{config["format:json"] ?? "unset"}")
+        .WithHandler((string format, IConfiguration configuration) =>
+          $"format:{format}|host:{configuration["Database:Host"] ?? "unset"}|key:{configuration["format:json"] ?? "unset"}")
         .AsQuery().Done()
       .Build();
 

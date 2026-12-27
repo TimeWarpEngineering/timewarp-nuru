@@ -91,8 +91,18 @@ public class CompletionEndpointProtocolTests
       .UseTerminal(testTerminal)
       .Map("deploy {env}").WithHandler((string env) => env.Length).AsCommand().Done()
       .EnableCompletion(configure: completionSourceRegistry => completionSourceRegistry.RegisterForParameter("env", new TestEnvironmentSource()))
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
+    testTerminal.QueueKeys("deploy ");
+    testTerminal.QueueKey(ConsoleKey.Tab);
+    testTerminal.QueueKey(ConsoleKey.Escape);
+    testTerminal.QueueLine("exit");
+    await nuruApp.RunAsync(["--interactive"]);
+    testTerminal.OutputContains("production").ShouldBeTrue();
+    testTerminal.OutputContains("staging").ShouldBeTrue();
+
+    testTerminal.ClearOutput();
     int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "deploy"]);
 
     exitCode.ShouldBe(0);

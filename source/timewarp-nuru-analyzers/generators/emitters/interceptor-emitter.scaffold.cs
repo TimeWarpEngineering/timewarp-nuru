@@ -175,7 +175,7 @@ internal static partial class InterceptorEmitter
 
       if (appModel.HasRepl)
       {
-        ReplEmitter.Emit(stringBuilder, enrichedAppModel, methodSuffix, enumValues);
+        ReplEmitter.Emit(stringBuilder, enrichedAppModel, methodSuffix);
         stringBuilder.AppendLine();
       }
 

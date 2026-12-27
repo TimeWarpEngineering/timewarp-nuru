@@ -29,10 +29,9 @@ public class ShortcutTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<ShortcutTests>();
 
-  private sealed class Routes : IReplRouteProvider
+  private sealed class Routes : IShellCompletionProvider
   {
-    public IReadOnlyList<string> GetCommandPrefixes() => ["status", "start"];
-    public IEnumerable<CompletionCandidate> GetCompletions(string[] args, bool hasTrailingSpace) =>
+    public IEnumerable<CompletionCandidate> GetCompletions(int cursorIndex, string[] words) =>
       [new("status", null, CompletionType.Command), new("start", null, CompletionType.Command)];
     public bool IsKnownCommand(string token) => false;
   }

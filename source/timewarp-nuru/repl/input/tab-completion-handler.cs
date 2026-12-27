@@ -3,8 +3,8 @@
 #endregion
 
 #region Design
-// Completion context is the parsed current line; if input ends in whitespace the NEXT word is
-// completed. Candidates come from the route provider. A new candidate set saves the original input
+// The shell protocol puts the executable at index zero. When input ends in whitespace the next word is
+// completed. Both interfaces use DynamicCompletionHandler. A new candidate set saves the original input
 // and shows all candidates; repeated Tab with the same set cycles through them, restoring the
 // original input before computing new completions. State resets only when not cycling.
 // The word to replace starts after the previous space before the cursor (a simple scan, not
@@ -19,7 +19,9 @@ namespace TimeWarp.Nuru;
 
 internal sealed class TabCompletionHandler
 {
-  private readonly IReplRouteProvider ReplRouteProvider;
+  private readonly IShellCompletionProvider ShellCompletionProvider;
+  private readonly CompletionSourceRegistry CompletionSourceRegistry;
+  private readonly string AppName = AppNameDetector.GetEffectiveAppName();
   private readonly ITerminal Terminal;
   private readonly ReplOptions ReplOptions;
   private readonly ILogger<TabCompletionHandler> Logger;
@@ -27,15 +29,17 @@ internal sealed class TabCompletionHandler
 
   public TabCompletionHandler
   (
-    IReplRouteProvider replRouteProvider,
+    IShellCompletionProvider shellCompletionProvider,
     ITerminal terminal,
     ReplOptions replOptions,
-    ILoggerFactory? loggerFactory
+    ILoggerFactory? loggerFactory,
+    CompletionSourceRegistry completionSourceRegistry
   )
   {
     ArgumentNullException.ThrowIfNull(terminal);
 
-    ReplRouteProvider = replRouteProvider ?? EmptyReplRouteProvider.SharedEmptyReplRouteProvider;
+    ShellCompletionProvider = shellCompletionProvider ?? EmptyShellCompletionProvider.SharedEmptyShellCompletionProvider;
+    CompletionSourceRegistry = completionSourceRegistry;
     Terminal = terminal;
     ReplOptions = replOptions ?? new ReplOptions();
     Logger = loggerFactory?.CreateLogger<TabCompletionHandler>() ?? NullLogger<TabCompletionHandler>.Instance;
@@ -89,7 +93,11 @@ internal sealed class TabCompletionHandler
 
     ReplLoggerMessages.TabCompletionTriggered(Logger, input, cursor, args, null);
 
-    List<CompletionCandidate> candidates = [.. ReplRouteProvider.GetCompletions(args, hasTrailingSpace)];
+    int cursorIndex = hasTrailingSpace || args.Length == 0 ? args.Length + 1 : args.Length;
+    CompletionContext completionContext = new([AppName, .. args], cursorIndex, hasTrailingSpace);
+    List<CompletionCandidate> candidates = [.. DynamicCompletionHandler
+      .GetCompletions(completionContext, CompletionSourceRegistry, ShellCompletionProvider)
+      .Where(completionCandidate => !string.IsNullOrEmpty(completionCandidate.Value))];
 
     ReplLoggerMessages.CompletionCandidatesGenerated(Logger, candidates.Count, null);
 

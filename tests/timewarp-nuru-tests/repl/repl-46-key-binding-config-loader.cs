@@ -17,11 +17,10 @@ public class KeyBindingConfigLoaderTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<KeyBindingConfigLoaderTests>();
 
-  private sealed class EmptyRoutes : IReplRouteProvider
+  private sealed class EmptyRoutes : IShellCompletionProvider
   {
-    public IReadOnlyList<string> GetCommandPrefixes() => [];
 
-    public IEnumerable<CompletionCandidate> GetCompletions(string[] args, bool hasTrailingSpace) => [];
+    public IEnumerable<CompletionCandidate> GetCompletions(int cursorIndex, string[] words) => [];
 
     public bool IsKnownCommand(string token) => false;
   }
@@ -38,7 +37,7 @@ public class KeyBindingConfigLoaderTests
     return new ReplConsoleReader
     (
       history: [],
-      replRouteProvider: new EmptyRoutes(),
+      shellCompletionProvider: new EmptyRoutes(),
       replOptions: optionsReplOptions,
       loggerFactory: null,
       terminal: testTerminal

@@ -72,7 +72,7 @@ public class ReaderStateDesyncTests
     testTerminal.QueueKey(ConsoleKey.UpArrow);
     testTerminal.QueueKey(ConsoleKey.Y, alt: true);
     testTerminal.QueueKey(ConsoleKey.Enter);
-    ReplConsoleReader replConsoleReader = new(["x"], EmptyReplRouteProvider.SharedEmptyReplRouteProvider,
+    ReplConsoleReader replConsoleReader = new(["x"], EmptyShellCompletionProvider.SharedEmptyShellCompletionProvider,
       new ReplOptions(), null, testTerminal);
 
     (await replConsoleReader.ReadLineAsync("> ")).ShouldBe("x");
@@ -89,19 +89,18 @@ public class ReaderStateDesyncTests
     testTerminal.QueueKey(ConsoleKey.LeftArrow, shift: true);
     testTerminal.QueueKeys("X");
     testTerminal.QueueKey(ConsoleKey.Enter);
-    ReplConsoleReader replConsoleReader = new([], EmptyReplRouteProvider.SharedEmptyReplRouteProvider,
+    ReplConsoleReader replConsoleReader = new([], EmptyShellCompletionProvider.SharedEmptyShellCompletionProvider,
       new ReplOptions(), null, testTerminal);
 
     (await replConsoleReader.ReadLineAsync("> ")).ShouldBe("one twX");
   }
 
-  private sealed class CompletionRoutes : IReplRouteProvider
+  private sealed class CompletionRoutes : IShellCompletionProvider
   {
-    public IReadOnlyList<string> GetCommandPrefixes() => ["deploy", "delete"];
 
-    public IEnumerable<CompletionCandidate> GetCompletions(string[] args, bool hasTrailingSpace)
+    public IEnumerable<CompletionCandidate> GetCompletions(int cursorIndex, string[] words)
     {
-      if (args is not ["de"] || hasTrailingSpace)
+      if (words is not [_, "de"] || cursorIndex != 1)
         yield break;
 
       yield return new CompletionCandidate("deploy", null, CompletionType.Command);
@@ -136,7 +135,7 @@ public class ReaderStateDesyncTests
     testTerminal.QueueKey(ConsoleKey.E, ctrl: true);
     testTerminal.QueueKey(ConsoleKey.Y, ctrl: true);
     testTerminal.QueueKey(ConsoleKey.Enter);
-    ReplConsoleReader replConsoleReader = new([], EmptyReplRouteProvider.SharedEmptyReplRouteProvider,
+    ReplConsoleReader replConsoleReader = new([], EmptyShellCompletionProvider.SharedEmptyShellCompletionProvider,
       new ReplOptions(), null, testTerminal);
 
     (await replConsoleReader.ReadLineAsync("> ")).ShouldBe(" one");
@@ -148,7 +147,7 @@ public class ReaderStateDesyncTests
     testTerminal.QueueKey(ConsoleKey.R, ctrl: true);
     testTerminal.QueueKey(ConsoleKey.D, ctrl: true);
     testTerminal.QueueLine("status");
-    ReplConsoleReader replConsoleReader = new([], EmptyReplRouteProvider.SharedEmptyReplRouteProvider,
+    ReplConsoleReader replConsoleReader = new([], EmptyShellCompletionProvider.SharedEmptyShellCompletionProvider,
       new ReplOptions(), null, testTerminal);
 
     (await replConsoleReader.ReadLineAsync("> ")).ShouldBeNull();
@@ -158,7 +157,7 @@ public class ReaderStateDesyncTests
   public static async Task Random_editing_keys_keep_cursor_inside_text()
   {
     using TestTerminal testTerminal = new();
-    ReplConsoleReader replConsoleReader = new(["a", "run 'two words'", "echo ''"], EmptyReplRouteProvider.SharedEmptyReplRouteProvider,
+    ReplConsoleReader replConsoleReader = new(["a", "run 'two words'", "echo ''"], EmptyShellCompletionProvider.SharedEmptyShellCompletionProvider,
       new ReplOptions { EnableColors = false }, null, testTerminal);
     PCG pcg = PCG.Parse(Check.Seed ?? "0N0XIzNsQ0O2");
     ConsoleKeyInfo[] keys =

@@ -87,7 +87,7 @@ public static class DynamicCompletionHandler
     return completionDirective;
   }
 
-  private static IEnumerable<CompletionCandidate> GetCompletions
+  internal static IEnumerable<CompletionCandidate> GetCompletions
   (
     CompletionContext completionContext,
     CompletionSourceRegistry completionSourceRegistry,

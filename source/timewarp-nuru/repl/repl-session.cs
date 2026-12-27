@@ -48,7 +48,7 @@ public sealed class ReplSession : IDisposable
   private readonly NuruApp NuruApp;
   private readonly ReplOptions ReplOptions;
   private readonly ReplHistory ReplHistory;
-  private readonly IReplRouteProvider ReplRouteProvider;
+  private readonly IShellCompletionProvider ShellCompletionProvider;
   private readonly ReplCommandExecutor ReplCommandExecutor;
   private readonly ITerminal Terminal;
   private readonly ReplCommands ReplCommands;
@@ -69,13 +69,13 @@ public sealed class ReplSession : IDisposable
   internal ReplSession(
     NuruApp nuruApp,
     ReplOptions replOptions,
-    IReplRouteProvider replRouteProvider,
+    IShellCompletionProvider shellCompletionProvider,
     ReplCommandExecutor replCommandExecutor,
     ILoggerFactory? loggerFactory)
   {
     NuruApp = nuruApp ?? throw new ArgumentNullException(nameof(nuruApp));
     ReplOptions = replOptions ?? new ReplOptions();
-    ReplRouteProvider = replRouteProvider ?? EmptyReplRouteProvider.SharedEmptyReplRouteProvider;
+    ShellCompletionProvider = shellCompletionProvider ?? EmptyShellCompletionProvider.SharedEmptyShellCompletionProvider;
     ReplCommandExecutor = replCommandExecutor ?? throw new ArgumentNullException(nameof(replCommandExecutor));
     LoggerFactory = loggerFactory;
     Terminal = nuruApp.Terminal;
@@ -96,12 +96,12 @@ public sealed class ReplSession : IDisposable
   public static async Task<int> RunAsync(
     NuruApp nuruApp,
     ReplOptions replOptions,
-    IReplRouteProvider replRouteProvider,
+    IShellCompletionProvider shellCompletionProvider,
     ReplCommandExecutor replCommandExecutor,
     ILoggerFactory? loggerFactory,
     CancellationToken cancellationToken = default)
   {
-    ReplSession replSession = new(nuruApp, replOptions, replRouteProvider, replCommandExecutor, loggerFactory);
+    ReplSession replSession = new(nuruApp, replOptions, shellCompletionProvider, replCommandExecutor, loggerFactory);
     CurrentReplSession = replSession;
     nuruApp.EnterReplCancellation();
 
@@ -228,10 +228,11 @@ public sealed class ReplSession : IDisposable
     {
       ReplConsoleReader ??= new(
         ReplHistory.AsReadOnly,
-        ReplRouteProvider,
+        ShellCompletionProvider,
         ReplOptions,
         LoggerFactory,
-        Terminal);
+        Terminal,
+        NuruApp.CompletionSourceRegistry);
 
       try
       {

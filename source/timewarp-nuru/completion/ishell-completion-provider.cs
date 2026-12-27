@@ -1,5 +1,5 @@
 #region Purpose
-// Contract for generator-emitted static completion data consumed by the `__complete` protocol.
+// Contract for generator-emitted static completion data for the shell and REPL.
 #endregion
 
 #region Design
@@ -15,7 +15,14 @@ public interface IShellCompletionProvider
 {
   IEnumerable<CompletionCandidate> GetCompletions(int cursorIndex, string[] words);
 
-  bool TryGetParameterInfo(int cursorIndex, string[] words, out string? parameterName, out Type? parameterType);
+  bool IsKnownCommand(string token) => false;
+
+  bool TryGetParameterInfo(int cursorIndex, string[] words, out string? parameterName, out Type? parameterType)
+  {
+    parameterName = null;
+    parameterType = null;
+    return false;
+  }
 }
 
 public sealed class EmptyShellCompletionProvider : IShellCompletionProvider

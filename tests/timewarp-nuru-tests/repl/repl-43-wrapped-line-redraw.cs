@@ -73,20 +73,18 @@ public class WrappedLineRedrawTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<WrappedLineRedrawTests>();
 
-  private sealed class EmptyRouteProvider : IReplRouteProvider
+  private sealed class EmptyRouteProvider : IShellCompletionProvider
   {
-    public IReadOnlyList<string> GetCommandPrefixes() => [];
-    public IEnumerable<CompletionCandidate> GetCompletions(string[] args, bool hasTrailingSpace) => [];
+    public IEnumerable<CompletionCandidate> GetCompletions(int cursorIndex, string[] words) => [];
     public bool IsKnownCommand(string token) => false;
   }
 
-  private sealed class PrefixSRouteProvider : IReplRouteProvider
+  private sealed class PrefixSRouteProvider : IShellCompletionProvider
   {
-    public IReadOnlyList<string> GetCommandPrefixes() => ["status", "start"];
 
-    public IEnumerable<CompletionCandidate> GetCompletions(string[] args, bool hasTrailingSpace)
+    public IEnumerable<CompletionCandidate> GetCompletions(int cursorIndex, string[] words)
     {
-      string prefix = args.Length == 0 ? string.Empty : args[^1];
+      string prefix = cursorIndex >= words.Length ? string.Empty : words[cursorIndex];
       if (!prefix.StartsWith('s'))
         yield break;
 
@@ -99,7 +97,7 @@ public class WrappedLineRedrawTests
       token.Equals("start", StringComparison.OrdinalIgnoreCase);
   }
 
-  private static ReplConsoleReader CreateReader(TestTerminal testTerminal, IReplRouteProvider? routeProviderReplRouteProvider = null)
+  private static ReplConsoleReader CreateReader(TestTerminal testTerminal, IShellCompletionProvider? routeProviderShellCompletionProvider = null)
   {
     ReplOptions optionsReplOptions = new()
     {
@@ -110,7 +108,7 @@ public class WrappedLineRedrawTests
 
     return new(
       history: [],
-      replRouteProvider: routeProviderReplRouteProvider ?? new EmptyRouteProvider(),
+      shellCompletionProvider: routeProviderShellCompletionProvider ?? new EmptyRouteProvider(),
       replOptions: optionsReplOptions,
       loggerFactory: null,
       terminal: testTerminal);

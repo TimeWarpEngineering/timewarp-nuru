@@ -33,7 +33,7 @@ public class YankArgumentTests
       testTerminal.QueueKeys("run ");
       testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
       testTerminal.QueueKey(ConsoleKey.Enter);
-      ReplConsoleReader replConsoleReader = new([input], EmptyReplRouteProvider.SharedEmptyReplRouteProvider,
+      ReplConsoleReader replConsoleReader = new([input], EmptyShellCompletionProvider.SharedEmptyShellCompletionProvider,
         new ReplOptions(), null, testTerminal);
 
       string? line = await replConsoleReader.ReadLineAsync("> ");

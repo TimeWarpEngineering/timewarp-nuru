@@ -54,10 +54,10 @@ builder.Map("deploy {env}").WithHandler(handler).AsCommand().Done();
 
 ### NURU_P002: Unbalanced Braces
 
-**Problem**: Missing closing brace
+A missing closing brace produces NURU_P002. An extra closing brace is an unexpected token (NURU_P006).
 
 ```csharp
-// ❌ Error: Missing closing brace
+// ❌ NURU_P002: Missing closing brace
 builder.Map("deploy {env").WithHandler(handler).AsCommand().Done();
 
 // ❌ NURU_P006: Unexpected closing brace
@@ -99,7 +99,7 @@ builder.Map("process {id:my-type}").WithHandler(handler).AsCommand().Done();
 builder.Map("process {id:int}").WithHandler(handler).AsCommand().Done();
 ```
 
-A valid identifier such as `integer` passes the parser. If the analyzer cannot resolve the name, it reports NURU_S010. See [Supported Types](../reference/supported-types.md).
+In `process {id:integer}`, `integer` is a valid identifier and passes the parser. If the analyzer cannot resolve the name, it reports NURU_S010. See [Supported Types](../reference/supported-types.md).
 
 ### NURU_S001: Duplicate Parameter Names
 

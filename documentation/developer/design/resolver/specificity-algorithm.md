@@ -4,189 +4,45 @@ How the Resolver scores and matches routes to determine which handler should exe
 
 ## Route Specificity Rules
 
-Routes are matched by specificity score (higher wins):
+The source generator scores each route form separately, including aliases. It adds the contributions of the segments in that form and emits match attempts in descending score order. A higher score gives a route an earlier attempt. The input still has to match.
 
-1. **Literal segments** = 100 points each
-2. **Required options** (`--flag`) = 50 points each
-3. **Optional options** (`--flag?`) = 25 points each
-4. **Typed parameters** = 20 points each
-5. **Untyped parameters** = 10 points each
-6. **Optional parameters** (`{param?}`) = 5 points each
-7. **Catch-all** (`{*args}`) = 1 point
+| Segment | Example | Points |
+|---|---|---:|
+| Literal, including each group word | `deploy` | 1000 |
+| Required positional parameter | `{id}` or `{id:int}` | 100 |
+| Required option | `--config {file}` | 75 |
+| Optional positional parameter | `{tag?}` | 50 |
+| Optional option | `--verbose?` | 25 |
+| Catch-all | `{*args}` | 10 |
+| End-of-options separator | `--` | 0 |
 
-Note: Optional flags score lower than required flags, allowing required flag routes to take precedence for more specific matching.
+An option and its value form one segment. Type constraints add no points. The score comes from the pattern, so an optional segment contributes even when the caller omits it.
 
-## Specificity with Repeated Options
-
-Repeated options affect route specificity:
-
-```csharp
-// Higher specificity: Specific repeated option
-.Map("docker build --build-arg {args}* --tag {tags}* {path}",
-    (string[] args, string[] tags, string path) => ...)
-// Score: 100 (docker) + 100 (build) + 50 (--build-arg) + 50 (--tag) + 10 (path) = 310
-
-// Lower specificity: Generic catch-all
-.Map("docker build {*args}", (string[] args) => ...)
-// Score: 100 (docker) + 100 (build) + 1 (catch-all) = 201
-```
-
-This allows progressive interception - start with catch-all, add specific repeated option handling as needed.
+See [SegmentDefinition](../../../../source/timewarp-nuru-analyzers/generators/models/segment-definition.cs) for the weights and [RouteForm](../../../../source/timewarp-nuru-analyzers/generators/models/route-form.cs) for the sum. The internal parsing project's compiler uses a separate scale that does not determine generated dispatch order.
 
 ## Progressive Interception Patterns
 
-### Example 1: Git Commit Interception
+A specific command can handle a subset of the input accepted by a broader route. For example, consider these routes in the same app:
 
-```csharp
-// Specificity: 250 (2 literals + 2 options + 1 param)
-.Map("git commit --message {msg} --amend", (string msg, bool amend) => {
-    // HIGHEST: Intercept amend with message
-    ValidateCommitMessage(msg);
-    GitService.CommitAmend(msg);
-})
+| Pattern | Calculation | Score |
+|---|---|---:|
+| `git commit --message {msg}` | 2 × 1000 + 75 | 2075 |
+| `git commit` | 2 × 1000 | 2000 |
+| `git {*args}` | 1000 + 10 | 1010 |
+| `{*args}` | 10 | 10 |
 
-// Specificity: 200 (2 literals + 1 option + 1 param)
-.Map("git commit --message {msg}", (string msg) => {
-    // HIGH: Intercept standard commit with message
-    ValidateCommitMessage(msg);
-    Shell.Run("git", "commit", "-m", msg);
-})
+- `git commit --message "Fix login"` matches the first route. The message value contributes no extra points.
+- `git commit` skips the first route because the required option is missing, then matches the second.
+- `git status` fails both literal prefixes and reaches `git {*args}`.
+- `docker build` reaches the final catch-all.
 
-// Specificity: 200 (2 literals + 2 options)
-.Map("git commit --amend --no-edit", (bool amend, bool noEdit) => {
-    // HIGH: Intercept quick amend
-    GitService.QuickAmend();
-})
+## Equal Specificity
 
-// Specificity: 150 (2 literals + 1 option)
-.Map("git commit --amend", (bool amend) => {
-    // MEDIUM: Intercept amend, open editor
-    OpenCommitEditor(amend: true);
-})
-
-// Specificity: 200 (2 literals)
-.Map("git commit", () => {
-    // MEDIUM: Intercept basic commit
-    OpenCommitEditor(amend: false);
-})
-
-// Specificity: 101 (1 literal + 1 catch-all)
-.Map("git {*args}", (string[] args) => {
-    // LOW: Pass through other git commands
-    Shell.Run("git", args);
-})
-
-// Specificity: 1 (1 catch-all)
-.Map("{*args}", (string[] args) => {
-    // LOWEST: Pass through everything else
-    Shell.Run(args[0], args[1..]);
-})
-```
-
-### Example 2: Deploy Command Evolution
-
-```csharp
-// Stage 1: Basic passthrough with logging
-.Map("deploy {env}", (string env) => {
-    Log($"Deploy to {env}");
-    Shell.Run("deploy", env);
-})
-
-// Stage 2: Add validation for production
-.Map("deploy production --force", (bool force) => {
-    if (!force) return Error("Production requires --force");
-    Shell.Run("deploy", "production", "--force");
-})
-
-// Stage 3: Intercept dry-run for all environments
-.Map("deploy {env} --dry-run", (string env, bool dryRun) => {
-    SimulateDeploy(env);  // Never calls shell
-})
-
-// Stage 4: Full interception for config-based deploys
-.Map("deploy {env} --config {cfg} --version? {ver?}",
-    (string env, string cfg, string? ver) => {
-    // --config is required (no ? on flag)
-    // --version is optional (? on flag)
-    var config = LoadConfig(cfg);
-    var version = ver ?? config.DefaultVersion;
-    DeployService.Execute(env, config, version);
-})
-
-// Fallback for unmatched patterns
-.Map("deploy {env} {*flags}", (string env, string[] flags) => {
-    Shell.Run("deploy", env, flags);
-})
-```
-
-## Specificity Resolution Examples
-
-### Scenario A: `git commit --message "hello" --amend`
-
-Matching routes by specificity:
-1. ✅ **250 pts**: `git commit --message {msg} --amend` - WINS
-2. ❌ **200 pts**: `git commit --message {msg}` - would match but lower
-3. ❌ **150 pts**: `git commit --amend` - missing --message
-4. ❌ **200 pts**: `git commit` - missing options
-5. ❌ **101 pts**: `git {*args}` - would match but much lower
-
-### Scenario B: `git commit --amend`
-
-Matching routes by specificity:
-1. ❌ **250 pts**: Requires --message, doesn't match
-2. ❌ **200 pts**: Requires --message, doesn't match
-3. ❌ **200 pts**: Requires --no-edit, doesn't match
-4. ✅ **150 pts**: `git commit --amend` - WINS
-5. ❌ **200 pts**: `git commit` - missing --amend
-6. ❌ **101 pts**: `git {*args}` - would match but lower
-
-### Scenario C: `git status`
-
-Matching routes by specificity:
-1. ❌ All specific git commit routes don't match
-2. ✅ **101 pts**: `git {*args}` - WINS
-3. ❌ **1 pt**: `{*args}` - would match but lower
-
-## Route Registration Order
-
-When routes have **equal specificity**, first registered wins:
-
-```csharp
-// These have equal specificity (200 points each)
-.Map("process --mode {mode}", (string mode) => HandleA(mode))  // Wins
-.Map("process --mode {type}", (string type) => HandleB(type))  // Never reached
-
-// Better: Use different patterns or combine
-.Map("process --mode debug", () => HandleDebug())     // Specific (250 pts)
-.Map("process --mode {mode}", (string mode) => HandleGeneric(mode))  // General (200 pts)
-```
+Equal scores preserve the generator's input order. For example, `git status` and `git commit` both score 2000 and their second literals distinguish them. Use distinct command words or required options to distinguish overlapping patterns. The analyzer can report duplicate or unreachable routes before dispatch.
 
 ## Boolean Flag Specificity
 
-Boolean flags are scored but always optional:
-
-```csharp
-// More specific: Multiple flags
-.Map("test --verbose --coverage --watch", (bool v, bool c, bool w) => {
-    // Specificity: 150 (3 flags × 50)
-    TestRunner.RunFull(v, c, w);
-})
-
-// Less specific: Single flag
-.Map("test --verbose", (bool verbose) => {
-    // Specificity: 50 (1 flag × 50)
-    TestRunner.RunBasic(verbose);
-})
-
-// Least specific: No flags
-.Map("test", () => {
-    // Specificity: 0
-    TestRunner.RunDefault();
-})
-
-// Input: "test --verbose --coverage"
-// Matches #1 with verbose=true, coverage=true, watch=false
-```
+The pattern determines the points. In a fluent pattern, `test --verbose` scores 1075 and `test --verbose?` scores 1025. A flag bound to a Boolean handler parameter can still be absent at match time. An unbound `--verbose` acts as a required discriminator. See the [unreachable route example](#nuru_r003-unreachable-route).
 
 ## Catch-All and Wildcard Patterns
 
@@ -214,10 +70,10 @@ Boolean flags are scored but always optional:
 ## Key Design Principles
 
 1. **Specificity Wins**: More specific routes always match before general ones
-2. **Nullable = Optional**: Use nullable parameters to make options optional
+2. **Optional segments**: Mark optional segments explicitly in the pattern
 3. **Progressive Enhancement**: Add specific intercepts without breaking general patterns
 4. **Fallback Safety**: Always have a catch-all for unhandled cases
-5. **Order Matters**: When specificity is equal, first registered wins
+5. **Order Matters**: Equal scores preserve the order of route forms supplied to the generator
 6. **No Type-Based Dispatch**: Type conversion failures are errors, not fallback triggers
 
 ## Option and Positional Argument Ordering
@@ -314,12 +170,12 @@ Detects when one route makes another unreachable because it matches all the same
 
 ```csharp
 // ❌ ERROR: NURU_R003
-.Map("deploy {env} --force").WithHandler((string env, bool force) => ...)  // 160 pts
-.Map("deploy {env}").WithHandler((string env) => ...)  // 110 pts - UNREACHABLE!
+.Map("deploy {env} --force").WithHandler((string env, bool force) => ...)  // 1175 pts
+.Map("deploy {env}").WithHandler((string env) => ...)  // 1100 pts - UNREACHABLE!
 // The --force route matches "deploy prod" (with force=false), shadowing the simpler route
 ```
 
-**Why is this an error?** Routes with additional optional elements (options, optional parameters) will match all inputs that simpler routes match, because options are optional. The simpler route becomes dead code.
+The bound `--force` flag adds 75 points and accepts an omitted flag. The higher-scoring route therefore handles every input the simpler route accepts.
 
 **Solution:** Either remove the unreachable route, or use a required option/literal to differentiate:
 
@@ -369,31 +225,9 @@ public sealed class Echo : IQuery<string>
 
 ## Type Constraints and Route Selection
 
-**Important:** Type constraints affect specificity scoring but do **NOT** enable type-based route dispatch.
+A required positional parameter contributes 100 points with or without a type constraint. Both `delay {ms:int}` and `delay {duration}` score 1100. An optional positional parameter contributes 50 either way.
 
-### What Type Constraints Do
-- Typed parameters (`{id:int}`) score **20 points** in specificity
-- Untyped parameters (`{id}`) score **10 points** in specificity
-- A typed route will be attempted **before** an untyped route with the same structure
-
-### What Type Constraints Do NOT Do
-Type constraints do **not** create fallback behavior. If you define:
-```csharp
-.Map("delay {ms:int}").WithHandler((int ms) => ...)
-.Map("delay {duration}").WithHandler((string duration) => ...)
-```
-
-And the user types `delay abc`:
-1. The typed route (`delay {ms:int}`) is tried first (higher specificity)
-2. Type conversion fails (`"abc"` is not an int)
-3. User sees: `Error: Invalid value 'abc' for parameter 'ms'. Expected: int`
-4. The untyped route is **NOT** tried as a fallback
-
-### Why No Fallback?
-This design was chosen because:
-1. **Real CLIs don't do this** - git, docker, kubectl use explicit subcommands, not type-based dispatch
-2. **Clear error messages** - Users get "invalid value" not "unknown command"
-3. **Analyzer enforcement** - NURU_R001 detects and prevents overlapping typed patterns at compile time
+If `delay {ms:int}` matches the command structure of `delay abc`, conversion of `abc` to an integer fails. The command reports a conversion error. Dispatch does not retry another route as a fallback.
 
 ### Recommended Patterns
 Instead of relying on type-based fallback, use explicit patterns:

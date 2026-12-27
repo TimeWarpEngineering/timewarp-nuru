@@ -16,6 +16,7 @@ Choose the most specific route.
 Checked the claimed sources against the findings. Both builders scored only the segments, while IrGroupBuilder kept the prefix separate. Dispatch orders by ComputedSpecificity. The default-route guard reserved both search forms. Both the primary and alias matchers emitted conversions before checking positional counts and words.
 
 Before changing the generator, ran `./bin/dev test tests/timewarp-nuru-tests/routing/routing-41-argv-fuzz-property.cs` with the requested ship now and zoom pair. Only the new case failed (exit 1 instead of 0). The final fixture adds the one-word alias `send` to exercise a matching count with a mismatched word as well.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T07:35:30Z
 
 ## Results
 

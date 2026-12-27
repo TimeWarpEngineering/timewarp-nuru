@@ -119,7 +119,7 @@ public class DevDoctorCheckTests
     using TempCheckout tempCheckout = new();
     tempCheckout.Write(DevCliConfigLocator.VendorConfigRelativePath, "{}");
     string userConfig = tempCheckout.Write("user/NuGet.Config", NuGetConfig("feed", DevDoctorNuGetConfig.SourceUrl));
-    GitHubPackagesSourceDoctorCheck gitHubPackagesSourceDoctorCheck = new(userConfig, _ => throw new InvalidOperationException("Unexpected token lookup"));
+    GitHubPackagesSourceDoctorCheck gitHubPackagesSourceDoctorCheck = new(userConfig);
     GitHubPackagesCredentialDoctorCheck gitHubPackagesCredentialDoctorCheck = new(userConfig);
 
     foreach (bool clear in new[] { false, true })
@@ -135,36 +135,24 @@ public class DevDoctorCheckTests
     }
   }
 
-  public static async Task Github_packages_source_missing_warns_with_a_user_config_fix()
-  {
-    using TempCheckout tempCheckout = TempCheckout.WithGitHubPackages();
-    tempCheckout.Write("nuget.config", NuGetConfig("nuget.org", "https://api.nuget.org/v3/index.json"));
-    string userConfig = Path.Combine(tempCheckout.Root, "user", "NuGet.Config");
-    GitHubPackagesSourceDoctorCheck gitHubPackagesSourceDoctorCheck = new(userConfig, _ => Task.FromResult<GitHubPackagesCredential?>(new GitHubPackagesCredential("secret-token", "GH_TOKEN")));
-
-    DevDoctorCheckResult devDoctorCheckResult = await gitHubPackagesSourceDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
-
-    devDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Warn);
-    devDoctorCheckResult.DevDoctorFix.ShouldBe(DevDoctorFix.Local);
-    devDoctorCheckResult.Remedy.ShouldNotBeNull();
-    devDoctorCheckResult.Remedy.ShouldContain("--configfile");
-    devDoctorCheckResult.Remedy.ShouldContain(userConfig);
-    devDoctorCheckResult.Remedy.ShouldContain("token from GH_TOKEN");
-    devDoctorCheckResult.Remedy.ShouldNotContain("secret-token");
-  }
-
-  public static async Task Github_packages_source_missing_with_no_token_needs_a_human()
+  public static async Task Github_packages_source_missing_prints_a_manual_command_without_creating_the_user_config()
   {
     using TempCheckout tempCheckout = TempCheckout.WithGitHubPackages();
     string userConfig = Path.Combine(tempCheckout.Root, "user", "NuGet.Config");
-    GitHubPackagesSourceDoctorCheck gitHubPackagesSourceDoctorCheck = new(userConfig, _ => Task.FromResult<GitHubPackagesCredential?>(null));
+    IDevDoctorCheck devDoctorCheck = new GitHubPackagesSourceDoctorCheck(userConfig);
 
-    DevDoctorCheckResult devDoctorCheckResult = await gitHubPackagesSourceDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    DevDoctorCheckResult devDoctorCheckResult = await devDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    DevDoctorFixOutcome devDoctorFixOutcome = await devDoctorCheck.FixAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
 
     devDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Warn);
     devDoctorCheckResult.DevDoctorFix.ShouldBe(DevDoctorFix.NeedsHuman);
     devDoctorCheckResult.Remedy.ShouldNotBeNull();
-    devDoctorCheckResult.Remedy.ShouldContain("gh auth login");
+    devDoctorCheckResult.Remedy.ShouldContain("read:packages only");
+    devDoctorCheckResult.Remedy.ShouldContain($"dotnet nuget add source {DevDoctorNuGetConfig.SourceUrl} --name {DevDoctorNuGetConfig.SourceKey}");
+    devDoctorCheckResult.Remedy.ShouldContain($"--username \"<user>\" --password \"<token>\" --configfile \"{userConfig}\"");
+    devDoctorCheckResult.Remedy.Contains("--store-password-in-clear-text", StringComparison.Ordinal).ShouldBe(!OperatingSystem.IsWindows());
+    devDoctorFixOutcome.ShouldBe(DevDoctorFixOutcome.NoFixDevDoctorFixOutcome);
+    File.Exists(userConfig).ShouldBeFalse();
   }
 
   public static async Task Github_packages_source_in_the_user_config_passes()
@@ -188,10 +176,10 @@ public class DevDoctorCheckTests
     tempCheckout.Write("nuget.config", NuGetConfig("nuget.org", "https://api.nuget.org/v3/index.json", clear: true));
     string userConfig = tempCheckout.Write(Path.Combine("user", "NuGet.Config"), NuGetConfig(DevDoctorNuGetConfig.SourceKey, DevDoctorNuGetConfig.SourceUrl, withCredential: true));
     string before = File.ReadAllText(userConfig);
-    GitHubPackagesSourceDoctorCheck gitHubPackagesSourceDoctorCheck = new(userConfig, _ => Task.FromResult<GitHubPackagesCredential?>(new GitHubPackagesCredential("secret-token", "GH_TOKEN")));
+    IDevDoctorCheck devDoctorCheck = new GitHubPackagesSourceDoctorCheck(userConfig);
 
-    DevDoctorCheckResult devDoctorCheckResult = await gitHubPackagesSourceDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
-    DevDoctorFixOutcome devDoctorFixOutcome = await gitHubPackagesSourceDoctorCheck.FixAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    DevDoctorCheckResult devDoctorCheckResult = await devDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    DevDoctorFixOutcome devDoctorFixOutcome = await devDoctorCheck.FixAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
     DevDoctorNuGetResolution devDoctorNuGetResolution = DevDoctorNuGetConfig.Resolve(DevDoctorNuGetConfig.ConfigPaths(userConfig, tempCheckout.Root));
 
     devDoctorCheckResult.DevDoctorStatus.ShouldNotBe(DevDoctorStatus.Pass);

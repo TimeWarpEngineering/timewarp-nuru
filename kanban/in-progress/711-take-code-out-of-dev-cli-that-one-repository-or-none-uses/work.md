@@ -14,6 +14,11 @@
 
 - 2026-12-27. Verified the findings against the claimed tree after 709.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T16:40:36Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1b6d0e63-cec0-4b85-a171-e2f669ca7c97, max-turns 200, artifacts verdict.json — 2026-12-27T16:42:45Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 

@@ -17,6 +17,7 @@ Make the benchmark tools fail cleanly
 Task 676 implementation, 2026-12-27. Confirmed the direct hyperfine invocation, report file check and unguarded checkout are still present.
 
 The standalone script failed to compile with CS0103 for DotNet.Publish. Added its centrally versioned TimeWarp.Amuru.Tools reference to the runfile. The checkout test compiler flagged TWA0023 on the new local variable. Renaming it to benchmarkBaseCheckout cleared the diagnostic.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:46:32Z
 
 ## Results
 

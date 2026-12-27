@@ -15,6 +15,7 @@ Confirmed RR-x-06 before editing. RouteDefinition splits the group for catalog, 
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ae4bff71-1b7d-4b03-afe9-0a6662803108, max-turns 120, artifacts verdict.json — 2026-12-27T10:53:05Z
 
 - Fix pass 2 addressed M1–M4. Removed the MCP pattern parser, documented the wire format, added a short-alias overlap regression and renamed the matcher partial to describe forwarding and positional arguments. M5 remains marked wontfix in round 1.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:01:18Z
 
 ## Results
 

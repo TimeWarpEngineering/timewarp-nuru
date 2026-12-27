@@ -183,8 +183,6 @@ internal static partial class EndpointExtractor
 
     ImmutableArray<InterfaceImplementationDefinition> filterInterfaces = ExtractFilterInterfaces(classNamedTypeSymbol);
 
-    int specificity = mergedSegments.Sum(segmentDefinition => segmentDefinition.SpecificityContribution);
-
     ImmutableArray<string> aliases = ExtractAndCombineAliases(classNamedTypeSymbol, groupInfo, pattern);
 
     ImmutableArray<ExampleDefinition> examples = ExtractNuruRouteExampleAttributes(classNamedTypeSymbol);
@@ -198,7 +196,6 @@ internal static partial class EndpointExtractor
       details: routeIdentity.Details,
       groupPrefix: groupInfo.FullPrefix,
       groupTypeHierarchyEquatableArray: groupInfo.TypeHierarchy,
-      computedSpecificity: specificity,
       aliasesEquatableArray: aliases,
       implementsEquatableArray: filterInterfaces,
       examplesEquatableArray: examples,

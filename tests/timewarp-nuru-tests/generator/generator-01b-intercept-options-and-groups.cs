@@ -122,12 +122,34 @@ namespace TimeWarp.Nuru.Tests.Generator.MinimalOptions
       await Task.CompletedTask;
     }
 
-    public static async Task Should_match_grouped_route()
+    public static async Task Should_dispatch_lone_search_flags_to_the_default_route()
+    {
+      foreach (string flag in new[] { "-s", "--search" })
+      {
+        using TestTerminal testTerminal = new();
+        NuruApp nuruApp = NuruApp.CreateBuilder()
+          .UseTerminal(testTerminal)
+          .Map("--search,-s")
+            .WithHandler((bool search) => search ? "search enabled" : "search disabled")
+            .AsQuery().Done()
+          .Build();
+
+        int exitCode = await nuruApp.RunAsync([flag]);
+
+        exitCode.ShouldBe(0);
+        testTerminal.OutputContains("search enabled").ShouldBeTrue();
+      }
+    }
+
+    public static async Task Should_prefer_grouped_route_over_general_parameter()
     {
       using TestTerminal testTerminal = new();
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
+        .Map("grp-admin {action}")
+          .WithHandler((string action) => $"general:{action}")
+          .AsQuery().Done()
         .WithGroupPrefix("grp-admin")
           .Map("status")
             .WithHandler(() => "admin status ok")

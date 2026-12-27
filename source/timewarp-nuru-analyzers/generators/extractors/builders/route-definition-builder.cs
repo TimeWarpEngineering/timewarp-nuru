@@ -4,7 +4,7 @@
 
 #region Design
 // The builder collects data from different analysis phases:
-// - Pattern parsing -> segments, specificity
+// - Pattern parsing -> segments
 // - Fluent chain analysis -> description, aliases
 // - Delegate analysis -> handler definition
 // - Middleware analysis -> pipeline definition
@@ -26,7 +26,6 @@ internal sealed class RouteDefinitionBuilder
   private PipelineDefinition? PipelineDefinition;
   private ImmutableArray<string> Aliases = [];
   private string? GroupPrefix;
-  private int Specificity;
   private int Order;
   private ImmutableArray<InterfaceImplementationDefinition> Implements = [];
   private ImmutableArray<ExampleDefinition> Examples = [];
@@ -84,12 +83,6 @@ internal sealed class RouteDefinitionBuilder
   public RouteDefinitionBuilder WithGroupPrefix(string? prefix)
   {
     GroupPrefix = prefix;
-    return this;
-  }
-
-  public RouteDefinitionBuilder WithSpecificity(int specificity)
-  {
-    Specificity = specificity;
     return this;
   }
 
@@ -153,7 +146,6 @@ internal sealed class RouteDefinitionBuilder
       PipelineDefinition: PipelineDefinition,
       AliasesEquatableArray: Aliases,
       GroupPrefix: GroupPrefix,
-      ComputedSpecificity: Specificity,
       Order: Order,
       ImplementsEquatableArray: Implements,
       ExamplesEquatableArray: Examples,

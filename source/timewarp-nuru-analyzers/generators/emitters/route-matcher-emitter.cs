@@ -38,7 +38,7 @@
 // the guard skip. The shape check also tries the positional args without the token right
 // after an unknown option, because that token is likely the option's value ("{file} --outpt out").
 // Only a typo of a value-taking option drops it; a flag typo leaves the next token positional.
-// Option type conversions run after that skip, because a missing value must skip, not error.
+// Convert option values only after the positional count and words match the route or alias.
 // A present option whose value is required sets the guard when no value token was taken, even
 // when a property default seeded the raw string. An optional value ({mode?}, nullable) still
 // binds that default. A repeated option with a required element does the same for a bare flag.
@@ -180,8 +180,6 @@ internal static partial class RouteMatcherEmitter
       EmitOptionGuardSkip(stringBuilder, routeDefinition, routeIndex, $"route_skip_{routeIndex}");
     }
 
-    stringBuilder.Append(optionConversions);
-
     stringBuilder.AppendLine($"      if (__positionalArgs_{routeIndex}.Length < {minPositionalArgs}) goto route_skip_{routeIndex};");
 
     EmitMaxPositionalCheck(stringBuilder, routeDefinition, routeIndex, minPositionalArgs, $"route_skip_{routeIndex}");
@@ -236,6 +234,7 @@ internal static partial class RouteMatcherEmitter
       }
     }
 
+    stringBuilder.Append(optionConversions);
     EmitJsonMemberAfterMatch(stringBuilder, routeDefinition, routeIndex);
 
     EmitTypeConversions(stringBuilder, routeDefinition, routeIndex, customConverters, indent: 6);

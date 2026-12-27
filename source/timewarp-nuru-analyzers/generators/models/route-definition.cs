@@ -39,7 +39,6 @@ public sealed record RouteDefinition(
   PipelineDefinition? PipelineDefinition,
   EquatableArray<string> AliasesEquatableArray,
   string? GroupPrefix,
-  int ComputedSpecificity,
   int Order,
   EquatableArray<InterfaceImplementationDefinition> ImplementsEquatableArray = default,
   EquatableArray<string> GroupTypeHierarchyEquatableArray = default,
@@ -63,7 +62,6 @@ public sealed record RouteDefinition(
     PipelineDefinition? pipelineDefinition = null,
     EquatableArray<string>? aliasesEquatableArray = null,
     string? groupPrefix = null,
-    int computedSpecificity = 0,
     int order = 0,
     EquatableArray<InterfaceImplementationDefinition>? implementsEquatableArray = null,
     EquatableArray<string>? groupTypeHierarchyEquatableArray = null,
@@ -87,7 +85,6 @@ public sealed record RouteDefinition(
       PipelineDefinition: pipelineDefinition,
       AliasesEquatableArray: aliasesEquatableArray ?? [],
       GroupPrefix: groupPrefix,
-      ComputedSpecificity: computedSpecificity,
       Order: order,
       ImplementsEquatableArray: implementsEquatableArray ?? [],
       GroupTypeHierarchyEquatableArray: groupTypeHierarchyEquatableArray ?? [],
@@ -188,6 +185,10 @@ public sealed record RouteDefinition(
       return stringBuilder.ToString();
     }
   }
+
+  public int ComputedSpecificity =>
+    Literals.Sum(literalDefinition => literalDefinition.SpecificityContribution) +
+    SegmentsEquatableArray.Where(segmentDefinition => segmentDefinition is not LiteralDefinition).Sum(segmentDefinition => segmentDefinition.SpecificityContribution);
 
   public IEnumerable<LiteralDefinition> Literals
   {

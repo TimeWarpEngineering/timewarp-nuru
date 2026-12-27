@@ -11,16 +11,24 @@ Make shell completion offer and insert the right values
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
 
+- Round 1 M1: Rejoin adjacent colon pieces for every word up to the cursor and preserve the callback index.
+- Round 1 M2: Remove shell escaping from the current word before calling __complete and filtering candidates.
+- Round 1 M3: Escape only with NoFileComp and let Readline quote filename candidates once.
+
 ## Session
 
 - Implementer walk for task 659 on 2026-12-27.
 
 Confirmed that the scaffold already computes the app's routable endpoints. Both completion emitters appended every endpoint again. The new middle-word test failed before the provider change with 13 other tests passing. The endpoint test also needed a registry parameter rename for TWA0023. Moved test comments into Design for TWA0053.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:34:55Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 3665fea6-9c46-4e9b-b848-c5efcca0299f, max-turns 120, artifacts verdict.json — 2026-12-27T02:38:17Z
+
+Round 1 fixes addressed M1–M3. The first test run found two existing analyzer errors in the directive fixture (TWA0023 and RCS1021) and a new expectation missing the second valid match for the common prefix. Renamed the registry parameter, used an expression lambda and corrected the assertion.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:44:20Z
 
 ## Results
 
-Shell and REPL completion now offer only commands the app can route. The generated shell provider ignores arguments after the cursor, and PowerShell uses the cursor offset to identify the active argument. Bash and PowerShell preserve spaced values as one argument. Bash handles the colon in host:80, and PowerShell suppresses filename fallback when the callback requests it.
+Shell and REPL completion now offer only commands the app can route. The generated shell provider ignores arguments after the cursor, and PowerShell uses the cursor offset to identify the active argument. Bash and PowerShell preserve spaced values as one argument. Bash handles the colon in host:80, and PowerShell suppresses filename fallback when the callback requests it. Bash now keeps earlier colon arguments together, decodes escaped prefixes on subsequent Tabs, and lets Readline quote candidates when filename completion is active.
 
 ### How to validate
 
@@ -32,3 +40,17 @@ Shell and REPL completion now offer only commands the app can route. The generat
   - `completion-30-bare-bash.cs` passed 4/4 with pwsh installed.
 - Also verified the callback received `__complete 1 app host:8` and Bash replied `80` both with and without bash-completion. PowerShell 7.7.1 TabExpansion2 returned the quoted value, the colon value and zero file matches.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 notices about another active task, live-task store access and unmatched written paths.
+
+#### Round 1 fixes
+
+- Smoke in plain Bash with `app connect host:80 la` and press Tab. Expect callback index 3 and a single host:80 argument. With `host : 80` expect index 5.
+- Interactive Bash smoke passed. With `two words` and `two wards`, typing `tw`, Tab, `o`, Tab passed one argument `two words`. With directive 0 and only `two words`, one Tab also passed that argument without a backslash.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/completion/{completion-29-directive,completion-30-bare-bash}.cs` ran sequentially and passed after the fixture fixes.
+  - `completion-29-directive.cs` passed 11/11.
+  - `completion-30-bare-bash.cs` passed 5/5 including PowerShell.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unread live task and 104 unmatched written paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3

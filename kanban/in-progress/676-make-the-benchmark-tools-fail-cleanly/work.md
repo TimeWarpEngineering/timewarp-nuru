@@ -18,10 +18,13 @@ Task 676 implementation, 2026-12-27. Confirmed the direct hyperfine invocation, 
 
 The standalone script failed to compile with CS0103 for DotNet.Publish. Added its centrally versioned TimeWarp.Amuru.Tools reference to the runfile. The checkout test compiler flagged TWA0023 on the new local variable. Renaming it to benchmarkBaseCheckout cleared the diagnostic.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:46:32Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session c0f57445-1118-4917-aa6a-35ec1ef574db, max-turns 80, artifacts verdict.json — 2026-12-27T06:48:58Z
 
 ## Results
 
 The AOT script checks PATH before invoking hyperfine and generates a compatibility report without timings when measurement is skipped. It reads the current run's unique Markdown export before publishing it at the usual path. Failed or cancelled base checkouts now run the same cleanup as successful checkouts before propagating the original error.
+
+Review round 1 (effort 1, general, claude-opus-5-6, 2026-12-27): 2 open bugs, M1 and M2. No disposition yet; a fix pass is needed. Findings are in `review/round-1/`.
 
 ### How to validate
 
@@ -30,3 +33,7 @@ The AOT script checks PATH before invoking hyperfine and generates a compatibili
 - Smoke an isolated copy of `dotnet run --file runfiles/aot-benchmark.cs -- --skip-build` with old Markdown present. Expect no timings with no binaries, with a placeholder binary and no hyperfine, or with `--build-only`. All passed. A stub hyperfine writing CURRENT produced CURRENT in both the report and the published Markdown.
 - Smoke cancellation in a temporary Git repository. Place a git wrapper on PATH that completes worktree add and waits before returning. Cancel CreateAsync after the wrapper records the checkout path. Expect OperationCanceledException, no temporary container and only the fixture's main worktree in `git worktree list`. All passed.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one live task whose store could not be read and 104 unmatched written paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2

@@ -5,18 +5,18 @@
 // TimeWarp.Nuru.DevCli pin instead of hand copies.
 #endregion
 #region Design
-// RequiresBuild is ganda's WorkflowChangeFilter.RequiresBuild, ported exactly
+// RequiresBuild extends ganda's WorkflowChangeFilter.RequiresBuild
 // (timewarp-ganda source/timewarp-ganda/services/workflow-change-filter.cs).
 // A pull request skips build and test only when every changed path is a
 // declared non-build path: kanban/**, documentation/**, assets/**, notes/**,
-// .github/** except .github/workflows/**, a file named .gitignore, or a path
+// .github/** except workflows and actions, a file named .gitignore, or a path
 // ending in .md outside source/, tests/, tools/, and msbuild/. Those four roots
 // always build, markdown included. .editorconfig builds (warnings are errors).
 // An empty diff does not require a build. An empty or whitespace path does.
 //
 // Repo additions (PullRequestBuildConfig, dev.jsonc "pullRequestBuild") slot
 // into that order without loosening it:
-//   1. .github/workflows/** builds.
+//   1. .github/workflows/** and .github/actions/** build.
 //   2. The protected roots build.
 //   3. The repo's BuildPaths build.
 //   4. The default non-build paths skip.
@@ -24,8 +24,8 @@
 //   6. The repo's NonBuildPaths skip.
 //   7. .gitignore and markdown skip; anything else builds.
 // Steps 1, 2 and 5 come before step 6, so no repo entry can make the
-// protected roots, the workflows, or .editorconfig non-build. Step 5 sits
-// after step 4 so the default rule stays the ganda rule byte for byte.
+// protected roots, workflows, local actions, or .editorconfig non-build.
+// Step 5 follows step 4 to preserve the default non-build exceptions.
 //
 // DecideAsync is the one call a repo's workflow command makes. It reads
 // GITHUB_EVENT_NAME and GITHUB_EVENT_PATH, takes pull_request.base.sha and
@@ -75,6 +75,7 @@ internal static class PullRequestBuildClassifier
 
   public static IReadOnlyList<string> DefaultNonBuildRoots { get; } = ["kanban", "documentation", "assets", "notes", ".github"];
 
+  private const string ActionsRoot = ".github/actions";
   private const string WorkflowsRoot = ".github/workflows";
 
   public static Task<PullRequestBuildDecision> DecideAsync(
@@ -316,7 +317,7 @@ internal static class PullRequestBuildClassifier
       return false;
     }
 
-    if (IsUnder(path, WorkflowsRoot))
+    if (IsUnder(path, WorkflowsRoot) || IsUnder(path, ActionsRoot))
     {
       return false;
     }

@@ -19,6 +19,7 @@ Give the state of the REPL line editor one owner
 - Implementing task 655 in the claimed worktree.
 
 Confirmed the duplicated dispatch in search, manual handler resets, per-prompt reader allocation, copied history, and independent argument parser before changing them. The configured action determines the command kind, including digit and completion bindings. The property test uses the repository's pinned CsCheck seed and honors CsCheck_Seed.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:59:18Z
 
 ## Results
 

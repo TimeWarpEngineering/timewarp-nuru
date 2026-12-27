@@ -136,9 +136,21 @@ The generator automatically detects validators and runs them at startup. Invalid
 
 ### Using DataAnnotations
 
-For simpler validation, use DataAnnotations with `ConfigureServices`:
+For DataAnnotations validation, use runtime DI and bind the section by name.
 
 ```csharp
+NuruApp app = NuruApp.CreateBuilder()
+  .AddConfiguration()
+  .UseMicrosoftDependencyInjection()
+  .ConfigureServices(services =>
+  {
+    services.AddOptions<DatabaseOptions>()
+      .BindConfiguration("Database")
+      .ValidateDataAnnotations()
+      .ValidateOnStart();
+  })
+  .Build();
+
 public class DatabaseOptions
 {
   [Required]
@@ -147,26 +159,15 @@ public class DatabaseOptions
   [Range(1, 300)]
   public int TimeoutSeconds { get; set; } = 30;
 }
-
-NuruApp app = NuruApp.CreateBuilder()
-  .ConfigureServices((services, config) =>
-  {
-    services.AddOptions<DatabaseOptions>()
-      .Bind(config.GetSection("Database"))
-      .ValidateDataAnnotations()
-      .ValidateOnStart();
-  })
-  .Build();
 ```
 
 ## Dependency Injection
 
-### ConfigureServices Overloads
+### Registering services
 
 Register services using `ConfigureServices`:
 
 ```csharp
-// When you don't need configuration access
 NuruApp app = NuruApp.CreateBuilder()
   .ConfigureServices(services =>
   {
@@ -174,20 +175,17 @@ NuruApp app = NuruApp.CreateBuilder()
     services.AddScoped<IRepository, Repository>();
   })
   .Build();
+```
 
-// When you need access to configuration
+Call `AddConfiguration()` and inject `IOptions<DatabaseOptions>` or `IConfiguration` where you use the settings. The registration callback takes only the service collection.
+
+```csharp
 NuruApp app = NuruApp.CreateBuilder()
-  .ConfigureServices((services, config) =>
-  {
-    // Configure<T> needs .UseMicrosoftDependencyInjection(). Source-generated DI reports NURU052 and does not run it.
-    services.Configure<DatabaseOptions>(config.GetSection("Database"));
-
-    string? environment = config["Environment"];
-    if (environment == "Development")
-      services.AddSingleton<INotificationService, ConsoleNotificationService>();
-    else
-      services.AddSingleton<INotificationService, EmailNotificationService>();
-  })
+  .AddConfiguration()
+  .Map("db timeout")
+    .WithHandler((IOptions<DatabaseOptions> options) => Console.WriteLine(options.Value.TimeoutSeconds))
+    .AsQuery()
+    .Done()
   .Build();
 ```
 

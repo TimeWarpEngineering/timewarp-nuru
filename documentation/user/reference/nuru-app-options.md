@@ -27,6 +27,8 @@ NuruApp app = NuruApp.CreateBuilder()
 
 ## AddRepl
 
+`AutoStartWhenEmpty` must be a compile-time constant. A runtime value produces NURU_D001.
+
 Customizes REPL (Read-Eval-Print Loop) behavior when users enter interactive mode.
 
 ```csharp
@@ -162,6 +164,8 @@ There are two distinct completion systems:
 See [Shell Completion](../features/shell-completion.md) for generating completion scripts.
 
 ## ConfigureHelp
+
+Use compile-time constants for all option values, including every string in `ExcludePatterns`. Runtime values produce NURU_D001.
 
 Customizes help output filtering and display.
 

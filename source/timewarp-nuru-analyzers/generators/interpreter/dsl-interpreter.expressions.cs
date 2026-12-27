@@ -169,7 +169,7 @@ public sealed partial class DslInterpreter
     string methodName)
   {
     if (!IsDslBuilderMethod(invocationExpressionSyntax))
-      return null;
+      return HandleNonDslMethod(invocationExpressionSyntax, receiver, methodName);
 
     if (receiver is IIrRouteBuilder irRouteBuilder && methodName is "Map" or "EnableCompletion")
       receiver = TryDoneRoute(invocationExpressionSyntax, irRouteBuilder);

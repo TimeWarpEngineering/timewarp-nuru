@@ -218,7 +218,7 @@ builder.Map("run --verbose -- {*args}").WithHandler(handler).AsCommand().Done();
 
 ## Typed endpoints
 
-`.Map<TEndpoint>()` takes no pattern argument. The route lives on `[NuruRoute]`. There is no `NURU_D001` diagnostic.
+`.Map<TEndpoint>()` takes no pattern argument. The route lives on `[NuruRoute]`. See [NURU_D001](../../user/features/analyzer.md#all-error-codes) for unreadable builder arguments.
 
 ```csharp
 using TimeWarp.Mediator;

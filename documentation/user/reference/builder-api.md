@@ -127,13 +127,16 @@ Route classification informs AI agents and tools how to treat commands:
   services.AddSingleton<IMyService, MyService>();
   services.AddLogging(config => config.AddConsole());
 })
+```
 
-// With access to configuration
-.ConfigureServices((services, config) =>
-{
-  services.AddDbContext<MyDbContext>(options =>
-    options.UseSqlServer(config?.GetConnectionString("Default")));
-})
+For configuration access, inject `IConfiguration` or `IOptions<T>` into a handler or service.
+
+```csharp
+.AddConfiguration()
+.Map("environment")
+  .WithHandler((IConfiguration config) => Console.WriteLine(config["Environment"]))
+  .AsQuery()
+  .Done()
 ```
 
 ### Pipeline Behaviors

@@ -69,7 +69,7 @@ namespace TimeWarp.Nuru.Tests.Generator.BuilderCoverage
           .ConfigureHelp(o => { o.ShowCompletionRoutes = Enabled; o.ExcludePatterns = [Text + "*"]; })
           .AddTypeConverter(new EnumTypeConverter<DayOfWeek>()).AddBehavior(typeof(object))
           .DiscoverEndpoints().DiscoverEndpoints(typeof(object)).Map<object>()
-          .AddCheckUpdatesRoute().AddMcpRoute().AddServeRoute().EnableCompletion();
+          .AddCheckUpdatesRoute().AddMcpRoute().AddServeRoute();
         builder.WithGroupPrefix("one").WithGroupPrefix("two")
           .Map("child").WithHandler(() => 1).WithDescription(Text).WithExample(Text)
           .AsCommand().AsQuery().AsIdempotentCommand().LocalOnly().Exclusive().Done().Done().Done();
@@ -80,7 +80,6 @@ namespace TimeWarp.Nuru.Tests.Generator.BuilderCoverage
         builder.Map("third").WithHandler(() => 5).Builder.WithName(Text);
         NuruAppBuilder parent = builder.Map("fourth").WithHandler(() => 6);
         parent.Build();
-        NuruApp.CreateBuilder().Map("last").WithHandler(() => 7).Build();
 
         interface IFilter { string Name { get; set; } }
         class Other
@@ -88,6 +87,7 @@ namespace TimeWarp.Nuru.Tests.Generator.BuilderCoverage
           public static Other Map() => new();
           public Other ConfigureServices() => this;
           public void Build() { }
+          public void AppCompletion() => NuruApp.CreateBuilder().EnableCompletion().Map("last").WithHandler(() => 7).Build();
           public void Unsupported(EndpointBuilder endpoint) => endpoint.EnableCompletion().Build();
         }
         """);
@@ -108,9 +108,12 @@ namespace TimeWarp.Nuru.Tests.Generator.BuilderCoverage
       appModel.RoutesEquatableArray.Length.ShouldBe(6);
       appModel.RoutesEquatableArray.Single(routeDefinition => routeDefinition.OriginalPattern == "status")
         .ExamplesEquatableArray.Single().Command.ShouldBe("status now");
-      MethodDeclarationSyntax unsupportedMethodDeclarationSyntax = compilationUnitSyntax.DescendantNodes().OfType<MethodDeclarationSyntax>()
-        .Single(methodDeclarationSyntax => methodDeclarationSyntax.Identifier.ValueText == "Unsupported");
-      Interpret(semanticModel, unsupportedMethodDeclarationSyntax).Diagnostics.Single().Id.ShouldBe("NURU_S999");
+      MethodDeclarationSyntax FindMethod(string name) => compilationUnitSyntax.DescendantNodes().OfType<MethodDeclarationSyntax>()
+        .Single(methodDeclarationSyntax => methodDeclarationSyntax.Identifier.ValueText == name);
+      ExtractionResult completionExtractionResult = Interpret(semanticModel, FindMethod("AppCompletion"));
+      completionExtractionResult.Diagnostics.ShouldBeEmpty();
+      completionExtractionResult.AppModel.ShouldNotBeNull().HasCompletion.ShouldBeTrue();
+      Interpret(semanticModel, FindMethod("Unsupported")).Diagnostics.Single().Id.ShouldBe("NURU_S999");
 
       HashSet<ISymbol> bound = [with(SymbolEqualityComparer.Default)];
       foreach (InvocationExpressionSyntax invocationExpressionSyntax in calls)
@@ -119,12 +122,29 @@ namespace TimeWarp.Nuru.Tests.Generator.BuilderCoverage
           bound.Add((methodSymbol.ReducedFrom ?? methodSymbol).OriginalDefinition);
       }
 
-      Type[] builders = [typeof(NuruAppBuilder), typeof(EndpointBuilder<>), typeof(EndpointBuilder),
-        typeof(GroupBuilder<>), typeof(GroupEndpointBuilder<>), typeof(NuruAppBuilderExtensions),
-        typeof(NuruAppBuilderCompletionExtensions), typeof(NuruMcpAppBuilderExtensions), typeof(NuruDaemonAppBuilderExtensions)];
-      foreach (Type type in builders)
+      Assembly[] assemblies = [typeof(NuruAppBuilder).Assembly, typeof(McpHost.NuruMcpHostOptions).Assembly, typeof(Daemon.NuruDaemonOptions).Assembly];
+      Type[] exported = [.. assemblies.SelectMany(assembly => assembly.GetExportedTypes())];
+      HashSet<Type> builders = [.. exported.Where(type => type.IsClass && !type.IsAbstract
+        && type.Name.Split('`')[0].EndsWith("Builder", StringComparison.Ordinal)
+        && !type.GetInterfaces().Any(interfaceType => interfaceType.IsGenericType && interfaceType.GetGenericTypeDefinition() == typeof(IKeyBindingBuilder<>)))];
+
+      bool IsBuilder(Type type) => builders.Contains(type.IsGenericType ? type.GetGenericTypeDefinition() : type);
+
+      bool IsBuilderExtension(MethodInfo methodInfo)
       {
-        MethodInfo[] methods = type.GetMethods(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static);
+        if (!methodInfo.IsDefined(typeof(System.Runtime.CompilerServices.ExtensionAttribute)))
+          return false;
+
+        Type receiverType = methodInfo.GetParameters()[0].ParameterType;
+        return IsBuilder(receiverType) || (receiverType.IsGenericParameter && receiverType.GetGenericParameterConstraints().Any(IsBuilder));
+      }
+
+      foreach (Type type in exported.Where(type => builders.Contains(type) || (type.IsAbstract && type.IsSealed)))
+      {
+        IEnumerable<MethodInfo> methods = type.GetMethods(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static);
+        if (!builders.Contains(type))
+          methods = methods.Where(IsBuilderExtension);
+        INamedTypeSymbol? namedTypeSymbol = cSharpCompilation.GetTypeByMetadataName(type.FullName!);
         foreach (IGrouping<string, MethodInfo> grouping in methods.GroupBy(methodInfo => methodInfo.Name))
         {
           if (grouping.Key is "get_Builder" or "op_Implicit" && type == typeof(EndpointBuilder<>))
@@ -135,12 +155,32 @@ namespace TimeWarp.Nuru.Tests.Generator.BuilderCoverage
             continue;
           }
 
-          bound.Count(symbol => symbol.ContainingType.MetadataName == type.Name && symbol.Name == grouping.Key)
+          bound.Count(symbol => SymbolEqualityComparer.Default.Equals(symbol.ContainingType, namedTypeSymbol) && symbol.Name == grouping.Key)
             .ShouldBe(grouping.Count(), $"{type.Name}.{grouping.Key}");
         }
       }
 
       await Task.CompletedTask;
+    }
+
+    public static async Task Should_report_unknown_builder_extensions_in_statements_and_chains()
+    {
+      foreach (string source in new[] { "builder.AddShared(); builder.Build();", "builder.Map(\"test\").WithHandler(() => 1).Done().AddShared().Build();" })
+      {
+        CSharpCompilation cSharpCompilation = Compile($$"""
+          var builder = NuruApp.CreateBuilder();
+          {{source}}
+          static class SharedExtensions
+          {
+            public static NuruAppBuilder AddShared(this NuruAppBuilder builder) => builder;
+          }
+          """);
+        SyntaxTree syntaxTree = cSharpCompilation.SyntaxTrees.Single();
+        ExtractionResult extractionResult = Interpret(cSharpCompilation.GetSemanticModel(syntaxTree), await syntaxTree.GetRootAsync());
+        Diagnostic diagnostic = extractionResult.Diagnostics.Single();
+        diagnostic.Id.ShouldBe("NURU_S999");
+        diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("Unrecognized DSL method: AddShared");
+      }
     }
 
     public static async Task Should_report_unreadable_configuration_at_each_value()

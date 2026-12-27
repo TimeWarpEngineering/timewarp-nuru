@@ -33,7 +33,7 @@ The reflection fixture exercises builder calls and compares distinct Roslyn meth
 
 ## Results
 
-The interpreter checks the declaring type before dispatch, reads compile-time constants in route, help and REPL settings, and reports unsupported configuration. Unreadable endpoint filters fail the build. Named HTTP clients produce NURU052 under generated DI. Runtime DI replays all ConfigureServices callbacks in order. The unused two-parameter overload was removed.
+The interpreter reports unknown builder extensions with NURU_S999, checks the declaring type before dispatch, reads compile-time constants in route, help and REPL settings, and reports unsupported configuration. Unreadable endpoint filters fail the build. Named HTTP clients produce NURU052 under generated DI. Runtime DI replays all ConfigureServices callbacks in order. The unused two-parameter overload was removed.
 
 ### Review
 
@@ -63,4 +63,14 @@ Smoke by running both files below in a single invocation. Expect cross-file regi
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-82-registration-extraction.cs` passed 4 tests.
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-83-builder-coverage.cs` passed 3 tests.
 - `tests/ci-standalone/run-standalone-tests.cs` has no standalone test guard. CI runs the runner.
+- `ganda repo audit --fix` passed 48 checks with zero failures. The live task store read failed and 103 written paths were unmatched.
+
+#### Review fix pass
+
+Addressed M1 through M6. The reflection fixture discovers fluent builders and their extensions across Nuru, Daemon and McpHost. It excludes REPL key binding builders and checks app and endpoint completion independently. Updated configuration examples, diagnostic guidance, upgrade notes and Design regions. M7 remains the review's recorded wontfix for unsupported delegate forms under generated DI.
+
+Smoke by running the generator file below. Expect NURU_S999 naming AddShared for both a statement and a chained extension, no diagnostics on unrelated calls, and completion enabled in each independent app.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-83-builder-coverage.cs` passed all 4 tests after correcting three TWA0023 identifiers.
 - `ganda repo audit --fix` passed 48 checks with zero failures. The live task store read failed and 103 written paths were unmatched.

@@ -3,9 +3,8 @@
 #endregion
 
 #region Design
-// The ConfigureHelp lambda is a compile-time contract: HelpOptionsExtractor reads assignments
-// to these properties (and ExcludePatterns string literals) into HelpModel, and the generated
-// help honors that model. A value computed at run time is therefore not seen by the generator.
+// HelpOptionsExtractor reads compile-time constants into HelpModel for generated help.
+// Runtime values, including individual ExcludePatterns entries, produce NURU_D001.
 // Everything defaults to hidden so help lists only user routes; REPL, completion and per-command
 // help routes still work, they are just not listed. ExcludePatterns uses a settable collection so a
 // lambda can assign a collection expression.

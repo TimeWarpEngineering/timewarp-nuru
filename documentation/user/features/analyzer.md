@@ -209,7 +209,7 @@ The endpoint form is `[Parameter(IsCatchAll = true, IsRaw = true)]` on a `string
 
 ### Typed endpoints
 
-`.Map<TEndpoint>()` takes no pattern argument. Put the route on `[NuruRoute]`. There is no `NURU_D001` diagnostic.
+`.Map<TEndpoint>()` takes no pattern argument. Put the route on `[NuruRoute]`.
 
 ```csharp
 using TimeWarp.Mediator;
@@ -330,6 +330,19 @@ There is no `NURU_DEBUG` diagnostic id.
 **Note:** `info` is NOT a valid severity value (common mistake).
 
 ## All Error Codes
+
+### Builder arguments (NURU_D###)
+
+**NURU_D001** is a build error. The generator cannot read a builder argument. The diagnostic points to the value or argument list to change.
+
+| Call that fails | Example fix |
+|---|---|
+| `ConfigureHelp(o => o.ShowCompletionRoutes = runtimeFlag)` | Use a constant such as `true`. Each entry in `o.ExcludePatterns = ["*-debug"]` must also be constant. |
+| `AddRepl(o => o.AutoStartWhenEmpty = args.Length == 0)` | Use `AddRepl(o => o.AutoStartWhenEmpty = true)`. Nuru checks for empty arguments at runtime. |
+| `DiscoverEndpoints(groups)` | Pass individual types, as in `DiscoverEndpoints(typeof(AdminGroup))`. |
+| `AddBehavior(behaviorType)` | Use `AddBehavior(typeof(LoggingBehavior))`. |
+| `AddTypeConverter(converter)` | Construct the converter inline with `AddTypeConverter(new CustomTypeConverter())`. |
+| `ConfigureServices(callback)` with a delegate variable | Use an inline lambda such as `ConfigureServices(s => s.AddSingleton<IClock, Clock>())` or a method group the generator can resolve. |
 
 ### Parse Errors (NURU_P###)
 

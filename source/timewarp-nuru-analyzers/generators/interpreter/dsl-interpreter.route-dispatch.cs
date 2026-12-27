@@ -5,9 +5,8 @@
 #region Design
 // - DiscoverEndpoints with no arguments discovers all endpoints. NURU_A003 is reported at the method name,
 //   not at the start of the builder chain, so a #pragma on the DiscoverEndpoints() line suppresses it.
-// - DiscoverEndpoints with arguments takes only the typeof() expressions it can resolve to a named type.
-// - WithName is dispatched only after a semantic check that it is a DSL builder method, so unrelated methods
-//   of the same name (CustomKeyBindingProfile.WithName) are not misrouted.
+// - DiscoverEndpoints reports NURU_D001 for arguments it cannot resolve as individual typeof expressions.
+// - DispatchMethodCall checks the declaring type once before routing any DSL call by name.
 // - Map reports syntax errors. ModelValidator checks the completed route pattern.
 #endregion
 

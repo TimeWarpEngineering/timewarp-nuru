@@ -15,7 +15,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-devcli-03:** dev doctor --fix writes the GitHub token to a clear-text file, for a reason that is not true on every machine.
+- [x] **RR-devcli-03:** dev doctor --fix writes the GitHub token to a clear-text file, for a reason that is not true on every machine.
 
 ## What to do
 

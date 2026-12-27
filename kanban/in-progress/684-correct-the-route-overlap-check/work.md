@@ -2,6 +2,8 @@
 
 - Implemented in task/684-correct-the-route-overlap-check on 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T08:10:04Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 43499c3f-0a39-4c04-8ee3-0e17560ffe8b, max-turns 120, artifacts verdict.json — 2026-12-27T08:13:12Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T08:17:40Z
 
 ## Goal (implementer restatement)
 
@@ -18,7 +20,13 @@ Correct the route overlap check
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Blocked — open M1, M2
+
 ## Notes
+
+Round 1 fix pass addresses M1 (conversion timing) and M2 (raw catch-all coverage).
 
 Confirmed the validator grouped only canonical routes, matched absent short forms to one another, and reported every lower-scoring route sharing a required signature. The matcher emits aliases in their declaring route's dispatch order. The validator keeps that order and uses the declaration for source locations.
 
@@ -26,12 +34,19 @@ The grouped fluent fixture produced NURU_I001 because the generator could not tr
 
 ## Results
 
-The overlap validator checks that an earlier route accepts the later route's options and positional inputs before reporting NURU_R003. It compares option constraints by position for NURU_R001 and checks aliases against canonical routes and other aliases for all three diagnostics.
+The overlap validator checks that an earlier route accepts the later route's options and positional inputs before reporting NURU_R003. It compares option constraints by position for NURU_R001 and checks aliases against canonical routes and other aliases for all three diagnostics. Scalar conversion failures end dispatch, so typed routes can shadow later routes. Repeated options retain their element checks. A bare raw catch-all shadows the empty route, while a leading configuration override can bypass a literal-prefixed raw route.
 
 ### How to validate
 
 - Smoke — run the build, focused generator file and repository audit below.
 - Expect — partial overlaps compile without NURU_R003, full shadows still report it, only differing option constraints trigger NURU_R001, and duplicate aliases report NURU_R002 at the declaration.
-- `./bin/dev build` passed after correcting analyzer naming and brace diagnostics.
-- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-30-nuru-r003-overlap.cs` passed all 8 tests.
-- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The report mentions task 683, a task store read failure and 104 unmatched paths.
+- Expect — typed scalar shadows and the bare raw catch-all produce NURU_R003. Pairs already reported by NURU_R001 get no second diagnostic.
+- `./bin/dev build` passed after moving a comment into Design (TWA0053).
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-30-nuru-r003-overlap.cs tests/timewarp-nuru-tests/routing/routing-43-raw-catchall.cs` passed both files in order.
+  - `generator-30-nuru-r003-overlap.cs` passed 10 of 10.
+  - `routing-43-raw-catchall.cs` passed 19 of 19.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The report mentions the active task 683, a task store read failure and 104 unmatched paths.
+
+### Review
+
+- Round 1 (effort 2, roster: general), 2026-12-27, reviewed `36ee89cbf`: 1 bug open (M1), 1 suggestion open (M2). Disposition pending a fix pass. The findings are under `review/round-1/`.

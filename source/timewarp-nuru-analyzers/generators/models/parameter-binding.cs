@@ -23,8 +23,6 @@ public sealed record ParameterBinding(
   bool IsOptional,
   bool IsArray,
   string? DefaultValueExpression,
-  bool RequiresConversion,
-  string? ConverterTypeName,
   string? ValidatorTypeName = null,
   bool IsEnumType = false)
 {
@@ -34,7 +32,6 @@ public sealed record ParameterBinding(
     string segmentName,
     bool isOptional = false,
     string? defaultValue = null,
-    bool requiresConversion = false,
     bool isEnumType = false)
   {
     return new ParameterBinding(
@@ -45,8 +42,6 @@ public sealed record ParameterBinding(
       IsOptional: isOptional,
       IsArray: false,
       DefaultValueExpression: defaultValue,
-      RequiresConversion: requiresConversion,
-      ConverterTypeName: null,
       IsEnumType: isEnumType);
   }
 
@@ -57,7 +52,6 @@ public sealed record ParameterBinding(
     bool isOptional = false,
     bool isArray = false,
     string? defaultValue = null,
-    bool requiresConversion = false,
     bool isEnumType = false)
   {
     return new ParameterBinding(
@@ -68,8 +62,6 @@ public sealed record ParameterBinding(
       IsOptional: isOptional,
       IsArray: isArray,
       DefaultValueExpression: defaultValue,
-      RequiresConversion: requiresConversion,
-      ConverterTypeName: null,
       IsEnumType: isEnumType);
   }
 
@@ -84,9 +76,7 @@ public sealed record ParameterBinding(
       SourceName: optionName,
       IsOptional: true,
       IsArray: false,
-      DefaultValueExpression: "false",
-      RequiresConversion: false,
-      ConverterTypeName: null);
+      DefaultValueExpression: "false");
   }
 
   public static ParameterBinding FromService(
@@ -104,8 +94,6 @@ public sealed record ParameterBinding(
       IsOptional: isOptional,
       IsArray: false,
       DefaultValueExpression: null,
-      RequiresConversion: false,
-      ConverterTypeName: null,
       ValidatorTypeName: validatorTypeName);
   }
 
@@ -118,9 +106,7 @@ public sealed record ParameterBinding(
       SourceName: "CancellationToken",
       IsOptional: false,
       IsArray: false,
-      DefaultValueExpression: null,
-      RequiresConversion: false,
-      ConverterTypeName: null);
+      DefaultValueExpression: null);
   }
 
   public static ParameterBinding FromCatchAll(
@@ -135,9 +121,7 @@ public sealed record ParameterBinding(
       SourceName: segmentName,
       IsOptional: true,
       IsArray: true,
-      DefaultValueExpression: null,
-      RequiresConversion: false,
-      ConverterTypeName: null);
+      DefaultValueExpression: null);
   }
 
   public bool HasDefaultValue => DefaultValueExpression is not null;

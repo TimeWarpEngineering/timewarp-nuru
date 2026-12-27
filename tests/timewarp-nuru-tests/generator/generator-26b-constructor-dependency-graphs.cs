@@ -140,14 +140,14 @@ public interface IGen26Optional
 
 public class Gen26Optional : IGen26Optional
 {
-  private readonly string _prefix;
+  private readonly string Prefix;
 
   public Gen26Optional(string prefix = "DEFAULT")
   {
-    _prefix = prefix;
+    Prefix = prefix;
   }
 
-  public string GetValue() => $"{_prefix}-Value";
+  public string GetValue() => $"{Prefix}-Value";
 }
 
 public interface IGen26TransientDep
@@ -157,12 +157,12 @@ public interface IGen26TransientDep
 
 public class Gen26TransientDep : IGen26TransientDep
 {
-  private static int s_counter;
-  private readonly int _instanceId = Interlocked.Increment(ref s_counter);
+  private static int Counter;
+  private readonly int InstanceId = Interlocked.Increment(ref Counter);
 
-  public int GetInstanceId() => _instanceId;
+  public int GetInstanceId() => InstanceId;
 
-  public static void Reset() => s_counter = 0;
+  public static void Reset() => Counter = 0;
 }
 
 public interface IGen26SingletonWithTransient
@@ -199,14 +199,14 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolutionGraphs
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddTransient<IGen26ChainC, Gen26ChainC>();
-          services.AddTransient<IGen26ChainB, Gen26ChainB>();
-          services.AddTransient<IGen26ChainA, Gen26ChainA>();
+          serviceCollection.AddTransient<IGen26ChainC, Gen26ChainC>();
+          serviceCollection.AddTransient<IGen26ChainB, Gen26ChainB>();
+          serviceCollection.AddTransient<IGen26ChainA, Gen26ChainA>();
         })
         .Map("gen26-chain")
-          .WithHandler((IGen26ChainA chainA) => chainA.GetChainA())
+          .WithHandler((IGen26ChainA gen26ChainA) => gen26ChainA.GetChainA())
           .AsQuery()
           .Done()
         .Build();
@@ -232,15 +232,15 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolutionGraphs
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddSingleton<IGen26DiamondD, Gen26DiamondD>();
-          services.AddSingleton<IGen26DiamondB, Gen26DiamondB>();
-          services.AddSingleton<IGen26DiamondC, Gen26DiamondC>();
-          services.AddSingleton<IGen26DiamondA, Gen26DiamondA>();
+          serviceCollection.AddSingleton<IGen26DiamondD, Gen26DiamondD>();
+          serviceCollection.AddSingleton<IGen26DiamondB, Gen26DiamondB>();
+          serviceCollection.AddSingleton<IGen26DiamondC, Gen26DiamondC>();
+          serviceCollection.AddSingleton<IGen26DiamondA, Gen26DiamondA>();
         })
         .Map("gen26-diamond")
-          .WithHandler((IGen26DiamondA diamondA) => diamondA.GetDiamondA())
+          .WithHandler((IGen26DiamondA gen26DiamondA) => gen26DiamondA.GetDiamondA())
           .AsQuery()
           .Done()
         .Build();
@@ -267,12 +267,9 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolutionGraphs
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
-        .ConfigureServices(services =>
-        {
-          services.AddTransient<IGen26Optional, Gen26Optional>();
-        })
+        .ConfigureServices(serviceCollection => serviceCollection.AddTransient<IGen26Optional, Gen26Optional>())
         .Map("gen26-optional")
-          .WithHandler((IGen26Optional optional) => optional.GetValue())
+          .WithHandler((IGen26Optional gen26Optional) => gen26Optional.GetValue())
           .AsQuery()
           .Done()
         .Build();
@@ -300,13 +297,13 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolutionGraphs
 #pragma warning disable NURU056 // Singleton depends on Transient - intentional for test
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddTransient<IGen26TransientDep, Gen26TransientDep>();
-          services.AddSingleton<IGen26SingletonWithTransient, Gen26SingletonWithTransient>();
+          serviceCollection.AddTransient<IGen26TransientDep, Gen26TransientDep>();
+          serviceCollection.AddSingleton<IGen26SingletonWithTransient, Gen26SingletonWithTransient>();
         })
         .Map("gen26-lifetime")
-          .WithHandler((IGen26SingletonWithTransient singleton) => singleton.GetTransientInstanceId().ToString(CultureInfo.InvariantCulture))
+          .WithHandler((IGen26SingletonWithTransient gen26SingletonWithTransient) => gen26SingletonWithTransient.GetTransientInstanceId().ToString(CultureInfo.InvariantCulture))
           .AsQuery()
           .Done()
         .Build();

@@ -7,7 +7,6 @@
 // - Result states: model with no diagnostics is full success; model with diagnostics is partial success; no
 //   model with diagnostics is failure; no model and no diagnostics indicates a bug (unlike
 //   `EndpointExtractionResult`).
-// - `Merge` keeps this model only when both results have a model (otherwise null) and concatenates the diagnostics.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -35,17 +34,4 @@ public sealed record ExtractionResult(
   public bool HasDiagnostics => Diagnostics.Length > 0;
 
   public bool HasErrors => Diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
-
-  public ExtractionResult Merge(ExtractionResult otherExtractionResult)
-  {
-    ArgumentNullException.ThrowIfNull(otherExtractionResult);
-
-    AppModel? mergedAppModel = AppModel is not null && otherExtractionResult.AppModel is not null
-      ? AppModel
-      : null;
-
-    ImmutableArray<Diagnostic> mergedDiagnostics = Diagnostics.AddRange(otherExtractionResult.Diagnostics);
-
-    return new ExtractionResult(mergedAppModel, mergedDiagnostics);
-  }
 }

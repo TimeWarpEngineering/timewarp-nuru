@@ -207,7 +207,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       ServiceResolverEmitter.IsConfigurationType(typeName) || ServiceResolverEmitter.TryGetOptionsInnerType(typeName, out _);
 
     return appModel.ServicesEquatableArray.Any(serviceDefinition =>
-        serviceDefinition.ConstructorDependencyTypesEquatableArray.Any(IsConfiguration) ||
         serviceDefinition.ConstructorParametersEquatableArray.Any(constructorParameter => IsConfiguration(constructorParameter.TypeName))) ||
       routes.Any(routeDefinition => routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray.Any(
         parameterBinding => IsConfiguration(parameterBinding.ParameterTypeName))) ||

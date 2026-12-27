@@ -3,9 +3,7 @@
 #endregion
 
 #region Design
-// - `ConstructorDependencyTypesEquatableArray` is the older type-name-only list kept for compatibility;
-//   `ConstructorParametersEquatableArray` holds the detailed parameters (name, type, default). `HasConstructorDependencies`
-//   is true if either is non-empty.
+// - `ConstructorParametersEquatableArray` holds the dependency's name, type and default value.
 // - Only type mappings can be constructed by source-generated DI.
 // - `RegistrationLocationInfo` is a value-equatable `LocationInfo` used for error reporting.
 // - `ServiceLifetime` is the model's own enum, not public API. `Scoped` is one instance per CLI invocation
@@ -52,7 +50,6 @@ public sealed record ServiceDefinition(
   string ServiceTypeName,
   string ImplementationTypeName,
   ServiceLifetime ServiceLifetime,
-  EquatableArray<string> ConstructorDependencyTypesEquatableArray = default,
   EquatableArray<ConstructorParameter> ConstructorParametersEquatableArray = default,
   ServiceRegistrationKind ServiceRegistrationKind = ServiceRegistrationKind.Type,
   bool IsInternalType = false,
@@ -60,11 +57,7 @@ public sealed record ServiceDefinition(
 {
   public bool CanConstruct => ServiceRegistrationKind == ServiceRegistrationKind.Type && !IsInternalType;
 
-  public bool HasConstructorDependencies =>
-    (!ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty && ConstructorDependencyTypesEquatableArray.Length > 0) ||
-    (!ConstructorParametersEquatableArray.IsDefaultOrEmpty && ConstructorParametersEquatableArray.Length > 0);
-
-  public string ShortServiceTypeName => GetShortName(ServiceTypeName);
+  public bool HasConstructorDependencies => !ConstructorParametersEquatableArray.IsDefaultOrEmpty;
 
   public string ShortImplementationTypeName => GetShortName(ImplementationTypeName);
 

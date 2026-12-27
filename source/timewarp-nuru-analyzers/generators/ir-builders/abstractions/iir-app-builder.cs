@@ -36,9 +36,7 @@ public interface IIrAppBuilder : IIrRouteSource
 
   IIrAppBuilder ConfigureHelp(HelpModel optionsHelpModel);
 
-  IIrAppBuilder AddRepl();
-
-  IIrAppBuilder AddRepl(ReplModel optionsReplModel);
+  IIrAppBuilder AddRepl(bool autoStartWhenEmpty = false);
 
   IIrAppBuilder AddConfiguration();
 

@@ -19,7 +19,6 @@
 // - `McpRouteModel` (TimeWarp.Nuru.McpHost) and `ServeRouteModel` (TimeWarp.Nuru.Daemon) are null unless the matching
 //   `AddMcpRoute()` / `AddServeRoute()` call was made.
 // - `InterceptSitesByMethodEquatableArray` groups intercept sites by method name, e.g. `RunAsync` and `RunReplAsync`.
-// - `Commands` matches message types `Command` and `IdempotentCommand`; `Queries` matches `Query`.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -35,7 +34,7 @@ public sealed record AppModel(
   bool HasHelp,
   HelpModel? OptionsHelpModel,
   bool HasRepl,
-  ReplModel? OptionsReplModel,
+  bool AutoStartWhenEmpty,
   bool HasConfiguration,
   bool HasCheckUpdatesRoute,
   EquatableArray<RouteDefinition> RoutesEquatableArray,
@@ -76,7 +75,7 @@ public sealed record AppModel(
     HasHelp: false,
     OptionsHelpModel: null,
     HasRepl: false,
-    OptionsReplModel: null,
+    AutoStartWhenEmpty: false,
     HasConfiguration: false,
     HasCheckUpdatesRoute: false,
     RoutesEquatableArray: [],
@@ -96,20 +95,10 @@ public sealed record AppModel(
 
   public bool HasRoutes => RoutesEquatableArray.Length > 0;
 
-  public bool HasBehaviors => BehaviorsEquatableArray.Length > 0;
-
-  public bool HasServices => ServicesEquatableArray.Length > 0;
-
   public bool HasLogging => LoggingConfiguration is not null;
 
   public bool HasHttpClients => !HttpClientConfigurationsEquatableArray.IsDefaultOrEmpty;
 
   public IEnumerable<RouteDefinition> RoutesBySpecificity =>
     RoutesEquatableArray.OrderByDescending(routeDefinition => routeDefinition.ComputedSpecificity);
-
-  public IEnumerable<RouteDefinition> Queries =>
-    RoutesEquatableArray.Where(routeDefinition => routeDefinition.MessageType == "Query");
-
-  public IEnumerable<RouteDefinition> Commands =>
-    RoutesEquatableArray.Where(routeDefinition => routeDefinition.MessageType is "Command" or "IdempotentCommand");
 }

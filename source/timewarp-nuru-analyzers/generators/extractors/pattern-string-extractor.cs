@@ -130,7 +130,6 @@ internal static class PatternStringExtractor
             typeName: typeName,
             segmentName: parameterDefinition.Name,
             isOptional: isOptional || parameterDefinition.IsOptional,
-            requiresConversion: typeName != "global::System.String",
             isEnumType: isEnumType);
 
         case OptionDefinition optionDefinition
@@ -149,7 +148,6 @@ internal static class PatternStringExtractor
             optionName: optionName,
             isOptional: isOptional || optionDefinition.IsOptional,
             isArray: optionDefinition.IsRepeated,
-            requiresConversion: typeName != "global::System.String",
             isEnumType: isEnumType);
 
         case OptionDefinition optionDefinition
@@ -161,7 +159,6 @@ internal static class PatternStringExtractor
             optionName: optionDefinition.LongForm ?? optionDefinition.ShortForm!,
             isOptional: isOptional || optionDefinition.ParameterIsOptional,
             isArray: optionDefinition.IsRepeated,
-            requiresConversion: typeName != "global::System.String",
             isEnumType: isEnumType);
       }
     }

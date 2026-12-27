@@ -239,11 +239,9 @@ internal static partial class ServiceValidator
         continue;
 
       List<string> missingDeps = [];
-      IEnumerable<string> requiredTypes = serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty
-        ? serviceDefinition.ConstructorDependencyTypesEquatableArray
-        : serviceDefinition.ConstructorParametersEquatableArray
-          .Where(static constructorParameter => !constructorParameter.HasDefaultValue || constructorParameter.DefaultValue is null)
-          .Select(static constructorParameter => constructorParameter.TypeName);
+      IEnumerable<string> requiredTypes = serviceDefinition.ConstructorParametersEquatableArray
+        .Where(static constructorParameter => !constructorParameter.HasDefaultValue || constructorParameter.DefaultValue is null)
+        .Select(static constructorParameter => constructorParameter.TypeName);
 
       foreach (string depType in requiredTypes)
       {

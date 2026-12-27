@@ -6,15 +6,15 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class ReplOptionsExtractor
 {
-  public static ReplModel Extract(ExpressionSyntax configureExpressionSyntax, BuilderOptionReader builderOptionReader)
+  public static bool Extract(ExpressionSyntax configureExpressionSyntax, BuilderOptionReader builderOptionReader)
   {
-    ReplModel replModel = ReplModel.DefaultReplModel;
+    bool autoStartWhenEmpty = false;
     foreach ((string _, ExpressionSyntax valueExpressionSyntax) in builderOptionReader.Assignments(
       configureExpressionSyntax, static name => name == "AutoStartWhenEmpty", ignoreRuntimeOptions: true))
     {
-      replModel = replModel with { AutoStartWhenEmpty = builderOptionReader.Constant(valueExpressionSyntax, false) };
+      autoStartWhenEmpty = builderOptionReader.Constant(valueExpressionSyntax, false);
     }
 
-    return replModel;
+    return autoStartWhenEmpty;
   }
 }

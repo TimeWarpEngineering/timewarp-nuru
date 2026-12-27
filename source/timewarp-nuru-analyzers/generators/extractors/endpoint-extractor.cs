@@ -106,8 +106,8 @@ internal static partial class EndpointExtractor
     if (pattern is null)
       return EndpointExtractionResult.EmptyEndpointExtractionResult;
 
-    string messageType = InferMessageType(classNamedTypeSymbol);
-    if (!routeIdentity.HasNuruRoute && messageType == "Unspecified")
+    MessageType messageType = InferMessageType(classNamedTypeSymbol);
+    if (!routeIdentity.HasNuruRoute && messageType == MessageType.Unspecified)
       return EndpointExtractionResult.EmptyEndpointExtractionResult;
 
     Diagnostic? patternDiagnostic = ValidateRoutePattern(pattern, attributeLocation);

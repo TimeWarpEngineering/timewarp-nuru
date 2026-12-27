@@ -105,6 +105,13 @@ The REPL now keeps one reader per interactive session. Kill-ring contents and ov
 - `pull-request-build-01-classifier.cs` passed all 23 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Two warnings covered one unreadable live task and 104 unmatched paths.
 
+#### Verify follow-up
+
+No product change: verify found only missing task 655 work notes on origin-home.
+
+- Smoke with `ganda kanban reconcile --task-id 655 --dry-run`. Expect no drift after `ganda kanban reconcile --task-id 655` landed the missing notes.
+- `ganda repo audit --fix` passed 48 checks with zero failures. One live task store read failed and 104 paths were unmatched. No test files changed or were named in the finding.
+
 ### Review
 
 - Round 1 (effort 3, general), reviewed at 9e0ee166d: no bugs, 3 suggestions and 1 nit open. No disposition yet. Fix pass needed.

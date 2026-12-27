@@ -17,7 +17,7 @@ Reference documentation describes **what IS** - the current reality of the codeb
 ## Available References
 
 ### Core Framework
-- [Glossary](glossary.md) - Terminology definitions used in the actual codebase
+- [Glossary](../../../glossary.md) - Terminology definitions used in the actual codebase
 - [Error Handling](error-handling.md) - How errors are actually handled in the framework
 
 ### Parser Implementation

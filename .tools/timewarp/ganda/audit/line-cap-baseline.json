@@ -7,7 +7,6 @@
     ".agent/workspace/2026-01-21T12-00-00_bug-390-comprehensive-analysis.md": 657,
     "documentation/developer/design/completion/completion-engine-architecture.md": 699,
     "documentation/developer/design/parser/syntax-rules.md": 567,
-    "documentation/developer/reference/glossary.md": 668,
     "documentation/developer/standards/roslynator-rules.md": 1082,
     "documentation/developer/ubiquitous-language.md": 1025,
     "documentation/posts/presentations/2026-01-16T10-00-00_nuru-source-generator-presentation.md": 558,
@@ -17,8 +16,6 @@
     "documentation/user/features/widgets.md": 556,
     "documentation/user/guides/migrating-from-system-commandline.md": 838,
     "documentation/user/guides/subset-publishing.md": 725,
-    "skills/tw-nuru/SKILL.md": 557,
-    "tests/timewarp-nuru-tests/parser/parser-test-plan.md": 877,
-    "tests/timewarp-nuru-tests/routing/routing-test-plan.md": 575
+    "skills/tw-nuru/SKILL.md": 557
   }
 }

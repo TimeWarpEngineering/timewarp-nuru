@@ -336,9 +336,9 @@ Debug: ✓ Matched route: 'deploy {env}'               // Final success
 ## 🔗 Reference Links
 
 ### 📚 Documentation
-- **[Basic Logging Setup](../../user/features/logging.md)** - Fundamental logging configuration
-- **[Route Pattern Syntax](../../user/features/routing.md)** - Pattern debugging examples
-- **[Glossary](../reference/glossary.md)** - Terminology definitions
+- **[Basic Logging Setup](logging.md)** - Fundamental logging configuration
+- **[Route Pattern Syntax](route-pattern-syntax.md)** - Pattern debugging examples
+- **[Glossary](../../../glossary.md)** - Terminology definitions
 
 ### 🎯 Community Feedback
 This debugging system was shaped by **community feedback analysis** in:
@@ -349,7 +349,7 @@ This debugging system was shaped by **community feedback analysis** in:
 
 ### 🪲 Implementation Details
 - **[Logger Message Definitions](../../../source/timewarp-nuru-parsing/logging/logger-message-definitions.cs)** - Message catalog. Parser, lexer, and compiler call a subset of these.
-- **[Logging configuration](../../user/features/logging.md)** - Logging configuration API
+- **[Logging configuration](logging.md)** - Logging configuration API
 
 ### 🔧 Testing
 - **[Analyzer Test Cases](../../../tests/timewarp-nuru-tests/generator/generator-79-binding-attribute-diagnostics.cs)** - Diagnostic test scenarios

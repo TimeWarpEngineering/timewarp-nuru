@@ -29,9 +29,11 @@ Before deleting the tutorials index, the scan found 68 broken links among 475 re
 Before removing samples/overview.md, a fresh scan of 483 relative paths found zero broken links and zero links to that page. Round 1 fixes address M1 and M5 in classification and source discovery, M2 in sample and test paths, M3 in the performance guidance and M4 in the widget and shell completion links.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T14:54:23Z
 
+Aligned the lexer and developer guides with the root glossary from task 717. Preserved its retirement of the duplicate glossary and four test plans, and removed their three stale line-cap entries. A three-way preview still overlaps in documentation/developer/guides/debugging.md. Keep the task branch’s logging.md and route-pattern-syntax.md links alongside ../../../glossary.md.
+
 ## Results
 
-The README and getting-started guide install Nuru 4.0 prereleases and give runnable examples for both DSLs. The sample indexes now point to folders. Repaired the broken documentation and test-plan links and added an offline relative link check to the samples stage and PR classification, including documentation-only changes. Deleted pages are skipped as sources while links to them still fail. The performance references now point to the November 21, 2026 benchmark with its machine details and distinguish warm and cold calls from native executable startup.
+The README and getting-started guide install Nuru 4.0 prereleases and give runnable examples for both DSLs. The sample indexes now point to folders. Repaired the broken documentation links and added an offline relative link check to the samples stage and PR classification, including documentation-only changes. Deleted pages are skipped as sources while links to them still fail. The performance references now point to the November 21, 2026 benchmark with its machine details and distinguish warm and cold calls from native executable startup.
 
 ### How to validate
 
@@ -40,6 +42,9 @@ The README and getting-started guide install Nuru 4.0 prereleases and give runna
 - `./bin/dev verify-samples --category hybrid` rejected a temporary link to `missing-719.md#example` in readme.md as expected. After removing it, the check passed and all four hybrid samples built. An independent scan found zero missing paths among 483 relative links.
 - Smoke — With samples/overview.md deleted but unstaged, temporarily link to it from readme.md and run `./bin/dev workflow --mode pr --stage classify` with GITHUB_OUTPUT set to an empty file. Expect a failure naming the link and no outputs. Remove the link and expect successful classification. Both passed locally.
 - `ganda repo audit --fix` passed on both passes with 47 checks, zero failures and three warnings. The report lists other active task kitchens, an unavailable task store read and 33 unmatched written paths.
+
+- The verification fix passed `./bin/dev build`. No executable test changed or was named. An offline scan resolved all 466 local Markdown paths.
+- At 2026-12-27T15:00:47Z, `ganda repo audit --fix` had 46 passes, three warnings and one refusal after removing the stale entries. The shrink-only line-cap baseline still includes five workspace reports and ubiquitous-language.md that origin/master retired. Verify needs the newer base.
 
 ## Review
 

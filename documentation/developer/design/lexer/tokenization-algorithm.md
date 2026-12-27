@@ -232,7 +232,4 @@ Each token records:
 - Token validation rules
 - Invalid token categories
 
-**From [ubiquitous-language.md](../../ubiquitous-language.md):**
-- Lexer, Token, Tokenization definitions
-- Operations: Scan, Advance, Peek, Match
-- Position, Input, End of Input concepts
+See the [Glossary](../../../../glossary.md) for definitions of lexer, token and tokenization.

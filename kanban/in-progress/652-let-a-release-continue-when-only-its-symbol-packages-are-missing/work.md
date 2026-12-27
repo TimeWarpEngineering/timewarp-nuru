@@ -22,7 +22,7 @@ Let a release continue when only its symbol packages are missing.
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Task 647 moved the release stages into DevCli. The local workflow delegates to ReleasePipeline. The shared push uses WithSkipDuplicate on each .nupkg. Feed membership cannot tell whether the companion symbols arrived. Nuru itself uses embedded symbols (source/Directory.Build.props). No release or external push was attempted during testing.
@@ -62,3 +62,9 @@ DevCli now retries an already published version when its tag points to HEAD, pus
 
 - M1 — Disabled implicit symbol pushes and added separate duplicate-safe pushes for matching .snupkg files. Documented the CI artifact requirement and tested success, conflict and failure against a local HTTP feed.
 - M2 — Exercised the pipeline with and without the version tag at HEAD, using attestation off and a fully published fixture version.
+
+### Review disposition
+
+- Round 2 (effort 2, general), reviewed at 09cee5522: M1 and M2 fixed, no new findings.
+- Final counts: 1 bug fixed, 1 suggestion fixed, 0 open, 0 wontfix.
+- Disposition: clean after 2 rounds. Records are in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.

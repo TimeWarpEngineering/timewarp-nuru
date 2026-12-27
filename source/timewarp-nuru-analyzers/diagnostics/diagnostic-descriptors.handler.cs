@@ -103,4 +103,12 @@ internal static partial class DiagnosticDescriptors
     defaultSeverity: DiagnosticSeverity.Error,
     isEnabledByDefault: true,
     description: "Nuru builds the endpoint with new() when an accessible constructor takes no arguments (every parameter optional counts). Otherwise it calls an accessible constructor whose parameters all match, ignoring case, public settable properties that are bound as route parameters or options. An abstract or static type cannot be an endpoint. A type that fails these rules is skipped.");
+
+  public static readonly DiagnosticDescriptor MissingJsonRegistrationDiagnosticDescriptor = new(
+    id: "NURU_H010",
+    title: "Route result has no JSON registration",
+    messageFormat: "Route '{0}' returns '{1}' without a JsonSerializable registration in NuruUserTypesJsonContext. Check that TimeWarp.Nuru.Build runs before compilation.",
+    category: HandlerCategory,
+    defaultSeverity: DiagnosticSeverity.Warning,
+    isEnabledByDefault: true);
 }

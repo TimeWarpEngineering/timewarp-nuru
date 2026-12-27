@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-emit-01:** Completion offers commands the app cannot route.
-- [ ] **RR-x-02:** Shell completion completes the last word on the line, not the word at the cursor.
-- [ ] **RR-repl-12:** Constructed: shell completion inserts values with spaces or colons wrongly.
+- [x] **RR-emit-01:** Completion offers commands the app cannot route.
+- [x] **RR-x-02:** Shell completion completes the last word on the line, not the word at the cursor.
+- [x] **RR-repl-12:** Constructed: shell completion inserts values with spaces or colons wrongly.
 
 ## What to do
 

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Analyzer** NURU_H010 warns when a route returns a JSON result that the generated context does not register. Builds that treat warnings as errors will fail. Check that TimeWarp.Nuru.Build ran and registered the result type (668).
 - **Analyzer** NURU_I002 warns when top-level statements discard the result of `NuruApp.RunAsync`. Builds that treat warnings as errors will fail. Use `return await app.RunAsync(args);` to propagate the exit code (654).
 - **Operations** expose `[Operation(Details)]` as `EndpointCapability.Details` (`details` in `--capabilities`). CLI long help and MCP tool descriptions include this text after the summary. Blank operation `Description` and `Details` values count as missing (651).
 - **DevCli** offers an opt-in [`ReleasePipeline`](source/timewarp-nuru-devcli/migration-notes.md) with a configurable package feed and a notification callback that runs after all pushes succeed (647).
@@ -42,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Neutral contracts**: `[Operation(Group = "symbols")]` from `TimeWarp.Contracts` 2.0.0-beta.23 sets the endpoint's `groupPath`, split on `.` or space. The group is metadata: the route, the command, and the MCP tool name stay the operation name. A non-blank operation group replaces any `[NuruRouteGroup]` prefix and `[NuruCliBinding(Group)]`. A blank one keeps the earlier rules. `--group-filter` and the McpHost `groupFilter` read the same path, and `FilterByGroup` now splits the filter on `.` or space (508-014).
 
 ### Fixed
+- **Build** Unchanged builds skip JSON context generation and recompilation. Unexpected errors while extracting routes now fail the build (668).
 - **REPL** Editing after a history recall no longer crashes or changes the wrong text. Cut text and the choice of insert or overwrite mode survive across prompts. `Alt+.` preserves empty arguments and quoted values containing spaces (655).
 - **Search** `nuru search` and `nuru index rebuild` now write errors to stderr and exit 1 on failure, including partial rebuilds. `--capabilities --search` forwards the tool’s stderr and exit code and suggests installation only when the tool is missing (654).
 - **CLI Ctrl+C**: `RunCliAsync` no longer throws `ObjectDisposedException` when a cooperating handler finishes during `Cancel()`. `TryArm` now captures the delay token before `Cancel()`, so a thread-pool-inlined teardown cannot dispose the delay source under a later `.Token` read (626).

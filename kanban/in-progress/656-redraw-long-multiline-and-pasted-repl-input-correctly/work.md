@@ -82,6 +82,16 @@ The REPL now uses the cursor after writing and between keys to follow wrapped in
 - `tests/timewarp-nuru-tests/repl/repl-45-crlf-clipboard-paste.cs` passed 4 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Two warnings covered one unreadable task store and 104 unmatched paths.
 
+#### CI conflict fix
+
+Merged origin/master (6ca7f4841) into the task branch. Task 657 appends history on Add and compacts it on Load. Both writes now escape multiline entries, and Load decodes before deduplication.
+
+- Smoke with a legacy line, a multiline command, an ignored multiline secret and a repeated marker-prefixed command. Load twice.
+- Expect four physical records before compaction and three afterward. The legacy text, original line breaks and literal marker survive. The secret stays out of history.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-04-history-persistence.cs` passed all 12 tests.
+- `ganda repo audit --fix` passed 47 checks with zero failures. Notices covered another live walk, one unreadable task store and 104 unmatched paths.
+
 ### Review disposition
 
 - Two rounds, effort 2, roster `general`. Outcome: accepted-exceptions, 0 open.

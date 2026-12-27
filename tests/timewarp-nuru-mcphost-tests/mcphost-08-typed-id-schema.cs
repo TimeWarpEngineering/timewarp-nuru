@@ -143,10 +143,10 @@ public class McpHostTypedIdSchemaTests
   }
 
   private static EndpointCapability Endpoint(NuruApp nuruApp) =>
-    nuruApp.CapabilitiesResponse.Endpoints.Single(e => e.Pattern == "tid-assign" || e.Pattern.StartsWith("tid-assign ", StringComparison.Ordinal));
+    nuruApp.CapabilitiesResponse.Endpoints.Single(endpointCapability => endpointCapability.Pattern == "tid-assign" || endpointCapability.Pattern.StartsWith("tid-assign ", StringComparison.Ordinal));
 
   private static OptionCapability Option(NuruApp nuruApp, string name) =>
-    Endpoint(nuruApp).Options.Single(o => o.Name == name);
+    Endpoint(nuruApp).Options.Single(optionCapability => optionCapability.Name == name);
 
   private static JsonElement Schema(NuruApp nuruApp) =>
     NuruMcpToolCatalog.CreateInputSchema(Endpoint(nuruApp));
@@ -160,11 +160,11 @@ public class McpHostTypedIdSchemaTests
   private static Dictionary<string, JsonElement> Args(string json)
   {
     using JsonDocument jsonDocument = JsonDocument.Parse(json);
-    return jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
+    return jsonDocument.RootElement.EnumerateObject().ToDictionary(jsonProperty => jsonProperty.Name, jsonProperty => jsonProperty.Value.Clone());
   }
 
   private static string Text(CallToolResult callToolResult) =>
-    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(c => c.Text));
+    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(textContentBlock => textContentBlock.Text));
 }
 
 [JsonConverter(typeof(TidPrincipalIdJsonConverter))]

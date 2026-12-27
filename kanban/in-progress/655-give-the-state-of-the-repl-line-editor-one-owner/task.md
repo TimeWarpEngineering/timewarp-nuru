@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-repl-02:** Editing keys can crash the REPL or change the wrong text, because each handler resets shared state by hand.
-- [ ] **RR-repl-07:** Cut text and insert mode are lost at every prompt.
-- [ ] **RR-repl-13:** Constructed: Alt+. drops empty arguments and splits values that contain a space.
+- [x] **RR-repl-02:** Editing keys can crash the REPL or change the wrong text, because each handler resets shared state by hand.
+- [x] **RR-repl-07:** Cut text and insert mode are lost at every prompt.
+- [x] **RR-repl-13:** Constructed: Alt+. drops empty arguments and splits values that contain a space.
 
 ## What to do
 

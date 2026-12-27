@@ -10,8 +10,8 @@
 // runs here in Auto mode and fails with --daemon or AutoStart, naming both builds and 'serve --stop'.
 // A server this client starts is used only once a ping reports this build, and the call itself carries
 // the build id so the server refuses it otherwise. With no server, the call runs here unless --daemon or
-// AutoStart asks to start one. A connect failure before the request is sent falls back to local in Auto
-// mode. A stopping refusal confirms the handler never started. Auto runs locally unless AutoStart or
+// AutoStart asks to start one. A failed connect before sending and a stopping refusal both mean the
+// handler never started. Auto runs locally unless AutoStart or
 // --daemon requests one more probe and start attempt. A lost reply is never retried because the
 // handler may already have run. --json-args values are inlined so the server never reads this process's stdin or resolves
 // @path itself, and the client's directory travels with the call. ForwardAsync never forwards when
@@ -66,14 +66,18 @@ public sealed class NuruDaemonClient : INuruRouteForwarder
       ? NuruDaemonProtocol.EncodeRunRequest(InlineJsonArguments(args, nuruForwardRequest.JsonArguments), Environment.CurrentDirectory, buildId)
       : NuruDaemonProtocol.EncodeInvokeRequest(nuruForwardRequest.Route, nuruForwardRequest.JsonArguments ?? "{}", Environment.CurrentDirectory, buildId);
 
-    bool retry = false;
+    string? retryReason = null;
     NuruForwardResult Unavailable(string message)
     {
       if (nuruForwardRequest.NuruForwardMode != NuruForwardMode.Require)
         return NuruForwardResult.RunHere();
 
-      string prefix = retry ? $"Error: the {nuruApp.CapabilitiesResponse.Name} server was shutting down. " : "";
-      return NuruForwardResult.NotStarted(prefix + message + "\n");
+      if (retryReason is null)
+        return NuruForwardResult.NotStarted(message + "\n");
+
+      const string Prefix = "Error: ";
+      string detail = message.StartsWith(Prefix, StringComparison.Ordinal) ? message[Prefix.Length..] : message;
+      return NuruForwardResult.NotStarted($"Error: the {nuruApp.CapabilitiesResponse.Name} server {retryReason}. {detail}\n");
     }
 
     while (true)
@@ -96,7 +100,13 @@ public sealed class NuruDaemonClient : INuruRouteForwarder
 
       Socket? socket = await TryConnectAsync(socketPath, cancellationToken).ConfigureAwait(false);
       if (socket is null)
-        return Unavailable($"Error: no {nuruApp.CapabilitiesResponse.Name} server answers on {socketPath}.");
+      {
+        if (!mayStart || retryReason is not null)
+          return Unavailable($"Error: no {nuruApp.CapabilitiesResponse.Name} server answers on {socketPath}.");
+
+        retryReason = "became unreachable before the call was sent";
+        continue;
+      }
 
       try
       {
@@ -108,10 +118,10 @@ public sealed class NuruDaemonClient : INuruRouteForwarder
           return NuruForwardResult.RunHere();
         if (!stopping)
           return nuruForwardResult;
-        if (retry)
+        if (retryReason is not null)
           return Unavailable("The replacement server also refused the call.");
 
-        retry = true;
+        retryReason = "was shutting down";
       }
       catch (Exception exception) when (exception is NuruDaemonException or IOException or SocketException or JsonException)
       {

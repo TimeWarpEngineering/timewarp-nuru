@@ -156,7 +156,7 @@ public static partial class NuruDaemonServer
       try
       {
         response = stopping || stoppingCancellationTokenSource.IsCancellationRequested
-          ? NuruDaemonProtocol.EncodeError("stopping", notStarted: true)
+          ? NuruDaemonProtocol.EncodeError(NuruDaemonProtocol.Stopping, notStarted: true)
           : await RespondAsync(line, streamReader).ConfigureAwait(false);
       }
       catch (Exception exception) when (exception is not OutOfMemoryException)

@@ -17,7 +17,9 @@
 //   | {"ok":true,"name":"...","version":"...","build":"...","pid":n,"socket":"...","entry":"...","written":"..."} (ping)
 // "entry" and "written" (the entry file and its UTC write time) let a person tell builds apart; a client
 // reads them as empty from a server that predates them.
-//   | {"ok":false,"error":"..."}
+//   | {"ok":false,"error":"..."} | {"ok":false,"error":"...","notStarted":true}
+// "notStarted":true confirms the handler never ran. Only the exact error "stopping" with this flag
+// permits a retry on a replacement server. Other refusals include a build mismatch.
 #endregion
 
 namespace TimeWarp.Nuru.Daemon;
@@ -47,6 +49,7 @@ internal sealed record NuruDaemonRequest(string Operation, string? Route, string
 internal static class NuruDaemonProtocol
 {
   public const int Version = 1;
+  public const string Stopping = "stopping";
 
   public static byte[] EncodeSimpleRequest(string operation) => Encode(utf8JsonWriter =>
   {
@@ -172,7 +175,7 @@ internal static class NuruDaemonProtocol
     if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("ok", out JsonElement ok) && ok.ValueKind == JsonValueKind.False
       && root.TryGetProperty("notStarted", out JsonElement notStarted) && notStarted.ValueKind == JsonValueKind.True)
     {
-      stopping = GetString(root, "error") == "stopping";
+      stopping = GetString(root, "error") == Stopping;
       return NuruForwardResult.NotStarted($"Error: {GetString(root, "error") ?? "The server refused the request."}\n");
     }
 

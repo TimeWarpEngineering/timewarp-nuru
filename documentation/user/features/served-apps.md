@@ -54,7 +54,7 @@ The server runs the same generated matching, binding, behaviors and handler code
 
 `--json-args` calls are forwarded too. The client reads `-` (stdin) and `@path` itself and sends the JSON object, so the server never reads the client's stdin or resolves a path from its own directory.
 
-A server that is shutting down can reply `stopping` to confirm that it never started the call. The CLI can safely run that call locally. With `--daemon` or `autoStart`, it first looks for a replacement server, starts one if necessary and retries once. If the replacement is unavailable or also shutting down, `autoStart` runs the call locally and `--daemon` exits 1.
+A server that is shutting down can reply `stopping` to confirm that it never started the call. The same guarantee holds if the server disappears between the initial ping and the connection for the call. In either case the CLI can safely run the call locally. With `--daemon` or `autoStart`, it first looks for a replacement server, starts one if necessary and retries once. If the replacement is unavailable or also shutting down, `autoStart` runs the call locally and `--daemon` exits 1.
 
 If the CLI loses the reply after sending a request, the handler may already have run. The CLI reports the lost reply, exits 1 and never retries the call.
 

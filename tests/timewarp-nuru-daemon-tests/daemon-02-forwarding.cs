@@ -11,15 +11,26 @@
 #region Design
 // The route used is the catalog pattern (EndpointCapability.Pattern), the key TryBind uses.
 // A value that fails conversion ("abc" for an int) fails before the forwarder is asked.
+// The standalone runfile doubles as a failing replacement server. Closing the listener before writing
+// the ping reply guarantees the next connect fails while the accepted ping socket stays usable.
 // The recording forwarder records each request and answers with a fixed result; null means run locally.
 #endregion
 
 #if !JARIBU_MULTI
+if (args is ["fail-replacement", string marker])
+{
+  await File.AppendAllTextAsync(marker, "started");
+  return 23;
+}
+
 return await RunAllTests();
 #endif
 
 namespace TimeWarp.Nuru.Tests.Daemon.Forwarding
 {
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
 using TimeWarp.Nuru.Daemon;
 
 [LocalOnly]
@@ -77,6 +88,65 @@ public class DaemonForwardingTests
       .Build();
     return nuruApp;
   }
+
+#if !JARIBU_MULTI
+  public static async Task Should_start_a_replacement_when_the_listener_disappears_after_ping()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    string build = JsonEncodedText.Encode(NuruDaemonPaths.GetBuildId(nuruApp)).ToString();
+    using CancellationTokenSource timeoutCancellationTokenSource = new(TimeSpan.FromSeconds(15));
+    CancellationToken cancellationToken = timeoutCancellationTokenSource.Token;
+
+    foreach (NuruForwardMode nuruForwardMode in new[] { NuruForwardMode.Require, NuruForwardMode.Auto })
+    {
+      string directory = Directory.CreateTempSubdirectory("nuru-retry-").FullName;
+      try
+      {
+        string path = Path.Combine(directory, "app.sock");
+        string marker = Path.Combine(directory, "launch");
+        NuruDaemonOptions nuruDaemonOptions = new()
+        {
+          SocketPath = path,
+          AutoStart = nuruForwardMode == NuruForwardMode.Auto,
+          ServeArguments = ["fail-replacement", marker]
+        };
+        using Socket listenerSocket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+        listenerSocket.Bind(new UnixDomainSocketEndPoint(path));
+        listenerSocket.Listen();
+        NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
+        NuruForwardRequest nuruForwardRequest = NuruForwardRequest.ForArgs("df-greet {name}", ["df-greet", "bob"], null, nuruForwardMode);
+        Task<NuruForwardResult> call = nuruDaemonClient.ForwardAsync(nuruApp, nuruForwardRequest, cancellationToken);
+        using Socket socket = await listenerSocket.AcceptAsync(cancellationToken);
+        await using NetworkStream networkStream = new(socket);
+        using StreamReader streamReader = new(networkStream, Encoding.UTF8, leaveOpen: true);
+        (await streamReader.ReadLineAsync(cancellationToken) ?? "").ShouldContain("\"ping\"");
+        File.Delete(path);
+        listenerSocket.Close();
+        string ping = $$"""{"ok":true,"build":"{{build}}"}""";
+        await networkStream.WriteAsync(Encoding.UTF8.GetBytes(ping + "\n"), cancellationToken);
+
+        NuruForwardResult nuruForwardResult = await call;
+        (await File.ReadAllTextAsync(marker, cancellationToken)).ShouldBe("started");
+        if (nuruForwardMode == NuruForwardMode.Require)
+        {
+          nuruForwardResult.NuruForwardOutcome.ShouldBe(NuruForwardOutcome.NotStarted);
+          nuruForwardResult.ErrorOutput.ShouldStartWith("Error: the df-app server became unreachable");
+          nuruForwardResult.ErrorOutput.ShouldContain("exited with code 23");
+          nuruForwardResult.ErrorOutput.ShouldNotContain(". Error:");
+        }
+        else
+        {
+          nuruForwardResult.NuruForwardOutcome.ShouldBe(NuruForwardOutcome.RunHere);
+        }
+      }
+      finally
+      {
+        Directory.Delete(directory, recursive: true);
+      }
+    }
+  }
+#endif
 
   public static async Task Should_attach_the_daemon_client()
   {

@@ -15,6 +15,8 @@ Make the daemon report what really happened to a call
 
 ## Session
 
+Fix pass 3 — M6–M8 cover a failed connect after a good ping, the full targeted daemon and MCP test set, the wire contract and retry diagnostics.
+
 Fix pass 2 — M1–M5 cover queued connections, interrupted reads, safe retries, concurrent idle shutdown tests, served-app guidance and the changelog.
 
 2026-12-28 — Confirmed RR-hosts-08 before editing. StopAsync returned true after ten seconds of successful pings and the CLI printed success. The listener closes before running calls finish. Confirmed the other four findings in the claimed tree.
@@ -35,13 +37,25 @@ The first test run exposed existing TWA0023 lambda names in the daemon fixtures 
 
 ## Results
 
-The daemon counts accepted connections under the idle lock, removes the socket path and drains queued connections before closing the listener. It replies `stopping` to requests that cannot start. Auto can then run locally. AutoStart and Require probe for a replacement, start one if needed and retry once. A lost reply never triggers another attempt. Four concurrent clients exercised ten short idle shutdowns without losing a connected request. It continues serving after accept errors and malformed requests. Forwarding distinguishes local execution, command completion, safe refusal, and a lost reply. The CLI reports a server still answering after the stop deadline as a failure and includes the child's stderr when startup fails.
+The daemon counts accepted connections under the idle lock, removes the socket path and drains queued connections before closing the listener. It replies `stopping` to requests that cannot start. Auto can then run locally. After a shutdown refusal or a failed connection following a successful ping, AutoStart and Require probe for a replacement, start one if needed and retry once. A failed replacement launch reports the reason with one error prefix. A lost reply never triggers another attempt. Four concurrent clients exercised ten short idle shutdowns without losing a connected request. It continues serving after accept errors and malformed requests. Forwarding distinguishes local execution, command completion, safe refusal, and a lost reply. The CLI reports a server still answering after the stop deadline as a failure and includes the child's stderr when startup fails.
 
 ### How to validate
 
 Smoke — Run the targeted files below in one `Configuration=Release ./bin/dev test` invocation after building. The socket tests run four concurrent ping loops across ten 100 ms idle shutdowns, interrupt a partial request with an explicit stop, simulate replacement servers in all three forwarding configurations, send malformed requests, hold five partial calls across a 250 ms timeout, drop a reply, and keep a server answering for ten seconds. The sample tries to bind an occupied socket path.
 
 Expect — Each connected ping receives a status or a safe stopping refusal. Explicit stop returns a stopping refusal for the partial request. A second shutdown returns RunHere for AutoStart and names the shutting-down app for Require. All five slow calls return 3 and the server then exits idle. A refusal, lost reply, and command exit 1 have distinct outcomes. A still-answering server returns CLI exit 1. Failed launch output includes the child's bind error.
+
+Fix pass 3 ran all seven files together. The standalone forwarding runfile also acts as the replacement process, so its new launch test runs outside JARIBU_MULTI. Close the listener before delivering a successful ping reply and have the replacement record its launch and exit with code 23. Expect exactly one launch for each mode, RunHere for AutoStart and NotStarted with the child exit code and one error prefix for Require.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-01-server.cs` passed 12 tests.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-01b-server-build-identity.cs` passed 14 tests.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-02-forwarding.cs` passed 15 tests on rerun after handling a nullable ping line (CS8604).
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-03-served-app.cs` passed 1 test with a detached server.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-04-concurrency.cs` passed 6 tests.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-05-lazy-singletons.cs` passed 5 tests.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs` passed 12 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 32 unmatched paths.
 
 Fix pass 2 ran the two files together. After correcting TWA0023 in the second file, only that file needed another run.
 

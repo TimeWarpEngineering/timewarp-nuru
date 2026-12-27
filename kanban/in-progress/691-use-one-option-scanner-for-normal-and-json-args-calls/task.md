@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-emit-05:** Constructed: --json-args has its own argv scanner, and it binds repeated options differently.
+- [x] **RR-emit-05:** Constructed: --json-args has its own argv scanner, and it binds repeated options differently.
 
 ## What to do
 

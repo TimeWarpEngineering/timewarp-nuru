@@ -25,6 +25,49 @@ public class JsonArgsTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<JsonArgsTests>();
 
+  public static async Task Should_scan_the_same_options_with_and_without_json_args()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("ship {destination} --tag,-t {tag}* --verbose,-v")
+        .WithHandler((string[] tag, bool verbose, string destination) => $"[{string.Join(",", tag)}]|{verbose}|{destination}")
+        .AsCommand()
+        .Done()
+      .Build();
+
+    (string[] Args, string? Expected)[] cases =
+    [
+      (["ship", "--tag", "a", "b", "prod"], "[a,b]|False|prod"),
+      (["ship", "-t=a", "--tag", "b", "c", "-v", "--verbose", "prod"], "[a,b,c]|True|prod"),
+      (["ship", "--tag=", "-t", "b", "--", "-prod"], "[,b]|False|-prod"),
+      (["ship", "prod", "--tag", "a", "-t", "--verbose"], null)
+    ];
+
+    foreach ((string[] args, string? expected) in cases)
+    {
+      foreach (string[] invocation in new string[][] { args, [.. args, "--json-args", "{}"] })
+      {
+        testTerminal.Clear();
+        int exitCode = await nuruApp.RunAsync(invocation);
+        if (expected is null)
+        {
+          exitCode.ShouldNotBe(0);
+        }
+        else
+        {
+          exitCode.ShouldBe(0);
+          testTerminal.OutputContains(expected).ShouldBeTrue();
+        }
+      }
+    }
+
+    testTerminal.Clear();
+    int jsonDestination = await nuruApp.RunAsync(["ship", "--tag", "a", "b", "--json-args", """{"destination":"prod","tag":["ignored"]}"""]);
+    jsonDestination.ShouldBe(0);
+    testTerminal.OutputContains("[a,b]|False|prod").ShouldBeTrue();
+  }
+
   public static async Task Should_keep_todays_matcher_without_json_args()
   {
     using TestTerminal testTerminal = new();

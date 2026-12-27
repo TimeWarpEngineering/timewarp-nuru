@@ -1,0 +1,30 @@
+## Session
+
+- Implementation by Codex in the claimed task 691 worktree.
+
+## Goal (implementer restatement)
+
+- Use one option scanner for normal and `--json-args` calls.
+- RR-emit-05: --json-args has its own argv scanner, and it binds repeated options differently.
+- Emit the normal scanner in both paths.
+- Run one table of arguments through both.
+- Check that each place still looks as described before changing it.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+Confirmed that the JSON loop took just one separated value per occurrence and stopped after the first flag. The normal loop collected a run, reserved required positionals, and consumed every flag occurrence.
+
+## Results
+
+Normal and `--json-args` calls now share the generated option scanner. Repeated options collect consecutive values, repeated flags are consumed, and required positionals get trailing values back unless JSON supplies them. A shared argument table checks both paths, with an additional case for argv overriding a JSON list while JSON supplies the destination.
+
+### How to validate
+
+- Smoke with `./bin/dev test tests/timewarp-nuru-tests/routing/routing-33-json-args.cs`. Expect `ship --tag a b prod` to bind tags a and b and destination prod with or without `--json-args '{}'`. A bare final tag before a flag must fail in both paths.
+- `./bin/dev build` passed with zero warnings and errors after correcting comment placement and a local name.
+- `./bin/dev test` ran the three files below in one call. The JSON file passed separately after fixing test braces and adding the JSON destination case.
+- `tests/timewarp-nuru-tests/routing/routing-33-json-args.cs` passed 16/16.
+- `tests/timewarp-nuru-tests/routing/routing-06-repeated-options.cs` passed 6/6.
+- `tests/timewarp-nuru-tests/routing/routing-42-option-equals-and-end-of-options.cs` passed 9/9.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings about another live task, task store access, and unmatched paths.

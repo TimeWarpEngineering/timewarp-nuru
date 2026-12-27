@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Both binders scan the same tokens. The normal matcher needs no presence bit for lists.
 // A flag means presence is true and does not consume the next token.
 // A following positional keeps its own binding, including a boolean spelling such as 0 or false.
 // --flag=true is not a flag form.
@@ -42,26 +43,9 @@ internal static partial class RouteMatcherEmitter
     string varName = GetOptionLocalName(optionDefinition);
     string escapedVarName = CSharpIdentifierUtils.EscapeIfKeyword(varName);
 
-    string? longCheck = optionDefinition.LongForm is not null ? $"routeArgs[__i] == \"--{optionDefinition.LongForm}\"" : null;
-    string? shortCheck = optionDefinition.ShortForm is not null ? $"routeArgs[__i] == \"-{optionDefinition.ShortForm}\"" : null;
-    string condition = (longCheck, shortCheck) switch
-    {
-      (not null, not null) => $"{longCheck} || {shortCheck}",
-      (not null, null) => longCheck,
-      (null, not null) => shortCheck,
-      _ => throw new InvalidOperationException("Option must have at least one form")
-    };
-
     string flagInitializer = optionDefinition.DefaultValueLiteral is "true" or "false" ? optionDefinition.DefaultValueLiteral : "false";
     stringBuilder.AppendLine($"      bool {escapedVarName} = {flagInitializer};");
-    stringBuilder.AppendLine($"      for (int __i = 0; __i < __endOfOptions_{routeIndex}; __i++)");
-    stringBuilder.AppendLine("      {");
-    stringBuilder.AppendLine($"        if ({condition})");
-    stringBuilder.AppendLine("        {");
-    stringBuilder.AppendLine($"          __consumed_{routeIndex}.Add(__i);");
-    stringBuilder.AppendLine($"          {escapedVarName} = true;");
-    stringBuilder.AppendLine("        }");
-    stringBuilder.AppendLine("      }");
+    EmitOptionScan(stringBuilder, routeDefinition, optionDefinition, routeIndex, escapedVarName, null);
 
     if (!optionDefinition.IsOptional && !optionDefinition.IsFlagBound(routeDefinition))
     {
@@ -94,69 +78,14 @@ internal static partial class RouteMatcherEmitter
     string rawVarName = needsConversion ? $"__{varName}_raw" : escapedVarName;
 
     stringBuilder.AppendLine($"      bool {flagFoundVar} = false;");
-    string valueTakenVar = $"__{varName}_valueTaken_{routeIndex}";
-    stringBuilder.AppendLine($"      bool {valueTakenVar} = false;");
     string rawInitializer = !needsConversion && optionDefinition.DefaultValueLiteral is not null
       ? optionDefinition.DefaultValueLiteral
       : "null";
     stringBuilder.AppendLine($"      string? {rawVarName} = {rawInitializer};");
-    stringBuilder.AppendLine($"      for (int __i = 0; __i < __endOfOptions_{routeIndex}; __i++)");
-    stringBuilder.AppendLine("      {");
-
-    if (optionDefinition.LongForm is not null)
-    {
-      stringBuilder.AppendLine($"        if (routeArgs[__i].StartsWith(\"--{optionDefinition.LongForm}=\", global::System.StringComparison.Ordinal))");
-      stringBuilder.AppendLine("        {");
-      stringBuilder.AppendLine($"          {flagFoundVar} = true;");
-      stringBuilder.AppendLine($"          {valueTakenVar} = true;");
-      stringBuilder.AppendLine($"          __consumed_{routeIndex}.Add(__i);");
-      stringBuilder.AppendLine($"          {rawVarName} = routeArgs[__i].Substring({3 + optionDefinition.LongForm.Length});");
-      stringBuilder.AppendLine("          break;");
-      stringBuilder.AppendLine("        }");
-    }
-
-    if (optionDefinition.ShortForm is not null)
-    {
-      stringBuilder.AppendLine($"        if (routeArgs[__i].StartsWith(\"-{optionDefinition.ShortForm}=\", global::System.StringComparison.Ordinal))");
-      stringBuilder.AppendLine("        {");
-      stringBuilder.AppendLine($"          {flagFoundVar} = true;");
-      stringBuilder.AppendLine($"          {valueTakenVar} = true;");
-      stringBuilder.AppendLine($"          __consumed_{routeIndex}.Add(__i);");
-      stringBuilder.AppendLine($"          {rawVarName} = routeArgs[__i].Substring({2 + optionDefinition.ShortForm.Length});");
-      stringBuilder.AppendLine("          break;");
-      stringBuilder.AppendLine("        }");
-    }
-
-    string? longCheckValue = optionDefinition.LongForm is not null ? $"routeArgs[__i] == \"--{optionDefinition.LongForm}\"" : null;
-    string? shortCheckValue = optionDefinition.ShortForm is not null ? $"routeArgs[__i] == \"-{optionDefinition.ShortForm}\"" : null;
-    string conditionValue = (longCheckValue, shortCheckValue) switch
-    {
-      (not null, not null) => $"{longCheckValue} || {shortCheckValue}",
-      (not null, null) => longCheckValue,
-      (null, not null) => shortCheckValue,
-      _ => throw new InvalidOperationException("Option must have at least one form")
-    };
-
-    stringBuilder.AppendLine($"        if ({conditionValue})");
-    stringBuilder.AppendLine("        {");
-    stringBuilder.AppendLine($"          {flagFoundVar} = true;");
-    stringBuilder.AppendLine($"          __consumed_{routeIndex}.Add(__i);");
-    stringBuilder.AppendLine("          // Check if next arg exists, is before end-of-options, and is NOT a defined option");
-    stringBuilder.AppendLine($"          if (__i + 1 < __endOfOptions_{routeIndex} && !__optionForms_{routeIndex}.Contains(routeArgs[__i + 1]))");
-    stringBuilder.AppendLine("          {");
-    stringBuilder.AppendLine($"            {rawVarName} = routeArgs[__i + 1];");
-    stringBuilder.AppendLine($"            {valueTakenVar} = true;");
-    stringBuilder.AppendLine($"            __consumed_{routeIndex}.Add(__i + 1);");
-    stringBuilder.AppendLine("          }");
-    stringBuilder.AppendLine("          break;");
-    stringBuilder.AppendLine("        }");
-    stringBuilder.AppendLine("      }");
+    EmitOptionScan(stringBuilder, routeDefinition, optionDefinition, routeIndex, flagFoundVar, rawVarName);
 
     if (!optionDefinition.IsOptional)
       stringBuilder.AppendLine($"      if (!{flagFoundVar}) __optionMissing_{routeIndex} = true;");
-
-    if (!optionDefinition.ParameterIsOptional)
-      stringBuilder.AppendLine($"      if ({flagFoundVar} && !{valueTakenVar}) __optionMissing_{routeIndex} = true;");
 
     if (needsConversion)
     {
@@ -177,48 +106,86 @@ internal static partial class RouteMatcherEmitter
     string listVarName = $"__{varName}_list_{routeIndex}";
 
     stringBuilder.AppendLine($"      global::System.Collections.Generic.List<string> {listVarName} = [];");
+    EmitOptionScan(stringBuilder, routeDefinition, optionDefinition, routeIndex, null, listVarName);
+
+    EmitRepeatedOptionTypeConversion(conversionsStringBuilder, optionDefinition, escapedVarName, listVarName, routeIndex, customConverters, routeDefinition);
+  }
+
+  internal static void EmitOptionScan(
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
+    OptionDefinition optionDefinition,
+    int routeIndex,
+    string? found,
+    string? value,
+    string? missing = null)
+  {
+    List<string> forms = [];
+    if (optionDefinition.LongForm is not null)
+      forms.Add("--" + optionDefinition.LongForm);
+    if (optionDefinition.ShortForm is not null)
+      forms.Add("-" + optionDefinition.ShortForm);
+
+    bool repeated = optionDefinition.IsRepeated && !optionDefinition.IsFlag;
+    string condition = string.Join(" || ", forms.Select(form => $"routeArgs[__i] == \"{form}\""));
+    string onMissing = missing ?? $"__optionMissing_{routeIndex} = true;";
     stringBuilder.AppendLine($"      for (int __i = 0; __i < __endOfOptions_{routeIndex}; __i++)");
     stringBuilder.AppendLine("      {");
-
-    if (optionDefinition.LongForm is not null)
+    if (!optionDefinition.IsFlag)
     {
-      stringBuilder.AppendLine($"        if (routeArgs[__i].StartsWith(\"--{optionDefinition.LongForm}=\", global::System.StringComparison.Ordinal))");
-      stringBuilder.AppendLine("        {");
-      stringBuilder.AppendLine($"          __consumed_{routeIndex}.Add(__i);");
-      stringBuilder.AppendLine($"          {listVarName}.Add(routeArgs[__i].Substring({3 + optionDefinition.LongForm.Length}));");
-      stringBuilder.AppendLine("          continue;");
-      stringBuilder.AppendLine("        }");
+      foreach (string form in forms)
+      {
+        string token = $"routeArgs[__i].Substring({form.Length + 1})";
+        stringBuilder.AppendLine($"        if (routeArgs[__i].StartsWith(\"{form}=\", global::System.StringComparison.Ordinal))");
+        stringBuilder.AppendLine("        {");
+        if (found is not null)
+          stringBuilder.AppendLine($"          {found} = true;");
+        stringBuilder.AppendLine($"          __consumed_{routeIndex}.Add(__i);");
+        stringBuilder.AppendLine(repeated ? $"          {value}.Add({token});" : $"          {value} = {token};");
+        stringBuilder.AppendLine(repeated ? "          continue;" : "          break;");
+        stringBuilder.AppendLine("        }");
+      }
     }
 
-    if (optionDefinition.ShortForm is not null)
+    stringBuilder.AppendLine($"        if ({condition})");
+    stringBuilder.AppendLine("        {");
+    if (found is not null)
+      stringBuilder.AppendLine($"          {found} = true;");
+    stringBuilder.AppendLine($"          __consumed_{routeIndex}.Add(__i);");
+    if (repeated)
     {
-      stringBuilder.AppendLine($"        if (routeArgs[__i].StartsWith(\"-{optionDefinition.ShortForm}=\", global::System.StringComparison.Ordinal))");
-      stringBuilder.AppendLine("        {");
-      stringBuilder.AppendLine($"          __consumed_{routeIndex}.Add(__i);");
-      stringBuilder.AppendLine($"          {listVarName}.Add(routeArgs[__i].Substring({2 + optionDefinition.ShortForm.Length}));");
-      stringBuilder.AppendLine("          continue;");
-      stringBuilder.AppendLine("        }");
+      EmitRepeatedRun(stringBuilder, routeDefinition, optionDefinition, routeIndex, value!, onMissing);
+    }
+    else if (!optionDefinition.IsFlag)
+    {
+      stringBuilder.AppendLine($"          if (__i + 1 < __endOfOptions_{routeIndex} && !__optionForms_{routeIndex}.Contains(routeArgs[__i + 1]))");
+      stringBuilder.AppendLine("          {");
+      stringBuilder.AppendLine($"            {value} = routeArgs[__i + 1];");
+      stringBuilder.AppendLine($"            __consumed_{routeIndex}.Add(__i + 1);");
+      stringBuilder.AppendLine("          }");
+      if (!optionDefinition.ParameterIsOptional)
+        stringBuilder.AppendLine($"          else {{ {onMissing} }}");
+      stringBuilder.AppendLine("          break;");
     }
 
-    string? longCheckRepeated = optionDefinition.LongForm is not null ? $"routeArgs[__i] == \"--{optionDefinition.LongForm}\"" : null;
-    string? shortCheckRepeated = optionDefinition.ShortForm is not null ? $"routeArgs[__i] == \"-{optionDefinition.ShortForm}\"" : null;
-    string conditionRepeated = (longCheckRepeated, shortCheckRepeated) switch
-    {
-      (not null, not null) => $"{longCheckRepeated} || {shortCheckRepeated}",
-      (not null, null) => longCheckRepeated,
-      (null, not null) => shortCheckRepeated,
-      _ => throw new InvalidOperationException("Option must have at least one form")
-    };
+    stringBuilder.AppendLine("        }");
+    stringBuilder.AppendLine("      }");
+  }
 
+  private static void EmitRepeatedRun(
+    StringBuilder stringBuilder,
+    RouteDefinition routeDefinition,
+    OptionDefinition optionDefinition,
+    int routeIndex,
+    string value,
+    string onMissing)
+  {
     bool leaveUnparsed = routeDefinition.Parameters.Any(parameterDefinition => parameterDefinition.IsCatchAll || !parameterDefinition.IsOptional);
     string? accepts = leaveUnparsed ? RepeatedElementAccepts(optionDefinition) : null;
     int keep = optionDefinition.ParameterIsOptional ? 0 : 1;
     bool oneValue = TakesOneValueBeforeCatchAll(routeDefinition, accepts);
     string takeLoop = oneValue ? "if" : "while";
 
-    stringBuilder.AppendLine($"        if ({conditionRepeated})");
-    stringBuilder.AppendLine("        {");
-    stringBuilder.AppendLine($"          __consumed_{routeIndex}.Add(__i);");
     stringBuilder.AppendLine("          bool __tookValue = false;");
     stringBuilder.AppendLine("          bool __trackRun = false;");
     if (oneValue)
@@ -233,25 +200,21 @@ internal static partial class RouteMatcherEmitter
     stringBuilder.AppendLine("            {");
     stringBuilder.AppendLine($"              if (__greedyRun_{routeIndex}.Count == 0 || __i + 1 > __greedyRun_{routeIndex}[__greedyRun_{routeIndex}.Count - 1])");
     stringBuilder.AppendLine("              {");
-    stringBuilder.AppendLine($"                __greedyList_{routeIndex} = {listVarName};");
-    stringBuilder.AppendLine($"                __greedyStart_{routeIndex} = {listVarName}.Count;");
+    stringBuilder.AppendLine($"                __greedyList_{routeIndex} = {value};");
+    stringBuilder.AppendLine($"                __greedyStart_{routeIndex} = {value}.Count;");
     stringBuilder.AppendLine($"                __greedyKeep_{routeIndex} = {keep};");
     stringBuilder.AppendLine($"                __greedyRun_{routeIndex}.Clear();");
     stringBuilder.AppendLine("                __trackRun = true;");
     stringBuilder.AppendLine("              }");
     stringBuilder.AppendLine("            }");
-    stringBuilder.AppendLine($"            {listVarName}.Add(routeArgs[__i + 1]);");
+    stringBuilder.AppendLine($"            {value}.Add(routeArgs[__i + 1]);");
     stringBuilder.AppendLine($"            __consumed_{routeIndex}.Add(__i + 1);");
     stringBuilder.AppendLine($"            if (__trackRun) __greedyRun_{routeIndex}.Add(__i + 1);");
     stringBuilder.AppendLine("            __i++;");
     stringBuilder.AppendLine("            __tookValue = true;");
     stringBuilder.AppendLine("          }");
     if (!optionDefinition.ParameterIsOptional)
-      stringBuilder.AppendLine("          if (!__tookValue) __optionMissing_" + routeIndex + " = true;");
-    stringBuilder.AppendLine("        }");
-    stringBuilder.AppendLine("      }");
-
-    EmitRepeatedOptionTypeConversion(conversionsStringBuilder, optionDefinition, escapedVarName, listVarName, routeIndex, customConverters, routeDefinition);
+      stringBuilder.AppendLine($"          if (!__tookValue) {{ {onMissing} }}");
   }
 
   private static bool TakesOneValueBeforeCatchAll(RouteDefinition routeDefinition, string? accepts)

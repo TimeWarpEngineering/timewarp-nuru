@@ -154,13 +154,6 @@ internal static partial class RouteMatcherEmitter
     bool parseOptions = !routeDefinition.HasRawCatchAll || routeDefinition.HasOptions;
     if (parseOptions)
     {
-      EmitOptionFormsSet(stringBuilder, routeDefinition, routeIndex);
-
-      stringBuilder.AppendLine($"      int __endOfOptions_{routeIndex} = global::System.Array.IndexOf(routeArgs, \"--\");");
-      stringBuilder.AppendLine($"      if (__endOfOptions_{routeIndex} < 0) __endOfOptions_{routeIndex} = routeArgs.Length;");
-
-      stringBuilder.AppendLine($"      global::System.Collections.Generic.HashSet<int> __consumed_{routeIndex} = [];");
-
       optionConversions = EmitOptionParsingWithIndexTracking(stringBuilder, routeDefinition, routeIndex, customConverters, minPositionalArgs);
     }
     else

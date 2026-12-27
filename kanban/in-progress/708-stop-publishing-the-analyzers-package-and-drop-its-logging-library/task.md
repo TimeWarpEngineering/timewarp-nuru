@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-package-07:** The separate Analyzers package has no user, and breaks an app that adds it.
-- [ ] **RR-package-09:** The analyzer still ships and excuses a logging library it no longer uses.
+- [x] **RR-package-07:** The separate Analyzers package has no user, and breaks an app that adds it.
+- [x] **RR-package-09:** The analyzer still ships and excuses a logging library it no longer uses.
 
 ## What to do
 

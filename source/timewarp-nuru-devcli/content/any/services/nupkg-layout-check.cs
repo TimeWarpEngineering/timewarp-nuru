@@ -28,8 +28,8 @@
 // flag 0x100 decides IsOptimized; the legacy two-bool DebuggableAttribute form is also read.
 //
 // FindDebugAssemblies checks the actual entries promoted by release, including analyzers and
-// bundled dependencies. Optimized third-party DLLs may omit AssemblyConfiguration (e.g.
-// Microsoft.Extensions.Logging.Abstractions), so require positive evidence of Debug.
+// bundled dependencies such as ICSharpCode.Decompiler.dll. An optimized DLL may omit
+// AssemblyConfiguration, so require positive evidence of Debug.
 // Native dependencies such as Nuru.Search's e_sqlite3.dll have no CLR attributes.
 //
 // ResolvePublishedEntry: a PackagePath whose last segment names a file is used as is; any other
@@ -62,7 +62,6 @@ internal static partial class NupkgLayoutCheck
     "build/net11.0/System.Diagnostics.EventLog.dll",
     "build/net11.0/System.Security.Cryptography.ProtectedData.dll",
     "analyzers/dotnet/cs/TimeWarp.Nuru.Analyzers.dll",
-    "analyzers/dotnet/cs/Microsoft.Extensions.Logging.Abstractions.dll",
     "analyzers/dotnet/cs/ICSharpCode.Decompiler.dll",
     "lib/net11.0/TimeWarp.Nuru.dll"
   ];

@@ -13,6 +13,7 @@
 Implement task 697 in the claimed worktree after 661.
 
 Verified the four paths and renderer string check against the current tree. Task 661 already selects the app root for behaviors. The constructor and behavior paths still missed typed HTTP clients. The validator accepted them from a separate set of names.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T19:28:02Z
 
 ## Results
 

@@ -38,16 +38,20 @@ attempt to restate the convention itself — only what is actually implemented h
 ### 1. Bump the version and merge to master
 
 Open a PR that changes `<Version>` in `source/Directory.Build.props` (it may ride a
-feature PR or stand alone). Once it merges to master, the `push` event runs
-`workflow.yml` in **merge** mode: `dev workflow` executes
-`clean → build → verify-samples → test`; on success the `Packages-{run_number}`
-`.nupkg` artifact is uploaded (`GeneratePackageOnBuild` produces the nupkgs
-during Build). Upload is green-`master` only — not PRs, failed runs, probe, or
-release-mode (458-002 already downloaded those bytes). `if-no-files-found:
-error` fails the job if the nupkgs are missing. After upload, older
-`Packages-*` artifacts are deleted, keeping the two newest (`retention-days: 7`
-is the backstop). This is the CI-tested artifact a later release will promote —
-nothing is published yet.
+feature PR or stand alone). The push to master starts `workflow.yml`. A full run
+executes four jobs in parallel, each with its own `dev workflow --stage` value:
+`build`, `samples`, `test-multi` and `test-standalone`. The build job produces the
+NuGet packages through `GeneratePackageOnBuild`.
+
+When the green key matches a successful run, CI can reuse its validation.
+A `pack-only` run executes just the build job. A `skip` runs no stage jobs and
+still checks attestation. On master it carries forward the packages from an
+earlier green master run with the same key. A release can therefore promote
+packages built at an earlier commit.
+
+After a successful master run, the `ci` job uploads the new or carried packages
+as `Packages-{run_number}`. Missing packages fail the upload. CI keeps the two
+newest `Packages-*` artifacts for up to seven days. Publication happens at release.
 
 ### 2. Cut the release with `dev release`
 

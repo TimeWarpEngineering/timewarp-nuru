@@ -7,7 +7,7 @@
 // Precedence, first match wins:
 //   1. An explicit configuration a caller supplies. The locator is not asked: the two-argument
 //      PullRequestBuildClassifier.DecideAsync takes its PullRequestBuildConfig as an argument,
-//      and command options (check-version --package, workflow --attestation-mode) still win over
+//      and command options (check-version --package, workflow --attestation) still win over
 //      the values in the file. No file-path override exists today, so none is added here.
 //   2. .tools/timewarp/dev-cli/dev.jsonc, the vendor-scoped location (TimeWarp's namespace in the
 //      shared .tools layout; Nuru task 632, timewarp-flow task 270).

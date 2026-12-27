@@ -70,8 +70,8 @@ DevCli ships these for every repo that consumes it:
 - Add the GitHub Packages source to the **user** NuGet config, always with `--configfile`, so the
   checkout's `nuget.config` is never touched. The source is added with the token
   `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token` gives (stored in clear text off Windows, where
-  NuGet cannot encrypt), because a source with no credential fails every restore with 401. With
-  no token, `--fix` adds nothing and prints the `gh auth login` remedy.
+  NuGet cannot encrypt). Requests to GitHub Packages without credentials can return HTTP 401.
+  With no token, `--fix` adds nothing and prints the `gh auth login` remedy.
   `dotnet nuget remove source TimeWarpEngineering` undoes it.
   The check reads the effective source list the way NuGet merges it: the user config first, then
   the checkout's `nuget.config`. A `<clear />` drops every source listed before it, and an `add`

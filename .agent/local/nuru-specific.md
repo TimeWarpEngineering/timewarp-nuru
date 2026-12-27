@@ -90,7 +90,7 @@ terminal.OutputContains("output").ShouldBeTrue();
 
 ### Code Style
 
-- `dotnet format` runs automatically in build
+- The build enforces code style through `EnforceCodeStyleInBuild`. Run `dev format` to check formatting or `dev format --fix` to apply fixes.
 - All warnings treated as errors
 - **NO TRAILING WHITESPACE** - build fails with RCS1037
 - A solution-wide `dotnet format` sweep on `timewarp-nuru.slnx` skips `source/timewarp-nuru-devcli/content` (compiled only by the standalone runfile tests) and `tools/dev-cli` (compiled only by `dev self-install`). After a sweep for a new diagnostic, grep both paths for the same pattern, fix them by hand, and run `dev self-install` once. why: task 588 (2026-11-15)

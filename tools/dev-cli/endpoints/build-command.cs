@@ -5,8 +5,7 @@
 #region Design
 // Projects build one at a time to avoid framework resolution issues. The solution restore runs
 // once up front, so the per-project builds skip restore.
-// Some projects are intentionally not built: timewarp-nuru-repl needs NuruApp properties not yet
-// implemented, and benchmarks and samples are not needed for CI validation.
+// This list excludes benchmarks and samples. CI verifies samples in a separate job.
 // Build timewarp-nuru-build first so its DLLs are available when timewarp-nuru packs.
 // Build timewarp-nuru before the projects that reference it (mcphost, daemon, search)
 // so GeneratePackageOnBuild first packs it in its own Release step (task 461).

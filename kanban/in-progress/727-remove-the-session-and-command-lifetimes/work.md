@@ -20,6 +20,7 @@ Confirmed both transient factory paths, the construction provider's root routing
 - Conflict: verify found origin/master (57f4efd8a) conflicting in changelog.md; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T15:45:33Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 40a3dbbe-5304-4e45-807f-2c412981c16f, max-turns 200, artifacts verdict.json — 2026-12-27T15:52:06Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T15:54:43Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T17:14:12Z
 
 ## Results
 
@@ -62,6 +63,19 @@ Merged origin/master at 57f4efd8a into the task branch. Compared the Removed sec
 - M2. Removed the unused DI extensions import after confirming no callers remain.
 - `./bin/dev build` passed. Neither finding named a test file and this pass changed none, so no tests were rerun.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings covering task 716’s live walk, a task store read failure and 32 unmatched paths.
+
+#### Resume validation on 2026-12-28
+
+Moved the 727 removal below the 708 entry so the DevCli removal from 711 can land at the top of the section. The task branch retains both review fixes. No production edits were needed on resume.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test` ran the following files together in order. All 24 tests passed.
+- `tests/timewarp-nuru-tests/generator/generator-51-repl-service-scopes.cs` passed 7 tests.
+- `tests/timewarp-nuru-tests/generator/generator-57-singleton-over-per-run-scoped.cs` passed 1 test.
+- `tests/timewarp-nuru-tests/generator/generator-58-nuru056-per-run-scoped.cs` passed 3 tests.
+- `tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs` passed 6 tests.
+- `tests/timewarp-nuru-tests/routing/routing-35-call-context.cs` passed 7 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. It warned about a live task store read failure and 32 unmatched paths.
 
 ## Review
 

@@ -11,6 +11,7 @@ Keep key bindings in one table.
 
 Task 704 in the claimed worktree. Confirmed the four handler dictionaries duplicate the catalog, the command looks up only a name, and startup accepts an object and string.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T12:28:20Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 9cd2975d-c691-4e2f-afde-a8c29e995968, max-turns 120, artifacts verdict.json — 2026-12-27T12:30:36Z
 
 ## Results
 
@@ -28,3 +29,7 @@ All four built-in profiles resolve handlers from the catalog through KeyBindingA
   - `repl-46b-key-binding-config-search.cs` passed 5 tests.
   - `repl-47-key-binding-catalog.cs` passed 17 tests.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The report mentions another live task, a task store read failure and 101 unmatched paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4

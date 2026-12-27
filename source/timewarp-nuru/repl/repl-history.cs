@@ -10,7 +10,8 @@
 //   restricted before appending.
 // - Ignore patterns are wildcards (* any run, ? one character) converted to regexes once in the
 //   constructor.
-// - Add skips ignored commands and an exact repeat of the last entry, and trims to MaxHistorySize.
+// - Only the in-memory list skips consecutive repeats. Another session may have cleared or
+//   appended to the shared file since this session last accepted a command.
 // - Add persists before execution. Clear deletes the file. Disposal never replays stale entries.
 // - Load keeps the newest occurrence of each command and atomically replaces a trimmed file.
 //   A per-user mutex across terminal sessions serializes appends and clears with the whole read/replace operation.
@@ -68,13 +69,13 @@ internal sealed class ReplHistory
   {
     if (ReplOptions.MaxHistorySize <= 0 || ShouldIgnore(command)) return;
 
-    if (Items.Count > 0 && Items[^1] == command) return;
-
-    Items.Add(command);
-
-    while (Items.Count > ReplOptions.MaxHistorySize)
+    if (Items.Count == 0 || Items[^1] != command)
     {
-      Items.RemoveAt(0);
+      Items.Add(command);
+      while (Items.Count > ReplOptions.MaxHistorySize)
+      {
+        Items.RemoveAt(0);
+      }
     }
 
     WithHistoryFile("append to", path =>

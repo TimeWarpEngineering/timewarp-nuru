@@ -76,6 +76,34 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotIntercepted
     private static string Describe(IEnumerable<Diagnostic> diagnostics) =>
       string.Join("\n", diagnostics.Select(static diagnostic => diagnostic.ToString()));
 
+    public static async Task Should_warn_only_for_discarded_top_level_exit_codes()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+        NuruApp app = NuruApp.CreateBuilder()
+          .Map("work").WithHandler(() => "work").AsCommand().Done()
+          .Build();
+        await app.RunAsync(args);
+        await app.RunAsync(args).ConfigureAwait(false);
+        _ = await app.RunAsync(args);
+        int code = await app.RunAsync(args);
+        async System.Threading.Tasks.Task Local() { await app.RunAsync(args); }
+        return await app.RunAsync(args);
+        """;
+
+      GeneratorRun generatorRun = Run(Source);
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      Diagnostic[] warnings = [.. generatorRun.GeneratorDiagnostics.Where(diagnostic => diagnostic.Id == "NURU_I002")];
+      warnings.Length.ShouldBe(3, Describe(generatorRun.GeneratorDiagnostics));
+      for (int i = 0; i < warnings.Length; i++)
+      {
+        warnings[i].Severity.ShouldBe(DiagnosticSeverity.Warning);
+        warnings[i].Location.GetLineSpan().StartLinePosition.Line.ShouldBe(4 + i);
+      }
+
+      await Task.CompletedTask;
+    }
+
     public static async Task Should_warn_for_run_async_on_a_parameter()
     {
       const string Source = """

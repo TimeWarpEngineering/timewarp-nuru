@@ -50,10 +50,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
           .Done()
-        .AddRepl(sessionReplOptions =>
+        .AddRepl(replOptions =>
         {
-          sessionReplOptions.PersistHistory = true;
-          sessionReplOptions.HistoryFilePath = historyPath;
+          replOptions.PersistHistory = true;
+          replOptions.HistoryFilePath = historyPath;
         })
         .Build();
 
@@ -82,10 +82,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .AddRepl(sessionReplOptions =>
+        .AddRepl(replOptions =>
         {
-          sessionReplOptions.PersistHistory = true;
-          sessionReplOptions.HistoryFilePath = historyPath;
+          replOptions.PersistHistory = true;
+          replOptions.HistoryFilePath = historyPath;
         })
         .Build();
 
@@ -119,7 +119,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
       replHistory.Add("latest");
       replHistory.Add("latest");
       replHistory.Add("password hidden");
-      (await File.ReadAllLinesAsync(historyPath)).ShouldBe((string[])["previous", "latest"]);
+      replHistory.Count.ShouldBe(2);
+      (await File.ReadAllLinesAsync(historyPath)).ShouldBe((string[])["previous", "latest", "latest"]);
 
       testTerminal.QueueLine("clear-history");
       testTerminal.QueueLine("exit");
@@ -134,8 +135,12 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
 
       await nuruApp.RunAsync(["--interactive"]);
       File.Exists(historyPath).ShouldBeFalse();
-      replHistory.Load();
-      replHistory.Count.ShouldBe(0);
+      ReplHistory freshReplHistory = new(replOptions, testTerminal);
+      freshReplHistory.Load();
+      freshReplHistory.Count.ShouldBe(0);
+
+      replHistory.Add("latest");
+      (await File.ReadAllLinesAsync(historyPath)).ShouldBe((string[])["latest"]);
     }
     finally
     {
@@ -208,10 +213,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
           .WithHandler(() => "OK")
           .AsCommand()
           .Done()
-        .AddRepl(sessionReplOptions =>
+        .AddRepl(replOptions =>
         {
-          sessionReplOptions.PersistHistory = true;
-          sessionReplOptions.HistoryFilePath = historyPath;
+          replOptions.PersistHistory = true;
+          replOptions.HistoryFilePath = historyPath;
         })
         .Build();
 
@@ -235,10 +240,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(sessionReplOptions =>
+      .AddRepl(replOptions =>
       {
-        sessionReplOptions.PersistHistory = true;
-        sessionReplOptions.HistoryFilePath = invalidPath;
+        replOptions.PersistHistory = true;
+        replOptions.HistoryFilePath = invalidPath;
       })
       .Build();
 
@@ -261,11 +266,11 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .AddRepl(sessionReplOptions =>
+        .AddRepl(replOptions =>
         {
-          sessionReplOptions.PersistHistory = true;
-          sessionReplOptions.HistoryFilePath = historyPath;
-          sessionReplOptions.MaxHistorySize = 50;
+          replOptions.PersistHistory = true;
+          replOptions.HistoryFilePath = historyPath;
+          replOptions.MaxHistorySize = 50;
         })
         .Build();
 
@@ -295,10 +300,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
           .WithHandler(() => "OK")
           .AsCommand()
           .Done()
-        .AddRepl(sessionReplOptions =>
+        .AddRepl(replOptions =>
         {
-          sessionReplOptions.PersistHistory = false;
-          sessionReplOptions.HistoryFilePath = historyPath;
+          replOptions.PersistHistory = false;
+          replOptions.HistoryFilePath = historyPath;
         })
         .Build();
 
@@ -324,10 +329,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .AddRepl(sessionReplOptions =>
+        .AddRepl(replOptions =>
         {
-          sessionReplOptions.PersistHistory = true;
-          sessionReplOptions.HistoryFilePath = historyPath;
+          replOptions.PersistHistory = true;
+          replOptions.HistoryFilePath = historyPath;
         })
         .Build();
 

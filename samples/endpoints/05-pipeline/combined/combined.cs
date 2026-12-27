@@ -42,4 +42,4 @@ NuruApp app = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .Build();
 
-await app.RunAsync(args);
+return await app.RunAsync(args);

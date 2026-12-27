@@ -30,7 +30,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ConsoleInput
         .WithHandler(() => "Hello!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -53,7 +53,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ConsoleInput
         .WithHandler(() => "Hello!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -77,7 +77,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ConsoleInput
         .WithHandler(() => "Hello!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -102,7 +102,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ConsoleInput
         .WithHandler(() => "Hello!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -128,7 +128,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ConsoleInput
         .WithHandler(() => "Hello!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -151,7 +151,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ConsoleInput
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -175,7 +175,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ConsoleInput
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -199,7 +199,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ConsoleInput
         .WithHandler(() => "Said hello!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -224,7 +224,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ConsoleInput
         .WithHandler(() => "Hello World!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -249,7 +249,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ConsoleInput
         .WithHandler(() => "Hello!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableArrowHistory = true)
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

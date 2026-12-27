@@ -36,7 +36,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
       .UseTerminal(testTerminal)
       .Map("fail").WithHandler(ThrowInvalidOperation).AsCommand().Done()
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
-      .AddRepl(options => options.ContinueOnError = true)
+      .AddRepl(replOptions => replOptions.ContinueOnError = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -55,7 +55,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
       .UseTerminal(testTerminal)
       .Map("fail").WithHandler(ThrowInvalidOperation).AsCommand().Done()
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
-      .AddRepl(options => options.ContinueOnError = false)
+      .AddRepl(replOptions => replOptions.ContinueOnError = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -72,7 +72,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
-      .AddRepl(options => options.ContinueOnError = true)
+      .AddRepl(replOptions => replOptions.ContinueOnError = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -93,7 +93,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
         .WithHandler((int n) => $"Result: {n}")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.ContinueOnError = true)
+      .AddRepl(replOptions => replOptions.ContinueOnError = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -111,10 +111,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("fail").WithHandler(ThrowInvalidOperation).AsCommand().Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.ContinueOnError = true;
-        options.ShowExitCode = true;
+        replOptions.ContinueOnError = true;
+        replOptions.ShowExitCode = true;
       })
       .Build();
 
@@ -136,7 +136,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.ContinueOnError = true)
+      .AddRepl(replOptions => replOptions.ContinueOnError = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -153,7 +153,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("fail").WithHandler(ThrowInvalidOperation).AsCommand().Done()
-      .AddRepl(options => options.ContinueOnError = false)
+      .AddRepl(replOptions => replOptions.ContinueOnError = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -174,7 +174,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.ErrorHandling
       .Map("fail1").WithHandler(ThrowError1).AsCommand().Done()
       .Map("fail2").WithHandler(ThrowArgument).AsCommand().Done()
       .Map("status").WithHandler(() => "OK").AsQuery().Done()
-      .AddRepl(options => options.ContinueOnError = true)
+      .AddRepl(replOptions => replOptions.ContinueOnError = true)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

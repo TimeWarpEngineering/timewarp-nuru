@@ -124,11 +124,11 @@ public class LowSevSweepTests
         .WithHandler(() => "OK-RAN")
         .AsCommand()
         .Done()
-      .AddRepl(sessionReplOptions =>
+      .AddRepl(replOptions =>
       {
-        sessionReplOptions.EnableColors = false;
-        sessionReplOptions.ContinueOnError = true;
-        sessionReplOptions.PersistHistory = false;
+        replOptions.EnableColors = false;
+        replOptions.ContinueOnError = true;
+        replOptions.PersistHistory = false;
       })
       .Build();
 

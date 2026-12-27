@@ -39,12 +39,12 @@ public class KeyBindingProfileShiftEnterTests
         .WithHandler(ShiftEnterEmacs)
         .AsCommand()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "Emacs";
-        options.EnableColors = false;
-        options.WelcomeMessage = null;
-        options.PersistHistory = false;
+        replOptions.KeyBindingProfileName = "Emacs";
+        replOptions.EnableColors = false;
+        replOptions.WelcomeMessage = null;
+        replOptions.PersistHistory = false;
       })
       .Build();
 
@@ -69,12 +69,12 @@ public class KeyBindingProfileShiftEnterTests
         .WithHandler(ShiftEnterVi)
         .AsCommand()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "Vi";
-        options.EnableColors = false;
-        options.WelcomeMessage = null;
-        options.PersistHistory = false;
+        replOptions.KeyBindingProfileName = "Vi";
+        replOptions.EnableColors = false;
+        replOptions.WelcomeMessage = null;
+        replOptions.PersistHistory = false;
       })
       .Build();
 
@@ -99,12 +99,12 @@ public class KeyBindingProfileShiftEnterTests
         .WithHandler(ShiftEnterVSCode)
         .AsCommand()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "VSCode";
-        options.EnableColors = false;
-        options.WelcomeMessage = null;
-        options.PersistHistory = false;
+        replOptions.KeyBindingProfileName = "VSCode";
+        replOptions.EnableColors = false;
+        replOptions.WelcomeMessage = null;
+        replOptions.PersistHistory = false;
       })
       .Build();
 
@@ -129,12 +129,12 @@ public class KeyBindingProfileShiftEnterTests
         .WithHandler(ShiftEnterDefault)
         .AsCommand()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "Default";
-        options.EnableColors = false;
-        options.WelcomeMessage = null;
-        options.PersistHistory = false;
+        replOptions.KeyBindingProfileName = "Default";
+        replOptions.EnableColors = false;
+        replOptions.WelcomeMessage = null;
+        replOptions.PersistHistory = false;
       })
       .Build();
 
@@ -156,10 +156,7 @@ public class KeyBindingProfileShiftEnterTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
-      {
-        options.KeyBindingProfileName = "Default";
-      })
+      .AddRepl(replOptions => replOptions.KeyBindingProfileName = "Default")
       .Build();
 
     nuruApp.ShouldNotBeNull("App should build with Default profile");
@@ -172,10 +169,7 @@ public class KeyBindingProfileShiftEnterTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
-      {
-        options.KeyBindingProfileName = "Emacs";
-      })
+      .AddRepl(replOptions => replOptions.KeyBindingProfileName = "Emacs")
       .Build();
 
     nuruApp.ShouldNotBeNull("App should build with Emacs profile");
@@ -188,10 +182,7 @@ public class KeyBindingProfileShiftEnterTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
-      {
-        options.KeyBindingProfileName = "Vi";
-      })
+      .AddRepl(replOptions => replOptions.KeyBindingProfileName = "Vi")
       .Build();
 
     nuruApp.ShouldNotBeNull("App should build with Vi profile");
@@ -204,10 +195,7 @@ public class KeyBindingProfileShiftEnterTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
-      {
-        options.KeyBindingProfileName = "VSCode";
-      })
+      .AddRepl(replOptions => replOptions.KeyBindingProfileName = "VSCode")
       .Build();
 
     nuruApp.ShouldNotBeNull("App should build with VSCode profile");
@@ -222,10 +210,7 @@ public class KeyBindingProfileShiftEnterTests
     {
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .AddRepl(options =>
-        {
-          options.KeyBindingProfileName = "InvalidProfile";
-        })
+        .AddRepl(replOptions => replOptions.KeyBindingProfileName = "InvalidProfile")
         .Build();
     }, "Unknown profile name should throw ArgumentException");
   }

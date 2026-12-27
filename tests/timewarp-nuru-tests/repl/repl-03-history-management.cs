@@ -152,7 +152,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryManagement
         .WithHandler((string name) => $"Hello, {name}!")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.PersistHistory = false)
+      .AddRepl(replOptions => replOptions.PersistHistory = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -178,7 +178,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryManagement
       .Map("cmd3").WithHandler(() => "3").AsCommand().Done()
       .Map("cmd4").WithHandler(() => "4").AsCommand().Done()
       .Map("cmd5").WithHandler(() => "5").AsCommand().Done()
-      .AddRepl(options => options.MaxHistorySize = 3)
+      .AddRepl(replOptions => replOptions.MaxHistorySize = 3)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

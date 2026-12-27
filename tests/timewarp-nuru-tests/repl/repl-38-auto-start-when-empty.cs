@@ -30,7 +30,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.AutoStartWhenEmpty
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .AddRepl(options => options.AutoStartWhenEmpty = true)
+        .AddRepl(replOptions => replOptions.AutoStartWhenEmpty = true)
         .Build();
 
       await nuruApp.RunAsync([]);
@@ -45,7 +45,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.AutoStartWhenEmpty
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .AddRepl(options => options.AutoStartWhenEmpty = false)
+        .AddRepl(replOptions => replOptions.AutoStartWhenEmpty = false)
         .Build();
 
       int exitCode = await nuruApp.RunAsync([]);
@@ -65,7 +65,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.AutoStartWhenEmpty
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
           .Done()
-        .AddRepl(options => options.AutoStartWhenEmpty = true)
+        .AddRepl(replOptions => replOptions.AutoStartWhenEmpty = true)
         .Build();
 
       int exitCode = await nuruApp.RunAsync(["greet", "World"]);
@@ -82,7 +82,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.AutoStartWhenEmpty
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .AddRepl(options => options.AutoStartWhenEmpty = false)
+        .AddRepl(replOptions => replOptions.AutoStartWhenEmpty = false)
         .Build();
 
       await nuruApp.RunAsync(["--interactive"]);
@@ -98,7 +98,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.AutoStartWhenEmpty
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .AddRepl(options => options.AutoStartWhenEmpty = false)
+        .AddRepl(replOptions => replOptions.AutoStartWhenEmpty = false)
         .Build();
 
       await nuruApp.RunAsync(["-i"]);
@@ -116,7 +116,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.AutoStartWhenEmpty
         .UseTerminal(testTerminal)
         .Map("cmd1").WithHandler(() => "Command 1").AsCommand().Done()
         .Map("cmd2").WithHandler(() => "Command 2").AsCommand().Done()
-        .AddRepl(options => options.AutoStartWhenEmpty = true)
+        .AddRepl(replOptions => replOptions.AutoStartWhenEmpty = true)
         .Build();
 
       await nuruApp.RunAsync([]);

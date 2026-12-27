@@ -60,10 +60,10 @@ public class InteractiveHistorySearchTests
         .WithHandler(() => "Hello!")
         .AsQuery()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableArrowHistory = true;
-        options.EnableColors = false;
+        replOptions.EnableArrowHistory = true;
+        replOptions.EnableColors = false;
       })
       .Build();
 

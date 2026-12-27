@@ -46,14 +46,14 @@ public class TabCyclingBugTests
         .AsQuery()
         .Done()
       .Map("git commit -m {message}")
-        .WithHandler((string message) => 0)
+        .WithHandler((string message) => { _ = message; return 0; })
         .AsCommand()
         .Done()
       .Map("git log --count {n:int}")
-        .WithHandler((int n) => 0)
+        .WithHandler((int n) => { _ = n; return 0; })
         .AsQuery()
         .Done()
-      .AddRepl(options => { options.Prompt = "demo> "; })
+      .AddRepl(replOptions => replOptions.Prompt = "demo> ")
       .Build();
 
     Log($"App built: {NuruApp?.GetType().Name ?? "null"}");

@@ -25,9 +25,27 @@ public class YankArgumentTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<YankArgumentTests>();
 
+  public static async Task Alt_period_preserves_one_argument_on_reparse()
+  {
+    foreach (string input in new[] { "echo ''", "echo 'two words'", @"echo C:\temp", "echo \"say \\\"hi\\\"\"", @"echo 'a\\\\b'" })
+    {
+      using TestTerminal testTerminal = new();
+      testTerminal.QueueKeys("run ");
+      testTerminal.QueueKey(ConsoleKey.OemPeriod, alt: true);
+      testTerminal.QueueKey(ConsoleKey.Enter);
+      ReplConsoleReader replConsoleReader = new([input], EmptyReplRouteProvider.SharedEmptyReplRouteProvider,
+        new ReplOptions(), null, testTerminal);
+
+      string? line = await replConsoleReader.ReadLineAsync("> ");
+      string[] parsed = CommandLineParser.Parse(line!);
+      parsed.Length.ShouldBe(2);
+      parsed[1].ShouldBe(CommandLineParser.Parse(input)[1]);
+    }
+  }
+
   public static async Task Should_parse_simple_arguments()
   {
-    string[] args = ReplConsoleReader.ParseHistoryArguments("git push origin main");
+    string[] args = CommandLineParser.Parse("git push origin main");
 
     args.Length.ShouldBe(4);
     args[0].ShouldBe("git");
@@ -40,7 +58,7 @@ public class YankArgumentTests
 
   public static async Task Should_parse_double_quoted_arguments()
   {
-    string[] args = ReplConsoleReader.ParseHistoryArguments("git commit -m \"Initial commit\"");
+    string[] args = CommandLineParser.Parse("git commit -m \"Initial commit\"");
 
     args.Length.ShouldBe(4);
     args[0].ShouldBe("git");
@@ -53,7 +71,7 @@ public class YankArgumentTests
 
   public static async Task Should_parse_single_quoted_arguments()
   {
-    string[] args = ReplConsoleReader.ParseHistoryArguments("echo 'hello world'");
+    string[] args = CommandLineParser.Parse("echo 'hello world'");
 
     args.Length.ShouldBe(2);
     args[0].ShouldBe("echo");
@@ -62,20 +80,21 @@ public class YankArgumentTests
     await Task.CompletedTask;
   }
 
-  public static async Task Should_parse_escaped_spaces()
+  public static async Task Backslash_before_space_is_literal()
   {
-    string[] args = ReplConsoleReader.ParseHistoryArguments("touch file\\ name.txt");
+    string[] args = CommandLineParser.Parse("touch file\\ name.txt");
 
-    args.Length.ShouldBe(2);
+    args.Length.ShouldBe(3);
     args[0].ShouldBe("touch");
-    args[1].ShouldBe("file name.txt");
+    args[1].ShouldBe("file\\");
+    args[2].ShouldBe("name.txt");
 
     await Task.CompletedTask;
   }
 
   public static async Task Should_parse_escaped_quotes_inside_quotes()
   {
-    string[] args = ReplConsoleReader.ParseHistoryArguments("echo \"say \\\"hello\\\"\"");
+    string[] args = CommandLineParser.Parse("echo \"say \\\"hello\\\"\"");
 
     args.Length.ShouldBe(2);
     args[0].ShouldBe("echo");
@@ -86,7 +105,7 @@ public class YankArgumentTests
 
   public static async Task Should_handle_empty_string()
   {
-    string[] args = ReplConsoleReader.ParseHistoryArguments("");
+    string[] args = CommandLineParser.Parse("");
 
     args.Length.ShouldBe(0);
 
@@ -95,7 +114,7 @@ public class YankArgumentTests
 
   public static async Task Should_handle_whitespace_only_string()
   {
-    string[] args = ReplConsoleReader.ParseHistoryArguments("   \t  ");
+    string[] args = CommandLineParser.Parse("   \t  ");
 
     args.Length.ShouldBe(0);
 
@@ -104,7 +123,7 @@ public class YankArgumentTests
 
   public static async Task Should_handle_multiple_spaces_between_args()
   {
-    string[] args = ReplConsoleReader.ParseHistoryArguments("git   push    origin");
+    string[] args = CommandLineParser.Parse("git   push    origin");
 
     args.Length.ShouldBe(3);
     args[0].ShouldBe("git");
@@ -116,7 +135,7 @@ public class YankArgumentTests
 
   public static async Task Should_parse_mixed_quoted_and_unquoted()
   {
-    string[] args = ReplConsoleReader.ParseHistoryArguments("echo \"hello world\" and 'goodbye world'");
+    string[] args = CommandLineParser.Parse("echo \"hello world\" and 'goodbye world'");
 
     args.Length.ShouldBe(4);
     args[0].ShouldBe("echo");
@@ -146,7 +165,7 @@ public class YankArgumentTests
         .WithHandler((string name) => $"Received: {name}")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -176,7 +195,7 @@ public class YankArgumentTests
         .WithHandler((string name) => $"Received: {name}")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -203,7 +222,7 @@ public class YankArgumentTests
         .WithHandler((string text) => $"Echo: {text}")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -224,7 +243,7 @@ public class YankArgumentTests
         .WithHandler(() => "Hello!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -256,7 +275,7 @@ public class YankArgumentTests
         .WithHandler((string text) => $"Got: {text}")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

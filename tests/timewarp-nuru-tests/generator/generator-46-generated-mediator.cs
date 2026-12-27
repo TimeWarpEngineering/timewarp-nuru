@@ -113,7 +113,7 @@ namespace TimeWarp.Nuru.Tests.Generator.GeneratedMediator
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
-        .ConfigureServices(services => services.AddSingleton<Gm46Marker>())
+        .ConfigureServices(serviceCollection => serviceCollection.AddSingleton<Gm46Marker>())
         .Map("gm46-ping {message}")
           .WithHandler(async (string message, global::TimeWarp.Mediator.IPublisher publisher) =>
             await publisher.Publish(new Gm46PingNotification(message)))

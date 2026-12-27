@@ -39,24 +39,25 @@ internal static partial class InterceptorEmitter
     stringBuilder.AppendLine("    }");
     stringBuilder.AppendLine();
 
+    string nameLiteral = appModel.Name is not null ? $"\"{EmitterStringUtils.EscapeForStringLiteral(appModel.Name)}\"" : "null";
     stringBuilder.AppendLine("    // Built-in: --capabilities --search <query> --group-filter <group>");
     stringBuilder.AppendLine("    if (routeArgs.Length == 5 && routeArgs[0] == \"--capabilities\" && (routeArgs[1] == \"--search\" || routeArgs[1] == \"-s\") && (routeArgs[3] == \"--group-filter\" || routeArgs[3] == \"-g\"))");
     stringBuilder.AppendLine("    {");
-    stringBuilder.AppendLine($"      return await SearchCapabilitiesAsync{methodSuffix}(app.Terminal, query: routeArgs[2], groupFilter: routeArgs[4]).ConfigureAwait(false);");
+    stringBuilder.AppendLine($"      return await global::TimeWarp.Nuru.CapabilitySearch.SearchAsync(app.Terminal, {nameLiteral}, query: routeArgs[2], groupFilter: routeArgs[4]).ConfigureAwait(false);");
     stringBuilder.AppendLine("    }");
     stringBuilder.AppendLine();
 
     stringBuilder.AppendLine("    // Built-in: --capabilities --group-filter <group> --search <query>");
     stringBuilder.AppendLine("    if (routeArgs.Length == 5 && routeArgs[0] == \"--capabilities\" && (routeArgs[1] == \"--group-filter\" || routeArgs[1] == \"-g\") && (routeArgs[3] == \"--search\" || routeArgs[3] == \"-s\"))");
     stringBuilder.AppendLine("    {");
-    stringBuilder.AppendLine($"      return await SearchCapabilitiesAsync{methodSuffix}(app.Terminal, query: routeArgs[4], groupFilter: routeArgs[2]).ConfigureAwait(false);");
+    stringBuilder.AppendLine($"      return await global::TimeWarp.Nuru.CapabilitySearch.SearchAsync(app.Terminal, {nameLiteral}, query: routeArgs[4], groupFilter: routeArgs[2]).ConfigureAwait(false);");
     stringBuilder.AppendLine("    }");
     stringBuilder.AppendLine();
 
     stringBuilder.AppendLine("    // Built-in: --capabilities --search <query>");
     stringBuilder.AppendLine("    if (routeArgs.Length == 3 && routeArgs[0] == \"--capabilities\" && (routeArgs[1] == \"--search\" || routeArgs[1] == \"-s\"))");
     stringBuilder.AppendLine("    {");
-    stringBuilder.AppendLine($"      return await SearchCapabilitiesAsync{methodSuffix}(app.Terminal, query: routeArgs[2]).ConfigureAwait(false);");
+    stringBuilder.AppendLine($"      return await global::TimeWarp.Nuru.CapabilitySearch.SearchAsync(app.Terminal, {nameLiteral}, query: routeArgs[2]).ConfigureAwait(false);");
     stringBuilder.AppendLine("    }");
     stringBuilder.AppendLine();
 
@@ -81,7 +82,7 @@ internal static partial class InterceptorEmitter
       stringBuilder.AppendLine("    // Built-in: --check-updates (opt-in via AddCheckUpdatesRoute())");
       stringBuilder.AppendLine("    if (routeArgs is [\"--check-updates\"])");
       stringBuilder.AppendLine("    {");
-      stringBuilder.AppendLine("      await CheckForUpdatesAsync(app.Terminal).ConfigureAwait(false);");
+      stringBuilder.AppendLine("      await global::TimeWarp.Nuru.UpdateChecker.CheckForUpdatesAsync(app.Terminal).ConfigureAwait(false);");
       stringBuilder.AppendLine("      return 0;");
       stringBuilder.AppendLine("    }");
       stringBuilder.AppendLine();

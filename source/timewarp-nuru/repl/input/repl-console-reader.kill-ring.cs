@@ -3,12 +3,11 @@
 #endregion
 
 #region Design
-// Kill commands append to the previous ring entry when run consecutively (backward kills prepend),
-// via LastCommandWasKill. YankPop is valid only directly after Yank or YankPop and replaces the
+// Kill commands append to the previous ring entry when run consecutively (backward kills prepend).
+// YankPop is valid only directly after Yank or YankPop and replaces the
 // span recorded in LastYankStart/LastYankLength. Word kills use letter/digit/underscore word
 // boundaries; UnixWordRubout uses whitespace boundaries.
-// Every kill and yank saves undo state first, so each is undoable. Resetting kill tracking also
-// resets yank-arg tracking. Word kills skip non-word characters first, then the word itself;
+// Every kill and yank saves undo state first, so each is undoable. Word kills skip non-word characters first, then the word itself;
 // UnixWordRubout skips whitespace, then non-whitespace.
 #endregion
 
@@ -21,12 +20,11 @@ public sealed partial class ReplConsoleReader
     if (CursorPosition >= UserInput.Length)
       return Task.CompletedTask;
 
-    ClearSelection();
     SaveUndoState(isCharacterInput: false);
 
     string killedText = UserInput[CursorPosition..];
 
-    if (LastCommandWasKill)
+    if (LastCommandKind == CommandKind.Kill)
     {
       KillRing.AppendToLast(killedText, prepend: false);
     }
@@ -36,8 +34,6 @@ public sealed partial class ReplConsoleReader
     }
 
     UserInput = UserInput[..CursorPosition];
-    LastCommandWasKill = true;
-    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -47,12 +43,11 @@ public sealed partial class ReplConsoleReader
     if (CursorPosition == 0)
       return Task.CompletedTask;
 
-    ClearSelection();
     SaveUndoState(isCharacterInput: false);
 
     string killedText = UserInput[..CursorPosition];
 
-    if (LastCommandWasKill)
+    if (LastCommandKind == CommandKind.Kill)
     {
       KillRing.AppendToLast(killedText, prepend: true);
     }
@@ -63,8 +58,6 @@ public sealed partial class ReplConsoleReader
 
     UserInput = UserInput[CursorPosition..];
     CursorPosition = 0;
-    LastCommandWasKill = true;
-    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -74,7 +67,6 @@ public sealed partial class ReplConsoleReader
     if (CursorPosition == 0)
       return Task.CompletedTask;
 
-    ClearSelection();
     SaveUndoState(isCharacterInput: false);
 
     int startPos = CursorPosition;
@@ -87,7 +79,7 @@ public sealed partial class ReplConsoleReader
 
     string killedText = UserInput[CursorPosition..startPos];
 
-    if (LastCommandWasKill)
+    if (LastCommandKind == CommandKind.Kill)
     {
       KillRing.AppendToLast(killedText, prepend: true);
     }
@@ -97,8 +89,6 @@ public sealed partial class ReplConsoleReader
     }
 
     UserInput = UserInput[..CursorPosition] + UserInput[startPos..];
-    LastCommandWasKill = true;
-    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -108,7 +98,6 @@ public sealed partial class ReplConsoleReader
     if (CursorPosition >= UserInput.Length)
       return Task.CompletedTask;
 
-    ClearSelection();
     SaveUndoState(isCharacterInput: false);
 
     int startPos = CursorPosition;
@@ -121,7 +110,7 @@ public sealed partial class ReplConsoleReader
 
     string killedText = UserInput[startPos..CursorPosition];
 
-    if (LastCommandWasKill)
+    if (LastCommandKind == CommandKind.Kill)
     {
       KillRing.AppendToLast(killedText, prepend: false);
     }
@@ -132,8 +121,6 @@ public sealed partial class ReplConsoleReader
 
     UserInput = UserInput[..startPos] + UserInput[CursorPosition..];
     CursorPosition = startPos;
-    LastCommandWasKill = true;
-    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -143,7 +130,6 @@ public sealed partial class ReplConsoleReader
     if (CursorPosition == 0)
       return Task.CompletedTask;
 
-    ClearSelection();
     SaveUndoState(isCharacterInput: false);
 
     int endPos = CursorPosition;
@@ -156,7 +142,7 @@ public sealed partial class ReplConsoleReader
 
     string killedText = UserInput[CursorPosition..endPos];
 
-    if (LastCommandWasKill)
+    if (LastCommandKind == CommandKind.Kill)
     {
       KillRing.AppendToLast(killedText, prepend: true);
     }
@@ -166,8 +152,6 @@ public sealed partial class ReplConsoleReader
     }
 
     UserInput = UserInput[..CursorPosition] + UserInput[endPos..];
-    LastCommandWasKill = true;
-    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -178,7 +162,6 @@ public sealed partial class ReplConsoleReader
     if (text is null)
       return Task.CompletedTask;
 
-    ClearSelection();
     SaveUndoState(isCharacterInput: false);
 
     LastYankStart = CursorPosition;
@@ -186,23 +169,19 @@ public sealed partial class ReplConsoleReader
 
     UserInput = UserInput[..CursorPosition] + text + UserInput[CursorPosition..];
     CursorPosition += text.Length;
-    LastCommandWasKill = false;
-    LastCommandWasYank = true;
-    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
 
   internal Task HandleYankPopAsync()
   {
-    if (!LastCommandWasYank || !KillRing.CanYankPop)
+    if (LastCommandKind != CommandKind.Yank || !KillRing.CanYankPop)
       return Task.CompletedTask;
 
     string? text = KillRing.YankPop();
     if (text is null)
       return Task.CompletedTask;
 
-    ClearSelection();
     SaveUndoState(isCharacterInput: false);
 
     int removeStart = LastYankStart;
@@ -213,20 +192,10 @@ public sealed partial class ReplConsoleReader
     CursorPosition = removeStart + text.Length;
 
     LastYankLength = text.Length;
-    LastCommandWasYank = true;
 
-    TabCompletionHandler.Reset();
     RedrawLine();
     return Task.CompletedTask;
   }
 
   private static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_';
-
-  private void ResetKillTracking()
-  {
-    LastCommandWasKill = false;
-    LastCommandWasYank = false;
-    KillRing.ResetYankPosition();
-    ResetYankArgTracking();
-  }
 }

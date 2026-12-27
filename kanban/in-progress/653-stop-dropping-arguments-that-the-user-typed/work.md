@@ -90,8 +90,11 @@ Corrected the agent invocation guide to match how Nuru handles slash-prefixed va
 - M1 to M3 are existing test files the recorded run did not include: generator-13 fails 2 of 5, routing-43 fails 1 of 18, and routing-12 fails 3 of 11 when run alone.
 - The restatement matches the task. No misread.
 - Round 2, effort 3, axis general, reviewed `848ee2d66`. Not dispositioned. Fixed: M1 to M6. Open: 1 suggestion (M7), `documentation/user/features/agent-invocation.md:155` still says `/json-args=` and `/json-args:` exit 1.
+- Round 3, effort 1, axis general, reviewed `cf0af3790`. M7 is fixed and there are no new findings.
+- Disposition: clean after 3 rounds. Final counts, all fixed: 3 bugs, 3 suggestions, 1 nit. Open: 0. Wontfix: 0. Records are in `review/review-framework.md` and `review/round-N/merged.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Round 2: Blocked — open M7
+- Round 3: Done

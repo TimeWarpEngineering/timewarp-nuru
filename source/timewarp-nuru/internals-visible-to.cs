@@ -1,5 +1,5 @@
 #region Purpose
-// Manual InternalsVisibleTo entries (not auto-generated).
+// Allow standalone and combined test runfiles to exercise internal APIs.
 #endregion
 
-[assembly: InternalsVisibleTo("run-ci-tests")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("TimeWarp.Nuru.Tests")]

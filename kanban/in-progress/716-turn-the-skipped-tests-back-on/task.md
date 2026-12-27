@@ -11,7 +11,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-surface-10:** Tests are skipped for reasons that ended.
+- [x] **RR-surface-10:** Tests are skipped for reasons that ended.
 
 ## What to do
 

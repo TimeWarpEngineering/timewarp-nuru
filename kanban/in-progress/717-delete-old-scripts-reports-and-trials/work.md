@@ -54,6 +54,17 @@ Removed obsolete test wrappers, workspace reports, the unused delegates app, the
 - Fix pass `./bin/dev build` passed. No test files changed or were named in either finding.
 - Fix pass `ganda repo audit --fix` passed 48 checks with zero failures and the same two warnings.
 
+### CI conflict resolution
+
+- Integrated `origin/master` at `14bddfc5d`. Task 715 replaced both generated friend lists with a single test assembly grant in each project. Keeping both deletions also removes every obsolete grant targeted by task 717.
+- Smoke — Inspect `internals-visible-to.cs` in the runtime and parsing projects and check for generated lists.
+- Expect — Each grants only `TimeWarp.Nuru.Tests` access. Both generated lists are absent. Verified against the staged tree.
+- `./bin/dev build` passed.
+- `./bin/dev test` ran the following files in order in one invocation.
+  - `tests/timewarp-nuru-tests/generator/generator-65-check-updates-consumer-no-ivt.cs` passed all 3 tests.
+  - `tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs` passed all 6 tests.
+- `ganda repo audit --fix` passed 47 checks with zero failures and three notices covering task 716 landing, one unreadable live task and 84 unmatched paths.
+
 ### Review disposition
 
 - Disposition: `accepted-exceptions`. Two rounds, roster `general` (effort 3, then effort 1).

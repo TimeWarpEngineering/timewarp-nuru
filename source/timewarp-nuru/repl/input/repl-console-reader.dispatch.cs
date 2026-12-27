@@ -4,6 +4,7 @@
 
 #region Design
 // Classify handlers rather than physical keys so profiles and JSON rebinding agree.
+// PrepareCommand clears incompatible state before dispatch so handlers only perform the edit.
 // Unrecognized actions interrupt every cycle. Only adjacent commands can reuse a saved span.
 // A kill at the edge of the line must not append the next kill to an unrelated entry.
 #endregion

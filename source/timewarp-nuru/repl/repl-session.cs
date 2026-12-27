@@ -28,6 +28,7 @@
 //   never cancels a disposed source (CA2213 is suppressed for that reason).
 // - A general exception from a user command is caught at the command boundary (CA1031 suppressed)
 //   so it cannot tear down the interactive session.
+// - One reader per interactive session preserves the kill ring and overwrite mode across prompts.
 // - Input: built-ins (exit, clear, history) are handled before the route matcher and are not
 //   added to history. With redirected stdin or an unusable console, the key-driven reader is
 //   replaced by whole-line reads (null means EOF) instead of crashing in ReadKey.

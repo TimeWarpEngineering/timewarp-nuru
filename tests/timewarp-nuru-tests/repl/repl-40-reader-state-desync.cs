@@ -78,6 +78,83 @@ public class ReaderStateDesyncTests
     (await replConsoleReader.ReadLineAsync("> ")).ShouldBe("x");
   }
 
+  public static async Task Collapsed_selection_does_not_anchor_the_next_selection()
+  {
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("one two");
+    testTerminal.QueueKey(ConsoleKey.Home);
+    testTerminal.QueueKey(ConsoleKey.RightArrow, shift: true);
+    testTerminal.QueueKey(ConsoleKey.LeftArrow, shift: true);
+    testTerminal.QueueKey(ConsoleKey.End);
+    testTerminal.QueueKey(ConsoleKey.LeftArrow, shift: true);
+    testTerminal.QueueKeys("X");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    ReplConsoleReader replConsoleReader = new([], EmptyReplRouteProvider.SharedEmptyReplRouteProvider,
+      new ReplOptions(), null, testTerminal);
+
+    (await replConsoleReader.ReadLineAsync("> ")).ShouldBe("one twX");
+  }
+
+  private sealed class CompletionRoutes : IReplRouteProvider
+  {
+    public IReadOnlyList<string> GetCommandPrefixes() => ["deploy", "delete"];
+
+    public IEnumerable<CompletionCandidate> GetCompletions(string[] args, bool hasTrailingSpace)
+    {
+      if (args is not ["de"] || hasTrailingSpace)
+        yield break;
+
+      yield return new CompletionCandidate("deploy", null, CompletionType.Command);
+      yield return new CompletionCandidate("delete", null, CompletionType.Command);
+    }
+
+    public bool IsKnownCommand(string token) => token is "deploy" or "delete";
+  }
+
+  public static async Task History_replacement_ends_completion_cycling()
+  {
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("de");
+    testTerminal.QueueKey(ConsoleKey.Tab);
+    testTerminal.QueueKey(ConsoleKey.UpArrow);
+    testTerminal.QueueKey(ConsoleKey.Tab);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    ReplConsoleReader replConsoleReader = new(["status"], new CompletionRoutes(),
+      new ReplOptions(), null, testTerminal);
+
+    (await replConsoleReader.ReadLineAsync("> ")).ShouldBe("status");
+    testTerminal.OutputContains("Available completions").ShouldBeTrue();
+  }
+
+  public static async Task Movement_between_kills_keeps_the_yanked_words_separate()
+  {
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("one two");
+    testTerminal.QueueKey(ConsoleKey.W, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.A, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.D, alt: true);
+    testTerminal.QueueKey(ConsoleKey.E, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Y, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    ReplConsoleReader replConsoleReader = new([], EmptyReplRouteProvider.SharedEmptyReplRouteProvider,
+      new ReplOptions(), null, testTerminal);
+
+    (await replConsoleReader.ReadLineAsync("> ")).ShouldBe(" one");
+  }
+
+  public static async Task Ctrl_D_during_empty_search_returns_eof_before_the_next_line()
+  {
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.D, ctrl: true);
+    testTerminal.QueueLine("status");
+    ReplConsoleReader replConsoleReader = new([], EmptyReplRouteProvider.SharedEmptyReplRouteProvider,
+      new ReplOptions(), null, testTerminal);
+
+    (await replConsoleReader.ReadLineAsync("> ")).ShouldBeNull();
+    (await replConsoleReader.ReadLineAsync("> ")).ShouldBe("status");
+  }
+
   public static async Task Random_editing_keys_keep_cursor_inside_text()
   {
     using TestTerminal testTerminal = new();

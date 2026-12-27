@@ -11,18 +11,16 @@
 // wrap layout are projections synced to it before each redraw.
 // Cursor and edit math index UserInput by UTF-16 code unit (see word-operations partial).
 // Keys with no binding that are not control characters insert as text; key lookup normalizes
-// modifiers to Ctrl/Alt/Shift only. Search mode is a separate EditMode that bypasses the table.
-// Dispatch invalidates transient state before each command. The session owns history.
+// modifiers to Ctrl/Alt/Shift only. Search consumes search keys and passes other keys back
+// to normal dispatch. The session owns history.
 // - Partials: cursor-movement, history, editing, search (Ctrl+R/Ctrl+S), kill-ring, undo,
 //   selection, clipboard, and word-operations each hold one handler group.
 // - Profile resolution order: explicit profile instance, then explicit non-default name, then JSON
 //   config, then Default. The resolved profile name is exposed after construction.
 // - ReadLine: Enter, Ctrl+M and Ctrl+J accept the line; handlers that signal EOF (e.g.
 //   DeleteCharOrExit on an empty line) set ShouldExitRepl, which is reset on each read.
-// - Typing a character saves grouped undo state, replaces any selection (clamped to the current
-//   buffer because history, kill and undo can leave a stale selection end), honors overwrite mode,
-//   and redraws the line. UserInput containing newlines
-//   (recalled multiline history) switches to multiline rendering.
+// - Typing a character saves grouped undo state, replaces any selection, honors overwrite mode,
+//   and redraws the line. Recalled history containing newlines switches to multiline rendering.
 // - WriteToTerminal lets custom key-binding actions emit output (e.g. the bell for Ctrl+G).
 // - Search state saves the original input and cursor so cancel restores them; Ctrl+R searches
 //   backward, Ctrl+S forward.

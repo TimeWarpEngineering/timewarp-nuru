@@ -3,10 +3,8 @@
 #endregion
 
 #region Design
-// - Delete and backspace delete the selection instead of a character when one exists; they reset
-//   completion cycling and are not kill commands, so kill tracking is reset.
-// - RevertLine clears the selection before the text so indices stay valid, saves undo state, and
-//   clears completion, prefix-search and kill tracking before redrawing the empty line.
+// - Delete and backspace remove the selection when one exists.
+// - RevertLine saves undo state and redraws the empty line.
 // - KillLine, BackwardKillWord and BackwardKillLine delegate to the kill-ring implementation, so
 //   deleted text can be yanked; BackwardKillWord uses word boundaries.
 #endregion

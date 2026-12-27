@@ -3,7 +3,6 @@
 #endregion
 
 #region Design
-// Up/Down/Home/End navigate history; any normal history move clears PrefixSearchString.
 // HistorySearchBackward/Forward match entries case-insensitively by prefix. The prefix is the current
 // input when no prefix search is active, and is kept across repeated presses so results stay
 // anchored to the original text. With no match the current state is left unchanged.

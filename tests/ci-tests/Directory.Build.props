@@ -24,7 +24,7 @@
     <!-- CA5399: the shared NuGetVersionService creates HttpClient without enabling
          CRL checks; the consuming CLI (tools/dev-cli) already suppresses this. -->
     <!-- CS0436: this assembly generates TimeWarp.Mediator.Generated.Mediator while
-         TimeWarp.Nuru.Mcp already contains that type (visible via InternalsVisibleTo).
+         TimeWarp.Nuru.Search already contains that type (visible via InternalsVisibleTo).
          The compiler uses the locally generated type. -->
     <NoWarn>$(NoWarn);RCS1163;IDE0161;IDE0065;CA5399;CS0436</NoWarn>
   </PropertyGroup>
@@ -208,13 +208,6 @@
     <!-- Concurrency test helpers (task 508-016): the routing, daemon and McpHost runfiles compile them
          through their own Directory.Build.props; the multi-mode assembly needs them once. -->
     <Compile Include="../shared/call-probes.cs" />
-    <!-- MCP server tests -->
-    <!-- mcp-02: GetSyntaxTool's default (endpoint) path asserts MCP:endpoint-* regions
-         that exist nowhere — only the fluent syntax file is embedded. Product bug tracked
-         in kanban task 454-033; re-include this file when fixed. -->
-    <Compile
-      Include="../timewarp-nuru-mcp-tests/**/*.cs"
-      Exclude="../timewarp-nuru-mcp-tests/**/obj/**;../timewarp-nuru-mcp-tests/**/bin/**;../timewarp-nuru-mcp-tests/mcp-02-syntax-documentation.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -291,7 +284,6 @@
 
   <ItemGroup>
     <ProjectReference Include="$(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj" />
-    <ProjectReference Include="$(SourceDirectory)timewarp-nuru-mcp/timewarp-nuru-mcp.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-nuru-mcphost/timewarp-nuru-mcphost.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-nuru-daemon/timewarp-nuru-daemon.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-nuru-search/timewarp-nuru-search.csproj" />
@@ -308,8 +300,6 @@
     <Using Include="Microsoft.Extensions.Options" />
     <Using Include="Microsoft.Extensions.Configuration" />
     <Using Include="System.Net" />
-    <!-- MCP tools namespace -->
-    <Using Include="TimeWarp.Nuru.Mcp.Tools" />
     <!-- Search services namespace -->
     <Using Include="TimeWarp.Nuru.Search.Services" />
     <!-- repo-config-service.cs calls Git.FindRoot(); TimeWarp.Amuru.Git lives in the

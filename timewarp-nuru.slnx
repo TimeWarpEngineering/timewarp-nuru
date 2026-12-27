@@ -11,7 +11,6 @@
     <Project Path="source/timewarp-nuru-build/timewarp-nuru-build.csproj" />
     <Project Path="source/timewarp-nuru-daemon/timewarp-nuru-daemon.csproj" />
     <Project Path="source/timewarp-nuru-devcli/timewarp-nuru-devcli.csproj" />
-    <Project Path="source/timewarp-nuru-mcp/timewarp-nuru-mcp.csproj" />
     <Project Path="source/timewarp-nuru-mcphost/timewarp-nuru-mcphost.csproj" />
     <Project Path="source/timewarp-nuru-parsing/timewarp-nuru-parsing.csproj" />
     <Project Path="source/timewarp-nuru-search/timewarp-nuru-search.csproj" />

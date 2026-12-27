@@ -27,7 +27,6 @@ string[] outputFiles =
   Path.Combine(repoRoot, "source/timewarp-nuru/internals-visible-to.g.cs"),
   Path.Combine(repoRoot, "source/timewarp-nuru-core/internals-visible-to.g.cs"),
   Path.Combine(repoRoot, "source/timewarp-nuru-parsing/internals-visible-to.g.cs"),
-  Path.Combine(repoRoot, "source/timewarp-nuru-mcp/internals-visible-to.g.cs"),
   Path.Combine(repoRoot, "source/timewarp-nuru-completion/internals-visible-to.g.cs"),
   Path.Combine(repoRoot, "source/timewarp-nuru-repl/internals-visible-to.g.cs")
 ];

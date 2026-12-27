@@ -344,13 +344,24 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
           .Build();
         return await app.RunAsync([]);
 
+        [ConfigurationKey("Api")]
         public sealed class Gen67Options { public string Name { get; set; } = "ok"; }
+        [ConfigurationKey("Pipeline")]
+        public sealed class Gen67Settings { public string Name { get; set; } = "ok"; }
+        public sealed class ApiValidator : IValidateOptions<Gen67Options>
+        {
+          public ValidateOptionsResult Validate(string? name, Gen67Options options) => ValidateOptionsResult.Success;
+        }
+        public sealed class PipelineValidator : IValidateOptions<Gen67Settings>
+        {
+          public ValidateOptionsResult Validate(string? name, Gen67Settings options) => ValidateOptionsResult.Success;
+        }
         public interface IGen67Service { string Name { get; } }
         public sealed class Gen67Service(IOptions<Gen67Options> options) : IGen67Service
         {
           public string Name => options.Value.Name;
         }
-        public sealed class Gen67Behavior(IOptions<Gen67Options> options) : INuruBehavior
+        public sealed class Gen67Behavior(IOptions<Gen67Settings> options) : INuruBehavior
         {
           public ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed) =>
             options.Value.Name.Length > 0 ? proceed() : ValueTask.CompletedTask;
@@ -360,9 +371,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
       GeneratorRun generatorRun = Run(Source);
       generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
       generatorRun.GeneratedSource.ShouldNotBeEmpty(Describe(generatorRun.GeneratorDiagnostics));
-      generatorRun.GeneratedSource.ShouldContain("GetSection(\"Gen67\")");
-      generatorRun.GeneratedSource.ShouldContain("new global::Gen67Service(__fw_IOptions_");
-      generatorRun.GeneratedSource.ShouldContain("new global::Gen67Behavior(__fw_IOptions_");
+      generatorRun.GeneratedSource.ShouldContain("GetSection(\"Api\")");
+      generatorRun.GeneratedSource.ShouldContain("GetSection(\"Pipeline\")");
+      generatorRun.GeneratedSource.ShouldContain("new global::ApiValidator()");
+      generatorRun.GeneratedSource.ShouldContain("new global::PipelineValidator()");
+      generatorRun.GeneratedSource.ShouldContain("new global::Gen67Service(__Resolve__fw_IOptions_");
+      generatorRun.GeneratedSource.ShouldContain("new global::Gen67Behavior(__Resolve__fw_IOptions_");
 
       await Task.CompletedTask;
     }

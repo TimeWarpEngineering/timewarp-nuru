@@ -42,7 +42,7 @@ internal static partial class ExtensionMethodLowerer
     if (isTryAdd && AlreadyRegistered(accumulator, serviceTypeName))
       return true;
 
-    ImmutableArray<ConstructorParameter> constructorParams = ServiceExtractor.GetConstructorParameters(implementationNamedTypeSymbol);
+    ImmutableArray<ConstructorParameter> constructorParams = ServiceExtractor.GetConstructorParameters(implementationNamedTypeSymbol, compilation);
     bool isInternalType = !compilation.IsSymbolAccessibleWithin(implementationNamedTypeSymbol, compilation.Assembly);
 
     accumulator.Add(new ServiceDefinition(

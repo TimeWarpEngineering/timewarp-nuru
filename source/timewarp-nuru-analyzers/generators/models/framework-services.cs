@@ -8,7 +8,7 @@
 //   are resolved through `MediatorExpression` instead.
 // - Generic framework fields encode the qualified argument with TypeNameSuffix so punctuation
 //   and underscores remain distinct.
-// - Logging and bound options use their own emitters during initialization.
+// - Options resolve lazily from the app configuration.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -68,10 +68,15 @@ internal static class FrameworkServices
     return $"__fw_{simpleName}";
   }
 
-  public static string GetFieldRead(string typeName) =>
-    CSharpIdentifierUtils.WithoutGlobalPrefix(typeName) == "System.Threading.CancellationToken"
+  public static string GetFieldRead(string typeName)
+  {
+    if (ServiceResolverEmitter.TryGetOptionsInnerType(typeName, out _))
+      return ServiceScopeExpressions.ResolverName(GetFieldName(typeName)) + "()";
+
+    return CSharpIdentifierUtils.WithoutGlobalPrefix(typeName) == "System.Threading.CancellationToken"
       ? "__fw_CancellationToken.GetValueOrDefault()"
       : GetFieldName(typeName) + "!";
+  }
 
   public static string GetInitExpression(string typeName)
   {

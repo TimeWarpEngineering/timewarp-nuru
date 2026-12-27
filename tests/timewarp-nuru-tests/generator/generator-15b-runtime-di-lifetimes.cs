@@ -45,13 +45,31 @@ public sealed class Rdi15Scope(ITerminal terminal) : IDisposable
   }
 }
 
-public sealed class Rdi15Behavior(ITerminal terminal, Rdi15Scope rdi15Scope) : INuruBehavior, IDisposable
+public sealed class Rdi15Leaf(ITerminal terminal) : IDisposable
+{
+  public bool IsDisposed { get; private set; }
+
+  public void Dispose()
+  {
+    IsDisposed = true;
+    terminal.WriteLine("leaf-disposed");
+  }
+}
+
+public sealed class Rdi15Branch(ITerminal terminal, Rdi15Leaf rdi15Leaf) : IDisposable
+{
+  public bool IsLeafDisposed => rdi15Leaf.IsDisposed;
+  public void Dispose() => terminal.WriteLine("branch-disposed");
+}
+
+public sealed class Rdi15Behavior(ITerminal terminal, Rdi15Scope rdi15Scope, Rdi15Branch rdi15Branch) : INuruBehavior, IDisposable
 {
   private int Count;
 
   public async ValueTask HandleAsync(BehaviorContext behaviorContext, Func<ValueTask> proceed)
   {
     ArgumentNullException.ThrowIfNull(proceed);
+    ObjectDisposedException.ThrowIf(rdi15Branch.IsLeafDisposed, rdi15Branch);
     ObjectDisposedException.ThrowIf(rdi15Scope.IsDisposed, rdi15Scope);
     await terminal.WriteLineAsync($"behavior-{++Count}");
     await proceed();
@@ -121,7 +139,8 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
         NuruApp nuruApp = NuruApp.CreateBuilder()
           .UseTerminal(testTerminal)
           .UseMicrosoftDependencyInjection()
-          .ConfigureServices(serviceCollection => serviceCollection.AddSingleton<IRdi15Writer, Rdi15Writer>().AddScoped<Rdi15Scope>())
+          .ConfigureServices(serviceCollection => serviceCollection.AddSingleton<IRdi15Writer, Rdi15Writer>().AddScoped<Rdi15Scope>()
+            .AddTransient<Rdi15Leaf>().AddTransient<Rdi15Branch>())
           .AddBehavior(typeof(Rdi15Behavior))
           .Map("rdi15-write").WithHandler((IRdi15Writer rdi15Writer) => rdi15Writer.Write()).AsCommand().Done()
           .Build();
@@ -140,7 +159,8 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
       {
         NuruApp nuruApp = NuruApp.CreateBuilder()
           .UseTerminal(testTerminal)
-          .ConfigureServices(serviceCollection => serviceCollection.AddSingleton<IRdi15Writer, Rdi15Writer>().AddScoped<Rdi15Scope>())
+          .ConfigureServices(serviceCollection => serviceCollection.AddSingleton<IRdi15Writer, Rdi15Writer>().AddScoped<Rdi15Scope>()
+            .AddTransient<Rdi15Leaf>().AddTransient<Rdi15Branch>())
           .AddBehavior(typeof(Rdi15Behavior))
           .Map("rdi15-write").WithHandler((IRdi15Writer rdi15Writer) => rdi15Writer.Write()).AsCommand().Done()
           .Build();
@@ -159,7 +179,7 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDILifetimes
       (await nuruApps[0].ExecuteAsync(["rdi15-write"], new NuruCallContext(firstTestTerminal))).ShouldBe(0);
 
       firstTestTerminal.Output.Trim().ShouldBe($"behavior-1{Environment.NewLine}write-1{Environment.NewLine}behavior-2{Environment.NewLine}write-2");
-      string.Join(",", secondTestTerminal.Output.Trim().Split(Environment.NewLine).Order(StringComparer.Ordinal)).ShouldBe("behavior-1,behavior-disposed,scope-disposed,write-1,writer-disposed");
+      string.Join(",", secondTestTerminal.Output.Trim().Split(Environment.NewLine).Order(StringComparer.Ordinal)).ShouldBe("behavior-1,behavior-disposed,branch-disposed,leaf-disposed,scope-disposed,write-1,writer-disposed");
       await nuruApps[0].DisposeAsync();
       firstTestTerminal.Output.ShouldContain("writer-disposed");
       firstTestTerminal.Output.ShouldContain("scope-disposed");

@@ -12,6 +12,8 @@
 // Section keys follow the convention of stripping the "Options" suffix from the class name.
 #endregion
 
+using Microsoft.Extensions.DependencyInjection;
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -28,6 +30,31 @@ public class Cfg01ServerOptions
   public int Port { get; set; }
 }
 
+[ConfigurationKey("Cfg01Api")]
+public sealed class Cfg01Settings
+{
+  public int Port { get; set; } = 443;
+}
+
+public sealed class Cfg01Validator : IValidateOptions<Cfg01Settings>
+{
+  public ValidateOptionsResult Validate(string? name, Cfg01Settings options)
+  {
+    ArgumentNullException.ThrowIfNull(options);
+    return options.Port > 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail("Invalid API port");
+  }
+}
+
+public interface ICfg01Client
+{
+  int Port { get; }
+}
+
+public sealed class Cfg01Client(IOptions<Cfg01Settings> options) : ICfg01Client
+{
+  public int Port => options.Value.Port;
+}
+
 namespace TimeWarp.Nuru.Tests.Configuration
 {
 
@@ -36,6 +63,32 @@ public class LazyOptionsEvaluationTests
 {
   [ModuleInitializer]
   internal static void Register() => RegisterTests<LazyOptionsEvaluationTests>();
+
+  public static async Task Should_validate_service_options_only_when_the_service_is_used()
+  {
+    using TestTerminal testTerminal = new();
+    await using NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .AddConfiguration()
+      .ConfigureServices(serviceCollection => serviceCollection.AddSingleton<ICfg01Client, Cfg01Client>())
+      .Map("health").WithHandler(() => "healthy").AsQuery().Done()
+      .Map("port").WithHandler((ICfg01Client cfg01Client) => cfg01Client.Port).AsQuery().Done()
+      .Build();
+
+    const string InvalidPort = "--Cfg01Api:Port=0";
+    (await nuruApp.RunAsync(["health", InvalidPort])).ShouldBe(0);
+    testTerminal.Output.ShouldContain("healthy");
+    (await nuruApp.RunAsync(["--version", InvalidPort])).ShouldBe(0);
+    try
+    {
+      await nuruApp.RunAsync(["port", InvalidPort]);
+      throw new ShouldAssertException("Expected service options validation to fail");
+    }
+    catch (OptionsValidationException optionsValidationException)
+    {
+      optionsValidationException.Message.ShouldContain("Invalid API port");
+    }
+  }
 
   public static async Task Should_bind_options_lazily_when_handler_accesses_them()
   {

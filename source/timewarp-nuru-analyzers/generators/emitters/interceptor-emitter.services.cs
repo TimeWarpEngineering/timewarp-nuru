@@ -37,18 +37,18 @@ internal static partial class InterceptorEmitter
   {
     ImmutableArray<ServiceDefinition> allServices = [.. services];
 
-    HashSet<string> frameworkServiceTypes = CollectFrameworkServiceTypes(allServices);
-
-    foreach (AppModel appModel in appsEquatableArray)
+    HashSet<string> frameworkServiceTypes = [with(StringComparer.Ordinal)];
+    Dictionary<string, ParameterBinding> options = [with(StringComparer.Ordinal)];
+    foreach (ParameterBinding parameterBinding in CollectFrameworkBindings(allServices, appsEquatableArray))
     {
-      foreach (ParameterBinding parameterBinding in appModel.BehaviorsEquatableArray.SelectMany(static eachBehaviorDefinition => eachBehaviorDefinition.ConstructorDependenciesEquatableArray))
+      if (ServiceResolverEmitter.TryGetOptionsInnerType(parameterBinding.ParameterTypeName, out _))
       {
-        string typeName = parameterBinding.ParameterTypeName;
-        if (ServiceResolverEmitter.IsConfigurationType(typeName)
-            || (!appModel.UseMicrosoftDependencyInjection && FrameworkServices.IsFrameworkServiceType(typeName)))
-        {
-          frameworkServiceTypes.Add(typeName);
-        }
+        options[parameterBinding.ParameterTypeName] = parameterBinding;
+        frameworkServiceTypes.Add("global::Microsoft.Extensions.Configuration.IConfigurationRoot");
+      }
+      else
+      {
+        frameworkServiceTypes.Add(parameterBinding.ParameterTypeName);
       }
     }
 
@@ -93,6 +93,9 @@ internal static partial class InterceptorEmitter
 
       EmitAppField(stringBuilder, frameworkType, fieldName);
     }
+
+    foreach (ParameterBinding parameterBinding in options.Values)
+      EmitOptionsResolver(stringBuilder, parameterBinding);
 
     if (loggerFactoryFieldName is not null)
       EmitAppField(stringBuilder, "global::Microsoft.Extensions.Logging.ILoggerFactory", loggerFactoryFieldName);
@@ -240,25 +243,51 @@ internal static partial class InterceptorEmitter
     }
   }
 
-  private static HashSet<string> CollectFrameworkServiceTypes(ImmutableArray<ServiceDefinition> services)
+  private static IEnumerable<ParameterBinding> CollectFrameworkBindings(
+    ImmutableArray<ServiceDefinition> services, EquatableArray<AppModel> appsEquatableArray)
   {
-    HashSet<string> frameworkTypes = [with(StringComparer.Ordinal)];
-
     foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (!serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty)
+      foreach (ConstructorParameter constructorParameter in serviceDefinition.ConstructorParametersEquatableArray)
       {
-        foreach (ConstructorParameter constructorParameter in serviceDefinition.ConstructorParametersEquatableArray)
-        {
-          if (FrameworkServices.IsFrameworkServiceType(constructorParameter.TypeName))
-          {
-            frameworkTypes.Add(constructorParameter.TypeName);
-          }
-        }
+        if (FrameworkServices.IsFrameworkServiceType(constructorParameter.TypeName))
+          yield return constructorParameter.ParameterBinding;
       }
     }
 
-    return frameworkTypes;
+    foreach (AppModel appModel in appsEquatableArray)
+    {
+      foreach (ParameterBinding parameterBinding in appModel.BehaviorsEquatableArray.SelectMany(static eachBehaviorDefinition => eachBehaviorDefinition.ConstructorDependenciesEquatableArray))
+      {
+        string typeName = parameterBinding.ParameterTypeName;
+        if (ServiceResolverEmitter.IsConfigurationType(typeName)
+            || (!appModel.UseMicrosoftDependencyInjection && FrameworkServices.IsFrameworkServiceType(typeName)))
+        {
+          yield return parameterBinding;
+        }
+      }
+    }
+  }
+
+  private static void EmitOptionsResolver(StringBuilder stringBuilder, ParameterBinding parameterBinding)
+  {
+    if (!ServiceResolverEmitter.TryDescribeBoundOptions(parameterBinding, out string innerTypeName, out string sectionKey))
+      return;
+
+    string typeName = parameterBinding.ParameterTypeName;
+    string fieldName = FrameworkServices.GetFieldName(typeName);
+    EmitAppField(stringBuilder, typeName, fieldName);
+    stringBuilder.AppendLine($"  private static {typeName} {ServiceScopeExpressions.ResolverName(fieldName)}()");
+    stringBuilder.AppendLine("  {");
+    stringBuilder.AppendLine("    lock (__nuruInitLock)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine($"      if ({fieldName} is {{ }} cached) return cached;");
+    ServiceResolverEmitter.EmitOptionsBinding(stringBuilder, typeName, innerTypeName, "__resolved",
+      sectionKey, parameterBinding.ValidatorTypeName, "      ", "__fw_IConfigurationRoot!");
+    stringBuilder.AppendLine($"      return {fieldName} = __resolved;");
+    stringBuilder.AppendLine("    }");
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine();
   }
 
   private static bool NeedsBehaviorAppIndex(EquatableArray<AppModel> appsEquatableArray) =>
@@ -305,16 +334,6 @@ internal static partial class InterceptorEmitter
       string fieldName = FrameworkServices.GetFieldName(frameworkType);
       if (!frameworkFieldNames.Add(fieldName))
         continue;
-
-      if (ServiceResolverEmitter.TryGetOptionsInnerType(frameworkType, out string? innerType) && innerType is not null)
-      {
-        string local = fieldName + "_bound";
-        ServiceResolverEmitter.EmitOptionsBinding(stringBuilder, frameworkType, innerType, local,
-          ServiceResolverEmitter.GetConfigurationSectionKey(innerType), null, "    ",
-          "(configuration ?? new global::Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())");
-        stringBuilder.AppendLine($"    {fieldName} = {local};");
-        continue;
-      }
 
       string initExpr = LoggerExpressions.IsLoggingServiceType(frameworkType)
         ? LoggerExpressions.Resolve(frameworkType, loggerFactoryFieldName)

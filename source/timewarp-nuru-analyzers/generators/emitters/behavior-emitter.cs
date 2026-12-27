@@ -274,7 +274,7 @@ internal static class BehaviorEmitter
     if (serviceDefinition is not null)
     {
       if (serviceDefinition.ServiceLifetime == ServiceLifetime.Transient)
-        return $"__State.Own({ServiceScopeExpressions.Construct(serviceDefinition, services, ServiceResolveMode.ProcessInit)})";
+        return ServiceScopeExpressions.Construct(serviceDefinition, services, ServiceResolveMode.ProcessInit);
 
       return ServiceScopeExpressions.Read(serviceDefinition, ServiceResolveMode.ProcessInit);
     }

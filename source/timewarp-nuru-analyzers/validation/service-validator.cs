@@ -203,8 +203,7 @@ internal static partial class ServiceValidator
     string? typeName,
     HashSet<string> registeredServices,
     Location location,
-    List<Diagnostic> diagnostics,
-    bool onlyBoundOptionsResolve = false)
+    List<Diagnostic> diagnostics)
   {
     if (typeName is null)
       return;
@@ -248,12 +247,6 @@ internal static partial class ServiceValidator
         if (!IsServiceRegistered(depType, registeredServices))
         {
           if (FrameworkServices.IsFrameworkServiceType(depType))
-            continue;
-
-          if (LoggerExpressions.IsLoggingServiceType(depType))
-            continue;
-
-          if (IsBoundOptionsType(depType))
             continue;
 
           missingDeps.Add(GetShortTypeName(depType));

@@ -13,6 +13,8 @@ internal enum ServiceResolveMode
 {
   ProcessInit,
 
+  Render,
+
   Command
 }
 
@@ -54,13 +56,14 @@ internal static class ServiceScopeExpressions
       : $"new {serviceDefinition.ImplementationTypeName}({args})";
 
     string track = TrackMethod(serviceResolveMode);
-    return track.Length == 0 ? created : $"{track}({created})";
+    return $"{track}({created})";
   }
 
   internal static string TrackMethod(ServiceResolveMode serviceResolveMode) => serviceResolveMode switch
   {
     ServiceResolveMode.Command => "__TrackCommand",
-    _ => ""
+    ServiceResolveMode.Render => "__renderScope.Own",
+    _ => "__State.Own"
   };
 
   private static string ResolveCall(string fieldName) => ResolverName(fieldName) + "()";

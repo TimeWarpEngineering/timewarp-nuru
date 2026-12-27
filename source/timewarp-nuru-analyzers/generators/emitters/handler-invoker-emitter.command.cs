@@ -19,8 +19,8 @@
 //   the visible renderer.
 // - EmitProblemRendererMethod (`__RenderProblem{suffix}`, the app's NuruApp.ProblemRenderer) is emitted
 //   exactly when a problem renderer may exist, uses the same lookup order as a problem pair, and returns null
-//   when there is none. It runs outside a command, so a registered renderer is read as a process-lifetime
-//   service.
+//   when there is none. TryRenderProblem is synchronous and can run outside a command lease. Transient
+//   renderers own their transient graph for one render. Cached renderers use the process resolver.
 // - Service resolution for a renderer matches registrations with or without `global::`, as
 //   ResolveServiceForCommand does, and returns null on no match so a missing renderer falls through to a
 //   visible one.
@@ -224,11 +224,26 @@ internal static partial class HandlerInvokerEmitter
     }
     else if (FindRegisteredService(ProblemRendererServiceTypeName, services) is ServiceDefinition registeredServiceDefinition)
     {
-      string renderer = registeredServiceDefinition.ServiceLifetime == ServiceLifetime.Transient
-        ? ServiceScopeExpressions.Construct(registeredServiceDefinition, services, ServiceResolveMode.ProcessInit)
-        : ServiceScopeExpressions.Read(registeredServiceDefinition, ServiceResolveMode.ProcessInit);
       stringBuilder.AppendLine("    _ = app;");
-      stringBuilder.AppendLine($"    return {renderer}.Render(__problem);");
+      if (registeredServiceDefinition.ServiceLifetime == ServiceLifetime.Transient)
+      {
+        string renderer = ServiceScopeExpressions.Construct(registeredServiceDefinition, services, ServiceResolveMode.Render);
+        stringBuilder.AppendLine("    var __renderScope = new __AppState();");
+        stringBuilder.AppendLine("    try");
+        stringBuilder.AppendLine("    {");
+        stringBuilder.AppendLine($"      return {renderer}.Render(__problem);");
+        stringBuilder.AppendLine("    }");
+        stringBuilder.AppendLine("    finally");
+        stringBuilder.AppendLine("    {");
+        stringBuilder.AppendLine("      __renderScope.DisposeAsync().AsTask().GetAwaiter().GetResult();");
+        stringBuilder.AppendLine("    }");
+      }
+      else
+      {
+        string renderer = ServiceScopeExpressions.Read(registeredServiceDefinition, ServiceResolveMode.ProcessInit);
+        stringBuilder.AppendLine($"    return {renderer}.Render(__problem);");
+      }
+
       stringBuilder.AppendLine("  }");
       stringBuilder.AppendLine();
       return;

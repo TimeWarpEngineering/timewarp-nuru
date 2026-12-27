@@ -60,7 +60,8 @@ NuruApp app = NuruApp.CreateBuilder()
 await app.RunAsync(args);
 ```
 
-An endpoint `Handler` constructor takes `IOptions<T>` the same way. The section is `[ConfigurationKey]`,
+With source-generated DI, endpoint `Handler`, service and behavior constructors take `IOptions<T>`
+the same way. Services and behaviors bind and validate options on first use. The section is `[ConfigurationKey]`,
 or the type name with a trailing `Options` removed. `IOptionsSnapshot<T>` and `IOptionsMonitor<T>` are
 not bound.
 

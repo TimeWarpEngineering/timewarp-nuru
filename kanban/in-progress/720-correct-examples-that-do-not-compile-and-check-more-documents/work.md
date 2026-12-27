@@ -14,6 +14,11 @@ Correct examples that do not compile, and check more documents
 
 - 2026-12-27 · Task 720 implementation in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T14:42:47Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 919fe3f2-e3a9-42ec-86ad-d61cd05f3de5, max-turns 80, artifacts verdict.json — 2026-12-27T14:45:21Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
@@ -34,3 +39,9 @@ Corrected four endpoint examples to bind arguments through parameter properties 
 - Consumer smoke above against the edited snapshot passed in report mode. Of 197 snippets, 36 used the endpoint wrapper. 59 compiled, 137 were fragments and one was broken (Aspire, above). The initial `--docs-strict` scan failed and the remaining Aspire defect still prevents a clean strict verdict.
 - Ran the compiled quick example with `greet Alice` and got `Hello, Alice!`. Telemetry and AOT compiled. A focused `--steps docs --docs readme --docs-strict` run with temporary service registrations and stand-ins compiled both service-dependent snippets. Running `deploy staging` printed `Deployed to staging` and `weather Bangkok` printed `Bangkok: 23.0°C`.
 - `ganda repo audit --fix` passed with 47 checks, zero failures and three warnings after removing an extra blank line to meet the skill line cap.
+
+### Review
+
+- Round 1 (effort 1, roster: general) at b4e3bf1d8: 3 open suggestions, 0 bugs, 0 nits. Disposition is pending a fix pass.
+- M1: the check misses the invalid `[NuruRoute("cache clear")]` in `documentation/user/features/mcp-hosting.md:172`. M2: `skills/tw-nuru-verify/SKILL.md:139` describes the old docs scope. M3: the AOT runfile example has no package version.
+- Findings are under `review/round-1/`.

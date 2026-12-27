@@ -9,12 +9,22 @@
 - Change only what this card names. Stop before a release.
 
 ## Session
+- On 2026-12-28, merged origin/master (2ac098f78) into task 725. Preserved both changelog entries and retained the newer task record with the round 1 fixes.
+- Fix pass 2 on 2026-12-28. Confirmed only tests still call the clipboard insertion method. Addressed M1 and M2 together.
 - Resumed 2026-12-28 after the Amuru decision. Retained capability search and its process execution unchanged.
 
 - Implementation of task 725 on 2026-12-27. Confirmed the clipboard partial probes PowerShell and X11 tools and all four binding tables include Paste.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T15:40:31Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T17:11:21Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T17:15:16Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e3f7ddff-b71f-4f2b-8882-1144b8360f4b, max-turns 120, artifacts verdict.json — 2026-12-27T17:17:10Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T17:21:08Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T17:26:21Z
+- Conflict: verify found origin/master (87e0e4176) conflicting in changelog.md; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T17:21:12Z
+
+## Review
+
+- Round 1 requested changes. Fix pass 2 addressed M1 and M2.
 
 ## Notes
 
@@ -24,7 +34,7 @@ The card limits changes to what it names. Decided 2026-12-28: `TimeWarp.Nuru` ke
 
 ## Results
 
-Removed the REPL's system clipboard helpers, Paste action and Ctrl+V bindings. Cut and copy now keep selections in the REPL kill ring for Ctrl+Y. The key descriptions and user guide explain local editing and terminal paste. The migration guide now explains that TimeWarp.Nuru keeps Amuru for capability search.
+Removed the REPL's system clipboard helpers, Paste action, Ctrl+V bindings and unused `MultilineBuffer.InsertText` method. The changelog explains how to migrate custom key binding JSON. Cut and copy now keep selections in the REPL kill ring for Ctrl+Y. The key descriptions and user guide explain local editing and terminal paste. The migration guide now explains that TimeWarp.Nuru keeps Amuru for capability search.
 
 ### How to validate
 
@@ -35,3 +45,28 @@ Removed the REPL's system clipboard helpers, Paste action and Ctrl+V bindings. C
   - `repl-45-selection-kill-ring.cs` passed all 4 tests.
   - `repl-46-key-binding-config-loader.cs` passed all 8 tests.
 - `ganda repo audit --fix` passed 48 checks with 0 failures and 2 warnings (one live task could not be read and 32 paths were unmatched). The audit marked the selection test executable. The earlier pass removed the deleted clipboard file from the suppression baseline.
+
+### Fix pass 2 validation
+
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-31-multiline-buffer.cs tests/timewarp-nuru-tests/repl/repl-31b-multiline-buffer-editing.cs` passed in one invocation.
+  - `repl-31-multiline-buffer.cs` passed 9 of 9, including LF, CRLF and bare CR through `SetText`.
+  - `repl-31b-multiline-buffer-editing.cs` passed 5 of 5.
+- `ganda repo audit --fix` passed 48 checks with 0 failures. The two warnings cover one unreadable live task and 32 unmatched paths.
+
+### Review disposition
+
+- Round 1 (effort 2, roster: general) reviewed a5dcc1801. Both suggestions were addressed in fix pass 2.
+- Initial counts: 0 bugs, 2 suggestions open (M1, M2), 0 nits. No fixed or wontfix findings.
+- M1: `changelog.md` now documents the removed `Paste` action and Ctrl+V bindings. M2: `MultilineBuffer.InsertText` and its private helper were removed along with their insertion tests.
+- The goal restatement matches the task. No misread.
+- Findings: `review/round-1/merged.md` (written by the host).
+
+### Merge conflict validation
+
+- Compared the merged changelog with both parents. It preserves every line from master and adds the original task 725 migration entry exactly once.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` passed in one invocation.
+  - `green-key-01-rules.cs` passed 23 of 23.
+  - `pull-request-build-01-classifier.cs` passed 24 of 24.
+- `ganda repo audit --fix` passed 47 checks with 0 failures. The three notices concern task 663 in progress, one unreadable live task and 32 unmatched paths.

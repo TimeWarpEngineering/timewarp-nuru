@@ -30,7 +30,7 @@ Repair the DevCli package: readme, dependencies, packing
 
 ## Results
 
-DevCli now packs its own README with absolute links to the supporting documents and inherits Release-only packing. Its NuGet manifest declares Nuru, Terminal, Mediator, Amuru and Amuru.Tools so restore detects incompatible direct pins before the consumer compiles the shipped source.
+DevCli now packs its own README with absolute links to the supporting documents and inherits Release-only packing. Its NuGet manifest declares Nuru, Terminal, Mediator, Amuru and Amuru.Tools so restore detects incompatible direct pins before the consumer compiles the shipped source. The migration notes explain how to resolve NU1605 when upgrading DevCli.
 
 ### How to validate
 
@@ -39,6 +39,7 @@ DevCli now packs its own README with absolute links to the supporting documents 
 - Smoke — Temporarily remove the source props import and replace the project references and Amuru references in tests/devcli-consumer-check/devcli-consumer-check.csproj with a TimeWarp.Nuru.DevCli PackageReference using VersionOverride 4.0.0-beta.32. Run `dotnet msbuild tests/devcli-consumer-check/devcli-consumer-check.csproj -restore -p:RestoreSources="$PWD/artifacts/packages" -p:RestorePackagesPath="$PWD/artifacts/669/cache" -p:RestoreFallbackFolders="$HOME/.nuget/packages"` with external packages cached. Expect successful compilation. Passed and restored the original project. No production C# or test files changed.
 - Smoke — Repeat the Roslynk probe with the local beta.32 package and run `dotnet restore`. Expect NU1605 for older direct pins. Confirmed.
 - `ganda repo audit --fix` passed with 47 checks, 0 failures and 3 warnings. The build creates the marker under obj to satisfy the tracked filename rule.
+- Smoke — For M1, compare the next-release migration notes with the beta.32 nuspec. Expect all five dependencies, a matching Nuru version and instructions for raising older direct pins after NU1605. Confirmed. The documentation-only fix passed the build above and touched no test files.
 
 ### Review
 

@@ -44,3 +44,15 @@ Review disposition: clean after 2 rounds (effort 1, `general` reviewer). Final c
   - `release-04-pipeline.cs` passed 9/9.
 - `tests/ci-standalone/run-standalone-tests.cs` is the CI driver with no `#if !JARIBU_MULTI` guard. CI runs it.
 - `ganda repo audit --fix` passed 48 checks with 0 failures after shortening the migration notes to 500 lines. Two warnings remain for a live-task store read failure and 104 unmatched paths.
+
+#### Fix pass 3
+
+Merged `origin/master` at `f2798ac39` into the task branch. The only conflict was in the next-release section of DevCli’s migration notes. It now includes both the required `isPullRequest` argument and the automatic build rule for `.github/actions`.
+
+- Smoke by checking the two entries under “Next release after 4.0.0-beta.31” and running the targeted tests below.
+- Expect PR warnings to omit master advice and changes under `.github/actions` to require a build even when `.github/**` is excluded.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/release-03-target-attestation.cs tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` passed both files in sequence.
+  - `release-03-target-attestation.cs` passed 9/9.
+  - `pull-request-build-01-classifier.cs` passed 24/24.
+- `ganda repo audit --fix` passed 48 checks with 0 failures. The live-task store read failed for one task and 104 written paths were unmatched.

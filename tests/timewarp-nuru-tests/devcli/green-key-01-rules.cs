@@ -359,6 +359,27 @@ public class GreenKeyRulesTests
     await Task.CompletedTask;
   }
 
+  public static async Task Push_paths_ignore_matches_manifest_exclusions()
+  {
+    string[] workflow = await File.ReadAllLinesAsync(Path.Combine(RepoRoot(), GreenKeyManifest.WorkflowPath)).ConfigureAwait(false);
+    string[] ignored =
+    [
+      .. workflow
+        .Where(line => !string.IsNullOrWhiteSpace(line) && !line.TrimStart().StartsWith('#'))
+        .SkipWhile(line => line != "  push:")
+        .Skip(1)
+        .TakeWhile(line => line.StartsWith("    ", StringComparison.Ordinal))
+        .SkipWhile(line => line != "    paths-ignore:")
+        .Skip(1)
+        .TakeWhile(line => line.StartsWith("      - ", StringComparison.Ordinal))
+        .Select(line => line.TrimStart()[2..].Trim().Trim('\'', '"'))
+        .Order(StringComparer.Ordinal)
+    ];
+
+    ignored.Length.ShouldBeGreaterThan(0);
+    ignored.ShouldBe(GreenKeyManifest.ExcludedPatterns.Order(StringComparer.Ordinal).ToArray());
+  }
+
   public static async Task Workflow_skips_stages_and_republishes_carried_packages()
   {
     string workflow = File.ReadAllText(Path.Combine(RepoRoot(), ".github", "workflows", "workflow.yml"));

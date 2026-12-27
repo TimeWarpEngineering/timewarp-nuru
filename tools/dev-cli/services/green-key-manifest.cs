@@ -44,6 +44,9 @@ internal static class GreenKeyManifest
     "assets/timewarp-nuru-avatar.svg"
   ];
 
+  internal static IEnumerable<string> ExcludedPatterns =>
+    ExcludedPrefixes.Select(prefix => prefix + "**").Concat(ExcludedFiles);
+
   internal static bool IsCodeInputPath(string relativePath)
   {
     string? path = Normalize(relativePath);

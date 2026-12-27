@@ -26,6 +26,7 @@
 //   ReleasePipeline, which only the standalone devcli tests compile. The other cases also run in multi mode.
 // - generator-19 and generator-20: multi-included for the filtered cases, but the #if !JARIBU_MULTI methods
 //   (NoFilter_IncludesAll, Gen20KanbanQuery) only run in this standalone phase.
+// - repl-04-history-persistence: the cross-terminal mutex probe needs its own entry point under #if !JARIBU_MULTI.
 // - operation-endpoint-dispatch: the typed HttpClient case is #if !JARIBU_MULTI (NURU050).
 // - generator-28..76 and generator-78..81: Roslyn-hosted; the timewarp-nuru-analyzers library collides (CS0433).
 // With JARIBU_COVERAGE=1 this runner relaunches itself under dotnet-coverage before any child starts, so every per-file
@@ -65,6 +66,7 @@ string[] standaloneTests =
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "green-key-01-rules.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-19-group-filtering.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-20-parameterized-service-constructor.cs"),
+  Path.Combine(ciDir, "..", "timewarp-nuru-tests", "repl", "repl-04-history-persistence.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-28-interpreter-cycle-guard.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-29-h002-named-arguments.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-30-nuru-r003-overlap.cs"),

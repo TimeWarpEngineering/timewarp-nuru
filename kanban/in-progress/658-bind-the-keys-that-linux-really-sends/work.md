@@ -20,6 +20,7 @@ Bind the keys that Linux really sends
 - M5. Replace the Python driver with a C# runfile that gets its PTY from util-linux `script`, run it from the standalone phase and record that run.
 
 ## Session
+- Resumed after the CI timeout on PR #490. The earlier checks passed. Moved the Linux entry below the related REPL fix (655) to avoid a concurrent insertion under Fixed on master. No runtime changes were needed. The build, all six files and the audit passed again with the results below.
 
 - Implementation via ganda task work 658 (2026-12-27).
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:04:31Z
@@ -28,12 +29,14 @@ Bind the keys that Linux really sends
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:32:00Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:37:45Z
 - Conflict: verify found origin/master (e4136298f) conflicting in changelog.md, source/timewarp-nuru/repl/input/repl-console-reader.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T02:32:19Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T05:59:26Z
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Blocked — open M5
 - Round 3: Done
+- Round 4: Done
 ## Notes
 
 - Confirmed both findings against the claimed source. Before editing, a .NET 11 Linux PTY reported LF as Ctrl+Enter, 0x1f as Ctrl+D7 and BS as Ctrl+Backspace. Alt with =, quote, <, > and _ had no usable key code. Alt+. produced Alt+OemPeriod and Alt+M/P/N produced their letter codes when sent as individual chords.
@@ -69,11 +72,6 @@ Expect — Default and Emacs each pass nine byte sequences. Vi and VSCode each p
 - M5: the standalone phase now starts `python3`, but the self-hosted runner image `twe-runner-02:latest` that runs `test-standalone` for this repo's pull requests has no `python3`. The recorded validation ran the script directly and not the standalone phase.
 - M5 addressed by replacing the Python driver with a C# runfile using util-linux `script`. The driver answers cursor position requests and waits for each prompt before sending keys. The standalone runner counts a nonzero exit as a failure.
 - Round 3 (effort 3, roster general), reviewed commit 511ee630ce4ecfe2c89dddec19d1b8bb6c714697, including the merge of origin/master e4136298f. Fixed: M1, M2, M3, M4, M5 (2 bugs, 1 suggestion, 2 nits). Open: 0. Wontfix: 0. No new findings.
-- Disposition: clean after 3 rounds. The records are in `review/review-framework.md` and `review/round-3/merged.md`.
+- Round 4 (effort 1, roster general), reviewed commit ae8007f8292127053f31be6ec09e3956ecb8fedd. The delta since round 3 is one moved changelog entry and kitchen notes. Fixed: M1, M2, M3, M4, M5 (2 bugs, 1 suggestion, 2 nits). Open: 0. Wontfix: 0. No new findings. CI run 52048948713 passed on b069c0261, whose source and tests are the same, and its standalone job passed all 22 PTY cases.
+- Disposition: clean after 4 rounds. The records are in `review/review-framework.md` and `review/round-4/merged.md`.
 - The restatement matches the task, so no misread was recorded.
-
-## Parked
-
-2026-12-27 at ci: PR #490 CI still pending after wait timeout; refusing merge.
-
-No failing command output.

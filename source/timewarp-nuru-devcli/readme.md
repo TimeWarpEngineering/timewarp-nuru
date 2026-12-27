@@ -220,11 +220,11 @@ definite all-non-build diff skips.
 ### The rule
 
 A pull request skips build and test only when **every** changed path is a non-build path.
-It is ganda's `WorkflowChangeFilter.RequiresBuild`, ported exactly:
+DevCli extends ganda's `WorkflowChangeFilter.RequiresBuild` to cover local GitHub actions.
 
 | Path | Result |
 |------|--------|
-| `.github/workflows/**` | build |
+| `.github/workflows/**`, `.github/actions/**` | build, always |
 | `source/**`, `tests/**`, `tools/**`, `msbuild/**` (markdown too) | build, always |
 | `kanban/**`, `documentation/**`, `assets/**`, `notes/**`, the rest of `.github/**` | skip |
 | a file named `.editorconfig` anywhere else (warnings are errors) | build |
@@ -253,8 +253,8 @@ An entry is a repo-relative path. `dir`, `dir/`, and `dir/**` mean the directory
 else is one exact path (`readme.md` is the root readme only). No other wildcards: an entry with
 `*` or `?` anywhere else is invalid, and an invalid entry makes the decision build with a message
 naming it. `buildPaths` win over every non-build list. `nonBuildPaths` cannot make `source/`,
-`tests/`, `tools/`, `msbuild/`, `.github/workflows/`, or `.editorconfig` non-build; the rule
-checks those first.
+`tests/`, `tools/`, `msbuild/`, `.github/workflows/`, `.github/actions/`, or `.editorconfig` non-build.
+The rule checks those first.
 
 The additions live in `dev.jsonc`, not in a call argument, so the call is the same line in
 every repo (ganda's audit looks for it) and the additions are data that a person or an audit

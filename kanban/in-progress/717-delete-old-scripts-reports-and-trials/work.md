@@ -4,6 +4,8 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T14:20:51Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d084b073-eca7-4189-a830-9446b5a58d28, max-turns 200, artifacts verdict.json — 2026-12-27T14:23:20Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T14:26:41Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T14:36:05Z
+- Conflict: ci found origin/master (69140e253) conflicting in source/timewarp-nuru-parsing/internals-visible-to.g.cs, source/timewarp-nuru/internals-visible-to.g.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T14:30:01Z
 
 ## Goal (implementer restatement)
 
@@ -53,6 +55,17 @@ Removed obsolete test wrappers, workspace reports, the unused delegates app, the
 - Expect — The token kind is `RouteTokenType`. The public parser returns ordered matchers in a `CompiledRoute`. The generator converts syntax nodes to `SegmentDefinition` records. All three entries matched the source.
 - Fix pass `./bin/dev build` passed. No test files changed or were named in either finding.
 - Fix pass `ganda repo audit --fix` passed 48 checks with zero failures and the same two warnings.
+
+### CI conflict resolution
+
+- Integrated `origin/master` at `14bddfc5d`. Task 715 replaced both generated friend lists with a single test assembly grant in each project. Keeping both deletions also removes every obsolete grant targeted by task 717.
+- Smoke — Inspect `internals-visible-to.cs` in the runtime and parsing projects and check for generated lists.
+- Expect — Each grants only `TimeWarp.Nuru.Tests` access. Both generated lists are absent. Verified against the staged tree.
+- `./bin/dev build` passed.
+- `./bin/dev test` ran the following files in order in one invocation.
+  - `tests/timewarp-nuru-tests/generator/generator-65-check-updates-consumer-no-ivt.cs` passed all 3 tests.
+  - `tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs` passed all 6 tests.
+- `ganda repo audit --fix` passed 47 checks with zero failures and three notices covering task 716 landing, one unreadable live task and 84 unmatched paths.
 
 ### Review disposition
 

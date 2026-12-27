@@ -14,6 +14,11 @@ Let a release continue when only its symbol packages are missing.
 
 2026-12-27 — Implementing task 652 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:05:45Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 45c6b6d7-6bc6-4b6f-841b-d7f276297dfb, max-turns 80, artifacts verdict.json — 2026-12-27T00:07:59Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -34,3 +39,10 @@ DevCli now retries an already published version when its tag points to HEAD, all
 - `tests/timewarp-nuru-tests/devcli/release-04-pipeline.cs` passed all 4 tests. The temporary local feed does not support duplicate skipping, so this does not verify a live symbol upload.
 - `tests/timewarp-nuru-tests/telemetry/telemetry-05-use-telemetry-command-spans.cs` passed all 10 tests.
 - `ganda repo audit --fix` passed after shortening the migration note to meet the 500-line cap. All 48 checks passed with two warnings (one live task could not be read and 104 written paths were unmatched).
+
+### Review
+
+- Round 1 (effort 1, general), reviewed at dac974d90: 1 bug and 1 suggestion open, no disposition yet. Fix pass needed.
+- M1 (bug): the retry passes the version check, but `dotnet nuget push x.nupkg --skip-duplicate` does not send the companion `.snupkg` when the feed answers 409 for the `.nupkg`. The missing symbols stay missing and the run reports success.
+- M2 (suggestion): no test covers the pipeline step that turns a `Match` tag pin into permission to continue.
+- Findings: `review/round-1/merged.md`.

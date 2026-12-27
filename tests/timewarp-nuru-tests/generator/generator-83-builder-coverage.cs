@@ -13,8 +13,8 @@
 
 #region Design
 // Count distinct original definitions by declaring type and name. Repeated calls and constructed
-// generic types cannot cover another overload. The non-generic endpoint has no public factory,
-// so exercise its completion overload with a parameter and require a receiver diagnostic.
+// generic types cannot cover another overload. An endpoint parameter has no known parent,
+// so require a receiver diagnostic for its completion call.
 #endregion
 
 #if !JARIBU_MULTI
@@ -71,7 +71,7 @@ namespace TimeWarp.Nuru.Tests.Generator.BuilderCoverage
           .DiscoverEndpoints().DiscoverEndpoints(typeof(object)).Map<object>()
           .AddCheckUpdatesRoute().AddMcpRoute().AddServeRoute();
         builder.WithGroupPrefix("one").WithGroupPrefix("two")
-          .Map("child").WithHandler(() => 1).WithDescription(Text).WithExample(Text)
+          .Map("child").WithAlias("kid").WithHandler(() => 1).WithDescription(Text).WithExample(Text)
           .AsCommand().AsQuery().AsIdempotentCommand().LocalOnly().Exclusive().Done().Done().Done();
         builder.Map(Text).WithHandler(() => 2).WithAlias("st").WithDescription(Text)
           .WithExample(description: Text, command: Text + " now").Implements<IFilter>(f => f.Name = "test")
@@ -88,7 +88,7 @@ namespace TimeWarp.Nuru.Tests.Generator.BuilderCoverage
           public Other ConfigureServices() => this;
           public void Build() { }
           public void AppCompletion() => NuruApp.CreateBuilder().EnableCompletion().Map("last").WithHandler(() => 7).Build();
-          public void Unsupported(EndpointBuilder endpoint) => endpoint.EnableCompletion().Build();
+          public void Unsupported(EndpointBuilder<NuruAppBuilder> endpoint) => endpoint.EnableCompletion().Build();
         }
         """);
       SyntaxTree syntaxTree = cSharpCompilation.SyntaxTrees.Single();
@@ -107,6 +107,8 @@ namespace TimeWarp.Nuru.Tests.Generator.BuilderCoverage
       appModel.OptionsHelpModel!.ShowCompletionRoutes.ShouldBeTrue();
       appModel.OptionsHelpModel.ExcludePatternsEquatableArray.Single().ShouldBe("status*");
       appModel.RoutesEquatableArray.Length.ShouldBe(6);
+      appModel.RoutesEquatableArray.Single(routeDefinition => routeDefinition.FullPattern == "one two child")
+        .AliasesEquatableArray.Single().ShouldBe("kid");
       RouteDefinition statusRouteDefinition = appModel.RoutesEquatableArray.Single(routeDefinition => routeDefinition.OriginalPattern == "status");
       statusRouteDefinition.MessageType.ToString().ShouldBe("IdempotentCommand");
       appModel.RoutesEquatableArray.Single(routeDefinition => routeDefinition.OriginalPattern == "first")
@@ -168,6 +170,29 @@ namespace TimeWarp.Nuru.Tests.Generator.BuilderCoverage
         }
       }
 
+      await Task.CompletedTask;
+    }
+
+    private static readonly string[] ExpectedPatterns = ["admin users", "status", "list", "ops jobs", "ops daily run"];
+
+    public static async Task Implicit_endpoint_conversions_resume_at_the_parent()
+    {
+      CSharpCompilation cSharpCompilation = Compile("""
+        var builder = NuruApp.CreateBuilder();
+        GroupBuilder<NuruAppBuilder> group = builder.WithGroupPrefix("admin")
+          .Map("users").WithHandler(() => 1).AsQuery();
+        group.Done().Map("status").WithHandler(() => 2).AsQuery().Done();
+        NuruAppBuilder parent = builder.Map("list").WithHandler(() => 3);
+        group = parent.WithGroupPrefix("ops").Map("jobs").WithHandler(() => 4);
+        group.WithGroupPrefix("daily").Map("run").WithHandler(() => 5).Done();
+        NuruApp app = builder.Build();
+        """);
+      SyntaxTree syntaxTree = cSharpCompilation.SyntaxTrees.Single();
+      ExtractionResult extractionResult = Interpret(cSharpCompilation.GetSemanticModel(syntaxTree), syntaxTree.GetCompilationUnitRoot());
+      extractionResult.Diagnostics.ShouldBeEmpty();
+      extractionResult.AppModel.ShouldNotBeNull().RoutesEquatableArray
+        .Select(routeDefinition => routeDefinition.FullPattern).ToArray()
+        .ShouldBe(ExpectedPatterns);
       await Task.CompletedTask;
     }
 

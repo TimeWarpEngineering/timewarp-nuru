@@ -16,6 +16,8 @@ Task 704 in the claimed worktree. Confirmed the four handler dictionaries duplic
 - Fix pass 2 addresses redirected input with malformed configuration, registry description coverage, migration guidance and KillLineToRing wording (M1–M4).
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T12:35:00Z
 
+- Verification found competing changelog entries. Integrated origin/master (3e44b72ba), kept both migration notices and retained the newer task log.
+
 ## Results
 
 All four built-in profiles resolve handlers from the catalog through KeyBindingActionRegistry. The REPL lists the reader's effective bindings, including custom handlers and JSON overrides, while an explicit built-in name still shows the original catalog. ReplOptions accepts an IKeyBindingProfile instance and uses the KeyBindingProfileName enum for built-in selection. The changelog explains how to migrate string assignments and loader calls. A malformed configuration now reports an error without ending a piped session. The catalog checks every registered action for a description, and KillLineToRing explains which text it deletes and saves.
@@ -35,6 +37,13 @@ All four built-in profiles resolve handlers from the catalog through KeyBindingA
   - `repl-47-key-binding-catalog.cs` passed 17 tests.
   - `repl-49-redirected-input.cs` passed 7 tests.
 - `ganda repo audit --fix` passed 48 checks with 0 failures and 2 warnings. A store read failed for one live task and 101 paths were unmatched.
+
+#### Conflict resolution against 3e44b72ba
+
+- `./bin/dev build` passed after integrating master.
+- Smoke — Compare the resolved changelog with both parents and run `git diff --cached --check origin/master`.
+- Expect — Passed. The task 704 entry appears once above task 703 under Unreleased → Changed. Removing that line reproduces the upstream changelog exactly. No test file covers the changelog text or was changed by the resolution.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 101 unmatched paths.
 
 ## Review
 

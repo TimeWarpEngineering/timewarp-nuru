@@ -15,8 +15,7 @@ namespace TimeWarp.Nuru;
 
 public static partial class NuruAppBuilderExtensions
 {
-  public static TBuilder AddCheckUpdatesRoute<TBuilder>(this TBuilder builder)
-    where TBuilder : NuruAppBuilder
+  public static NuruAppBuilder AddCheckUpdatesRoute(this NuruAppBuilder builder)
   {
     return builder;
   }

@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-emit-10:** Endpoint filtering and prefix removal is written twice.
-- [ ] **RR-emit-11:** Dead and duplicate emitter code.
+- [x] **RR-emit-10:** Endpoint filtering and prefix removal is written twice.
+- [x] **RR-emit-11:** Dead and duplicate emitter code.
 
 ## What to do
 

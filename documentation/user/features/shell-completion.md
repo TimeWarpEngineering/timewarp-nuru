@@ -610,11 +610,10 @@ builder.Map("deploy --verbose")
 Enable dynamic completion and optionally register custom completion sources:
 
 ```csharp
-public static TBuilder EnableCompletion<TBuilder>(
-    this TBuilder builder,
+public static NuruAppBuilder EnableCompletion(
+    this NuruAppBuilder builder,
     string? appName = null,
     Action<CompletionSourceRegistry>? configure = null)
-    where TBuilder : NuruAppBuilder
 ```
 
 **Parameters:**

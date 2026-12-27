@@ -15,13 +15,12 @@ namespace TimeWarp.Nuru;
 
 public static class NuruDaemonAppBuilderExtensions
 {
-  public static TBuilder AddServeRoute<TBuilder>(
-    this TBuilder builder,
+  public static NuruAppBuilder AddServeRoute(
+    this NuruAppBuilder builder,
     string? socketPath = null,
     int idleTimeoutSeconds = 600,
     bool autoStart = false,
     bool exclusiveCalls = false)
-    where TBuilder : NuruAppBuilder
   {
     _ = socketPath;
     _ = idleTimeoutSeconds;

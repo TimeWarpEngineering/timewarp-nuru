@@ -283,6 +283,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="$(SourceDirectory)timewarp-nuru-parsing/timewarp-nuru-parsing.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-nuru-mcphost/timewarp-nuru-mcphost.csproj" />
     <ProjectReference Include="$(SourceDirectory)timewarp-nuru-daemon/timewarp-nuru-daemon.csproj" />

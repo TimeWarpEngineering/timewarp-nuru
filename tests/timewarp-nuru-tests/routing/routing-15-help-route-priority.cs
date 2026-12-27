@@ -1,4 +1,5 @@
 #!/usr/bin/env -S dotnet --
+#:project $(SourceDirectory)timewarp-nuru-parsing/timewarp-nuru-parsing.csproj
 
 #region Purpose
 // Pins that auto-generated --help routes do not match ahead of user routes with optional flags (task 356).

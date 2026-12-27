@@ -87,11 +87,6 @@
     </ProjectReference>
   </ItemGroup>
 
-  <!-- Include parsing source files directly -->
-  <ItemGroup>
-    <Compile Include="../timewarp-nuru-parsing/**/*.cs" Exclude="../timewarp-nuru-parsing/obj/**;../timewarp-nuru-parsing/bin/**" />
-  </ItemGroup>
-
   <!-- Exclude generated files from compilation (they're already included by the source generator) -->
   <ItemGroup>
     <Compile Remove="generated/**/*.cs" />

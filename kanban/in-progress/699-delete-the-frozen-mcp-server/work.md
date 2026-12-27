@@ -15,6 +15,7 @@ The migration guide still describes a local server build. Broader documentation 
 
 The friend assembly generator also picked up unrelated test and benchmark drift. Kept only the 11 deleted test assembly names out of each tracked list. The CI compiler still needs its existing CS0436 setting because TimeWarp.Nuru.Search exposes the same generated Mediator type. Removing the setting produced CS0436 during the filtered run, so the setting is unchanged and its comment now names Search.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:02:45Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 886f3679-e1af-4854-9c5e-305736dfd7ed, max-turns 200, artifacts verdict.json — 2026-12-27T11:04:41Z
 
 ## Results
 
@@ -28,3 +29,7 @@ Removed the frozen TimeWarp.Nuru.Mcp server, its tests and scripts, the sample m
 - `./bin/dev test tests/timewarp-nuru-mcphost-tests/mcphost-01-tools.cs` stopped before execution on existing TWA0023 naming errors in the unchanged standalone test. The CI runner compiles this file in multi-mode. The CLI supports tag filtering only for Jaribu, so the class filter attempt ran no tests.
 - `NURU_CI_PHASE=multi ./bin/dev test tests/ci-tests/run-ci-tests.cs --filter-tag McpHost` passed after retaining the existing CS0436 setting. All 45 selected tests passed, including McpHostToolsTests. The filter skipped 2,365 tests.
 - `ganda repo audit --fix` passed after removing the stale line-cap entry for the deleted test plan. 47 checks passed, zero failed, three warnings.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3

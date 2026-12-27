@@ -6,7 +6,7 @@ This folder contains references to Kanban tasks and implementation tracking for 
 
 ### 011 - Implement Community Feedback Consensus Resolution
 **Status**: 🟡 **Ready for Implementation**
-**Kanban Location**: [011-implement-community-feedback-consensus-resolution.md](../../../kanban/to-do/011-implement-community-feedback-consensus-resolution.md)
+**Kanban Location**: [011-implement-community-feedback-consensus-resolution.md](../../../kanban/done/011-implement-community-feedback-consensus-resolution/task.md)
 **Related Feedback**: [001-api-naming-error-handling](../001-api-naming-error-handling/)
 
 **Implementation Summary**:

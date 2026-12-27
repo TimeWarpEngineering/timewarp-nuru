@@ -30,7 +30,7 @@ Reference documentation describes **what IS** - the current reality of the codeb
 This section does NOT contain:
 - Design goals or philosophy (see [Design](../design/))
 - Coding standards or conventions (see [Standards](../standards/))
-- Future plans or proposals (see [Roadmap](../roadmap/))
+- Future plans or proposals (see [Roadmap](../../../kanban/to-do/))
 - How-to guides or tutorials (see [Guides](../guides/))
 
 If documentation cannot be verified against source code, it doesn't belong here.

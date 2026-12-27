@@ -344,10 +344,10 @@ NuruApp app = NuruApp.CreateBuilder()
 return await app.RunAsync(args);
 ```
 
-See [samples/13-repl/](../../../samples/13-repl/) for complete working examples.
+See [samples/endpoints/10-repl/](../../../samples/endpoints/10-repl/) for complete working examples.
 
 ## Next Steps
 
 - Explore [REPL Key Bindings](../features/repl-key-bindings.md) for customizable key binding profiles and the `key-bindings` command
 - List bindings from the command line with the [key-bindings tool](../tools/key-bindings.md)
-- See [samples/13-repl/](../../../samples/13-repl/) for working examples
+- See [samples/endpoints/10-repl/](../../../samples/endpoints/10-repl/) for working examples

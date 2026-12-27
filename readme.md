@@ -6,8 +6,8 @@
 
 [![NuGet Version](https://img.shields.io/nuget/v/TimeWarp.Nuru.svg)](https://www.nuget.org/packages/TimeWarp.Nuru/)
 [![NuGet Downloads](https://img.shields.io/nuget/dt/TimeWarp.Nuru.svg)](https://www.nuget.org/packages/TimeWarp.Nuru/)
-[![Build Status](https://img.shields.io/github/actions/workflow/status/TimeWarpEngineering/timewarp-nuru/build.yml?branch=master)](https://github.com/TimeWarpEngineering/timewarp-nuru/actions)
-[![License](https://img.shields.io/github/license/TimeWarpEngineering/timewarp-nuru.svg)](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/LICENSE)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/TimeWarpEngineering/timewarp-nuru/workflow.yml?branch=master)](https://github.com/TimeWarpEngineering/timewarp-nuru/actions)
+[![License](https://img.shields.io/github/license/TimeWarpEngineering/timewarp-nuru.svg)](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/license)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/TimeWarpEngineering/timewarp-nuru)
 
 **Route-based CLI framework for .NET - bringing web-style routing to command-line applications**
@@ -18,8 +18,10 @@
 
 ## 📦 Installation
 
+This page describes TimeWarp.Nuru 4.0. Use `--prerelease` until 4.0.0 is stable.
+
 ```bash
-dotnet add package TimeWarp.Nuru
+dotnet add package TimeWarp.Nuru --prerelease
 ```
 
 ## 🚀 Quick Start
@@ -34,6 +36,12 @@ Define routes as classes with `[NuruRoute]` attributes:
 ```csharp
 using TimeWarp.Mediator;
 using TimeWarp.Nuru;
+
+NuruApp app = NuruApp.CreateBuilder()
+  .DiscoverEndpoints()
+  .Build();
+
+return await app.RunAsync(args);
 
 [NuruRoute("add", Description = "Add two numbers together")]
 public sealed class AddCommand : ICommand<Unit>
@@ -50,13 +58,6 @@ public sealed class AddCommand : ICommand<Unit>
     }
   }
 }
-
-// In your main file:
-NuruApp app = NuruApp.CreateBuilder()
-  .DiscoverEndpoints()
-  .Build();
-
-return await app.RunAsync(args);
 ```
 
 Add `[NuruRouteExample("add 2 3", Description = "Add two numbers")]` (repeatable) to a
@@ -97,7 +98,7 @@ dotnet run -- add 15 25
 | ⌨️ **Shell Completion** | Tab completion for bash, zsh, PowerShell, fish | [Shell Completion](#-shell-completion) |
 | 🤖 **MCP Server** | AI-assisted development with Claude | [MCP Server Guide](documentation/user/tools/mcp-server.md) |
 | 📊 **Logging** | Microsoft.Extensions.Logging through `AddLogging` in `ConfigureServices`; zero overhead when off | [Logging Docs](documentation/user/features/logging.md) |
-| 🚀 **Native AOT** | Zero warnings, 3.3 MB binaries, instant startup | [Deployment Guide](documentation/user/guides/deployment.md#native-aot-compilation) |
+| 🚀 **Native AOT** | Compile to a standalone native executable | [Deployment Guide](documentation/user/guides/deployment.md#native-aot-compilation) |
 | 🔒 **Type-Safe Parameters** | Automatic type conversion and validation | [Supported Types](documentation/user/reference/supported-types.md) |
 | 📖 **Auto-Help** | Generate help from route patterns | [Auto-Help Feature](documentation/user/features/auto-help.md) |
 | 🎨 **Rich Terminal** | Colors, tables, panels, rules via [TimeWarp.Terminal](https://github.com/TimeWarpEngineering/timewarp-terminal) | [Terminal Guide](documentation/user/features/terminal-abstractions.md) |
@@ -200,27 +201,22 @@ NuruApp app = NuruApp.CreateBuilder()
 
 ## 🌟 Working Examples
 
-**[Calculator Samples](samples/02-calculator/)** - Three complete implementations you can run now:
-- **[01-calc-endpoints.cs](samples/02-calculator/01-calc-endpoints.cs)** - Endpoint DSL pattern (testable, DI)
-- **[02-calc-fluent.cs](samples/02-calculator/02-calc-fluent.cs)** - Fluent DSL approach (inline handlers)
-- **[03-calc-mixed.cs](samples/02-calculator/03-calc-mixed.cs)** - Mixed approach (both patterns together)
+Compare three ways to build a calculator:
+
+- [Endpoint commands with dependency injection](samples/endpoints/02-calculator/)
+- [Inline fluent handlers](samples/fluent/02-calculator/)
+- [Adding an endpoint to a fluent app](samples/hybrid/01-migration/hybrid-migration-add-endpoint.cs)
 
 ```bash
-./samples/02-calculator/01-calc-endpoints.cs add 10 20    # Endpoint DSL: structured
-./samples/02-calculator/02-calc-fluent.cs factorial 5      # Fluent DSL: inline
+dotnet run --file samples/endpoints/02-calculator/calculator.cs -- add 10 20
+dotnet run --file samples/fluent/02-calculator/fluent-calculator-delegate.cs -- add 10 20
 ```
 
-**[AOT Example](samples/05-aot-example/)** - Native AOT compilation with source generators
+See [Native AOT compilation](documentation/user/guides/deployment.md#native-aot-compilation) to publish a standalone executable.
 
 ## ⚡ Performance
 
-| Implementation | Memory | Speed (37 tests) | Binary Size |
-|----------------|--------|------------------|-------------|
-| Direct (JIT) | ~4 KB | 2.49s | N/A |
-| Direct (AOT) | ~4 KB | **0.30s** 🚀 | 3.3 MB |
-| Endpoints (AOT) | Moderate | **0.42s** 🚀 | 4.8 MB |
-
-**Native AOT is 88-93% faster than JIT** → [Full Performance Benchmarks](documentation/user/reference/performance.md)
+[Benchmark results from November 21, 2026](benchmarks/timewarp-nuru-benchmarks/results/2026-11-21-analysis.md) on an AMD Ryzen 9 7950X3D running Ubuntu 26.04 LTS with .NET 11.
 
 ## 🤖 AI-Powered Development
 
@@ -289,11 +285,11 @@ Generate completion scripts for your shell:
 - ✅ Short option aliases (`-v`, `-f`)
 - ✅ All 4 major shells (bash, zsh, PowerShell, fish)
 
-**See [completion-example](samples/15-completion/) for a complete working example.**
+**See [completion-example](samples/endpoints/11-completion/) for a complete working example.**
 
 ## 🤝 Contributing
 
-We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+We welcome contributions! See [developer documentation](documentation/developer/overview.md) for details.
 
 **For Contributors:**
 - **[Developer Documentation](documentation/developer/overview.md)** - Architecture and design
@@ -310,6 +306,6 @@ This project is licensed under the Unlicense - see the [license](license) file f
 
 **Ready to build powerful CLI applications?**
 
-**[Get Started in 5 Minutes](documentation/user/getting-started.md)** • **[View Examples](samples/02-calculator/)** • **[Read the Docs](documentation/user/overview.md)**
+**[Get Started in 5 Minutes](documentation/user/getting-started.md)** • **[View Examples](samples/)** • **[Read the Docs](documentation/user/overview.md)**
 
 </div>

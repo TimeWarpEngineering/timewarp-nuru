@@ -418,7 +418,7 @@ return await app.RunAsync(args);
 
 ## See Also
 
-- [Route Pattern Syntax](../features/route-patterns.md)
+- [Route Pattern Syntax](../features/routing.md)
 - [Supported Types](supported-types.md)
 - [Builder Configuration Options](nuru-app-options.md)
 - [Pipeline Behaviors](../features/pipeline-behaviors.md)

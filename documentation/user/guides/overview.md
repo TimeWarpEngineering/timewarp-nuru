@@ -49,13 +49,6 @@ Patterns and conventions for maintainable CLI apps:
 - Performance optimization
 - Code structure
 
-### [Migration from Cocona](../../samples/cocona-comparison/)
-Migrate existing Cocona applications to TimeWarp.Nuru:
-- Feature comparison
-- Migration patterns
-- Code transformations
-- See samples/cocona-comparison/ for detailed examples
-
 ## Related Documentation
 
 - **[Getting Started](../getting-started.md)** - Build your first app

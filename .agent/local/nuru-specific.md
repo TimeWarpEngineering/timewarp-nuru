@@ -5,9 +5,9 @@
 TimeWarp.Nuru is a CLI framework using source generators for AOT-compatible route handling.
 
 Key components:
-- **timewarp-nuru-core**: Core runtime library
+- **timewarp-nuru-parsing**: Route pattern parser
 - **timewarp-nuru-analyzers**: Roslyn analyzers and source generators
-- **timewarp-nuru**: Main package combining core + analyzers
+- **timewarp-nuru**: Runtime library and package including analyzers
 
 ### Project Structure
 
@@ -15,7 +15,7 @@ Key components:
 /source/                        # Main library source code
 /tests/
   test-apps/                    # Integration test applications
-  timewarp-nuru-core-tests/     # Core unit tests
+  timewarp-nuru-tests/     # Core unit tests
   ci-tests/                     # CI multi-mode test runner
   ci-standalone/                # CI standalone phase (files that cannot run multi-mode)
 /benchmarks/                    # Performance benchmarks
@@ -30,7 +30,7 @@ Key components:
 ```bash
 dotnet run tests/ci-tests/run-ci-tests.cs                              # CI tests (~1000+ tests)
 dotnet run tests/ci-standalone/run-standalone-tests.cs                 # Standalone phase only
-dotnet run tests/timewarp-nuru-core-tests/routing/routing-01-basic.cs  # Single test file
+dotnet run tests/timewarp-nuru-tests/routing/routing-01-basic-matching.cs  # Single test file
 ```
 
 ### Runfile Cache

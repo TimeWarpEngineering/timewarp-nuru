@@ -231,5 +231,5 @@ Example `myapp.settings.json`:
 
 ## See Also
 
-- [samples/09-configuration/](../../../samples/09-configuration/) - Complete working examples
+- [samples/endpoints/07-configuration/](../../../samples/endpoints/07-configuration/) - Complete working examples
 - [Builder API](../reference/builder-api.md) - ConfigureServices reference

@@ -261,6 +261,6 @@ NuruApp.CreateBuilder()
 
 ## See Also
 
-- [samples/07-pipeline-middleware/](../../../samples/07-pipeline-middleware/) - Complete examples
+- [samples/endpoints/05-pipeline/](../../../samples/endpoints/05-pipeline/) - Complete examples
 - [Logging](logging.md) - Logging system integration
 - [Routing](routing.md) - Route pattern syntax

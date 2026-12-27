@@ -21,7 +21,7 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 public sealed partial class NuruGenerator : IIncrementalGenerator
 {
-  private static void ReportRunAsyncNotIntercepted
+  private static void ReportRunAsyncDiagnostics
   (
     SourceProductionContext sourceProductionContext,
     ImmutableArray<RunAsyncCall> calls,
@@ -53,6 +53,12 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
     foreach (RunAsyncCall runAsyncCall in calls)
     {
+      if (runAsyncCall.IsDiscardedAtTopLevel)
+      {
+        sourceProductionContext.ReportDiagnostic(Diagnostic.Create(
+          DiagnosticDescriptors.DiscardedRunAsyncDiagnosticDescriptor, runAsyncCall.Location));
+      }
+
       if (runAsyncCall.InterceptSiteModel is not null && interceptedSites.Contains(runAsyncCall.InterceptSiteModel))
         continue;
 

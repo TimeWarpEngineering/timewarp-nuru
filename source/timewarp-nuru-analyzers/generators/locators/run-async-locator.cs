@@ -115,7 +115,37 @@ internal static class RunAsyncLocator
       InterceptSiteExtractor.Extract(generatorSyntaxContext.SemanticModel, invocationExpressionSyntax),
       simpleNameSyntax.GetLocation(),
       EntryPointScope(invocationExpressionSyntax).GetLocation(),
-      DescribeReceiver(receiverExpressionSyntax));
+      DescribeReceiver(receiverExpressionSyntax),
+      IsDiscardedAtTopLevel(invocationExpressionSyntax, generatorSyntaxContext.SemanticModel, cancellationToken));
+  }
+
+  private static bool IsDiscardedAtTopLevel(InvocationExpressionSyntax invocationExpressionSyntax, SemanticModel semanticModel, CancellationToken cancellationToken)
+  {
+    RoslynSyntaxNode syntaxNode = invocationExpressionSyntax;
+    while (syntaxNode.Parent is ParenthesizedExpressionSyntax or AwaitExpressionSyntax or ConditionalAccessExpressionSyntax
+      || syntaxNode.Parent is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ConfigureAwait", Parent: InvocationExpressionSyntax })
+    {
+      syntaxNode = syntaxNode.Parent is MemberAccessExpressionSyntax ? syntaxNode.Parent.Parent! : syntaxNode.Parent;
+    }
+
+    if (syntaxNode.Parent is AssignmentExpressionSyntax { Left: IdentifierNameSyntax { Identifier.ValueText: "_" } identifierNameSyntax } assignmentExpressionSyntax
+      && semanticModel.GetSymbolInfo(identifierNameSyntax, cancellationToken).Symbol is IDiscardSymbol)
+    {
+      syntaxNode = assignmentExpressionSyntax;
+    }
+
+    if (syntaxNode.Parent is not ExpressionStatementSyntax)
+      return false;
+
+    foreach (RoslynSyntaxNode ancestorSyntaxNode in syntaxNode.Ancestors())
+    {
+      if (ancestorSyntaxNode is LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax)
+        return false;
+      if (ancestorSyntaxNode is GlobalStatementSyntax)
+        return true;
+    }
+
+    return false;
   }
 
   private static string DescribeReceiver(ExpressionSyntax receiverExpressionSyntax)
@@ -126,4 +156,4 @@ internal static class RunAsyncLocator
   }
 }
 
-internal sealed record RunAsyncCall(InterceptSiteModel? InterceptSiteModel, Location Location, Location ScopeLocation, string ReceiverText);
+internal sealed record RunAsyncCall(InterceptSiteModel? InterceptSiteModel, Location Location, Location ScopeLocation, string ReceiverText, bool IsDiscardedAtTopLevel);

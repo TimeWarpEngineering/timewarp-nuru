@@ -50,13 +50,14 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
 
       if (string.IsNullOrWhiteSpace(searchQuery))
       {
-        await terminal.WriteLineAsync("Error: No search query provided. Use --query or pass search terms.").ConfigureAwait(false);
+        NuruCallContext.CurrentExitCode = 1;
+        await terminal.WriteErrorLineAsync("Error: No search query provided. Use --query or pass search terms.").ConfigureAwait(false);
         return default;
       }
 
-      if (!string.IsNullOrEmpty(query.Cli))
+      if (!string.IsNullOrEmpty(query.Cli) && !await EnsureCliIndexedAsync(query.Cli, cancellationToken).ConfigureAwait(false))
       {
-        await EnsureCliIndexedAsync(query.Cli, cancellationToken).ConfigureAwait(false);
+        return default;
       }
 
       IReadOnlyList<SearchResult> results = await searchIndex.SearchAsync(
@@ -88,21 +89,22 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
       return default;
     }
 
-    private async Task EnsureCliIndexedAsync(string cliName, CancellationToken cancellationToken)
+    private async Task<bool> EnsureCliIndexedAsync(string cliName, CancellationToken cancellationToken)
     {
       IReadOnlyList<string> indexedNames = await searchIndex.ResolveCliNamesAsync(cliName, cancellationToken).ConfigureAwait(false);
 
       if (indexedNames.Count > 0)
       {
         LogCliAlreadyIndexed(logger, cliName, string.Join(", ", indexedNames));
-        return;
+        return true;
       }
 
       string? cliPath = PathResolver.ResolveExecutable(cliName);
       if (cliPath is null)
       {
-        await terminal.WriteLineAsync($"Warning: CLI '{cliName}' not found in PATH. Cannot auto-index.").ConfigureAwait(false);
-        return;
+        NuruCallContext.CurrentExitCode = 1;
+        await terminal.WriteErrorLineAsync($"Error: CLI '{cliName}' not found in PATH. Cannot auto-index.").ConfigureAwait(false);
+        return false;
       }
 
       LogAutoIndexingCli(logger, cliName, cliPath);
@@ -110,8 +112,9 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
       CliCapabilities? cliCapabilities = await capabilitiesClient.GetCapabilitiesAsync(cliPath, cancellationToken).ConfigureAwait(false);
       if (cliCapabilities is null)
       {
-        await terminal.WriteLineAsync($"Warning: Failed to get capabilities from '{cliName}'. Cannot auto-index.").ConfigureAwait(false);
-        return;
+        NuruCallContext.CurrentExitCode = 1;
+        await terminal.WriteErrorLineAsync($"Error: Failed to get capabilities from '{cliName}'. Cannot auto-index.").ConfigureAwait(false);
+        return false;
       }
 
       await searchIndex.IndexCliAsync(
@@ -123,6 +126,7 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
         cancellationToken).ConfigureAwait(false);
 
       await terminal.WriteLineAsync($"Auto-indexed {cliCapabilities.Name} v{cliCapabilities.Version} ({cliCapabilities.Endpoints.Count} endpoints)").ConfigureAwait(false);
+      return true;
     }
 
     internal static string FormatResultHeader(SearchResult searchResult, bool showVersion)

@@ -2,6 +2,7 @@
 
 - Implemented in task/684-correct-the-route-overlap-check on 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T08:10:04Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 43499c3f-0a39-4c04-8ee3-0e17560ffe8b, max-turns 120, artifacts verdict.json — 2026-12-27T08:13:12Z
 
 ## Goal (implementer restatement)
 
@@ -17,6 +18,10 @@ Correct the route overlap check
 
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -35,3 +40,7 @@ The overlap validator checks that an earlier route accepts the later route's opt
 - `./bin/dev build` passed after correcting analyzer naming and brace diagnostics.
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-30-nuru-r003-overlap.cs` passed all 8 tests.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The report mentions task 683, a task store read failure and 104 unmatched paths.
+
+### Review
+
+- Round 1 (effort 2, roster: general), 2026-12-27, reviewed `36ee89cbf`: 1 bug open (M1), 1 suggestion open (M2). Disposition pending a fix pass. The findings are under `review/round-1/`.

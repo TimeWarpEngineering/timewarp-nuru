@@ -2,8 +2,8 @@
   <!-- 
     Source Directory.Build.targets
     
-    Source projects do not import the MSBuild task targets to avoid bootstrap issues.
-    Only samples need the AOT JSON context generation.
+    timewarp-nuru-build and its dependencies must build without importing the AOT JSON
+    targets because the task is not available yet. timewarp-nuru-search imports them directly.
   -->
 
   <!-- NuruLibraryNoMediatorGenerator (task 566): set to true by a library that owns no mediator

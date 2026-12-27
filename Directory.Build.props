@@ -40,11 +40,6 @@
     <InterceptorsNamespaces>$(InterceptorsNamespaces);TimeWarp.Nuru.Generated</InterceptorsNamespaces>
   </PropertyGroup>
 
-  <!-- Expose UseNewGen to source generators -->
-  <ItemGroup Label="Compiler Visible Properties">
-    <CompilerVisibleProperty Include="UseNewGen" />
-  </ItemGroup>
-
   <!-- Code quality, analyzers, and warning configuration -->
   <PropertyGroup Label="Code Quality and Analysis">
     <!-- Warnings-as-errors is OFF at the repo root. source/, tests/, and samples/

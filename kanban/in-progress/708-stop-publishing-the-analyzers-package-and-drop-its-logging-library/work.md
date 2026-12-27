@@ -75,6 +75,16 @@ TimeWarp.Nuru now ships the analyzer and its decompiler without the unused loggi
 - Expect the changelog from 4c4150631 plus the two task 708 entries. Confirmed byte-for-byte after excluding those two lines. The task branch's work log retained the earlier session and added the review and fix records.
 - `ganda repo audit --fix` passed with 48 passes and zero failures. Warnings covered one unreadable task record and 101 unmatched paths.
 
+#### Follow-up integration with 597d7a7ec
+
+- Master advanced during validation. Kept its .NET 11 comment and reference-only cleanup alongside the non-packable analyzer project.
+- Smoke with `./bin/dev build` (passed) and `./bin/dev test tests/timewarp-nuru-tests/devcli/{nupkg-layout-*,packable-projects-02*}.cs` (four passed). Expect package layout and packable project discovery to agree with the project files.
+- tests/timewarp-nuru-tests/devcli/nupkg-layout-01-check.cs passed.
+- tests/timewarp-nuru-tests/devcli/nupkg-layout-02-csproj-gate-parity.cs passed.
+- tests/timewarp-nuru-tests/devcli/nupkg-layout-03-release-configuration.cs passed.
+- tests/timewarp-nuru-tests/devcli/packable-projects-02-derivation-fixture.cs passed.
+- `ganda repo audit --fix` passed with 48 passes and zero failures. Warnings covered one unreadable task record and 101 unmatched paths.
+
 ### Review
 
 - Round 1 (effort 2, roster general) reviewed d5bdda817. It left two suggestions open for a fix pass: M1, the DevCli consumer check still pins SourceGenerators beta.23, and M2, the changelog and DevCli migration notes do not cover the change. Zero bugs, zero nits. No disposition yet.

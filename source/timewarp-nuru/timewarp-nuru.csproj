@@ -19,10 +19,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="TimeWarp.Nuru.Repl" />
-  </ItemGroup>
-
-  <ItemGroup>
     <!-- Override TimeWarp.Build.Tasks to flow transitively to consumers (removes PrivateAssets default) -->
     <PackageReference Update="TimeWarp.Build.Tasks" PrivateAssets="none" />
   </ItemGroup>

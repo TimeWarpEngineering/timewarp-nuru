@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-hosts-01:** A rebuilt app keeps using the old server when only a library changed.
+- [x] **RR-hosts-01:** A rebuilt app keeps using the old server when only a library changed.
 
 ## What to do
 

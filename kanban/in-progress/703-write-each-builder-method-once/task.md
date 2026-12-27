@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-core-08:** The builder types are generic and virtual for subclasses that cannot exist.
-- [ ] **RR-gen-model-09:** Each builder method is written three times for one implementation.
+- [x] **RR-core-08:** The builder types are generic and virtual for subclasses that cannot exist.
+- [x] **RR-gen-model-09:** Each builder method is written three times for one implementation.
 
 ## What to do
 

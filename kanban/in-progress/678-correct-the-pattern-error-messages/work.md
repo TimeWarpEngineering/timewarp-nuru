@@ -18,7 +18,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 Both formatters already wrap the suggestion in braces. All names in the removed parser list pass the identifier check. TypeConversionMap.GetClrTypeName already supplies built-in names to the unknown-type validator.
@@ -52,6 +52,8 @@ NURU_P001 and the parser now suggest `{env}` for `<env>`. NURU_P004 and the pars
 ### Review
 
 - Round 1 (effort 1, `general`) reviewed 967407e2d. The code change has no defect, and the goal restatement matches the task.
-- Counts: 0 bugs, 1 suggestion (open), 0 nits.
-- M1 is open: the documentation still says that NURU_P004 reports unsupported type names. No disposition yet; a fix pass is needed.
+- Round 1 raised one suggestion, M1: the documentation still said that NURU_P004 reports unsupported type names.
 - Fix pass 2 addressed M1 in the five documentation pages and both parser test plan examples. The examples use `{id:my-type}` for NURU_P004 and identify `integer` as NURU_S010 when unregistered.
+- Round 2 (effort 1, `general`) reviewed the fix delta at 673a86139. M1 is fixed, and there are no new findings.
+- Final counts: 0 bugs, 1 suggestion (fixed), 0 nits; 0 open.
+- Disposition: `clean`. The record is in `review/review-framework.md` and `review/round-2/merged.md`.

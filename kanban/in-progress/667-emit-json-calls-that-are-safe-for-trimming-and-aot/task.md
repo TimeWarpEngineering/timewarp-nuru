@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-package-02:** Generated JSON output gives trim and AOT warnings, and this repo hides them from itself.
+- [x] **RR-package-02:** Generated JSON output gives trim and AOT warnings, and this repo hides them from itself.
 
 ## What to do
 

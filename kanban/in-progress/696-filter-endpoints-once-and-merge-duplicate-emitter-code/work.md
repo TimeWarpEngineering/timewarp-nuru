@@ -2,6 +2,7 @@
 
 - Implementation of task 696 (2026-12-27).
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T12:24:07Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 967d7b74-293a-47da-8ae3-a5e0c24b24ce, max-turns 200, artifacts verdict.json — 2026-12-27T12:27:42Z
 
 ## Goal (implementer restatement)
 
@@ -14,6 +15,10 @@
 - Keep one global:: type-name helper.
 - Keep the subscriptions to TimeWarp.Nuru in the telemetry emitter. The workflow spans use that name.
 - Check each place against the current code, drop unconfirmed parts, change only what this card names and stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 

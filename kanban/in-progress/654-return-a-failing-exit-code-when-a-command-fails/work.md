@@ -55,6 +55,12 @@ Search now returns exit code 1 and reports failures on stderr, including failed 
   - `tests/timewarp-nuru-tests/routing/routing-41-argv-fuzz-property.cs` passed 3 tests with 2 existing task 497 skips after renaming a lambda parameter to `runResult` (TWA0023).
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered a task store read failure and 104 unmatched written paths.
 
+### Review disposition
+
+- Clean after 2 rounds (effort 2, roster `general`). M1, M2, M3 (suggestions) and M4 (nit) are fixed. No finding is open or wontfix.
+- Paths: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
+- Round 2: Done

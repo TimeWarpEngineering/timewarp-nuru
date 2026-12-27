@@ -19,6 +19,8 @@ The default-location test explicitly enabled persistence under the developer pro
 - Fix pass 2, 2026-12-27. Rechecked the goal above and confirmed the session-scoped mutex, unconditional delete and undocumented test switch in round 1.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:39:44Z
 
+- Fix pass 3, 2026-12-27. Rechecked the goal above. M5 concerns the cross-terminal history test gated by `#if !JARIBU_MULTI` and missing from the standalone CI list.
+
 ## Results
 
 The REPL now appends each accepted command before execution and deletes persisted history on clear. Startup keeps the most recent copy of each command up to the configured limit and replaces a trimmed file by renaming a private temporary file. A per-user mutex protects the read and replacement from competing writes across terminal sessions. Clearing before the first save is silent. Tests default to in-memory history.
@@ -49,6 +51,14 @@ The REPL now appends each accepted command before execution and deletes persiste
 - `./bin/dev test tests/timewarp-nuru-tests/completion/completion-31-zsh-autoload.cs` passed all four tests including the three failures with a temporary checksum-verified Arch zsh package in bubblewrap and /dev available via --dev-bind.
 - M4. ReplOptions Design documents the switch set by tests/Directory.Build.targets and the unchanged application default. Tests_disable_history_by_default passed in both hosts.
 - `ganda repo audit --fix` passed 48 checks with zero failures. The two warnings concerned a task store lookup and unmatched written paths.
+
+#### Fix pass 3
+
+- M5. Smoke the standalone CI phase on Linux. Expect the runner to execute the cross-terminal mutex probe. The file remains in the combined assembly for its other cases.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-04-history-persistence.cs` passed all 11 tests, including `Should_share_history_mutex_across_terminal_sessions`.
+- `tests/ci-standalone/run-standalone-tests.cs` is the CI suite driver with no `#if !JARIBU_MULTI` guard. CI runs the driver.
+- `ganda repo audit --fix` passed 47 checks with zero failures. Three warnings covered an unusable claim worktree, a task store read failure and unmatched paths.
 
 ### Review
 

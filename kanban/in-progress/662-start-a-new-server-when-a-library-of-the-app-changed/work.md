@@ -3,6 +3,10 @@
 2026-12-27 · Task 662 · Implementer · uncapped
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T03:22:29Z
 
+2026-12-27 · Task 662 · Reviewer · turn cap 80
+- Review oracle: reviewed by grok (xAI, model grok-4.7), effort 1, roster general, round 1, session not reported. Disposition clean — no findings. The implementer restatement matches the task.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2b586-e96a-7f22-97b4-fc6ce5de01e4, max-turns 80, artifacts verdict.json — 2026-12-27T03:30:06Z
+
 ## Goal (implementer restatement)
 
 - Start a new server when a library of the app changed.
@@ -12,6 +16,10 @@
 - For a native or single-file app the list is empty and the entry file is enough.
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -28,3 +36,7 @@ A library-only rebuild now selects a new default daemon socket. The build ID inc
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task store and 104 unmatched written paths.
 - Smoke — Run the identity test above. It supplies two temporary app-local assembly paths and changes only one write time.
 - Expect — The ID and socket change. Reordering the list and excluding a sibling directory leave the ID stable. An absent list and an external-only list yield the same ID.
+
+### Review disposition
+
+Round 1 (2026-12-27), effort 1, roster general. Counts: 0 bug, 0 suggestion, 0 nit. Disposition: clean. No misread between the implementer restatement and the task. The host writes `review/round-1/` from this review. Framework: `review/review-framework.md`.

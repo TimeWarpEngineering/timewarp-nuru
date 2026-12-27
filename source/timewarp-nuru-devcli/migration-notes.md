@@ -19,6 +19,10 @@ ReleasePipeline pipeline = new(terminal, nuGetVersionService, repoConfigService,
 await pipeline.RunAsync(repoRoot, apiKey, cliAttestationMode);
 ```
 
+If symbols fail after all packages publish, rerun at the version’s tagged commit.
+The pipeline rechecks CI artifacts and retries with `--skip-duplicate`.
+Untagged runs and standalone `dev check-version` still refuse a published version.
+
 Omit `feed` for NuGet.org. The optional callback takes
 `(IReadOnlyList<PackableProject> projects, string version)` and returns a Task.
 It runs once after all pushes succeed. An exception fails the push stage.

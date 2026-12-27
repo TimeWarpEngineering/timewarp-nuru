@@ -26,4 +26,4 @@ Set these on the `dev` process when a GitHub Actions job or a ganda walk wants t
 
 `OTEL_EXPORTER_OTLP_PROTOCOL` may be `grpc` (the SDK default) or `http/protobuf`.
 
-`TelemetryBehavior` parents the command span to `Activity.Current`. When `TRACEPARENT` is valid, `dev` restores that context onto `Activity.Current` before `RunAsync`, using the caller's trace id and span id, so the command span joins the caller's trace. The restored activity is not itself exported.
+Nuru’s `TelemetryBehavior` uses `Activity.Current` when present. Otherwise it reads a valid `TRACEPARENT` and optional `TRACESTATE` directly when starting the command span. A missing or malformed parent starts a new trace.

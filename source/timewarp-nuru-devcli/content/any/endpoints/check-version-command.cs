@@ -45,6 +45,8 @@
 // and exits 0: the run resumes the push, which is safe only for the same commit, and the release
 // gate's tag-pin check enforces that. SourceVersion is a test seam, not a CLI option: when set it
 // replaces the version read from source/Directory.Build.props.
+// Feed membership cannot confirm symbol uploads. Only the release pipeline sets
+// PinnedReleaseVersion, after verifying that the version tag points to HEAD.
 #endregion
 
 namespace DevCli;
@@ -67,6 +69,8 @@ internal sealed class CheckVersionCommand : ICommand<Unit>
     private readonly NuGetVersionService NuGetVersionService;
     private readonly IRepoConfigService RepoConfigService;
     private readonly IPackableProjectService PackableProjectService;
+
+    internal string? PinnedReleaseVersion { get; init; }
 
     public CheckVersionOutcome LastCheckVersionOutcome { get; private set; }
 
@@ -252,6 +256,12 @@ internal sealed class CheckVersionCommand : ICommand<Unit>
 
         case PublishState.All:
           LastCheckVersionOutcome = CheckVersionOutcome.AlreadyReleased;
+          if (version == PinnedReleaseVersion)
+          {
+            Terminal.WriteLine($"All packages for {version} are published. Retrying the tagged release to push any missing symbols (--skip-duplicate).");
+            break;
+          }
+
           Terminal.WriteLine($"✗ Version {version} was already released.".Red());
           Terminal.WriteLine("  Bump the version before releasing.".Yellow());
           Terminal.WriteLine($"  Already published: {string.Join(", ", alreadyPublished)}".Yellow());

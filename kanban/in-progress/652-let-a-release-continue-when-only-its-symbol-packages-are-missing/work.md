@@ -1,0 +1,35 @@
+## Goal (implementer restatement)
+
+Let a release continue when only its symbol packages are missing.
+
+- RR-delivery-04 — Move the release pipeline into the shared DevCli package.
+- RR-delivery-01 — A failed push of the last symbol package cannot be resumed.
+- Check what the release steps moved into DevCli with task 647 do when all packages of a version are published but a symbol package is missing.
+- When the tag pin is `Match`, let `AlreadyReleased` continue so that the missing symbols can be pushed. Test that decision.
+- Keep the refusal when there is no tag.
+- Move the trace helper into DevCli too, if task 644 has not done that already.
+- Check that each place still looks as described before changing it. Change only what this card names. Stop before a release.
+
+## Session
+
+2026-12-27 — Implementing task 652 in the claimed worktree.
+
+## Notes
+
+Task 647 moved the release stages into DevCli. The local workflow delegates to ReleasePipeline. The shared push uses WithSkipDuplicate on each .nupkg. Feed membership cannot tell whether the companion symbols arrived. Nuru itself uses embedded symbols (source/Directory.Build.props). No release or external push was attempted during testing.
+
+Task 644 added remote parent handling to Nuru's TelemetryBehavior. The dev CLI references Nuru from source, so removing its redundant IncomingTraceContext avoids writing a private Activity field.
+
+## Results
+
+DevCli now retries an already published version when its tag points to HEAD, allowing missing symbol packages to be pushed from verified CI artifacts. The version check still refuses an untagged retry and standalone checks still require a version bump. Nuru's dev CLI now relies on the built-in telemetry behavior to join the caller's trace.
+
+### How to validate
+
+- Smoke — Run the three files below together with `./bin/dev test`. The version test simulates a fully published feed with a matching pin, no pin and a different version.
+- Expect — Only the matching version exits successfully with a symbol retry message. A wrong release tag stops before lookup. Command spans inherit a valid remote parent when no ambient activity exists.
+- `./bin/dev build` passed.
+- `tests/timewarp-nuru-tests/devcli/check-version-07-endpoint-fail-closed.cs` passed all 10 tests.
+- `tests/timewarp-nuru-tests/devcli/release-04-pipeline.cs` passed all 4 tests. The temporary local feed does not support duplicate skipping, so this does not verify a live symbol upload.
+- `tests/timewarp-nuru-tests/telemetry/telemetry-05-use-telemetry-command-spans.cs` passed all 10 tests.
+- `ganda repo audit --fix` passed after shortening the migration note to meet the 500-line cap. All 48 checks passed with two warnings (one live task could not be read and 104 written paths were unmatched).

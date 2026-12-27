@@ -181,6 +181,27 @@ public class CheckVersionEndpointFailClosedTests
     );
   }
 
+  public static async Task Only_the_pinned_version_can_resume_to_push_missing_symbols()
+  {
+    const string Version = "1.0.0-beta.15";
+    foreach (string? pinnedVersion in new string?[] { Version, null, "1.0.0-beta.14" })
+    {
+      await RunAsync
+      (
+        new CheckVersionCommand { Package = "TimeWarp.Nuru", SourceVersion = Version },
+        Versions(Version),
+        (testTerminal, handler) =>
+        {
+          handler.LastCheckVersionOutcome.ShouldBe(CheckVersionOutcome.AlreadyReleased);
+          Environment.ExitCode.ShouldBe(pinnedVersion == Version ? 0 : 1);
+          testTerminal.OutputContains("missing symbols").ShouldBe(pinnedVersion == Version);
+          testTerminal.OutputContains("Bump the version").ShouldBe(pinnedVersion != Version);
+        },
+        pinnedVersion
+      );
+    }
+  }
+
   public static async Task Distance_zero_keeps_the_already_released_failure()
   {
     string source = ReadSourceVersion();
@@ -373,7 +394,8 @@ public class CheckVersionEndpointFailClosedTests
   (
     CheckVersionCommand checkVersionCommand,
     (Func<HttpRequestMessage, HttpResponseMessage> NuGetOrg, Func<HttpRequestMessage, HttpResponseMessage>? GitHubPackages) feeds,
-    Action<TestTerminal, CheckVersionCommand.Handler> assert
+    Action<TestTerminal, CheckVersionCommand.Handler> assert,
+    string? pinnedVersion = null
   )
   {
     int originalExitCode = Environment.ExitCode;
@@ -390,7 +412,10 @@ public class CheckVersionEndpointFailClosedTests
         nuGetVersionService,
         new FixedConfig(BothFeeds),
         new PackableProjectService(testTerminal)
-      );
+      )
+      {
+        PinnedReleaseVersion = pinnedVersion
+      };
 
       await commandHandler.Handle(checkVersionCommand, CancellationToken.None);
       assert(testTerminal, commandHandler);

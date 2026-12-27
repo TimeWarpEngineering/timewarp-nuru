@@ -10,9 +10,8 @@
 // exports one command span. The OTLP endpoint stays unset here: a non-literal
 // OtlpEndpoint is ignored, and an unset OTEL_EXPORTER_OTLP_ENDPOINT exports
 // nothing. ServiceName is the literal timewarp-nuru-dev. OTEL_SERVICE_NAME
-// overrides it. IncomingTraceContext restores TRACEPARENT before RunAsync
-// because TelemetryBehavior parents its span to Activity.Current. Export follows
-// OTEL_EXPORTER_OTLP_ENDPOINT; TRACEPARENT and TRACESTATE join a parent process's trace.
+// overrides it. TelemetryBehavior reads TRACEPARENT and TRACESTATE to join
+// the parent process's trace when there is no ambient activity.
 // Bootstrap: dotnet run tools/dev-cli/dev.cs -- self-install, then direnv allow. A fresh clone
 // can check its setup first with: dotnet run tools/dev-cli/dev.cs doctor. Use dev --help or
 // dev --capabilities for the command list. Commands are endpoints discovered by
@@ -33,5 +32,4 @@ NuruApp nuruApp = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .Build();
 
-using IDisposable? incomingTraceDisposable = IncomingTraceContext.Restore();
 return await nuruApp.RunAsync(args);

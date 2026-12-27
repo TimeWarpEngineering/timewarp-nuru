@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-delivery-04:** Move the release pipeline into the shared DevCli package.
-- [ ] **RR-delivery-01:** A failed push of the last symbol package cannot be resumed.
+- [x] **RR-delivery-04:** Move the release pipeline into the shared DevCli package.
+- [x] **RR-delivery-01:** A failed push of the last symbol package cannot be resumed.
 
 ## What to do
 

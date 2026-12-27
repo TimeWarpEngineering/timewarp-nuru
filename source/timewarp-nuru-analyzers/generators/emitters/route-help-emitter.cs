@@ -17,8 +17,8 @@
 // leaves "git --help" as the group summary.
 // - The per-route help check runs at the start of each route's matching block; routes already printed by a
 //   shared-prefix check skip it so arguments are not handled twice.
-// - A route's literal prefix is the group prefix literals plus the pattern literals up to the first parameter
-//   or option; a route with no literals has no per-route help.
+// - Each RouteForm supplies its leading literals. Aliases answer --help at their own prefix and join
+//   shared-prefix help there. A spelling with no leading literals has no per-route help.
 // - Group prefix comparison is case-insensitive.
 // - The Description column of the parameters table is shown only when at least one parameter has a
 //   description.

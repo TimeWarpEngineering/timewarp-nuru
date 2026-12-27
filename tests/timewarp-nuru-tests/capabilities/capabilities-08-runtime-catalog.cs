@@ -50,7 +50,7 @@ public class CapabilitiesRuntimeCatalogTests
 
     CapabilitiesResponse catalogCapabilitiesResponse = nuruApp.CapabilitiesResponse;
 
-    catalogCapabilitiesResponse.Endpoints.Select(e => e.Pattern).ShouldBe(["rtc-endpoint-build"]);
+    catalogCapabilitiesResponse.Endpoints.Select(endpointCapability => endpointCapability.Pattern).ShouldBe(["rtc-endpoint-build"]);
 
     await Task.CompletedTask;
   }
@@ -137,7 +137,7 @@ public class CapabilitiesRuntimeCatalogTests
     CapabilitiesResponse noneCapabilitiesResponse = nuruApp.CapabilitiesResponse.FilterByGroup("missing");
     CapabilitiesResponse tooDeepCapabilitiesResponse = nuruApp.CapabilitiesResponse.FilterByGroup("kanban.list");
 
-    kanbanCapabilitiesResponse.Endpoints.Select(e => e.Pattern).ShouldBe(["kanban list", "kanban add {title}"]);
+    kanbanCapabilitiesResponse.Endpoints.Select(endpointCapability => endpointCapability.Pattern).ShouldBe(["kanban list", "kanban add {title}"]);
     noneCapabilitiesResponse.Endpoints.Count.ShouldBe(0);
     noneCapabilitiesResponse.Filter!.Group.ShouldBe("missing");
     tooDeepCapabilitiesResponse.Endpoints.Count.ShouldBe(0);
@@ -158,7 +158,7 @@ public class CapabilitiesRuntimeCatalogTests
       .Build();
 
     Dictionary<string, ReturnTypeCapability> returnTypes = nuruApp.CapabilitiesResponse.Endpoints
-      .ToDictionary(e => e.Pattern, e => e.ReturnType!);
+      .ToDictionary(endpointCapability => endpointCapability.Pattern, endpointCapability => endpointCapability.ReturnType!);
 
     AssertReturnType(returnTypes["rt-void"], "void", ReturnTypeKind.Unit);
     AssertReturnType(returnTypes["rt-task"], "void", ReturnTypeKind.Unit);
@@ -180,7 +180,7 @@ public class CapabilitiesRuntimeCatalogTests
       .Build();
 
     Dictionary<string, ReturnTypeCapability> returnTypes = nuruApp.CapabilitiesResponse.Endpoints
-      .ToDictionary(e => e.Pattern, e => e.ReturnType!);
+      .ToDictionary(endpointCapability => endpointCapability.Pattern, endpointCapability => endpointCapability.ReturnType!);
 
     AssertReturnType(returnTypes["rt-endpoint-text"], "string", ReturnTypeKind.Primitive);
     AssertReturnType(returnTypes["rt-endpoint-unit"], "TimeWarp.Mediator.Unit", ReturnTypeKind.Unit);
@@ -197,7 +197,7 @@ public class CapabilitiesRuntimeCatalogTests
       .Build();
 
     Dictionary<string, ReturnTypeCapability> returnTypes = nuruApp.CapabilitiesResponse.Endpoints
-      .ToDictionary(e => e.Pattern, e => e.ReturnType!);
+      .ToDictionary(endpointCapability => endpointCapability.Pattern, endpointCapability => endpointCapability.ReturnType!);
 
     AssertReturnType(returnTypes["rt-problem-text"], "string", ReturnTypeKind.Primitive);
     AssertReturnType(returnTypes["rt-problem-report"], "TimeWarp.Nuru.Tests.Core.CapabilitiesRuntimeCatalog.RtReport", ReturnTypeKind.Json);
@@ -205,7 +205,7 @@ public class CapabilitiesRuntimeCatalogTests
     await Task.CompletedTask;
   }
 
-  public static async Task Should_serialize_return_type_last_in_camel_case()
+  public static async Task Should_append_literal_words_after_return_type_in_camel_case()
   {
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
@@ -217,10 +217,12 @@ public class CapabilitiesRuntimeCatalogTests
 
     using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(testTerminal.Output);
     System.Text.Json.JsonElement endpoint = jsonDocument.RootElement.GetProperty("endpoints")[0];
-    System.Text.Json.JsonProperty lastJsonProperty = endpoint.EnumerateObject().Last();
-    lastJsonProperty.Name.ShouldBe("returnType");
-    lastJsonProperty.Value.GetProperty("name").GetString().ShouldBe("string");
-    lastJsonProperty.Value.GetProperty("kind").GetString().ShouldBe("primitive");
+    System.Text.Json.JsonProperty[] properties = [.. endpoint.EnumerateObject()];
+    properties[^2].Name.ShouldBe("returnType");
+    properties[^2].Value.GetProperty("name").GetString().ShouldBe("string");
+    properties[^2].Value.GetProperty("kind").GetString().ShouldBe("primitive");
+    properties[^1].Name.ShouldBe("literalWords");
+    properties[^1].Value.EnumerateArray().Single().GetString().ShouldBe("rt-json-shape");
   }
 
   public static async Task Should_roundtrip_return_type_and_tolerate_its_absence()
@@ -243,6 +245,7 @@ public class CapabilitiesRuntimeCatalogTests
         new EndpointCapability
         {
           Pattern = "ping",
+          LiteralWords = ["ping"],
           GroupPath = [],
           Kind = EndpointKind.Query,
           Parameters = [],
@@ -258,8 +261,10 @@ public class CapabilitiesRuntimeCatalogTests
 
     legacyCapabilitiesResponse.ShouldNotBeNull();
     legacyCapabilitiesResponse.Endpoints[0].ReturnType.ShouldBeNull();
+    legacyCapabilitiesResponse.Endpoints[0].LiteralWords.ShouldBeNull();
     json.ShouldContain("\"kind\": \"json\"");
     roundtrippedCapabilitiesResponse.ShouldNotBeNull();
+    roundtrippedCapabilitiesResponse.Endpoints[0].LiteralWords.ShouldBe(["ping"]);
     roundtrippedCapabilitiesResponse.Endpoints[0].ReturnType.ShouldNotBeNull();
     roundtrippedCapabilitiesResponse.Endpoints[0].ReturnType!.Name.ShouldBe("MyApp.Pong");
     roundtrippedCapabilitiesResponse.Endpoints[0].ReturnType!.Kind.ShouldBe(ReturnTypeKind.Json);

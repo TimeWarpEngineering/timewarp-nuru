@@ -14,6 +14,8 @@
 //   endpoint. The result records the filter and drops groups outside it.
 // - Null optional members (Groups, Examples, ReturnType, Destructive, LocalOnly, OpenWorld, Title,
 //   Details, Schema) mean "not declared" and are omitted from JSON rather than written as false or empty.
+// - LiteralWords contains the main spelling's literal words, including the group prefix. An empty array
+//   means no literal words. Null means the document came from an older CLI.
 // - Invocation.Standard is the single object every generated app emits: argv values override JSON
 //   values for the same name, and unknown JSON keys are an error.
 // - ReturnTypeKind mirrors the generated output strategy: Unit is no value, Primitive is a scalar

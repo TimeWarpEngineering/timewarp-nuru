@@ -7,7 +7,7 @@
 // Groups accumulate prefixes: "admin" + "config" = "admin config".
 // Routes within a group have the accumulated prefix prepended.
 // - Map extracts segments from the pattern only, without the prefix. The group prefix is stored separately
-//   and prepended by RouteDefinition.PositionalMatchSegments.
+//   and prepended by RouteForm for the main spelling.
 // - An invalid pattern is reported as a diagnostic by the interpreter and is never registered.
 #endregion
 

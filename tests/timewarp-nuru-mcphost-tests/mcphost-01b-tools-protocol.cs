@@ -73,14 +73,15 @@ public class McpHostToolsProtocolTests
 
   public static async Task Should_suffix_colliding_tool_names()
   {
-    EndpointCapability firstEndpointCapability = Endpoint("deploy {env}", EndpointKind.Command);
-    EndpointCapability secondEndpointCapability = Endpoint("deploy {env} {tag}", EndpointKind.Command);
+    EndpointCapability firstEndpointCapability = Endpoint("deploy {env}", ["deploy"]);
+    EndpointCapability secondEndpointCapability = Endpoint("deploy {env} {tag}", ["deploy"]);
     CapabilitiesResponse catalogCapabilitiesResponse = new() { Name = "x", Version = "1", Endpoints = [firstEndpointCapability, secondEndpointCapability] };
 
     string[] names = [.. NuruMcpToolCatalog.CreateTools(catalogCapabilitiesResponse).Select(nuruMcpToolDefinition => nuruMcpToolDefinition.Tool.Name)];
 
     names.ShouldBe(["deploy", "deploy_2"]);
-    NuruMcpToolCatalog.GetToolName(Endpoint("", EndpointKind.Command)).ShouldBe(NuruMcpHostOptions.DefaultRouteToolName);
+    NuruMcpToolCatalog.GetToolName(Endpoint("deploy {env}", null)).ShouldBe(NuruMcpHostOptions.DefaultRouteToolName);
+    NuruMcpToolCatalog.GetToolName(Endpoint("", [])).ShouldBe(NuruMcpHostOptions.DefaultRouteToolName);
     await Task.CompletedTask;
   }
 
@@ -286,11 +287,12 @@ public class McpHostToolsProtocolTests
 
   internal static void WriteViaTerminal(ITerminal terminal) => terminal.WriteLine("via terminal");
 
-  private static EndpointCapability Endpoint(string pattern, EndpointKind endpointKind) => new()
+  private static EndpointCapability Endpoint(string pattern, IReadOnlyList<string>? literalWords) => new()
   {
     Pattern = pattern,
     GroupPath = [],
-    Kind = endpointKind,
+    Kind = EndpointKind.Command,
+    LiteralWords = literalWords,
     Parameters = [],
     Options = []
   };

@@ -14,13 +14,17 @@ Confirmed RR-x-06 before editing. RouteDefinition splits the group for catalog, 
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T10:49:55Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ae4bff71-1b7d-4b03-afe9-0a6662803108, max-turns 120, artifacts verdict.json — 2026-12-27T10:53:05Z
 
+- Fix pass 2 addressed M1–M4. Removed the MCP pattern parser, documented the wire format, added a short-alias overlap regression and renamed the matcher partial to describe forwarding and positional arguments. M5 remains marked wontfix in round 1.
+
 ## Results
 
-Each route now supplies its primary spelling and aliases with independent specificity scores. Dispatch and overlap checks agree on their order. JSON binding, help and completion use the same parsed segments and prefixes. Generated capabilities carry optional literal words so MCP names omit fluent descriptions. Older catalogs without those words retain a fallback for simple patterns.
+Each route now supplies its primary spelling and aliases with independent specificity scores. Dispatch and overlap checks agree on their order. JSON binding, help and completion use the same parsed segments and prefixes. Generated endpoints publish the main spelling’s literal words, including group prefixes. MCP uses only these words to name tools, so descriptions cannot leak into names. Older catalogs still deserialize. Missing and empty word lists both produce the default tool name.
 
 ### How to validate
 
 Smoke by running the focused files below together with `./bin/dev test`. Expect `rb list` to beat a short parameterized alias, `rb --help` and JSON arguments to reach the aliased route, completion to offer `ship`, and the described fluent command to publish only `mh-show`.
+
+Initial implementation gates
 
 - `./bin/dev build` passed with zero warnings and errors after fixing analyzer diagnostics.
 - `./bin/dev test` passed all 71 tests in one sequential invocation.
@@ -32,6 +36,25 @@ Smoke by running the focused files below together with `./bin/dev test`. Expect 
   - `tests/timewarp-nuru-tests/routing/routing-43-raw-catchall.cs` passed 19.
   - `tests/timewarp-nuru-tests/generator/generator-78-member-and-type-names.cs` passed 5.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered a task store read failure and 103 unmatched written paths.
+
+Fix pass 2 gates
+
+Smoke by running `./bin/dev build` and then `Configuration=Release ./bin/dev test` with the files below in one call. Expect NURU_R003 to identify `rl` as unreachable behind `rl {filter?}`, MCP to use the default name when words are absent, and generated catalogs to append `literalWords` after `returnType` for the test route. Legacy JSON must still deserialize with null words.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test` passed seven files initially. Retried the four failures with `Configuration=Release` so the stdin harness could load the build task. Corrected TWA0023 names in three capabilities files and reran capabilities-08 after updating its JSON member order assertion. All 108 tests passed across the final runs.
+  - `tests/timewarp-nuru-tests/generator/generator-30-nuru-r003-overlap.cs` passed 11.
+  - `tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs` passed 11.
+  - `tests/timewarp-nuru-tests/routing/routing-28-group-alias.cs` passed 7.
+  - `tests/timewarp-nuru-tests/routing/routing-37-unknown-options.cs` passed 19.
+  - `tests/timewarp-nuru-tests/routing/routing-41-argv-fuzz-property.cs` passed 5.
+  - `tests/timewarp-nuru-tests/routing/routing-34-json-bind-invoke.cs` passed 10.
+  - `tests/timewarp-nuru-tests/capabilities/capabilities-01-basic.cs` passed 10.
+  - `tests/timewarp-nuru-tests/routing/routing-33b-json-args-stdin-and-defaults.cs` passed 5.
+  - `tests/timewarp-nuru-tests/capabilities/capabilities-02-integration.cs` passed 10.
+  - `tests/timewarp-nuru-tests/capabilities/capabilities-04-roundtrip.cs` passed 8.
+  - `tests/timewarp-nuru-tests/capabilities/capabilities-08-runtime-catalog.cs` passed 12.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 103 unmatched written paths.
 
 ### Review
 

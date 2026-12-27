@@ -5,8 +5,6 @@
 #region Design
 // - The AddServeRoute forward runs after argv parsing and type conversion (their errors stay local) and
 //   before the handler check, so a CLI whose handler lives only in the server still forwards.
-// - An alias route reuses the primary route's handler; the alias string fully replaces the group prefix and
-//   pattern literals, so only non-literal segments need extra matching.
 // - The option-forms set distinguishes option flags from option values (for example negative numbers).
 // - The positional array includes `--` only when the route explicitly expects it; a token after `--` is never
 //   an option value.

@@ -41,6 +41,13 @@ Fluent and attribute routes now pass through the same model checks before emissi
 
 Before upgrading Ganda from TimeWarp.Nuru 4.0.0-beta.31, address [timewarp-ganda task 954](https://github.com/TimeWarpEngineering/timewarp-ganda/blob/master/kanban/to-do/954-remove-ambiguous-optional-positionals-from-workspace-repo-add-and-update/task.md). Both `workspace repo add` (Path, Title) and `workspace repo update` (Title, Path) currently declare two optional positionals and will fail compilation with NURU_S002.
 
+### Review disposition
+
+- Accepted exceptions after 2 rounds at effort 3 with the general reviewer. No finding is open.
+- Fixed: M1 and M2 (bug), M4 and M5 (suggestion), M3 (nit).
+- Wontfix nits: M6 and M7 need setups no org repo has. M8 follows from checking routes in `ModelValidator`. M9 covers `documentation/user/features/routing.md:446` and `documentation/user/guides/best-practices.md:19`, which recommend two optional positionals. NURU_S002 already rejected those before this task.
+- Reasons are in `review/disposition.md`. Round results are in `review/round-1/` and `review/round-2/`.
+
 ### How to validate
 
 - Smoke with `./bin/dev build` and the focused `./bin/dev test` files below. Expect NURU_S006 after an optional followed by a required positional or literal, NURU_S002 for a second optional, and NURU_S001 for colliding command members. Check that the invalid routes are absent from generated source.
@@ -90,3 +97,4 @@ Before upgrading Ganda from TimeWarp.Nuru 4.0.0-beta.31, address [timewarp-ganda
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
+- Round 2: Done

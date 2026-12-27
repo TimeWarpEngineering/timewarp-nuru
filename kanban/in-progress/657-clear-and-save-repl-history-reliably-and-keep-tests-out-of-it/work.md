@@ -85,9 +85,13 @@ The REPL now appends each accepted command before execution and deletes persiste
 - Round 3 (effort 1, roster general) reviewed the fix delta dec63f984..746d3e8f7: M5 is fixed, because repl-04 is now in the standalone list. No new findings.
 - Disposition: clean after 3 rounds. Final counts: 3 bug, 1 suggestion and 1 nit, all fixed; 0 open; 0 wontfix. The rounds are under `review/round-1/`, `review/round-2/` and `review/round-3/`.
 - Fix pass 3 records repl-04 passing on its own. It does not record a run of the whole standalone driver with the new entry; the first such run is the CI `test-standalone` job. Round 3 ran no build, test or audit gate.
+- Round 4 (effort 1, roster general) reviewed the resume delta 746d3e8f7..b5b83004b: the merge of origin/master at 145cf23f0 and the change that writes a repeated command to disk even when the in-memory list skips it. M1 to M5 stay fixed. No new findings. The goal restatement still matches the task.
+- Disposition after round 4: clean. Final counts are unchanged: 3 bug, 1 suggestion and 1 nit, all fixed; 0 open; 0 wontfix. The round is under `review/round-4/`.
+- Round 4 ran no build, test or audit gate. CI on PR #489 for the merge commit a6abbec76 was still pending when the round ended.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Blocked — open M5
 - Round 3: Done
+- Round 4: Done

@@ -73,8 +73,12 @@ Smoke by running the protocol file below. Expect the second route to keep `deplo
 
 - Round 1 (effort 2, roster: general) reviewed 65f06b4d9. The restated goal matches the task, so there is no misread.
 - Open: 3 suggestions (M1 to M3) and 1 nit (M4). Wontfix: 1 nit (M5, constructed trigger). No bugs.
-- Disposition: pending a fix pass on M1, M2, M3 and M4. Findings are under `review/round-1/`.
+- Round 1 asked for a fix pass on M1, M2, M3 and M4. Findings are under `review/round-1/`.
+- Round 2 (effort 2, roster: general) reviewed the delta 65f06b4d9..0c98509cf, including the merge of origin/master. M1 to M4 are fixed and there are no new findings.
+- Final counts: 0 open. Fixed: 3 suggestions (M1 to M3) and 1 nit (M4). Wontfix: 1 nit (M5).
+- Disposition: accepted-exceptions. M5 (completion after a middle literal) is a constructed trigger that no route in this repo has. Findings are under `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
+- Round 2: Done

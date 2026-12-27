@@ -1,0 +1,35 @@
+## Goal (implementer restatement)
+
+Read registrations correctly across files, namespaces and assemblies
+- **RR-extract-01:** Constructed: a partial class can stop the generator, because nodes from another file are asked of the wrong semantic model.
+- **RR-extract-02:** Constructed: an in-project AddX method cannot be lowered when its service type is in a namespace.
+- **RR-extract-03:** Constructed: registering an instance is read as registering a type.
+- **RR-extract-10:** Constructed: the decompiler uses a method number from one assembly to read another.
+- Use one helper that returns the semantic model of a node's own file.
+- Pass service types as symbols, not names. Add an "instance" kind of registration, reported like a factory.
+- Match a method in the `lib/` assembly by type, name and parameters, not by its number in the reference assembly.
+
+## Session
+
+- 2026-12-27 Implement task 689 in the claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:02:27Z
+
+## Notes
+
+- Confirmed all four findings against the claimed tree. The type extraction helper now lives in service-extractor.type-resolution.cs.
+- Roslyn declaration IDs select the implementation overload by containing type, name, generic arity and parameter signature. Body checks and caching use that module's token.
+- Existing NURU054 cases caught inaccessible implementations during the symbol refactor. Bind the decompiled body with access checks deferred to the app compilation.
+- The original test file exceeded the repository line limit with the new cases. Generator 82 runs separately in standalone CI.
+
+## Results
+
+The generator now binds partial declarations in their own files and keeps service and implementation symbols through AddX lowering. Source-generated DI reports supplied instances and factories as NURU053 and skips constructing them. When a package supplies reference and implementation DLLs, the decompiler resolves the matching overload in the implementation before reading its body.
+
+### How to validate
+
+- Smoke with `./bin/dev build` — passed with zero warnings and errors.
+- Smoke with `./bin/dev test tests/timewarp-nuru-tests/generator/generator-42-extension-method-lowering-diagnostics.cs tests/timewarp-nuru-tests/generator/generator-82-registration-extraction.cs` in one call.
+  - `generator-42-extension-method-lowering-diagnostics.cs` — 10 passed. Expect existing extension lowering and NURU052/NURU054 diagnostics to hold.
+  - `generator-82-registration-extraction.cs` — 4 passed. Expect a cross-file route, namespaced construction, NURU053 for instances and a method group, and the wanted implementation despite a decoy overload.
+  - `tests/ci-standalone/run-standalone-tests.cs` is a CI driver without a standalone Jaribu guard. CI runs it.
+- `ganda repo audit --fix` — passed 47 checks, 0 failures, 3 warnings. The report noted a live task store read failure, unmatched paths and another active kitchen.

@@ -44,3 +44,9 @@ The workflow now uses Git.FindRoot() so that running from a subfolder finds the 
 - Findings: 0 bugs, 0 suggestions, 0 nits. None open, fixed or wontfix.
 - The goal restatement matches the task. The reviewer read the diff and the record above and ran no build, test or audit.
 - Paths: `review/review-framework.md` and `review/round-1/`.
+
+## Parked
+
+2026-12-27 at ci: PR #496 CI still pending after wait timeout; refusing merge.
+
+No failing command output.

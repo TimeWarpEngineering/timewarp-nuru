@@ -15,6 +15,7 @@
 
 The hosts share internal core types through friend assembly grants. ConsoleRedirect lives beside NuruConsoleRouter so process writer access stays in the existing console boundary. MCP uses the same stderr-first error ordering for both paths. Fixed TWA0023 naming diagnostics in four MCP test files to run the focused suites. The sample build needed Configuration=Release to locate the build task produced by dev build.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T18:23:10Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6f962570-4909-4719-8b97-9c4023482eb6, max-turns 120, artifacts verdict.json — 2026-12-27T18:26:22Z
 
 ## Results
 
@@ -34,3 +35,7 @@ Smoke the served app with CLI and MCP calls, then exercise local MCP JSON tools,
 - `Configuration=Release ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-03-served-app.cs` passed 1 after the default Debug sample build failed with MSB4062.
 - `./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-04-concurrency.cs` passed 6.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. Removed obsolete suppression entries.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3

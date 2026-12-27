@@ -1,0 +1,57 @@
+## Goal (implementer restatement)
+
+Emit code that always compiles and is the same in every build
+- **RR-emit-04:** Generated source differs from one build process to the next.
+- **RR-emit-06:** Constructed: emitted code is patched and named with string replacement, which can produce code that does not compile.
+- **RR-extract-08:** Constructed: an options validator that generated code cannot construct is emitted anyway.
+- **RR-extract-09:** Constructed: copied source text is made safe to move in one place only.
+- **Confirm first:** extract-08. A validator that is not accessible, or that needs constructor arguments, is emitted with `new`.
+- Use the index of the alias in its label, and ban `string.GetHashCode` in the analyzer project. This part is small and can go first.
+- Prefix emitted locals, use one name sanitizer, and qualify every piece of copied source.
+- Require an options validator to be accessible, with an accessible constructor without parameters.
+- **Done when** a table test compiles the emitted code for each case.
+- Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
+- Change only what this card names. Stop before a release.
+- A finding that the review marked as not confirmed needs a check first: RR-extract-08. If it does not hold in the current code, drop that part and say so in `work.md`.
+
+## Session
+
+Confirmed RR-extract-08. FindValidatorForOptionsType accepts private nested validators and validators with only parameterized constructors. Both reach generated construction.
+
+The current emitters still used process-specific hashes, replacement inside conversion and client expressions, and unprefixed bindings. The copied expressions still depended on their original scope. The review's endpoint line numbers have moved. Validator selection happens in HandlerExtractor and construction in ServiceResolverEmitter.
+
+Kept user imports. The search project reproduced CS0433 when two logging assemblies exposed LoggingBuilderExtensions. The qualifier keeps extension syntax for ambiguous containers and qualifies the arguments. Conditional and ref extension calls can also need imports. Repeated typed HTTP registrations share one field and use the first configuration.
+
+The first test location exceeded the 500-line limit. Moved the cases into the existing member and type name compilation harness and restored generator-75 unchanged. The table uses an interface for the generic service so Nuru recognizes it as an injected dependency.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:38:38Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:42:49Z
+- Conflict: verify found origin/master (5a7dd7e6d) conflicting in source/timewarp-nuru-analyzers/generators/emitters/handler-invoker-emitter.output.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T09:38:42Z
+
+## Results
+
+Use route-local alias indexes and ban string hashes in the analyzer. Prefix route bindings, encode full service type names, emit each typed HTTP field once, and preserve the original client parameter. Generate nullable conversions directly from the conversion map. Filter out validators that generated code cannot construct and qualify copied source in its original semantic context.
+
+### How to validate
+
+Smoke by running the build and the four generator files below together with `./bin/dev test`. Expect generated consumers to compile with indexed labels, colliding route names, nullable characters, closed generic services, shared clients and aliased references. Expect only accessible parameterless validators to be constructed.
+
+- `./bin/dev build` passed with zero warnings and errors after correcting analyzer diagnostics and the ambiguous logging extension call.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-39-keyword-param-identifiers.cs` passed 2 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-44-referenced-type-arguments.cs` passed 2 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-68-add-logging-call-shapes.cs` passed 8 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-78-member-and-type-names.cs` passed 5 tests on the final fixture run.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The output flagged an unavailable live-task store and unmatched written paths, and reported another active walk.
+
+#### Verify fix pass
+
+Merged origin/master at e1c738282 into the task branch. Both handler argument paths now pass prefixed binding locals through RouteArgument so omitted arguments retain their C# defaults.
+
+Smoke with `./bin/dev build` and one `./bin/dev test` invocation with the files below. Expect keyword bindings to compile and omitted arguments to use the same defaults for argv, JSON and behavior commands.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/timewarp-nuru-tests/generator/generator-31-m7-param-mismatch.cs` passed 1 test.
+- `tests/timewarp-nuru-tests/generator/generator-39-keyword-param-identifiers.cs` passed 2 tests.
+- `tests/timewarp-nuru-tests/generator/generator-62-delegate-behavior-command-classes.cs` passed 2 tests.
+- `tests/timewarp-nuru-tests/generator/generator-78-member-and-type-names.cs` passed 5 tests.
+- `tests/timewarp-nuru-tests/routing/routing-03-optional-parameters.cs` passed 15 tests.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The report mentioned a concurrent walk, a live-task store read failure and 103 unmatched paths.

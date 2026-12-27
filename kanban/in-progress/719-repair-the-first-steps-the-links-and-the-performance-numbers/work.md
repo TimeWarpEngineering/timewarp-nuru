@@ -55,6 +55,14 @@ The README and getting-started guide install Nuru 4.0 prereleases and give runna
 - Smoke — Run `./bin/dev verify-samples --category hybrid`. Expect valid relative Markdown links and four successful sample builds. Both passed.
 - `ganda repo audit --fix` passed after the merge resolved the baseline refusal. All 47 checks passed with three warnings about other task kitchens, a task store read and 32 unmatched paths.
 
+### Review disposition
+
+- Two rounds, effort 3, one general reviewer. Outcome: accepted-exceptions, with no open findings.
+- Fixed: three suggestions (M1, M2, M3) and two nits (M4, M5).
+- Wontfix: one nit (M6). documentation/developer/guides/aot-compilation.md:214 still says `~4KB` per command. The card does not name this developer guide, and no scanned page links to it.
+- Records: review/review-framework.md, review/round-2/merged.md and review/disposition.md.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
+- Round 2: Done

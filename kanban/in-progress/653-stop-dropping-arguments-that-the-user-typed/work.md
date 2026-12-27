@@ -22,6 +22,7 @@ Checked the current emitter, syntax locator, startup branch, routing tests and t
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T00:34:35Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T00:39:19Z
 - Conflict: verify found origin/master (c9188f689) conflicting in changelog.md; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T00:34:42Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T00:44:32Z
 
 ## Results
 
@@ -75,12 +76,22 @@ Merged origin/master at c9188f689 into task 653 and kept the task branch's updat
 - `tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` passed 23.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three notices about task 654, a task store read failure and 104 unmatched paths.
 
+#### Round 2 fix (M7)
+
+Corrected the agent invocation guide to match how Nuru handles slash-prefixed values. Smoke the `deploy {env}` route with each spelling below. Expect `--json-args={}` and `--json-args:{}` to exit 1. Expect `/json-args={}` and `/json-args:{}` to reach the handler unchanged and exit 0.
+
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/routing/routing-33-json-args.cs` passed all 15 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one task store read failure and 104 unmatched paths.
+
 ### Review
 
 - Round 1, effort 2, axis general, reviewed `ea07cf0ac`. Not dispositioned. Open: 3 bugs (M1, M2, M3), 2 suggestions (M4, M5), 1 nit (M6).
 - M1 to M3 are existing test files the recorded run did not include: generator-13 fails 2 of 5, routing-43 fails 1 of 18, and routing-12 fails 3 of 11 when run alone.
 - The restatement matches the task. No misread.
+- Round 2, effort 3, axis general, reviewed `848ee2d66`. Not dispositioned. Fixed: M1 to M6. Open: 1 suggestion (M7), `documentation/user/features/agent-invocation.md:155` still says `/json-args=` and `/json-args:` exit 1.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+- Round 2: Blocked — open M7

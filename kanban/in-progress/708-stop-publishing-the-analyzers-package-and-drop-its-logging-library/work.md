@@ -21,6 +21,7 @@ Verified the current pack items and warning settings. The main project is source
 Removed the unused central version for the two deleted references. Test apps disable blanket warning promotion, so they explicitly promote CS8785. Two packaging fixtures failed compilation with TWA0023. Renamed only the lambda parameters in those tests and reran both.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T13:26:40Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:47:25Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session aeef1289-183f-4eaa-ada5-fb039562f0c9, max-turns 120, artifacts verdict.json — 2026-12-27T13:49:56Z
 
 ### Resume 2026-12-27
 
@@ -52,3 +53,15 @@ TimeWarp.Nuru now ships the analyzer and its decompiler without the unused loggi
 - tests/timewarp-nuru-mcphost-tests/mcphost-02-calculator-parity.cs passed.
 - tests/timewarp-nuru-mcphost-tests/mcphost-04-schema-fidelity.cs passed.
 - `ganda repo audit --fix` passed with 47 passes, zero failures and three notices covering other live tasks, a task store read and unmatched written paths.
+
+### Review
+
+- Round 1 (effort 2, roster general) reviewed d5bdda817. It left two suggestions open for a fix pass: M1, the DevCli consumer check still pins SourceGenerators beta.23, and M2, the changelog and DevCli migration notes do not cover the change. Zero bugs, zero nits. No disposition yet.
+
+## Learnings
+
+- Misread: the restatement left out two instructions from the resume note, to merge origin/master first and to put the package update in its own commit before the card's change. Commit eef71d2a3 holds both the package pins and the packaging change. The Session section explains why history was kept and why master was not merged. Product behavior is not affected.
+
+## Review
+
+- Round 1: Blocked — open M1, M2

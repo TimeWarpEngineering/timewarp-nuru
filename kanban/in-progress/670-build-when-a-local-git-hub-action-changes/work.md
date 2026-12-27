@@ -2,6 +2,7 @@
 
 - Implementation: Codex, task 670 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T05:40:11Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1eaff3d0-040c-4397-9f93-a491cfd3611b, max-turns 80, artifacts verdict.json — 2026-12-27T05:41:52Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +14,10 @@
 - timewarp-architecture lists the folder by hand and can delete that line when it takes the new version.
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -27,6 +32,12 @@ Pull requests that change only a local GitHub action now require a build and tes
 
 - Smoke — Run `./bin/dev test tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs`.
 - Expect — `.github/actions/setup-dotnet/action.yml` alone requires a build, adjacent `.github/actions-extra/` stays excluded, and the eight push exclusions match the manifest regardless of order.
+
+### Review
+
+- Round 1 (effort 1, roster: general), commit 720aab49b: no bugs, 2 open suggestions. The restated goal matches the task.
+- M1: the packaged DevCli readme still says local actions skip the build. M2: the changelog and migration notes do not mention the new default.
+- Disposition: pending a fix pass for M1 and M2. See `review/round-1/`.
 
 ### Gates
 

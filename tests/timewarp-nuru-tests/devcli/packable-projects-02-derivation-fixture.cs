@@ -102,7 +102,7 @@ public class PackableProjectDerivationFixtureTests
         .GetPackableProjectsAsync(root, CancellationToken.None)
         .ConfigureAwait(false);
 
-      result.Select(p => p.PackageId).ShouldBe(["Fake.A", "Fake.C"]);
+      result.Select(packableProject => packableProject.PackageId).ShouldBe(["Fake.A", "Fake.C"]);
       testTerminal.ErrorContains("Evaluating 3 projects for IsPackable…").ShouldBeTrue();
     }
     finally

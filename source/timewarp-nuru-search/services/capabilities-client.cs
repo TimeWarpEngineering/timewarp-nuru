@@ -41,6 +41,12 @@ public sealed partial class CapabilitiesClient
       return null;
     }
 
+    if (commandOutput.NotFound)
+    {
+      LogStartFailed(Logger, null, cliPath);
+      return null;
+    }
+
     if (!commandOutput.Success)
     {
       LogCliFailed(Logger, cliPath, commandOutput.ExitCode);
@@ -81,7 +87,7 @@ public sealed partial class CapabilitiesClient
   }
 
   [LoggerMessage(LogLevel.Warning, "Failed to start CLI {CliPath}")]
-  private static partial void LogStartFailed(ILogger logger, Exception exception, string cliPath);
+  private static partial void LogStartFailed(ILogger logger, Exception? exception, string cliPath);
 
   [LoggerMessage(LogLevel.Warning, "CLI {CliPath} returned exit code {ExitCode}")]
   private static partial void LogCliFailed(ILogger logger, string cliPath, int exitCode);

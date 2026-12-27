@@ -1,7 +1,7 @@
 #!/usr/bin/env -S dotnet --
 
 #region Purpose
-// Pins CiRunPromotion.VerifyPackageSet, which checks a downloaded artifact holds the expected packages.
+// Check build output cleanup and the package comparison shared with downloaded artifacts.
 #endregion
 
 #region Design
@@ -38,7 +38,36 @@ public class PackageSetVerificationTests
   ];
 
   private static IReadOnlyList<string> ExpectedFileNamesFor(IReadOnlyList<PackableProject> projects, string version) =>
-    [.. projects.Select(p => $"{p.PackageId}.{version}.nupkg")];
+    [.. projects.Select(packableProject => $"{packableProject.PackageId}.{version}.nupkg")];
+
+  public static async Task Build_clears_old_and_matching_packages_but_keeps_other_files()
+  {
+    DirectoryInfo repoDirectoryInfo = Directory.CreateTempSubdirectory("package-set-");
+    try
+    {
+      string repoRoot = repoDirectoryInfo.FullName;
+      PackageSetCheck.ClearPreviousPackages(repoRoot);
+
+      string packages = Path.Combine(repoRoot, "artifacts", "packages");
+      Directory.CreateDirectory(packages);
+      string oldPackage = Path.Combine(packages, "TimeWarp.Nuru.3.0.0-beta.71.nupkg");
+      string matchingPackage = Path.Combine(packages, $"TimeWarp.Nuru.{Version}.nupkg");
+      string otherFile = Path.Combine(packages, "notes.txt");
+      await File.WriteAllTextAsync(oldPackage, "old");
+      await File.WriteAllTextAsync(matchingPackage, "matching");
+      await File.WriteAllTextAsync(otherFile, "keep");
+
+      PackageSetCheck.ClearPreviousPackages(repoRoot);
+
+      File.Exists(oldPackage).ShouldBeFalse();
+      File.Exists(matchingPackage).ShouldBeFalse();
+      File.Exists(otherFile).ShouldBeTrue();
+    }
+    finally
+    {
+      repoDirectoryInfo.Delete(recursive: true);
+    }
+  }
 
   public static async Task Exact_match_of_all_five_packages_is_a_match()
   {

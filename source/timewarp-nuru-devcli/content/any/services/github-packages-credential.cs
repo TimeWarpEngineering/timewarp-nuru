@@ -8,8 +8,8 @@
 // the run token as GH_TOKEN; a local shell usually has only the gh login.
 // Source names where the token came from, so a refusal can say which
 // credential lacked read:packages without printing the token. A missing gh
-// (Win32Exception), a failing `gh auth token` or blank output all mean "no
-// token": the caller then refuses, it never treats the feed as empty.
+// (NotFound), another launch failure, a failing `gh auth token` or blank output
+// all mean "no token". The caller then refuses, it never treats the feed as empty.
 #endregion
 
 namespace DevCli;

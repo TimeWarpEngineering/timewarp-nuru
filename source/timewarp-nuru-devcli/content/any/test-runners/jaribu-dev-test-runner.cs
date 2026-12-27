@@ -92,7 +92,7 @@ internal sealed class JaribuDevTestRunner : IDevTestRunner
     DotNetRunBuilder dotNetRunBuilder = DotNet.Run()
       .WithConfiguration(Configuration)
       .WithNoCache()
-      .WithFile(runfile)
+      .WithTarget(RunTarget.File(runfile))
       .WithWorkingDirectory(devTestContext.RepoRoot)
       .WithNoValidation();
 

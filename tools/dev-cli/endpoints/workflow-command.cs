@@ -22,8 +22,7 @@
 // code=false. --stage all (the local default) asks the same question first and
 // stops before attestation when the answer is skip. The single stages never
 // re-ask: the changes job already did. Repo additions to the rule live in
-// dev.jsonc (.tools/timewarp/dev-cli/dev.jsonc, else the pilot .tools/devcli/dev.jsonc,
-// else the legacy .timewarp/dev.jsonc) under pullRequestBuild.
+// .tools/timewarp/dev-cli/dev.jsonc under pullRequestBuild.
 // Green-key ledger: --stage green-key logs hit or
 // miss and writes green_key_run. The workflow skips stages on skip, runs only
 // the build stage on pack-only, and runs every stage on full. --stage
@@ -341,7 +340,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         bool buildOk = await WorkflowStageSpan.InStageAsync(mode, "build", async () =>
         {
           string label = BeginStep(++stepNumber, stepNames);
-          BuildCommand.Handler buildHandler = new(Terminal);
+          BuildCommand.Handler buildHandler = new(Terminal, PackableProjectService);
           await buildHandler.Handle(new BuildCommand(), CancellationToken.None);
 
           if (!VerifyBuiltPackages(repoRoot))

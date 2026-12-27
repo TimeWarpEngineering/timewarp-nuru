@@ -163,7 +163,10 @@ NuruApp app = NuruApp.CreateBuilder()
 
     // History
     options.PersistHistory = true;          // Save history between sessions
-    options.HistoryFilePath = "~/.myapp_history";  // Custom history file
+    // Nuru uses the path as supplied. Resolve the home directory explicitly.
+    options.HistoryFilePath = Path.Combine(
+      Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+      ".myapp_history");
     options.MaxHistorySize = 1000;          // Maximum history entries
 
     // Behavior

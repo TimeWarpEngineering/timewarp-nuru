@@ -59,22 +59,9 @@ cache below; a check may read it too.
 
 ## Skip a tree that already passed
 
-A slow check (a compile, a focused test) need not rerun on a tree that already passed. Turn on
-DevCli's tree stamp in the same partial class:
-
-```csharp
-internal static partial class DevAuditChecks
-{
-  static partial void ConfigurePassCache(ref IDevAuditPassCache? devAuditPassCache) =>
-    devAuditPassCache = DevAuditTreeStamp.Create();
-}
-```
-
-The key is SHA-256 of `git ls-tree HEAD` without the `kanban` entry, plus `dotnet --version`.
-A kanban-only commit keeps the key; a change outside `kanban/` (untracked files included)
-has no key, so that run runs every check. `DevAuditTreeStamp.Create("kanban", "docs")` names
-other top-level entries to leave out. The last passing key is stored in
-`artifacts/dev-audit/passed.key` (keep `artifacts/` gitignored).
+A repository can supply an `IDevAuditPassCache` through `DevAuditChecks.ConfigurePassCache`.
+Its `KeyAsync` identifies the inputs or returns null to run all checks without caching.
+With a key, `HasPass` determines whether the checks can be skipped.
 
 ```
 dev audit: these inputs already passed (3f9c0a1b2d4e); nothing run. --force runs every check.
@@ -82,9 +69,9 @@ dev audit: these inputs already passed (3f9c0a1b2d4e); nothing run. --force runs
 
 - `--force` runs every check; a passing forced run records the key again.
 - A pass is recorded only when every check passed. A failed run records nothing and keeps
-  the earlier pass file as it was, so a fail is never read back as a pass.
-- A cache whose `KeyAsync` throws counts as no key: the run goes ahead (`-v` prints why).
-- Your own `IDevAuditPassCache` works the same way, for a key the tree stamp does not cover.
+  the earlier pass intact.
+- If `KeyAsync` throws, the runner proceeds without caching (`-v` prints why).
+  Cancellation and exceptions from `HasPass` or `RecordPass` propagate.
 
 ## Run a subset in process
 

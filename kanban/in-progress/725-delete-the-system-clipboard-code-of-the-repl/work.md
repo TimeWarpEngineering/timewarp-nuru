@@ -9,6 +9,7 @@
 - Change only what this card names. Stop before a release.
 
 ## Session
+- On 2026-12-28, merged origin/master (2ac098f78) into task 725. Preserved both changelog entries and retained the newer task record with the round 1 fixes.
 - Fix pass 2 on 2026-12-28. Confirmed only tests still call the clipboard insertion method. Addressed M1 and M2 together.
 - Resumed 2026-12-28 after the Amuru decision. Retained capability search and its process execution unchanged.
 
@@ -58,3 +59,12 @@ Removed the REPL's system clipboard helpers, Paste action, Ctrl+V bindings and u
 - M1: `changelog.md` now documents the removed `Paste` action and Ctrl+V bindings. M2: `MultilineBuffer.InsertText` and its private helper were removed along with their insertion tests.
 - The goal restatement matches the task. No misread.
 - Findings: `review/round-1/merged.md` (written by the host).
+
+### Merge conflict validation
+
+- Compared the merged changelog with both parents. It preserves every line from master and adds the original task 725 migration entry exactly once.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` passed in one invocation.
+  - `green-key-01-rules.cs` passed 23 of 23.
+  - `pull-request-build-01-classifier.cs` passed 24 of 24.
+- `ganda repo audit --fix` passed 47 checks with 0 failures. The three notices concern task 663 in progress, one unreadable live task and 32 unmatched paths.

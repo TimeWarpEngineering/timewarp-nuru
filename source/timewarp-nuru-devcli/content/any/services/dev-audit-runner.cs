@@ -13,8 +13,8 @@
 // Each check gets the DevAuditContext (repo root, --force, --verbose).
 // With a pass cache, the runner asks for the inputs' key before any check runs. A recorded
 // pass for that key (and no --force) prints SkippedLine and runs nothing. The key is
-// recorded only when every check passed. A cache that throws counts as "no key": the run
-// goes ahead and records nothing, so a broken cache never skips a run. With no cache (the
+// recorded only when every check passed. A non-cancellation exception from KeyAsync
+// counts as no key. Exceptions from HasPass and RecordPass propagate. With no cache (the
 // route in a repo that set none, or an in-process subset run) nothing is read or recorded.
 // An empty check list never touches the cache.
 //

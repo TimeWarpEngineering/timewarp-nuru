@@ -46,7 +46,7 @@ public class McpHostCalculatorParityTests
     foreach (EndpointCapability endpointCapability in catalogCapabilitiesResponse.Endpoints)
     {
       string name = NuruMcpToolCatalog.GetToolName(endpointCapability);
-      McpClientTool mcpClientTool = tools.Single(t => t.Name == name);
+      McpClientTool mcpClientTool = tools.Single(mcpClientTool => mcpClientTool.Name == name);
       Tool protocolTool = mcpClientTool.ProtocolTool;
 
       protocolTool.Description.ShouldBe(endpointCapability.Description);
@@ -54,13 +54,13 @@ public class McpHostCalculatorParityTests
       JsonElement.DeepEquals(protocolTool.InputSchema, NuruMcpToolCatalog.CreateInputSchema(endpointCapability)).ShouldBeTrue(name);
 
       JsonElement properties = protocolTool.InputSchema.GetProperty("properties");
-      string[] members = [.. endpointCapability.Parameters.Select(p => p.Name), .. endpointCapability.Options.Select(o => o.Name)];
-      properties.EnumerateObject().Select(p => p.Name).ShouldBe(members, name);
+      string[] members = [.. endpointCapability.Parameters.Select(parameterCapability => parameterCapability.Name), .. endpointCapability.Options.Select(optionCapability => optionCapability.Name)];
+      properties.EnumerateObject().Select(jsonProperty => jsonProperty.Name).ShouldBe(members, name);
 
       string[] required =
       [
-        .. endpointCapability.Parameters.Where(p => p.Required).Select(p => p.Name),
-        .. endpointCapability.Options.Where(o => o.Required && !o.IsFlag).Select(o => o.Name)
+        .. endpointCapability.Parameters.Where(parameterCapability => parameterCapability.Required).Select(parameterCapability => parameterCapability.Name),
+        .. endpointCapability.Options.Where(optionCapability => optionCapability.Required && !optionCapability.IsFlag).Select(optionCapability => optionCapability.Name)
       ];
       string[] schemaRequired = protocolTool.InputSchema.TryGetProperty("required", out JsonElement r)
         ? [.. r.EnumerateArray().Select(v => v.GetString()!)]
@@ -130,17 +130,17 @@ public class McpHostCalculatorParityTests
     return new CallToolRequestParams
     {
       Name = name,
-      Arguments = jsonDocument.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone())
+      Arguments = jsonDocument.RootElement.EnumerateObject().ToDictionary(jsonProperty => jsonProperty.Name, jsonProperty => jsonProperty.Value.Clone())
     };
   }
 
   private static string Text(CallToolResult callToolResult) =>
-    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(c => c.Text));
+    string.Join("\n", callToolResult.Content.OfType<TextContentBlock>().Select(textContentBlock => textContentBlock.Text));
 
   private static async Task<CapabilitiesResponse> ReadCapabilitiesAsync()
   {
     CommandOutput commandOutput = await DotNet.Run()
-      .WithFile(CalculatorPath())
+      .WithTarget(RunTarget.File(CalculatorPath()))
       .WithArguments("--capabilities")
       .WithNoValidation()
       .CaptureAsync();

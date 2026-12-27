@@ -6,8 +6,8 @@
 #region Design
 // Find walks PATH itself (PATHEXT on Windows) so "is it installed" costs no process start and
 // never runs an unknown binary. RunAsync wraps Shell.Builder with WithNoValidation and turns a
-// missing executable (Win32Exception) into null, so a check reports "not found" instead of
-// throwing. Every command a check runs here is local: no network call on the default run.
+// missing executable (NotFound) or other start failure (Win32Exception) into null. A check can
+// then report "not found". Every command a check runs here is local: no network call on the default run.
 // NewestFile skips bin and obj folders, which hold build output rather than sources.
 #endregion
 
@@ -63,12 +63,13 @@ internal static class DevDoctorPath
   {
     try
     {
-      return await Shell.Builder(executable)
+      CommandOutput commandOutput = await Shell.Builder(executable)
         .WithArguments(arguments)
         .WithWorkingDirectory(workingDirectory)
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
+      return commandOutput.NotFound ? null : commandOutput;
     }
     catch (System.ComponentModel.Win32Exception)
     {

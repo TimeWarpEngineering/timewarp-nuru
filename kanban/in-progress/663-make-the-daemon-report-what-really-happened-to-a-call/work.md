@@ -1,0 +1,45 @@
+## Goal (implementer restatement)
+
+Make the daemon report what really happened to a call
+- **RR-hosts-05:** A call that arrives as the server goes idle is cancelled or fails.
+- **RR-hosts-07:** Constructed: one failed connection can stop the server or go unanswered.
+- **RR-hosts-08:** Constructed: serve --stop says the server stopped when it still answers after 10 seconds.
+- **RR-hosts-09:** A failed forward looks the same as a failed command.
+- **RR-hosts-10:** The reason a background server failed to start is thrown away.
+- **Confirm first:** hosts-08. `StopAsync` returns true when the server still answers after its deadline.
+- Return closed results: for a forwarded call (run here, completed, not started, lost after sending) and for a stop (not running,
+  stopped, still answering).
+- Count a connection from accept. Make "go idle" and "take a call" one step under a lock, and answer a late call with `stopping`.
+- Keep serving after one failed connection or malformed request. Add the child's error output to the launch failure message.
+- **Done when** a loop of calls around a short idle timeout never loses a call without saying so.
+
+## Session
+
+2026-12-28 — Confirmed RR-hosts-08 before editing. StopAsync returned true after ten seconds of successful pings and the CLI printed success. The listener closes before running calls finish. Confirmed the other four findings in the claimed tree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), audit deferred to verify — 2026-12-27T17:21:02Z
+
+## Notes
+
+The forwarder now returns a non-null result. Custom forwarders should use `NuruForwardResult.RunHere()` for local execution. Client stop callers must handle `NuruDaemonStopResult` instead of a Boolean. The generated CLI still uses the existing int-returning stop route and nullable exit-code forwarding helper. Auto can execute locally after an explicit pre-execution refusal. An ambiguous disconnect never triggers a retry.
+
+The first test run exposed existing TWA0023 lambda names in the daemon fixtures and CA2025 in the new stop test. Fixed those without suppressions. The sample build looked for a Debug build task after the Release build. The test now reports both output streams on build failure and passed with Configuration=Release.
+
+## Results
+
+The daemon counts accepted connections under the idle lock and replies `stopping` when shutdown wins. It continues serving after accept errors and malformed requests. Forwarding distinguishes local execution, command completion, safe refusal, and a lost reply. The CLI reports a server still answering after the stop deadline as a failure and includes the child's stderr when startup fails.
+
+### How to validate
+
+Smoke — Run the targeted files below in one `Configuration=Release ./bin/dev test` invocation after building. The socket tests send malformed requests, hold five partial calls across a 250 ms timeout, drop a reply, and keep a server answering for ten seconds. The sample tries to bind an occupied socket path.
+
+Expect — All five slow calls return 3 and the server then exits idle. A refusal, lost reply, and command exit 1 have distinct outcomes. A still-answering server returns CLI exit 1. Failed launch output includes the child's bind error.
+
+- `./bin/dev build` passed with zero warnings and errors after correcting naming, comment placement and braces.
+- `./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-01-server.cs` passed 9 tests.
+- `./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-01b-server-build-identity.cs` passed 13 tests.
+- `./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-02-forwarding.cs` passed 14 tests.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-03-served-app.cs` passed 1 test.
+- `./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-04-concurrency.cs` passed 6 tests.
+- `./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-05-lazy-singletons.cs` passed 5 tests.
+- `./bin/dev test tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs` passed 10 tests.
+- 2026-12-27T17:20:57Z — `ganda repo audit --fix` reported 46 passed checks and 3 warnings. Its only blocking check was source-file-line-cap. The unchanged shrink-only baseline retains ten entries removed on origin/master. Verify must reconcile the default branch and repeat the audit.

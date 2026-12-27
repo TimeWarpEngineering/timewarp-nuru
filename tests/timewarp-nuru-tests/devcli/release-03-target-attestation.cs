@@ -89,7 +89,7 @@ public class ReleaseTargetAttestationTests
     {
       using TestTerminal testTerminal = new();
       ReleasePipeline releasePipeline = new(testTerminal, nuGetVersionService,
-        new RepoConfigService(testTerminal), new PackableProjectService(testTerminal));
+        new RepoConfigService(), new PackableProjectService(testTerminal));
       ReleasePipeline.AttestationStepResult attestationStepResult = await releasePipeline.RunAttestationPolicyStepAsync(
         fixture.Root, "warn", AttestationMode.Warn, ciMode);
       attestationStepResult.ShouldAbort.ShouldBeFalse();

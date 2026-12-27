@@ -125,7 +125,7 @@ internal sealed partial class ReleasePipeline
 
   private sealed record TagPinOutcome(TagPinStatus TagPinStatus, string? TagCommit, string? HeadCommit, string? Detail);
 
-  private enum LocateRunStatus
+  internal enum LocateRunStatus
   {
     Found,
     GhUnavailable,
@@ -133,7 +133,7 @@ internal sealed partial class ReleasePipeline
     NoMatchingRun
   }
 
-  private sealed record LocateRunOutcome(LocateRunStatus LocateRunStatus, string HeadSha, IReadOnlyList<CiRunSummary> CandidateRuns, string? Detail);
+  internal sealed record LocateRunOutcome(LocateRunStatus LocateRunStatus, string HeadSha, IReadOnlyList<CiRunSummary> CandidateRuns, string? Detail);
 
   internal enum DownloadArtifactStatus
   {

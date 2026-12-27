@@ -1,12 +1,7 @@
 #!/usr/bin/env -S dotnet --
 
 #region Purpose
-// Pins DevCliConfigLocator (task 630-002), the one rule RepoConfigService and
-// PullRequestBuildClassifier share for which dev.jsonc a repo uses: .tools/devcli/dev.jsonc,
-// else the legacy .timewarp/dev.jsonc, else defaults. Covers new only, legacy only, both
-// present (identical and different), absent, a nested start directory, a linked worktree,
-// a malformed selected file, and the classifier on each path and on a change that moves the
-// config.
+// Verify default, nested and linked-worktree discovery for both dev.jsonc readers.
 #endregion
 
 #region Design
@@ -34,8 +29,7 @@ public class DevCliConfigDiscoveryTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<DevCliConfigDiscoveryTests>();
 
-  private const string ToolsPath = ".tools/devcli/dev.jsonc";
-  private const string LegacyPath = ".timewarp/dev.jsonc";
+  private const string VendorPath = ".tools/timewarp/dev-cli/dev.jsonc";
 
   private const string SkillsNonBuildJson = """
     {
@@ -44,147 +38,19 @@ public class DevCliConfigDiscoveryTests
     }
     """;
 
-  private const string ReadmeBuildJson = """{ "pullRequestBuild": { "buildPaths": ["readme.md"] } }""";
-
-  private const string CheckVersionJson = """{ "checkVersion": { "packages": ["Legacy.Package"] } }""";
-
-  public static async Task Tools_only_is_selected()
-  {
-    DirectoryInfo repoDirectoryInfo = CreateMarkedRepository("devcli-config-tools-");
-    try
-    {
-      WriteFile(repoDirectoryInfo.FullName, ToolsPath, SkillsNonBuildJson);
-
-      DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(repoDirectoryInfo.FullName);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Pilot);
-      devCliConfigLocation.RelativePath.ShouldBe(DevCliConfigLocator.PilotConfigRelativePath);
-      devCliConfigLocation.ConfigPath.ShouldBe(FullPath(repoDirectoryInfo.FullName, ToolsPath));
-      devCliConfigLocation.Diagnostic.ShouldBeNull();
-
-      using TestTerminal testTerminal = new();
-      RepoConfig repoConfig = await new RepoConfigService(testTerminal).LoadAsync(repoDirectoryInfo.FullName);
-      repoConfig.PullRequestBuildConfig.ShouldNotBeNull();
-      repoConfig.PullRequestBuildConfig.NonBuildPaths.ShouldBe(["skills/**"]);
-      testTerminal.ErrorOutput.ShouldBeEmpty();
-    }
-    finally
-    {
-      repoDirectoryInfo.Delete(recursive: true);
-    }
-  }
-
-  public static async Task Legacy_only_is_selected()
-  {
-    DirectoryInfo repoDirectoryInfo = CreateMarkedRepository("devcli-config-legacy-");
-    try
-    {
-      WriteFile(repoDirectoryInfo.FullName, LegacyPath, SkillsNonBuildJson);
-
-      DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(repoDirectoryInfo.FullName);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Legacy);
-      devCliConfigLocation.RelativePath.ShouldBe(DevCliConfigLocator.LegacyConfigRelativePath);
-      devCliConfigLocation.ConfigPath.ShouldBe(FullPath(repoDirectoryInfo.FullName, LegacyPath));
-      devCliConfigLocation.Diagnostic.ShouldBeNull();
-
-      using TestTerminal testTerminal = new();
-      RepoConfig repoConfig = await new RepoConfigService(testTerminal).LoadAsync(repoDirectoryInfo.FullName);
-      repoConfig.PullRequestBuildConfig.ShouldNotBeNull();
-      repoConfig.PullRequestBuildConfig.NonBuildPaths.ShouldBe(["skills/**"]);
-      testTerminal.ErrorOutput.ShouldBeEmpty();
-    }
-    finally
-    {
-      repoDirectoryInfo.Delete(recursive: true);
-    }
-  }
+  private const string CheckVersionJson = """{ "checkVersionConfig": { "packages": ["Legacy.Package"] } }""";
 
   public static async Task Absent_uses_defaults()
   {
     DirectoryInfo repoDirectoryInfo = CreateMarkedRepository("devcli-config-absent-");
     try
     {
-      DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(repoDirectoryInfo.FullName);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.None);
-      devCliConfigLocation.RepoRoot.ShouldBe(repoDirectoryInfo.FullName);
-      devCliConfigLocation.ConfigPath.ShouldBeNull();
-      devCliConfigLocation.RelativePath.ShouldBeNull();
-      devCliConfigLocation.Diagnostic.ShouldBeNull();
+      DevCliConfigLocator.Locate(repoDirectoryInfo.FullName).ShouldBeNull();
 
-      using TestTerminal testTerminal = new();
-      RepoConfig repoConfig = await new RepoConfigService(testTerminal).LoadAsync(repoDirectoryInfo.FullName);
+      RepoConfig repoConfig = await RepoConfigService.LoadAsync(repoDirectoryInfo.FullName);
       repoConfig.PullRequestBuildConfig.ShouldBeNull();
       repoConfig.CheckVersionConfig.ShouldBeNull();
       repoConfig.AttestationConfig.ShouldBeNull();
-      testTerminal.ErrorOutput.ShouldBeEmpty();
-    }
-    finally
-    {
-      repoDirectoryInfo.Delete(recursive: true);
-    }
-  }
-
-  public static async Task Identical_copies_select_tools_without_a_diagnostic()
-  {
-    DirectoryInfo repoDirectoryInfo = CreateMarkedRepository("devcli-config-same-");
-    try
-    {
-      WriteFile(repoDirectoryInfo.FullName, ToolsPath, SkillsNonBuildJson);
-      WriteFile(repoDirectoryInfo.FullName, LegacyPath, SkillsNonBuildJson);
-
-      DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(repoDirectoryInfo.FullName);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Pilot);
-      devCliConfigLocation.Diagnostic.ShouldBeNull();
-
-      using TestTerminal testTerminal = new();
-      await new RepoConfigService(testTerminal).LoadAsync(repoDirectoryInfo.FullName);
-      testTerminal.ErrorOutput.ShouldBeEmpty();
-    }
-    finally
-    {
-      repoDirectoryInfo.Delete(recursive: true);
-    }
-  }
-
-  public static async Task Differing_copies_select_tools_diagnose_and_do_not_merge()
-  {
-    DirectoryInfo repoDirectoryInfo = CreateMarkedRepository("devcli-config-differ-");
-    try
-    {
-      WriteFile(repoDirectoryInfo.FullName, ToolsPath, ReadmeBuildJson);
-      WriteFile(repoDirectoryInfo.FullName, LegacyPath, CheckVersionJson);
-
-      DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(repoDirectoryInfo.FullName);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Pilot);
-      devCliConfigLocation.Diagnostic.ShouldNotBeNull();
-      devCliConfigLocation.Diagnostic.ShouldContain(ToolsPath);
-      devCliConfigLocation.Diagnostic.ShouldContain(LegacyPath);
-      devCliConfigLocation.Diagnostic.ShouldContain("differ");
-
-      using TestTerminal testTerminal = new();
-      RepoConfig repoConfig = await new RepoConfigService(testTerminal).LoadAsync(repoDirectoryInfo.FullName);
-      repoConfig.PullRequestBuildConfig.ShouldNotBeNull();
-      repoConfig.PullRequestBuildConfig.BuildPaths.ShouldBe(["readme.md"]);
-      repoConfig.CheckVersionConfig.ShouldBeNull();
-      testTerminal.ErrorContains(devCliConfigLocation.Diagnostic).ShouldBeTrue();
-      testTerminal.Output.ShouldBeEmpty();
-    }
-    finally
-    {
-      repoDirectoryInfo.Delete(recursive: true);
-    }
-  }
-
-  public static async Task Malformed_selected_file_keeps_the_parse_error()
-  {
-    DirectoryInfo repoDirectoryInfo = CreateMarkedRepository("devcli-config-malformed-");
-    try
-    {
-      WriteFile(repoDirectoryInfo.FullName, ToolsPath, "{ not json");
-      WriteFile(repoDirectoryInfo.FullName, LegacyPath, SkillsNonBuildJson);
-
-      using TestTerminal testTerminal = new();
-      RepoConfigService repoConfigService = new(testTerminal);
-      await Should.ThrowAsync<System.Text.Json.JsonException>(() => repoConfigService.LoadAsync(repoDirectoryInfo.FullName).AsTask());
     }
     finally
     {
@@ -197,18 +63,14 @@ public class DevCliConfigDiscoveryTests
     DirectoryInfo repoDirectoryInfo = CreateMarkedRepository("devcli-config-nested-");
     try
     {
-      WriteFile(repoDirectoryInfo.FullName, LegacyPath, SkillsNonBuildJson);
+      WriteFile(repoDirectoryInfo.FullName, VendorPath, SkillsNonBuildJson);
       string nested = Path.Combine(repoDirectoryInfo.FullName, "source", "deep", "deeper");
       Directory.CreateDirectory(nested);
-      WriteFile(repoDirectoryInfo.FullName, "source/" + ToolsPath, CheckVersionJson);
+      WriteFile(repoDirectoryInfo.FullName, "source/" + VendorPath, CheckVersionJson);
 
-      DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(nested);
-      devCliConfigLocation.RepoRoot.ShouldBe(repoDirectoryInfo.FullName);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Legacy);
-      devCliConfigLocation.ConfigPath.ShouldBe(FullPath(repoDirectoryInfo.FullName, LegacyPath));
+      DevCliConfigLocator.Locate(nested).ShouldBe(FullPath(repoDirectoryInfo.FullName, VendorPath));
 
-      using TestTerminal testTerminal = new();
-      RepoConfig repoConfig = await new RepoConfigService(testTerminal).LoadAsync(nested);
+      RepoConfig repoConfig = await RepoConfigService.LoadAsync(nested);
       repoConfig.PullRequestBuildConfig.ShouldNotBeNull();
       repoConfig.PullRequestBuildConfig.NonBuildPaths.ShouldBe(["skills/**"]);
     }
@@ -225,57 +87,22 @@ public class DevCliConfigDiscoveryTests
     {
       (string main, string worktree) = await CreateLinkedWorktreeAsync(parentDirectoryInfo.FullName);
       File.Exists(Path.Combine(worktree, ".git")).ShouldBeTrue();
-      WriteFile(main, LegacyPath, CheckVersionJson);
+      WriteFile(main, VendorPath, CheckVersionJson);
       string nested = Path.Combine(worktree, "kanban", "deep");
       Directory.CreateDirectory(nested);
 
-      DevCliConfigLocation emptyDevCliConfigLocation = DevCliConfigLocator.Locate(nested);
-      emptyDevCliConfigLocation.RepoRoot.ShouldBe(worktree);
-      emptyDevCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.None);
+      DevCliConfigLocator.Locate(nested).ShouldBeNull();
 
-      WriteFile(worktree, ToolsPath, SkillsNonBuildJson);
-      DevCliConfigLocation devCliConfigLocation = DevCliConfigLocator.Locate(nested);
-      devCliConfigLocation.RepoRoot.ShouldBe(worktree);
-      devCliConfigLocation.SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Pilot);
-      devCliConfigLocation.ConfigPath.ShouldBe(FullPath(worktree, ToolsPath));
-      devCliConfigLocation.Diagnostic.ShouldBeNull();
+      WriteFile(worktree, VendorPath, SkillsNonBuildJson);
+      DevCliConfigLocator.Locate(nested).ShouldBe(FullPath(worktree, VendorPath));
 
-      using TestTerminal testTerminal = new();
-      RepoConfig repoConfig = await new RepoConfigService(testTerminal).LoadAsync(nested);
+      RepoConfig repoConfig = await RepoConfigService.LoadAsync(nested);
       repoConfig.PullRequestBuildConfig.ShouldNotBeNull();
       repoConfig.CheckVersionConfig.ShouldBeNull();
     }
     finally
     {
       parentDirectoryInfo.Delete(recursive: true);
-    }
-  }
-
-  public static async Task Classifier_reads_each_config_path()
-  {
-    foreach (string configPath in new[] { ToolsPath, LegacyPath })
-    {
-      DirectoryInfo parentDirectoryInfo = Directory.CreateTempSubdirectory("devcli-config-classifier-");
-      try
-      {
-        string root = Path.Combine(parentDirectoryInfo.FullName, "repo");
-        (string baseSha, string headSha) = await SkillsChangeHistoryAsync(root);
-        string eventPath = await WriteEventAsync(parentDirectoryInfo.FullName, baseSha, headSha);
-
-        PullRequestBuildDecision noConfigPullRequestBuildDecision =
-          await PullRequestBuildClassifier.DecideFromRepositoryAsync(root, "pull_request", eventPath);
-        noConfigPullRequestBuildDecision.RequiresBuild.ShouldBeTrue(configPath);
-
-        WriteFile(root, configPath, SkillsNonBuildJson);
-        PullRequestBuildDecision pullRequestBuildDecision =
-          await PullRequestBuildClassifier.DecideFromRepositoryAsync(root, "pull_request", eventPath);
-        pullRequestBuildDecision.RequiresBuild.ShouldBeFalse(configPath);
-        pullRequestBuildDecision.Message.ShouldStartWith(PullRequestBuildClassifier.SkipMessage);
-      }
-      finally
-      {
-        parentDirectoryInfo.Delete(recursive: true);
-      }
     }
   }
 
@@ -287,7 +114,7 @@ public class DevCliConfigDiscoveryTests
       string root = Path.Combine(parentDirectoryInfo.FullName, "repo");
       (string baseSha, string headSha) = await SkillsChangeHistoryAsync(root);
       string eventPath = await WriteEventAsync(parentDirectoryInfo.FullName, baseSha, headSha);
-      WriteFile(root, ToolsPath, SkillsNonBuildJson);
+      WriteFile(root, VendorPath, SkillsNonBuildJson);
 
       PullRequestBuildDecision pullRequestBuildDecision =
         await PullRequestBuildClassifier.DecideFromRepositoryAsync(Path.Combine(root, "skills"), "pull_request", eventPath);
@@ -310,103 +137,15 @@ public class DevCliConfigDiscoveryTests
       await CommitFileAsync(worktree, "skills/a.cs", "class A {}", "skills");
       string headSha = await HeadAsync(worktree);
       string eventPath = await WriteEventAsync(parentDirectoryInfo.FullName, baseSha, headSha);
-      WriteFile(main, LegacyPath, SkillsNonBuildJson);
+      WriteFile(main, VendorPath, SkillsNonBuildJson);
 
       (await PullRequestBuildClassifier.DecideFromRepositoryAsync(worktree, "pull_request", eventPath))
         .RequiresBuild.ShouldBeTrue();
 
-      WriteFile(worktree, ToolsPath, SkillsNonBuildJson);
+      WriteFile(worktree, VendorPath, SkillsNonBuildJson);
       PullRequestBuildDecision pullRequestBuildDecision =
         await PullRequestBuildClassifier.DecideFromRepositoryAsync(Path.Combine(worktree, "skills"), "pull_request", eventPath);
       pullRequestBuildDecision.RequiresBuild.ShouldBeFalse();
-    }
-    finally
-    {
-      parentDirectoryInfo.Delete(recursive: true);
-    }
-  }
-
-  public static async Task Classifier_with_differing_copies_uses_tools_and_reports_it()
-  {
-    DirectoryInfo parentDirectoryInfo = Directory.CreateTempSubdirectory("devcli-config-classifier-differ-");
-    try
-    {
-      string root = Path.Combine(parentDirectoryInfo.FullName, "repo");
-      (string baseSha, string headSha) = await SkillsChangeHistoryAsync(root);
-      string eventPath = await WriteEventAsync(parentDirectoryInfo.FullName, baseSha, headSha);
-
-      WriteFile(root, ToolsPath, SkillsNonBuildJson);
-      WriteFile(root, LegacyPath, ReadmeBuildJson);
-      PullRequestBuildDecision skipPullRequestBuildDecision =
-        await PullRequestBuildClassifier.DecideFromRepositoryAsync(root, "pull_request", eventPath);
-      skipPullRequestBuildDecision.RequiresBuild.ShouldBeFalse();
-      skipPullRequestBuildDecision.Message.ShouldStartWith(PullRequestBuildClassifier.SkipMessage);
-      skipPullRequestBuildDecision.Message.ShouldContain($"{ToolsPath} and {LegacyPath} both exist and differ");
-
-      WriteFile(root, ToolsPath, ReadmeBuildJson);
-      WriteFile(root, LegacyPath, SkillsNonBuildJson);
-      PullRequestBuildDecision buildPullRequestBuildDecision =
-        await PullRequestBuildClassifier.DecideFromRepositoryAsync(root, "pull_request", eventPath);
-      buildPullRequestBuildDecision.RequiresBuild.ShouldBeTrue();
-      buildPullRequestBuildDecision.Message.ShouldContain("skills/a.cs");
-      buildPullRequestBuildDecision.Message.ShouldContain("differ");
-    }
-    finally
-    {
-      parentDirectoryInfo.Delete(recursive: true);
-    }
-  }
-
-  public static async Task Classifier_malformed_selected_file_builds_and_names_it()
-  {
-    DirectoryInfo parentDirectoryInfo = Directory.CreateTempSubdirectory("devcli-config-classifier-malformed-");
-    try
-    {
-      string root = Path.Combine(parentDirectoryInfo.FullName, "repo");
-      (string baseSha, string headSha) = await SkillsChangeHistoryAsync(root);
-      string eventPath = await WriteEventAsync(parentDirectoryInfo.FullName, baseSha, headSha);
-
-      WriteFile(root, LegacyPath, "{ not json");
-      PullRequestBuildDecision legacyPullRequestBuildDecision =
-        await PullRequestBuildClassifier.DecideFromRepositoryAsync(root, "pull_request", eventPath);
-      legacyPullRequestBuildDecision.RequiresBuild.ShouldBeTrue();
-      legacyPullRequestBuildDecision.Message.ShouldStartWith($"{LegacyPath} could not be read");
-
-      WriteFile(root, ToolsPath, "{ not json");
-      PullRequestBuildDecision toolsPullRequestBuildDecision =
-        await PullRequestBuildClassifier.DecideFromRepositoryAsync(root, "pull_request", eventPath);
-      toolsPullRequestBuildDecision.RequiresBuild.ShouldBeTrue();
-      toolsPullRequestBuildDecision.Message.ShouldStartWith($"{ToolsPath} could not be read");
-    }
-    finally
-    {
-      parentDirectoryInfo.Delete(recursive: true);
-    }
-  }
-
-  public static async Task Moving_the_config_builds()
-  {
-    PullRequestBuildClassifier.RequiresBuild([LegacyPath]).ShouldBeTrue();
-    PullRequestBuildClassifier.RequiresBuild([ToolsPath]).ShouldBeTrue();
-
-    DirectoryInfo parentDirectoryInfo = Directory.CreateTempSubdirectory("devcli-config-classifier-move-");
-    try
-    {
-      string root = Path.Combine(parentDirectoryInfo.FullName, "repo");
-      await CommitFileAsync(root, LegacyPath, SkillsNonBuildJson, "base");
-      string baseSha = await HeadAsync(root);
-      Directory.CreateDirectory(Path.Combine(root, ".tools", "devcli"));
-      CommandOutput moveCommandOutput = await GitAsync(root, "mv", LegacyPath, ToolsPath);
-      moveCommandOutput.ExitCode.ShouldBe(0, moveCommandOutput.Stderr);
-      await CommitStagedAsync(root, "move config");
-      string headSha = await HeadAsync(root);
-      string eventPath = await WriteEventAsync(parentDirectoryInfo.FullName, baseSha, headSha);
-
-      PullRequestBuildDecision pullRequestBuildDecision =
-        await PullRequestBuildClassifier.DecideFromRepositoryAsync(root, "pull_request", eventPath);
-      pullRequestBuildDecision.RequiresBuild.ShouldBeTrue();
-      pullRequestBuildDecision.ChangedPaths.ShouldBe([LegacyPath, ToolsPath], ignoreOrder: true);
-      DevCliConfigLocator.Locate(root).SelectedDevCliConfigSource.ShouldBe(DevCliConfigSource.Pilot);
     }
     finally
     {

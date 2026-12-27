@@ -2,6 +2,7 @@
 
 - Implementation on 2026-12-27 in the task 717 claim.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T14:20:51Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d084b073-eca7-4189-a830-9446b5a58d28, max-turns 200, artifacts verdict.json — 2026-12-27T14:23:20Z
 
 ## Goal (implementer restatement)
 
@@ -20,6 +21,10 @@ Delete old scripts, reports and trials.
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - If it does not hold in the current code, drop that part and say so in `work.md`.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 

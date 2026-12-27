@@ -23,7 +23,7 @@ Correct the route overlap check
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Round 1 fix pass addresses M1 (conversion timing) and M2 (raw catch-all coverage).
@@ -50,3 +50,5 @@ The overlap validator checks that an earlier route accepts the later route's opt
 ### Review
 
 - Round 1 (effort 2, roster: general), 2026-12-27, reviewed `36ee89cbf`: 1 bug open (M1), 1 suggestion open (M2). Disposition pending a fix pass. The findings are under `review/round-1/`.
+- Round 2 (effort 1, roster: general), 2026-12-27, reviewed `c787927e0` (fix commit `53ebd8b24`): M1 and M2 fixed, 1 new nit recorded as wontfix (M3, no test covers a literal-prefixed raw route beside the plain route). 0 open.
+- Disposition: `accepted-exceptions`, see `review/disposition.md`. Final counts: 1 bug fixed, 1 suggestion fixed, 1 nit wontfix.

@@ -2,6 +2,7 @@
 
 - Implementation: Codex task 713 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:34:07Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session dbc9834f-ab82-4ce1-bbc7-5ef0fb9fd746, max-turns 200, artifacts verdict.json — 2026-12-27T13:36:30Z
 
 ## Goal (implementer restatement)
 
@@ -14,6 +15,10 @@ Delete three parts of the dev CLI
 - Nothing runs the telemetry proof. If its rules matter, test them with an `ActivityListener` in the normal suite.
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 

@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-devcli-13:** Delete DevAuditTreeStamp.
-- [ ] **RR-devcli-14:** Every consumer compiles code that one repository, or none, uses.
+- [x] **RR-devcli-13:** Delete DevAuditTreeStamp.
+- [x] **RR-devcli-14:** Every consumer compiles code that one repository, or none, uses.
 
 ## What to do
 

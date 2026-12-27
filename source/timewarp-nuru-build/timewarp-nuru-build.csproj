@@ -3,13 +3,7 @@
   <PropertyGroup>
     <AssemblyName>TimeWarp.Nuru.Build</AssemblyName>
     <RootNamespace>TimeWarp.Nuru.Build</RootNamespace>
-    <Description>MSBuild tasks for TimeWarp.Nuru AOT-compatible JSON generation</Description>
-    <PackageTags>TimeWarp;Nuru;MSBuild;AOT;JSON</PackageTags>
-    
-    <!-- Package as build tool, not library -->
-    <IsTool>true</IsTool>
-    <DevelopmentDependency>true</DevelopmentDependency>
-    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <!-- TimeWarp.Nuru packs the task dependencies from this project’s output directory. -->
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     
     <!-- Suppress warnings for MSBuild task development -->
@@ -38,15 +32,6 @@
     <ProjectReference Include="../timewarp-nuru-analyzers/timewarp-nuru-analyzers.csproj">
       <PrivateAssets>all</PrivateAssets>
     </ProjectReference>
-  </ItemGroup>
-
-  <!-- Pack task DLL and dependencies to build/ folder -->
-  <ItemGroup>
-    <None Include="build/**" Pack="true" PackagePath="build" />
-  </ItemGroup>
-  
-  <ItemGroup>
-    <None Include="$(OutputPath)/**/*.dll" Pack="true" PackagePath="build/net11.0" Visible="false" />
   </ItemGroup>
 
 </Project>

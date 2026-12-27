@@ -27,7 +27,7 @@ Emit nothing for an app that has a Nuru error
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Confirmed RR-emit-07. Construct calls ResolveConstructorArguments, which re-enters Construct for transient dependencies. The model previously included apps even after validation reported a cycle.
@@ -113,3 +113,8 @@ The first run passed 39 files and failed 45, 48, 52 and 73. After correcting tho
 - M1: three tests in `generator-49-nuru-r004-repl-default-route.cs` fail because an app with NURU_R004 no longer emits code.
 - M2: an excluded app whose error sits outside the RunAsync scope also gets a misleading NURU_I001 warning.
 - The goal restatement matches the task. No misread.
+- Round 2, effort 2, roster `general`, reviewer Claude (claude-opus-5-6), 2026-12-27, commit `fe7174650`, fix delta only.
+- Final counts: bug 2 fixed (M1, M2), nit 2 wontfix (M3, M4), 0 open. Disposition: `accepted-exceptions`.
+- M3 (wontfix, constructed trigger): an unregistered optional `IMediator`, `ISender` or `IPublisher` constructor parameter no longer gets NURU051 when no mediator is generated, but the emitter still calls `__GetMediator()`, which throws at run time.
+- M4 (wontfix): `generator-73-nested-handler-factories.cs` now covers handler factories only in the runtime DI container. The CA1812 build in `tests/devcli-consumer-check` still covers the source-generated container, except for registration order.
+- Review files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.

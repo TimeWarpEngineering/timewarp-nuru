@@ -20,6 +20,7 @@ Give the state of the REPL line editor one owner
 
 Confirmed the duplicated dispatch in search, manual handler resets, per-prompt reader allocation, copied history, and independent argument parser before changing them. The configured action determines the command kind, including digit and completion bindings. The property test uses the repository's pinned CsCheck seed and honors CsCheck_Seed.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:59:18Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d7298b81-76e9-41e0-ba1b-2eb61a3a54f7, max-turns 200, artifacts verdict.json — 2026-12-27T01:03:22Z
 
 ## Results
 
@@ -35,3 +36,16 @@ The REPL now keeps one reader per interactive session. Kill-ring contents and ov
 - Smoke in the REPL by typing `xun abc`, pressing Ctrl+U, Insert, Enter, Ctrl+Y, Home and typing `r`. Expect `run abc`. Recall a shorter history entry after a yank and press Alt+Y. Expect the recalled line to stay unchanged.
 - Expect every generated key to leave the cursor between zero and the text length inclusive, without an exception.
 - `ganda repo audit --fix` passed 48 checks with no failures. Warnings covered a live-task store read failure and 104 unmatched written paths.
+
+### Review
+
+- Round 1 (effort 3, general), reviewed at 9e0ee166d: no bugs, 3 suggestions and 1 nit open. No disposition yet. Fix pass needed.
+- M1 (suggestion): the recorded results cover 3 REPL test files, but the change edits every editing handler.
+- M2 (suggestion): four of the five key sequences measured for RR-repl-02 have no regression test of the resulting text.
+- M3 (suggestion): Design regions still describe the per-handler resets, and none records the one-reader-per-session decision.
+- M4 (nit): `changelog.md` has no entry for the user-visible REPL fixes.
+- The goal restatement matches the task. Findings: `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4

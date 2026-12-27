@@ -111,6 +111,127 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen30NuruR003Overlap
     private static List<Diagnostic> DiagnosticsWithId(GeneratorDriverRunResult generatorDriverRunResult, string id) =>
       [.. generatorDriverRunResult.Diagnostics.Concat(generatorDriverRunResult.Results.SelectMany(generatorRunResult => generatorRunResult.Diagnostics)).Where(diagnostic => diagnostic.Id == id).Distinct()];
 
+    public static async Task Should_allow_partial_overlap_when_a_distinct_input_can_select_each_route()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder([])
+          .Map("deploy {env?}").WithHandler((string? env) => "env").AsCommand().Done()
+          .Map("deploy --tag? {tag}").WithHandler((string? tag) => "tag").AsCommand().Done()
+          .Map("send --verbose").WithHandler((bool verbose) => "flag").AsCommand().Done()
+          .Map("send {file?}").WithHandler((string? file) => "file").AsCommand().Done()
+          .Map("copy {file?}").WithHandler((string? file) => "file").AsCommand().Done()
+          .Map("copy {*files}").WithHandler((string[] files) => "files").AsCommand().Done()
+          .Map("check").WithHandler(() => "one").AsCommand().Done()
+          .Map("check").WithHandler(() => "two").AsCommand().Done()
+          .Build();
+
+        app.RunAsync([]);
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      DiagnosticsWithId(generatorDriverRunResult, "NURU_R002").Count.ShouldBe(1);
+      DiagnosticsWithId(generatorDriverRunResult, "NURU_R003").Count.ShouldBe(0);
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_report_shadows_when_scalar_conversion_fails_after_matching()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder([])
+          .Map("get {id:int} --verbose").WithHandler((int id, bool verbose) => "number").AsQuery().Done()
+          .Map("get {name}").WithHandler((string name) => "text").AsQuery().Done()
+          .Map("set --count {n:int} --verbose").WithHandler((int n, bool verbose) => "number").AsCommand().Done()
+          .Map("set --count {value}").WithHandler((string value) => "text").AsCommand().Done()
+          .Build();
+
+        app.RunAsync([]);
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      List<Diagnostic> shadows = DiagnosticsWithId(generatorDriverRunResult, "NURU_R003");
+      shadows.Count.ShouldBe(2);
+      string messages = string.Join("\n", shadows.Select(diagnostic => diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)));
+      messages.ShouldContain("get {name}");
+      messages.ShouldContain("set --count");
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_report_only_the_empty_route_shadowed_by_a_bare_raw_catch_all()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder([])
+          .Map("{**args}").WithHandler((string[] args) => "raw").AsCommand().Done()
+          .Map("").WithHandler(() => "empty").AsCommand().Done()
+          .Map("tail {file}").WithHandler((string file) => "file").AsCommand().Done()
+          .Map("tail {**args}").WithHandler((string[] args) => "rest").AsCommand().Done()
+          .Build();
+
+        app.RunAsync([]);
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      DiagnosticsWithId(generatorDriverRunResult, "NURU_R003").Single().GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+        .ShouldContain("{**args}");
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_compare_each_long_only_option_with_its_counterpart()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder([])
+          .Map("run --count {n:int} --name {s}").WithHandler((int n, string s) => "one").AsCommand().Done()
+          .Map("run --count {k:int} --name {t}").WithHandler((int k, string t) => "two").AsCommand().Done()
+          .Map("set --count {n:int} --size {s:int}").WithHandler((int n, int s) => "one").AsCommand().Done()
+          .Map("set --count {n:int} --size {s:long}").WithHandler((int n, long s) => "two").AsCommand().Done()
+          .Build();
+
+        app.RunAsync([]);
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      DiagnosticsWithId(generatorDriverRunResult, "NURU_R001").Single().GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+        .ShouldContain("set --count");
+      DiagnosticsWithId(generatorDriverRunResult, "NURU_R003").Single().GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+        .ShouldContain("run --count");
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_check_aliases_against_canonical_routes_and_other_aliases()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder([])
+          .Map("admin list users").WithAlias("ls all").WithHandler(() => "list").AsQuery().Done()
+          .Map("ls all").WithHandler(() => "other").AsQuery().Done()
+          .Map("lookup {id:int}").WithAlias("get").WithHandler((int id) => "one").AsQuery().Done()
+          .Map("find {name}").WithAlias("get").WithHandler((string name) => "two").AsQuery().Done()
+          .Map("show items {filter?}").WithAlias("view").WithHandler((string? filter) => "items").AsQuery().Done()
+          .Map("view").WithHandler(() => "none").AsQuery().Done()
+          .Build();
+
+        app.RunAsync([]);
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      Diagnostic duplicateDiagnostic = DiagnosticsWithId(generatorDriverRunResult, "NURU_R002").Single();
+      duplicateDiagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("ls all");
+      (await duplicateDiagnostic.Location.SourceTree!.GetTextAsync()).ToString(duplicateDiagnostic.Location.SourceSpan)
+        .ShouldContain("admin list users");
+      DiagnosticsWithId(generatorDriverRunResult, "NURU_R001").Single().GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+        .ShouldContain("get {id:int}");
+      DiagnosticsWithId(generatorDriverRunResult, "NURU_R003").Single().GetMessage(System.Globalization.CultureInfo.InvariantCulture)
+        .ShouldContain("view {filter?}");
+    }
+
     public static async Task Should_anchor_nuru_r002_at_optional_route_string_with_parseable_pattern()
     {
       const string Source = """

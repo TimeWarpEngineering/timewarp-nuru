@@ -260,7 +260,7 @@ Use whichever pattern fits each use case:
 
 ## Complete Example
 
-See [samples/03-endpoints/](../../../samples/03-endpoints/) for a complete working example demonstrating:
+See [samples/endpoints/](../../../samples/endpoints/) for a complete working example demonstrating:
 
 - Simple parameters (`greet {name}`)
 - Options with short/long forms (`deploy --force,-f`)

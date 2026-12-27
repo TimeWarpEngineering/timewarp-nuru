@@ -265,5 +265,5 @@ Duration > 1000
 
 - [Aspire 13.5 WithTerminal](https://aspire.dev/app-host/with-terminal/)
 - [Aspire 13 File-Based App Support](https://aspire.dev/whats-new/aspire-13/#c-file-based-app-support)
-- [REPL Demo](../13-repl/) - REPL features without telemetry
+- [REPL Demo](../endpoints/10-repl/) - REPL features without telemetry
 - [Telemetry Source Generator](../../source/timewarp-nuru-analyzers/generators/emitters/telemetry-emitter.cs) - Source-generated telemetry infrastructure

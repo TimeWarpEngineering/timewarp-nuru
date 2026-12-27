@@ -210,7 +210,7 @@ NuruApp app = NuruApp.CreateBuilder()
 await app.RunReplAsync();
 ```
 
-See [samples/13-repl/02-repl-custom-keys.cs](../../../samples/13-repl/02-repl-custom-keys.cs) for a complete example.
+See [samples/endpoints/10-repl/custom-keys/custom-keys.cs](../../../samples/endpoints/10-repl/custom-keys/custom-keys.cs) for a complete example.
 
 ## Usage Examples
 
@@ -260,7 +260,7 @@ Profile names are case-sensitive.
 
 ## More Examples
 
-See [samples/13-repl/](../../../samples/13-repl/) for complete working examples:
+See [samples/endpoints/10-repl/](../../../samples/endpoints/10-repl/) for complete working examples:
 
 - `01-repl-cli-dual-mode.cs` - CLI + REPL dual mode application
 - `02-repl-custom-keys.cs` - Custom key binding profiles

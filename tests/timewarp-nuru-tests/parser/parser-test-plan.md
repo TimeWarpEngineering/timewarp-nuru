@@ -1,6 +1,6 @@
 # Parser Test Plan
 
-> **See also**: [Test Plan Overview](../../test-plan-overview.md) for the three-layer testing architecture and shared philosophy.
+> **See also**: [Test Plan Overview](../test-plan-overview.md) for the three-layer testing architecture and shared philosophy.
 
 This test plan covers **Layer 2: Parser (Compilation & Validation)** - building structured routes from token streams and validating semantic rules.
 
@@ -15,7 +15,7 @@ The parser is responsible for:
 
 Organized into 12 focused sections with 90+ individual test cases.
 
-**Note**: Sections covering runtime behavior (option matching, route selection, parameter binding) have been moved to [Routing Test Plan](../../Routing/routing-test-plan.md) for proper layer separation.
+**Note**: Sections covering runtime behavior (option matching, route selection, parameter binding) have been moved to [Routing Test Plan](../routing/routing-test-plan.md) for proper layer separation.
 
 ## Design Document References
 
@@ -309,7 +309,7 @@ Organized into 12 focused sections with 90+ individual test cases.
    - Expected: Both forms take the same value parameter
    - Specificity: 50
 
-> **Note**: Option modifier STRUCTURE (parsing, validation) is tested in Section 8 above and implemented in [parser-08-option-modifiers.cs](parser-08-option-modifiers.cs). Runtime BEHAVIOR (matching, binding, nullability) is tested in the [Routing Test Plan](../../Routing/routing-test-plan.md) Sections 5-6.
+> **Note**: Option modifier STRUCTURE (parsing, validation) is tested in Section 8 above and implemented in [parser-08-option-modifiers.cs](parser-08-option-modifiers.cs). Runtime BEHAVIOR (matching, binding, nullability) is tested in the [Routing Test Plan](../routing/routing-test-plan.md) Sections 5-6.
 
 ---
 
@@ -317,7 +317,7 @@ Organized into 12 focused sections with 90+ individual test cases.
 
 **Purpose**: Verify `--` end-of-options separator is correctly parsed and validated.
 
-**Implementation**: [parser-11-end-of-options.cs](parser-11-end-of-options.cs)
+**Implementation**: [parser-09-end-of-options.cs](parser-09-end-of-options.cs)
 
 ### Parser-Level Tests
 
@@ -343,7 +343,7 @@ The parser verifies compile-time rules for the `--` separator:
    - Expected: ✅ Parses successfully
    - Validation: Options before `--` are allowed
 
-> **Note**: Runtime behavior of `--` (literal capture, argument binding) is tested in [Routing Test Plan](../../Routing/routing-test-plan.md) Section 8.
+> **Note**: Runtime behavior of `--` (literal capture, argument binding) is tested in [Routing Test Plan](../routing/routing-test-plan.md) Section 8.
 
 ---
 
@@ -479,7 +479,7 @@ Tests the deploy example showing progressive feature addition.
 
 **Note**: These tests validate the DESIGN INTENT (routing priority), not implementation details (exact point values). If we change scoring constants, tests remain valid as long as relative ordering stays correct
 
-> **Note**: Route selection (matching, choosing best route) is runtime behavior tested in [Routing Test Plan](../../Routing/routing-test-plan.md) Section 7.
+> **Note**: Route selection (matching, choosing best route) is runtime behavior tested in [Routing Test Plan](../routing/routing-test-plan.md) Section 7.
 
 ---
 

@@ -120,25 +120,7 @@ NuruApp app = NuruApp.CreateBuilder()
 
 ### Performance
 
-**Direct (JIT):**
-- Memory: ~4KB
-- 37 tests: 2.49s
-
-**Mediator (JIT):**
-- Memory: Moderate
-- 37 tests: 6.52s (161% slower)
-
-**Direct (AOT):**
-- Memory: ~4KB
-- 37 tests: 0.30s (88% faster than JIT)
-- Binary: 3.3 MB
-
-**Mediator (AOT):**
-- Memory: Moderate
-- 37 tests: 0.42s (93% faster than JIT)
-- Binary: 4.8 MB
-
-See [Performance Reference](../reference/performance.md) for detailed benchmarks.
+[Benchmark results from November 21, 2026](../../../benchmarks/timewarp-nuru-benchmarks/results/2026-11-21-analysis.md) on an AMD Ryzen 9 7950X3D running Ubuntu 26.04 LTS with .NET 11.
 
 ### Code Organization
 
@@ -387,4 +369,4 @@ NuruApp app = NuruApp.CreateBuilder()
 - **[Getting Started](../getting-started.md)** - Quick start examples
 - **[Use Cases](../use-cases.md)** - Real-world scenarios
 - **[Performance](../reference/performance.md)** - Detailed benchmarks
-- **[Calculator Samples](../../../samples/calculator/)** - All three approaches demonstrated
+- **[Samples](../../../samples/)** - Compare endpoint, fluent and hybrid approaches

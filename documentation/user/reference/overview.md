@@ -12,12 +12,7 @@ Complete reference for `NuruApp.CreateBuilder()` fluent API:
 - Handler signatures and return values
 
 ### [Performance](performance.md)
-Performance characteristics and benchmarks:
-- Memory footprint (Direct vs Mediator)
-- Execution time (JIT vs AOT)
-- Real-world integration test results
-- Optimization strategies
-- Performance comparison with other frameworks
+How to interpret cold and warm runs and where to find Native AOT measurements.
 
 ### [Supported Types](supported-types.md)
 Complete list of supported parameter types:
@@ -37,16 +32,9 @@ Options for the fluent builder methods (`AddRepl`, `UseTelemetry`, `EnableComple
 
 ## Quick Reference
 
-### Performance Numbers
+### Performance
 
-| Implementation | Memory | Execution (37 tests) | Binary Size |
-|----------------|--------|---------------------|-------------|
-| Direct (JIT) | ~4KB | 2.49s | N/A |
-| Mediator (JIT) | Moderate | 6.52s | N/A |
-| Direct (AOT) | ~4KB | 0.30s | 3.3 MB |
-| Mediator (AOT) | Moderate | 0.42s | 4.8 MB |
-
-See [Performance](performance.md) for detailed benchmarks.
+[Benchmark results from November 21, 2026](../../../benchmarks/timewarp-nuru-benchmarks/results/2026-11-21-analysis.md) on an AMD Ryzen 9 7950X3D running Ubuntu 26.04 LTS with .NET 11.
 
 ### Supported Types
 

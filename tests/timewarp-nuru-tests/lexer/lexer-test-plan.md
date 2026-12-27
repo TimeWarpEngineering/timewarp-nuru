@@ -8,7 +8,7 @@ This test plan covers **Layer 1: Lexer (Tokenization)** - converting route patte
 
 The lexer's primary responsibility is to reject nonsensical character sequences early, making the parser's job simpler. Tests follow a progressive complexity model: basic single-token tests → valid compounds → invalid patterns → integration tests.
 
-**Design Reference**: [lexer-tokenization-rules.md](../../../documentation/developer/design/lexer-tokenization-rules.md)
+**Design Reference**: [Tokenization algorithm](../../../documentation/developer/design/lexer/tokenization-algorithm.md)
 
 ## 1. Basic Token Type Tests
 **Test File**: `lexer-01-basic-token-types.cs`

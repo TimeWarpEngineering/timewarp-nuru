@@ -18,7 +18,7 @@ Structured documentation for TimeWarp.Nuru developers, organized by purpose and 
 - Architectural decisions and rationale
 - Immutable vision that guides implementation
 
-### [Roadmap](./roadmap/) - What WILL BE
+### [Roadmap](../../kanban/to-do/) - What WILL BE
 **Planned changes and future features**
 - Proposed restructuring and refactoring
 - Feature planning and tracking

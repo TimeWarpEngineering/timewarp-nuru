@@ -658,10 +658,10 @@ NuruApp app = NuruApp.CreateBuilder()
 
 ## 📖 Additional Resources
 
-- **[Route Pattern Syntax Guide](RoutePatternSyntax.md)** - Complete syntax reference
-- **[C# Coding Standards](CsharpCodingStandards.md)** - Project coding conventions
-- **[Architecture Documentation](ParserClassesSyntaxVsSemantics.md)** - System design details
-- **[Roslynator Rules](RoslynatorRules.md)** - Code analysis rules reference
+- **[Route Pattern Syntax Guide](../../user/features/routing.md)** - Complete syntax reference
+- **[C# Coding Standards](../standards/csharp-coding.md)** - Project coding conventions
+- **[Architecture Documentation](parser-classes-syntax-vs-semantics.md)** - System design details
+- **[Roslynator Rules](../standards/roslynator-rules.md)** - Code analysis rules reference
 
 ---
 

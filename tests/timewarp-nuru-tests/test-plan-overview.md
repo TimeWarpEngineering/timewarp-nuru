@@ -15,7 +15,7 @@ User Input (text) → Lexer → Parser → Router → Handler
 ### Layer 1: Lexer (Tokenization)
 
 **Location**: `Tests/TimeWarp.Nuru.Tests/Lexer/`
-**Test Plan**: [lexer-test-plan.md](Lexer/lexer-test-plan.md)
+**Test Plan**: [lexer-test-plan.md](lexer/lexer-test-plan.md)
 **Test Files**: `lexer-01-*.cs` through `lexer-14-*.cs`
 
 **Responsibility**: Convert route pattern text into tokens
@@ -40,7 +40,7 @@ Output: [Identifier("deploy"), LeftBrace, Identifier("env"), RightBrace,
 ### Layer 2: Parser (Compilation & Validation)
 
 **Location**: `Tests/TimeWarp.Nuru.Tests/Parsing/Parser/`
-**Test Plan**: [parser-test-plan.md](Parsing/Parser/parser-test-plan.md)
+**Test Plan**: [parser-test-plan.md](parser/parser-test-plan.md)
 **Test Files**: `parser-01-*.cs` through `parser-15-*.cs`
 
 **Responsibility**: Build structured routes from token streams and validate semantic rules
@@ -73,7 +73,7 @@ Output: CompiledRoute {
 ### Layer 3: Routing (Matching & Binding)
 
 **Location**: `Tests/TimeWarp.Nuru.Tests/Routing/`
-**Test Plan**: [routing-test-plan.md](Routing/routing-test-plan.md)
+**Test Plan**: [routing-test-plan.md](routing/routing-test-plan.md)
 **Test Files**: `routing-01-*.cs` through `routing-11-*.cs`
 
 **Responsibility**: Match input arguments against compiled routes and bind values to handler parameters
@@ -151,7 +151,7 @@ All tests are executed via `Tests/Scripts/run-jaribu-tests.cs`, which:
 Each layer references specific design documents:
 
 **Lexer**:
-- `documentation/developer/design/lexer-tokenization-rules.md`
+- `documentation/developer/design/lexer/tokenization-algorithm.md`
 
 **Parser**:
 - `design/parser/syntax-rules.md` - Route pattern syntax and validation

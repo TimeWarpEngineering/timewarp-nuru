@@ -50,6 +50,9 @@ public sealed class VerifySamplesCommand : ICommand<Unit>
         throw new InvalidOperationException("Could not find repository root (timewarp-nuru.slnx not found)");
       }
 
+      await MarkdownLinks.VerifyAsync(repoRoot, ct);
+      Terminal.WriteLine("Relative Markdown links verified.");
+
       string samplesDir = Path.Combine(repoRoot, "samples");
 
       Terminal.WriteLine("=== Verifying Samples ===");

@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-surface-05:** Documentation drift: the first steps do not work with the package they install.
-- [ ] **RR-surface-07:** Documentation drift: links and file names from an older folder layout.
-- [ ] **RR-surface-08:** Documentation drift: the published performance numbers contradict the repository's own measurements.
+- [x] **RR-surface-05:** Documentation drift: the first steps do not work with the package they install.
+- [x] **RR-surface-07:** Documentation drift: links and file names from an older folder layout.
+- [x] **RR-surface-08:** Documentation drift: the published performance numbers contradict the repository's own measurements.
 
 ## What to do
 

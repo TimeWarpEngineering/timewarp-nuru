@@ -638,4 +638,4 @@ public static async Task Test2()
 - [Terminal Widgets](widgets.md) - Rule, Panel, and Table widgets
 - [Output Handling](output-handling.md) - stdout/stderr best practices
 - [Routing Patterns](routing.md) - Route syntax reference
-- [Testing Samples](../../../samples/testing/) - Complete testing examples
+- [Testing Samples](../../../samples/endpoints/06-testing/) - Complete testing examples

@@ -28,22 +28,16 @@ internal static partial class InterceptorEmitter
     ImmutableArray<ServiceDefinition> cachedProcessServices
   )
   {
-    ImmutableArray<ServiceDefinition> sessionServices = DependencyGraphBuilder.TopologicalSort
-    (
-      [.. allServices.Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.SessionScoped).DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)]
-    );
-    ImmutableArray<ServiceDefinition> commandServices = DependencyGraphBuilder.TopologicalSort
-    (
-      [.. allServices.Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.CommandScoped).DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)]
-    );
-    ImmutableArray<ServiceDefinition> replCommandServices = DependencyGraphBuilder.TopologicalSort
-    (
-      [
-        .. allServices
-          .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime is ServiceLifetime.CommandScoped or ServiceLifetime.Scoped)
-          .DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)
-      ]
-    );
+    ImmutableArray<ServiceDefinition> sessionServices =
+    [.. allServices.Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.SessionScoped).DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)];
+    ImmutableArray<ServiceDefinition> commandServices =
+    [.. allServices.Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.CommandScoped).DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)];
+    ImmutableArray<ServiceDefinition> replCommandServices =
+    [
+      .. allServices
+        .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime is ServiceLifetime.CommandScoped or ServiceLifetime.Scoped)
+        .DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)
+    ];
 
     stringBuilder.AppendLine("  private static T __TrackCommand<T>(T instance) where T : class");
     stringBuilder.AppendLine("  {");

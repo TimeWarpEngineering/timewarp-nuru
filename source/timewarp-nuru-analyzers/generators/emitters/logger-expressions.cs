@@ -32,7 +32,7 @@ internal static class LoggerExpressions
     if (typeName is null)
       return false;
 
-    string normalized = typeName.StartsWith("global::", StringComparison.Ordinal) ? typeName[8..] : typeName;
+    string normalized = CSharpIdentifierUtils.WithoutGlobalPrefix(typeName);
     if (!normalized.StartsWith(LoggingNamespace, StringComparison.Ordinal))
       return false;
 
@@ -46,7 +46,7 @@ internal static class LoggerExpressions
     if (typeName is null)
       return false;
 
-    string normalized = typeName.StartsWith("global::", StringComparison.Ordinal) ? typeName[8..] : typeName;
+    string normalized = CSharpIdentifierUtils.WithoutGlobalPrefix(typeName);
     return normalized == LoggingNamespace + "ILoggerFactory";
   }
 

@@ -307,7 +307,7 @@ internal static class BehaviorEmitter
 
     ServiceDefinition? serviceDefinition = services.FirstOrDefault(eachServiceDefinition =>
       eachServiceDefinition.ServiceTypeName == serviceTypeName ||
-      NormalizeTypeName(eachServiceDefinition.ServiceTypeName) == NormalizeTypeName(serviceTypeName));
+      CSharpIdentifierUtils.WithoutGlobalPrefix(eachServiceDefinition.ServiceTypeName) == CSharpIdentifierUtils.WithoutGlobalPrefix(serviceTypeName));
 
     if (serviceDefinition is not null)
     {
@@ -318,13 +318,6 @@ internal static class BehaviorEmitter
     }
 
     return $"default! /* ERROR: Service {serviceTypeName} not registered */";
-  }
-
-  private static string NormalizeTypeName(string typeName)
-  {
-    return typeName.StartsWith("global::", StringComparison.Ordinal)
-      ? typeName[8..]
-      : typeName;
   }
 
   internal static string GetBehaviorFieldName(BehaviorDefinition behaviorDefinition)

@@ -20,7 +20,7 @@
 //   mediator container) reads `__nuruLoggerFactory`, which EnsureServicesInitialized sets from the running
 //   app's source.
 // - Help and capabilities for an app list the same routes the matcher and JSON binder dispatch
-//   (RoutesInIndexOrder): fluent Map() routes plus endpoints from DiscoverEndpoints() or Map<T>(), because an
+//   in index order: fluent Map() routes plus endpoints from DiscoverEndpoints() or Map<T>(), because an
 //   app can use both.
 // - Apps share version metadata from the first app. Each opted-in update route emits one call
 //   to UpdateChecker.CheckForUpdatesAsync. Help, capabilities, REPL and completion helpers are
@@ -108,7 +108,7 @@ internal static partial class InterceptorEmitter
     for (int appIndex = 0; appIndex < generatorModel.AppsEquatableArray.Length; appIndex++)
     {
       string methodSuffix = generatorModel.AppsEquatableArray.Length > 1 ? $"_{appIndex}" : "";
-      CommandClassEmitter.EmitCommandClasses(stringBuilder, RoutesInIndexOrder(generatorModel.AppsEquatableArray[appIndex], generatorModel), methodSuffix);
+      CommandClassEmitter.EmitCommandClasses(stringBuilder, generatorModel.AppsEquatableArray[appIndex].RoutesEquatableArray, methodSuffix);
     }
   }
 
@@ -159,13 +159,11 @@ internal static partial class InterceptorEmitter
       AppModel appModel = generatorModel.AppsEquatableArray[appIndex];
       string methodSuffix = generatorModel.AppsEquatableArray.Length > 1 ? $"_{appIndex}" : "";
 
-      ImmutableArray<RouteDefinition> appRoutes = [.. RoutesInIndexOrder(appModel, generatorModel)];
       AppModel enrichedAppModel = appModel with
       {
         Version = generatorModel.Version,
         CommitHash = generatorModel.CommitHash,
-        CommitDate = generatorModel.CommitDate,
-        RoutesEquatableArray = appRoutes
+        CommitDate = generatorModel.CommitDate
       };
 
       HelpEmitter.Emit(stringBuilder, enrichedAppModel, methodSuffix);

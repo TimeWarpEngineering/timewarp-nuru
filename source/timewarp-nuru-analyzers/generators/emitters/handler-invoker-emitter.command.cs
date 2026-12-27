@@ -250,14 +250,11 @@ internal static partial class HandlerInvokerEmitter
     if (services.IsDefaultOrEmpty)
       return null;
 
-    string normalized = WithoutGlobalPrefix(serviceTypeName);
+    string normalized = CSharpIdentifierUtils.WithoutGlobalPrefix(serviceTypeName);
     return services.FirstOrDefault(serviceDefinition =>
       serviceDefinition.CanConstruct
-      && (serviceDefinition.ServiceTypeName == serviceTypeName || WithoutGlobalPrefix(serviceDefinition.ServiceTypeName) == normalized));
+      && (serviceDefinition.ServiceTypeName == serviceTypeName || CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ServiceTypeName) == normalized));
   }
-
-  private static string WithoutGlobalPrefix(string typeName) =>
-    typeName.StartsWith("global::", StringComparison.Ordinal) ? typeName[8..] : typeName;
 
   private readonly record struct RendererLookup(
     ImmutableArray<ServiceDefinition> Services,

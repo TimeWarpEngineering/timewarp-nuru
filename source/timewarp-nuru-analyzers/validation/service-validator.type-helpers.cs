@@ -9,14 +9,7 @@ internal static partial class ServiceValidator
   private static bool IsServiceRegistered(string typeName, HashSet<string> registeredServices)
   {
     return registeredServices.Contains(typeName)
-        || registeredServices.Contains(NormalizeTypeName(typeName));
-  }
-
-  private static string NormalizeTypeName(string typeName)
-  {
-    return typeName.StartsWith("global::", StringComparison.Ordinal)
-      ? typeName[8..]
-      : typeName;
+        || registeredServices.Contains(CSharpIdentifierUtils.WithoutGlobalPrefix(typeName));
   }
 
   private static bool IsOptionsType(string typeName)
@@ -28,14 +21,14 @@ internal static partial class ServiceValidator
 
   private static bool IsBoundOptionsType(string typeName)
   {
-    string normalized = NormalizeTypeName(typeName);
+    string normalized = CSharpIdentifierUtils.WithoutGlobalPrefix(typeName);
     return normalized.StartsWith("Microsoft.Extensions.Options.IOptions<", StringComparison.Ordinal)
         || normalized.StartsWith("IOptions<", StringComparison.Ordinal);
   }
 
   private static string GetShortTypeName(string typeName)
   {
-    string normalized = NormalizeTypeName(typeName);
+    string normalized = CSharpIdentifierUtils.WithoutGlobalPrefix(typeName);
 
     int genericIndex = normalized.IndexOf('<', StringComparison.Ordinal);
     if (genericIndex >= 0)

@@ -57,10 +57,6 @@ internal static partial class InterceptorEmitter
       .SelectMany(appModel => appModel.ServicesEquatableArray)
       .Where(serviceDefinition => serviceDefinition.CanConstruct)
       .DistinctBy(serviceDefinition => serviceDefinition.ImplementationTypeName);
-    IEnumerable<ServiceDefinition> runtimeDIServices = generatorModel.AppsEquatableArray
-      .Where(appModel => appModel.UseMicrosoftDependencyInjection)
-      .SelectMany(appModel => appModel.ServicesEquatableArray)
-      .DistinctBy(serviceDefinition => serviceDefinition.ImplementationTypeName);
 
     ImmutableArray<HttpClientConfiguration> sourceGenHttpClients =
     [
@@ -88,13 +84,6 @@ internal static partial class InterceptorEmitter
 
     EmitLoggingFactoryFields(stringBuilder, generatorModel);
     EmitHttpClientFields(stringBuilder, generatorModel);
-
-    if (generatorModel.HasTelemetry)
-    {
-      bool enableTracing = generatorModel.AppsEquatableArray.Any(appModel => appModel.HasTelemetry && (appModel.OptionsTelemetryModel?.EnableTracing ?? true));
-      bool enableMetrics = generatorModel.AppsEquatableArray.Any(appModel => appModel.HasTelemetry && (appModel.OptionsTelemetryModel?.EnableMetrics ?? true));
-      TelemetryEmitter.EmitTelemetryFields(stringBuilder, enableTracing, enableMetrics);
-    }
 
     BehaviorEmitter.EmitBehaviorFields(stringBuilder, allBehaviors, allServices, currentAppLoggerFactory);
     JsonArgsEmitter.EmitReadMethod(stringBuilder);
@@ -125,7 +114,7 @@ internal static partial class InterceptorEmitter
     stringBuilder.AppendLine("  {");
     stringBuilder.AppendLine("    global::TimeWarp.Nuru.NuruApp app = builder.Build();");
     stringBuilder.AppendLine($"    app.CapabilitiesProvider = GetCapabilities{methodSuffix};");
-    if (EmitsExecuteRoute(appModel, generatorModel))
+    if (EmitsExecuteRoute(appModel))
     {
       stringBuilder.AppendLine($"    app.NuruJsonBinder = {JsonArgsEmitter.TryBindMethodName(methodSuffix)};");
       stringBuilder.AppendLine($"    app.InvocationExecutor = __InvokeJson{methodSuffix};");
@@ -148,7 +137,7 @@ internal static partial class InterceptorEmitter
 
     bool hasRunAsyncSites = appModel.InterceptSitesByMethodEquatableArray.TryGetSites("RunAsync", out EquatableArray<InterceptSiteModel> runAsyncSitesEquatableArray);
 
-    if (EmitsExecuteRoute(appModel, generatorModel))
+    if (EmitsExecuteRoute(appModel))
     {
       EmitExecuteRouteAsyncMethod(stringBuilder, appModel, appIndex, generatorModel, methodSuffix, loggerFactoryFieldName);
     }
@@ -189,14 +178,10 @@ internal static partial class InterceptorEmitter
     stringBuilder.AppendLine();
   }
 
-  private static bool EmitsExecuteRoute(AppModel appModel, GeneratorModel generatorModel) =>
+  private static bool EmitsExecuteRoute(AppModel appModel) =>
     appModel.HasRoutes
     || appModel.HasRepl
-    || appModel.InterceptSitesByMethodEquatableArray.TryGetSites("RunAsync", out _)
-    || FilterEndpointsForApp(appModel, generatorModel.EndpointsEquatableArray).Length > 0;
-
-  private static List<RouteDefinition> RoutesInIndexOrder(AppModel appModel, GeneratorModel generatorModel) =>
-    [.. appModel.RoutesEquatableArray.Concat(FilterEndpointsForApp(appModel, generatorModel.EndpointsEquatableArray))];
+    || appModel.InterceptSitesByMethodEquatableArray.TryGetSites("RunAsync", out _);
 
   private static ImmutableArray<ParameterBinding> CollectEndpointOptionsBindings(GeneratorModel generatorModel)
   {
@@ -207,7 +192,7 @@ internal static partial class InterceptorEmitter
       if (appModel.UseMicrosoftDependencyInjection)
         continue;
 
-      foreach (RouteDefinition routeDefinition in RoutesInIndexOrder(appModel, generatorModel))
+      foreach (RouteDefinition routeDefinition in appModel.RoutesEquatableArray)
       {
         if (routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray.IsDefaultOrEmpty)
           continue;
@@ -273,7 +258,7 @@ internal static partial class InterceptorEmitter
     stringBuilder.AppendLine();
     stringBuilder.Append(deferredStringBuilder);
 
-    JsonArgsEmitter.EmitBindMethods(stringBuilder, RoutesInIndexOrder(appModel, generatorModel), appModel, methodSuffix);
+    JsonArgsEmitter.EmitBindMethods(stringBuilder, appModel.RoutesEquatableArray, appModel, methodSuffix);
     stringBuilder.AppendLine($"  private static global::System.Threading.Tasks.Task<int> __InvokeJson{methodSuffix}(NuruApp app, global::TimeWarp.Nuru.NuruInvocation invocation, global::System.Threading.CancellationToken cancellationToken) =>");
     stringBuilder.AppendLine($"    ExecuteRouteAsync{methodSuffix}(app, [], cancellationToken, fromRepl: false, __invocation: invocation);");
     stringBuilder.AppendLine();

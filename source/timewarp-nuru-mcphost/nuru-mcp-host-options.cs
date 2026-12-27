@@ -5,7 +5,8 @@
 #region Design
 // The options mirror what the built-in mcp route accepts as constants (Instructions, GroupFilter,
 // ContentFormat); the rest are runtime-only and apply to the extension and RunStdioAsync paths.
-// GroupFilter uses the --capabilities rule so the MCP tool set and the printed catalog cannot drift.
+// GroupFilter uses the --capabilities rule before RouteFilter narrows the MCP tool set.
+// Only routes accepted by the predicate reserve tool names. A null predicate accepts every route.
 // CaptureConsoleOutput defaults on because stdio hosting cannot let a handler write to stdout.
 // ToolAnnotations overrides win per hint over annotations derived from the catalog, for apps that
 // serve contracts they do not own. Hosts that keep an instance receive an internal copy (Clone), so
@@ -33,6 +34,8 @@ public sealed class NuruMcpHostOptions
 
   public string? GroupFilter { get; set; }
 
+  public Func<EndpointCapability, bool>? RouteFilter { get; set; }
+
   public NuruMcpContentFormat NuruMcpContentFormat { get; set; } = NuruMcpContentFormat.Text;
 
   public string ToolNameSeparator { get; set; } = DefaultToolNameSeparator;
@@ -49,6 +52,7 @@ public sealed class NuruMcpHostOptions
     {
       Instructions = Instructions,
       GroupFilter = GroupFilter,
+      RouteFilter = RouteFilter,
       NuruMcpContentFormat = NuruMcpContentFormat,
       ToolNameSeparator = ToolNameSeparator,
       CaptureConsoleOutput = CaptureConsoleOutput,

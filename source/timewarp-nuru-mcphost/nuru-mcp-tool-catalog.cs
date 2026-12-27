@@ -55,6 +55,9 @@ public static partial class NuruMcpToolCatalog
 
     foreach (EndpointCapability endpointCapability in publishedCapabilitiesResponse.Endpoints)
     {
+      if (nuruMcpHostOptions.RouteFilter?.Invoke(endpointCapability) == false)
+        continue;
+
       string baseName = GetToolName(endpointCapability, nuruMcpHostOptions.ToolNameSeparator);
       string name = baseName;
       for (int suffix = 2; !names.Add(name); suffix++)

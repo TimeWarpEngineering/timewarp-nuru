@@ -40,3 +40,6 @@ The JSON task now loads Roslyn from the SDK selected by MSBuild. The package and
 - `tests/timewarp-nuru-tests/devcli/nupkg-layout-03-release-configuration.cs` passed 5/5.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings covering other task state, a task store read and unmatched paths.
 - Verify fix pass — `ganda kanban reconcile --task-id 709` landed the checklist and work log. `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. No tests changed or were named in the finding.
+- Review fix M1 — Corrected the comment on Microsoft.Build.Utilities.Core in Directory.Packages.props. The consumer's SDK supplies the MSBuild assemblies at runtime. No package versions or build settings changed.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/nupkg-layout-02-csproj-gate-parity.cs` passed 3/3 on the comment fix.
+- Review fix M1 — `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings about other task state, a task store read and unmatched paths.

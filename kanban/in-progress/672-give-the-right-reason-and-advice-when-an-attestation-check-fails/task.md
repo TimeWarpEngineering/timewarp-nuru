@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-devcli-07:** A failed fetch of the attestation notes is reported as a missing attestation.
-- [ ] **RR-ci-tool-02:** On a pull request, the attestation warning gives advice that cannot work.
+- [x] **RR-devcli-07:** A failed fetch of the attestation notes is reported as a missing attestation.
+- [x] **RR-ci-tool-02:** On a pull request, the attestation warning gives advice that cannot work.
 
 ## What to do
 

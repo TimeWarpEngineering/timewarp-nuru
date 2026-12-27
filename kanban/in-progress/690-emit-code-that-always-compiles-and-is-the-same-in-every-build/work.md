@@ -76,6 +76,14 @@ Round 1, effort 2, roster `general` (tw-implementation-reviewer, claude-opus-5-6
 - Wontfix, constructed triggers: M4 (two apps with one typed client share the first configuration), M5 (a validator that cannot be constructed is dropped without a diagnostic), M6 (`SetMinimumLevel` with the logging import inside a namespace block does not compile).
 - Records: `review/review-framework.md`, `review/round-1/`.
 
+Round 2, effort 2, roster `general` (tw-implementation-reviewer, claude-opus-5-6). Reviewed 524a55e55. Disposition is pending a fix pass.
+
+- Fixed: M1, M2, M3. Still wontfix: M4, M5, M6.
+- Open: M7 (bug, `generator-35-m8-idata-service.cs` still asserts the old local names and fails), M8 (nit, `BehaviorDefinition.EffectiveStateTypeName` and `ShortTypeName` have no callers).
+- Command run for M7: `dotnet run tests/timewarp-nuru-tests/generator/generator-35-m8-idata-service.cs`, 0 passed and 1 failed.
+- Records: `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Blocked — open M7, M8

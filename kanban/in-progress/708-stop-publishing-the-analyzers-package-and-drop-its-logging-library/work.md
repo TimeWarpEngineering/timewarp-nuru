@@ -145,8 +145,9 @@ Reproduced exit 255 with an empty PATH. Amuru beta.19 reports a missing executab
 - Round 3 (roster general) reviewed the changes since round 2 up to 7bfa7525d, which is the merge of master at 942af4d57. The one conflict, in `tools/dev-cli/endpoints/build-command.cs`, is resolved so both changes stand. M1 and M2 stay fixed and there are no new findings. No targeted command was run.
 - Round 4 (roster general) reviewed the changes since round 3 up to 1449a1644, which is the fix for CI run 52121402281. Both CI failures are fixed. Two new findings are open. M3 (bug): other shipped code still expects an exception when a program is missing, so without openssl the attestation check now reports a bad signature. M4 (suggestion): the terminal guide and the feature overview still describe the CSS color names that Terminal beta.11 removed. No targeted command was run.
 - Round 5 (effort 2, roster general) reviewed the changes since round 4 up to 742bfcd8c, which is the fix for M3 and M4. Both are fixed and there are no new findings. No targeted command was run.
-- Disposition: clean after five rounds. Final counts are one bug fixed (M3), three suggestions fixed (M1, M2, M4), zero nits, zero open and zero wontfix. The rounds are in `review/round-1/` to `review/round-5/`, and the budget is in `review/review-framework.md`.
-- Still to do before merge: CI has not run on the fix commits. GitHub reports PR 536 as conflicting with master, while a local trial merge with cab74c83d is clean and carries the M3 fix into the moved `green-key-ledger-io.cs`.
+- Round 6 (roster general) reviewed the changes since round 5 up to f1d4ab947, which is the merge of master at a0e8fc663. The deleted test scripts stay deleted, the branch's own product changes are otherwise the same as in round 5, and there are no new findings. One targeted command, `dotnet build tests/devcli-consumer-check/devcli-consumer-check.csproj`, passed with zero warnings and errors on SourceGenerators beta.24. It was run because master moved the green-key files into the shipped DevCli content, and the record does not name a build of that project after the merge.
+- Disposition: clean after six rounds. Final counts are one bug fixed (M3), three suggestions fixed (M1, M2, M4), zero nits, zero open and zero wontfix. The rounds are in `review/round-1/` to `review/round-6/`, and the budget is in `review/review-framework.md`.
+- Still to do before merge: CI run 52127705478 on 33f1f6044 was still running at the end of round 6. GitHub reported PR 536 as conflicting. The pushed head 33f1f6044 conflicts with master at b3597476f in this `work.md` only. The unpushed f1d4ab947 merges cleanly, so pushing it should clear the conflict. Master changed only kanban files after a0e8fc663.
 
 #### PR 536 resume validation
 
@@ -178,3 +179,4 @@ Reproduced exit 255 with an empty PATH. Amuru beta.19 reports a missing executab
 - Round 3: Done
 - Round 4: Blocked — open M3, M4
 - Round 5: Done
+- Round 6: Done

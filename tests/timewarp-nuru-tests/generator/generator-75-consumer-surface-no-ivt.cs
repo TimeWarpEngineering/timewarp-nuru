@@ -30,9 +30,8 @@
 // of a referenced assembly reports CS0117 or CS0122 depending on whether its type is visible.
 // The first case asserts the precondition: the consumer name is not granted. A new emitter that can
 // name a runtime type belongs in a case here. Generator-65 keeps its narrower check-updates case.
-// Roslyn-hosted (the analyzers library collides with timewarp-nuru's parsing types, CS0433), so it
-// runs in the standalone phase.
-// A real app loads the analyzers assembly as an analyzer, not as a reference; referencing it collides with timewarp-nuru's parsing types (CS0433).
+// This Roslyn test runs standalone. See tests/ci-tests/Directory.Build.props for the multi-mode CS0433 conflict.
+// The reference filter mirrors a consumer build, which loads TimeWarp.Nuru.Analyzers as an analyzer only.
 // This Roslyn test host requires the JIT to load the SDK generator assembly dynamically.
 // The System.Text.Json generator fills the JSON contexts as in a consumer build, and ships in the targeting pack matching the running runtime.
 // A consumer build writes JSON contexts through the TimeWarp.Nuru.Build MSBuild task before compile; an in-memory compilation runs no MSBuild, so each case supplies internal partial contexts in TimeWarp.Nuru.Generated.

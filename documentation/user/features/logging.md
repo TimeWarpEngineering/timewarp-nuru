@@ -175,30 +175,6 @@ public sealed class CustomLogger(string categoryName) : ILogger
 
 The generator copies the `AddLogging` lambda into generated code, so a type the lambda names (such as `CustomLoggerProvider`) must be accessible from the app's own assembly.
 
-## Nuru's Own Log Messages
-
-Nuru parses route patterns in the source generator, at build time, and the generator parses with no logger. The parser, lexer and compiler messages below are not written by the build or by your running app, so `AddLogging` does not show them. They are written only when you call the parser yourself with a logger factory:
-
-```csharp
-using Microsoft.Extensions.Logging;
-using TimeWarp.Nuru;
-
-using ILoggerFactory loggerFactory = LoggerFactory.Create(logging => logging
-    .AddConsole()
-    .AddFilter("TimeWarp.Nuru.Parser", LogLevel.Debug)
-    .AddFilter("TimeWarp.Nuru.Lexer", LogLevel.Trace));
-
-CompiledRoute route = PatternParser.Parse("add {x:double} {y:double}", loggerFactory);
-```
-
-| Component | Logger category | Messages that are logged |
-|-----------|-----------------|--------------------------|
-| Parser | `TimeWarp.Nuru.Parser` | `ParsingPattern` (1100), `DumpingTokens` (1101), `DumpingAst` (1102) |
-| Lexer | `TimeWarp.Nuru.Lexer` | `StartingLexicalAnalysis` (1050), `CompletedLexicalAnalysis` (1051), `DumpingTokens` (1101) |
-| Compiler | `TimeWarp.Nuru.Compiler` | `SettingBooleanOptionParameter` (1103) |
-
-There is no `TimeWarp.Nuru.CommandResolver` or `TimeWarp.Nuru.Parsing` category. Route matching does not write log events. `ParsingLoggerMessages` still defines registration and matcher messages (events 1000–1001 and 1200–1355), and nothing calls them.
-
 ## Performance Characteristics
 
 When the app has no `AddLogging(...)`, injected loggers come from `NullLoggerFactory.Instance` and every logging call is a no-op. With `AddLogging(...)`, the factory is a static field built once from the lambda, with no runtime container.
@@ -227,7 +203,7 @@ Nuru's internal logging uses `LoggerMessage.Define`, which allocates nothing whe
 |-----|-----|
 | `NURU_LOG_LEVEL=Debug` | `.SetMinimumLevel(LogLevel.Debug)` in `AddLogging` |
 | `NURU_LOG_MATCHER=Trace` | No matcher logger |
-| `NURU_LOG_PARSER=Debug` | `PatternParser.Parse(pattern, loggerFactory)` (see above) |
+| `NURU_LOG_PARSER=Debug` | No replacement. The analyzer validates route patterns at build time. |
 | `NURU_DEBUG=true` | `.SetMinimumLevel(LogLevel.Trace)` in `AddLogging` |
 
 ## Tips

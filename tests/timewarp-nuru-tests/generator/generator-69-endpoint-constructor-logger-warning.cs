@@ -14,9 +14,9 @@
 #endregion
 
 #region Design
-// Roslyn-hosted like generator-67, so the CI multi-mode assembly excludes it (CS0433) and it runs
-// standalone. Assertions read the generator diagnostics and the generated resolution expression.
-// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
+// This Roslyn test runs standalone. See tests/ci-tests/Directory.Build.props for the multi-mode CS0433 conflict.
+// Assertions read the generator diagnostics and the generated resolution expression.
+// The reference filter mirrors a consumer build, which loads TimeWarp.Nuru.Analyzers as an analyzer only.
 // The service field reads the running app's factory, which the app passes in; with nothing reading configuration it is null.
 // UseTelemetry() logs through app.LoggerFactory, which the app passes to EnsureServicesInitialized; the service logger falls back to a NullLogger when telemetry is off at runtime.
 // Without a generated mediator the handler is constructed in the route method, and the options section key strips the Options suffix.

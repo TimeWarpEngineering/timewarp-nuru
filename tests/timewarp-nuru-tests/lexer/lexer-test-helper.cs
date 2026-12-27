@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Nuru.Tests.LexerTests;
 
-using Microsoft.Extensions.Logging;
-
 public static class LexerTestHelper
 {
   internal static Lexer CreateLexer(string pattern)
@@ -14,10 +12,10 @@ public static class LexerTestHelper
 
     if (Environment.GetEnvironmentVariable("TRACE_LEXER") == "1")
     {
-      using ILoggerFactory loggerFactory = LoggerFactory.Create(builder =>
+      using ILoggerFactory loggerFactory = LoggerFactory.Create(loggingBuilder =>
       {
-        builder.SetMinimumLevel(LogLevel.Trace);
-        builder.AddConsole();
+        loggingBuilder.SetMinimumLevel(LogLevel.Trace);
+        loggingBuilder.AddConsole();
       });
       logger = loggerFactory.CreateLogger<Lexer>();
     }

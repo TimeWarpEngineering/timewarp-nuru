@@ -173,10 +173,6 @@
     "source/timewarp-nuru/serialization/nuru-json-serializer-context.cs": {
       "IL2026": 1
     },
-    "source/timewarp-nuru/serialization/safe-exception-converter.cs": {
-      "IL2026": 1,
-      "IL3050": 1
-    },
     "source/timewarp-nuru/timewarp-nuru.csproj": {
       "CA1303": 1,
       "CS8785": 1

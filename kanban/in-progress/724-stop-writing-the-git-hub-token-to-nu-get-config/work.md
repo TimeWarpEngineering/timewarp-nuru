@@ -11,6 +11,7 @@
 ## Session
 
 Task 723 landed in dde25e8e7. Confirmed that the source check still resolves a GitHub token and passes it to dotnet with --store-password-in-clear-text off Windows. The Design assumes gh already stores it on disk, even though the resolver also accepts environment variables. No live token is needed to confirm this.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T16:10:14Z
 
 ## Results
 

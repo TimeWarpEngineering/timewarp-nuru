@@ -16,9 +16,10 @@
 // ref that starts with a dash is not read as an option and a tree or blob is refused.
 // The ref is not fetched: pass `origin/master` after a fetch, a tag, or a SHA.
 //
-// DisposeAsync removes the worktree with --force (the build wrote bin/ and obj/ into
-// it), deletes the temp directory, and prunes. Cleanup is best effort and never throws:
-// a leftover temp directory must not hide the benchmark's own result or error.
+// CreateAsync also calls DisposeAsync on failure or cancellation. The first --force
+// allows build outputs and the second removes a worktree still locked as initializing
+// when cancellation killed git during checkout. Deleting the temp directory and
+// pruning are best effort so cleanup does not hide the original error.
 
 // CreateAsync and ReadHeadAsync throw InvalidOperationException when the ref names no commit,
 // the worktree cannot be added, or HEAD cannot be resolved. ResolveCommitAsync returns null
@@ -116,7 +117,7 @@ internal sealed class BenchmarkBaseCheckout : IAsyncDisposable
     try
     {
       await Shell.Builder("git")
-        .WithArguments("worktree", "remove", "--force", Root)
+        .WithArguments("worktree", "remove", "--force", "--force", Root)
         .WithWorkingDirectory(RepoRoot)
         .WithNoValidation()
         .CaptureAsync(CancellationToken.None)

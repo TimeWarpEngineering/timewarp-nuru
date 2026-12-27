@@ -192,7 +192,15 @@ CommandResult hyperfineCommandResult = Shell.Builder("bash")
 
 try
 {
-    await hyperfineCommandResult.RunAsync();
+    int exitCode = await hyperfineCommandResult.RunAsync();
+    if (exitCode != 0 || !File.Exists(hyperfineResultsFile))
+    {
+        WriteLine($"  ERROR: hyperfine exited with code {exitCode} without a successful Markdown export.");
+        Environment.ExitCode = 1;
+        await GenerateReport();
+        return;
+    }
+
     string markdown = await File.ReadAllTextAsync(hyperfineResultsFile);
     File.Move(hyperfineResultsFile, Path.Combine(resultsDir, "hyperfine-results.md"), overwrite: true);
     WriteLine();

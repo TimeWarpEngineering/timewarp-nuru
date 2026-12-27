@@ -24,7 +24,7 @@
 - Fix pass 2 addressed M1 and M2. The binder uses UnexpectedArgument for an unknown argv option and formats it with the normal matcher’s suggestion.
 - Round 2: Blocked — open M3
 - Fix pass 3 addressed M3. The positional walk now consumes the environment after an option error so the next literal matches and the first diagnostic survives.
-
+- Round 3: Done
 ## Notes
 
 Confirmed that the JSON loop took just one separated value per occurrence and stopped after the first flag. The normal loop collected a run, reserved required positionals, and consumed every flag occurrence.
@@ -32,6 +32,12 @@ Confirmed that the JSON loop took just one separated value per occurrence and st
 ## Results
 
 Normal and `--json-args` calls now share the generated option scanner. Repeated options collect consecutive values, repeated flags are consumed, and required positionals get trailing values back unless JSON supplies them. A mistyped option can no longer replace the destination supplied by JSON. A bare JSON-valued option reports how to pass it with `--json-args`. Routes such as `promote {env} now` retain option diagnostics when the trailing literal matches. A shared argument table checks both paths, with an additional case for argv overriding a JSON list while JSON supplies the destination.
+
+### Review disposition
+
+- Outcome: clean after 3 rounds at effort 1 (general reviewer).
+- Final counts: 1 bug fixed (M1), 2 nits fixed (M2, M3), 0 open, 0 wontfix.
+- Trail: `review/review-framework.md` and `review/round-3/merged.md`.
 
 ### How to validate
 

@@ -17,13 +17,13 @@ public sealed partial class WorkflowCommand
 {
   internal sealed partial class Handler
   {
-    private async Task RunGreenKeySkipAsync()
+    private async Task RunGreenKeySkipAsync(CiMode ciMode)
     {
       string repoRoot = ResolveRepoRoot();
       ReleasePipeline.AttestationStepResult attestationStepResult = await ReleasePipeline.RunAttestationPolicyStepAsync(
         repoRoot,
         cliAttestationMode: null,
-        AttestationConfigResolver.DefaultPrAttestationMode).ConfigureAwait(false);
+        AttestationConfigResolver.DefaultPrAttestationMode, ciMode).ConfigureAwait(false);
       if (attestationStepResult.ShouldAbort)
       {
         AbortPipeline("attestation required (mode=require) and not valid");

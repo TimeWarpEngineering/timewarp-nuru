@@ -25,6 +25,7 @@ Confirmed that the scaffold already computes the app's routable endpoints. Both 
 
 Round 1 fixes addressed M1–M3. The first test run found two existing analyzer errors in the directive fixture (TWA0023 and RCS1021) and a new expectation missing the second valid match for the common prefix. Renamed the registry parameter, used an expression lambda and corrected the assertion.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:44:20Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:29:34Z
 
 ## Results
 
@@ -51,21 +52,27 @@ Shell and REPL completion now offer only commands the app can route. The generat
   - `completion-30-bare-bash.cs` passed 5/5 including PowerShell.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unread live task and 104 unmatched written paths.
 
+#### Resume after CI timeout
+
+PR #491's previous checks finished successfully. The remote branch conflicted with master on the park note in work.md. The local resume commits already reconciled it. Integrating origin/master at 25371f944 retained all eight product and test changes without manual edits.
+
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/completion/{completion-27-endpoint-protocol,completion-29-directive,completion-30-bare-bash}.cs` ran sequentially.
+  - `completion-27-endpoint-protocol.cs` passed 14/14.
+  - `completion-29-directive.cs` passed 11/11.
+  - `completion-30-bare-bash.cs` passed 5/5 including PowerShell.
+- `ganda repo audit --fix` passed 47 checks with zero failures. Three notices covered task 674, an unread live task and 104 unmatched paths.
+
 ### Review disposition
 
-- Rounds: 2. Effort 2, roster `general`.
+- Rounds: 3. Effort 2, roster `general`. Round 3 reviewed the merge of origin/master (25371f944) and raised no new finding.
 - Outcome: `accepted-exceptions`, 0 open.
 - Final counts: bug 3 fixed (M1, M2, M3); nit 1 wontfix (M4); no suggestions.
 - M4 (nit, wontfix, constructed trigger): in Bash filename mode (directive bit 4 clear), two colon values with a shared start, such as `host:80` and `host:81`, lose `host:` on the second Tab. No org repo has a completion source that mixes File or Directory candidates with colon values.
-- Files: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Files: `review/review-framework.md`, `review/round-3/merged.md`, `review/disposition.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Done
-
-## Parked
-
-2026-12-27 at ci: PR #491 CI still pending after wait timeout; refusing merge.
-
-No failing command output.
+- Round 3: Done

@@ -133,7 +133,7 @@ internal sealed partial class ReleasePipeline(
       AttestationStepResult attestationStepResult = await RunAttestationPolicyStepAsync(
         repoRoot,
         cliAttestationMode,
-        AttestationConfigResolver.DefaultReleaseAttestationMode).ConfigureAwait(false);
+        AttestationConfigResolver.DefaultReleaseAttestationMode, CiMode.Release).ConfigureAwait(false);
 
       if (attestationStepResult.ShouldAbort)
       {

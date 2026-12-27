@@ -234,7 +234,8 @@ internal sealed partial class ReleasePipeline
   internal async Task<AttestationStepResult> RunAttestationPolicyStepAsync(
     string repoRoot,
     string? cliAttestationMode,
-    AttestationMode whenUnsetAttestationMode)
+    AttestationMode whenUnsetAttestationMode,
+    CiMode ciMode)
   {
     RepoConfig repoConfig = await repoConfigService.GetConfigAsync(CancellationToken.None).ConfigureAwait(false);
     string? rawMode = cliAttestationMode is not null
@@ -263,7 +264,8 @@ internal sealed partial class ReleasePipeline
       return new AttestationStepResult(ShouldAbort: false, RepeatAdvisory: null);
     }
 
-    string message = AttestationVerifyRunner.Describe(attestationVerifyOutcome);
+    bool isPullRequest = ciMode == CiMode.Pr;
+    string message = AttestationVerifyRunner.Describe(attestationVerifyOutcome, isPullRequest);
 
     if (attestationMode == AttestationMode.Require)
     {
@@ -275,8 +277,12 @@ internal sealed partial class ReleasePipeline
     terminal.WriteLine("");
     terminal.WriteLine("*******************************************************************************".Yellow());
     terminal.WriteLine($"  {advisory}".Yellow());
-    terminal.WriteLine("  Set attestation.mode = \"require\" in dev.jsonc (or pass".Yellow());
-    terminal.WriteLine("  --attestation require) to enforce this in CI (kanban task 458-011).".Yellow());
+    if (!isPullRequest)
+    {
+      terminal.WriteLine("  Set attestation.mode = \"require\" in dev.jsonc (or pass".Yellow());
+      terminal.WriteLine("  --attestation require) to enforce this in CI (kanban task 458-011).".Yellow());
+    }
+
     terminal.WriteLine("*******************************************************************************".Yellow());
 
     return new AttestationStepResult(ShouldAbort: false, RepeatAdvisory: advisory);

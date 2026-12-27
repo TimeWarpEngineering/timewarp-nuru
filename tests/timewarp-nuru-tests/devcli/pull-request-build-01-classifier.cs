@@ -55,6 +55,16 @@ public class PullRequestBuildClassifierTests
     await Task.CompletedTask;
   }
 
+  public static async Task Local_github_actions_always_build()
+  {
+    PullRequestBuildClassifier.RequiresBuild([".github/actions/setup-dotnet/action.yml"]).ShouldBeTrue();
+    PullRequestBuildClassifier.RequiresBuild([".github/actions"]).ShouldBeTrue();
+    PullRequestBuildConfig pullRequestBuildConfig = new() { NonBuildPaths = [".github/**"] };
+    PullRequestBuildClassifier.RequiresBuild([".github/actions/setup-dotnet/readme.md"], pullRequestBuildConfig).ShouldBeTrue();
+    PullRequestBuildClassifier.RequiresBuild([".github/actions-extra/readme.md"]).ShouldBeFalse();
+    await Task.CompletedTask;
+  }
+
   public static async Task Gitignore_anywhere_skips()
   {
     PullRequestBuildClassifier.RequiresBuild([".gitignore"]).ShouldBeFalse();

@@ -5,6 +5,11 @@
 // Pins BackwardDeleteWord, word operations with undo, combined word operations, and edge cases; split from repl-29-word-operations.cs.
 #endregion
 
+#region Design
+// QueueKey maps Ctrl+Backspace to BS, the same byte as Linux Ctrl+H. Use a distinct key event
+// to exercise the word binding. The PTY test covers the ambiguous byte.
+#endregion
+
 #if !JARIBU_MULTI
 return await RunAllTests();
 #endif
@@ -22,7 +27,7 @@ public class WordOperationDeleteUndoEdgeTests
   {
     using TestTerminal testTerminal = new();
     testTerminal.QueueKeys("hello world");
-    testTerminal.QueueKey(ConsoleKey.Backspace, ctrl: true);
+    testTerminal.QueueKeyInfo(new ConsoleKeyInfo('\0', ConsoleKey.Backspace, shift: false, alt: false, control: true));
     testTerminal.QueueKey(ConsoleKey.Enter);
     testTerminal.QueueLine("exit");
 

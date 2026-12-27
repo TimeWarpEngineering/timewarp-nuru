@@ -4,6 +4,11 @@ Part of [TimeWarp.Nuru.DevCli](readme.md). Newest release first.
 
 ## Next release after 4.0.0-beta.31
 
+Callers of `AttestationVerifyRunner.Describe` must now pass `isPullRequest` (for example, `isPullRequest: ciMode == CiMode.Pr`).
+
+After upgrading, you can remove `.github/actions` from `pullRequestBuild.buildPaths` in `dev.jsonc`.
+Changes under that directory always trigger a pull request build, even if `nonBuildPaths` includes `.github/**`.
+
 DevCli now declares dependencies on `TimeWarp.Nuru`, `TimeWarp.Terminal`, `TimeWarp.Mediator`, `TimeWarp.Amuru`
 and `TimeWarp.Amuru.Tools`. Older direct pins fail restore with `NU1605`. Match `TimeWarp.Nuru` to DevCli's
 version and raise other outdated pins to at least the versions DevCli requires.
@@ -13,11 +18,8 @@ handler properties `LastCheckVersionOutcome` and `GitHubPackageFeedUnreadableExc
 Call `CheckVersionService.CheckAsync`, switch on `CheckVersionOutcome` and use `result.AbortReason` on refusal.
 `Behind` fails even on a tagged retry when a declared feed has a higher version.
 
-To replace a local release pipeline, include the shared sources after importing the dev CLI package props.
-
-```xml
-<Compile Include="$(NuruDevCliContentDirectory)release/*.cs" />
-```
+To replace a local release pipeline, add `<Compile Include="$(NuruDevCliContentDirectory)release/*.cs" />`
+after importing the dev CLI package props.
 
 In the release workflow handler, pass the existing services and repository settings.
 
@@ -286,14 +288,12 @@ dev workflow --mode release --attestation off
 dev workflow --attestation require
 ```
 
-Outcomes and their operator-facing messages: `Valid` (check_set + ts printed); `NoNote` /
-`RefMissing` ("tree `<short>` is unattested — pull master locally so ganda can attest (`ganda repo
-attest`)"); `UnknownKey` ("update TimeWarp.Nuru.DevCli" — the key registry needs a bump);
-`VerifierUnavailable` ("openssl not found — install openssl"); `TreeMismatch` / `BadSignature`
-("attestation invalid (possible tampering) — re-attest via ganda"); `ParseFailure` (names the
-malformed field). See `AttestationVerifier`'s Design region for the full frozen v1 contract
-(notes ref, canonical payload bytes, signature encoding, key registry + rotation procedure) —
-it must match ganda's `documentation/developer/attestation.md` byte-for-byte.
+`Valid` prints check_set and ts. `FetchFailed` reports “Could not fetch attestation notes for tree `<short>` (`<first Git error line>`) — try again”.
+`NoNote` and `RefMissing` report “tree `<short>` is unattested”. Pull requests omit the advice to pull master and run `ganda repo attest` (including in the repeat) and the suggestion to enforce attestation.
+`UnknownKey` calls for a DevCli key registry update. `VerifierUnavailable` asks you to install openssl.
+`TreeMismatch` and `BadSignature` warn of possible tampering and recommend re-attesting via ganda. `ParseFailure` names the malformed field.
+
+The frozen v1 contract in `AttestationVerifier`’s Design region (notes ref, canonical payload bytes, signature encoding, key registry and rotation) must match ganda’s `documentation/developer/attestation.md` byte-for-byte.
 
 `DecodeSignature` is STRICT: `sig` must be unpadded base64url only (`[A-Za-z0-9_-]`, no `+`, `/`,
 or `=`) — any character outside that alphabet is rejected before a decode is even attempted, so a

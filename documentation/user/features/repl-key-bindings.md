@@ -74,15 +74,17 @@ Standard readline-compatible bindings that work across all platforms.
 | Backspace | `Backspace` |
 | Previous history | `↑` or `Ctrl+P` |
 | Next history | `↓` or `Ctrl+N` |
-| History start | `Alt+<` |
-| History end | `Alt+>` |
+| History start | `Alt+P` |
+| History end | `Alt+N` |
 | Prefix search back | `F8` |
 | Prefix search forward | `Shift+F8` |
 | Tab completion | `Tab` |
-| Show completions | `Alt+=` |
+| Show completions | `Alt+M` |
 | Clear line | `Escape` |
 | Submit | `Enter` |
 | EOF/Exit | `Ctrl+D` (empty line) |
+
+On Linux, Default and Emacs accept `Ctrl+J` to submit, `Ctrl+_` to undo and `Ctrl+H` to erase one character. Terminals that send the same byte for `Ctrl+Backspace` and `Ctrl+H` get the same action. Use `Alt+P` and `Alt+N` for the start and end of history, `Alt+M` for completions and `Alt+.` to insert the last argument. All four profiles use `Ctrl+Z` for undo while editing. During command execution `Ctrl+C` still requests cancellation.
 
 ### Emacs Profile
 

@@ -25,6 +25,8 @@ The focused run first caught identifier and nullability diagnostics. Compiling t
 Round 1 follow-up covers the custom pipeline migration, the Behind refusal during resume, the nuget.org outage abort reason and diagnostic formatting (M1–M4).
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T06:36:19Z
 
+Merged origin/master at fe1b07af0 into the task branch. Kept both changelog entries, the compact shared-source include and the custom pipeline migration. The task branch held the newer copy of this work record.
+
 ## Results
 
 A single version check now compares the source with the highest version across packages and declared feeds. An older version fails even if it would otherwise qualify for a partial push or a pinned symbol retry. Both commands and the release job consume the six outcomes directly. The release guards run in order and report their verdicts through one loop. Custom pipelines can read the abort reason directly from the result. The migration notes and releasing guide cover the API change and when a newer version blocks a retry.
@@ -54,6 +56,20 @@ Smoke with `./bin/dev build` (passed), then run these files together in one `./b
 - `ganda repo audit --fix` initially flagged the migration notes line cap. After extracting the custom pipeline example, 48 checks passed with no failures. Warnings covered one unreadable live task and 107 unmatched paths.
 
 Expect a simulated nuget.org 503 to produce LookupFailed, a single Error prefix and the same nuget.org abort reason in the service and release job. A matching pin still permits symbol retries for an already released version unless a higher version exists.
+
+#### Verify conflict resolution
+
+Smoke with `./bin/dev build` (passed after CLI self-install), then run the following files together with `./bin/dev test`.
+
+- `tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` passed 21 tests.
+- `tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` passed 24 tests.
+- `tests/timewarp-nuru-tests/devcli/release-03-target-attestation.cs` passed 9 tests.
+- `tests/timewarp-nuru-tests/devcli/check-version-07-endpoint-fail-closed.cs` passed 12 tests.
+- `tests/timewarp-nuru-tests/devcli/check-version-09-two-feed-lookup.cs` passed 18 tests.
+
+- `ganda repo audit --fix` passed 48 checks with 0 failures. Warnings covered one live task whose store could not be read and 104 unmatched paths.
+
+Expect changelog-only changes to skip a build, local action changes to trigger one, and the release gate to reject an older version. Compared the two documents with both parents and confirmed the entries for 670 and 674, the attestation instructions and the custom pipeline guide link.
 
 ## Review
 

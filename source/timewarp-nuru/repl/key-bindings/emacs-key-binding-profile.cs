@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// Linux reports Ctrl+_ as Ctrl+D7 and Ctrl+J as Ctrl+Enter. Alt+P/N jump to the first/newest
+// history positions and Alt+M shows completions. Keep OEM aliases for terminals that emit them.
 // Follows GNU Readline conventions: Ctrl+A/E/B/F navigation, Ctrl+K/U/W kill operations. Ctrl+D
 // deletes a character or, on an empty line, signals EOF through the reader's exit flag rather than
 // through exit-key membership. Ctrl+M and Ctrl+J are exit keys because terminals deliver them as
@@ -30,6 +32,7 @@ public sealed class EmacsKeyBindingProfile : IKeyBindingProfile
       [(ConsoleKey.Tab, ConsoleModifiers.None)] = replConsoleReader.HandleTabAsync,
       [(ConsoleKey.Tab, ConsoleModifiers.Shift)] = replConsoleReader.HandleReverseTabAsync,
       [(ConsoleKey.Oem7, ConsoleModifiers.Alt)] = replConsoleReader.HandlePossibleCompletionsAsync,
+      [(ConsoleKey.M, ConsoleModifiers.Alt)] = replConsoleReader.HandlePossibleCompletionsAsync,
 
       [(ConsoleKey.F, ConsoleModifiers.Control)] = replConsoleReader.HandleForwardCharAsync,
       [(ConsoleKey.B, ConsoleModifiers.Control)] = replConsoleReader.HandleBackwardCharAsync,
@@ -44,7 +47,9 @@ public sealed class EmacsKeyBindingProfile : IKeyBindingProfile
       [(ConsoleKey.N, ConsoleModifiers.Control)] = replConsoleReader.HandleNextHistoryAsync,
 
       [(ConsoleKey.OemComma, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = replConsoleReader.HandleBeginningOfHistoryAsync,
+      [(ConsoleKey.P, ConsoleModifiers.Alt)] = replConsoleReader.HandleBeginningOfHistoryAsync,
       [(ConsoleKey.OemPeriod, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = replConsoleReader.HandleEndOfHistoryAsync,
+      [(ConsoleKey.N, ConsoleModifiers.Alt)] = replConsoleReader.HandleEndOfHistoryAsync,
 
       [(ConsoleKey.R, ConsoleModifiers.Control)] = replConsoleReader.HandleReverseSearchHistoryAsync,
       [(ConsoleKey.S, ConsoleModifiers.Control)] = replConsoleReader.HandleForwardSearchHistoryAsync,
@@ -87,6 +92,7 @@ public sealed class EmacsKeyBindingProfile : IKeyBindingProfile
       [(ConsoleKey.Backspace, ConsoleModifiers.Control)] = replConsoleReader.HandleBackwardDeleteWordAsync,
 
       [(ConsoleKey.OemMinus, ConsoleModifiers.Control)] = replConsoleReader.HandleUndoAsync,
+      [(ConsoleKey.D7, ConsoleModifiers.Control)] = replConsoleReader.HandleUndoAsync,
       [(ConsoleKey.Z, ConsoleModifiers.Control)] = replConsoleReader.HandleUndoAsync,
       [(ConsoleKey.Z, ConsoleModifiers.Control | ConsoleModifiers.Shift)] = replConsoleReader.HandleRedoAsync,
       [(ConsoleKey.R, ConsoleModifiers.Alt)] = replConsoleReader.HandleRevertLineAsync,
@@ -111,6 +117,7 @@ public sealed class EmacsKeyBindingProfile : IKeyBindingProfile
 
       [(ConsoleKey.M, ConsoleModifiers.Control)] = replConsoleReader.HandleEnterAsync,
       [(ConsoleKey.J, ConsoleModifiers.Control)] = replConsoleReader.HandleEnterAsync,
+      [(ConsoleKey.Enter, ConsoleModifiers.Control)] = replConsoleReader.HandleEnterAsync,
 
       [(ConsoleKey.Escape, ConsoleModifiers.None)] = replConsoleReader.HandleEscapeAsync,
     };
@@ -121,5 +128,6 @@ public sealed class EmacsKeyBindingProfile : IKeyBindingProfile
     (ConsoleKey.Enter, ConsoleModifiers.None),
     (ConsoleKey.M, ConsoleModifiers.Control),
     (ConsoleKey.J, ConsoleModifiers.Control),
+    (ConsoleKey.Enter, ConsoleModifiers.Control),
   ];
 }

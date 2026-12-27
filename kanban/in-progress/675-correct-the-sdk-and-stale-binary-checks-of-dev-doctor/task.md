@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-devcli-02:** dev doctor fails a valid global.json.
-- [ ] **RR-devcli-05:** The stale-binary check misses changes that arrive through the package pin.
+- [x] **RR-devcli-02:** dev doctor fails a valid global.json.
+- [x] **RR-devcli-05:** The stale-binary check misses changes that arrive through the package pin.
 
 ## What to do
 

@@ -4,6 +4,8 @@
 #endregion
 
 #region Design
+// Ordinary legacy lines stay readable. A record separator marks percent-escaped multiline
+// entries and entries beginning with the marker itself.
 // - History directories (~/.nuru and ~/.nuru/history) are private: 0700 on Unix, and files are
 //   0600. Windows relies on user-profile ACLs. Directory.CreateDirectory(path, mode) only applies
 //   the mode to the leaf, so missing ancestors are created one by one. An existing file is
@@ -58,7 +60,7 @@ internal sealed class ReplHistory
             + "$";
 
           CompiledIgnorePatterns.Add(
-            new Regex(regexPattern, RegexOptions.IgnoreCase | RegexOptions.Compiled)
+            new Regex(regexPattern, RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.Singleline)
           );
         }
       }
@@ -88,7 +90,7 @@ internal sealed class ReplHistory
       bool needsSeparator = fileStream.Length > 0 && fileStream.ReadByte() != '\n';
       using StreamWriter streamWriter = new(fileStream);
       if (needsSeparator) streamWriter.WriteLine();
-      streamWriter.WriteLine(command);
+      streamWriter.WriteLine(EncodeEntry(command));
     });
   }
 
@@ -123,8 +125,9 @@ internal sealed class ReplHistory
       HashSet<string> seen = [with(StringComparer.Ordinal)];
       for (int i = lines.Length - 1; i >= 0 && Items.Count < ReplOptions.MaxHistorySize; i--)
       {
-        if (!string.IsNullOrWhiteSpace(lines[i]) && seen.Add(lines[i]))
-          Items.Add(lines[i]);
+        string entry = DecodeEntry(lines[i]);
+        if (!string.IsNullOrWhiteSpace(entry) && seen.Add(entry))
+          Items.Add(entry);
       }
 
       Items.Reverse();
@@ -140,7 +143,7 @@ internal sealed class ReplHistory
       using (FileStream fileStream = OpenOwnerOnly(temporaryPath, FileMode.CreateNew))
       using (StreamWriter streamWriter = new(fileStream))
       {
-        foreach (string item in Items) streamWriter.WriteLine(item);
+        foreach (string item in Items) streamWriter.WriteLine(EncodeEntry(item));
       }
 
       File.Move(temporaryPath, path, overwrite: true);
@@ -228,6 +231,18 @@ internal sealed class ReplHistory
 
     Directory.CreateDirectory(directory, OwnerOnlyDirectoryUnixFileMode);
   }
+
+  private const string EscapedEntry = "\u001eNuru:";
+
+  private static string EncodeEntry(string entry) =>
+    entry.AsSpan().IndexOfAny('\r', '\n') >= 0 || entry.StartsWith(EscapedEntry, StringComparison.Ordinal)
+      ? EscapedEntry + Uri.EscapeDataString(entry)
+      : entry;
+
+  private static string DecodeEntry(string record) =>
+    record.StartsWith(EscapedEntry, StringComparison.Ordinal)
+      ? Uri.UnescapeDataString(record[EscapedEntry.Length..])
+      : record;
 
   private static FileStream OpenOwnerOnly(string path, FileMode fileMode)
   {

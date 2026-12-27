@@ -64,7 +64,18 @@ public sealed partial class ReplConsoleReader
       return false;
 
     (ConsoleKey Key, ConsoleModifiers Modifiers) binding = (consoleKeyInfo.Key, consoleKeyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift));
+
+    if (OperatingSystem.IsLinux() && consoleKeyInfo.KeyChar == '\b'
+        && binding == (ConsoleKey.Backspace, ConsoleModifiers.Control)
+        && KeyBindings.ContainsKey((ConsoleKey.H, ConsoleModifiers.Control)))
+    {
+      binding = (ConsoleKey.H, ConsoleModifiers.Control);
+    }
+
     KeyBindings.TryGetValue(binding, out Func<Task>? handler);
+    if (handler is not null || char.IsControl(consoleKeyInfo.KeyChar))
+      FlushCharacters();
+
     if (handler is null && char.IsControl(consoleKeyInfo.KeyChar))
       return false;
 
@@ -72,9 +83,14 @@ public sealed partial class ReplConsoleReader
     PrepareCommand(commandKind);
     int originalLength = UserInput.Length;
     if (handler is null)
+    {
       HandleCharacter(consoleKeyInfo.KeyChar);
+      if (!Terminal.KeyAvailable) FlushCharacters();
+    }
     else
+    {
       await handler().ConfigureAwait(false);
+    }
 
     LastCommandKind = commandKind == CommandKind.Kill && UserInput.Length == originalLength ? CommandKind.Other : commandKind;
     return ShouldExitRepl || (handler is not null && ExitKeys.Contains(binding));

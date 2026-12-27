@@ -67,7 +67,7 @@ public class KeyBindingProfileTests
       .UseTerminal(testTerminal)
       .AddRepl(replOptions =>
       {
-        replOptions.KeyBindingProfileName = "Default";
+        replOptions.KeyBindingProfileName = KeyBindingProfileName.Default;
         replOptions.WelcomeMessage = null;
       })
       .Build();
@@ -91,7 +91,7 @@ public class KeyBindingProfileTests
       .UseTerminal(testTerminal)
       .AddRepl(replOptions =>
       {
-        replOptions.KeyBindingProfileName = "Default";
+        replOptions.KeyBindingProfileName = KeyBindingProfileName.Default;
         replOptions.WelcomeMessage = null;
       })
       .Map("hello {name}")
@@ -119,7 +119,7 @@ public class KeyBindingProfileTests
       .UseTerminal(testTerminal)
       .AddRepl(replOptions =>
       {
-        replOptions.KeyBindingProfileName = "Default";
+        replOptions.KeyBindingProfileName = KeyBindingProfileName.Default;
         replOptions.WelcomeMessage = null;
       })
       .Map("tet")
@@ -146,7 +146,7 @@ public class KeyBindingProfileTests
       .UseTerminal(testTerminal)
       .AddRepl(replOptions =>
       {
-        replOptions.KeyBindingProfileName = "Emacs";
+        replOptions.KeyBindingProfileName = KeyBindingProfileName.Emacs;
         replOptions.WelcomeMessage = null;
       })
       .Build();
@@ -172,7 +172,7 @@ public class KeyBindingProfileTests
       .UseTerminal(testTerminal)
       .AddRepl(replOptions =>
       {
-        replOptions.KeyBindingProfileName = "Emacs";
+        replOptions.KeyBindingProfileName = KeyBindingProfileName.Emacs;
         replOptions.WelcomeMessage = null;
       })
       .Map("helo")
@@ -199,7 +199,7 @@ public class KeyBindingProfileTests
       .UseTerminal(testTerminal)
       .AddRepl(replOptions =>
       {
-        replOptions.KeyBindingProfileName = "Emacs";
+        replOptions.KeyBindingProfileName = KeyBindingProfileName.Emacs;
         replOptions.WelcomeMessage = null;
       })
       .Map("version")
@@ -226,7 +226,7 @@ public class KeyBindingProfileTests
       .UseTerminal(testTerminal)
       .AddRepl(replOptions =>
       {
-        replOptions.KeyBindingProfileName = "Vi";
+        replOptions.KeyBindingProfileName = KeyBindingProfileName.Vi;
         replOptions.WelcomeMessage = null;
       })
       .Build();
@@ -250,7 +250,7 @@ public class KeyBindingProfileTests
       .UseTerminal(testTerminal)
       .AddRepl(replOptions =>
       {
-        replOptions.KeyBindingProfileName = "Vi";
+        replOptions.KeyBindingProfileName = KeyBindingProfileName.Vi;
         replOptions.WelcomeMessage = null;
       })
       .Map("tet")
@@ -277,7 +277,7 @@ public class KeyBindingProfileTests
       .UseTerminal(testTerminal)
       .AddRepl(replOptions =>
       {
-        replOptions.KeyBindingProfileName = "VSCode";
+        replOptions.KeyBindingProfileName = KeyBindingProfileName.VSCode;
         replOptions.WelcomeMessage = null;
       })
       .Build();
@@ -303,7 +303,7 @@ public class KeyBindingProfileTests
       .UseTerminal(testTerminal)
       .AddRepl(replOptions =>
       {
-        replOptions.KeyBindingProfileName = "VSCode";
+        replOptions.KeyBindingProfileName = KeyBindingProfileName.VSCode;
         replOptions.WelcomeMessage = null;
       })
       .Map("start-middle-end")
@@ -331,7 +331,7 @@ public class KeyBindingProfileTests
       .UseTerminal(testTerminal)
       .AddRepl(replOptions =>
       {
-        replOptions.KeyBindingProfileName = "VSCode";
+        replOptions.KeyBindingProfileName = KeyBindingProfileName.VSCode;
         replOptions.WelcomeMessage = null;
       })
       .Map("one Xtwo")

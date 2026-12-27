@@ -11,7 +11,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-repl-17:** Dead code in the REPL and completion.
+- [x] **RR-repl-17:** Dead code in the REPL and completion.
 
 ## What to do
 

@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Cache each digit closure per reader so the catalog can identify it by delegate equality.
 // Classify handlers rather than physical keys so profiles and JSON rebinding agree.
 // PrepareCommand clears incompatible state before dispatch so handlers only perform the edit.
 // Unrecognized actions interrupt every cycle. Only adjacent commands can reuse a saved span.
@@ -47,14 +48,20 @@ public sealed partial class ReplConsoleReader
     }
   }
 
+  private readonly Func<Task>?[] DigitHandlers = new Func<Task>?[10];
+
   internal Func<Task> BindDigit(int digit)
   {
+    if (DigitHandlers[digit] is { } cached)
+      return cached;
+
     Func<Task> handler = () =>
     {
       DigitArgument = (int)Math.Min(int.MaxValue, ((DigitArgument ?? 0) * 10L) + digit);
       return Task.CompletedTask;
     };
     CommandKinds.Add(handler, CommandKind.Digit);
+    DigitHandlers[digit] = handler;
     return handler;
   }
 

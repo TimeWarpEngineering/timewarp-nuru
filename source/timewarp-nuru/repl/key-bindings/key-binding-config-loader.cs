@@ -173,21 +173,20 @@ public static class KeyBindingConfigLoader
 
   public static IKeyBindingProfile ResolveStartupProfile
   (
-    object? configuredProfile,
-    string? profileName,
+    IKeyBindingProfile? configuredKeyBindingProfile,
+    KeyBindingProfileName keyBindingProfileName,
     KeyBindingConfigSearch keyBindingConfigSearch,
     ILogger? logger = null
   )
   {
-    if (configuredProfile is IKeyBindingProfile explicitKeyBindingProfile)
+    if (configuredKeyBindingProfile is not null)
     {
-      return explicitKeyBindingProfile;
+      return configuredKeyBindingProfile;
     }
 
-    string name = string.IsNullOrWhiteSpace(profileName) ? "Default" : profileName;
-    if (!string.Equals(name, "Default", StringComparison.Ordinal))
+    if (keyBindingProfileName != KeyBindingProfileName.Default)
     {
-      return KeyBindingProfileFactory.GetProfile(name);
+      return KeyBindingProfileFactory.GetProfile(keyBindingProfileName.ToString());
     }
 
     if (TryLoad(keyBindingConfigSearch, logger, out IKeyBindingProfile? discoveredKeyBindingProfile) && discoveredKeyBindingProfile is not null)
@@ -195,7 +194,7 @@ public static class KeyBindingConfigLoader
       return discoveredKeyBindingProfile;
     }
 
-    return KeyBindingProfileFactory.GetProfile(name);
+    return KeyBindingProfileFactory.GetProfile(keyBindingProfileName.ToString());
   }
 
   private static KeyBindingConfig Deserialize(string json)

@@ -91,7 +91,7 @@ Built-in commands take precedence over application routes. NURU_R006 warns when 
 - `history` - Show command history
 - `clear`, `cls` - Clear the screen
 - `clear-history` - Clear command history
-- `key-bindings` - List key bindings for the active built-in profile
+- `key-bindings` - List key bindings for the active profile
 
 ## Features
 
@@ -173,7 +173,7 @@ NuruApp app = NuruApp.CreateBuilder()
     options.EnableArrowHistory = true;      // Arrow key history navigation
 
     // Key bindings
-    options.KeyBindingProfileName = "Default";  // "Default", "Emacs", "Vi", "VSCode"
+    options.KeyBindingProfileName = KeyBindingProfileName.Default;
   })
   .Build();
 ```

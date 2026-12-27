@@ -212,30 +212,25 @@ public sealed class ReplSession : IDisposable
 
     if (args.Length > 0 && args[0] == "key-bindings")
     {
-      string profileName = ReplConsoleReader?.ProfileName
-        ?? (ReplOptions.KeyBindingProfile as IKeyBindingProfile)?.Name
-        ?? ReplOptions.KeyBindingProfileName;
-      ReplCommands.ShowKeyBindings(args, profileName);
+      ReplCommands.ShowKeyBindings(args, GetConsoleReader);
       return true;
     }
 
     return false;
   }
 
+  private ReplConsoleReader GetConsoleReader() =>
+    ReplConsoleReader ??= new(ReplHistory.AsReadOnly, ReplRouteProvider, ReplOptions, LoggerFactory, Terminal);
+
   private async Task<string?> ReadCommandInputAsync()
   {
     if (ReplOptions.EnableArrowHistory && !Terminal.IsInputRedirected)
     {
-      ReplConsoleReader ??= new(
-        ReplHistory.AsReadOnly,
-        ReplRouteProvider,
-        ReplOptions,
-        LoggerFactory,
-        Terminal);
+      ReplConsoleReader replConsoleReader = GetConsoleReader();
 
       try
       {
-        return await ReplConsoleReader.ReadLineAsync(ReplOptions.Prompt).ConfigureAwait(false);
+        return await replConsoleReader.ReadLineAsync(ReplOptions.Prompt).ConfigureAwait(false);
       }
       catch (InvalidOperationException)
       {

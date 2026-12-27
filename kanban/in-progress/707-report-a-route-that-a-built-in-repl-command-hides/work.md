@@ -11,6 +11,8 @@
 
 ## Session
 
+- 2026-12-27, integrated origin/master at c837e6a84. Kept the active profile description and typed key binding example alongside the corrected application help instructions.
+
 - 2026-12-27, fix pass for M1 (bound flags), M2 (release note), and M3 (REPL help guide).
 
 - 2026-12-27, implementer in the claimed task 707 worktree.
@@ -28,9 +30,12 @@ NURU_R006 warns at the route declaration when a built-in REPL command intercepts
 - Expect — The first three spellings warn and generation continues. `clear cache` stays reachable. The built-in list includes `key-bindings` and omits `help`. Without the REPL, `history` produces no warning.
 - Smoke — Add `clear --force` with a `bool force` handler and `cls --all` with a parameterless handler.
 - Expect — Only `clear --force` warns among these two routes because bare `clear` matches it.
-- `./bin/dev build` passed on the initial and fix passes.
-- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-49-nuru-r004-repl-default-route.cs` passed all 12 tests on both passes, including the extended flag cases on the fix pass.
-- `ganda repo audit --fix` passed 47 checks with zero failures on both passes. The fix pass reported three notices covering tasks 705 and 706, a live-task store read failure, and unmatched paths.
+- `./bin/dev build` passed on the initial, fix and conflict resolution passes.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-49-nuru-r004-repl-default-route.cs` passed all 12 tests on all three passes, after correcting a TWA0023 parameter name on the initial pass and including the extended flag cases on the fix pass.
+- The conflict resolution pass ran all three files in one `./bin/dev test` invocation.
+- `tests/timewarp-nuru-tests/repl/repl-09-builtin-commands.cs` passed all 8 tests.
+- `tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed all 17 tests.
+- `ganda repo audit --fix` passed 47 checks with zero failures on all three passes. The fix and conflict resolution passes reported three notices covering tasks 705 and 706, a live-task store read failure, and unmatched paths.
 
 ## Review
 

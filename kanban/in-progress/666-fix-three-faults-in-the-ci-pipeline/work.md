@@ -23,7 +23,7 @@ Fix three faults in the CI pipeline
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 - Verified the three findings against the claim. The workflow still guessed the root from the binary path, pruning could fail the run, and only the YAML samples job built the consumer project.
@@ -45,6 +45,7 @@ The workflow now uses Git.FindRoot() so that running from a subfolder finds the 
 ### Review
 
 - Round 1, effort 1, roster general, reviewed 58ddce196. Disposition: clean.
-- Findings: 0 bugs, 0 suggestions, 0 nits. None open, fixed or wontfix.
-- The goal restatement matches the task. The reviewer read the diff and the record above and ran no build, test or audit.
-- Paths: `review/review-framework.md` and `review/round-1/`.
+- Round 2, effort 1, roster general, reviewed the changes since round 1 up to 11df61a1a. Disposition: clean.
+- Findings across both rounds: 0 bugs, 0 suggestions, 0 nits. None open, fixed or wontfix.
+- The goal restatement matches the task. The reviewer read the diff and the record above and ran no build, test or audit. In round 2 a trial merge with the local copy of origin/master had no conflicts and kept both CiMode arguments. The merged code was not built.
+- Paths: `review/review-framework.md`, `review/round-1/` and `review/round-2/`.

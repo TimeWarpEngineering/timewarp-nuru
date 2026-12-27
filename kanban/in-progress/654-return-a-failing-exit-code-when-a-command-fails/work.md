@@ -14,6 +14,10 @@ Return a failing exit code when a command fails
 
 2026-12-27. Verified the twelve entry points. The DevCli example moved to line 462.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:32:45Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ad729010-8a14-4428-8bd8-a33bf67a7bad, max-turns 200, artifacts verdict.json — 2026-12-27T00:35:02Z
+
+- Fix pass 2 addresses review M1–M4. Add child-process tests for search failures and missing tools, correct update-check visibility and design notes, document the warning and search failures, and handle both remaining discarded results.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T00:40:58Z
 
 ## Spec corrections
 
@@ -38,3 +42,19 @@ Search now returns exit code 1 and reports failures on stderr, including failed 
 - Ran the Release search executable with `--capabilities --search deploy` in a temporary HOME with and without a PATH entry for `nuru`. Both returned 1 with the expected distinct diagnostics.
 - `./bin/dev verify-samples` passed all 68 sample builds with warnings treated as errors.
 - `ganda repo audit --fix` passed 47 checks with zero failures after fitting the skill provenance note within the line cap. Nonblocking reports covered another live task, a task store read and unmatched written paths.
+
+#### Fix pass 2
+
+- Smoke — Run the search-05 child process with an empty PATH directory, then with an executable `nuru` shell stub that writes `search index unavailable` to stderr and exits 1.
+- Expect — Both return 1. Only the missing tool gets installation advice. The stub case emits exactly its diagnostic. This Unix shell test skips Windows.
+- `./bin/dev build` passed.
+- `./bin/dev test` ran the following files in order. Only search-05 and routing-41 needed a rerun.
+  - `tests/timewarp-nuru-search-tests/search-05-search-query-output.cs` passed 4 tests after removing a task number from a comment (TWA0054).
+  - `tests/timewarp-nuru-tests/generator/generator-65-check-updates-consumer-no-ivt.cs` passed 3 tests.
+  - `tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs` passed 6 tests.
+  - `tests/timewarp-nuru-tests/routing/routing-41-argv-fuzz-property.cs` passed 3 tests with 2 existing task 497 skips after renaming a lambda parameter to `runResult` (TWA0023).
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered a task store read failure and 104 unmatched written paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4

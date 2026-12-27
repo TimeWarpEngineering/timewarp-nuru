@@ -11,6 +11,8 @@
 #endregion
 
 #region Design
+// Each child needs its own --no-cache so it copies the rebuilt Debug assemblies referenced through
+// tests/Directory.Build.props even when the test file itself has not changed.
 // Runner progress is process stdout because RS0030 bans System.Console in app code.
 // Files that cannot run, or whose gated cases cannot run, inside the JARIBU_MULTI assembly are listed in CiTestExcludes
 // (tests/ci-tests/Directory.Build.props) and executed here so CI still covers them:
@@ -150,6 +152,7 @@ await Parallel.ForEachAsync
     string fullPath = Path.GetFullPath(testFile);
     string name = Path.GetFileName(fullPath);
     CommandOutput commandOutput = await DotNet.Run()
+      .WithNoCache()
       .WithFile(fullPath)
       .WithProperty("BuildProjectReferences", "false")
       .WithWorkingDirectory(Path.GetDirectoryName(fullPath)!)

@@ -23,6 +23,22 @@ public class DevTestSessionTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<DevTestSessionTests>();
 
+  public static Task Jaribu_checks_project_references_in_the_selected_configuration()
+  {
+    JaribuDevTestRunner jaribuDevTestRunner = new("suite.cs");
+    string suite = jaribuDevTestRunner.CreateRun("suite.cs", Context()).ToCommandString();
+    suite.ShouldContain("--configuration Release");
+    suite.ShouldContain("--no-cache");
+    suite.ShouldContain("--file suite.cs");
+
+    JaribuDevTestRunner debugJaribuDevTestRunner = new("suite.cs", configuration: "Debug");
+    string file = debugJaribuDevTestRunner.CreateRun("single.cs", Context()).ToCommandString();
+    file.ShouldContain("--configuration Debug");
+    file.ShouldContain("--no-cache");
+    file.ShouldContain("--file single.cs");
+    return Task.CompletedTask;
+  }
+
   public static async Task Files_run_one_at_a_time_in_the_order_given()
   {
     using TempFiles tempFiles = new("c.cs", "a.cs", "b.cs");

@@ -63,6 +63,16 @@ M1–M3 update the injection, raw and colon tests. M4 links routing and migratio
 - `tests/timewarp-nuru-tests/routing/routing-45-binding-strictness.cs` passed 20.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one live task whose store could not be read and 104 unmatched paths.
 
+#### Verify conflict fix
+
+Merged origin/master at c9188f689 into task 653 and kept the task branch's updated validation and review history. Compare the Unreleased section with both parents. Expect the task 653 override warning and the DevCli test runner change together. Verified that every line from each parent changelog remains in order.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/{green-key-01-rules,pull-request-build-01-classifier}.cs` ran both files sequentially.
+- `tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` passed 16.
+- `tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` passed 23.
+- `ganda repo audit --fix` passed 47 checks with zero failures and three notices about task 654, a task store read failure and 104 unmatched paths.
+
 ### Review
 
 - Round 1, effort 2, axis general, reviewed `ea07cf0ac`. Not dispositioned. Open: 3 bugs (M1, M2, M3), 2 suggestions (M4, M5), 1 nit (M6).

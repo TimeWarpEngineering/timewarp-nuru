@@ -14,6 +14,7 @@ Confirmed the server still embeds the fluent syntax sample, the build lists the 
 The migration guide still describes a local server build. Broader documentation changes are outside this card.
 
 The friend assembly generator also picked up unrelated test and benchmark drift. Kept only the 11 deleted test assembly names out of each tracked list. The CI compiler still needs its existing CS0436 setting because TimeWarp.Nuru.Search exposes the same generated Mediator type. Removing the setting produced CS0436 during the filtered run, so the setting is unchanged and its comment now names Search.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:02:45Z
 
 ## Results
 

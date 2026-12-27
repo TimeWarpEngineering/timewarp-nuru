@@ -30,7 +30,3 @@ TimeWarp.Nuru now ships the analyzer and its decompiler without the unused loggi
 - nupkg-layout-03-release-configuration.cs passed.
 - packable-projects-02-derivation-fixture.cs passed after TWA0023 fix.
 - `ganda repo audit --fix` removed the three obsolete CS8785 baseline entries. It reported 48 passes, two warnings and one failure in verify-build. The cached CLI worked, but self-install fails against the pinned Amuru packages. The build and verify-samples endpoints pass strings for Verbosity, jaribu-dev-test-runner.cs calls a missing WithFile method and release-pipeline.gates.cs passes a string for a long. Repairing the separate DevCLI API mismatch is outside this card. Rerun the audit after that repair.
-
-## Blocked
-
-2026-12-27: Resolve the existing DevCLI incompatibilities with TimeWarp.Amuru 3.0.0-beta.19 so self-install and the audit verify-build gate pass, then resume task 708.

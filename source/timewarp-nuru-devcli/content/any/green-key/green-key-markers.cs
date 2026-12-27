@@ -26,18 +26,18 @@ internal static class GreenKeyMarkers
 
   internal const string ArtifactListJq = ".artifacts[] | {id,expired,created_at,workflow_run}";
 
-  internal static bool IsSameRepository(JsonElement artifact, out JsonElement run)
+  internal static bool IsSameRepository(System.Text.Json.JsonElement artifact, out System.Text.Json.JsonElement run)
   {
     run = default;
-    return artifact.ValueKind == JsonValueKind.Object
+    return artifact.ValueKind == System.Text.Json.JsonValueKind.Object
       && artifact.TryGetProperty("workflow_run", out run)
-      && run.ValueKind == JsonValueKind.Object
-      && run.TryGetProperty("repository_id", out JsonElement repository)
-      && repository.ValueKind == JsonValueKind.Number
+      && run.ValueKind == System.Text.Json.JsonValueKind.Object
+      && run.TryGetProperty("repository_id", out System.Text.Json.JsonElement repository)
+      && repository.ValueKind == System.Text.Json.JsonValueKind.Number
       && repository.TryGetInt64(out long id)
       && id > 0
-      && run.TryGetProperty("head_repository_id", out JsonElement head)
-      && head.ValueKind == JsonValueKind.Number
+      && run.TryGetProperty("head_repository_id", out System.Text.Json.JsonElement head)
+      && head.ValueKind == System.Text.Json.JsonValueKind.Number
       && head.TryGetInt64(out long headId)
       && headId == id;
   }
@@ -58,22 +58,22 @@ internal static class GreenKeyMarkers
 
     try
     {
-      using JsonDocument jsonDocument = JsonDocument.Parse(jsonLine);
-      JsonElement root = jsonDocument.RootElement;
-      if (!IsSameRepository(root, out JsonElement run)
-        || !root.TryGetProperty("id", out JsonElement idElement)
-        || idElement.ValueKind != JsonValueKind.Number
+      using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(jsonLine);
+      System.Text.Json.JsonElement root = jsonDocument.RootElement;
+      if (!IsSameRepository(root, out System.Text.Json.JsonElement run)
+        || !root.TryGetProperty("id", out System.Text.Json.JsonElement idElement)
+        || idElement.ValueKind != System.Text.Json.JsonValueKind.Number
         || !idElement.TryGetInt64(out long id))
       {
         return false;
       }
 
-      bool expired = root.TryGetProperty("expired", out JsonElement expiredElement)
-        && expiredElement.ValueKind == JsonValueKind.True;
+      bool expired = root.TryGetProperty("expired", out System.Text.Json.JsonElement expiredElement)
+        && expiredElement.ValueKind == System.Text.Json.JsonValueKind.True;
       string? createdAt = GreenKeyEvent.JsonText(root, "created_at");
       long? runId = null;
-      if (run.TryGetProperty("id", out JsonElement runElement)
-        && runElement.ValueKind == JsonValueKind.Number
+      if (run.TryGetProperty("id", out System.Text.Json.JsonElement runElement)
+        && runElement.ValueKind == System.Text.Json.JsonValueKind.Number
         && runElement.TryGetInt64(out long parsedRun))
       {
         runId = parsedRun;
@@ -88,7 +88,7 @@ internal static class GreenKeyMarkers
         GreenKeyEvent.JsonText(run, "head_branch"));
       return true;
     }
-    catch (JsonException)
+    catch (System.Text.Json.JsonException)
     {
       return false;
     }
@@ -109,7 +109,7 @@ internal static class GreenKeyMarkers
 
       DateTimeOffset created = DateTimeOffset.MaxValue;
       if (greenKeyArtifactRow.CreatedAt is not null
-        && DateTimeOffset.TryParse(greenKeyArtifactRow.CreatedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset parsed))
+        && DateTimeOffset.TryParse(greenKeyArtifactRow.CreatedAt, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out DateTimeOffset parsed))
       {
         created = parsed;
       }
@@ -136,7 +136,7 @@ internal static class GreenKeyMarkers
     ArgumentNullException.ThrowIfNull(runId);
     ArgumentNullException.ThrowIfNull(commit);
     using MemoryStream memoryStream = new();
-    using (Utf8JsonWriter utf8JsonWriter = new(memoryStream))
+    using (System.Text.Json.Utf8JsonWriter utf8JsonWriter = new(memoryStream))
     {
       utf8JsonWriter.WriteStartObject();
       utf8JsonWriter.WriteString("format", GreenKeyManifest.FormatId);
@@ -146,7 +146,7 @@ internal static class GreenKeyMarkers
       utf8JsonWriter.WriteEndObject();
     }
 
-    return Encoding.UTF8.GetString(memoryStream.ToArray());
+    return System.Text.Encoding.UTF8.GetString(memoryStream.ToArray());
   }
 
   internal static string ArtifactOutputLine(string key)

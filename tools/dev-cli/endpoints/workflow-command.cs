@@ -128,7 +128,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
 
       if (stage == StageGreenKey)
       {
-        await GreenKeyLedger.ObserveAsync(Terminal, ciMode == CiMode.Release, ct).ConfigureAwait(false);
+        await GreenKeyLedger.ObserveAsync(Terminal, NuruGreenKey.GreenKeyPaths, ciMode == CiMode.Release, ct).ConfigureAwait(false);
         return Unit.Value;
       }
 
@@ -163,7 +163,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           {
             PullRequestBuildDecision pullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(RepositoryRoot, ct);
             Terminal.WriteLine(pullRequestBuildDecision.Message);
-            greenKeyObservation = await GreenKeyLedger.ObserveAsync(Terminal, releaseMode: false, ct).ConfigureAwait(false);
+            greenKeyObservation = await GreenKeyLedger.ObserveAsync(Terminal, NuruGreenKey.GreenKeyPaths, releaseMode: false, ct).ConfigureAwait(false);
             await WriteGitHubOutputAsync("code", pullRequestBuildDecision.RequiresBuild ? "true" : "false", ct);
             if (!pullRequestBuildDecision.RequiresBuild)
             {

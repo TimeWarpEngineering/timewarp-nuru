@@ -68,7 +68,7 @@ internal static partial class GreenKeyLedger
     long runId,
     CancellationToken cancellationToken)
   {
-    string path = "repos/" + repository + "/actions/runs/" + runId.ToString(CultureInfo.InvariantCulture);
+    string path = "repos/" + repository + "/actions/runs/" + runId.ToString(System.Globalization.CultureInfo.InvariantCulture);
     try
     {
       CommandOutput runCommandOutput = await Gh.Api(path)
@@ -151,7 +151,7 @@ internal static partial class GreenKeyLedger
       return;
     }
 
-    string carry = carryRun is long id ? id.ToString(CultureInfo.InvariantCulture) : "";
+    string carry = carryRun is long id ? id.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
     string text = "green_key=" + key + "\n"
       + "green_key_writer=" + (writer ? "true" : "false") + "\n"
       + "green_key_earlier=" + GreenKeyLog.LookupResultName(lookupResult) + "\n"
@@ -240,7 +240,7 @@ internal static partial class GreenKeyLedger
     }
 
     await using FileStream fileStream = File.OpenRead(Path);
-    byte[] hash = await SHA256.HashDataAsync(fileStream, cancellationToken).ConfigureAwait(false);
+    byte[] hash = await System.Security.Cryptography.SHA256.HashDataAsync(fileStream, cancellationToken).ConfigureAwait(false);
     return Convert.ToHexStringLower(hash);
   }
 

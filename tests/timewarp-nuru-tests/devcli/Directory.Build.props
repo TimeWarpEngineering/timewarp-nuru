@@ -109,13 +109,9 @@
     <Compile Include="$(RepositoryRoot)tools/dev-cli/services/runfile-cache-doctor-check.cs" />
 
     <!-- Green-key rules (task 540). The ledger calls gh and is not compiled here. -->
-    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-manifest.cs" />
-    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-event.cs" />
-    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-markers.cs" />
-    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-log.cs" />
-    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-skip.cs" />
-    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-runner-image.cs" />
-    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/green-key-tree.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/green-key/*.cs"
+             Exclude="$(SourceDirectory)timewarp-nuru-devcli/content/any/green-key/green-key-ledger*.cs" />
+    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/nuru-green-key.cs" />
     <Using Include="System.Text" />
     <Using Include="System.Text.Json" />
     <Using Include="System.Text.RegularExpressions" />

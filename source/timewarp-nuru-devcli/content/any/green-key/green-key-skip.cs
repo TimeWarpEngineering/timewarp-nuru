@@ -94,7 +94,7 @@ internal static class GreenKeySkip
 
       DateTimeOffset created = DateTimeOffset.MinValue;
       if (greenKeyArtifactRow.CreatedAt is not null
-        && DateTimeOffset.TryParse(greenKeyArtifactRow.CreatedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset parsed))
+        && DateTimeOffset.TryParse(greenKeyArtifactRow.CreatedAt, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out DateTimeOffset parsed))
       {
         created = parsed;
       }
@@ -140,27 +140,27 @@ internal static class GreenKeySkip
   {
     try
     {
-      using JsonDocument jsonDocument = JsonDocument.Parse(artifactsJson);
-      if (jsonDocument.RootElement.ValueKind != JsonValueKind.Object
-        || !jsonDocument.RootElement.TryGetProperty("artifacts", out JsonElement artifacts)
-        || artifacts.ValueKind != JsonValueKind.Array)
+      using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(artifactsJson);
+      if (jsonDocument.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object
+        || !jsonDocument.RootElement.TryGetProperty("artifacts", out System.Text.Json.JsonElement artifacts)
+        || artifacts.ValueKind != System.Text.Json.JsonValueKind.Array)
       {
         return PackageProbe.Unknown;
       }
 
-      foreach (JsonElement artifact in artifacts.EnumerateArray())
+      foreach (System.Text.Json.JsonElement artifact in artifacts.EnumerateArray())
       {
-        if (GreenKeyMarkers.IsSameRepository(artifact, out JsonElement run)
-          && run.TryGetProperty("id", out JsonElement id)
-          && id.ValueKind == JsonValueKind.Number && id.TryGetInt64(out long found) && found == runId
-          && artifact.TryGetProperty("expired", out JsonElement expired) && expired.ValueKind == JsonValueKind.False
+        if (GreenKeyMarkers.IsSameRepository(artifact, out System.Text.Json.JsonElement run)
+          && run.TryGetProperty("id", out System.Text.Json.JsonElement id)
+          && id.ValueKind == System.Text.Json.JsonValueKind.Number && id.TryGetInt64(out long found) && found == runId
+          && artifact.TryGetProperty("expired", out System.Text.Json.JsonElement expired) && expired.ValueKind == System.Text.Json.JsonValueKind.False
           && GreenKeyEvent.JsonText(artifact, "name")?.StartsWith(PackagesPrefix, StringComparison.Ordinal) == true)
         {
           return PackageProbe.Live;
         }
       }
     }
-    catch (JsonException)
+    catch (System.Text.Json.JsonException)
     {
       return PackageProbe.Unknown;
     }

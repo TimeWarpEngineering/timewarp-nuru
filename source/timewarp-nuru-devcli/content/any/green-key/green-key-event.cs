@@ -86,15 +86,15 @@ internal static class GreenKeyEvent
 
     try
     {
-      using JsonDocument jsonDocument = JsonDocument.Parse(json);
-      if (!TryGetPullRequestHead(jsonDocument.RootElement, out JsonElement head))
+      using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(json);
+      if (!TryGetPullRequestHead(jsonDocument.RootElement, out System.Text.Json.JsonElement head))
       {
         return null;
       }
 
       if (property == "repo")
       {
-        if (!head.TryGetProperty("repo", out JsonElement repo) || repo.ValueKind != JsonValueKind.Object)
+        if (!head.TryGetProperty("repo", out System.Text.Json.JsonElement repo) || repo.ValueKind != System.Text.Json.JsonValueKind.Object)
         {
           return null;
         }
@@ -104,24 +104,24 @@ internal static class GreenKeyEvent
 
       return JsonText(head, property);
     }
-    catch (JsonException)
+    catch (System.Text.Json.JsonException)
     {
       return null;
     }
   }
 
-  private static bool TryGetPullRequestHead(JsonElement root, out JsonElement head)
+  private static bool TryGetPullRequestHead(System.Text.Json.JsonElement root, out System.Text.Json.JsonElement head)
   {
     head = default;
-    return root.ValueKind == JsonValueKind.Object
-      && root.TryGetProperty("pull_request", out JsonElement pullRequest)
-      && pullRequest.ValueKind == JsonValueKind.Object
+    return root.ValueKind == System.Text.Json.JsonValueKind.Object
+      && root.TryGetProperty("pull_request", out System.Text.Json.JsonElement pullRequest)
+      && pullRequest.ValueKind == System.Text.Json.JsonValueKind.Object
       && pullRequest.TryGetProperty("head", out head)
-      && head.ValueKind == JsonValueKind.Object;
+      && head.ValueKind == System.Text.Json.JsonValueKind.Object;
   }
 
-  internal static string? JsonText(JsonElement element, string name) =>
-    element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
+  internal static string? JsonText(System.Text.Json.JsonElement element, string name) =>
+    element.TryGetProperty(name, out System.Text.Json.JsonElement value) && value.ValueKind == System.Text.Json.JsonValueKind.String
       ? value.GetString()
       : null;
 }

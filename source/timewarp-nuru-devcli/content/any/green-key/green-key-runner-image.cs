@@ -7,22 +7,22 @@
 // SHA-256 of /var/lib/dpkg/status when that file exists. The wslc image publishes no image id into
 // the job, so the package-status hash is the image version there. A rebuild that changes
 // no installed package does not bust the key.
-// Container images: docker/podman/nerdctl pull lines and a workflow image: key. Nuru's workflow pulls
-// none. An unresolved tag is recorded as tag@unresolved so a tag string change still busts the key.
+// Container images: docker/podman/nerdctl pull lines and a workflow image: key.
+// An unresolved tag is recorded as tag@unresolved so a tag string change still busts the key.
 #endregion
 
 namespace DevCli;
 
 internal static class GreenKeyRunnerImage
 {
-  private static readonly Regex ImagePullRegex = new(
+  private static readonly System.Text.RegularExpressions.Regex ImagePullRegex = new(
     @"^\s*(?:docker|podman|nerdctl)\s+pull\s+(?:--?\S+\s+)*(\S+)",
-    RegexOptions.CultureInvariant | RegexOptions.Multiline,
+    System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Multiline,
     TimeSpan.FromSeconds(1));
 
-  private static readonly Regex JobImageRegex = new(
+  private static readonly System.Text.RegularExpressions.Regex JobImageRegex = new(
     @"^\s*image:\s*['""]?([^\s'""#]+)",
-    RegexOptions.CultureInvariant | RegexOptions.Multiline,
+    System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Multiline,
     TimeSpan.FromSeconds(1));
 
   internal static string Describe(string? imageOs, string? imageVersion, string? dpkgStatusSha256)
@@ -73,9 +73,9 @@ internal static class GreenKeyRunnerImage
     return lines;
   }
 
-  private static void Collect(Regex patternRegex, string text, HashSet<string> found)
+  private static void Collect(System.Text.RegularExpressions.Regex patternRegex, string text, HashSet<string> found)
   {
-    foreach (Match match in patternRegex.Matches(text))
+    foreach (System.Text.RegularExpressions.Match match in patternRegex.Matches(text))
     {
       if (match.Groups.Count < 2)
       {

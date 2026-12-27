@@ -315,7 +315,7 @@ public class CustomKeyBindingTests
       .AddRepl(replOptions =>
       {
         replOptions.KeyBindingProfile = customKeyBindingProfile;
-        replOptions.KeyBindingProfileName = "Emacs";
+        replOptions.KeyBindingProfileName = KeyBindingProfileName.Emacs;
       })
       .Build();
 

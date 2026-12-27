@@ -1,13 +1,11 @@
 #region Purpose
-// Lists and formats built-in REPL key bindings the way Get-PSReadLineKeyHandler does.
+// Binds and formats REPL key bindings the way Get-PSReadLineKeyHandler does.
 #endregion
 
 #region Design
-// Built-in profiles store handlers as delegates, so a chord cannot be named from the
-// delegate alone. This catalog is the display table: profile, chord, and action name.
-// KeyBindingActionRegistry owns the action names. A parity test checks that every
-// catalog chord exists on the profile and that method-group handlers match the registry.
-// Lambdas (tab completion and digit arguments) are compared by key only.
+// Built-in profiles bind the assignments through the registry. For the active profile, use
+// the final reader dictionary so removals, overrides and additions also work for third-party
+// profiles. Delegate equality identifies registered actions without invoking custom handlers.
 // Letters render lowercase (Ctrl+a). Named keys keep their ConsoleKey name (LeftArrow).
 // Punctuation renders as the character (Alt+., Alt+<, Ctrl+-).
 // List throws ArgumentException without a ParamName: ArgumentException appends the name to Message,
@@ -65,7 +63,7 @@ public static partial class KeyBindingCatalog
     [ConsoleKey.D0] = ")"
   };
 
-  public static IReadOnlyList<string> ProfileNames { get; } = ["Default", "Emacs", "Vi", "VSCode"];
+  public static IReadOnlyList<string> ProfileNames { get; } = Enum.GetNames<KeyBindingProfileName>();
 
   public static bool IsKnownProfile(string profileName) =>
     !string.IsNullOrWhiteSpace(profileName)
@@ -94,6 +92,54 @@ public static partial class KeyBindingCatalog
     return string.Join('+', parts);
   }
 
+  internal static Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> Bind
+  (
+    string profileName,
+    ReplConsoleReader replConsoleReader
+  )
+  {
+    ArgumentNullException.ThrowIfNull(replConsoleReader);
+    EnsureTable();
+    Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> bindings = [];
+    foreach (Assignment assignment in Assignments)
+    {
+      if (assignment.Profile == profileName)
+      {
+        bindings.Add
+        (
+          (assignment.ConsoleKey, assignment.ConsoleModifiers),
+          KeyBindingActionRegistry.GetAction(assignment.Function, replConsoleReader)
+        );
+      }
+    }
+
+    return bindings;
+  }
+
+  internal static string RenderActive
+  (
+    ReplConsoleReader replConsoleReader,
+    string? key,
+    string? function,
+    bool detailed
+  )
+  {
+    Dictionary<Func<Task>, string> names = [];
+    foreach (string name in KeyBindingActionRegistry.GetAvailableActions())
+    {
+      names.Add(KeyBindingActionRegistry.GetAction(name, replConsoleReader), name);
+    }
+
+    string profileName = replConsoleReader.ProfileName;
+    List<Assignment> active = [];
+    foreach (((ConsoleKey consoleKey, ConsoleModifiers consoleModifiers), Func<Task> handler) in replConsoleReader.ActiveBindings)
+    {
+      active.Add(new Assignment(profileName, consoleKey, consoleModifiers, names.GetValueOrDefault(handler, "Custom")));
+    }
+
+    return Format(profileName, Filter(active, key, function), detailed);
+  }
+
   public static IReadOnlyList<KeyBindingRow> List
   (
     string profileName,
@@ -112,6 +158,11 @@ public static partial class KeyBindingCatalog
       );
     }
 
+    return Filter(Assignments.Where(assignment => assignment.Profile == profileName), key, function);
+  }
+
+  private static List<KeyBindingRow> Filter(IEnumerable<Assignment> assignments, string? key, string? function)
+  {
     string? keyFilter = string.IsNullOrWhiteSpace(key) ? null : key.Trim();
     string? functionFilter = string.IsNullOrWhiteSpace(function) ? null : function.Trim();
     bool keyIsExact = false;
@@ -130,13 +181,8 @@ public static partial class KeyBindingCatalog
     }
 
     List<KeyBindingRow> rows = [];
-    foreach (Assignment assignment in Assignments)
+    foreach (Assignment assignment in assignments)
     {
-      if (!string.Equals(assignment.Profile, profileName, StringComparison.Ordinal))
-      {
-        continue;
-      }
-
       string display = FormatChord(assignment.ConsoleKey, assignment.ConsoleModifiers);
       if (keyFilter is not null)
       {

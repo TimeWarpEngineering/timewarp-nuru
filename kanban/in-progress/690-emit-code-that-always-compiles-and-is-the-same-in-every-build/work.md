@@ -26,6 +26,7 @@ The first test location exceeded the 500-line limit. Moved the cases into the ex
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:38:38Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:42:49Z
 - Conflict: verify found origin/master (5a7dd7e6d) conflicting in source/timewarp-nuru-analyzers/generators/emitters/handler-invoker-emitter.output.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T09:38:42Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 44e423e2-c35c-49dc-9132-1cd273d51431, max-turns 120, artifacts verdict.json — 2026-12-27T09:48:47Z
 
 ## Results
 
@@ -55,3 +56,15 @@ Smoke with `./bin/dev build` and one `./bin/dev test` invocation with the files 
 - `tests/timewarp-nuru-tests/generator/generator-78-member-and-type-names.cs` passed 5 tests.
 - `tests/timewarp-nuru-tests/routing/routing-03-optional-parameters.cs` passed 15 tests.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The report mentioned a concurrent walk, a live-task store read failure and 103 unmatched paths.
+
+### Review
+
+Round 1, effort 2, roster `general` (tw-implementation-reviewer, claude-opus-5-6). Reviewed 1511b7bf9. Disposition is pending a fix pass.
+
+- Open: M1 (bug, service parameter locals and `result` are unprefixed, CS0128), M2 (bug, behavior and framework-service names still use their own sanitizers, a closed generic behavior does not compile), M3 (nit, Design regions describe the old names).
+- Wontfix, constructed triggers: M4 (two apps with one typed client share the first configuration), M5 (a validator that cannot be constructed is dropped without a diagnostic), M6 (`SetMinimumLevel` with the logging import inside a namespace block does not compile).
+- Records: `review/review-framework.md`, `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3

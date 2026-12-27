@@ -202,22 +202,12 @@ public sealed partial class ReplConsoleReader
 
   private void RedrawSearchLine()
   {
-    (int _, int top) = Terminal.GetCursorPosition();
-    Terminal.SetCursorPosition(0, top);
-
-    Terminal.Write(new string(' ', Terminal.WindowWidth));
-
-    Terminal.SetCursorPosition(0, top);
-
     string direction = SearchDirectionIsReverse ? "reverse" : "forward";
     string searchPrompt = $"({direction}-i-search)`{SearchPattern}': ";
 
-    Terminal.Write(searchPrompt);
-
-    if (SearchMatchIndex >= 0 && SearchMatchIndex < History.Count)
-    {
-      string matchedEntry = History[SearchMatchIndex];
-      Terminal.Write(matchedEntry);
-    }
+    string match = SearchMatchIndex >= 0 && SearchMatchIndex < History.Count
+      ? History[SearchMatchIndex]
+      : string.Empty;
+    DrawInput(searchPrompt, match, match.Length, search: true);
   }
 }

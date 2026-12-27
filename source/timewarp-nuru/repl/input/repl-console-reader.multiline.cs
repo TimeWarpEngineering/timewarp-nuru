@@ -21,8 +21,6 @@ public sealed partial class ReplConsoleReader
 {
   private readonly MultilineBuffer InputMultilineBuffer = new();
 
-  private bool IsMultilineMode => InputMultilineBuffer.IsMultiline;
-
   private string ContinuationPrompt => ReplOptions.ContinuationPrompt ?? ">> ";
 
   internal Task HandleAddLineAsync()
@@ -35,7 +33,7 @@ public sealed partial class ReplConsoleReader
 
     SyncFromMultilineBuffer();
 
-    RedrawMultiline();
+    RedrawLine();
     return Task.CompletedTask;
   }
 
@@ -50,80 +48,6 @@ public sealed partial class ReplConsoleReader
     InputMultilineBuffer.SetText(UserInput);
     if (UserInput.Length > 0)
     {
-      MultilineCursor multilineCursor = InputMultilineBuffer.PositionToCursor(CursorPosition);
-      InputMultilineBuffer.SetCursor(multilineCursor.Line, multilineCursor.Column);
-    }
-  }
-
-  private void RedrawMultiline()
-  {
-    ReplLoggerMessages.LineRedrawn(Logger, UserInput, null);
-
-    int lineCount = InputMultilineBuffer.LineCount;
-
-    (int _, int currentTop) = Terminal.GetCursorPosition();
-
-    int startRow = currentTop - InputMultilineBuffer.MultilineCursor.Line;
-    if (startRow < 0) startRow = 0;
-
-    for (int i = 0; i < lineCount; i++)
-    {
-      Terminal.SetCursorPosition(0, startRow + i);
-      Terminal.Write(new string(' ', Terminal.WindowWidth));
-    }
-
-    Terminal.SetCursorPosition(0, startRow);
-
-    for (int i = 0; i < lineCount; i++)
-    {
-      string linePrompt;
-      if (i == 0)
-        linePrompt = PromptFormatter.Format(ReplOptions);
-      else
-        linePrompt = ReplOptions.EnableColors ? ContinuationPrompt.WithStyle(ReplOptions.PromptColor) : ContinuationPrompt;
-
-      Terminal.Write(linePrompt);
-
-      string lineContent = InputMultilineBuffer.Lines[i];
-      if (ReplOptions.EnableColors)
-      {
-        Terminal.Write(SyntaxHighlighter.Highlight(lineContent));
-      }
-      else
-      {
-        Terminal.Write(lineContent);
-      }
-
-      if (i < lineCount - 1)
-      {
-        Terminal.WriteLine();
-      }
-    }
-
-    UpdateMultilineCursorPosition(startRow);
-  }
-
-  private void UpdateMultilineCursorPosition(int startRow)
-  {
-    MultilineCursor multilineCursor = InputMultilineBuffer.MultilineCursor;
-    int promptLength = multilineCursor.Line == 0
-      ? ReplOptions.Prompt.Length
-      : ContinuationPrompt.Length;
-
-    int row = startRow + multilineCursor.Line;
-    int col = promptLength + multilineCursor.Column;
-
-    if (col < Terminal.WindowWidth)
-    {
-      Terminal.SetCursorPosition(col, row);
-    }
-  }
-
-  private void InitializeMultilineFromSingleLine()
-  {
-    if (!InputMultilineBuffer.IsMultiline)
-    {
-      InputMultilineBuffer.SetText(UserInput);
       MultilineCursor multilineCursor = InputMultilineBuffer.PositionToCursor(CursorPosition);
       InputMultilineBuffer.SetCursor(multilineCursor.Line, multilineCursor.Column);
     }

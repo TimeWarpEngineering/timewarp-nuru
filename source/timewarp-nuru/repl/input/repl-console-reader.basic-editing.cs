@@ -46,12 +46,8 @@ public sealed partial class ReplConsoleReader
     Terminal.Write("\u001b[2J\u001b[H");
     Terminal.SetCursorPosition(0, 0);
     InputStartRow = 0;
-    LastCursorVisualIndex = 0;
     LastDrawnDisplayLength = 0;
-
-    WriteSingleLinePromptAndInput();
-    LastDrawnDisplayLength = ReplOptions.Prompt.Length + UserInput.Length;
-    UpdateCursorPosition();
+    RedrawLine();
     return Task.CompletedTask;
   }
 

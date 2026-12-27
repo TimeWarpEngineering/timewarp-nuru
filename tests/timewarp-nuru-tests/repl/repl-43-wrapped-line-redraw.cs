@@ -124,6 +124,48 @@ public class WrappedLineRedrawTests
       terminal: testTerminal);
   }
 
+  public static async Task Queued_text_redraws_once_before_each_bound_key()
+  {
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys(new string('a', 2000));
+    testTerminal.QueueKey(ConsoleKey.LeftArrow);
+    testTerminal.QueueKeys("bc");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+
+    string? line = await CreateReader(testTerminal).ReadLineAsync("> ");
+    line.ShouldBe(new string('a', 1999) + "bca");
+    testTerminal.Output.Split("> ").Length.ShouldBe(4);
+  }
+
+  public static async Task Bottom_row_typing_scrolls_one_copy_and_enter_preserves_it_after_home()
+  {
+    using ScrollingTerminal scrollingTerminal = new();
+    scrollingTerminal.InnerTestTerminal.QueueKeys("abcdefghijklmnopq");
+    scrollingTerminal.InnerTestTerminal.QueueKey(ConsoleKey.Home);
+    scrollingTerminal.InnerTestTerminal.QueueKey(ConsoleKey.Enter);
+    ReplConsoleReader replConsoleReader = scrollingTerminal.CreateReader([]);
+
+    (await replConsoleReader.ReadLineAsync("> ")).ShouldBe("abcdefghijklmnopq");
+    scrollingTerminal.Screen.ShouldBe("|> abcdef|ghijklmn|opq|");
+    scrollingTerminal.CursorBeforeEnter.ShouldBe((2, 2));
+  }
+
+  public static async Task Wrapped_search_cancellation_restores_multiline_input()
+  {
+    using ScrollingTerminal scrollingTerminal = new();
+    scrollingTerminal.InnerTestTerminal.QueueKeys("abcdefg");
+    scrollingTerminal.InnerTestTerminal.QueueKey(ConsoleKey.Enter, shift: true);
+    scrollingTerminal.InnerTestTerminal.QueueKeys("xy");
+    scrollingTerminal.InnerTestTerminal.QueueKey(ConsoleKey.R, ctrl: true);
+    scrollingTerminal.InnerTestTerminal.QueueKeys("z");
+    scrollingTerminal.InnerTestTerminal.QueueKey(ConsoleKey.Escape);
+    scrollingTerminal.InnerTestTerminal.QueueKey(ConsoleKey.Enter);
+    ReplConsoleReader replConsoleReader = scrollingTerminal.CreateReader(["zoom"]);
+
+    (await replConsoleReader.ReadLineAsync("> ")).ShouldBe("abcdefg\nxy");
+    scrollingTerminal.Screen.ShouldBe("|> abcdef|g|>> xy|");
+  }
+
   public static async Task Cursor_at_end_of_wrapped_line_maps_beyond_the_first_row()
   {
     using TestTerminal testTerminal = new();
@@ -154,7 +196,7 @@ public class WrappedLineRedrawTests
     testTerminal.CursorTop.ShouldBe(1);
   }
 
-  public static async Task Home_after_wrap_returns_cursor_to_prompt_row()
+  public static async Task Enter_after_home_advances_from_the_last_wrapped_row()
   {
     using TestTerminal testTerminal = new();
     testTerminal.WindowWidth = 20;
@@ -166,8 +208,8 @@ public class WrappedLineRedrawTests
     string? line = await replConsoleReader.ReadLineAsync("> ");
 
     line.ShouldBe(new string('a', 25));
-    testTerminal.CursorLeft.ShouldBe(2);
-    testTerminal.CursorTop.ShouldBe(0);
+    testTerminal.CursorLeft.ShouldBe(7);
+    testTerminal.CursorTop.ShouldBe(1);
   }
 
   public static async Task End_after_home_on_wrapped_line_restores_end_coordinates()
@@ -251,7 +293,7 @@ public class WrappedLineRedrawTests
     testTerminal.OutputContains("ECHO:xxxx").ShouldBeTrue("shortened wrapped input must still execute");
   }
 
-  public static async Task Home_after_alt_equals_on_wrapped_line_parks_at_prompt_column()
+  public static async Task Enter_after_alt_equals_and_home_on_wrapped_line_uses_last_row()
   {
     using TestTerminal testTerminal = new();
     testTerminal.WindowWidth = 20;
@@ -265,7 +307,7 @@ public class WrappedLineRedrawTests
 
     line.ShouldBe("s" + new string('a', 24));
     testTerminal.OutputContains("Available completions").ShouldBeTrue();
-    testTerminal.CursorLeft.ShouldBe(2);
+    testTerminal.CursorLeft.ShouldBe(7);
   }
 
   public static async Task Home_after_alt_equals_on_non_wrapped_line_parks_at_prompt_column()
@@ -286,4 +328,114 @@ public class WrappedLineRedrawTests
   }
 }
 
+  internal sealed class ScrollingTerminal : ITerminal, IDisposable
+  {
+    public TestTerminal InnerTestTerminal { get; } = new();
+    private readonly char[][] Rows;
+    public string Screen => string.Join("|", Rows.Select(row => new string(row).TrimEnd()));
+    public (int Left, int Top) CursorBeforeEnter { get; private set; }
+
+    public ScrollingTerminal()
+    {
+      Rows = [.. Enumerable.Range(0, WindowHeight).Select(_ => new string(' ', WindowWidth).ToCharArray())];
+      SetCursorPosition(0, WindowHeight - 1);
+    }
+
+    public ReplConsoleReader CreateReader(string[] history) =>
+      new(history, null!, new ReplOptions { Prompt = "> ", EnableColors = false, ContinuationPrompt = ">> " }, null, this);
+
+    public void Dispose() => InnerTestTerminal.Dispose();
+    public ConsoleKeyInfo ReadKey() => ReadKey(true);
+    public ConsoleKeyInfo ReadKey(bool intercept)
+    {
+      ConsoleKeyInfo consoleKeyInfo = InnerTestTerminal.ReadKey(intercept);
+      if (consoleKeyInfo.Key == ConsoleKey.Enter) CursorBeforeEnter = GetCursorPosition();
+      return consoleKeyInfo;
+    }
+
+    public ITerminal Write(string message)
+    {
+      foreach (char value in message)
+      {
+        Rows[CursorTop][CursorLeft++] = value;
+        if (CursorLeft == WindowWidth) WriteLine();
+      }
+
+      return this;
+    }
+
+    public ITerminal WriteLine(string? message = null)
+    {
+      if (message is not null) Write(message);
+      CursorLeft = 0;
+      if (CursorTop < WindowHeight - 1)
+      {
+        CursorTop++;
+      }
+      else
+      {
+        Array.Copy(Rows, 1, Rows, 0, Rows.Length - 1);
+        Rows[^1] = new string(' ', WindowWidth).ToCharArray();
+      }
+
+      return this;
+    }
+
+    public Task WriteLineAsync(string? message = null)
+    {
+      WriteLine(message);
+      return Task.CompletedTask;
+    }
+
+    public bool IsInputRedirected => false;
+    public int CursorLeft { get => InnerTestTerminal.CursorLeft; set => InnerTestTerminal.CursorLeft = value; }
+    public int CursorTop { get => InnerTestTerminal.CursorTop; set => InnerTestTerminal.CursorTop = value; }
+    public bool CursorVisible { get => InnerTestTerminal.CursorVisible; set => InnerTestTerminal.CursorVisible = value; }
+    public int WindowWidth => 8;
+    public int WindowHeight => 5;
+    public int BufferWidth => WindowWidth;
+    public int BufferHeight => WindowHeight;
+    public bool IsInteractive => InnerTestTerminal.IsInteractive;
+    public bool SupportsColor => InnerTestTerminal.SupportsColor;
+    public bool SupportsHyperlinks => InnerTestTerminal.SupportsHyperlinks;
+    public ConsoleColor ForegroundColor { get => InnerTestTerminal.ForegroundColor; set => InnerTestTerminal.ForegroundColor = value; }
+    public ConsoleColor BackgroundColor { get => InnerTestTerminal.BackgroundColor; set => InnerTestTerminal.BackgroundColor = value; }
+    public bool TreatControlCAsInput { get => InnerTestTerminal.TreatControlCAsInput; set => InnerTestTerminal.TreatControlCAsInput = value; }
+    public string Title { get => InnerTestTerminal.Title; set => InnerTestTerminal.Title = value; }
+    public bool KeyAvailable => false;
+    public event ConsoleCancelEventHandler? CancelKeyPress { add => InnerTestTerminal.CancelKeyPress += value; remove => InnerTestTerminal.CancelKeyPress -= value; }
+    public System.Text.Encoding InputEncoding { get => InnerTestTerminal.InputEncoding; set => InnerTestTerminal.InputEncoding = value; }
+    public System.Text.Encoding OutputEncoding { get => InnerTestTerminal.OutputEncoding; set => InnerTestTerminal.OutputEncoding = value; }
+    public bool IsOutputRedirected => InnerTestTerminal.IsOutputRedirected;
+    public bool IsErrorRedirected => InnerTestTerminal.IsErrorRedirected;
+    public TextReader In => InnerTestTerminal.In;
+    public TextWriter Out => InnerTestTerminal.Out;
+    public TextWriter Error => InnerTestTerminal.Error;
+
+    public ITerminal WriteErrorLine(string? message = null) { InnerTestTerminal.WriteErrorLine(message); return this; }
+    IConsole IConsole.Write(string message) => Write(message);
+    IConsole IConsole.WriteLine(string? message) => WriteLine(message);
+    IConsole IConsole.WriteErrorLine(string? message) => WriteErrorLine(message);
+
+    public Task WriteErrorLineAsync(string? message = null) => InnerTestTerminal.WriteErrorLineAsync(message);
+    public string? ReadLine() => InnerTestTerminal.ReadLine();
+    public int Read() => InnerTestTerminal.Read();
+    public Stream OpenStandardInput() => InnerTestTerminal.OpenStandardInput();
+    public Stream OpenStandardOutput() => InnerTestTerminal.OpenStandardOutput();
+    public Stream OpenStandardError() => InnerTestTerminal.OpenStandardError();
+    public void SetIn(TextReader reader) => InnerTestTerminal.SetIn(reader);
+    public void SetOut(TextWriter writer) => InnerTestTerminal.SetOut(writer);
+    public void SetError(TextWriter writer) => InnerTestTerminal.SetError(writer);
+    public void SetCursorPosition(int left, int top)
+    {
+      ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(top, WindowHeight);
+      ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(left, WindowWidth);
+      InnerTestTerminal.SetCursorPosition(left, top);
+    }
+    public (int Left, int Top) GetCursorPosition() => InnerTestTerminal.GetCursorPosition();
+    public void ResetColor() => InnerTestTerminal.ResetColor();
+    public void Clear() => InnerTestTerminal.Clear();
+    public void Beep() => InnerTestTerminal.Beep();
+    public void Beep(int frequency, int duration) => InnerTestTerminal.Beep(frequency, duration);
+  }
 }

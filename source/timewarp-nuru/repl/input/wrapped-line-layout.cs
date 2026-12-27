@@ -32,6 +32,8 @@ internal static class WrappedLineLayout
     return (safeIndex % width, safeIndex / width);
   }
 
+  public static int NextLine(int index, int width) => OccupiedRowCount(index, width) * width;
+
   public static int StartRow(int currentTop, int lastCursorVisualIndex, int windowWidth)
   {
     (_, int rowOffset) = MapCursor(lastCursorVisualIndex, windowWidth);

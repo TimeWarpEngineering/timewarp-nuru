@@ -4,6 +4,8 @@
 #endregion
 
 #region Design
+// Ordinary legacy lines stay readable. A record separator marks percent-escaped multiline
+// entries and entries beginning with the marker itself.
 // - History directories (~/.nuru and ~/.nuru/history) are private: 0700 on Unix, and files are
 //   0600. Windows relies on user-profile ACLs. Directory.CreateDirectory(path, mode) only applies
 //   the mode to the leaf, so missing ancestors are created one by one. An existing file is
@@ -56,7 +58,7 @@ internal sealed class ReplHistory
             + "$";
 
           CompiledIgnorePatterns.Add(
-            new Regex(regexPattern, RegexOptions.IgnoreCase | RegexOptions.Compiled)
+            new Regex(regexPattern, RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.Singleline)
           );
         }
       }
@@ -110,7 +112,7 @@ internal sealed class ReplHistory
       {
         if (!string.IsNullOrWhiteSpace(line))
         {
-          Items.Add(line);
+          Items.Add(DecodeEntry(line));
         }
       }
     }
@@ -142,8 +144,9 @@ internal sealed class ReplHistory
       HashSet<string> seen = [with(StringComparer.Ordinal)];
       if (File.Exists(historyPath))
       {
-        foreach (string line in File.ReadAllLines(historyPath))
+        foreach (string record in File.ReadAllLines(historyPath))
         {
+          string line = DecodeEntry(record);
           if (!string.IsNullOrWhiteSpace(line) && seen.Add(line))
           {
             merged.Add(line);
@@ -219,6 +222,18 @@ internal sealed class ReplHistory
     Directory.CreateDirectory(directory, OwnerOnlyDirectoryUnixFileMode);
   }
 
+  private const string EscapedEntry = "\u001eNuru:";
+
+  private static string EncodeEntry(string entry) =>
+    entry.AsSpan().IndexOfAny('\r', '\n') >= 0 || entry.StartsWith(EscapedEntry, StringComparison.Ordinal)
+      ? EscapedEntry + Uri.EscapeDataString(entry)
+      : entry;
+
+  private static string DecodeEntry(string record) =>
+    record.StartsWith(EscapedEntry, StringComparison.Ordinal)
+      ? Uri.UnescapeDataString(record[EscapedEntry.Length..])
+      : record;
+
   private static void WriteOwnerOnlyLines(string historyPath, IEnumerable<string> lines)
   {
     FileStreamOptions fileStreamOptions = new()
@@ -238,7 +253,7 @@ internal sealed class ReplHistory
     {
       foreach (string line in lines)
       {
-        streamWriter.WriteLine(line);
+        streamWriter.WriteLine(EncodeEntry(line));
       }
     }
 

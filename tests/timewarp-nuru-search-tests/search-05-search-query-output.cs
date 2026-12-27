@@ -1,6 +1,5 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-nuru-search/timewarp-nuru-search.csproj
-#:property TimeWarpMediatorNamespace=TimeWarp.Nuru.Tests.Search.Generated
 
 #region Purpose
 // Pins that `nuru search` writes only the human listing and does not append a serialized JSON array to

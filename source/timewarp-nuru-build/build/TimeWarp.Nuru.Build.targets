@@ -47,6 +47,7 @@
           Inputs="@(Compile);@(ReferencePath);$(MSBuildAllProjects);$(MSBuildProjectFullPath);$(_NuruInputs);$(_NuruBuildTaskDir)TimeWarp.Nuru.Build.dll;$(_NuruBuildTaskDir)TimeWarp.Nuru.Analyzers.dll"
           Outputs="$(_NuruStamp)">
     <GenerateNuruJsonContextTask
+      RoslynDirectory="$(RoslynTargetsPath)/bincore"
       SourceFiles="@(Compile)"
       References="@(ReferencePath)"
       DefineConstants="$(DefineConstants)"

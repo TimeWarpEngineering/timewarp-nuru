@@ -164,15 +164,20 @@ The other hints are never inferred. The endpoint class (an `[Operation]` contrac
 
 ```csharp
 using TimeWarp.Contracts;
+using TimeWarp.Mediator;
+using TimeWarp.Nuru;
 
 [Operation("find_references", Description = "Find every reference to a symbol", Title = "Find references")]
 [OpenWorld(false)]
 public sealed class FindReferencesQuery : IQuery<string> { ... }
 
-[NuruRoute("cache clear", Description = "Delete every cached entry")]
+[NuruRouteGroup("cache")]
+public abstract class CacheGroup;
+
+[NuruRoute("clear", Description = "Delete every cached entry")]
 [System.ComponentModel.DisplayName("Clear the cache")]
 [Destructive]
-public sealed class ClearCacheCommand : ICommand<Unit> { ... }
+public sealed class ClearCacheCommand : CacheGroup, ICommand<Unit> { ... }
 ```
 
 `--capabilities` carries the same members, so a CLI agent sees the same hints. A route without an attribute has no catalog member, and its tool leaves the hint unset. The MCP specification tells clients to treat an unset `destructiveHint` on a tool that is not read-only as possibly destructive, and an unset `openWorldHint` as open-world. `[Destructive(false)]` says a command only adds data. `[OpenWorld(false)]` says a route works only on local state. The attributes are supported on endpoint classes, contract and route alike. A blank or whitespace operation `Title` publishes no title, and `[DisplayName]` does not set an operation's title. Fluent `Map()` routes cannot carry them. See [Neutral contracts](neutral-contracts.md#tool-hints) for how a contract carries them.

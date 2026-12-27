@@ -667,7 +667,7 @@ PROGRAM
 fi
 
 # ---------------------------------------------------------------------------------------------
-# Docs (nuru#296): compile every C# snippet that builds an app, from the docs of this release
+# Docs (nuru#296): compile app, builder.Map and endpoint snippets from the docs of this release
 # ---------------------------------------------------------------------------------------------
 if has_step docs; then
   mkdir -p "$OUT/docs" "$WORK/docs"
@@ -703,6 +703,8 @@ if has_step docs; then
           system("mkdir -p \"" dir "\"")
           program = body
           if (endpoint) {
+            # Placeholder bodies cause CS1519 before route analysis can run (task 720, M1).
+            gsub(/[{][[:space:]]*[.][.][.][[:space:]]*[}]/, "{ }", body)
             printf "%s", body > (dir "/Endpoint.cs"); close(dir "/Endpoint.cs")
             program = "NuruApp app = NuruApp.CreateBuilder().DiscoverEndpoints().Build();\nreturn await app.RunAsync(args);\n"
           } else if (wrap) {

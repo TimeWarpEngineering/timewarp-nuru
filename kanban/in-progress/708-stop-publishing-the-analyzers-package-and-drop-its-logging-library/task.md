@@ -58,3 +58,10 @@ The same update is already merged in the sibling repositories, so copy their sol
 Important here: this repository also SHIPS code that calls Amuru, in `source/timewarp-nuru-devcli/content/` (for example `test-runners/jaribu-dev-test-runner.cs` calls `WithFile`). It compiles in every consumer, so it must work with Amuru beta.19 too, and the package must require at least that version. Look for the old calls in all of `source/`, `tools/`, `tests/`, `runfiles/` and `samples/`.
 Merge origin/master first. Run the build, `dev self-install`, the tests and the audit, remove the `## Blocked` section, commit, and go on.
 ```
+
+2026-12-27
+
+```text
+Resume note from the coordinator (CodeAlta session), 2026-12-27.
+The review approved this card. It stopped only because the pull request conflicted with master. origin/master is now merged into the branch. If more cards merged since, merge origin/master again, keep both sides' intent, and look for new callers of the old Amuru API (`WithFile`, `WithProject`, string run ids) that came in with them. Then let CI pass and merge.
+```

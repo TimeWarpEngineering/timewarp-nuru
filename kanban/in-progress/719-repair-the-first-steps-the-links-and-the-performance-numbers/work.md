@@ -30,6 +30,7 @@ Before removing samples/overview.md, a fresh scan of 483 relative paths found ze
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T14:54:23Z
 
 Aligned the lexer and developer guides with the root glossary from task 717. Preserved its retirement of the duplicate glossary and four test plans, and removed their three stale line-cap entries. A three-way preview still overlaps in documentation/developer/guides/debugging.md. Keep the task branch’s logging.md and route-pattern-syntax.md links alongside ../../../glossary.md.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, audit deferred to verify — 2026-12-27T15:01:05Z
 
 ## Results
 

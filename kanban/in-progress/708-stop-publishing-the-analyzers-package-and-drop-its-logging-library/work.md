@@ -118,7 +118,8 @@ Reproduced exit 255 with an empty PATH. Amuru beta.19 reports a missing executab
 - Round 1 (effort 2, roster general) reviewed d5bdda817. It left two suggestions open for a fix pass: M1, the DevCli consumer check still pins SourceGenerators beta.23, and M2, the changelog and DevCli migration notes do not cover the change. Zero bugs, zero nits. No disposition yet.
 - Round 2 (effort 3, roster general) reviewed the changes since round 1 up to 33a3fdacc, including both merges of master. M1 and M2 are fixed and there are no new findings. One targeted command, `dotnet build tests/devcli-consumer-check/devcli-consumer-check.csproj`, passed on the merged tree with zero warnings and errors. It was run because the recorded build of that project predates the merges.
 - Round 3 (roster general) reviewed the changes since round 2 up to 7bfa7525d, which is the merge of master at 942af4d57. The one conflict, in `tools/dev-cli/endpoints/build-command.cs`, is resolved so both changes stand. M1 and M2 stay fixed and there are no new findings. No targeted command was run.
-- Disposition: clean. Final counts are 0 bugs, 2 suggestions (both fixed) and 0 nits, with nothing open or wontfix. The rounds are in `review/round-1/`, `review/round-2/` and `review/round-3/`, and the budget is in `review/review-framework.md`.
+- Round 4 (roster general) reviewed the changes since round 3 up to 1449a1644, which is the fix for CI run 52121402281. Both CI failures are fixed. Two new findings are open. M3 (bug): other shipped code still expects an exception when a program is missing, so without openssl the attestation check now reports a bad signature. M4 (suggestion): the terminal guide and the feature overview still describe the CSS color names that Terminal beta.11 removed. No targeted command was run.
+- Disposition: none yet. M3 and M4 need a fix pass. M1 and M2 stay fixed. The rounds are in `review/round-1/` to `review/round-4/`, and the budget is in `review/review-framework.md`.
 
 ## Learnings
 
@@ -129,3 +130,4 @@ Reproduced exit 255 with an empty PATH. Amuru beta.19 reports a missing executab
 - Round 1: Blocked — open M1, M2
 - Round 2: Done
 - Round 3: Done
+- Round 4: Blocked — open M3, M4

@@ -28,6 +28,7 @@
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Blocked — open M4
+- Round 3: Done
 ## Notes
 
 Confirmed the unconditional write, missing target inputs and outputs, default parse options, separate method scan and swallowed extraction exceptions in the claim. The shared BuildLocator and AppExtractor now drive discovery. The task and diagnostic use the invoker's JSON output strategy. NURU_H010 is a warning so projects can see which route is missing a registration while retaining the existing runtime fallback.
@@ -42,6 +43,7 @@ The JSON context task now skips unchanged builds, preserves identical output, an
 
 - Round 1 (effort 2, axis general, reviewed 3ef7ca791): 1 bug, 1 suggestion and 1 nit, all open. Outcome: fix pass needed for M1, M2 and M3. The fix pass addressed M1 with design-time handling and regression tests, M2 with the multi-file assembly and samples, and M3 with Unreleased entries. Findings are under `review/round-1/`.
 - Round 2 (effort 2, axis general, reviewed 07221bd32): M1, M2 and M3 are fixed. One new bug, M4, is open: the `DesignTimeBuild` compiler-visible property makes the first regular build after each design-time build run the compiler again. Outcome: fix pass needed for M4. Findings are under `review/round-2/`.
+- Round 3 (effort 2, axis general, reviewed 56314c451): M4 is fixed and there are no new findings. Final count: 2 bugs, 1 suggestion and 1 nit, all fixed, 0 open. Disposition: clean. Findings are under `review/round-3/`.
 
 ### How to validate
 

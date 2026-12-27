@@ -47,6 +47,14 @@ All four built-in profiles resolve handlers from the catalog through KeyBindingA
 - Expect — Passed. The task 704 entry appears once above task 703 under Unreleased → Changed. Removing that line reproduces the upstream changelog exactly. No test file covers the changelog text or was changed by the resolution.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 101 unmatched paths.
 
+### Review disposition
+
+- Two rounds with the general reviewer. Round 1 ran at effort 2 and round 2 at effort 3.
+- Final counts: 1 bug, 2 suggestions and 1 nit, all fixed (M1–M4). None open, none wontfix.
+- Disposition: clean.
+- Records are `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
+- Round 2: Done

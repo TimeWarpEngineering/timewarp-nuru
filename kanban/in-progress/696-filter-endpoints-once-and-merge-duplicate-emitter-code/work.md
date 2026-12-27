@@ -2,6 +2,8 @@
 
 - Implementation of task 696 (2026-12-27).
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T12:24:07Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 967d7b74-293a-47da-8ae3-a5e0c24b24ce, max-turns 200, artifacts verdict.json — 2026-12-27T12:27:42Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T12:30:51Z
 
 ## Goal (implementer restatement)
 
@@ -14,6 +16,11 @@
 - Keep one global:: type-name helper.
 - Keep the subscriptions to TimeWarp.Nuru in the telemetry emitter. The workflow spans use that name.
 - Check each place against the current code, drop unconfirmed parts, change only what this card names and stop before a release.
+- M1. Correct the four Design comments about model construction, NURU_H007, route lookup and UseTelemetry().
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -40,3 +47,10 @@ Each app now stores its validated fluent routes followed by its selected endpoin
 - `./bin/dev test tests/timewarp-nuru-tests/help/help-11-root-default-route-parameters.cs` — 7 passed.
 - `./bin/dev test tests/timewarp-nuru-tests/routing/routing-29-multiword-group-alias.cs` — 4 passed.
 - `ganda repo audit --fix` passed with 48 checks, zero failures and two warnings. The task store read failed for one live task and written-paths reported 101 unmatched paths.
+
+#### Round 1 fix
+
+- Corrected the four Design comments in M1. No runtime or generator behavior changed.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-19-group-filtering.cs` passed all 8 tests. The unprefixed base above a root group described in M2 remains untested.
+- `ganda repo audit --fix` passed 48 checks with zero failures. One live task could not be read and written-paths reported 101 unmatched paths.

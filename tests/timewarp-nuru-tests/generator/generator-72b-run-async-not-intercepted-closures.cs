@@ -259,6 +259,66 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen72RunAsyncNotInterceptedClosures
       await Task.CompletedTask;
     }
 
+    public static async Task Should_not_add_a_warning_to_an_endpoint_error()
+    {
+      const string Source = """
+        using System.Threading;
+        using System.Threading.Tasks;
+        using TimeWarp.Mediator;
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder().DiscoverEndpoints().Build();
+        return await app.RunAsync(["gen72-work"]);
+
+        public interface IMissingService { }
+
+        [NuruRoute("gen72-work")]
+        public sealed class Work : IQuery<string>
+        {
+          public sealed class Handler(IMissingService service) : IRequestHandler<Work, string>
+          {
+            public ValueTask<string> Handle(Work query, CancellationToken cancellationToken)
+              => ValueTask.FromResult(service.ToString()!);
+          }
+        }
+        """;
+
+      GeneratorRun generatorRun = Run(Source);
+
+      generatorRun.GeneratorDiagnostics.ShouldContain(static diagnostic => diagnostic.Id == "NURU050", Describe(generatorRun.GeneratorDiagnostics));
+      I001(generatorRun).ShouldBeEmpty(Describe(generatorRun.GeneratorDiagnostics));
+
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_count_logging_from_an_excluded_app()
+    {
+      const string Source = """
+        using Microsoft.Extensions.DependencyInjection;
+        using Microsoft.Extensions.Logging;
+        using TimeWarp.Nuru;
+
+        NuruApp broken = NuruApp.CreateBuilder()
+          .ConfigureServices(s => s.AddLogging())
+          .Map("gen72-work {").WithHandler(() => "work").AsCommand().Done()
+          .Build();
+        await broken.RunAsync(args);
+        NuruApp valid = NuruApp.CreateBuilder()
+          .Map("gen72-log").WithHandler((ILogger<Category> logger) => "ok").AsCommand().Done()
+          .Build();
+        return await valid.RunAsync(args);
+
+        public sealed class Category { }
+        """;
+
+      GeneratorRun generatorRun = Run(Source);
+
+      generatorRun.GeneratorDiagnostics.ShouldContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error, Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratorDiagnostics.Any(static diagnostic => diagnostic.Id == "NURU_H007").ShouldBeFalse(Describe(generatorRun.GeneratorDiagnostics));
+
+      await Task.CompletedTask;
+    }
+
     public static async Task Should_still_warn_elsewhere_when_another_app_has_an_extraction_error()
     {
       const string Source = """

@@ -61,11 +61,11 @@ internal static partial class DiagnosticDescriptors
   public static readonly DiagnosticDescriptor CircularDependencyDiagnosticDescriptor = new(
     id: "NURU055",
     title: "Circular dependency detected",
-    messageFormat: "Circular dependency detected: {0}. Services cannot depend on each other. Refactor to break the cycle or use .UseMicrosoftDependencyInjection().",
+    messageFormat: "Circular dependency detected: {0}. Services cannot depend on each other. Refactor to break the cycle.",
     category: ServiceCategory,
     defaultSeverity: DiagnosticSeverity.Error,
     isEnabledByDefault: true,
-    description: "Source-generated DI cannot resolve circular dependencies at compile time. Refactor the services to eliminate the cycle, or use .UseMicrosoftDependencyInjection() for runtime DI which handles cycles via lazy resolution.");
+    description: "Source-generated DI cannot resolve circular dependencies at compile time.");
 
   public static readonly DiagnosticDescriptor LifetimeMismatchDiagnosticDescriptor = new(
     id: "NURU056",

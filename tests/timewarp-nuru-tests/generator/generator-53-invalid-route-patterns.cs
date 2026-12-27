@@ -82,9 +82,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen53InvalidRoutePatterns
         message.ShouldContain(messageFragment);
       }
 
-      string generated = GeneratedCode(generatorDriverRunResult);
-      generated.ShouldContain("// Route: greet {name}");
-      generated.ShouldNotContain($"// Route: {pattern}");
+      generatorDriverRunResult.GeneratedTrees.ShouldBeEmpty();
     }
 
     public static async Task Should_suggest_a_single_pair_of_parameter_braces()

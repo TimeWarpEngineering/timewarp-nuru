@@ -124,7 +124,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
 
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
       HasR004(generatorDriverRunResult).ShouldBeTrue();
-      GeneratedSource(generatorDriverRunResult).ShouldContain("R004AttributedDefault");
+      generatorDriverRunResult.GeneratedTrees.ShouldBeEmpty();
 
       await Task.CompletedTask;
     }
@@ -159,7 +159,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
 
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
       HasR004(generatorDriverRunResult).ShouldBeTrue();
-      GeneratedSource(generatorDriverRunResult).ShouldContain("R004DiscoveredDefault");
+      generatorDriverRunResult.GeneratedTrees.ShouldBeEmpty();
 
       await Task.CompletedTask;
     }
@@ -339,7 +339,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
 
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
       HasR004(generatorDriverRunResult).ShouldBeTrue();
-      GeneratedSource(generatorDriverRunResult).ShouldContain("R004OptionalParamDefault");
+      generatorDriverRunResult.GeneratedTrees.ShouldBeEmpty();
 
       await Task.CompletedTask;
     }

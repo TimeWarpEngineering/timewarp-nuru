@@ -47,6 +47,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen73NestedHandlerFactories
       using TimeWarp.Terminal;
 
       NuruApp app = NuruApp.CreateBuilder()
+        .UseMicrosoftDependencyInjection()
         .Map<T573Simple>()
         .Map<T573NoDependencies>()
         .Map<T573TwoConstructors>()
@@ -180,6 +181,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen73NestedHandlerFactories
         .WithUpdatedAnalyzerConfigOptions(new MapConfig(config))
         .RunGenerators(cSharpCompilation);
 
+      generatorDriver.GetRunResult().Diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
       return string.Join(
         "\n",
         generatorDriver.GetRunResult().Results

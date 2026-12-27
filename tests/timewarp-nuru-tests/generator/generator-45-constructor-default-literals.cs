@@ -69,6 +69,16 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen45ConstructorDefaultLiterals
         using TimeWarp.Nuru;
         using Microsoft.Extensions.DependencyInjection;
 
+        NuruApp app = NuruApp.CreateBuilder(args)
+          .ConfigureServices(services => services.AddSingleton<Gen45Ns.IGen45Service, Gen45Ns.Gen45Service>())
+          .Map("gen45")
+            .WithHandler((Gen45Ns.IGen45Service svc) => svc.Describe())
+            .AsQuery()
+          .Done()
+          .Build();
+
+        return await app.RunAsync(args);
+
         namespace Gen45Ns
         {
           public enum Gen45Mode
@@ -77,7 +87,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen45ConstructorDefaultLiterals
             Prod = 1
           }
 
-          public sealed class Gen45Service
+          public interface IGen45Service
+          {
+            string Describe();
+          }
+
+          public sealed class Gen45Service : IGen45Service
           {
             public Gen45Service(string label = "a\"b\\c\n", Gen45Mode mode = Gen45Mode.Prod)
             {
@@ -91,19 +106,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen45ConstructorDefaultLiterals
             public string Describe() => Label + ":" + Mode;
           }
         }
-
-        NuruApp app = NuruApp.CreateBuilder(args)
-          .ConfigureServices(services => services.AddSingleton<Gen45Ns.Gen45Service>())
-          .Map("gen45")
-            .WithHandler((Gen45Ns.Gen45Service svc) => svc.Describe())
-            .AsQuery()
-          .Done()
-          .Build();
-
-        return await app.RunAsync(args);
         """;
 
       GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      generatorDriverRunResult.Diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
       string generatedSource = GeneratedSource(generatorDriverRunResult);
 
       string expectedLiteral = SymbolDisplay.FormatLiteral("a\"b\\c\n", quote: true);

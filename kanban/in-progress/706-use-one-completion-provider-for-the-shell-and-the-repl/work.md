@@ -20,7 +20,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
-
+- Round 2: Blocked — open M7, M8
 ## Notes
 
 The sample registers env and tag sources before AddRepl. The reviewed split was still present after 659. ReplEmitter generated a second provider and TabCompletionHandler bypassed DynamicCompletionHandler. The scaffold already emits the shell provider for REPL-only apps. Direct RunReplAsync also needs the app's idempotent registry setup.

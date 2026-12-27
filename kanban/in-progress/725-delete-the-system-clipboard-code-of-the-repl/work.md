@@ -18,7 +18,7 @@
 
 The review's assumption that deleting clipboard access removes the last use of Amuru no longer holds. Commit `31dd34267` added `source/timewarp-nuru/capabilities/capability-search.cs`. Its `SearchAsync` calls `Shell.Builder("nuru")` and uses `CommandOutput` to forward stdout, stderr and the exit code. The generated routes call this method for `--capabilities --search`. Removing the package and its global import would break compilation. `BannedSymbols.txt` directs process execution through Amuru and bans `System.Diagnostics.ProcessStartInfo`.
 
-The card limits changes to what it names. Retain Amuru for search pending a decision to amend the card or authorize a replacement for search process execution. Task 726 also depends on this decision.
+The card limits changes to what it names. Decided 2026-12-28: `TimeWarp.Nuru` keeps Amuru for capability search, and the card now says so.
 
 ## Results
 
@@ -33,7 +33,3 @@ Removed the REPL's system clipboard helpers, Paste action and Ctrl+V bindings. C
   - `repl-45-selection-kill-ring.cs` passed all 4 tests.
   - `repl-46-key-binding-config-loader.cs` passed all 8 tests.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. It removed the deleted clipboard file from the suppression baseline.
-
-## Blocked
-
-2026-12-27: Amend task 725 to retain Amuru for capability search, or authorize a replacement for search process execution.

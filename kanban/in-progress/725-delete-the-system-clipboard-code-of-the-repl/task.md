@@ -7,6 +7,7 @@ The repository review found the problems below. This task fixes them together.
 ## Decisions
 
 - The system clipboard code is deleted. Pasting is left to the terminal.
+- `TimeWarp.Nuru` keeps its reference to Amuru, because `capability-search.cs` uses it (decided 2026-12-28).
 
 ## Checklist
 
@@ -14,8 +15,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## What to do
 
-- **If deleted:** Ctrl+V goes too, and the text for cut and copy says that they stay inside the REPL. `TimeWarp.Nuru` then drops its
-  reference to Amuru.
+- **If deleted:** Ctrl+V goes too, and the text for cut and copy says that they stay inside the REPL. The reference to Amuru
+  stays.
 - **If kept:** use `wl-paste` and `wl-copy` first when `WAYLAND_DISPLAY` is set, and try `pwsh` last on Linux.
 
 ## Findings

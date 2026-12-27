@@ -118,7 +118,7 @@ cannot read is ignored with warning NURU_T001 (see [Telemetry](../features/telem
 
 ## EnableCompletion
 
-Registers custom completion sources for shell tab-completion.
+Registers custom completion sources for shell completion and REPL Tab.
 
 ```csharp
 NuruApp.CreateBuilder()
@@ -145,14 +145,12 @@ sealed class EnvironmentCompletionSource : ICompletionSource
 
 ### Shell vs REPL Completion
 
-There are two distinct completion systems:
+Both use the same registered sources and generated route metadata.
 
 | System | Context | How It Works |
 |--------|---------|--------------|
 | **Shell Completion** | External (bash, zsh, pwsh, fish) | Shell invokes CLI to get completions before execution |
 | **REPL Completion** | In-process | Running REPL handles Tab keypresses internally |
-
-`EnableCompletion` configures **shell completion** sources. REPL completion uses route pattern metadata automatically.
 
 ### CompletionSourceRegistry Methods
 

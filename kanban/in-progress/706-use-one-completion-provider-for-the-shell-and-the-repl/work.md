@@ -26,7 +26,7 @@ The public IReplRouteProvider contract was removed. Direct callers of ReplSessio
 
 ## Results
 
-Shell completion and REPL Tab now share one generated provider and DynamicCompletionHandler's lookup by parameter name, then type, then generated candidates. The REPL uses the app's registered sources for both interactive startup and direct RunReplAsync. Syntax highlighting reuses the shared command prefixes. The duplicate provider and its emitted completion method are gone.
+Shell completion and REPL Tab now share one generated provider and DynamicCompletionHandler's lookup by parameter name, then type, then generated candidates. The REPL uses the app's registered sources for both interactive startup and direct RunReplAsync. Syntax highlighting reuses the shared command prefixes. The duplicate provider and its emitted completion method are gone. Tab filters values by the typed prefix and keeps input editable if a source fails. Both paths preserve generated options when a positional source is registered.
 
 ### How to validate
 
@@ -47,3 +47,18 @@ Shell completion and REPL Tab now share one generated provider and DynamicComple
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-14-performance.cs` passed.
 - `./bin/dev test tests/timewarp-nuru-tests/completion/completion-28-parameter-info.cs` passed.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task store and 101 unmatched written paths.
+
+#### Round 1 fixes
+
+- M1–M3 — Smoke the completion sample with `deploy d` and `deploy --v` followed by Tab. Expect `development` and `--version` respectively. Compare the latter with `__complete 2 app deploy --v`. The endpoint test also completes and submits a partially typed command after a source throws during enumeration.
+- M4–M6 — Updated the source registration docs and breaking change notes. Removed duplicate fallback logic, stale emitter references and blank lines.
+- `./bin/dev build` passed with zero warnings and errors after fixing CA1307, CA1031 and TWA0053.
+- Serial `./bin/dev test` results follow.
+- `./bin/dev test tests/timewarp-nuru-tests/completion/completion-27-endpoint-protocol.cs` passed 16 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/completion/completion-28-parameter-info.cs` passed 7 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-40-reader-state-desync.cs` passed 11 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-43-wrapped-line-redraw.cs` passed 20 tests on the single-file rerun after keeping the 25-character wrapped input and giving it a matching final word.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-46-key-binding-config-loader.cs` passed 8 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-46b-key-binding-config-search.cs` passed 5 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 18 tests.
+- `ganda repo audit --fix` passed 48 checks with no failures. Warnings covered one unreadable live task store and 101 unmatched written paths.

@@ -81,7 +81,6 @@ public class WrappedLineRedrawTests
 
   private sealed class PrefixSRouteProvider : IShellCompletionProvider
   {
-
     public IEnumerable<CompletionCandidate> GetCompletions(int cursorIndex, string[] words)
     {
       string prefix = cursorIndex >= words.Length ? string.Empty : words[cursorIndex];
@@ -323,7 +322,7 @@ public class WrappedLineRedrawTests
   {
     using TestTerminal testTerminal = new();
     testTerminal.WindowWidth = 20;
-    testTerminal.QueueKeys("s" + new string('a', 24));
+    testTerminal.QueueKeys(new string('a', 23) + " s");
     testTerminal.QueueKey(ConsoleKey.Oem7, alt: true);
     testTerminal.QueueKey(ConsoleKey.Home);
     testTerminal.QueueKey(ConsoleKey.Enter);
@@ -331,7 +330,7 @@ public class WrappedLineRedrawTests
     ReplConsoleReader replConsoleReader = CreateReader(testTerminal, new PrefixSRouteProvider());
     string? line = await replConsoleReader.ReadLineAsync("> ");
 
-    line.ShouldBe("s" + new string('a', 24));
+    line.ShouldBe(new string('a', 23) + " s");
     testTerminal.OutputContains("Available completions").ShouldBeTrue();
     testTerminal.CursorLeft.ShouldBe(7);
   }

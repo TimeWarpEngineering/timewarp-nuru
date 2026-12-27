@@ -19,7 +19,6 @@ public class KeyBindingConfigLoaderTests
 
   private sealed class EmptyRoutes : IShellCompletionProvider
   {
-
     public IEnumerable<CompletionCandidate> GetCompletions(int cursorIndex, string[] words) => [];
 
     public bool IsKnownCommand(string token) => false;

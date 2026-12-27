@@ -94,15 +94,16 @@ public class CompletionParameterInfoTests
       .UseTerminal(testTerminal)
       .Map("ship {shipTarget:ShipTarget}").WithHandler((ShipTarget shipTarget) => shipTarget.ToString()).AsCommand().Done()
       .EnableCompletion(configure: completionSourceRegistry =>
-        completionSourceRegistry.RegisterForType(typeof(ShipTarget), new FixedSource("custom-alpha", "custom-beta")))
+        completionSourceRegistry.RegisterForType(typeof(ShipTarget), new FixedSource("custom-alpha", "custom-beta", "unrelated")))
       .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
-    testTerminal.QueueKeys("ship c");
+    testTerminal.QueueKeys("ship C");
     testTerminal.QueueKey(ConsoleKey.Tab);
     testTerminal.QueueKey(ConsoleKey.Escape);
     testTerminal.QueueLine("exit");
     await nuruApp.RunReplAsync();
+    testTerminal.OutputContains("unrelated").ShouldBeFalse();
     testTerminal.OutputContains("custom-alpha").ShouldBeTrue();
     testTerminal.OutputContains("custom-beta").ShouldBeTrue();
 

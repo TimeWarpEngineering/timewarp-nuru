@@ -15,7 +15,7 @@
 
 #region Open Questions
 // Q1 (2026-11-14, claude): This source tags candidates CompletionType.Parameter, while the
-//     generator-emitted enum candidates (completion-emitter.cs, repl-emitter.cs) use
+//     generator-emitted enum candidates (completion-emitter.cs) use
 //     CompletionType.Enum. Is the difference intended, or should this source use Enum?
 #endregion
 

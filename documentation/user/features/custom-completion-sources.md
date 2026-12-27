@@ -1,6 +1,6 @@
 # Custom Completion Sources
 
-Register your own completion sources and steer the shell's fallback behavior. For enabling and installing completion, see [Shell Completion](shell-completion.md).
+The shell and REPL Tab use the same sources registered with `EnableCompletion`. You can also control the shell’s fallback behavior. For enabling and installing completion, see [Shell Completion](shell-completion.md).
 
 ## Registering Completion Sources
 

@@ -97,7 +97,6 @@ public class ReaderStateDesyncTests
 
   private sealed class CompletionRoutes : IShellCompletionProvider
   {
-
     public IEnumerable<CompletionCandidate> GetCompletions(int cursorIndex, string[] words)
     {
       if (words is not [_, "de"] || cursorIndex != 1)

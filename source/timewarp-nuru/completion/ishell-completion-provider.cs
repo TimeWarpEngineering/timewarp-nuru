@@ -32,11 +32,4 @@ public sealed class EmptyShellCompletionProvider : IShellCompletionProvider
   private EmptyShellCompletionProvider() { }
 
   public IEnumerable<CompletionCandidate> GetCompletions(int cursorIndex, string[] words) => [];
-
-  public bool TryGetParameterInfo(int cursorIndex, string[] words, out string? parameterName, out Type? parameterType)
-  {
-    parameterName = null;
-    parameterType = null;
-    return false;
-  }
 }

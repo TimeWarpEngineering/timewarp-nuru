@@ -9,6 +9,7 @@
 // original input before computing new completions. State resets only when not cycling.
 // The word to replace starts after the previous space before the cursor (a simple scan, not
 // quote-aware). Candidates are displayed in columns.
+// Recoverable failures during source lookup or enumeration leave the input editable.
 #endregion
 
 #region Open Questions
@@ -95,9 +96,20 @@ internal sealed class TabCompletionHandler
 
     int cursorIndex = hasTrailingSpace || args.Length == 0 ? args.Length + 1 : args.Length;
     CompletionContext completionContext = new([AppName, .. args], cursorIndex, hasTrailingSpace);
-    List<CompletionCandidate> candidates = [.. DynamicCompletionHandler
-      .GetCompletions(completionContext, CompletionSourceRegistry, ShellCompletionProvider)
-      .Where(completionCandidate => !string.IsNullOrEmpty(completionCandidate.Value))];
+    string prefix = hasTrailingSpace || args.Length == 0 ? string.Empty : args[^1];
+    List<CompletionCandidate> candidates;
+    try
+    {
+      candidates = [.. DynamicCompletionHandler
+        .GetCompletions(completionContext, CompletionSourceRegistry, ShellCompletionProvider)
+        .Where(completionCandidate => !string.IsNullOrEmpty(completionCandidate.Value) &&
+          completionCandidate.Value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))];
+    }
+    catch (Exception exception) when (exception is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+    {
+      Terminal.WriteErrorLine($"Completion failed: {exception.Message}");
+      return [];
+    }
 
     ReplLoggerMessages.CompletionCandidatesGenerated(Logger, candidates.Count, null);
 

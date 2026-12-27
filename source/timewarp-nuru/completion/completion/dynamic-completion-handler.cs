@@ -94,7 +94,10 @@ public static class DynamicCompletionHandler
     IShellCompletionProvider shellCompletionProvider
   )
   {
-    if (shellCompletionProvider.TryGetParameterInfo(completionContext.CursorPosition, completionContext.Args, out string? paramName, out Type? paramType))
+    int cursorIndex = completionContext.CursorPosition;
+    bool completingOption = cursorIndex >= 0 && cursorIndex < completionContext.Args.Length &&
+      completionContext.Args[cursorIndex].StartsWith('-', StringComparison.Ordinal);
+    if (!completingOption && shellCompletionProvider.TryGetParameterInfo(completionContext.CursorPosition, completionContext.Args, out string? paramName, out Type? paramType))
     {
       if (paramName is not null)
       {

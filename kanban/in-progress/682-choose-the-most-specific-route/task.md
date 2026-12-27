@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-gen-model-01:** Constructed: a command in a group can lose to a more general command, because the group words do not count.
-- [ ] **RR-gen-model-04:** Constructed: `-s` alone never reaches an app's default command.
-- [ ] **RR-surface-04:** Constructed: an option's type on one route can reject a valid command on another route.
+- [x] **RR-gen-model-01:** Constructed: a command in a group can lose to a more general command, because the group words do not count.
+- [x] **RR-gen-model-04:** Constructed: `-s` alone never reaches an app's default command.
+- [x] **RR-surface-04:** Constructed: an option's type on one route can reject a valid command on another route.
 
 ## What to do
 

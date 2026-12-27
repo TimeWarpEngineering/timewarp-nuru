@@ -31,8 +31,7 @@
 // Argv value errors, unknown options and unmatched routes all go to stderr.
 // "--json-args -" reads the process stdin and waits for EOF, so it becomes "--json-args @-".
 // A free-text value that starts with '-' reads as an option, so it gets a leading 'v'.
-// The matcher converts option values before it checks the route's literals, so a route that declares --ratio
-// as double rejects "zoom --ratio fast" before the zoom route is tried (own skipped test).
+// Two literal words put ship now ahead of zoom so the regression exercises competing --ratio types.
 // Opt-in exploration: set NURU_ARGV_FUZZ_EXPLORE=1, optionally CsCheck_Iter or CsCheck_Time. A failure prints
 // a CsCheck_Seed that replays as the first case of the pinned walks. The pinned walks start from a fixed seed
 // when CsCheck_Seed is not set.
@@ -256,14 +255,14 @@ public class ArgvFuzzPropertyTests
       print: static command => Describe(command.Argv));
   }
 
-  [Skip("Task 497 finding: option value conversion runs before literal matching, so another route's --ratio:double rejects a valid zoom command")]
   public static async Task Option_value_error_on_another_route_does_not_block_a_valid_command()
   {
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("scale {replicas:int} --ratio? {ratio:double?}")
-        .WithHandler((int replicas, double? ratio) => $"scale:{replicas}|{ratio}")
+      .Map("ship now --ratio {ratio:double}")
+        .WithAlias("send")
+        .WithHandler((double ratio) => $"ship:{ratio}")
         .AsCommand().Done()
       .Map("zoom --ratio {level}").WithHandler((string level) => $"zoom:{level}").AsCommand().Done()
       .Build();

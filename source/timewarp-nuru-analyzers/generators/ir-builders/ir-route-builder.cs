@@ -14,8 +14,7 @@
 // - Done() registers a route at most once, even if both Done() and Build() complete it.
 // - Done() on a route whose pattern failed to parse registers nothing: the interpreter already reported a
 //   diagnostic, and emitting it would register a bogus route.
-// - The segments passed in include prefix segments; the pattern itself excludes the group prefix.
-// - Specificity is calculated from the segments.
+// - Pattern segments exclude the group prefix. RouteDefinition scores both together.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -47,9 +46,6 @@ public sealed class IrRouteBuilder<TParent> : IIrRouteBuilder
     {
       RouteDefinitionBuilder.WithGroupPrefix(groupPrefix);
     }
-
-    int specificity = segments.Sum(segmentDefinition => segmentDefinition.SpecificityContribution);
-    RouteDefinitionBuilder.WithSpecificity(specificity);
   }
 
   public IrRouteBuilder<TParent> WithHandler(HandlerDefinition handlerDefinition)

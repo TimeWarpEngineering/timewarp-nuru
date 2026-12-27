@@ -17,6 +17,7 @@ Make the daemon report what really happened to a call
 
 2026-12-28 — Confirmed RR-hosts-08 before editing. StopAsync returned true after ten seconds of successful pings and the CLI printed success. The listener closes before running calls finish. Confirmed the other four findings in the claimed tree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), audit deferred to verify — 2026-12-27T17:21:02Z
+- Verify: merged origin/master (0cd9e00dd) after the source-file-line-cap refusal "source-file-line-cap" — 2026-12-27T17:21:46Z
 
 ## Notes
 

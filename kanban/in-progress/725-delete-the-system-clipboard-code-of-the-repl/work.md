@@ -9,6 +9,7 @@
 - Change only what this card names. Stop before a release.
 
 ## Session
+- Fix pass 2 on 2026-12-28. Confirmed only tests still call the clipboard insertion method. Addressed M1 and M2 together.
 - Resumed 2026-12-28 after the Amuru decision. Retained capability search and its process execution unchanged.
 
 - Implementation of task 725 on 2026-12-27. Confirmed the clipboard partial probes PowerShell and X11 tools and all four binding tables include Paste.
@@ -19,7 +20,7 @@
 
 ## Review
 
-- Round 1: Blocked — open M1, M2
+- Round 1 requested changes. Fix pass 2 addressed M1 and M2.
 
 ## Notes
 
@@ -29,7 +30,7 @@ The card limits changes to what it names. Decided 2026-12-28: `TimeWarp.Nuru` ke
 
 ## Results
 
-Removed the REPL's system clipboard helpers, Paste action and Ctrl+V bindings. Cut and copy now keep selections in the REPL kill ring for Ctrl+Y. The key descriptions and user guide explain local editing and terminal paste. The migration guide now explains that TimeWarp.Nuru keeps Amuru for capability search.
+Removed the REPL's system clipboard helpers, Paste action, Ctrl+V bindings and unused `MultilineBuffer.InsertText` method. The changelog explains how to migrate custom key binding JSON. Cut and copy now keep selections in the REPL kill ring for Ctrl+Y. The key descriptions and user guide explain local editing and terminal paste. The migration guide now explains that TimeWarp.Nuru keeps Amuru for capability search.
 
 ### How to validate
 
@@ -41,10 +42,18 @@ Removed the REPL's system clipboard helpers, Paste action and Ctrl+V bindings. C
   - `repl-46-key-binding-config-loader.cs` passed all 8 tests.
 - `ganda repo audit --fix` passed 48 checks with 0 failures and 2 warnings (one live task could not be read and 32 paths were unmatched). The audit marked the selection test executable. The earlier pass removed the deleted clipboard file from the suppression baseline.
 
+### Fix pass 2 validation
+
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-31-multiline-buffer.cs tests/timewarp-nuru-tests/repl/repl-31b-multiline-buffer-editing.cs` passed in one invocation.
+  - `repl-31-multiline-buffer.cs` passed 9 of 9, including LF, CRLF and bare CR through `SetText`.
+  - `repl-31b-multiline-buffer-editing.cs` passed 5 of 5.
+- `ganda repo audit --fix` passed 48 checks with 0 failures. The two warnings cover one unreadable live task and 32 unmatched paths.
+
 ### Review disposition
 
-- Round 1 (effort 2, roster: general) reviewed a5dcc1801. Not yet disposed: a fix pass is needed.
-- Counts: 0 bugs, 2 suggestions open (M1, M2), 0 nits. No fixed or wontfix findings.
-- M1: `changelog.md` has no entry for the removed `Paste` action and Ctrl+V bindings. M2: `MultilineBuffer.InsertText` has no production caller after this change.
+- Round 1 (effort 2, roster: general) reviewed a5dcc1801. Both suggestions were addressed in fix pass 2.
+- Initial counts: 0 bugs, 2 suggestions open (M1, M2), 0 nits. No fixed or wontfix findings.
+- M1: `changelog.md` now documents the removed `Paste` action and Ctrl+V bindings. M2: `MultilineBuffer.InsertText` and its private helper were removed along with their insertion tests.
 - The goal restatement matches the task. No misread.
 - Findings: `review/round-1/merged.md` (written by the host).

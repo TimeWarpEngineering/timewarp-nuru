@@ -6,8 +6,7 @@
 #endregion
 
 #region Design
-// InsertText must treat \r\n as a single line break. It once treated every \r and every \n as AddLine, so
-// \r\n produced a blank line.
+// SetText splits LF, CRLF and bare CR into lines. GetFullText joins them with LF.
 #endregion
 
 #if !JARIBU_MULTI
@@ -141,114 +140,16 @@ public class MultilineBufferTests
     await Task.CompletedTask;
   }
 
-  public static async Task Should_insert_single_line_text_at_cursor()
-  {
-    MultilineBuffer multilineBuffer = new();
-    multilineBuffer.SetText("hello");
-    multilineBuffer.SetCursor(0, 5);
-
-    multilineBuffer.InsertText(" world");
-
-    multilineBuffer.LineCount.ShouldBe(1);
-    multilineBuffer.Lines[0].ShouldBe("hello world");
-    multilineBuffer.MultilineCursor.Line.ShouldBe(0);
-    multilineBuffer.MultilineCursor.Column.ShouldBe(11);
-
-    await Task.CompletedTask;
-  }
-
-  public static async Task Should_insert_lf_multiline_without_blank_line()
+  public static async Task Should_treat_bare_cr_as_one_break()
   {
     MultilineBuffer multilineBuffer = new();
 
-    multilineBuffer.InsertText("line one\nline two");
-
-    multilineBuffer.LineCount.ShouldBe(2, "LF is one break");
-    multilineBuffer.Lines[0].ShouldBe("line one");
-    multilineBuffer.Lines[1].ShouldBe("line two");
-    multilineBuffer.MultilineCursor.Line.ShouldBe(1);
-    multilineBuffer.MultilineCursor.Column.ShouldBe(8);
-
-    await Task.CompletedTask;
-  }
-
-  public static async Task Should_insert_crlf_as_one_break_not_blank_line()
-  {
-    MultilineBuffer multilineBuffer = new();
-
-    multilineBuffer.InsertText("line one\r\nline two");
-
-    multilineBuffer.LineCount.ShouldBe(2, "CRLF must split like SetText, not insert a blank line");
-    multilineBuffer.Lines[0].ShouldBe("line one");
-    multilineBuffer.Lines[1].ShouldBe("line two");
-    multilineBuffer.IsMultiline.ShouldBeTrue();
-    multilineBuffer.GetFullText().ShouldBe("line one\nline two");
-    multilineBuffer.MultilineCursor.Line.ShouldBe(1);
-    multilineBuffer.MultilineCursor.Column.ShouldBe(8);
-    multilineBuffer.CursorToPosition(multilineBuffer.MultilineCursor).ShouldBe(multilineBuffer.GetFullText().Length);
-
-    await Task.CompletedTask;
-  }
-
-  public static async Task Should_insert_bare_cr_as_one_break()
-  {
-    MultilineBuffer multilineBuffer = new();
-
-    multilineBuffer.InsertText("line one\rline two");
+    multilineBuffer.SetText("line one\rline two");
 
     multilineBuffer.LineCount.ShouldBe(2, "Bare CR is one break");
     multilineBuffer.Lines[0].ShouldBe("line one");
     multilineBuffer.Lines[1].ShouldBe("line two");
     multilineBuffer.GetFullText().ShouldBe("line one\nline two");
-
-    await Task.CompletedTask;
-  }
-
-  public static async Task Should_insert_crlf_in_middle_of_line_keeping_remainder()
-  {
-    MultilineBuffer multilineBuffer = new();
-    multilineBuffer.SetText("hello world");
-    multilineBuffer.SetCursor(0, 5);
-
-    multilineBuffer.InsertText("A\r\nB");
-
-    multilineBuffer.LineCount.ShouldBe(2);
-    multilineBuffer.Lines[0].ShouldBe("helloA");
-    multilineBuffer.Lines[1].ShouldBe("B world");
-    multilineBuffer.MultilineCursor.Line.ShouldBe(1);
-    multilineBuffer.MultilineCursor.Column.ShouldBe(1);
-    multilineBuffer.GetFullText().ShouldBe("helloA\nB world");
-
-    await Task.CompletedTask;
-  }
-
-  public static async Task Should_insert_trailing_crlf_without_extra_blank_line()
-  {
-    MultilineBuffer multilineBuffer = new();
-
-    multilineBuffer.InsertText("line\r\n");
-
-    multilineBuffer.LineCount.ShouldBe(2, "Trailing CRLF adds one empty line, not two");
-    multilineBuffer.Lines[0].ShouldBe("line");
-    multilineBuffer.Lines[1].ShouldBe("");
-    multilineBuffer.MultilineCursor.Line.ShouldBe(1);
-    multilineBuffer.MultilineCursor.Column.ShouldBe(0);
-
-    await Task.CompletedTask;
-  }
-
-  public static async Task Should_keep_linear_domain_in_sync_after_crlf_insert()
-  {
-    MultilineBuffer multilineBuffer = new();
-    multilineBuffer.SetText("prefix");
-    multilineBuffer.SetCursor(0, 6);
-
-    multilineBuffer.InsertText("a\r\nb\r\nc");
-
-    string fullText = multilineBuffer.GetFullText();
-    fullText.ShouldBe("prefixa\nb\nc");
-    multilineBuffer.CursorToPosition(multilineBuffer.MultilineCursor).ShouldBe(fullText.Length, "Cursor must sit at end of inserted text in the \\n domain");
-    fullText.Contains('\r').ShouldBeFalse("GetFullText must not retain CR after CRLF insert");
 
     await Task.CompletedTask;
   }

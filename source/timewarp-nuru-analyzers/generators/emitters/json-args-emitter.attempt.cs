@@ -5,6 +5,7 @@
 #region Design
 // - Each JSON attempt has its own scope, so scanner locals can reuse index zero.
 // - An optional parameter that is absent stays absent; it is not an error.
+// - Consume positionals after option errors to keep later literals aligned.
 // - Later literals still run after a failure; they clear `__litOk` on mismatch, so the failure is reported
 //   only when the route's literals match.
 #endregion
@@ -120,7 +121,7 @@ internal static partial class JsonArgsEmitter
           if (slot is null)
             break;
 
-          stringBuilder.AppendLine($"{ind}if (__litOk && __ok)");
+          stringBuilder.AppendLine($"{ind}if (__litOk)");
           stringBuilder.AppendLine($"{ind}{{");
           if (parameterDefinition.IsCatchAll)
           {

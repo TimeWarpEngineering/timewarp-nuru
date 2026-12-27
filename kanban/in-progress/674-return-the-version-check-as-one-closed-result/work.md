@@ -29,6 +29,8 @@ Merged origin/master at fe1b07af0 into the task branch. Kept both changelog entr
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T06:44:04Z
 - Conflict: verify found origin/master (fe1b07af0) conflicting in changelog.md, source/timewarp-nuru-devcli/migration-notes.md; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T06:36:28Z
 
+CI run 52070799406 failed with CS0103 because the shared two-feed suite called ReleasePipeline, which only the standalone DevCli tests compile. Keep the service checks in the shared suite and exercise the release gate in the standalone suite.
+
 ## Results
 
 A single version check now compares the source with the highest version across packages and declared feeds. An older version fails even if it would otherwise qualify for a partial push or a pinned symbol retry. Both commands and the release job consume the six outcomes directly. The release guards run in order and report their verdicts through one loop. Custom pipelines can read the abort reason directly from the result. The migration notes and releasing guide cover the API change and when a newer version blocks a retry.
@@ -72,6 +74,16 @@ Smoke with `./bin/dev build` (passed after CLI self-install), then run the follo
 - `ganda repo audit --fix` passed 48 checks with 0 failures. Warnings covered one live task whose store could not be read and 104 unmatched paths.
 
 Expect changelog-only changes to skip a build, local action changes to trigger one, and the release gate to reject an older version. Compared the two documents with both parents and confirmed the entries for 670 and 674, the attestation instructions and the custom pipeline guide link.
+
+#### PR 504 CI fix
+
+Smoke with `./bin/dev build` (passed), then run both files together with `./bin/dev test`.
+
+- `tests/timewarp-nuru-tests/devcli/check-version-07-endpoint-fail-closed.cs` passed 13 tests.
+- `tests/timewarp-nuru-tests/devcli/check-version-09-two-feed-lookup.cs` passed 18 tests.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 notices covering another live walk, one unreadable task store and 104 unmatched paths.
+
+Expect the shared suite to compile without ReleasePipeline. A simulated nuget.org 503 must identify the failed feed. The standalone release gate must return the same reason and print a single error prefix. PR CI runs the full multi-test assembly.
 
 ### Review disposition
 

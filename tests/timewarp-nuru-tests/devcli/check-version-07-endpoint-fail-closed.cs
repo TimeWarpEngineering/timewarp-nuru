@@ -193,6 +193,22 @@ public class CheckVersionEndpointFailClosedTests
     }
   }
 
+  public static async Task Nuget_org_outage_aborts_the_release_with_the_lookup_reason()
+  {
+    using NuGetVersionService nuGetVersionService = TwoFeeds(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+    using TestTerminal testTerminal = new();
+    CheckVersionService checkVersionService = new(nuGetVersionService, new PackableProjectService(testTerminal));
+    CheckVersionResult checkVersionResult = await checkVersionService.CheckAsync(
+      null, "1.0.0", "TimeWarp.Nuru", PackageFeedsResolver.Resolve("nuget.org"), CancellationToken.None);
+
+    checkVersionResult.CheckVersionOutcome.ShouldBe(CheckVersionOutcome.LookupFailed);
+    string reason = checkVersionResult.AbortReason!;
+    reason.ShouldContain("nuget.org");
+    ReleasePipeline.CheckVersionGate(testTerminal, checkVersionResult, null).ShouldBe(reason);
+    testTerminal.ErrorContains("Error: NuGet lookup").ShouldBeTrue();
+    testTerminal.ErrorContains("Error: Error:").ShouldBeFalse();
+  }
+
   public static async Task Only_the_pinned_version_can_resume_to_push_missing_symbols()
   {
     const string Version = "1.0.0-beta.15";

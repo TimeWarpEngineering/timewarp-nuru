@@ -248,7 +248,7 @@ public class TwoFeedLookupTests
     ReleaseGuard.CheckPublishState(publishState, "1.0.0").Reason!.ShouldContain("partially published but was never tagged");
   }
 
-  public static async Task Nuget_org_outage_aborts_the_release_with_the_lookup_reason()
+  public static async Task Nuget_org_outage_returns_a_feed_specific_abort_reason()
   {
     FeedStub feedStub = new() { NuGetOrg = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) };
     using NuGetVersionService nuGetVersionService = feedStub.CreateService();
@@ -261,9 +261,6 @@ public class TwoFeedLookupTests
     string reason = checkVersionResult.AbortReason!;
     reason.ShouldContain("nuget.org");
     reason.ShouldNotContain("already released");
-    ReleasePipeline.CheckVersionGate(testTerminal, checkVersionResult, null).ShouldBe(reason);
-    testTerminal.ErrorContains("Error: NuGet lookup").ShouldBeTrue();
-    testTerminal.ErrorContains("Error: Error:").ShouldBeFalse();
   }
 
   public static async Task Abort_reason_names_the_feed_not_already_released()

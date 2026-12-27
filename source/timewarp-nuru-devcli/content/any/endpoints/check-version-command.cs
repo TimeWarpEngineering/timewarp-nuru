@@ -169,7 +169,7 @@ internal static class CheckVersionReport
         break;
 
       default:
-        terminal.WriteErrorLine(checkVersionResult.Error);
+        terminal.WriteErrorLine($"Error: {checkVersionResult.Error}");
         break;
     }
   }

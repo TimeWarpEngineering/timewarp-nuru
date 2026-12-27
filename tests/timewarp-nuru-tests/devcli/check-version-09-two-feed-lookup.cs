@@ -248,6 +248,24 @@ public class TwoFeedLookupTests
     ReleaseGuard.CheckPublishState(publishState, "1.0.0").Reason!.ShouldContain("partially published but was never tagged");
   }
 
+  public static async Task Nuget_org_outage_aborts_the_release_with_the_lookup_reason()
+  {
+    FeedStub feedStub = new() { NuGetOrg = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) };
+    using NuGetVersionService nuGetVersionService = feedStub.CreateService();
+    using TestTerminal testTerminal = new();
+    CheckVersionService checkVersionService = new(nuGetVersionService, new PackableProjectService(testTerminal));
+    CheckVersionResult checkVersionResult = await checkVersionService.CheckAsync(
+      null, "1.0.0", "TimeWarp.Nuru", PackageFeedsResolver.Resolve("nuget.org"), CancellationToken.None);
+
+    checkVersionResult.CheckVersionOutcome.ShouldBe(CheckVersionOutcome.LookupFailed);
+    string reason = checkVersionResult.AbortReason!;
+    reason.ShouldContain("nuget.org");
+    reason.ShouldNotContain("already released");
+    ReleasePipeline.CheckVersionGate(testTerminal, checkVersionResult, null).ShouldBe(reason);
+    testTerminal.ErrorContains("Error: NuGet lookup").ShouldBeTrue();
+    testTerminal.ErrorContains("Error: Error:").ShouldBeFalse();
+  }
+
   public static async Task Abort_reason_names_the_feed_not_already_released()
   {
     FeedStub feedStub = new() { GitHubPackages = _ => new HttpResponseMessage(HttpStatusCode.Forbidden) };

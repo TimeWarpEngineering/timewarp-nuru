@@ -144,7 +144,7 @@ public class CheckVersionEndpointFailClosedTests
 
       await handler.Handle(new CheckVersionCommand { Package = "TimeWarp.Taratibu", SourceVersion = "1.0.0-beta.17" }, CancellationToken.None);
 
-      testTerminal.ErrorContains("GitHub Packages lookup for 'TimeWarp.Taratibu' failed (HTTP 403 Forbidden)").ShouldBeTrue();
+      testTerminal.ErrorContains("Error: GitHub Packages lookup for 'TimeWarp.Taratibu' failed (HTTP 403 Forbidden)").ShouldBeTrue();
       testTerminal.ErrorContains(NuGetVersionService.GitHubPackagesServiceIndexUrl).ShouldBeTrue();
       testTerminal.ErrorContains("gh auth refresh -h github.com -s read:packages").ShouldBeTrue();
       testTerminal.ErrorContains("packages: read").ShouldBeTrue();

@@ -22,9 +22,11 @@ The focused run first caught identifier and nullability diagnostics. Compiling t
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:21:25Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d16d8ce5-9f8c-4839-b356-3d979a1eb27b, max-turns 200, artifacts verdict.json — 2026-12-27T06:24:36Z
 
+Round 1 follow-up covers the custom pipeline migration, the Behind refusal during resume, the nuget.org outage abort reason and diagnostic formatting (M1–M4).
+
 ## Results
 
-A single version check now compares the source with the highest version across packages and declared feeds. An older version fails even if it would otherwise qualify for a partial push or a pinned symbol retry. Both commands and the release job consume the six outcomes directly. The release guards run in order and report their verdicts through one loop.
+A single version check now compares the source with the highest version across packages and declared feeds. An older version fails even if it would otherwise qualify for a partial push or a pinned symbol retry. Both commands and the release job consume the six outcomes directly. The release guards run in order and report their verdicts through one loop. Custom pipelines can read the abort reason directly from the result. The migration notes and releasing guide cover the API change and when a newer version blocks a retry.
 
 ### How to validate
 
@@ -40,6 +42,17 @@ Smoke with the following commands. The five files ran together in one invocation
 - `ganda repo audit --fix` passed 48 checks with 0 failures. Warnings covered one live task skipped after a store read failure and 104 unmatched paths.
 
 Expect an older source version to exit 1 without reporting it safe. An equal, fully published version permits a symbol retry only at the matching pin. A failed feed lookup names the cause. No release was attempted.
+
+#### Round 1 fixes
+
+Smoke with `./bin/dev build` (passed), then run these files together in one `./bin/dev test` invocation.
+
+- `tests/timewarp-nuru-tests/devcli/check-version-07-endpoint-fail-closed.cs` passed 12 tests.
+- `tests/timewarp-nuru-tests/devcli/check-version-09-two-feed-lookup.cs` passed 18 tests.
+- `tests/timewarp-nuru-tests/devcli/check-version-09b-declared-feed-lookup.cs` passed 10 tests.
+- `ganda repo audit --fix` initially flagged the migration notes line cap. After extracting the custom pipeline example, 48 checks passed with no failures. Warnings covered one unreadable live task and 107 unmatched paths.
+
+Expect a simulated nuget.org 503 to produce LookupFailed, a single Error prefix and the same nuget.org abort reason in the service and release job. A matching pin still permits symbol retries for an already released version unless a higher version exists.
 
 ## Review
 

@@ -146,8 +146,7 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
         notes.Clear();
         if (!guardVerdict.Ok)
         {
-          Terminal.WriteErrorLine(guardVerdict.Reason?.StartsWith("Error:", StringComparison.Ordinal) == true
-            ? guardVerdict.Reason : $"Error: {guardVerdict.Reason}");
+          Terminal.WriteErrorLine($"Error: {guardVerdict.Reason}");
           Environment.ExitCode = 1;
           return Unit.Value;
         }

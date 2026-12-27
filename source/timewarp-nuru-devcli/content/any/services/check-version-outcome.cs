@@ -47,7 +47,7 @@ internal sealed class CheckVersionService(NuGetVersionService nuGetVersionServic
   {
     if (packageFeedsResolution.Error is not null)
     {
-      return CheckVersionResult.Failed($"Error: {packageFeedsResolution.Error}");
+      return CheckVersionResult.Failed(packageFeedsResolution.Error);
     }
 
     IReadOnlyList<string> packages;
@@ -72,19 +72,19 @@ internal sealed class CheckVersionService(NuGetVersionService nuGetVersionServic
     if (packages.Count == 0)
     {
       return new(CheckVersionOutcome.NoPackages, null, null, [], [],
-        Error: "Error: no packable projects found under source/ and no packages configured. Use checkVersionConfig.packages in dev.jsonc.",
+        Error: "no packable projects found under source/ and no packages configured. Use checkVersionConfig.packages in dev.jsonc.",
         AbortReason: "no packable projects found");
     }
 
     List<string> invalidPackages = [.. packages.Where(p => !NuGetVersionService.IsValidPackageId(p))];
     if (invalidPackages.Count > 0)
     {
-      return CheckVersionResult.Failed($"Error: invalid NuGet package id(s): {string.Join(", ", invalidPackages)}");
+      return CheckVersionResult.Failed($"invalid NuGet package id(s): {string.Join(", ", invalidPackages)}");
     }
 
     if (version is null)
     {
-      return CheckVersionResult.Failed("Error: could not read Version from source/Directory.Build.props");
+      return CheckVersionResult.Failed("could not read Version from source/Directory.Build.props");
     }
 
     List<string> alreadyPublished = [];
@@ -102,7 +102,7 @@ internal sealed class CheckVersionService(NuGetVersionService nuGetVersionServic
       catch (HttpRequestException httpRequestException)
       {
         return CheckVersionResult.Failed(
-          $"Error: NuGet lookup for '{pkg}' failed: {httpRequestException.Message}\n  Cannot determine whether this version is already published; refusing to report it as safe to release. Retry when NuGet is reachable.",
+          $"NuGet lookup for '{pkg}' failed: {httpRequestException.Message}\n  Cannot determine whether this version is already published; refusing to report it as safe to release. Retry when NuGet is reachable.",
           "nuget.org lookup failed — retry when nuget.org is reachable");
       }
 
@@ -131,7 +131,7 @@ internal sealed class CheckVersionService(NuGetVersionService nuGetVersionServic
     if (latestNuGetVersion is not null && NuGetVersionService.CompareVersions(version, latestNuGetVersion) < 0)
     {
       string reason = $"Version {version} is behind the latest version {latestNuGetVersion}.";
-      return new(CheckVersionOutcome.Behind, version, latestNuGetVersion, packages, alreadyPublished, $"Error: {reason}", reason);
+      return new(CheckVersionOutcome.Behind, version, latestNuGetVersion, packages, alreadyPublished, Error: reason, AbortReason: reason);
     }
 
     CheckVersionOutcome checkVersionOutcome = PublishStateClassifier.Classify(packages.Count, alreadyPublished.Count) switch
@@ -142,6 +142,7 @@ internal sealed class CheckVersionService(NuGetVersionService nuGetVersionServic
       _ => throw new InvalidOperationException("Unknown publish state.")
     };
 
-    return new(checkVersionOutcome, version, latestNuGetVersion, packages, alreadyPublished);
+    return new(checkVersionOutcome, version, latestNuGetVersion, packages, alreadyPublished,
+      AbortReason: checkVersionOutcome == CheckVersionOutcome.AlreadyReleased ? "version already released" : null);
   }
 }

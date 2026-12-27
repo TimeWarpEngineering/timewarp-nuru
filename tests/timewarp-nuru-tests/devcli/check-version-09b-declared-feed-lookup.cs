@@ -97,7 +97,7 @@ public class DeclaredFeedLookupTests
 
     packageFeedLookup.FormatUnknownRefusal("1.0.0").ShouldBe(
     [
-      "Error: GitHub Packages lookup for 'TimeWarp.Ganda' failed (HTTP 401 Unauthorized): GitHub Packages answered HTTP 401 (Unauthorized) for its service index https://nuget.pkg.github.com/TimeWarpEngineering/index.json using the GITHUB_TOKEN token.",
+      "GitHub Packages lookup for 'TimeWarp.Ganda' failed (HTTP 401 Unauthorized): GitHub Packages answered HTTP 401 (Unauthorized) for its service index https://nuget.pkg.github.com/TimeWarpEngineering/index.json using the GITHUB_TOKEN token.",
       "  TimeWarp.Ganda 1.0.0 is not on nuget.org, and the org GitHub Packages feed (https://nuget.pkg.github.com/TimeWarpEngineering/index.json) could not be read, so whether it is published is unknown. Refusing to continue.",
       "  Fix (local): gh auth refresh -h github.com -s read:packages, or set GITHUB_TOKEN / GH_TOKEN to a token with read:packages.",
       "  Fix (GitHub Actions): add 'packages: read' to the job's permissions."

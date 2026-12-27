@@ -339,7 +339,7 @@ internal sealed partial class ReleasePipeline(
     return checkVersionResult.CheckVersionOutcome switch
     {
       CheckVersionOutcome.NewVersion or CheckVersionOutcome.PartiallyPublished => null,
-      CheckVersionOutcome.AlreadyReleased => retrySymbols ? null : "version already released",
+      CheckVersionOutcome.AlreadyReleased when retrySymbols => null,
       _ => checkVersionResult.AbortReason ?? "check-version failed"
     };
   }

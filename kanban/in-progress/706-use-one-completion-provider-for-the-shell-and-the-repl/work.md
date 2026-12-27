@@ -76,3 +76,18 @@ Kept both breaking change entries and the full task history. The shared GetConso
 - `tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 17 tests.
 - `tests/timewarp-nuru-tests/completion/completion-27-endpoint-protocol.cs` passed 16 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task store and 101 unmatched written paths.
+
+#### Round 2 fixes
+
+- M7 — A failed source now starts its diagnostic on a fresh line. Both completion actions tell the reader to adopt the new cursor position before redrawing the prompt and input.
+- M8 — The shared handler's Design section explains why words starting with `-` bypass registered sources.
+- Smoke — Run the two completion error cases in repl-43 at width 20. The test profile binds Alt+= to PossibleCompletions. Default shortcuts remain unchanged.
+- Expect — After Tab or Alt+=, the complete error remains visible above the wrapped prompt and unchanged command. Enter submits the original input.
+- `./bin/dev build` passed with zero warnings and errors, including after generating the new test assembly's internal access entries.
+- Serial `./bin/dev test` results follow. TWA0038 required moving the five layout tests to repl-43b. Its rerun passed after adding the missing internal access grant (CS0122).
+- `tests/timewarp-nuru-tests/repl/repl-43-wrapped-line-redraw.cs` passed 17 tests.
+- `tests/timewarp-nuru-tests/repl/repl-43b-wrapped-line-layout.cs` passed 5 tests.
+- `tests/timewarp-nuru-tests/completion/completion-27-endpoint-protocol.cs` passed 16 tests.
+- `tests/timewarp-nuru-tests/completion/completion-28-parameter-info.cs` passed 7 tests.
+- `tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 17 tests.
+- `ganda repo audit --fix` passed 47 checks with zero failures. The three notices covered the live task 707 worktree, one unreadable task store and 101 unmatched written paths.

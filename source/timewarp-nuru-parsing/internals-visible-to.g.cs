@@ -277,6 +277,7 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("repl-41-lowsev-sweep")]
 [assembly: InternalsVisibleTo("repl-42-ctrl-c-cancellation")]
 [assembly: InternalsVisibleTo("repl-43-wrapped-line-redraw")]
+[assembly: InternalsVisibleTo("repl-43b-wrapped-line-layout")]
 [assembly: InternalsVisibleTo("repl-44-stale-selection-character-insert")]
 [assembly: InternalsVisibleTo("repl-45-crlf-clipboard-paste")]
 [assembly: InternalsVisibleTo("repl-46-key-binding-config-loader")]

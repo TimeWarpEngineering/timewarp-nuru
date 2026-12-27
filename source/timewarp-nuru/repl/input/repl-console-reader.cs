@@ -183,8 +183,8 @@ public sealed partial class ReplConsoleReader
 
   private Task HandleTabCompletionAsync(bool reverse)
   {
-    (UserInput, CursorPosition, bool displayedCandidates) = TabCompletionHandler.HandleTab(UserInput, CursorPosition, reverse);
-    if (displayedCandidates)
+    (UserInput, CursorPosition, bool wroteOutput) = TabCompletionHandler.HandleTab(UserInput, CursorPosition, reverse);
+    if (wroteOutput)
       AdoptPhysicalCursorAsNewSingleLineAnchor();
 
     RedrawLine();

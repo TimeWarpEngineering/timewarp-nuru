@@ -19,55 +19,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.WrappedLineRedraw
 {
 
 [TestTag("REPL")]
-public class WrappedLineLayoutTests
-{
-  [ModuleInitializer]
-  internal static void Register() => RegisterTests<WrappedLineLayoutTests>();
-
-  public static async Task Occupied_row_count_is_at_least_one_for_empty_display()
-  {
-    WrappedLineLayout.OccupiedRowCount(0, 80).ShouldBe(1);
-    WrappedLineLayout.OccupiedRowCount(-1, 80).ShouldBe(1);
-    await Task.CompletedTask;
-  }
-
-  public static async Task Occupied_row_count_uses_ceiling_division()
-  {
-    WrappedLineLayout.OccupiedRowCount(1, 80).ShouldBe(1);
-    WrappedLineLayout.OccupiedRowCount(80, 80).ShouldBe(1);
-    WrappedLineLayout.OccupiedRowCount(81, 80).ShouldBe(2);
-    WrappedLineLayout.OccupiedRowCount(160, 80).ShouldBe(2);
-    WrappedLineLayout.OccupiedRowCount(161, 80).ShouldBe(3);
-    await Task.CompletedTask;
-  }
-
-  public static async Task Occupied_row_count_treats_non_positive_width_as_one()
-  {
-    WrappedLineLayout.OccupiedRowCount(5, 0).ShouldBe(5);
-    WrappedLineLayout.OccupiedRowCount(5, -3).ShouldBe(5);
-    await Task.CompletedTask;
-  }
-
-  public static async Task Map_cursor_splits_visual_index_into_column_and_row_offset()
-  {
-    WrappedLineLayout.MapCursor(0, 20).ShouldBe((0, 0));
-    WrappedLineLayout.MapCursor(19, 20).ShouldBe((19, 0));
-    WrappedLineLayout.MapCursor(20, 20).ShouldBe((0, 1));
-    WrappedLineLayout.MapCursor(27, 20).ShouldBe((7, 1));
-    WrappedLineLayout.MapCursor(-4, 20).ShouldBe((0, 0));
-    await Task.CompletedTask;
-  }
-
-  public static async Task Start_row_subtracts_last_cursor_row_offset()
-  {
-    WrappedLineLayout.StartRow(currentTop: 5, lastCursorVisualIndex: 2, windowWidth: 80).ShouldBe(5);
-    WrappedLineLayout.StartRow(currentTop: 1, lastCursorVisualIndex: 20, windowWidth: 20).ShouldBe(0);
-    WrappedLineLayout.StartRow(currentTop: 0, lastCursorVisualIndex: 40, windowWidth: 20).ShouldBe(0);
-    await Task.CompletedTask;
-  }
-}
-
-[TestTag("REPL")]
 public class WrappedLineRedrawTests
 {
   [ModuleInitializer]
@@ -318,6 +269,54 @@ public class WrappedLineRedrawTests
     testTerminal.OutputContains("ECHO:xxxx").ShouldBeTrue("shortened wrapped input must still execute");
   }
 
+  private sealed class DeployProvider : IShellCompletionProvider
+  {
+    public IEnumerable<CompletionCandidate> GetCompletions(int cursorIndex, string[] words) => [];
+
+    public bool TryGetParameterInfo(int cursorIndex, string[] words, out string? parameterName, out Type? parameterType)
+    {
+      parameterName = "env";
+      parameterType = typeof(string);
+      return true;
+    }
+  }
+
+  private sealed class UnavailableSource : ICompletionSource
+  {
+    public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext) =>
+      throw new InvalidOperationException("offline");
+  }
+
+  public static Task Tab_redraws_wrapped_input_below_completion_error() =>
+    AssertCompletionErrorRedraw(ConsoleKey.Tab, alt: false);
+
+  public static Task Alt_equals_redraws_wrapped_input_below_completion_error() =>
+    AssertCompletionErrorRedraw(ConsoleKey.OemPlus, alt: true);
+
+  private static async Task AssertCompletionErrorRedraw(ConsoleKey consoleKey, bool alt)
+  {
+    using ScrollingTerminal scrollingTerminal = new(windowWidth: 20);
+    const string Input = "deploy production-east";
+    scrollingTerminal.InnerTestTerminal.QueueKeys(Input);
+    scrollingTerminal.InnerTestTerminal.QueueKey(consoleKey, alt: alt);
+    scrollingTerminal.InnerTestTerminal.QueueKey(ConsoleKey.Enter);
+
+    CompletionSourceRegistry completionSourceRegistry = new();
+    completionSourceRegistry.RegisterForParameter("env", new UnavailableSource());
+    ReplOptions replOptions = new()
+    {
+      EnableColors = false,
+      KeyBindingProfile = new CustomKeyBindingProfile(new DefaultKeyBindingProfile())
+        .Add(ConsoleKey.OemPlus, ConsoleModifiers.Alt, static replConsoleReader => replConsoleReader.HandlePossibleCompletionsAsync)
+    };
+    ReplConsoleReader replConsoleReader = new([], new DeployProvider(), replOptions, null, scrollingTerminal, completionSourceRegistry);
+
+    string? line = await replConsoleReader.ReadLineAsync("> ");
+
+    line.ShouldBe(Input);
+    scrollingTerminal.Screen.ShouldBe("Completion failed: o|ffline|> deploy production-|east|");
+  }
+
   public static async Task Enter_after_alt_equals_and_home_on_wrapped_line_uses_last_row()
   {
     using TestTerminal testTerminal = new();
@@ -364,8 +363,9 @@ public class WrappedLineRedrawTests
     public string Screen => string.Join("|", Rows.Select(row => new string(row).TrimEnd()));
     public (int Left, int Top) CursorBeforeEnter { get; private set; }
 
-    public ScrollingTerminal()
+    public ScrollingTerminal(int windowWidth = 8)
     {
+      WindowWidth = windowWidth;
       Rows = [.. Enumerable.Range(0, 5).Select(_ => new string(' ', WindowWidth).ToCharArray())];
       SetCursorPosition(0, WindowHeight - 1);
     }
@@ -433,7 +433,7 @@ public class WrappedLineRedrawTests
     public int CursorLeft { get => InnerTestTerminal.CursorLeft; set => InnerTestTerminal.CursorLeft = value; }
     public int CursorTop { get => InnerTestTerminal.CursorTop; set => InnerTestTerminal.CursorTop = value; }
     public bool CursorVisible { get => InnerTestTerminal.CursorVisible; set => InnerTestTerminal.CursorVisible = value; }
-    public int WindowWidth => 8;
+    public int WindowWidth { get; }
     public int WindowHeight => Rows.Length;
     public int BufferWidth => WindowWidth;
     public int BufferHeight => WindowHeight;
@@ -454,7 +454,7 @@ public class WrappedLineRedrawTests
     public TextWriter Out => InnerTestTerminal.Out;
     public TextWriter Error => InnerTestTerminal.Error;
 
-    public ITerminal WriteErrorLine(string? message = null) { InnerTestTerminal.WriteErrorLine(message); return this; }
+    public ITerminal WriteErrorLine(string? message = null) => WriteLine(message);
     IConsole IConsole.Write(string message) => Write(message);
     IConsole IConsole.WriteLine(string? message) => WriteLine(message);
     IConsole IConsole.WriteErrorLine(string? message) => WriteErrorLine(message);

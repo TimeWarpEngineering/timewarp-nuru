@@ -7,6 +7,8 @@
 // description), then a final ":<directive>" line. Diagnostics go to stderr so they never reach the
 // shell. Resolution order is a source registered for the parameter name, then for the parameter
 // type, then the generator-emitted provider, which is the reflection-free path.
+// Words starting with '-' go straight to the generated provider so options still complete
+// when a positional parameter has a registered source.
 // ResolveDirective turns File/Directory candidates into delegation to the shell's own
 // path completion and otherwise suppresses file completion.
 // - HandleCompletion always returns 0. Candidates with an empty value are skipped in the output; they

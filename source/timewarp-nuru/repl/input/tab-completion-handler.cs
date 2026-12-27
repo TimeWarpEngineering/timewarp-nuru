@@ -46,7 +46,7 @@ internal sealed class TabCompletionHandler
     Logger = loggerFactory?.CreateLogger<TabCompletionHandler>() ?? NullLogger<TabCompletionHandler>.Instance;
   }
 
-  public (string NewInput, int NewCursor, bool DisplayedCandidates) HandleTab(
+  public (string NewInput, int NewCursor, bool WroteOutput) HandleTab(
     string currentInput,
     int currentCursor,
     bool reverse)
@@ -57,10 +57,10 @@ internal sealed class TabCompletionHandler
       currentCursor = CompletionState.OriginalCursor;
     }
 
-    List<CompletionCandidate> candidates = GetCandidates(currentInput, currentCursor);
+    (List<CompletionCandidate> candidates, bool displayedError) = GetCandidates(currentInput, currentCursor);
 
     if (candidates.Count == 0)
-      return (currentInput, currentCursor, false);
+      return (currentInput, currentCursor, displayedError);
 
     if (candidates.Count == 1)
     {
@@ -73,19 +73,19 @@ internal sealed class TabCompletionHandler
 
   public bool ShowPossibleCompletions(string currentInput, int currentCursor)
   {
-    List<CompletionCandidate> candidates = GetCandidates(currentInput, currentCursor);
+    (List<CompletionCandidate> candidates, bool displayedError) = GetCandidates(currentInput, currentCursor);
     if (candidates.Count > 0)
     {
       DisplayCandidates(candidates, currentInput);
       return true;
     }
 
-    return false;
+    return displayedError;
   }
 
   public void Reset() => CompletionState.Reset();
 
-  private List<CompletionCandidate> GetCandidates(string input, int cursor)
+  private (List<CompletionCandidate> Candidates, bool DisplayedError) GetCandidates(string input, int cursor)
   {
     string inputUpToCursor = input[..cursor];
     string[] args = CommandLineParser.Parse(inputUpToCursor);
@@ -107,13 +107,14 @@ internal sealed class TabCompletionHandler
     }
     catch (Exception exception) when (exception is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
     {
+      Terminal.WriteLine();
       Terminal.WriteErrorLine($"Completion failed: {exception.Message}");
-      return [];
+      return ([], true);
     }
 
     ReplLoggerMessages.CompletionCandidatesGenerated(Logger, candidates.Count, null);
 
-    return candidates;
+    return (candidates, false);
   }
 
   private (string, int) ApplySingleCompletion(

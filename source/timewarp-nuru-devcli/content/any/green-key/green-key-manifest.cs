@@ -1,5 +1,5 @@
 #region Purpose
-// The green-key-v1 manifest: which tracked paths are inputs, the line layout, and its hash.
+// Define the green-key-v1 manifest line layout and compute its hash.
 #endregion
 
 #region Design
@@ -7,7 +7,7 @@
 // The manifest is UTF-8, LF, one fact per line, then SHA-256 hex (lowercase). Same line order as
 // timewarp-ganda: sdk, global.json, the workflow file, .github/scripts, the runner, container image
 // digests, then the code-input tree.
-// The consumer supplies paths that its CI jobs do not read.
+// GreenKeyPaths selects the tracked inputs using the consumer's exclusions.
 // global.json, the workflow file, and .github/scripts are their own lines, not tree lines.
 // Explicit components (global.json, the workflow file, scripts) are not code-input tree entries
 // but are still hashed on their own lines. Line order is part of the key. Line breaks are dropped

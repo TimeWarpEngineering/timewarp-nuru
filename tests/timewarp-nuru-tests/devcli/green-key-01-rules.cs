@@ -69,10 +69,22 @@ public class GreenKeyRulesTests
     await Task.CompletedTask;
   }
 
+  public static async Task Excluded_prefixes_must_end_in_a_slash()
+  {
+    foreach (string prefix in new[] { "", "kanban" })
+    {
+      ArgumentException argumentException = Should.Throw<ArgumentException>(
+        () => new GreenKeyPaths(["notes/", prefix], []));
+      argumentException.Message.ShouldContain($"'{prefix}'");
+      argumentException.Message.ShouldContain("must end in '/'");
+    }
+
+    await Task.CompletedTask;
+  }
+
   public static async Task Consumer_exclusions_replace_nuru_paths_and_keep_explicit_components()
   {
     GreenKeyPaths greenKeyPaths = new(["notes/", ".github/"], ["skip.md"]);
-    new GreenKeyPaths(["", "notes"], []).IsCodeInputPath("notes-extra/a.md").ShouldBeTrue();
     const string Tree = "100644 blob 111111\tkanban/task.md\n"
       + "100644 blob 222222\tnotes/a.md\n"
       + "100644 blob 333333\tskip.md\n"

@@ -7,8 +7,8 @@
 // SHA-256 of /var/lib/dpkg/status when that file exists. The wslc image publishes no image id into
 // the job, so the package-status hash is the image version there. A rebuild that changes
 // no installed package does not bust the key.
-// Container images: docker/podman/nerdctl pull lines and a workflow image: key. Nuru's workflow pulls
-// none. An unresolved tag is recorded as tag@unresolved so a tag string change still busts the key.
+// Container images: docker/podman/nerdctl pull lines and a workflow image: key.
+// An unresolved tag is recorded as tag@unresolved so a tag string change still busts the key.
 #endregion
 
 namespace DevCli;

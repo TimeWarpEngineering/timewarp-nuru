@@ -2,12 +2,33 @@
 // Define repository-relative exclusions for the green-key tree and workflow paths-ignore.
 #endregion
 
+#region Design
+// Each excluded directory prefix must end in '/' so it cannot match a sibling with a longer name.
+// Use ExcludedFiles for exact paths.
+#endregion
+
 namespace DevCli;
 
 internal sealed record GreenKeyPaths(IReadOnlyList<string> ExcludedPrefixes, IReadOnlyList<string> ExcludedFiles)
 {
+  public IReadOnlyList<string> ExcludedPrefixes { get; } = ValidatePrefixes(ExcludedPrefixes);
+
+  private static System.Collections.ObjectModel.ReadOnlyCollection<string> ValidatePrefixes(IReadOnlyList<string> prefixes)
+  {
+    string[] snapshot = [.. prefixes];
+    foreach (string prefix in snapshot)
+    {
+      if (string.IsNullOrEmpty(prefix) || !prefix.EndsWith('/'))
+      {
+        throw new ArgumentException($"Excluded directory prefix '{prefix}' must end in '/'.", nameof(prefixes));
+      }
+    }
+
+    return Array.AsReadOnly(snapshot);
+  }
+
   internal IEnumerable<string> ExcludedPatterns =>
-    ExcludedPrefixes.Where(prefix => prefix.EndsWith('/')).Select(prefix => prefix + "**").Concat(ExcludedFiles);
+    ExcludedPrefixes.Select(prefix => prefix + "**").Concat(ExcludedFiles);
 
   internal bool IsCodeInputPath(string relativePath)
   {
@@ -37,11 +58,6 @@ internal sealed record GreenKeyPaths(IReadOnlyList<string> ExcludedPrefixes, IRe
 
     foreach (string prefix in ExcludedPrefixes)
     {
-      if (!prefix.EndsWith('/'))
-      {
-        continue;
-      }
-
       if (path.StartsWith(prefix, StringComparison.Ordinal))
       {
         return true;

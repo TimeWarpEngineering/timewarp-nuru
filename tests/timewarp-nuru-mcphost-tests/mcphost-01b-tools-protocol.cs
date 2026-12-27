@@ -67,6 +67,12 @@ public class McpHostToolsProtocolTests
     string[] names = [.. NuruMcpToolCatalog.CreateTools(catalogCapabilitiesResponse).Select(nuruMcpToolDefinition => nuruMcpToolDefinition.Tool.Name)];
 
     names.ShouldBe(["deploy", "deploy_2"]);
+
+    NuruMcpHostOptions nuruMcpHostOptions = new() { RouteFilter = endpointCapability => endpointCapability.Pattern != firstEndpointCapability.Pattern };
+    NuruMcpToolDefinition remainingNuruMcpToolDefinition = NuruMcpToolCatalog.CreateTools(catalogCapabilitiesResponse, nuruMcpHostOptions).Single();
+    remainingNuruMcpToolDefinition.EndpointCapability.ShouldBe(secondEndpointCapability);
+    remainingNuruMcpToolDefinition.Tool.Name.ShouldBe("deploy");
+
     NuruMcpToolCatalog.GetToolName(Endpoint("", EndpointKind.Command)).ShouldBe(NuruMcpHostOptions.DefaultRouteToolName);
     await Task.CompletedTask;
   }
@@ -80,6 +86,22 @@ public class McpHostToolsProtocolTests
 
     names.ShouldBe(["mh-admin_reset"]);
     await Task.CompletedTask;
+  }
+
+  public static async Task Should_exclude_a_route_from_the_filtered_group_over_the_protocol()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = CreateApp(testTerminal);
+    NuruMcpHostOptions nuruMcpHostOptions = new()
+    {
+      GroupFilter = "mh-symbols",
+      RouteFilter = endpointCapability => endpointCapability.Pattern != "mh-get-symbol"
+    };
+    await using RawMcpSession rawMcpSession = new(nuruApp, nuruMcpHostOptions);
+    await rawMcpSession.InitializeAsync();
+
+    JsonElement list = await rawMcpSession.RequestAsync("tools/list", "{}");
+    list.GetProperty("tools").GetArrayLength().ShouldBe(0);
   }
 
   public static async Task Should_filter_by_operation_group_without_renaming_the_tool()

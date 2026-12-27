@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-repl-05:** clear-history leaves the history in the file.
-- [ ] **RR-repl-06:** History is saved only on a normal exit, and the file is rewritten in place.
-- [ ] **RR-x-05:** Tests read and write the developer's real REPL history.
+- [x] **RR-repl-05:** clear-history leaves the history in the file.
+- [x] **RR-repl-06:** History is saved only on a normal exit, and the file is rewritten in place.
+- [x] **RR-x-05:** Tests read and write the developer's real REPL history.
 
 ## What to do
 

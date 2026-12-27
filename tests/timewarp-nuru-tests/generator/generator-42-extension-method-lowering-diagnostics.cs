@@ -398,31 +398,45 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen42ExtensionMethodLoweringDiagnostics
       await Task.CompletedTask;
     }
 
-    public static async Task Should_report_nuru054_for_private_nested_impl_in_same_compilation()
+    public static async Task Should_report_invalid_registrations_without_missing_dependency_errors()
     {
-      const string App = AppPreamble + """
-        NuruApp app = NuruApp.CreateBuilder()
-          .ConfigureServices(Em42Outer.Configure)
-          .Map("em42-nested").WithHandler(static () => "ok").AsQuery().Done()
-          .Build();
-        return await app.RunAsync([]);
+      foreach ((string registration, string expectedId) in new[]
+      {
+        ("services.AddSingleton<IEm42Nested>(static _ => new Em42Reader());", "NURU053"),
+        ("services.AddSingleton<IEm42Nested>(new Em42Reader());", "NURU053"),
+        ("services.AddSingleton<IEm42Nested, Em42Nested>();", "NURU054")
+      })
+      {
+        string app = AppPreamble + $$"""
+          NuruApp app = NuruApp.CreateBuilder()
+            .ConfigureServices(Em42Outer.Configure)
+            .Map("em42-nested").WithHandler(static (IEm42Nested reader, IEm42Service service) => "ok").AsQuery().Done()
+            .Build();
+          return await app.RunAsync([]);
 
-        public interface IEm42Nested { }
+          public interface IEm42Nested { }
+          public sealed class Em42Reader : IEm42Nested { }
+          public interface IEm42Service { }
+          public sealed class Em42Service(IEm42Nested reader) : IEm42Service { }
 
-        public static class Em42Outer
-        {
-          public static void Configure(IServiceCollection services)
+          public static class Em42Outer
           {
-            services.AddSingleton<IEm42Nested, Em42Nested>();
+            public static void Configure(IServiceCollection services)
+            {
+              {{registration}}
+              services.AddSingleton<IEm42Service, Em42Service>();
+            }
+
+            private sealed class Em42Nested : IEm42Nested { }
           }
+          """;
 
-          private sealed class Em42Nested : IEm42Nested { }
-        }
-        """;
-
-      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(App);
-      generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
-      generatorDriverRunResult.Diagnostics.ShouldContain(static diagnostic => diagnostic.Id == "NURU054");
+        GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(app);
+        generatorDriverRunResult.Results[0].Exception.ShouldBeNull();
+        generatorDriverRunResult.Diagnostics.ShouldContain(diagnostic => diagnostic.Id == expectedId);
+        generatorDriverRunResult.Diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "NURU050" || diagnostic.Id == "NURU051");
+        generatorDriverRunResult.Results[0].GeneratedSources.ShouldBeEmpty();
+      }
 
       await Task.CompletedTask;
     }

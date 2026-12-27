@@ -16,9 +16,11 @@ Verified the four paths and renderer string check against the current tree. Task
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T19:28:02Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 8bf2eedb-001f-4f56-957c-a1396393ea73, max-turns 120, artifacts verdict.json — 2026-12-27T19:31:46Z
 
+Round 1 fix M2 distinguishes an unsupported registration from a missing dependency. M1 remains marked wontfix in the review.
+
 ## Results
 
-Delegates, endpoint handlers, behaviors and registered service constructors now share one resolver with the validator. It defers expression generation until cycle checks pass. Typed HTTP clients now reach behavior and service constructors. Missing required dependencies produce NURU050 or NURU051, while optional parameters and renderers keep their fallbacks without inspecting generated text.
+Delegates, endpoint handlers, behaviors and registered service constructors now share one resolver with the validator. It defers expression generation until cycle checks pass. Typed HTTP clients now reach behavior and service constructors. Missing required dependencies produce NURU050 or NURU051, while optional parameters and renderers keep their fallbacks without inspecting generated text. Factory, instance and inaccessible registrations retain their own diagnostics without extra missing-service errors.
 
 ### How to validate
 
@@ -31,6 +33,18 @@ Delegates, endpoint handlers, behaviors and registered service constructors now 
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-56-problem-renderer.cs` passed 9 tests.
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-69-endpoint-constructor-logger-warning.cs` passed 7 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable task store entry and 32 unmatched written paths.
+
+#### Round 1 fix M2
+
+- Smoke by running the files below together. Generator-42 injects the same service into a handler and a service constructor.
+- Expect NURU053 for a factory or instance and NURU054 for a private implementation, with no NURU050, NURU051 or generated source.
+- `./bin/dev build` passed with zero warnings and errors after moving the design comment into its region.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-20-issue184-repro.cs` passed 1 test.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-20-parameterized-service-constructor.cs` passed 5 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-42-extension-method-lowering-diagnostics.cs` passed 10 tests including all three registration variants.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-67-delegate-handler-service-resolution.cs` passed 14 tests after moving the new cases to the existing generator-42 fixture to respect the file limit and using equality checks in the assertion expression tree.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-82-registration-extraction.cs` passed 4 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable task store entry and 32 unmatched paths.
 
 ## Review
 

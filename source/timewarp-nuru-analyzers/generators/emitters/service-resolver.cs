@@ -4,6 +4,7 @@
 #region Design
 // Validation inspects the result before cycle checks. Defer expression emission so a transient
 // constructor graph is expanded only after the app has passed validation.
+// Unsupported registrations count as present. Their own NURU053 or NURU054 stops emission.
 // A runtime provider expression selects runtime DI. Behaviors use the app root, routes the active scope.
 #endregion
 
@@ -21,18 +22,20 @@ internal readonly struct ServiceResolution
 {
   private readonly Func<string>? EmitExpression;
 
-  private ServiceResolution(Func<string> emit)
+  private ServiceResolution(Func<string>? emit)
   {
+    IsRegistered = true;
     EmitExpression = emit;
   }
 
   internal static ServiceResolution Expression(Func<string> emit) => new(emit);
   internal static ServiceResolution NotRegistered() => default;
-  internal bool IsRegistered => EmitExpression is not null;
+  internal static ServiceResolution NotConstructible() => new(null);
+  internal bool IsRegistered { get; }
 
   internal string Emit() => EmitExpression is not null
     ? EmitExpression()
-    : throw new InvalidOperationException("An unregistered dependency reached emission after service validation.");
+    : throw new InvalidOperationException("An unresolved dependency reached emission after service validation.");
 }
 
 internal sealed class ServiceResolver(
@@ -74,6 +77,9 @@ internal sealed class ServiceResolver(
 
     if (FindService(typeName, services) is ServiceDefinition serviceDefinition)
     {
+      if (!serviceDefinition.CanConstruct)
+        return ServiceResolution.NotConstructible();
+
       return ServiceResolution.Expression(() => serviceDefinition.ServiceLifetime == ServiceLifetime.Transient
         ? ServiceScopeExpressions.Construct(serviceDefinition, this, serviceResolveMode)
         : ServiceScopeExpressions.Read(serviceDefinition, serviceResolveMode));
@@ -105,8 +111,6 @@ internal sealed class ServiceResolver(
     ServiceDefinition? matchedServiceDefinition = null;
     foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (!serviceDefinition.CanConstruct)
-        continue;
       if (serviceDefinition.ServiceTypeName == typeName)
         return serviceDefinition;
       if (CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ServiceTypeName) == normalized)

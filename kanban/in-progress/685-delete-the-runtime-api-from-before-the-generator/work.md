@@ -27,6 +27,8 @@ Delete the runtime API from before the generator
 
 ## Notes
 
+- Fix pass 2 addressed M1 and M2. Checked the glossary example against IRouteTypeConverter and searched documentation for the removed names. The migration guide already directs readers to AddRepl. Dated history remains unchanged.
+
 - Rechecked the findings against this claim and the detailed RR-core-07 inventory in task 643. The registry had two test callers. The nested builder had no construction site. The interpreter only recognized its type name. No generator read the suppression attribute, and the help and telemetry emitters supply their own values.
 - The search across 59 local checkouts of 37 other TimeWarpEngineering repositories found no executable consumers of the removal candidates. Amuru supplies both AppContext members. The Path wrapper captured the file containing its call to EntryPointImpl.
 - Routing 23 and 44 cover URI, file, directory and IP conversions. Routing 29 and 30 cover enum, flags, culture and boolean conversion. Routing 17 now exercises required dates and times, invalid inputs and a supplied nullable date. Removed only the two obsolete grants from the regenerated InternalsVisibleTo files.
@@ -34,13 +36,14 @@ Delete the runtime API from before the generator
 
 ## Results
 
-Removed the obsolete runtime converter registry, compiled route builders, unused options and suppression attribute, broken entry-point extensions, NuruTestContext, AddReplOptions and delegate-based Map overloads. ConfigureHelp retains its null check and uses generator extraction without running the callback at runtime. BooleanConverter, public HelpOptions properties, AddConfiguration and CompiledRoute remain available. Generated routes now cover the missing date and time conversions, and the guides no longer recommend the removed APIs.
+Removed the obsolete runtime converter registry, compiled route builders, unused options and suppression attribute, broken entry-point extensions, NuruTestContext, AddReplOptions and delegate-based Map overloads. ConfigureHelp retains its null check and uses generator extraction without running the callback at runtime. BooleanConverter, public HelpOptions properties, AddConfiguration and CompiledRoute remain available. Generated routes now cover the missing date and time conversions, and the builder reference and glossary describe the supported APIs. Unreleased lists the breaking removals and migration steps.
 
 ### How to validate
 
 - Smoke — Run `./bin/dev build`, then `./bin/dev test tests/timewarp-nuru-tests/routing/routing-{17,23,29,30,44}-*.cs`.
 - Expect — Valid dates, nullable dates and times reach the handler. Invalid dates and times exit with code 1 and report the input. URI, filesystem, IP, enum, boolean and invariant culture binding tests pass.
-- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev build` passed with zero warnings and errors on implementation and fix pass 2.
+- Fix pass 2 — `./bin/dev test tests/timewarp-nuru-tests/routing/routing-{17-additional,23-uri,29-enum,30-invariant,44-endpoint}-*.cs` passed all five conversion files. Counts below apply to both runs except the unrelated group alias file, which ran only during implementation.
 - `./bin/dev test` ran the six files above sequentially. After the TWA0023 fixes, `./bin/dev test tests/timewarp-nuru-tests/routing/routing-{17-additional,23-uri,29-enum}-*.cs` passed all edited files.
 - `routing-17-additional-primitive-types.cs` passed 19 tests.
 - `routing-23-uri-fileinfo-directoryinfo.cs` passed 18 tests.
@@ -49,3 +52,4 @@ Removed the obsolete runtime converter registry, compiled route builders, unused
 - `routing-30-invariant-culture-binding.cs` passed 15 tests.
 - `routing-44-endpoint-file-directory-ip.cs` passed 9 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. It shrank the suppression baseline. Warnings covered one live task unavailable to the store check and 103 unmatched written paths.
+- Fix pass 2 — `ganda repo audit --fix` passed 48 checks with the same two warnings after shortening the glossary example to meet the 668-line limit.

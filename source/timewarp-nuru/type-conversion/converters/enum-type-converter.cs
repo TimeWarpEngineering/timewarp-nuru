@@ -30,7 +30,7 @@ public class EnumTypeConverter<TEnum> : IRouteTypeConverter where TEnum : struct
 
   public bool TryConvert(string value, out object? result)
   {
-    if (value is null)
+    if (value is null || (!IsFlagsEnum && value.Contains(',', StringComparison.Ordinal)))
     {
       result = null;
       return false;

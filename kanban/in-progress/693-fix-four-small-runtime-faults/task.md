@@ -6,10 +6,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-core-03:** Constructed: the exclusive gate belongs to an app, but the record of who holds it does not.
-- [ ] **RR-core-05:** Constructed: an ordinary enum accepts a comma-separated list and binds a different member.
-- [ ] **RR-core-06:** Constructed: SafeExceptionConverter does not cover the exception types that need it.
-- [ ] **RR-core-09:** Evidence gap: the "commands invoked" counter leaves out failed commands.
+- [x] **RR-core-03:** Constructed: the exclusive gate belongs to an app, but the record of who holds it does not.
+- [x] **RR-core-05:** Constructed: an ordinary enum accepts a comma-separated list and binds a different member.
+- [x] **RR-core-06:** Constructed: SafeExceptionConverter does not cover the exception types that need it.
+- [x] **RR-core-09:** Evidence gap: the "commands invoked" counter leaves out failed commands.
 
 ## What to do
 

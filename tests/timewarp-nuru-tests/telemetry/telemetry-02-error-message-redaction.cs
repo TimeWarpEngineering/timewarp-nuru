@@ -13,6 +13,7 @@ return await RunAllTests();
 namespace TimeWarp.Nuru.Tests.Telemetry
 {
   using System.Diagnostics;
+  using System.Diagnostics.Metrics;
 
   [TestTag("Telemetry")]
   public class ErrorMessageRedactionTests
@@ -24,11 +25,30 @@ namespace TimeWarp.Nuru.Tests.Telemetry
 
     public static async Task Should_record_error_type_without_error_message_or_status_detail()
     {
+      int invocations = 0;
+      using MeterListener meterListener = new()
+      {
+        InstrumentPublished = (instrument, publishedMeterListener) =>
+        {
+          if (instrument.Meter.Name == "TimeWarp.Nuru.Behavior" && instrument.Name == "nuru.behavior.commands.invoked")
+            publishedMeterListener.EnableMeasurementEvents(instrument);
+        }
+      };
+      meterListener.SetMeasurementEventCallback<int>((_, count, tags, _) =>
+      {
+        foreach (KeyValuePair<string, object?> tagKeyValuePair in tags)
+        {
+          if (tagKeyValuePair.Key == "command" && tagKeyValuePair.Value is "tel02-fail")
+            invocations += count;
+        }
+      });
+      meterListener.Start();
+
       Activity? capturedActivity = null;
 
       using ActivityListener activityListener = new()
       {
-        ShouldListenTo = source => source.Name == "TimeWarp.Nuru.Behavior",
+        ShouldListenTo = activitySource => activitySource.Name == "TimeWarp.Nuru.Behavior",
         Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
         ActivityStopped = activity => capturedActivity = activity
       };
@@ -53,6 +73,7 @@ namespace TimeWarp.Nuru.Tests.Telemetry
         thrownInvalidOperationException = invalidOperationException;
       }
 
+      invocations.ShouldBe(1);
       thrownInvalidOperationException.ShouldNotBeNull();
       thrownInvalidOperationException!.Message.ShouldBe(SecretInMessage);
       capturedActivity.ShouldNotBeNull();

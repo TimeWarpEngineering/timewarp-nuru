@@ -36,11 +36,11 @@ public sealed class NuruExclusiveLease : IAsyncDisposable
   {
     ArgumentNullException.ThrowIfNull(nuruApp);
     ArgumentNullException.ThrowIfNull(nuruCallContext);
-    if (nuruCallContext.HoldsExclusive)
+    if (nuruCallContext.HeldExclusiveGates.Contains(nuruApp.ExclusiveGateSemaphoreSlim))
       return EmptyNuruExclusiveLease;
 
     await nuruApp.ExclusiveGateSemaphoreSlim.WaitAsync(cancellationToken).ConfigureAwait(false);
-    nuruCallContext.HoldsExclusive = true;
+    nuruCallContext.HeldExclusiveGates = nuruCallContext.HeldExclusiveGates.Add(nuruApp.ExclusiveGateSemaphoreSlim);
     return new NuruExclusiveLease(nuruApp.ExclusiveGateSemaphoreSlim, nuruCallContext);
   }
 
@@ -48,7 +48,7 @@ public sealed class NuruExclusiveLease : IAsyncDisposable
   {
     if (Interlocked.Exchange(ref HolderNuruCallContext, null) is { } holderNuruCallContext)
     {
-      holderNuruCallContext.HoldsExclusive = false;
+      holderNuruCallContext.HeldExclusiveGates = holderNuruCallContext.HeldExclusiveGates.Remove(GateSemaphoreSlim!);
       GateSemaphoreSlim!.Release();
     }
 

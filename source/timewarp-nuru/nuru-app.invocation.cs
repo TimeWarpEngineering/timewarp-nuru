@@ -91,7 +91,7 @@ public partial class NuruApp
     NuruCallContext childNuruCallContext = new(terminal, nuruCallContext.WorkingDirectory)
     {
       CaptureConsole = nuruCallContext.CaptureConsole,
-      HoldsExclusive = nuruCallContext.HoldsExclusive,
+      HeldExclusiveGates = nuruCallContext.HeldExclusiveGates,
       ExitCode = nuruCallContext.ExitCode
     };
     int exitCode = await RenderInContextAsync(nuruBoundRequest, result, childNuruCallContext).ConfigureAwait(false);

@@ -576,11 +576,7 @@ Tests the deploy example showing progressive feature addition.
 
 2. **NURU_P002: Unbalanced Braces**
    - Pattern: `deploy {env`
-   - Error: "Expected '}'"
-
-3. **NURU_P003: Invalid Option Format**
-   - Pattern: `build ---config`
-   - Error: "Invalid option format"
+   - Error: "Unbalanced braces in route pattern"
 
 4. **NURU_P004: Invalid Type Constraint**
    - Pattern: `run {id:my-type}`

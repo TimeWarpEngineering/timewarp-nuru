@@ -9,7 +9,7 @@
 
 namespace TimeWarp.Nuru;
 
-internal abstract class SyntaxVisitor<T> : ISyntaxVisitor<T>
+internal abstract class SyntaxVisitor<T>
 {
   public virtual T VisitPattern(Syntax patternSyntax)
   {

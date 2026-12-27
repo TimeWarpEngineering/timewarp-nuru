@@ -126,12 +126,16 @@ internal sealed partial class Parser
       description = ConsumeDescription(stopAtRightBrace: true);
     }
 
-    Token rightBraceToken = Consume(RouteTokenType.RightBrace, "Expected '}'");
+    if (!Match(RouteTokenType.RightBrace))
+    {
+      AddParseError(new UnbalancedBracesError(startPos, Previous().EndPosition - startPos, Pattern));
+      throw new ParseException("Expected '}'");
+    }
 
     return new ParameterSyntax(paramName, isCatchAll, isOptional, false, typeConstraint, description, isRaw)
     {
       Position = startPos,
-      Length = rightBraceToken.EndPosition - startPos
+      Length = Previous().EndPosition - startPos
     };
   }
 

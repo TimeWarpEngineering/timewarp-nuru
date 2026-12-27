@@ -1,10 +1,8 @@
 #region Purpose
-// Entry-point extraction and statement processing for the DSL interpreter.
+// Statement processing for the DSL interpreter.
 #endregion
 
 #region Design
-// - Entry-point extraction traces the receiver of RunAsync or RunReplAsync back through variable declarations
-//   with the semantic model; no block walking is needed.
 // - Both branches of an if are walked: the generator sees every app the code can build. Local functions are
 //   their own scope and are not walked as part of the enclosing block. Catch and finally blocks are processed
 //   as well as the try block.
@@ -16,57 +14,6 @@ namespace TimeWarp.Nuru.Generators;
 
 public sealed partial class DslInterpreter
 {
-  public ExtractionResult ExtractFromEntryPointCall(InvocationExpressionSyntax invocationExpressionSyntax, bool isReplCall)
-  {
-    ArgumentNullException.ThrowIfNull(invocationExpressionSyntax);
-
-    VariableState = [with(SymbolEqualityComparer.Default)];
-    BuiltApps = [];
-    BuildCalls = [];
-    CollectedDiagnostics = [];
-    BoundEntryPointCalls = [];
-    AppAssignments = [with(SymbolEqualityComparer.Default)];
-
-    try
-    {
-      if (invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
-        return ExtractionResult.EmptyExtractionResult;
-
-      ExpressionSyntax receiverExpressionSyntax = memberAccessExpressionSyntax.Expression;
-
-      object? result = EvaluateExpression(receiverExpressionSyntax);
-
-      IrAppBuilder? irAppBuilder = result switch
-      {
-        BuiltAppMarker builtAppMarker => (IrAppBuilder)builtAppMarker.IrAppBuilder,
-        IrAppBuilder builderIrAppBuilder => builderIrAppBuilder,
-        _ => null
-      };
-
-      if (irAppBuilder is null)
-        return ExtractionResult.EmptyExtractionResult;
-
-      InterceptSiteModel? interceptSiteModel = InterceptSiteExtractor.Extract(SemanticModel, invocationExpressionSyntax);
-      if (interceptSiteModel is not null)
-      {
-        string methodName = isReplCall ? "RunReplAsync" : "RunAsync";
-        irAppBuilder.AddInterceptSite(methodName, interceptSiteModel);
-      }
-
-      AppModel appModel = irAppBuilder.FinalizeModel();
-      return new ExtractionResult(appModel, [.. CollectedDiagnostics]);
-    }
-    catch (Exception exception) when (exception is not OperationCanceledException)
-    {
-      CollectedDiagnostics.Add(CreateDiagnosticFromException(exception, invocationExpressionSyntax.GetLocation()));
-      return new ExtractionResult(null, [.. CollectedDiagnostics]);
-    }
-  }
-
-  [Obsolete("Use ExtractFromEntryPointCall instead")]
-  public ExtractionResult ExtractFromRunAsyncCall(InvocationExpressionSyntax runAsyncInvocationExpressionSyntax) =>
-    ExtractFromEntryPointCall(runAsyncInvocationExpressionSyntax, isReplCall: false);
-
   private void ProcessBlock(BlockSyntax blockSyntax)
   {
     foreach (StatementSyntax statementSyntax in blockSyntax.Statements)

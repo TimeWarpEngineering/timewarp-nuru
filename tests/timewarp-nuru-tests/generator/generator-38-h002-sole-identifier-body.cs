@@ -33,7 +33,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen38H002SoleIdentifierBody
     [ModuleInitializer]
     internal static void Register() => RegisterTests<H002SoleIdentifierBodyTests>();
 
-    private static ImmutableArray<Diagnostic> RunNuruGenerator(string handlerBody)
+    private static ImmutableArray<Diagnostic> RunNuruGenerator(string handler)
     {
       string source = $$"""
         using TimeWarp.Nuru;
@@ -41,7 +41,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen38H002SoleIdentifierBody
         string runtimeLocal = "captured";
 
         NuruApp.CreateBuilder(args)
-          .Map("greet").WithHandler(() => {{handlerBody}}).AsCommand().Done()
+          .Map("greet").WithHandler({{handler}}).AsCommand().Done()
           .Build();
         """;
 
@@ -69,7 +69,16 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen38H002SoleIdentifierBody
 
     public static async Task Should_report_H002_for_sole_captured_identifier_body()
     {
-      ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator("runtimeLocal");
+      ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator("() => runtimeLocal");
+
+      diagnostics.Any(diagnostic => diagnostic.Id == "NURU_H002").ShouldBeTrue();
+
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_report_H002_for_anonymous_method_capture()
+    {
+      ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator("delegate () { return runtimeLocal; }");
 
       diagnostics.Any(diagnostic => diagnostic.Id == "NURU_H002").ShouldBeTrue();
 
@@ -78,7 +87,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen38H002SoleIdentifierBody
 
     public static async Task Should_not_report_H002_for_sole_literal_body()
     {
-      ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator("\"hello\"");
+      ImmutableArray<Diagnostic> diagnostics = RunNuruGenerator("() => \"hello\"");
 
       diagnostics.Any(diagnostic => diagnostic.Id == "NURU_H002").ShouldBeFalse();
 

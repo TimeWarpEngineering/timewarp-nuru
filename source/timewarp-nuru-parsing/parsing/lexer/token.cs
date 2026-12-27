@@ -12,7 +12,6 @@ namespace TimeWarp.Nuru;
 
 internal enum RouteTokenType
 {
-  Literal,
   LeftBrace,
   RightBrace,
   Colon,
@@ -24,7 +23,6 @@ internal enum RouteTokenType
   Comma,
   EndOfOptions,
   Identifier,
-  Description,
   EndOfInput,
   Invalid
 }
@@ -34,12 +32,6 @@ internal record Token(RouteTokenType RouteTokenType, string Value, int Position,
   public int EndPosition => Position + Length;
 
   public static Token EndOfInput(int position) => new(RouteTokenType.EndOfInput, string.Empty, position, 0);
-
-  public static Token Invalid(string value, int position)
-  {
-    ArgumentNullException.ThrowIfNull(value, nameof(value));
-    return new(RouteTokenType.Invalid, value, position, value.Length);
-  }
 
   public override string ToString()
   {

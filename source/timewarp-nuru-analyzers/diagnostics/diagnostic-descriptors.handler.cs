@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// - Handler descriptors are reported by NuruHandlerAnalyzer when an unsupported handler shape is detected.
+// - Handler descriptors are reported by HandlerValidator when an unsupported handler shape is detected.
 // - Instance-method handlers (H001) are rejected because they capture `this`, which cannot be resolved at
 //   compile time.
 // - Closures (H002) are rejected because captured variables cannot be resolved in generated code.

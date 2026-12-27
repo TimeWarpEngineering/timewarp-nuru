@@ -1,14 +1,13 @@
 #region Purpose
-// Locator for app.RunAsync(...) call sites.
-// This is the entry point for the V2 generator - we intercept this method.
+// Locator for RunAsync and RunReplAsync call sites.
 #endregion
 
 #region Design
-// - The syntactic filter accepts both `app.RunAsync(...)` and `app?.RunAsync(...)`.
+// - The syntactic filter accepts ordinary and conditional access for both entry points.
 // - TryGetMemberCall resolves `x?.M(...)` by finding the conditional access whose WhenNotNull holds the call.
 // - EntryPointScope is what NURU_I001 suppression compares: the enclosing member, or the compilation unit for
 //   top-level statements and nodes outside any member.
-// - Extract relies on the InterceptableLocation Roslyn API; a call it cannot intercept yields a null site.
+// - InterceptSiteExtractor relies on the InterceptableLocation Roslyn API; a call it cannot intercept yields a null site.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -17,8 +16,6 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 internal static class RunAsyncLocator
 {
-  private const string MethodName = "RunAsync";
-
   public static bool IsPotentialMatch(RoslynSyntaxNode syntaxNode)
   {
     if (syntaxNode is not InvocationExpressionSyntax invocationExpressionSyntax)
@@ -31,7 +28,7 @@ internal static class RunAsyncLocator
       _ => null
     };
 
-    return simpleNameSyntax?.Identifier.ValueText == MethodName;
+    return simpleNameSyntax?.Identifier.ValueText is "RunAsync" or "RunReplAsync";
   }
 
   public static bool TryGetMemberCall(InvocationExpressionSyntax invocationExpressionSyntax, out SimpleNameSyntax simpleNameSyntax, out ExpressionSyntax receiverExpressionSyntax)
@@ -72,30 +69,6 @@ internal static class RunAsyncLocator
     return null;
   }
 
-  public static InterceptSiteModel? Extract
-  (
-    GeneratorSyntaxContext generatorSyntaxContext,
-    CancellationToken cancellationToken
-  )
-  {
-    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax invocationExpressionSyntax)
-      return null;
-
-    if (invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
-      return null;
-
-    SymbolInfo symbolInfo = generatorSyntaxContext.SemanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
-
-    if (symbolInfo.Symbol is not IMethodSymbol methodSymbol)
-      return null;
-
-    INamedTypeSymbol? containingNamedTypeSymbol = methodSymbol.ContainingType;
-    if (containingNamedTypeSymbol?.Name != "NuruApp")
-      return null;
-
-    return InterceptSiteExtractor.Extract(generatorSyntaxContext.SemanticModel, invocationExpressionSyntax);
-  }
-
   public static RunAsyncCall? LocateCall
   (
     GeneratorSyntaxContext generatorSyntaxContext,
@@ -111,12 +84,14 @@ internal static class RunAsyncLocator
     if (generatorSyntaxContext.SemanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken).Symbol is not IMethodSymbol { ContainingType.Name: "NuruApp" })
       return null;
 
+    string methodName = simpleNameSyntax.Identifier.ValueText;
     return new RunAsyncCall(
+      methodName,
       InterceptSiteExtractor.Extract(generatorSyntaxContext.SemanticModel, invocationExpressionSyntax),
       simpleNameSyntax.GetLocation(),
       EntryPointScope(invocationExpressionSyntax).GetLocation(),
       DescribeReceiver(receiverExpressionSyntax),
-      IsDiscardedAtTopLevel(invocationExpressionSyntax, generatorSyntaxContext.SemanticModel, cancellationToken));
+      methodName == "RunAsync" && IsDiscardedAtTopLevel(invocationExpressionSyntax, generatorSyntaxContext.SemanticModel, cancellationToken));
   }
 
   private static bool IsDiscardedAtTopLevel(InvocationExpressionSyntax invocationExpressionSyntax, SemanticModel semanticModel, CancellationToken cancellationToken)
@@ -156,4 +131,4 @@ internal static class RunAsyncLocator
   }
 }
 
-internal sealed record RunAsyncCall(InterceptSiteModel? InterceptSiteModel, Location Location, Location ScopeLocation, string ReceiverText, bool IsDiscardedAtTopLevel);
+internal sealed record RunAsyncCall(string MethodName, InterceptSiteModel? InterceptSiteModel, Location Location, Location ScopeLocation, string ReceiverText, bool IsDiscardedAtTopLevel);

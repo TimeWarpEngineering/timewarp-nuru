@@ -22,29 +22,6 @@ internal static class BuildLocator
         && invocationExpressionSyntax.ArgumentList.Arguments.Count == 0;
   }
 
-  public static InvocationExpressionSyntax? Extract
-  (
-    GeneratorSyntaxContext generatorSyntaxContext,
-    CancellationToken cancellationToken
-  )
-  {
-    if (generatorSyntaxContext.Node is not InvocationExpressionSyntax invocationExpressionSyntax)
-      return null;
-
-    SymbolInfo symbolInfo = generatorSyntaxContext.SemanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
-
-    if (symbolInfo.Symbol is not IMethodSymbol methodSymbol)
-      return null;
-
-    if (methodSymbol.Name != MethodName)
-      return null;
-
-    if (methodSymbol.ReturnType.Name != "NuruApp")
-      return null;
-
-    return invocationExpressionSyntax;
-  }
-
   public static bool IsConfirmedBuildCall
   (
     InvocationExpressionSyntax invocationExpressionSyntax,

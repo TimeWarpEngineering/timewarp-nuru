@@ -133,7 +133,7 @@ public class ErrorReportingTests
     );
 
     patternException.ParseErrors.ShouldNotBeNull();
-    patternException.ParseErrors.Count.ShouldBeGreaterThan(0);
+    patternException.ParseErrors.Single().ShouldBe(new UnbalancedBracesError(7, 4, "deploy {env"));
 
     await Task.CompletedTask;
   }

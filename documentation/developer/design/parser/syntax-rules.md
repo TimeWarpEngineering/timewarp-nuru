@@ -39,7 +39,7 @@ All opening braces `{` must have matching closing braces `}`.
 // ❌ Error: Missing closing brace
 .Map("deploy {env", handler);
 
-// ❌ Error: Missing opening brace
+// ❌ NURU_P006: Unexpected closing brace
 .Map("deploy env}", handler);
 
 // ✅ Correct: Balanced braces
@@ -48,7 +48,7 @@ All opening braces `{` must have matching closing braces `}`.
 
 **Why:** Unbalanced braces create ambiguity about where parameters begin and end.
 
-### NURU_P003: Invalid Option Format
+### Option syntax
 
 Long options use double dash `--`. Single-dash options support both single-character
 (`-v`) and multi-character (`-bl`, `-verbosity`) names, matching real-world tools like
@@ -69,9 +69,6 @@ dotnet and msbuild.
 equality, so multi-character short options are unambiguous. The trade-off: POSIX-style
 flag grouping (`-la` meaning `-l -a`) is not supported — grouping and multi-character
 shorts are mutually exclusive conventions.
-
-NURU_P003 is reserved for malformed option syntax; it does not fire for multi-character
-single-dash options.
 
 ### NURU_P004: Invalid Type Constraint
 

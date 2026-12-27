@@ -21,6 +21,8 @@ Updated the central TimeWarp.Amuru and TimeWarp.Amuru.Tools pins to 3.0.0-beta.2
 ### Review
 
 - Round 1 raised M1. Updated both Amuru minimums to 3.0.0-beta.20 in the changelog and migration notes and retained the Terminal minimum of 2.0.0-beta.11.
+- Round 2 (effort 1, general) confirmed M1 fixed and raised nothing new. Final counts: 0 open, 1 suggestion fixed, 0 wontfix.
+- Disposition: clean after 2 rounds. Records are in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
 
 ### How to validate
 
@@ -33,3 +35,4 @@ Updated the central TimeWarp.Amuru and TimeWarp.Amuru.Tools pins to 3.0.0-beta.2
 ## Review
 
 - Round 1 requested changes. Fixed M1 in the documentation pass.
+- Round 2: Done

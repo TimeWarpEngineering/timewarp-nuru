@@ -23,7 +23,7 @@ Repair the DevCli package: readme, dependencies, packing
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - Confirmed RR-package-12 before editing. A net11 probe used Roslynk's dev-cli references, global usings and central pins (Nuru beta.12, Terminal beta.1, Amuru and Amuru.Tools beta.2), changing only DevCli to 4.0.0-beta.31. Restore succeeded. Compilation failed with CS0246 for GhReleaseCreateBuilder in the package's release-command.guards.cs:247 and release-guard.cs:273.
@@ -44,4 +44,6 @@ DevCli now packs its own README with absolute links to the supporting documents 
 
 ### Review
 
-- Round 1 (effort 1, roster: general, reviewed 00680f2b0): fix pass requested. One open suggestion, M1 (the new version floors have no entry in `source/timewarp-nuru-devcli/migration-notes.md`), and one wontfix nit, M2 (constructed trigger). No bugs. Goal restatement matches the task. No final disposition yet. Details are in `review/round-1/`.
+- Round 1 (effort 1, roster: general, reviewed 00680f2b0): fix pass requested. One open suggestion, M1 (the new version floors have no entry in `source/timewarp-nuru-devcli/migration-notes.md`), and one wontfix nit, M2 (constructed trigger). No bugs. Goal restatement matches the task. Details are in `review/round-1/`.
+- Round 2 (effort 1, roster: general, reviewed 77ee1b214): M1 is fixed by the new paragraph in the migration notes. No new findings.
+- Disposition: accepted-exceptions after 2 rounds. Final counts: 0 open, 1 fixed (M1, suggestion), 1 wontfix (M2, nit). M2 stays wontfix because its trigger is constructed: every org dev CLI found in round 1 references TimeWarp.Nuru directly. Details are in `review/round-2/`.

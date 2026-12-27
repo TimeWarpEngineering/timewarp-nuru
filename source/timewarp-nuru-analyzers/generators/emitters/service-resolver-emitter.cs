@@ -133,7 +133,7 @@ internal static class ServiceResolverEmitter
   {
     foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (serviceDefinition.IsInternalType)
+      if (!serviceDefinition.CanConstruct)
         continue;
       if (serviceDefinition.ServiceTypeName == typeName)
         return serviceDefinition;
@@ -142,7 +142,7 @@ internal static class ServiceResolverEmitter
     string normalizedTypeName = NormalizeTypeName(typeName);
     foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (serviceDefinition.IsInternalType)
+      if (!serviceDefinition.CanConstruct)
         continue;
       if (NormalizeTypeName(serviceDefinition.ServiceTypeName) == normalizedTypeName)
         return serviceDefinition;

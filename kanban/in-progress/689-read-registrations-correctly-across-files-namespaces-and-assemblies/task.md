@@ -6,10 +6,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-extract-01:** Constructed: a partial class can stop the generator, because nodes from another file are asked of the wrong semantic model.
-- [ ] **RR-extract-02:** Constructed: an in-project AddX method cannot be lowered when its service type is in a namespace.
-- [ ] **RR-extract-03:** Constructed: registering an instance is read as registering a type.
-- [ ] **RR-extract-10:** Constructed: the decompiler uses a method number from one assembly to read another.
+- [x] **RR-extract-01:** Constructed: a partial class can stop the generator, because nodes from another file are asked of the wrong semantic model.
+- [x] **RR-extract-02:** Constructed: an in-project AddX method cannot be lowered when its service type is in a namespace.
+- [x] **RR-extract-03:** Constructed: registering an instance is read as registering a type.
+- [x] **RR-extract-10:** Constructed: the decompiler uses a method number from one assembly to read another.
 
 ## What to do
 

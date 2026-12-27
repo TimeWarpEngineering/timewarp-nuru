@@ -35,7 +35,7 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "Polymorphic dispatch pattern requires object? return types")]
 public sealed partial class DslInterpreter
 {
-  private readonly SemanticModel SemanticModel;
+  private SemanticModel SemanticModel;
   private readonly CancellationToken CancellationToken;
 
   private Dictionary<ISymbol, object?> VariableState = null!;

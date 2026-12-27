@@ -75,7 +75,7 @@ internal static partial class ServiceValidator
 
     ValidateServiceConstructorDependencies(appModel.ServicesEquatableArray, registeredServices, diagnostics, compilation);
 
-    ValidateFactoryRegistrations(appModel.ServicesEquatableArray, diagnostics, compilation);
+    ValidateUnsupportedRegistrations(appModel.ServicesEquatableArray, diagnostics, compilation);
 
     ValidateTypeAccessibility(appModel.ServicesEquatableArray, diagnostics, compilation);
 
@@ -275,7 +275,7 @@ internal static partial class ServiceValidator
     }
   }
 
-  private static void ValidateFactoryRegistrations(
+  private static void ValidateUnsupportedRegistrations(
     ImmutableArray<ServiceDefinition> services,
     List<Diagnostic> diagnostics,
     Compilation? compilation)
@@ -285,7 +285,7 @@ internal static partial class ServiceValidator
 
     foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (!serviceDefinition.IsFactoryRegistration)
+      if (serviceDefinition.ServiceRegistrationKind == ServiceRegistrationKind.Type)
         continue;
 
       Location location = serviceDefinition.RegistrationLocationInfo?.ToLocation(compilation) ?? Location.None;
@@ -293,7 +293,8 @@ internal static partial class ServiceValidator
       diagnostics.Add(Diagnostic.Create(
         DiagnosticDescriptors.FactoryDelegateNotSupportedDiagnosticDescriptor,
         location,
-        GetShortTypeName(serviceDefinition.ServiceTypeName)));
+        GetShortTypeName(serviceDefinition.ServiceTypeName),
+        serviceDefinition.ServiceRegistrationKind == ServiceRegistrationKind.Instance ? "instance" : "factory delegate"));
     }
   }
 

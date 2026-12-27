@@ -4,6 +4,7 @@
 #endregion
 
 #region Design
+// Bind internal types inside decompiled methods so accessibility can be checked from the app for NURU054.
 // Follow DeclaringSyntaxReferences when the method is in this compilation — no decompiler.
 // Referenced assemblies go through ILSpy on the lib/ implementation. Fail closed: any statement
 // that is not a lowerable collection call (or a same-assembly helper that is also only that)
@@ -176,7 +177,7 @@ internal static partial class ExtensionMethodLowerer
       references: compilation.References,
       options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-    SemanticModel dummySemanticModel = dummyCSharpCompilation.GetSemanticModel(syntaxTree);
+    SemanticModel dummySemanticModel = dummyCSharpCompilation.GetSemanticModel(syntaxTree, ignoreAccessibility: true);
     MethodDeclarationSyntax? methodDeclarationSyntax = syntaxTree.GetRoot(cancellationToken)
       .DescendantNodes()
       .OfType<MethodDeclarationSyntax>()
@@ -336,7 +337,6 @@ internal static partial class ExtensionMethodLowerer
         invocationExpressionSyntax,
         semanticModel,
         compilation,
-        enclosingMethodSymbol,
         typeArgs,
         serviceLifetime,
         isTryAdd,

@@ -252,7 +252,7 @@ internal static partial class HandlerInvokerEmitter
 
     string normalized = WithoutGlobalPrefix(serviceTypeName);
     return services.FirstOrDefault(serviceDefinition =>
-      !serviceDefinition.IsInternalType
+      serviceDefinition.CanConstruct
       && (serviceDefinition.ServiceTypeName == serviceTypeName || WithoutGlobalPrefix(serviceDefinition.ServiceTypeName) == normalized));
   }
 

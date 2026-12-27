@@ -1,0 +1,39 @@
+## Session
+
+- Implementation 2026-12-27 in the task 686 claim.
+
+## Goal (implementer restatement)
+
+Read every builder call, or report it.
+
+- **RR-extract-04:** Constructed: most DSL names are dispatched without the semantic check the Design region requires.
+- **RR-extract-05:** Constructed: configuration the generator cannot read is dropped without a diagnostic.
+- **RR-gen-model-02:** Constructed: `ConfigureServices((services, configuration) => ...)` does not compile when it uses the configuration.
+- Check once, before the switch, that a call is a Nuru builder call.
+- Read values with `GetConstantValue`, and report a diagnostic when there is no constant.
+- Delete the `ConfigureServices` overload with two parameters, which no org app uses, or carry both names.
+- **Done when** a reflection test proves that every public builder member is interpreted or reported.
+- Keep a list of ConfigureServices bodies.
+- Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+Checked the findings against the claimed sources. The two-parameter ConfigureServices overload had no active callers. Removing it is a source compatibility change for anyone using it. The single-parameter overload now preserves each body in a separate generated method, including its parameter binding and local scope.
+
+The reflection fixture exercises builder calls and compares distinct Roslyn method definitions with public overload counts. It also exercises the parent property and implicit conversion, checks the obsolete Services guard, and expects a receiver diagnostic for the non-generic endpoint completion overload. REPL settings other than AutoStartWhenEmpty still run in the runtime callback.
+
+## Results
+
+The interpreter checks the declaring type before dispatch, reads compile-time constants in route, help and REPL settings, and reports unsupported configuration. Unreadable endpoint filters fail the build. Named HTTP clients produce NURU052 under generated DI. Runtime DI replays all ConfigureServices callbacks in order. The unused two-parameter overload was removed.
+
+### How to validate
+
+Smoke by running the build and the three generator runfiles below together in one dev test invocation. Expect the generated app to resolve a dependency registered in a previous callback, retain constant options and examples, ignore unrelated fluent calls, and diagnose unreadable values. Expect every reflected builder overload to have coverage.
+
+- `./bin/dev build` passed with no warnings or errors after fixing analyzer naming and formatting diagnostics.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-15-runtime-di.cs` passed 7 tests after correcting test identifiers and lambda style.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-40-with-example-non-literal-command.cs` passed 1 test.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-82-builder-coverage.cs` passed 3 tests after fixing test analyzer diagnostics.
+- `tests/ci-standalone/run-standalone-tests.cs` is the CI runner with no standalone test guard. CI runs it.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered a live task store read failure and 103 unmatched written paths.

@@ -112,6 +112,7 @@ string[] standaloneTests =
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-79-binding-attribute-diagnostics.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-80-startup-work-omission.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-81-raw-catchall-diagnostic.cs"),
+  Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-82-builder-coverage.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "auto", "operation-endpoint-dispatch.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "telemetry", "telemetry-04-otlp-endpoint-paths.cs"),
 ];

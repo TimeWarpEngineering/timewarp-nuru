@@ -36,8 +36,11 @@ public sealed partial class DslInterpreter
           {
             string typeName = namedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             typeNamesBuilder.Add(typeName);
+            continue;
           }
         }
+
+        ReportUnreadable(argumentSyntax.Expression, "DiscoverEndpoints requires individual typeof expressions");
       }
 
       return irAppBuilder.DiscoverEndpoints(typeNamesBuilder.ToImmutable());
@@ -175,8 +178,6 @@ public sealed partial class DslInterpreter
 
   private object? DispatchWithGroupPrefix(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (!IsDslBuilderMethod(invocationExpressionSyntax)) return null;
-
     if (receiver is not IIrRouteSource irRouteSource)
     {
       throw new InvalidOperationException(
@@ -225,8 +226,6 @@ public sealed partial class DslInterpreter
 
   private object? DispatchWithDescription(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (!IsDslBuilderMethod(invocationExpressionSyntax)) return null;
-
     string? description = ExtractStringArgument(invocationExpressionSyntax);
 
     return receiver switch
@@ -240,11 +239,6 @@ public sealed partial class DslInterpreter
 
   private object? DispatchWithName(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (!IsDslBuilderMethod(invocationExpressionSyntax))
-    {
-      return null;
-    }
-
     if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
@@ -255,7 +249,7 @@ public sealed partial class DslInterpreter
     return irAppBuilder.WithName(name ?? "");
   }
 
-  private static object? DispatchWithAiPrompt(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
+  private object? DispatchWithAiPrompt(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
     if (receiver is not IIrAppBuilder irAppBuilder)
     {

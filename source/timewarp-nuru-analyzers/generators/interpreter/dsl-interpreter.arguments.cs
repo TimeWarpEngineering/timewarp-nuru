@@ -9,7 +9,7 @@
 // - Single-string callers (WithDescription, WithAlias, WithName) rely on the positional fallback to resolve a
 //   lone named argument, which always sits at index 0.
 // - ResolveArgumentAt returns the argument itself so callers can tell an absent argument from one that is
-//   present but not a string literal (WithExample's command throws on the latter).
+//   present but not a constant string (WithExample's command throws on the latter).
 // - CreateDiagnosticFromException reports NURU_S999 as the fallback for throws not yet converted to specific
 //   diagnostics.
 #endregion
@@ -28,13 +28,13 @@ public sealed partial class DslInterpreter
     };
   }
 
-  private static string? ExtractStringArgument(InvocationExpressionSyntax invocationExpressionSyntax) =>
+  private string? ExtractStringArgument(InvocationExpressionSyntax invocationExpressionSyntax) =>
     ExtractStringArgumentAt(invocationExpressionSyntax, 0);
 
-  private static string? ExtractStringArgumentAt(InvocationExpressionSyntax invocationExpressionSyntax, int index, string? parameterName = null)
+  private string? ExtractStringArgumentAt(InvocationExpressionSyntax invocationExpressionSyntax, int index, string? parameterName = null)
   {
     ArgumentSyntax? argumentSyntax = ResolveArgumentAt(invocationExpressionSyntax, index, parameterName);
-    return argumentSyntax is null ? null : ExtractLiteralStringValue(argumentSyntax.Expression);
+    return argumentSyntax is null ? null : ExtractConstantString(argumentSyntax.Expression, GetMethodName(invocationExpressionSyntax));
   }
 
   private static ArgumentSyntax? ResolveArgumentAt(InvocationExpressionSyntax invocationExpressionSyntax, int index, string? parameterName = null)
@@ -55,13 +55,21 @@ public sealed partial class DslInterpreter
     return argumentListSyntax.Arguments.Count <= index ? null : argumentListSyntax.Arguments[index];
   }
 
-  private static string? ExtractLiteralStringValue(ExpressionSyntax expressionSyntax) =>
-    expressionSyntax switch
+  private string? ExtractConstantString(ExpressionSyntax expressionSyntax, string? methodName)
+  {
+    Optional<object?> constantOptional = SemanticModel.GetConstantValue(expressionSyntax, CancellationToken);
+    if (!constantOptional.HasValue)
     {
-      LiteralExpressionSyntax literalExpressionSyntax when literalExpressionSyntax.IsKind(SyntaxKind.StringLiteralExpression)
-        => literalExpressionSyntax.Token.ValueText,
-      _ => null
-    };
+      throw new InvalidOperationException(
+        $"{methodName}() requires a compile-time constant string. Location: {expressionSyntax.GetLocation().GetLineSpan()}");
+    }
+
+    return constantOptional.Value as string;
+  }
+
+  private void ReportUnreadable(Microsoft.CodeAnalysis.SyntaxNode syntaxNode, string reason) =>
+    CollectedDiagnostics.Add(Diagnostic.Create(
+      DiagnosticDescriptors.UnreadableBuilderArgumentDiagnosticDescriptor, syntaxNode.GetLocation(), reason));
 
   private static Diagnostic CreateDiagnosticFromException(Exception exception, Location location)
   {

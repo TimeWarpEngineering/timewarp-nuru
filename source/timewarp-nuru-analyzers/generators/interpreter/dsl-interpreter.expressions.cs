@@ -3,12 +3,8 @@
 #endregion
 
 #region Design
-// Dispatch is by method name, so a name the DSL shares with other APIs must also be checked
-// semantically. CreateBuilder is the entry point: only TimeWarp.Nuru.NuruApp.CreateBuilder starts
-// an IR app. WebApplication.CreateBuilder and other CreateBuilder calls in the same method body are
-// not Nuru, so their chains (builder.Services.AddMcpServer()...) and Build() are ignored instead of
-// failing with NURU_S999. When the CreateBuilder call does not bind, the check falls back to the syntax
-// `NuruApp.CreateBuilder(...)`.
+// Check the declaring type once before dispatching by name. Keep the syntax fallback for an
+// unresolved NuruApp.CreateBuilder while the consumer is editing a chain.
 // - ResolveIdentifier pre-caches a null sentinel before evaluating a declaration's initializer. The cache
 //   doubles as the cycle guard: self- or mutually-referential declarations (such as the mid-typing `var x =
 //   x;`) would otherwise recurse forever and kill the analyzer host with an uncatchable
@@ -76,7 +72,15 @@ public sealed partial class DslInterpreter
 
   private object? EvaluateMemberAccess(MemberAccessExpressionSyntax memberAccessExpressionSyntax)
   {
-    return EvaluateExpression(memberAccessExpressionSyntax.Expression);
+    object? receiver = EvaluateExpression(memberAccessExpressionSyntax.Expression);
+    if (receiver is IIrRouteBuilder irRouteBuilder && memberAccessExpressionSyntax.Name.Identifier.ValueText == "Builder"
+        && SemanticModel.GetSymbolInfo(memberAccessExpressionSyntax, CancellationToken).Symbol is IPropertySymbol
+          { ContainingType.Name: "EndpointBuilder" })
+    {
+      return TryDoneRoute(memberAccessExpressionSyntax, irRouteBuilder);
+    }
+
+    return receiver;
   }
 
   private object? ResolveIdentifier(IdentifierNameSyntax identifierNameSyntax)
@@ -154,9 +158,15 @@ public sealed partial class DslInterpreter
     object? receiver,
     string methodName)
   {
+    if (!IsDslBuilderMethod(invocationExpressionSyntax))
+      return null;
+
+    if (receiver is IIrRouteBuilder irRouteBuilder && methodName is "Map" or "EnableCompletion")
+      receiver = TryDoneRoute(invocationExpressionSyntax, irRouteBuilder);
+
     return methodName switch
     {
-      "CreateBuilder" when IsNuruAppCreateBuilder(invocationExpressionSyntax) => CreateNewAppBuilder(),
+      "CreateBuilder" => CreateNewAppBuilder(),
 
       "Map" when IsGenericMapCall(invocationExpressionSyntax) => DispatchMapEndpoint(invocationExpressionSyntax, receiver),
 
@@ -236,20 +246,6 @@ public sealed partial class DslInterpreter
 
   private static IrAppBuilder CreateNewAppBuilder() => new();
 
-  private bool IsNuruAppCreateBuilder(InvocationExpressionSyntax invocationExpressionSyntax)
-  {
-    SymbolInfo symbolInfo = SemanticModel.GetSymbolInfo(invocationExpressionSyntax, CancellationToken);
-    IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
-      ?? symbolInfo.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
-
-    if (methodSymbol is null)
-      return CreateBuilderLocator.IsPotentialMatch(invocationExpressionSyntax);
-
-    INamedTypeSymbol? containingNamedTypeSymbol = methodSymbol.ContainingType;
-    return containingNamedTypeSymbol is { Name: "NuruApp" }
-      && containingNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == "TimeWarp.Nuru";
-  }
-
   private static object? HandleNonDslMethod(
     InvocationExpressionSyntax invocationExpressionSyntax,
     object? receiver,
@@ -269,8 +265,10 @@ public sealed partial class DslInterpreter
   {
     SymbolInfo symbolInfo = SemanticModel.GetSymbolInfo(invocationExpressionSyntax, CancellationToken);
 
-    if (symbolInfo.Symbol is not IMethodSymbol methodSymbol)
-      return false;
+    IMethodSymbol? methodSymbol = symbolInfo.Symbol as IMethodSymbol
+      ?? symbolInfo.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
+    if (methodSymbol is null)
+      return CreateBuilderLocator.IsPotentialMatch(invocationExpressionSyntax);
 
     INamedTypeSymbol? containingNamedTypeSymbol = methodSymbol.ContainingType;
     if (containingNamedTypeSymbol is null)
@@ -283,7 +281,8 @@ public sealed partial class DslInterpreter
     string typeName = containingNamedTypeSymbol.Name;
     return typeName is "NuruAppBuilder"
         or "EndpointBuilder" or "GroupBuilder" or "GroupEndpointBuilder"
-        or "NuruApp";
+        or "NuruApp" or "NuruAppBuilderExtensions" or "NuruAppBuilderCompletionExtensions"
+        or "NuruMcpAppBuilderExtensions" or "NuruDaemonAppBuilderExtensions";
   }
 
   private static bool IsGenericMapCall(InvocationExpressionSyntax invocationExpressionSyntax)

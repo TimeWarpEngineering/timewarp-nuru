@@ -35,11 +35,8 @@ public sealed partial class DslInterpreter
     ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
     if (argumentListSyntax?.Arguments.Count > 0)
     {
-      HelpModel? customOptionsHelpModel = HelpOptionsExtractor.Extract(invocationExpressionSyntax, SemanticModel, CancellationToken);
-      if (customOptionsHelpModel is not null)
-      {
-        return irAppBuilder.ConfigureHelp(customOptionsHelpModel);
-      }
+      BuilderOptionReader builderOptionReader = new(SemanticModel, ReportUnreadable, CancellationToken);
+      return irAppBuilder.ConfigureHelp(HelpOptionsExtractor.Extract(argumentListSyntax.Arguments[0].Expression, builderOptionReader));
     }
 
     return irAppBuilder.ConfigureHelp(HelpModel.DefaultHelpModel);
@@ -56,11 +53,8 @@ public sealed partial class DslInterpreter
     ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
     if (argumentListSyntax?.Arguments.Count > 0)
     {
-      ReplModel? customOptionsReplModel = ReplOptionsExtractor.Extract(invocationExpressionSyntax, SemanticModel, CancellationToken);
-      if (customOptionsReplModel is not null)
-      {
-        return irAppBuilder.AddRepl(customOptionsReplModel);
-      }
+      BuilderOptionReader builderOptionReader = new(SemanticModel, ReportUnreadable, CancellationToken);
+      return irAppBuilder.AddRepl(ReplOptionsExtractor.Extract(argumentListSyntax.Arguments[0].Expression, builderOptionReader));
     }
 
     return irAppBuilder.AddRepl();
@@ -189,7 +183,11 @@ public sealed partial class DslInterpreter
     string? lambdaBody = ExtractConfigureServicesLambdaBody(invocationExpressionSyntax);
     if (lambdaBody is not null)
     {
-      irAppBuilder.SetConfigureServicesBody(lambdaBody);
+      irAppBuilder.AddConfigureServicesBody(lambdaBody);
+    }
+    else
+    {
+      ReportUnreadable(invocationExpressionSyntax.ArgumentList, "Use an inline ConfigureServices delegate or a resolvable method group");
     }
 
     return irAppBuilder;

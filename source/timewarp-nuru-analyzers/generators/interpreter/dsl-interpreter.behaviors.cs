@@ -75,6 +75,7 @@ public sealed partial class DslInterpreter
       }
     }
 
+    ReportUnreadable(argumentExpressionSyntax, "AddBehavior requires a typeof expression");
     return irAppBuilder;
   }
 
@@ -268,6 +269,7 @@ public sealed partial class DslInterpreter
       return irAppBuilder.AddTypeConverter(customConverterDefinition);
     }
 
+    ReportUnreadable(invocationExpressionSyntax.ArgumentList, "AddTypeConverter requires a converter construction");
     return irAppBuilder;
   }
 }

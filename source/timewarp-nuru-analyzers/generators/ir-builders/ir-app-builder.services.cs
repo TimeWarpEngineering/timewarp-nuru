@@ -4,7 +4,7 @@
 
 #region Design
 // - UseTerminal is a no-op because the terminal is runtime only.
-// - SetConfigureServicesBody is used when UseMicrosoftDependencyInjection is enabled, so the user's delegate
+// - AddConfigureServicesBody is used when UseMicrosoftDependencyInjection is enabled, so the user's delegate
 //   runs at runtime.
 // - AddExtensionMethodCall feeds NURU052 warnings about service registrations the generator cannot analyze.
 // - UseDirectInvoke opts the app out of mediator dispatch: nested handlers are constructed and invoked
@@ -83,9 +83,9 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
     return (TSelf)this;
   }
 
-  public TSelf SetConfigureServicesBody(string lambdaBody)
+  public TSelf AddConfigureServicesBody(string lambdaBody)
   {
-    ConfigureServicesBody = lambdaBody;
+    ConfigureServicesBodies.Add(lambdaBody);
     return (TSelf)this;
   }
 

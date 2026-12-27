@@ -4,13 +4,7 @@
 #:package Microsoft.CodeAnalysis.CSharp
 
 #region Purpose
-// Regression test for kanban 464 round-2 finding M5: DispatchWithExample's command argument
-// must distinguish "not a string literal" from "literal but empty". A non-literal command
-// (e.g. a const string reference, not a string literal token) must raise a diagnostic
-// (NURU_S999, via the interpreter's generic exception-to-diagnostic fallback) rather than
-// silently dropping the example - the fix for M2 (skip empty commands) must not also swallow
-// this case. Mirrors generator-31's Roslyn-hosted harness for asserting generator diagnostics.
-//
+// A non-constant command must raise a diagnostic even when an earlier route also failed.
 // This test also pins the fix for a related bug uncovered while writing it: an uncaught
 // exception from ANY Dispatch* method (not just WithExample) aborts the whole Build() chain
 // before .Build() itself is ever dispatched, so AppExtractor.ExtractFromBuildCall's "no model
@@ -65,19 +59,19 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen40WithExampleNonLiteralCommand
       return ranGeneratorDriver.GetRunResult();
     }
 
-    public static async Task Should_emit_nuru_s999_for_non_literal_example_command()
+    public static async Task Should_emit_nuru_s999_for_non_constant_example_command()
     {
       const string Source = """
         using TimeWarp.Nuru;
 
-        NuruApp.CreateBuilder(args)
+        NuruApp.CreateBuilder()
           .Map("greet").WithHandler((string name) => $"Hello {name}").AsCommand().Done()
           .Map("status").WithHandler(() => "OK").WithExample(SomeHelper.ExampleCommand).AsCommand().Done()
           .Build();
 
         static class SomeHelper
         {
-          public const string ExampleCommand = "status --verbose";
+          public static string ExampleCommand => "status --verbose";
         }
         """;
 
@@ -90,7 +84,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen40WithExampleNonLiteralCommand
       s999Diagnostics.Length.ShouldBe(1);
       string message = s999Diagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture);
       message.ShouldContain("WithExample");
-      message.ShouldContain("command string literal");
+      message.ShouldContain("compile-time constant string");
 
       Diagnostic[] h005Diagnostics = [.. generatorDriverRunResult.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU_H005")];
       h005Diagnostics.Length.ShouldBe(1);

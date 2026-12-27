@@ -12,8 +12,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-x-06:** The words of a command are worked out again in each place that needs them.
-- [ ] **RR-hosts-16:** Constructed: description text in a fluent route becomes part of the MCP tool name.
+- [x] **RR-x-06:** The words of a command are worked out again in each place that needs them.
+- [x] **RR-hosts-16:** Constructed: description text in a fluent route becomes part of the MCP tool name.
 
 ## What to do
 

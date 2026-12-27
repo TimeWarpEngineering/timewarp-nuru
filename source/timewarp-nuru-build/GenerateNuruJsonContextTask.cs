@@ -36,6 +36,9 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
 
   public ITaskItem[] References { get; set; } = [];
 
+  public string DefineConstants { get; set; } = "";
+  public string LangVersion { get; set; } = "";
+
   [Output]
   public ITaskItem[] GeneratedFiles { get; set; } = [];
 
@@ -56,6 +59,18 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
 
   private bool ExecuteCore()
   {
+    string outputFile = Path.Combine(IntermediateOutputPath, "NuruUserTypesJsonContext.g.cs");
+    if (!ExecuteAnalysis(outputFile))
+      return false;
+
+    if (GeneratedFiles.Length == 0)
+      File.Delete(outputFile);
+
+    return true;
+  }
+
+  private bool ExecuteAnalysis(string outputFile)
+  {
     if (SourceFiles.Length == 0)
     {
       Log.LogMessage(MessageImportance.Low, "TimeWarp.Nuru.Build: No source files to analyze");
@@ -63,6 +78,15 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
       return true;
     }
 
+    if (!LanguageVersionFacts.TryParse(LangVersion, out LanguageVersion languageVersion) && LangVersion.Length > 0)
+    {
+      Log.LogError($"TimeWarp.Nuru.Build: Invalid LangVersion '{LangVersion}'");
+      return false;
+    }
+
+    CSharpParseOptions cSharpParseOptions = new(
+      languageVersion: languageVersion,
+      preprocessorSymbols: DefineConstants.Split([';', ',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     List<SyntaxTree> syntaxTrees = [];
     foreach (ITaskItem sourceFileTaskItem in SourceFiles)
     {
@@ -73,12 +97,12 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
       try
       {
         string sourceText = File.ReadAllText(filePath);
-        SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(sourceText, path: filePath);
+        SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(sourceText, cSharpParseOptions, path: filePath);
         syntaxTrees.Add(syntaxTree);
       }
-      catch (Exception exception)
+      catch (IOException readIOException)
       {
-        Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: Failed to parse {filePath}: {exception.Message}");
+        Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: Failed to parse {filePath}: {readIOException.Message}");
       }
     }
 
@@ -99,7 +123,7 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
         {
           references.Add(MetadataReference.CreateFromFile(refPath));
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is IOException or BadImageFormatException)
         {
           Log.LogMessage(MessageImportance.Low, $"TimeWarp.Nuru.Build: Failed to load reference {refPath}: {exception.Message}");
         }
@@ -135,7 +159,6 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
       return true;
     }
 
-    string outputFile = Path.Combine(IntermediateOutputPath, "NuruUserTypesJsonContext.g.cs");
     string content = GenerateContextFile(
       JsonContextTypeNames.Assign(cSharpCompilation, jsonTypes),
       JsonContextTypeNames.Assign(cSharpCompilation, jsonMemberTypes));
@@ -146,7 +169,8 @@ public partial class GenerateNuruJsonContextTask : Microsoft.Build.Utilities.Tas
       Directory.CreateDirectory(directory);
     }
 
-    File.WriteAllText(outputFile, content);
+    if (!File.Exists(outputFile) || File.ReadAllText(outputFile) != content)
+      File.WriteAllText(outputFile, content);
 
     GeneratedFiles = [new Microsoft.Build.Utilities.TaskItem(outputFile)];
     Log.LogMessage(MessageImportance.Normal,

@@ -5,6 +5,7 @@
 #endregion
 
 #region Design
+// - UnmappedCommand exists in the compilation but is excluded from the fluent app.
 // - __complete output ends with a directive line ":N" (for example :4 is NoFileComp), even when the cursor sits at
 //   position 1 with just the app name.
 // - Candidates are filtered by the typed prefix.
@@ -41,8 +42,24 @@ public class CompletionEndpointProtocolTests
     exitCode.ShouldBe(0);
     testTerminal.OutputContains("deploy").ShouldBeTrue();
     testTerminal.OutputContains("list-environments").ShouldBeTrue();
+    testTerminal.OutputContains("unmapped-command").ShouldBeFalse();
     testTerminal.OutputContains("status").ShouldBeTrue();
     testTerminal.OutputContains(":4").ShouldBeTrue();
+  }
+
+  public static async Task Complete_should_ignore_words_after_the_cursor()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("deploy {env}").WithHandler((string env) => env.Length).AsCommand().Done()
+      .EnableCompletion()
+      .Build();
+
+    int exitCode = await nuruApp.RunAsync(["__complete", "1", "app", "dep", "production"]);
+
+    exitCode.ShouldBe(0);
+    testTerminal.OutputContains("deploy").ShouldBeTrue();
   }
 
   public static async Task Complete_should_filter_commands_by_prefix()
@@ -72,7 +89,7 @@ public class CompletionEndpointProtocolTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("deploy {env}").WithHandler((string env) => env.Length).AsCommand().Done()
-      .EnableCompletion(configure: registry => registry.RegisterForParameter("env", new TestEnvironmentSource()))
+      .EnableCompletion(configure: completionSourceRegistry => completionSourceRegistry.RegisterForParameter("env", new TestEnvironmentSource()))
       .Build();
 
     int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "deploy"]);
@@ -247,6 +264,19 @@ public class CompletionEndpointProtocolTests
     exitCode.ShouldBe(0);
     testTerminal.OutputContains("Bash").ShouldBeTrue();
     testTerminal.OutputContains("bash-completion").ShouldBeTrue();
+  }
+}
+
+[NuruRoute("unmapped-command")]
+public sealed class UnmappedCommand : ICommand<Unit>
+{
+  public sealed class Handler : IRequestHandler<UnmappedCommand, Unit>
+  {
+    public ValueTask<Unit> Handle(UnmappedCommand command, CancellationToken cancellationToken)
+    {
+      ArgumentNullException.ThrowIfNull(command);
+      return default;
+    }
   }
 }
 

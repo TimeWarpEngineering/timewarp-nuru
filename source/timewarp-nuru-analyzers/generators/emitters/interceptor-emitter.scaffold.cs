@@ -190,13 +190,13 @@ internal static partial class InterceptorEmitter
 
       if (appModel.HasRepl)
       {
-        ReplEmitter.Emit(stringBuilder, enrichedAppModel, methodSuffix, generatorModel.EndpointsEquatableArray, enumValues);
+        ReplEmitter.Emit(stringBuilder, enrichedAppModel, methodSuffix, enumValues);
         stringBuilder.AppendLine();
       }
 
       if (appModel.HasCompletion || appModel.HasRepl)
       {
-        CompletionEmitter.Emit(stringBuilder, enrichedAppModel, methodSuffix, generatorModel.EndpointsEquatableArray, enumValues);
+        CompletionEmitter.Emit(stringBuilder, enrichedAppModel, methodSuffix, enumValues);
         stringBuilder.AppendLine();
       }
     }

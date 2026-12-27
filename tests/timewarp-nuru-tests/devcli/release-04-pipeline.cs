@@ -66,7 +66,7 @@ public class ReleasePipelineTests
       using TestTerminal testTerminal = new();
       using NuGetVersionService nuGetVersionService = new();
       ReleasePipeline releasePipeline = new(testTerminal, nuGetVersionService,
-        new RepoConfigService(testTerminal), new PackableProjectService(testTerminal),
+        new RepoConfigService(), new PackableProjectService(testTerminal),
         notifyAsync: (_, _) => throw new InvalidOperationException("Unexpected notification"));
 
       await releasePipeline.RunAsync(Directory.GetCurrentDirectory(), null, null);
@@ -112,7 +112,7 @@ public class ReleasePipelineTests
       await File.WriteAllTextAsync("source/Directory.Build.props", "<Project><PropertyGroup><Version>1.2.3</Version></PropertyGroup></Project>");
       using TestTerminal testTerminal = new();
       using NuGetVersionService nuGetVersionService = new(new PublishedVersionHandler());
-      ReleasePipeline releasePipeline = new(testTerminal, nuGetVersionService, new RepoConfigService(testTerminal), new FixtureProjects());
+      ReleasePipeline releasePipeline = new(testTerminal, nuGetVersionService, new RepoConfigService(), new FixtureProjects());
 
       await releasePipeline.RunAsync(repoDirectoryInfo.FullName, null, "off");
 
@@ -185,7 +185,7 @@ public class ReleasePipelineTests
       using TestTerminal testTerminal = new();
       using NuGetVersionService nuGetVersionService = new();
       ReleasePipeline releasePipeline = new(testTerminal, nuGetVersionService,
-        new RepoConfigService(testTerminal), new FixtureProjects(), feed, (_, _) =>
+        new RepoConfigService(), new FixtureProjects(), feed, (_, _) =>
         {
           notifications++;
           return Task.CompletedTask;
@@ -279,7 +279,7 @@ public class ReleasePipelineTests
       using TestTerminal testTerminal = new();
       using NuGetVersionService nuGetVersionService = new();
       ReleasePipeline releasePipeline = new(testTerminal, nuGetVersionService,
-        new RepoConfigService(testTerminal), new PackableProjectService(testTerminal),
+        new RepoConfigService(), new PackableProjectService(testTerminal),
         feed, (published, version) =>
         {
           notifications++;

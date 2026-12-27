@@ -34,7 +34,7 @@
 // a target also depends on Microsoft.Common.targets, so a bare project that
 // -getProperty still evaluates (the blank-PackageId guard) would fail or be
 // dropped. Task 458-004 D1 forbids that.
-// ParseGetPropertyOutput is a pure function over that stdout so the parsing logic
+// TryParseGetPropertyOutput is a pure function over that stdout so the parsing logic
 // is unit-testable without invoking MSBuild. A nonzero exit is a hard failure
 // (misconfigured/broken csproj) — throw naming the project rather than silently
 // dropping it from the pack/push/check-version set.
@@ -247,13 +247,6 @@ internal sealed class PackableProjectService : IPackableProjectService
     }
 
     return [.. projects.OrderBy(packableProject => packableProject.PackageId, StringComparer.Ordinal)];
-  }
-
-  public static (bool IsPackable, string? PackageId) ParseGetPropertyOutput(string stdout)
-  {
-    return TryParseGetPropertyOutput(stdout, out bool isPackable, out string? packageId)
-      ? (isPackable, packageId)
-      : (false, null);
   }
 
   public static bool TryParseGetPropertyOutput

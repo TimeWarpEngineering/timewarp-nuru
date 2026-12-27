@@ -34,6 +34,7 @@
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/pull-request-build-classifier.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/tag-assertion.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/nupkg-layout-check.cs" />
+    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/nupkg-layout-check.nuru.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/publish-state.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/prerelease-distance.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/release-guard.cs" />
@@ -47,7 +48,6 @@
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-check.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-context.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-pass-cache.cs" />
-    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-tree-stamp.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-checks.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-audit-runner.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-check.cs" />

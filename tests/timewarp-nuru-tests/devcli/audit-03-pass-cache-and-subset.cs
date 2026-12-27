@@ -170,7 +170,7 @@ public class DevAuditPassCacheAndSubsetTests
 
     IReadOnlyList<IDevAuditCheck> subset = DevAuditChecks.Select(registry, ["pair-test", "deps-check"]);
 
-    subset.Select(check => check.Name).ShouldBe(["deps-check", "pair-test"]);
+    subset.Select(devAuditCheck => devAuditCheck.Name).ShouldBe(["deps-check", "pair-test"]);
     await Task.CompletedTask;
   }
 

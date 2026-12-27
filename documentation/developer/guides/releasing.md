@@ -13,9 +13,8 @@ attempt to restate the convention itself — only what is actually implemented h
 
 - **Version SSOT:** `<Version>` in `source/Directory.Build.props`. There is no
   MinVer, no CI-injected version, and no per-project version overrides.
-- **Repo config:** `dev.jsonc` in this guide means the file DevCli discovers:
-  `.tools/timewarp/dev-cli/dev.jsonc`, else the pilot `.tools/devcli/dev.jsonc`, else the
-  legacy `.timewarp/dev.jsonc`. See
+- **Repo config:** In this guide, `dev.jsonc` means `.tools/timewarp/dev-cli/dev.jsonc`.
+  DevCli reads only this path. See
   [dev-config.md](../../../source/timewarp-nuru-devcli/dev-config.md).
 - **One version, lockstep.** Every packable project in the repo shares that single
   version and releases together. The packable set is never hand-maintained: it is

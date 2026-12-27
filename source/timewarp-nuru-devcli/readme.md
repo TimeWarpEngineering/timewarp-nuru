@@ -24,8 +24,8 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | Service | Description |
 |---------|-------------|
 | `GreenKeyLedger` | Opt in with `<Compile Include="$(NuruDevCliContentDirectory)green-key/*.cs" />`. Pass `new GreenKeyPaths(ExcludedPrefixes: ["notes/"], ExcludedFiles: ["changes.md"])` as the second argument to `ObserveAsync`. Match workflow `paths-ignore` and exclude only paths CI never reads. See the [consumer example](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/tests/devcli-consumer-check/green-key-workflow.cs). |
-| `IRepoConfigService` / `RepoConfigService` | Reads per-repo config from `.tools/timewarp/dev-cli/dev.jsonc`, else the pilot `.tools/devcli/dev.jsonc`, else the legacy `.timewarp/dev.jsonc`. See [Configuration file location](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-config.md). Takes `ITerminal` for the conflict warning |
-| `DevCliConfigLocator` (`DevCliConfigLocation`, `DevCliConfigSource`) | The one rule for which `dev.jsonc` a repo uses, shared by `RepoConfigService` and `PullRequestBuildClassifier`: resolves the repo or linked-worktree root, selects the file, and reports differing copies |
+| `IRepoConfigService` / `RepoConfigService` | Reads per-repo config from `.tools/timewarp/dev-cli/dev.jsonc` |
+| `DevCliConfigLocator` | Finds the config in the repository or linked-worktree root for both readers |
 | `IPackableProjectService` / `PackableProjectService` | Derives the packable project set (`IsPackable=true`, via real MSBuild evaluation) under a repo's `source/` tree — no hand-maintained project/package-ID lists |
 | `TagAssertion` | Pure release-gate check: tag must equal `v` + `<Version>` from `source/Directory.Build.props` |
 | `CheckVersionConfig` | Config model for the check-version command (`packages`, `feeds`) |
@@ -52,7 +52,7 @@ Reusable dev-cli endpoints and services for TimeWarp repositories. This package 
 | `IDevAuditCheck` / `DevAuditCheckResult` | One repo-specific `dev audit` check: `Name`, `RunAsync(DevAuditContext, CancellationToken)`, and `Pass(message?)` or `Fail(message)` |
 | `DevAuditContext` | What one `dev audit` run hands each check and the pass cache: `RepoRoot`, `Force` (`--force`), `Verbose` (`--verbose`, `-v`) |
 | `DevAuditChecks` | The `dev audit` registry. `All()` returns the checks the repo adds in its `AddRepoChecks` partial method; none by default. `Named(...)` / `Select(checks, names)` pick checks by name (an unknown name throws). `PassCache()` returns the cache the repo sets in `ConfigurePassCache`; none by default |
-| `IDevAuditPassCache` / `DevAuditTreeStamp` | The optional `dev audit` pass cache: `KeyAsync` (null: cannot name these inputs, run everything), `HasPass`, `RecordPass`. `DevAuditTreeStamp.Create(ignoredEntries?)` keys the committed tree (without `kanban/` by default) plus the SDK version, and stores the last passing key in `artifacts/dev-audit/passed.key` |
+| `IDevAuditPassCache` | Optional repo-supplied cache for `dev audit` with `KeyAsync`, `HasPass` and `RecordPass` |
 | `DevAuditRunner` (`DevAuditSummary`) | Runs the checks in order with the context, prints the per-check lines and the summary, and returns the passed/failed counts, `Skipped`, and exit code. With a pass cache it skips a run whose inputs already passed and records a pass only when every check passed |
 | `IDevDoctorCheck` / `DevDoctorCheckResult` / `DevDoctorFixOutcome` | One `dev doctor` check: `Name`, `Area`, `RunAsync(DevDoctorContext, CancellationToken)` returning `Pass(detail)`, `Warn(detail, remedy, fix)` or `Fail(detail, remedy, fix)`, and an optional `FixAsync` for a `DevDoctorFix.Local` remedy (`NeedsHuman` remedies are printed, never run) |
 | `DevDoctorChecks` | The `dev doctor` registry. `Common()` is the checks DevCli ships; `All()` adds the ones the repo registers in its `AddRepoChecks` partial method |
@@ -88,10 +88,8 @@ Switch test independently with the [dotnet test runner](https://github.com/TimeW
 
 ### Configuration file location
 
-DevCli reads `.tools/timewarp/dev-cli/dev.jsonc`, else the pilot `.tools/devcli/dev.jsonc`, else
-the legacy `.timewarp/dev.jsonc`, else uses defaults, from the repository or linked-worktree root. Explicit values win over the file.
-`DevCliConfigLocator` is the one rule. See [dev-config.md](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-config.md) for the precedence,
-what happens when more than one file exists, errors, and the staged migration.
+DevCli reads `.tools/timewarp/dev-cli/dev.jsonc` from the repository or linked-worktree root.
+Explicit values win over the file. See [dev-config.md](https://github.com/TimeWarpEngineering/timewarp-nuru/blob/master/source/timewarp-nuru-devcli/dev-config.md) for defaults and migration.
 
 ### Package set
 
@@ -117,7 +115,7 @@ Create a `dev.jsonc` file ([location](https://github.com/TimeWarpEngineering/tim
 }
 ```
 
-If neither file exists, `IRepoConfigService` returns defaults and the package set is fully
+If the file does not exist, `IRepoConfigService` returns defaults and the package set is fully
 derived.
 
 ### Feeds (`checkVersionConfig.feeds`)
@@ -211,9 +209,7 @@ the call resolves the root as described in
 3. Runs `git diff --name-only --no-renames base...head` in `repoRoot`. A moved file is listed at
    both paths, so a move out of a build root builds. The checkout needs the history between
    the two commits (`fetch-depth: 0`); a shallow checkout fails the diff, and a failed diff builds.
-4. Reads `pullRequestBuild` from `.tools/timewarp/dev-cli/dev.jsonc`, else `.tools/devcli/dev.jsonc`,
-   else `.timewarp/dev.jsonc`, and applies the rule below. When more than one exists and they
-   differ, the message ends with the warning.
+4. Reads `pullRequestBuild` from `.tools/timewarp/dev-cli/dev.jsonc` and applies the rule below.
 
 An unreadable event, a failed diff, and an unreadable or invalid `dev.jsonc` build. Only a
 definite all-non-build diff skips.

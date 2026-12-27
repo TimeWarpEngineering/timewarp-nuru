@@ -12,8 +12,11 @@ Make the daemon report what really happened to a call
 - Count a connection from accept. Make "go idle" and "take a call" one step under a lock, and answer a late call with `stopping`.
 - Keep serving after one failed connection or malformed request. Add the child's error output to the launch failure message.
 - **Done when** a loop of calls around a short idle timeout never loses a call without saying so.
+- M9 — Run daemon-02-forwarding.cs in the standalone CI phase so the replacement test runs outside JARIBU_MULTI.
 
 ## Session
+
+Fix pass 4 — M9 adds the forwarding runfile to standalone CI so the listener disappearance case runs on every standalone pass.
 
 Fix pass 3 — M6–M8 cover a failed connect after a good ping, the full targeted daemon and MCP test set, the wire contract and retry diagnostics.
 
@@ -48,6 +51,15 @@ The daemon counts accepted connections under the idle lock, removes the socket p
 Smoke — Run the targeted files below in one `Configuration=Release ./bin/dev test` invocation after building. The socket tests run four concurrent ping loops across ten 100 ms idle shutdowns, interrupt a partial request with an explicit stop, simulate replacement servers in all three forwarding configurations, send malformed requests, hold five partial calls across a 250 ms timeout, drop a reply, and keep a server answering for ten seconds. The sample tries to bind an occupied socket path.
 
 Expect — Each connected ping receives a status or a safe stopping refusal. Explicit stop returns a stopping refusal for the partial request. A second shutdown returns RunHere for AutoStart and names the shutting-down app for Require. All five slow calls return 3 and the server then exits idle. A refusal, lost reply, and command exit 1 have distinct outcomes. A still-answering server returns CLI exit 1. Failed launch output includes the child's bind error.
+
+Fix pass 4 (M9)
+
+- Smoke — Run the forwarding file from its own directory after refreshing Debug project references, as standalone CI does. Expect the listener disappearance test to run and pass in both modes.
+- `./bin/dev build` passed with zero warnings and errors.
+- `DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 BuildProjectReferences=false ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-02-forwarding.cs` passed all 15 tests.
+- `DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 dotnet run --no-cache --file "$PWD/daemon-02-forwarding.cs" -p:BuildProjectReferences=false` passed all 15 tests, including `Should_start_a_replacement_when_the_listener_disappears_after_ping`. The first run used a Debug daemon DLL older than the retry fix and failed on the missing launch marker. Running the file in child mode with project references enabled refreshed Debug and returned 23.
+- `tests/ci-standalone/run-standalone-tests.cs` is the CI driver and has no `#if !JARIBU_MULTI` guard. CI runs the entire list.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 32 unmatched paths.
 
 Fix pass 3 ran all seven files together. The standalone forwarding runfile also acts as the replacement process, so its new launch test runs outside JARIBU_MULTI. Close the listener before delivering a successful ping reply and have the replacement record its launch and exit with code 23. Expect exactly one launch for each mode, RunHere for AutoStart and NotStarted with the child exit code and one error prefix for Require.
 

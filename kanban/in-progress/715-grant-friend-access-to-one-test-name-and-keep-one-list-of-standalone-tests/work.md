@@ -15,6 +15,7 @@
 
 Task 715, claimed worktree, 2026-12-27. Compared the runner paths with the XML includes before editing.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T14:02:16Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 11e36d38-a637-4e6c-826a-8998c02f7414, max-turns 200, artifacts verdict.json — 2026-12-27T14:04:57Z
 
 ## Spec corrections
 
@@ -37,3 +38,7 @@ Test runfiles now share the friend name `TimeWarp.Nuru.Tests`. Nuru, Parsing and
 - `tests/ci-standalone/run-standalone-tests.cs` is the CI driver with no `#if !JARIBU_MULTI` guard. CI runs it. A Python XML and path comparison matched 61 distinct existing paths against the pre-change runner.
 - `dotnet msbuild tests/devcli-consumer-check/devcli-consumer-check.csproj -getProperty:AssemblyName` returned `devcli-consumer-check`.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings (another live task, task store read and unmatched paths).
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3

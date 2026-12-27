@@ -341,7 +341,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         bool buildOk = await WorkflowStageSpan.InStageAsync(mode, "build", async () =>
         {
           string label = BeginStep(++stepNumber, stepNames);
-          BuildCommand.Handler buildHandler = new(Terminal);
+          BuildCommand.Handler buildHandler = new(Terminal, PackableProjectService);
           await buildHandler.Handle(new BuildCommand(), CancellationToken.None);
 
           if (!VerifyBuiltPackages(repoRoot))

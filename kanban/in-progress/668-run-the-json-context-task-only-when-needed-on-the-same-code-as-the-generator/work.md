@@ -15,6 +15,11 @@
 
 - Implementation by Codex under ganda task work 668 (2026-12-27).
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T04:43:52Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6d591619-e84c-4651-a3f2-8297e38d858a, max-turns 120, artifacts verdict.json — 2026-12-27T04:48:37Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
@@ -23,6 +28,10 @@ Confirmed the unconditional write, missing target inputs and outputs, default pa
 ## Results
 
 The JSON context task now skips unchanged builds, preserves identical output, and removes the generated file when the last JSON route disappears. It uses the generator's Build() search with the project's conditional symbols and language version. Unexpected extraction failures fail the build. The generator reports NURU_H010 on a route whose JSON result lacks a registration, even when other results are registered.
+
+### Review
+
+- Round 1 (effort 2, axis general, reviewed 3ef7ca791): 1 bug, 1 suggestion and 1 nit, all open. Outcome: fix pass needed for M1, M2 and M3. No disposition yet. Findings are under `review/round-1/`.
 
 ### How to validate
 

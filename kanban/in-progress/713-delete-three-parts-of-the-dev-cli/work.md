@@ -2,6 +2,8 @@
 
 - Implementation: Codex task 713 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:34:07Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session dbc9834f-ab82-4ce1-bbc7-5ef0fb9fd746, max-turns 200, artifacts verdict.json — 2026-12-27T13:36:30Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T13:52:28Z
 
 ## Goal (implementer restatement)
 
@@ -14,6 +16,12 @@ Delete three parts of the dev CLI
 - Nothing runs the telemetry proof. If its rules matter, test them with an `ActivityListener` in the normal suite.
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
+- M1: Include workflow-stage-span.cs in the CI test assembly and run the multi-mode phase.
+- M2: Delete both unused System.Xml.Linq imports and reinstall the dev CLI.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -21,12 +29,13 @@ The local build cleaned the default configuration before building Release. The w
 
 ## Results
 
-Removed the redundant build clean option, the analyze command and its unused tool manifest. Replaced the standalone OTLP proof with an in-process ActivityListener test for workflow stage parenting, tags, success and abort status. Existing command span tests cover incoming trace context.
+Removed the redundant build clean option, the analyze command and its unused tool manifest. Replaced the standalone OTLP proof with an in-process ActivityListener test for workflow stage parenting, tags, success and abort status. The shared CI assembly now compiles WorkflowStageSpan alongside its test. Existing command span tests cover incoming trace context. Removed both XML imports left by the analyze command.
 
 ### How to validate
 
-- Smoke with `dotnet run --file tools/dev-cli/dev.cs -- self-install` and `./bin/dev --capabilities`. Expect clean as a separate command, only verbose on build and no analyze command. Verified.
-- `./bin/dev build` passed for all seven Release projects with zero warnings.
-- `./bin/dev test tests/timewarp-nuru-tests/devcli/workflow-03-stage-spans.cs` passed 1 test after correcting TWA0023 identifiers. Expect two child spans and an abort with only the three documented tags.
+- Smoke with `dotnet run --file tools/dev-cli/dev.cs -- self-install` and `./bin/dev --capabilities`. Expect clean as a separate command, only verbose on build and no analyze command. Verified. Reinstall also passed after removing both XML imports.
+- `./bin/dev build` passed for all seven Release projects with zero warnings on the fix pass.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/workflow-03-stage-spans.cs` passed 1 test again on the fix pass. Expect two child spans and an abort with only the three documented tags.
 - `./bin/dev test tests/timewarp-nuru-tests/telemetry/telemetry-05-use-telemetry-command-spans.cs` passed 10 tests in the initial combined run. Expect valid remote parents to be honored and absent or malformed parents to start new traces.
-- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task store and 101 unmatched written paths.
+- Smoke with `./bin/dev test --phase multi` with Zsh on PATH. Expect WorkflowStageSpanTests to compile and pass in the shared assembly. Confirmed 2,414 passed, 5 skipped, 0 failed. The first run failed three completion tests because Zsh was missing. The retry used a local Zsh 5.9.2 wrapper.
+- `ganda repo audit --fix` passed 47 checks with zero failures and three notices on the fix pass. These covered active task 708, one unreadable live task store and 101 unmatched written paths.

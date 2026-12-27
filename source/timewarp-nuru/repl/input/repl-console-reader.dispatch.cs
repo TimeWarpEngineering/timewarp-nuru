@@ -39,7 +39,7 @@ public sealed partial class ReplConsoleReader
       HandleSelectLineAsync, HandleSelectAllAsync);
     Register(CommandKind.UseSelection, HandleBackwardDeleteCharAsync, HandleDeleteCharAsync,
       HandleDeleteCharOrExitAsync, HandleDeleteSelectionAsync, HandleCopyOrCancelLineAsync,
-      HandleCutAsync, HandlePasteAsync);
+      HandleCutAsync);
 
     void Register(CommandKind commandKind, params Func<Task>[] handlers)
     {

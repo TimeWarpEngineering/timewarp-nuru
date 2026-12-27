@@ -7,7 +7,7 @@
 // without any eviction bookkeeping. Yank position is a separate cursor into the ring that any new
 // Add resets, which is what limits YankPop to the moment right after a yank.
 // Empty text is ignored so a no-op kill never creates a blank entry or breaks append chaining.
-// The ring holds only text killed inside the REPL; the OS clipboard is a separate channel.
+// The ring holds text killed, cut or copied inside the REPL.
 // - Consecutive kills append to the same entry (Append) rather than creating a new one.
 // - Yank returns the newest entry; YankPop steps backward, wrapping from the oldest to the newest,
 //   and is only valid directly after a yank (CanYankPop). Head is the next write slot, so when the

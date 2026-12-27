@@ -155,10 +155,6 @@
       "CA1822": 2,
       "CA2000": 1
     },
-    "source/timewarp-nuru/repl/input/repl-console-reader.clipboard.cs": {
-      "CA1031": 1,
-      "RCS1075": 1
-    },
     "source/timewarp-nuru/repl/key-bindings/key-binding-action-registry.cs": {
       "CA1024": 1
     },

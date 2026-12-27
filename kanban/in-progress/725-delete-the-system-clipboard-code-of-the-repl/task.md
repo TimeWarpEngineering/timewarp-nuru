@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-repl-08:** Paste with Ctrl+V does not try the Wayland clipboard.
+- [x] **RR-repl-08:** Paste with Ctrl+V does not try the Wayland clipboard.
 
 ## What to do
 

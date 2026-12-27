@@ -2,6 +2,7 @@
 
 - Implementation: Codex 01a2b6b0-5085-7801-8fb1-b3b21b9d0ca5 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T08:57:05Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 18cb817b-5c04-4818-93e5-8cc4dc2ea383, max-turns 120, artifacts verdict.json — 2026-12-27T09:01:10Z
 
 ## Goal (implementer restatement)
 
@@ -12,6 +13,10 @@ Keep default values, and name the right parameter in errors
 - Bind each parameter by itself, so that NURU_H005 names the one that failed.
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 

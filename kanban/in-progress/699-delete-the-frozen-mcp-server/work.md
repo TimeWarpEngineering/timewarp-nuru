@@ -35,6 +35,11 @@ Removed the frozen TimeWarp.Nuru.Mcp server, its tests and scripts, the sample m
 - Smoke by opening the generated TimeWarp.Nuru package and comparing `build/net11.0` to the explicit includes in `timewarp-nuru.csproj`. Expect all 11 build task DLLs and dependencies. Verified all 11.
 - Fix pass `ganda repo audit --fix` passed with 47 checks passed, zero failures and three warnings.
 
+### Review disposition
+
+Clean after two rounds with one general reviewer at effort 3, then effort 1. Round 1 raised two suggestions (M1, M2) and one nit (M3). All three are fixed, none is open or wontfix, and round 2 found nothing new. The framework and rounds are in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done

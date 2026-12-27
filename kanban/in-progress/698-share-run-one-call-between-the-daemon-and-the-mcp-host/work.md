@@ -11,6 +11,8 @@
 
 ## Session
 
+2026-12-28. Round 2 M5 and M6. Remove the unreachable fallback guard and verify cancellation and failure handling in both hosts.
+
 2026-12-28. Fix pass for M1–M3. Preserve handler failures and renderer fallback across both hosts, document shared MCP behavior and explain session redirection.
 
 2026-12-28. Confirmed the two invoke paths, both console helpers and the separate MCP result mappers still exist. Task 663 landed the sealed result with NuruForwardOutcome.
@@ -19,12 +21,15 @@ The hosts share internal core types through friend assembly grants. ConsoleRedir
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T18:23:10Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6f962570-4909-4719-8b97-9c4023482eb6, max-turns 120, artifacts verdict.json — 2026-12-27T18:26:22Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T18:32:42Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T18:38:49Z
 
 ## Results
 
 The daemon and MCP host now use one core call runner for binding, invocation, rendering, exclusive access and problem handling. The daemon encodes its NuruForwardResult and MCP maps local and forwarded results identically. Structured scalars come from rendered output and the catalog type, keeping handler logs separate and preserving empty strings and trailing newlines. Both hosts share one console redirect.
 
-Round 1 addressed M1–M3. Both hosts return allocation failures through their normal error paths. The runner rethrows requested MCP cancellation and keeps the original diagnostic if rendering fails. If there is no diagnostic to return, the renderer failure surfaces. The MCP page and changelog describe the shared mapping and visible changes. The console file explains why the hosts redirect session output. M4 remains deferred per review for comma-decimal cultures.
+Round 1 addressed M1–M3. Both hosts return allocation failures through their normal error paths. The runner rethrows requested MCP cancellation and keeps the original diagnostic if rendering fails. The MCP page and changelog describe the shared mapping and visible changes. The console file explains why the hosts redirect session output. M4 remains deferred per review for comma-decimal cultures.
+
+Round 2 addressed M5 and M6. The runner observes handler faults through the task as the CLI does, catches cancellation separately and runs the problem renderer in the call context. A failed or cancelled renderer preserves the original diagnostic. This removes the dead guard and both general catches without adding the proposed CA1031 suppressions, which the task did not authorize.
 
 ### How to validate
 
@@ -49,6 +54,19 @@ Smoke a simulated allocation failure through the daemon and local MCP with a fai
 - `./bin/dev test tests/timewarp-nuru-mcphost-tests/mcphost-05-problem-errors.cs` passed 6 tests. CA2201 reserves OutOfMemoryException for the runtime, so the fixture throws its subclass InsufficientMemoryException.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings.
 
+### Round 2 fix validation
+
+Smoke cancellation during concurrent calls, daemon disconnects and a failing renderer. Expect MCP cancellation to propagate, daemon cancellation to return 130, unrelated calls to complete and the original error to survive renderer failure.
+
+- `./bin/dev build` passed.
+- Ran the following files together in one sequential `./bin/dev test` invocation.
+  - `tests/timewarp-nuru-mcphost-tests/mcphost-03-concurrency.cs` passed 6.
+  - `tests/timewarp-nuru-mcphost-tests/mcphost-05-problem-errors.cs` passed 6.
+  - `tests/timewarp-nuru-daemon-tests/daemon-01-server.cs` passed 12.
+  - `tests/timewarp-nuru-daemon-tests/daemon-04-concurrency.cs` passed 6.
+- `ganda repo audit --fix` passed 48 checks with 0 failures. Warnings covered one unreadable live task and 32 unmatched written paths.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Blocked — open M5, M6

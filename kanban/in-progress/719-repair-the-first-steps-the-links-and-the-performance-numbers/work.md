@@ -27,6 +27,7 @@ Before deleting the tutorials index, the scan found 68 broken links among 475 re
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 206bc711-fe2c-4b20-9ab7-d4ae96ffd162, max-turns 200, artifacts verdict.json — 2026-12-27T14:46:35Z
 
 Before removing samples/overview.md, a fresh scan of 483 relative paths found zero broken links and zero links to that page. Round 1 fixes address M1 and M5 in classification and source discovery, M2 in sample and test paths, M3 in the performance guidance and M4 in the widget and shell completion links.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T14:54:23Z
 
 ## Results
 

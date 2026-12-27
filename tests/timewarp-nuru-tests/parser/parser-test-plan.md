@@ -583,8 +583,8 @@ Tests the deploy example showing progressive feature addition.
    - Error: "Invalid option format"
 
 4. **NURU_P004: Invalid Type Constraint**
-   - Pattern: `run {id:invalidtype}`
-   - Error: "Invalid type constraint"
+   - Pattern: `run {id:my-type}`
+   - Error: "Invalid type constraint 'my-type' - use a valid identifier"
 
 5. **NURU_P005: Invalid Character**
    - Pattern: `test @param`
@@ -626,8 +626,8 @@ Tests the deploy example showing progressive feature addition.
    - Expected: ❌ NURU_S005 error (duplicate alias '-c')
 
 7. **Invalid Type Constraint**
-   - Pattern: `run {id:invalidtype}`
-   - Expected: ❌ NURU_P004 error (unknown type 'invalidtype')
+   - Pattern: `run {id:my-type}`
+   - Expected: ❌ NURU_P004 error (hyphen in type name 'my-type')
 
 8. **Option Without Value**
    - Pattern: `build --config`

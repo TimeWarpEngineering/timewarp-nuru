@@ -12,6 +12,7 @@
 - Let NURU_P004 say that the constraint is not a valid name, and leave unknown types to NURU_S010.
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
+- M1: State the identifier rule, delete the partial type lists, and point unknown names to NURU_S010 and supported-types.md. Correct both parser test plan examples.
 
 ## Review
 
@@ -23,7 +24,7 @@ Both formatters already wrap the suggestion in braces. All names in the removed 
 
 ## Results
 
-NURU_P001 and the parser now suggest `{env}` for `<env>`. NURU_P004 and the parser explain that a malformed type constraint needs a valid identifier. Removing the parser's incomplete built-in list leaves type recognition with the conversion map and preserves NURU_S010 for unknown names.
+NURU_P001 and the parser now suggest `{env}` for `<env>`. NURU_P004 and the parser explain that a malformed type constraint needs a valid identifier. Removing the parser's incomplete built-in list leaves type recognition with the conversion map and preserves NURU_S010 for unknown names. The analyzer guides and parser test plan now distinguish malformed identifiers from unknown types and link readers to the supported types reference.
 
 ### How to validate
 
@@ -36,8 +37,20 @@ NURU_P001 and the parser now suggest `{env}` for `<env>`. NURU_P004 and the pars
   - `generator-76-converter-constraint-alias.cs` passed 5/5.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task store and 104 unmatched paths.
 
+#### Fix pass 2
+
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/parser/parser-19-option-description-boundaries.cs tests/timewarp-nuru-tests/generator/generator-53-invalid-route-patterns.cs tests/timewarp-nuru-tests/generator/generator-76-converter-constraint-alias.cs` ran the following files in sequence.
+  - `parser-19-option-description-boundaries.cs` passed 9/9.
+  - `generator-53-invalid-route-patterns.cs` passed 7/7.
+  - `generator-76-converter-constraint-alias.cs` passed 5/5.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task store and 104 unmatched paths.
+
+- Verified that all four guides link to the supported types reference.
+
 ### Review
 
 - Round 1 (effort 1, `general`) reviewed 967407e2d. The code change has no defect, and the goal restatement matches the task.
 - Counts: 0 bugs, 1 suggestion (open), 0 nits.
 - M1 is open: the documentation still says that NURU_P004 reports unsupported type names. No disposition yet; a fix pass is needed.
+- Fix pass 2 addressed M1 in the five documentation pages and both parser test plan examples. The examples use `{id:my-type}` for NURU_P004 and identify `integer` as NURU_S010 when unregistered.

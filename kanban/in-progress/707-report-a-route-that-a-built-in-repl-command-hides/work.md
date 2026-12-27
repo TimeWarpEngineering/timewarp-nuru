@@ -11,6 +11,8 @@
 
 ## Session
 
+- 2026-12-27, M4. The old banner assertion pinned a command that requires an application route. The default hint must work with generated help.
+
 - 2026-12-27, integrated origin/master at c837e6a84. Kept the active profile description and typed key binding example alongside the corrected application help instructions.
 
 - 2026-12-27, fix pass for M1 (bound flags), M2 (release note), and M3 (REPL help guide).
@@ -24,7 +26,7 @@
 
 ## Results
 
-NURU_R006 warns at the route declaration when a built-in REPL command intercepts a route or alias. Built-ins retain precedence, and command-line dispatch stays available. The custom-keys sample uses `recent` so its optional count works with or without an argument. The warning covers handler-bound boolean flags that users can omit. The changelog explains how to resolve the warning, and the guide directs users to `--help`. Generated REPL help omits `help` because the session does not handle it.
+NURU_R006 warns at the route declaration when a built-in REPL command intercepts a route or alias. Built-ins retain precedence, and command-line dispatch stays available. The custom-keys sample uses `recent` so its optional count works with or without an argument. The warning covers handler-bound boolean flags that users can omit. The changelog explains how to resolve the warning, and the default banner, guide, options reference and Aspire sample direct users to `--help`. Generated REPL help omits `help` because the session does not handle it.
 
 ### How to validate
 
@@ -32,14 +34,19 @@ NURU_R006 warns at the route declaration when a built-in REPL command intercepts
 - Expect — The first three spellings warn and generation continues. `clear cache` stays reachable. The built-in list includes `key-bindings` and omits `help`. Without the REPL, `history` produces no warning.
 - Smoke — Add `clear --force` with a `bool force` handler and `cls --all` with a parameterless handler.
 - Expect — Only `clear --force` warns among these two routes because bare `clear` matches it.
-- `./bin/dev build` passed on the initial, fix and conflict resolution passes.
+- `./bin/dev build` passed on the initial, fix, conflict resolution and M4 passes.
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-49-nuru-r004-repl-default-route.cs` passed all 12 tests on all three passes, after correcting a TWA0023 parameter name on the initial pass and including the extended flag cases on the fix pass.
 - The conflict resolution pass ran all three files in one `./bin/dev test` invocation.
-- `tests/timewarp-nuru-tests/repl/repl-09-builtin-commands.cs` passed all 8 tests.
+- Smoke — Start a default REPL with a registered command and no literal `help` route. Enter the advertised `--help`, then `exit`.
+- Expect — The command list includes the registered command and the session exits cleanly.
+- M4 ran both files together with `./bin/dev test tests/timewarp-nuru-tests/repl/repl-01-session-lifecycle.cs tests/timewarp-nuru-tests/repl/repl-09-builtin-commands.cs`.
+- `tests/timewarp-nuru-tests/repl/repl-01-session-lifecycle.cs` passed all 11 tests, including the banner and the `greet` listing.
+- `tests/timewarp-nuru-tests/repl/repl-09-builtin-commands.cs` passed all 8 tests on the conflict resolution and M4 passes. M4 checks the `status` listing.
 - `tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed all 17 tests.
-- `ganda repo audit --fix` passed 47 checks with zero failures on all three passes. The fix and conflict resolution passes reported three notices covering tasks 705 and 706, a live-task store read failure, and unmatched paths.
+- `ganda repo audit --fix` passed 47 checks with zero failures on the first three passes. The fix and conflict resolution passes reported three notices covering tasks 705 and 706, a live-task store read failure, and unmatched paths. M4 passed 48 checks with zero failures and two warnings (one live-task store read failure and 101 unmatched paths).
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Blocked — open M4
+- M4 addressed in the banner, examples, HelpOptions design notes and REPL tests. The options sample keeps its own literal `help` route.

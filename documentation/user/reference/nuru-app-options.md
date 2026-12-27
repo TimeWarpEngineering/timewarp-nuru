@@ -37,7 +37,7 @@ NuruApp.CreateBuilder()
   {
     options.Prompt = "myapp> ";
     options.ContinuationPrompt = "...... ";
-    options.WelcomeMessage = "Welcome to MyApp! Type 'help' for commands.";
+    options.WelcomeMessage = "Welcome to MyApp! Type '--help' for commands.";
     options.GoodbyeMessage = "See you next time!";
     options.MaxHistorySize = 500;
     options.ShowTiming = true;
@@ -230,7 +230,7 @@ NuruApp app = NuruApp.CreateBuilder()
   .AddRepl(options =>
   {
     options.Prompt = "calc> ";
-    options.WelcomeMessage = "Calculator REPL - Type 'help' for commands";
+    options.WelcomeMessage = "Calculator REPL - Type '--help' for commands";
     options.KeyBindingProfileName = KeyBindingProfileName.Emacs;
   })
   // Configure telemetry

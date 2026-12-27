@@ -2,7 +2,7 @@
 #:project $(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj
 
 #region Purpose
-// Pins the built-in REPL commands such as help, history and exit (Section 9 of the REPL test plan).
+// Pins the built-in REPL commands such as history and exit, plus generated --help (Section 9 of the REPL test plan).
 #endregion
 
 #if !JARIBU_MULTI
@@ -68,7 +68,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.BuiltinCommands
   public static async Task Should_handle_help_command()
   {
     using TestTerminal testTerminal = new();
-    testTerminal.QueueLine("help");
+    testTerminal.QueueLine("--help");
     testTerminal.QueueLine("exit");
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
@@ -79,8 +79,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.BuiltinCommands
 
     await nuruApp.RunAsync(["--interactive"]);
 
+    testTerminal.OutputContains("status")
+      .ShouldBeTrue("The --help hint should list the registered status command");
     testTerminal.OutputContains("Goodbye!")
-      .ShouldBeTrue("Help command should work");
+      .ShouldBeTrue("Session should exit cleanly after help");
   }
 
   public static async Task Should_handle_clear_command()

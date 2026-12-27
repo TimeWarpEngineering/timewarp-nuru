@@ -40,7 +40,7 @@ NuruApp app = NuruApp.CreateBuilder()
       "  work 500         - Simulate 500ms work (watch traces)\n" +
       "  config           - Show telemetry configuration\n" +
       "\n" +
-      "Type 'help' for all commands, 'exit' to quit.";
+      "Type '--help' for all commands, 'exit' to quit.";
     options.GoodbyeMessage = "Goodbye! Check Aspire Dashboard for telemetry data.";
   })
   .Build();

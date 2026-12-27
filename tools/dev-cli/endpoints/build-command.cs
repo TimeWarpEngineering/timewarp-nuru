@@ -24,10 +24,12 @@ public sealed class BuildCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<BuildCommand, Unit>
   {
     private readonly ITerminal Terminal;
+    private readonly IPackableProjectService PackableProjectService;
 
-    public Handler(ITerminal terminal)
+    public Handler(ITerminal terminal, IPackableProjectService packableProjectService)
     {
       Terminal = terminal;
+      PackableProjectService = packableProjectService;
     }
 
     public async ValueTask<Unit> Handle(BuildCommand command, CancellationToken ct)
@@ -92,6 +94,13 @@ public sealed class BuildCommand : ICommand<Unit>
         {
           throw new InvalidOperationException($"Failed to build {projectPath}!");
         }
+      }
+
+      string? mismatch = await PackageSetCheck.FindMismatchAsync(repoRoot, PackableProjectService, ct)
+        .ConfigureAwait(false);
+      if (mismatch is not null)
+      {
+        throw new InvalidOperationException($"Build package set mismatch: {mismatch}. Check the build list and artifacts/packages.");
       }
 
       Terminal.WriteLine("\nBuild completed successfully!");

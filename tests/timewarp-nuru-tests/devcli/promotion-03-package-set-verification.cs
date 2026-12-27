@@ -38,7 +38,7 @@ public class PackageSetVerificationTests
   ];
 
   private static IReadOnlyList<string> ExpectedFileNamesFor(IReadOnlyList<PackableProject> projects, string version) =>
-    [.. projects.Select(p => $"{p.PackageId}.{version}.nupkg")];
+    [.. projects.Select(packableProject => $"{packableProject.PackageId}.{version}.nupkg")];
 
   public static async Task Exact_match_of_all_five_packages_is_a_match()
   {

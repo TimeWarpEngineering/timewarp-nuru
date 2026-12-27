@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-ci-tool-08:** The build stage does not compare the packages with the packable projects.
+- [x] **RR-ci-tool-08:** The build stage does not compare the packages with the packable projects.
 
 ## What to do
 

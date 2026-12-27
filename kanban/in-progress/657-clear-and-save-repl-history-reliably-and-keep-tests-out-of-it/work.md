@@ -95,3 +95,9 @@ The REPL now appends each accepted command before execution and deletes persiste
 - Round 2: Blocked — open M5
 - Round 3: Done
 - Round 4: Done
+
+## Parked
+
+2026-12-27 at ci: PR #489 CI still pending after wait timeout; refusing merge.
+
+No failing command output.

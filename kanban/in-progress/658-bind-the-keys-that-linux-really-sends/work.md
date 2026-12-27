@@ -33,6 +33,7 @@ Bind the keys that Linux really sends
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Blocked — open M5
+- Round 3: Done
 ## Notes
 
 - Confirmed both findings against the claimed source. Before editing, a .NET 11 Linux PTY reported LF as Ctrl+Enter, 0x1f as Ctrl+D7 and BS as Ctrl+Backspace. Alt with =, quote, <, > and _ had no usable key code. Alt+. produced Alt+OemPeriod and Alt+M/P/N produced their letter codes when sent as individual chords.
@@ -67,4 +68,6 @@ Expect — Default and Emacs each pass nine byte sequences. Vi and VSCode each p
 - Round 2 (effort 2, roster general), reviewed commit 5118ee310dbb1ad1428f40259681999f34d62b6a. Fixed: M1, M2, M3, M4. Open: 1 bug (M5). Wontfix: 0.
 - M5: the standalone phase now starts `python3`, but the self-hosted runner image `twe-runner-02:latest` that runs `test-standalone` for this repo's pull requests has no `python3`. The recorded validation ran the script directly and not the standalone phase.
 - M5 addressed by replacing the Python driver with a C# runfile using util-linux `script`. The driver answers cursor position requests and waits for each prompt before sending keys. The standalone runner counts a nonzero exit as a failure.
+- Round 3 (effort 3, roster general), reviewed commit 511ee630ce4ecfe2c89dddec19d1b8bb6c714697, including the merge of origin/master e4136298f. Fixed: M1, M2, M3, M4, M5 (2 bugs, 1 suggestion, 2 nits). Open: 0. Wontfix: 0. No new findings.
+- Disposition: clean after 3 rounds. The records are in `review/review-framework.md` and `review/round-3/merged.md`.
 - The restatement matches the task, so no misread was recorded.

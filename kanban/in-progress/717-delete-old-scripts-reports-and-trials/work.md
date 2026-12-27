@@ -2,6 +2,8 @@
 
 - Implementation on 2026-12-27 in the task 717 claim.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T14:20:51Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d084b073-eca7-4189-a830-9446b5a58d28, max-turns 200, artifacts verdict.json — 2026-12-27T14:23:20Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T14:26:41Z
 
 ## Goal (implementer restatement)
 
@@ -21,6 +23,10 @@ Delete old scripts, reports and trials.
 - If it does not hold in the current code, drop that part and say so in `work.md`.
 - Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Blocked — open M1, M2
+
 ## Notes
 
 - Checked task 643's RR-surface-12 disposition and challenge against this checkout and snapshot 1bd08a7dd. The MCP runner, server script and MCP plan were already removed. The four remaining run scripts only forward to `tests/ci-tests/run-ci-tests.cs`.
@@ -28,6 +34,7 @@ Delete old scripts, reports and trials.
 - Kept the concurrency benchmark cited by `served-apps.md` and the repository marker used by `routing-33b-json-args-stdin-and-defaults.cs`.
 - Read the three plans and their overview before removal. All 87 named lexer cases exist in executable tests. Parser 13 now checks the numeric identifier case marked failing, and parser 09 covers the separator. Routing 06 covers repeated options and later tests cover binding beyond the plan's range. The overview linked these obsolete inventories and directed readers to the missing Jaribu runner. No executable test cases were removed.
 - Consolidated route syntax, tokenization, matching and binding terms. The old runtime registry and execution models no longer describe generated dispatch. Checked all six developer glossary links and searched tracked files outside kanban for stale references.
+- Fixed M1 and M2 in the root glossary. Checked the adjacent `RouteMatcher` entry against `CompiledRoute.Segments` and `OptionMatcher` inheritance.
 
 ## Results
 
@@ -42,3 +49,7 @@ Removed obsolete test wrappers, workspace reports, the unused delegates app, the
   - `tests/timewarp-nuru-tests/generator/generator-65-check-updates-consumer-no-ivt.cs` passed.
   - `tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs` passed.
 - `ganda repo audit --fix` passed 48 checks with no failures. Two warnings remained. The task store read failed for one live task (`task-live-dead-end`) and `written-paths` reported 84 unmatched paths.
+- Fix pass smoke — Compare the glossary with `Token`, `PatternParser.Parse`, `CompiledRoute.Segments` and `PatternStringExtractor.ExtractSegmentsWithErrors`.
+- Expect — The token kind is `RouteTokenType`. The public parser returns ordered matchers in a `CompiledRoute`. The generator converts syntax nodes to `SegmentDefinition` records. All three entries matched the source.
+- Fix pass `./bin/dev build` passed. No test files changed or were named in either finding.
+- Fix pass `ganda repo audit --fix` passed 48 checks with zero failures and the same two warnings.

@@ -16,6 +16,7 @@ Round 1 identified three consequences of deleting the server. M1 restores the pa
 The friend assembly generator also picked up unrelated test and benchmark drift. Kept only the 11 deleted test assembly names out of each tracked list. The CI compiler still needs its existing CS0436 setting because TimeWarp.Nuru.Search exposes the same generated Mediator type. Removing the setting produced CS0436 during the filtered run, so the setting is unchanged and its comment now names Search.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:02:45Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 886f3679-e1af-4854-9c5e-305736dfd7ed, max-turns 200, artifacts verdict.json — 2026-12-27T11:04:41Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:10:05Z
 
 ## Results
 

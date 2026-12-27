@@ -66,7 +66,6 @@ public static class KeyBindingActionRegistry
     Register(actions, names, "SelectAll", static replConsoleReader => replConsoleReader.HandleSelectAllAsync);
     Register(actions, names, "CopyOrCancelLine", static replConsoleReader => replConsoleReader.HandleCopyOrCancelLineAsync);
     Register(actions, names, "Cut", static replConsoleReader => replConsoleReader.HandleCutAsync);
-    Register(actions, names, "Paste", static replConsoleReader => replConsoleReader.HandlePasteAsync);
     Register(actions, names, "DeleteSelection", static replConsoleReader => replConsoleReader.HandleDeleteSelectionAsync);
 
     Register(actions, names, "KillLineToRing", static replConsoleReader => replConsoleReader.HandleKillLineToRingAsync);

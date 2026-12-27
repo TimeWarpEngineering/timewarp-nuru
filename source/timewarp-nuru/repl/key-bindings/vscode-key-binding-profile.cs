@@ -6,7 +6,7 @@
 // Maps IDE conventions onto the console editor: Ctrl+A selects all, where Default and Emacs use it
 // for beginning of line. Ctrl+D is deliberately omitted as EOF because IDE terminals do not use it
 // that way; Enter is the only accept-line chord.
-// Windows-style editor conventions: arrows with modifiers, Ctrl+C/X/V clipboard, Ctrl+Z and
+// Windows-style editor conventions: arrows with modifiers, Ctrl+C/X copy and cut, Ctrl+Z and
 // Ctrl+Shift+Z undo/redo. Home/End and Ctrl+Home/End move within the line and the history.
 #endregion
 

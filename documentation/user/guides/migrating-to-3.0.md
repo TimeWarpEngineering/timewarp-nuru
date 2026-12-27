@@ -47,8 +47,8 @@ IdempotentCommand (`IIdempotentCommand<T>`, or `ICommand<T>` plus
 
 ## TimeWarp.Amuru is stable 2.0.0
 
-`TimeWarp.Nuru` depends on `TimeWarp.Amuru` for process execution (REPL clipboard
-and the generated `--capabilities` search call). This is a new dependency for 2.x
+`TimeWarp.Nuru` depends on `TimeWarp.Amuru` to run the generated
+`--capabilities` search command. This is a new dependency for 2.x
 users: Nuru 2.0.0 had no Amuru reference, so upgrading adds the `TimeWarp.Amuru`
 package to your app. Stable 3.0.0 depends on stable `TimeWarp.Amuru` 2.0.0, so
 you don't need a prerelease opt-in for Amuru (3.0.0-beta.80 was the one beta

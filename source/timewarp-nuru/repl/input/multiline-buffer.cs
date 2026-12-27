@@ -7,8 +7,7 @@
 // The linear-position domain (PositionToCursor, CursorToPosition) counts
 // exactly ONE character per line break, and GetFullText() joins with '\n' to match —
 // linear positions must index into that string. Using Environment.NewLine broke cursor mapping on Windows.
-// SetText and InsertText accept any newline style (\r\n, \n, \r) on input and split
-// the same way: a CRLF pair is one break, not two.
+// SetText accepts CRLF, LF and bare CR. Each counts as one line break.
 // - PositionToCursor past the end returns the end of the buffer; each line break counts as one
 //   character in linear positions. SetText leaves the cursor at the end of the last line.
 // - SetCursor throws ArgumentOutOfRangeException for an invalid position.
@@ -61,21 +60,6 @@ public sealed class MultilineBuffer
     MultilineCursor = new MultilineCursor(LineList.Count - 1, LineList[^1].Length);
   }
 
-  public void InsertText(string text)
-  {
-    if (string.IsNullOrEmpty(text))
-      return;
-
-    string[] splitLines = SplitLines(text);
-
-    InsertSegment(splitLines[0]);
-    for (int i = 1; i < splitLines.Length; i++)
-    {
-      AddLine();
-      InsertSegment(splitLines[i]);
-    }
-  }
-
   public void AddLine()
   {
     string line = LineList[MultilineCursor.Line];
@@ -126,15 +110,4 @@ public sealed class MultilineBuffer
 
   private static string[] SplitLines(string text) =>
     text.Split(NewlineSeparators, StringSplitOptions.None);
-
-  private void InsertSegment(string segment)
-  {
-    if (segment.Length == 0)
-      return;
-
-    string line = LineList[MultilineCursor.Line];
-    int col = MultilineCursor.Column;
-    LineList[MultilineCursor.Line] = line[..col] + segment + line[col..];
-    MultilineCursor = new MultilineCursor(MultilineCursor.Line, col + segment.Length);
-  }
 }

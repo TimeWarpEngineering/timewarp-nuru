@@ -84,7 +84,8 @@ public class KeyBindingConfigLoaderTests
   public static async Task Registry_should_list_existing_handlers_and_resolve_aliases()
   {
     IReadOnlyList<string> names = KeyBindingActionRegistry.GetAvailableActions();
-    names.Count.ShouldBe(67, "Canonical actions are the handlers that exist today, with one name per digit argument");
+    KeyBindingActionRegistry.IsKnownAction("Paste").ShouldBeFalse();
+    names.Count.ShouldBe(66, "Canonical actions are the handlers that exist today, with one name per digit argument");
     names.Distinct(StringComparer.OrdinalIgnoreCase).Count().ShouldBe(names.Count);
 
     string[] required =
@@ -127,7 +128,6 @@ public class KeyBindingConfigLoaderTests
       "SelectAll",
       "CopyOrCancelLine",
       "Cut",
-      "Paste",
       "DeleteSelection",
       "KillLineToRing",
       "BackwardKillInput",

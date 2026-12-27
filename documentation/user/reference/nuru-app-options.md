@@ -22,7 +22,7 @@ NuruApp app = NuruApp.CreateBuilder()
 |--------|---------------|-------------|
 | `AddRepl(Action<ReplOptions>)` | `ReplOptions` | Enable and configure REPL mode |
 | `UseTelemetry(Action<NuruTelemetryOptions>)` | `NuruTelemetryOptions` | Enable and configure OpenTelemetry |
-| `EnableCompletion(appName, Action<CompletionSourceRegistry>)` | `CompletionSourceRegistry` | Enable shell completion and register completion sources |
+| `EnableCompletion(Action<CompletionSourceRegistry>)` | `CompletionSourceRegistry` | Enable shell completion and register completion sources |
 | `ConfigureHelp(Action<HelpOptions>)` | `HelpOptions` | Configure help output filtering |
 
 ## AddRepl

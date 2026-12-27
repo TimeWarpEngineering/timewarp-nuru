@@ -3,8 +3,7 @@
 #endregion
 
 #region Design
-// - Normal is standard line editing; Search is interactive history search (Ctrl+R / Ctrl+S);
-//   MenuComplete (menu-style completion selection) is reserved and not yet implemented.
+// - Normal is standard line editing; Search is interactive history search (Ctrl+R / Ctrl+S).
 #endregion
 
 namespace TimeWarp.Nuru;
@@ -13,7 +12,5 @@ internal enum EditMode
 {
   Normal,
 
-  Search,
-
-  MenuComplete
+  Search
 }

@@ -44,37 +44,9 @@ internal sealed class ReplCommands
     }
   }
 
-  public async Task ShowHistoryAsync()
-  {
-    if (ReplHistory.Count == 0)
-    {
-      await Terminal.WriteLineAsync("No commands in history.").ConfigureAwait(false);
-      return;
-    }
-
-    await Terminal.WriteLineAsync("Command History:").ConfigureAwait(false);
-    IReadOnlyList<string> items = ReplHistory.AsReadOnly;
-    for (int i = 0; i < items.Count; i++)
-    {
-      await Terminal.WriteLineAsync($"  {i + 1}: {items[i]}").ConfigureAwait(false);
-    }
-  }
-
   public void ClearHistory()
   {
     ReplHistory.Clear();
-  }
-
-  public Task ClearHistoryAsync()
-  {
-    ReplHistory.Clear();
-    return Task.CompletedTask;
-  }
-
-  public Task ClearScreenAsync()
-  {
-    Terminal.Clear();
-    return Task.CompletedTask;
   }
 
   public void ShowKeyBindings(string[] args, Func<ReplConsoleReader> getConsoleReader)

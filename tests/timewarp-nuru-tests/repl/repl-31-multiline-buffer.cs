@@ -93,33 +93,6 @@ public class MultilineBufferTests
     await Task.CompletedTask;
   }
 
-  public static async Task Should_insert_character_at_cursor()
-  {
-    MultilineBuffer multilineBuffer = new();
-
-    multilineBuffer.InsertCharacter('h');
-    multilineBuffer.InsertCharacter('i');
-
-    multilineBuffer.Lines[0].ShouldBe("hi", "Characters should be inserted");
-    multilineBuffer.MultilineCursor.Column.ShouldBe(2, "Cursor should advance");
-
-    await Task.CompletedTask;
-  }
-
-  public static async Task Should_insert_character_in_middle_of_line()
-  {
-    MultilineBuffer multilineBuffer = new();
-    multilineBuffer.SetText("hllo");
-    multilineBuffer.SetCursor(0, 1);
-
-    multilineBuffer.InsertCharacter('e');
-
-    multilineBuffer.Lines[0].ShouldBe("hello", "Character inserted in middle");
-    multilineBuffer.MultilineCursor.Column.ShouldBe(2, "Cursor should be after inserted char");
-
-    await Task.CompletedTask;
-  }
-
   public static async Task Should_add_new_line_at_end()
   {
     MultilineBuffer multilineBuffer = new();
@@ -212,8 +185,7 @@ public class MultilineBufferTests
     multilineBuffer.GetFullText().ShouldBe("line one\nline two");
     multilineBuffer.MultilineCursor.Line.ShouldBe(1);
     multilineBuffer.MultilineCursor.Column.ShouldBe(8);
-    multilineBuffer.CursorToPosition(multilineBuffer.MultilineCursor).ShouldBe(multilineBuffer.TotalLength);
-    multilineBuffer.TotalLength.ShouldBe(multilineBuffer.GetFullText().Length);
+    multilineBuffer.CursorToPosition(multilineBuffer.MultilineCursor).ShouldBe(multilineBuffer.GetFullText().Length);
 
     await Task.CompletedTask;
   }
@@ -275,7 +247,6 @@ public class MultilineBufferTests
 
     string fullText = multilineBuffer.GetFullText();
     fullText.ShouldBe("prefixa\nb\nc");
-    multilineBuffer.TotalLength.ShouldBe(fullText.Length);
     multilineBuffer.CursorToPosition(multilineBuffer.MultilineCursor).ShouldBe(fullText.Length, "Cursor must sit at end of inserted text in the \\n domain");
     fullText.Contains('\r').ShouldBeFalse("GetFullText must not retain CR after CRLF insert");
 

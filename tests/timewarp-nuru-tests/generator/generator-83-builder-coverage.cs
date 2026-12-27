@@ -135,8 +135,7 @@ namespace TimeWarp.Nuru.Tests.Generator.BuilderCoverage
       Assembly[] assemblies = [typeof(NuruAppBuilder).Assembly, typeof(McpHost.NuruMcpHostOptions).Assembly, typeof(Daemon.NuruDaemonOptions).Assembly];
       Type[] exported = [.. assemblies.SelectMany(assembly => assembly.GetExportedTypes())];
       HashSet<Type> builders = [.. exported.Where(type => type.IsClass && !type.IsAbstract
-        && type.Name.Split('`')[0].EndsWith("Builder", StringComparison.Ordinal)
-        && !type.GetInterfaces().Any(interfaceType => interfaceType.IsGenericType && interfaceType.GetGenericTypeDefinition() == typeof(IKeyBindingBuilder<>)))];
+        && type.Name.Split('`')[0].EndsWith("Builder", StringComparison.Ordinal))];
 
       bool IsBuilder(Type type) => builders.Contains(type.IsGenericType ? type.GetGenericTypeDefinition() : type);
 

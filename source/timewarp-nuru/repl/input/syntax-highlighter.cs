@@ -46,7 +46,6 @@ internal sealed class SyntaxHighlighter
   {
     return commandLineToken.ReplTokenType switch
     {
-      ReplTokenType.Command => commandLineToken.Text.WithStyle(SyntaxColors.CommandColor),
       ReplTokenType.StringLiteral => commandLineToken.Text.WithStyle(SyntaxColors.StringColor),
       ReplTokenType.Number => commandLineToken.Text.WithStyle(SyntaxColors.NumberColor),
       ReplTokenType.LongOption => commandLineToken.Text.WithStyle(SyntaxColors.KeywordColor),

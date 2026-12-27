@@ -42,6 +42,12 @@ Documented why each Nuru dependency reaches consuming apps and why GlobalUsingsA
 - `tests/timewarp-nuru-tests/telemetry/telemetry-07-flush-budget.cs` passed after the TWA0023 fix.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task entry and 32 unmatched paths.
 
+### Review disposition
+
+- Clean after 2 rounds at effort 1 (general). M1 (suggestion) is fixed. Final counts are 0 open, 1 fixed and 0 wontfix.
+- Records are in `review/review-framework.md`, `review/round-1/merged.md` and `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done

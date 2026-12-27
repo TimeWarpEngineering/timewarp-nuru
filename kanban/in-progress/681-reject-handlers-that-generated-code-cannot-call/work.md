@@ -14,6 +14,8 @@ Reject handlers that generated code cannot call
 - Change only what this card names. Stop before a release.
 - A finding that the review marked as not confirmed needs a check first: RR-surface-02, RR-parsing-10. If it does not hold in the current code, drop that part and say so in `work.md`.
 
+- Review M1 — Delete NURU_H004 from NoWarn and delete its comment line, keeping the comment’s closing marker on the CS8785 line.
+
 ## Session
 
 - 2026-12-27 implementation in claim 681.
@@ -32,10 +34,11 @@ Task 680 already omits an app with an extraction error. Raising H004 to an error
 
 ## Results
 
-NURU_H004 now stops generation for apps that register a local function or an inaccessible method group. Both bare and qualified references use Roslyn to check method and containing type accessibility, with an explicit check for file-local types. Local functions get their own message. H001, H003 and the AOT example now recommend handlers that generated code can call.
+NURU_H004 now stops generation for apps that register a local function or an inaccessible method group. Both bare and qualified references use Roslyn to check method and containing type accessibility, with an explicit check for file-local types. Local functions get their own message. H001, H003 and the AOT example now recommend handlers that generated code can call. Test projects now report H004 at compile time so invalid handlers cannot silently skip generation and fail at runtime.
 
 ### How to validate
 
+- Fix pass 2 repeated the gates below after removing the suppression and its baseline entry for M1.
 - Smoke — run the generator test file below against the built analyzer.
 - Expect — local functions, private methods and methods hidden by private or file-local types report H004 as an error without generated source or secondary C# errors. An accessible nested handler emits and compiles.
 - `./bin/dev build` passed with zero warnings and errors.

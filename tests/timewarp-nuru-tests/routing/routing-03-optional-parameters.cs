@@ -11,11 +11,117 @@ return await RunAllTests();
 namespace TimeWarp.Nuru.Tests.Routing
 {
 
+  public enum DeploymentStage { Dev, Prod }
+
   [TestTag("Routing")]
   public class OptionalParametersTests
   {
     [ModuleInitializer]
     internal static void Register() => RegisterTests<OptionalParametersTests>();
+
+    public static async Task Should_use_delegate_defaults_only_for_omitted_arguments()
+    {
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
+        .Map("welcome {name?} --count? {count:int}")
+        .WithHandler((string name = "a \"guest\"", int count = 7) => $"{name}:{count}")
+        .AsCommand().Done()
+        .Build();
+
+      (await nuruApp.RunAsync(["welcome"])).ShouldBe(0);
+      testTerminal.OutputContains("a \"guest\":7").ShouldBeTrue();
+      (await nuruApp.RunAsync(["welcome", "Sam", "--count", "0"])).ShouldBe(0);
+      testTerminal.OutputContains("Sam:0").ShouldBeTrue();
+      (await nuruApp.RunAsync(["welcome", "--json-args", """{"name":"Jo"}"""])).ShouldBe(0);
+      testTerminal.OutputContains("Jo:7").ShouldBeTrue();
+    }
+
+    public static async Task Should_keep_enum_default_with_registered_converter()
+    {
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
+        .AddTypeConverter(new EnumTypeConverter<DeploymentStage>())
+        .Map("stage --stage? {deploymentStage:DeploymentStage}")
+        .WithHandler((DeploymentStage deploymentStage = DeploymentStage.Prod) => $"stage:{deploymentStage}")
+        .AsCommand().Done()
+        .Build();
+
+      (await nuruApp.RunAsync(["stage"])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("stage:Prod");
+      (await nuruApp.RunAsync(["stage", "--stage", "Dev"])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("stage:Dev");
+    }
+
+    public static async Task Should_keep_null_defaults_for_integer_and_enum_options()
+    {
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
+        .Map("inspect --count? {count:int} --stage? {deploymentStage}")
+        .WithHandler((int? count = null, DeploymentStage? deploymentStage = null) =>
+          $"count:{count?.ToString(CultureInfo.InvariantCulture) ?? "null"},stage:{deploymentStage?.ToString() ?? "null"}")
+        .AsCommand().Done()
+        .Build();
+
+      (await nuruApp.RunAsync(["inspect"])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("count:null,stage:null");
+      (await nuruApp.RunAsync(["inspect", "--count", "0", "--stage", "Dev"])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("count:0,stage:Dev");
+    }
+
+    public static async Task Should_keep_null_default_with_registered_converter()
+    {
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
+        .AddTypeConverter(new EnumTypeConverter<DeploymentStage>())
+        .Map("target --stage? {deploymentStage:DeploymentStage}")
+        .WithHandler((DeploymentStage? deploymentStage = null) => $"stage:{deploymentStage?.ToString() ?? "null"}")
+        .AsCommand().Done()
+        .Build();
+
+      (await nuruApp.RunAsync(["target"])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("stage:null");
+      (await nuruApp.RunAsync(["target", "--stage", "Prod"])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("stage:Prod");
+    }
+
+    public static async Task Should_default_an_optional_option_value_in_argv_and_json()
+    {
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
+        .Map("items --count? {count:int?}")
+        .WithHandler((int count = 7) => $"count:{count}").AsQuery().Done()
+        .Build();
+
+      (await nuruApp.RunAsync(["items"])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("count:7");
+      testTerminal.ClearOutput();
+      (await nuruApp.RunAsync(["items", "--count"])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("count:7");
+      testTerminal.ClearOutput();
+      (await nuruApp.RunAsync(["items", "--json-args", "{}"])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("count:7");
+      (await nuruApp.RunAsync(["items", "--json-args", """{"count":0}"""])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("count:0");
+    }
+
+    public static string Price(decimal amount = 1.25m) => amount == 1.25m ? "default price" : "custom price";
+
+    public static async Task Should_use_method_parameter_default_for_optional_decimal()
+    {
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
+        .Map("price {amount:decimal?}").WithHandler(Price).AsCommand().Done()
+        .Build();
+
+      (await nuruApp.RunAsync(["price"])).ShouldBe(0);
+      testTerminal.OutputContains("default price").ShouldBeTrue();
+    }
 
     public static async Task Should_match_required_string_deploy_prod()
     {

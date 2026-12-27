@@ -39,3 +39,17 @@ Smoke by running the build and the four generator files below together with `./b
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-68-add-logging-call-shapes.cs` passed 8 tests.
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-78-member-and-type-names.cs` passed 5 tests on the final fixture run.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The output flagged an unavailable live-task store and unmatched written paths, and reported another active walk.
+
+#### Verify fix pass
+
+Merged origin/master at e1c738282 into the task branch. Both handler argument paths now pass prefixed binding locals through RouteArgument so omitted arguments retain their C# defaults.
+
+Smoke with `./bin/dev build` and one `./bin/dev test` invocation with the files below. Expect keyword bindings to compile and omitted arguments to use the same defaults for argv, JSON and behavior commands.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/timewarp-nuru-tests/generator/generator-31-m7-param-mismatch.cs` passed 1 test.
+- `tests/timewarp-nuru-tests/generator/generator-39-keyword-param-identifiers.cs` passed 2 tests.
+- `tests/timewarp-nuru-tests/generator/generator-62-delegate-behavior-command-classes.cs` passed 2 tests.
+- `tests/timewarp-nuru-tests/generator/generator-78-member-and-type-names.cs` passed 5 tests.
+- `tests/timewarp-nuru-tests/routing/routing-03-optional-parameters.cs` passed 15 tests.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The report mentioned a concurrent walk, a live-task store read failure and 103 unmatched paths.

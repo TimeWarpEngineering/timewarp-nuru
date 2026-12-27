@@ -43,10 +43,10 @@ internal static partial class RouteMatcherEmitter
 
     if (conversion is var (clrType, tryParseCondition))
     {
-      if (isNullableValueType)
+      if (isNullableValueType || optionDefinition.DefaultValueLiteral is "null")
       {
         string tempVarName = $"__{compoundName}_parsed_{routeIndex}";
-        stringBuilder.AppendLine($"      {clrType}? {varName} = null;");
+        stringBuilder.AppendLine($"      {clrType}? {varName} = {optionDefinition.DefaultValueLiteral ?? "null"};");
         stringBuilder.AppendLine($"      if ({rawVarName} is not null)");
         stringBuilder.AppendLine("      {");
         string tryParseWithTemp = TypeConversionMap.GetBuiltInTryConversion(baseType, rawVarName, tempVarName)!.Value.TryParseCondition;
@@ -240,9 +240,9 @@ internal static partial class RouteMatcherEmitter
       ? customConverterDefinition.TargetTypeName
       : $"global::{GetTargetTypeFromConverterName(customConverterDefinition.ConverterTypeName)}";
 
-    if (optionDefinition.ParameterIsOptional)
+    if (optionDefinition.ParameterIsOptional || optionDefinition.DefaultValueLiteral is "null")
     {
-      stringBuilder.AppendLine($"      {targetType}? {varName} = null;");
+      stringBuilder.AppendLine($"      {targetType}? {varName} = {optionDefinition.DefaultValueLiteral ?? "null"};");
       stringBuilder.AppendLine($"      if ({rawVarName} is not null)");
       stringBuilder.AppendLine("      {");
       stringBuilder.AppendLine($"        var {converterVarName} = new {customConverterDefinition.ConverterTypeName}();");
@@ -263,7 +263,7 @@ internal static partial class RouteMatcherEmitter
       stringBuilder.AppendLine($"        app.WriteArgumentError($\"Error: Invalid {targetType} value for option '{optionDefinition.LongForm ?? optionDefinition.ShortForm}': '{{{rawVarName}}}'\", \"{optionDefinition.LongForm ?? optionDefinition.ShortForm}\");");
       stringBuilder.AppendLine("        return 1;");
       stringBuilder.AppendLine("      }");
-      stringBuilder.AppendLine($"      {targetType} {varName} = {tempVarName} is not null ? ({targetType}){tempVarName} : default;");
+      stringBuilder.AppendLine($"      {targetType} {varName} = {tempVarName} is not null ? ({targetType}){tempVarName} : {optionDefinition.DefaultValueLiteral ?? "default"};");
     }
   }
 
@@ -282,7 +282,7 @@ internal static partial class RouteMatcherEmitter
 
     string baseEnumType = enumTypeName.EndsWith('?', StringComparison.Ordinal) ? enumTypeName[..^1] : enumTypeName;
 
-    if (optionDefinition.ParameterIsOptional)
+    if (optionDefinition.ParameterIsOptional || optionDefinition.DefaultValueLiteral is "null")
     {
       stringBuilder.AppendLine($"      {baseEnumType}? {varName} = {optionDefinition.DefaultValueLiteral ?? "null"};");
       stringBuilder.AppendLine($"      if ({rawVarName} is not null)");

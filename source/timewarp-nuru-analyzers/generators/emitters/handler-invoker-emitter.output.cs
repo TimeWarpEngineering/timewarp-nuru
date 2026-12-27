@@ -248,7 +248,7 @@ internal static partial class HandlerInvokerEmitter
             string varName = routeParameterDefinition.IsCatchAll && (!routeParameterDefinition.HasTypeConstraint || isStringTypedCatchAll)
               ? $"__{routeParameterDefinition.CamelCaseName}_{routeIndex}"
               : CSharpIdentifierUtils.BindingLocal(routeParameterDefinition.CamelCaseName);
-            args.Add(varName);
+            args.Add(RouteArgument(parameterBinding, routeParameterDefinition, varName));
             routeParamIndex++;
           }
           else
@@ -271,7 +271,7 @@ internal static partial class HandlerInvokerEmitter
             string optVarName = matchingOptionDefinition.ExpectsValue
               ? ToCamelCase(matchingOptionDefinition.ParameterName ?? matchingOptionDefinition.LongForm ?? matchingOptionDefinition.ShortForm ?? parameterBinding.ParameterName)
               : ToCamelCase(matchingOptionDefinition.LongForm ?? matchingOptionDefinition.ShortForm ?? parameterBinding.ParameterName);
-            args.Add(CSharpIdentifierUtils.BindingLocal(optVarName));
+            args.Add(RouteArgument(parameterBinding, matchingOptionDefinition, CSharpIdentifierUtils.BindingLocal(optVarName)));
           }
           else
           {
@@ -293,8 +293,25 @@ internal static partial class HandlerInvokerEmitter
     return string.Join(", ", args);
   }
 
-  private static string BuildArgumentList(HandlerDefinition handlerDefinition)
+  internal static string RouteArgument(ParameterBinding? parameterBinding, SegmentDefinition? segmentDefinition, string name)
   {
+    if (segmentDefinition is not (ParameterDefinition { IsOptional: true, IsCatchAll: false } or OptionDefinition { ParameterIsOptional: true })
+        || parameterBinding?.DefaultValueExpression is not { } literal)
+    {
+      return name;
+    }
+
+    return literal switch
+    {
+      "null" => name,
+      "default" => $"{name} ?? default({parameterBinding.ParameterTypeName})",
+      _ => $"{name} ?? {literal}"
+    };
+  }
+
+  private static string BuildArgumentList(RouteDefinition routeDefinition)
+  {
+    HandlerDefinition handlerDefinition = routeDefinition.HandlerDefinition;
     List<string> args = [];
 
     foreach (ParameterBinding parameterBinding in handlerDefinition.ParametersEquatableArray)
@@ -302,7 +319,15 @@ internal static partial class HandlerInvokerEmitter
       switch (parameterBinding.BindingSource)
       {
         case BindingSource.Parameter:
+          ParameterDefinition? parameterDefinition = routeDefinition.Parameters.FirstOrDefault(candidateParameterDefinition => candidateParameterDefinition.Name == parameterBinding.SourceName);
+          args.Add(RouteArgument(parameterBinding, parameterDefinition, CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName)));
+          break;
+
         case BindingSource.Option:
+          OptionDefinition? optionDefinition = OptionBindingMatcher.Match(routeDefinition, parameterBinding);
+          args.Add(RouteArgument(parameterBinding, optionDefinition, CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName)));
+          break;
+
         case BindingSource.Flag:
         case BindingSource.CatchAll:
           args.Add(CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName));

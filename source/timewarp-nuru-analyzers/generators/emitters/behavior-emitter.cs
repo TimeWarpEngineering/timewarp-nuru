@@ -151,7 +151,10 @@ internal static class BehaviorEmitter
           ? $"__{parameterDefinition.CamelCaseName}_{routeIndex}"
           : CSharpIdentifierUtils.BindingLocal(parameterDefinition.CamelCaseName);
 
-        stringBuilder.AppendLine($"{indent}  {propertyName} = {varName},");
+        ParameterBinding? parameterBinding = routeDefinition.HandlerDefinition.ParametersEquatableArray
+          .FirstOrDefault(candidateParameterBinding => candidateParameterBinding.BindingSource == BindingSource.Parameter && candidateParameterBinding.SourceName == parameterDefinition.Name);
+        string argument = HandlerInvokerEmitter.RouteArgument(parameterBinding, parameterDefinition, varName);
+        stringBuilder.AppendLine($"{indent}  {propertyName} = {argument},");
       }
 
       foreach (OptionDefinition optionDefinition in routeDefinition.Options)
@@ -161,7 +164,10 @@ internal static class BehaviorEmitter
           ? CSharpIdentifierUtils.BindingLocal(ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "flag"))
           : CSharpIdentifierUtils.BindingLocal(optionDefinition.ParameterName ?? ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value"));
 
-        stringBuilder.AppendLine($"{indent}  {propertyName} = {varName},");
+        ParameterBinding? parameterBinding = routeDefinition.HandlerDefinition.ParametersEquatableArray
+          .FirstOrDefault(candidateParameterBinding => ReferenceEquals(OptionBindingMatcher.Match(routeDefinition, candidateParameterBinding), optionDefinition));
+        string argument = HandlerInvokerEmitter.RouteArgument(parameterBinding, optionDefinition, varName);
+        stringBuilder.AppendLine($"{indent}  {propertyName} = {argument},");
       }
 
       stringBuilder.AppendLine($"{indent}}};");

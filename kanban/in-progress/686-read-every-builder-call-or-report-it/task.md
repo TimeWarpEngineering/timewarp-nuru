@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-extract-04:** Constructed: most DSL names are dispatched without the semantic check the Design region requires.
-- [ ] **RR-extract-05:** Constructed: configuration the generator cannot read is dropped without a diagnostic.
-- [ ] **RR-gen-model-02:** Constructed: `ConfigureServices((services, configuration) => ...)` does not compile when it uses the configuration.
+- [x] **RR-extract-04:** Constructed: most DSL names are dispatched without the semantic check the Design region requires.
+- [x] **RR-extract-05:** Constructed: configuration the generator cannot read is dropped without a diagnostic.
+- [x] **RR-gen-model-02:** Constructed: `ConfigureServices((services, configuration) => ...)` does not compile when it uses the configuration.
 
 ## What to do
 

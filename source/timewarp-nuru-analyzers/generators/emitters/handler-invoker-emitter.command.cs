@@ -358,7 +358,7 @@ internal static partial class HandlerInvokerEmitter
     HandlerDefinition handlerDefinition = routeDefinition.HandlerDefinition;
     string typeName = handlerDefinition.FullTypeName ?? "UnknownHandler";
     string methodName = handlerDefinition.MethodName ?? "Handle";
-    string args = BuildArgumentList(handlerDefinition);
+    string args = BuildArgumentList(routeDefinition);
     string awaitKeyword = handlerDefinition.IsAsync ? "await " : "";
 
     if (handlerDefinition.HandlerReturnType.HasValue)

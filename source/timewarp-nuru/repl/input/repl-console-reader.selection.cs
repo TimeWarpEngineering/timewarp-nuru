@@ -117,7 +117,7 @@ public sealed partial class ReplConsoleReader
         await SetClipboardTextAsync(selectedText).ConfigureAwait(false);
       }
 
-      ClearSelection();
+      CurrentSelection.Clear();
       RedrawLine();
     }
     else
@@ -144,8 +144,7 @@ public sealed partial class ReplConsoleReader
     UserInput = UserInput[..start] + UserInput[end..];
     CursorPosition = start;
 
-    ClearSelection();
-    ResetKillTracking();
+    CurrentSelection.Clear();
     RedrawLine();
   }
 
@@ -168,14 +167,13 @@ public sealed partial class ReplConsoleReader
       (int start, int end) = CurrentSelection.GetClampedBounds(UserInput.Length);
       UserInput = UserInput[..start] + UserInput[end..];
       CursorPosition = start;
-      ClearSelection();
+      CurrentSelection.Clear();
     }
 
     SyncToMultilineBuffer();
     InputMultilineBuffer.InsertText(clipboardText);
     SyncFromMultilineBuffer();
 
-    ResetKillTracking();
     RedrawLine();
   }
 
@@ -190,8 +188,7 @@ public sealed partial class ReplConsoleReader
     UserInput = UserInput[..start] + UserInput[end..];
     CursorPosition = start;
 
-    ClearSelection();
-    ResetKillTracking();
+    CurrentSelection.Clear();
     RedrawLine();
     return Task.CompletedTask;
   }
@@ -201,20 +198,6 @@ public sealed partial class ReplConsoleReader
     if (!CurrentSelection.IsActive && CurrentSelection.Anchor < 0)
     {
       CurrentSelection.StartAt(CursorPosition);
-    }
-  }
-
-  private void ClearSelection()
-  {
-    CurrentSelection.Clear();
-  }
-
-  private void ClearSelectionOnMovement()
-  {
-    if (CurrentSelection.IsActive)
-    {
-      ClearSelection();
-      RedrawLine();
     }
   }
 

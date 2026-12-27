@@ -30,8 +30,6 @@ public sealed partial class ReplConsoleReader
       SaveUndoState(isCharacterInput: false);
       UserInput = UserInput[..(CursorPosition - 1)] + UserInput[CursorPosition..];
       CursorPosition--;
-      TabCompletionHandler.Reset();
-      ResetKillTracking();
 
       ReplLoggerMessages.UserInputChanged(Logger, UserInput, CursorPosition, null);
       RedrawLine();
@@ -54,8 +52,6 @@ public sealed partial class ReplConsoleReader
 
       SaveUndoState(isCharacterInput: false);
       UserInput = UserInput[..CursorPosition] + UserInput[(CursorPosition + 1)..];
-      TabCompletionHandler.Reset();
-      ResetKillTracking();
 
       ReplLoggerMessages.UserInputChanged(Logger, UserInput, CursorPosition, null);
       RedrawLine();
@@ -66,18 +62,10 @@ public sealed partial class ReplConsoleReader
 
   internal Task HandleEscapeAsync()
   {
-    TabCompletionHandler.Reset();
-
-    CurrentSelection.Clear();
-
     SaveUndoState(isCharacterInput: false);
 
     UserInput = string.Empty;
     CursorPosition = 0;
-
-    PrefixSearchString = null;
-
-    ResetKillTracking();
 
     RedrawLine();
     return Task.CompletedTask;

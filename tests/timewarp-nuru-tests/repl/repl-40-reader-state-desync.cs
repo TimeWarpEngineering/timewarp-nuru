@@ -1,5 +1,6 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj
+#:package CsCheck
 
 #region Purpose
 // Regression tests for REPL console-reader state and screen desync: yank-arg loss, search over-advance, stale
@@ -24,6 +25,8 @@ return await RunAllTests();
 namespace TimeWarp.Nuru.Tests.ReplTests.ReaderStateDesync
 {
 
+using CsCheck;
+
 [TestTag("REPL")]
 [TestTag("StateDesync")]
 public class ReaderStateDesyncTests
@@ -33,6 +36,85 @@ public class ReaderStateDesyncTests
 
   private static int CountOccurrences(string haystack, string needle) =>
     haystack.Split(needle).Length - 1;
+
+  public static async Task Session_preserves_kill_ring_and_overwrite_across_prompts()
+  {
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("xun abc");
+    testTerminal.QueueKey(ConsoleKey.U, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Insert);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueKey(ConsoleKey.Y, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Home);
+    testTerminal.QueueKeys("r");
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    testTerminal.QueueLine("exit");
+
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("run {arg}")
+        .WithHandler((string arg) => $"RAN:{arg}")
+        .AsCommand()
+        .Done()
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
+      .Build();
+
+    await nuruApp.RunAsync(["--interactive"]);
+    testTerminal.OutputContains("RAN:abc").ShouldBeTrue();
+  }
+
+  public static async Task History_replacement_invalidates_yank_pop()
+  {
+    using TestTerminal testTerminal = new();
+    testTerminal.QueueKeys("long text");
+    testTerminal.QueueKey(ConsoleKey.U, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.Y, ctrl: true);
+    testTerminal.QueueKey(ConsoleKey.UpArrow);
+    testTerminal.QueueKey(ConsoleKey.Y, alt: true);
+    testTerminal.QueueKey(ConsoleKey.Enter);
+    ReplConsoleReader replConsoleReader = new(["x"], EmptyReplRouteProvider.SharedEmptyReplRouteProvider,
+      new ReplOptions(), null, testTerminal);
+
+    (await replConsoleReader.ReadLineAsync("> ")).ShouldBe("x");
+  }
+
+  public static async Task Random_editing_keys_keep_cursor_inside_text()
+  {
+    using TestTerminal testTerminal = new();
+    ReplConsoleReader replConsoleReader = new(["a", "run 'two words'", "echo ''"], EmptyReplRouteProvider.SharedEmptyReplRouteProvider,
+      new ReplOptions { EnableColors = false }, null, testTerminal);
+    PCG pcg = PCG.Parse(Check.Seed ?? "0N0XIzNsQ0O2");
+    ConsoleKeyInfo[] keys =
+    [
+      new('a', ConsoleKey.A, false, false, false), new(' ', ConsoleKey.Spacebar, false, false, false),
+      Key(ConsoleKey.Backspace), Key(ConsoleKey.Delete), Key(ConsoleKey.Home), Key(ConsoleKey.End),
+      Key(ConsoleKey.LeftArrow), Key(ConsoleKey.RightArrow), Key(ConsoleKey.LeftArrow, shift: true),
+      Key(ConsoleKey.RightArrow, shift: true), Key(ConsoleKey.A, shift: true, ctrl: true),
+      Key(ConsoleKey.U, ctrl: true), Key(ConsoleKey.W, ctrl: true), Key(ConsoleKey.K, ctrl: true),
+      Key(ConsoleKey.Y, ctrl: true), Key(ConsoleKey.Y, alt: true), Key(ConsoleKey.OemPeriod, alt: true),
+      Key(ConsoleKey.D9, alt: true), Key(ConsoleKey.Y, alt: true, ctrl: true), Key(ConsoleKey.Insert),
+      Key(ConsoleKey.Z, ctrl: true), Key(ConsoleKey.Z, ctrl: true, shift: true),
+      Key(ConsoleKey.UpArrow), Key(ConsoleKey.DownArrow), Key(ConsoleKey.F8), Key(ConsoleKey.Tab),
+      Key(ConsoleKey.R, ctrl: true), Key(ConsoleKey.S, ctrl: true), Key(ConsoleKey.Escape),
+      Key(ConsoleKey.Enter, shift: true), Key(ConsoleKey.T, ctrl: true)
+    ];
+
+    Gen<ConsoleKeyInfo> keyGen = Gen.OneOf(keys);
+    for (int line = 0; line < 32; line++)
+    {
+      replConsoleReader.BeginLine();
+      for (int step = 0; step < 128; step++)
+      {
+        bool done = await replConsoleReader.DispatchKeyAsync(keyGen.Generate(pcg, null, out _));
+        (string text, int cursor) = replConsoleReader.LineState;
+        (cursor >= 0 && cursor <= text.Length).ShouldBeTrue($"line {line}, step {step}");
+        if (done) break;
+      }
+    }
+
+    static ConsoleKeyInfo Key(ConsoleKey consoleKey, bool shift = false, bool alt = false, bool ctrl = false) =>
+      new('\0', consoleKey, shift, alt, ctrl);
+  }
 
   public static async Task Selection_clamps_stale_bounds_without_throwing()
   {
@@ -92,7 +174,7 @@ public class ReaderStateDesyncTests
         .WithHandler((string arg) => $"RAN:{arg}")
         .AsCommand()
         .Done()
-      .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -121,7 +203,7 @@ public class ReaderStateDesyncTests
         .WithHandler(() => "EXEC-STATUS")
         .AsCommand()
         .Done()
-      .AddRepl(options => { options.EnableColors = false; options.PersistHistory = false; })
+      .AddRepl(replOptions => { replOptions.EnableColors = false; replOptions.PersistHistory = false; })
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

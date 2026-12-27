@@ -53,7 +53,7 @@ public sealed class ReplSession : IDisposable
   private bool InputUnavailable;
   private bool Disposed;
 
-  private string? ActiveKeyBindingProfileName;
+  private ReplConsoleReader? ReplConsoleReader;
 
 #pragma warning disable CA2213
   private volatile CancellationTokenSource? CurrentCommandCancellationTokenSource;
@@ -212,7 +212,7 @@ public sealed class ReplSession : IDisposable
 
     if (args.Length > 0 && args[0] == "key-bindings")
     {
-      string profileName = ActiveKeyBindingProfileName
+      string profileName = ReplConsoleReader?.ProfileName
         ?? (ReplOptions.KeyBindingProfile as IKeyBindingProfile)?.Name
         ?? ReplOptions.KeyBindingProfileName;
       ReplCommands.ShowKeyBindings(args, profileName);
@@ -226,17 +226,16 @@ public sealed class ReplSession : IDisposable
   {
     if (ReplOptions.EnableArrowHistory && !Terminal.IsInputRedirected)
     {
-      ReplConsoleReader replConsoleReader = new(
+      ReplConsoleReader ??= new(
         ReplHistory.AsReadOnly,
         ReplRouteProvider,
         ReplOptions,
         LoggerFactory,
         Terminal);
-      ActiveKeyBindingProfileName = replConsoleReader.ProfileName;
 
       try
       {
-        return await replConsoleReader.ReadLineAsync(ReplOptions.Prompt).ConfigureAwait(false);
+        return await ReplConsoleReader.ReadLineAsync(ReplOptions.Prompt).ConfigureAwait(false);
       }
       catch (InvalidOperationException)
       {

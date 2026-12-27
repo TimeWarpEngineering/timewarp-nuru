@@ -12,20 +12,16 @@
 // Cursor and edit math index UserInput by UTF-16 code unit (see word-operations partial).
 // Keys with no binding that are not control characters insert as text; key lookup normalizes
 // modifiers to Ctrl/Alt/Shift only. Search mode is a separate EditMode that bypasses the table.
-// Any command that is not a kill clears kill/yank tracking so consecutive-kill appending and
-// YankPop only apply to directly adjacent commands.
+// Dispatch invalidates transient state before each command. The session owns history.
 // - Partials: cursor-movement, history, editing, search (Ctrl+R/Ctrl+S), kill-ring, undo,
 //   selection, clipboard, and word-operations each hold one handler group.
 // - Profile resolution order: explicit profile instance, then explicit non-default name, then JSON
 //   config, then Default. The resolved profile name is exposed after construction.
 // - ReadLine: Enter, Ctrl+M and Ctrl+J accept the line; handlers that signal EOF (e.g.
-//   DeleteCharOrExit on an empty line) set ShouldExitRepl, which is reset on each read. Accepted
-//   non-empty input that differs from the last entry is added to history, and the multiline
-//   buffer is cleared for the next read. In multiline mode the cursor moves to the end of the last
-//   line and UserInput is synced before returning.
+//   DeleteCharOrExit on an empty line) set ShouldExitRepl, which is reset on each read.
 // - Typing a character saves grouped undo state, replaces any selection (clamped to the current
 //   buffer because history, kill and undo can leave a stale selection end), honors overwrite mode,
-//   and clears prefix search, completion cycling and kill tracking. UserInput containing newlines
+//   and redraws the line. UserInput containing newlines
 //   (recalled multiline history) switches to multiline rendering.
 // - WriteToTerminal lets custom key-binding actions emit output (e.g. the bell for Ctrl+G).
 // - Search state saves the original input and cursor so cancel restores them; Ctrl+R searches
@@ -36,7 +32,7 @@ namespace TimeWarp.Nuru;
 
 public sealed partial class ReplConsoleReader
 {
-  private readonly List<string> History;
+  private readonly IReadOnlyList<string> History;
   private readonly IReplRouteProvider ReplRouteProvider;
   private readonly ReplOptions ReplOptions;
   private readonly SyntaxHighlighter SyntaxHighlighter;
@@ -59,8 +55,7 @@ public sealed partial class ReplConsoleReader
   private bool SearchDirectionIsReverse = true;
 
   private readonly KillRing KillRing = new();
-  private bool LastCommandWasKill;
-  private bool LastCommandWasYank;
+  private CommandKind LastCommandKind;
   private int LastYankStart;
   private int LastYankLength;
 
@@ -86,7 +81,7 @@ public sealed partial class ReplConsoleReader
     ArgumentNullException.ThrowIfNull(history);
     ArgumentNullException.ThrowIfNull(terminal);
 
-    History = history?.ToList() ?? throw new ArgumentNullException(nameof(history));
+    History = history as IReadOnlyList<string> ?? history.ToList();
     ReplRouteProvider = replRouteProvider ?? EmptyReplRouteProvider.SharedEmptyReplRouteProvider;
     ReplOptions = replOptions ?? new ReplOptions();
     SyntaxHighlighter = new SyntaxHighlighter(ReplRouteProvider, loggerFactory);
@@ -103,6 +98,7 @@ public sealed partial class ReplConsoleReader
       Logger
     );
     ProfileName = keyBindingProfile.Name;
+    RegisterCommandKinds();
     KeyBindings = keyBindingProfile.GetBindings(this);
     ExitKeys = keyBindingProfile.GetExitKeys();
   }
@@ -118,14 +114,7 @@ public sealed partial class ReplConsoleReader
     string formattedPrompt = PromptFormatter.Format(prompt, ReplOptions.EnableColors, ReplOptions.PromptColor);
     Terminal.Write(formattedPrompt);
 
-    UserInput = string.Empty;
-    CursorPosition = 0;
-    HistoryIndex = History.Count;
-    TabCompletionHandler.Reset();
-    UndoStack.Clear();
-    UndoStack.SetInitialState(string.Empty, 0);
-    InputMultilineBuffer.Clear();
-    InitializeSingleLineDisplay();
+    BeginLine();
 
     while (true)
     {
@@ -133,63 +122,39 @@ public sealed partial class ReplConsoleReader
 
       ReplLoggerMessages.KeyPressed(Logger, consoleKeyInfo.Key.ToString(), CursorPosition, null);
 
-      if (CurrentEditMode == EditMode.Search)
-      {
-        string? result = await HandleSearchModeKeyAsync(consoleKeyInfo).ConfigureAwait(false);
-        if (result is not null)
-          return result;
-
-        continue;
-      }
-
-      ConsoleModifiers normalizedConsoleModifiers = consoleKeyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift);
-      (ConsoleKey Key, ConsoleModifiers Modifiers) keyBinding = (consoleKeyInfo.Key, normalizedConsoleModifiers);
-
-      if (KeyBindings.TryGetValue(keyBinding, out Func<Task>? handler))
-      {
-        await handler().ConfigureAwait(false);
-
-        if (ShouldExitRepl)
-        {
-          ShouldExitRepl = false;
-          return null;
-        }
-
-        if (ExitKeys.Contains(keyBinding))
-        {
-          return UserInput;
-        }
-      }
-      else if (!char.IsControl(consoleKeyInfo.KeyChar))
-      {
-        HandleCharacter(consoleKeyInfo.KeyChar);
-      }
+      if (await DispatchKeyAsync(consoleKeyInfo).ConfigureAwait(false))
+        return ShouldExitRepl ? null : UserInput;
     }
+  }
+
+  internal void BeginLine()
+  {
+    UserInput = string.Empty;
+    CursorPosition = 0;
+    HistoryIndex = History.Count;
+    ShouldExitRepl = false;
+    CurrentEditMode = EditMode.Normal;
+    CurrentSelection.Clear();
+    LastCommandKind = CommandKind.Other;
+    PrepareCommand(CommandKind.Other);
+    UndoStack.Clear();
+    UndoStack.SetInitialState(string.Empty, 0);
+    InputMultilineBuffer.Clear();
+    InitializeSingleLineDisplay();
   }
 
   internal async Task HandleEnterAsync()
   {
-    if (IsMultilineMode)
-    {
-      SyncFromMultilineBuffer();
-    }
-
     await Terminal.WriteLineAsync().ConfigureAwait(false);
-
-    if (!string.IsNullOrWhiteSpace(UserInput))
-    {
-      if (History.Count == 0 || History[^1] != UserInput)
-      {
-        History.Add(UserInput);
-      }
-    }
-
     InputMultilineBuffer.Clear();
   }
 
-  internal Task HandleTabCompletionAsync(bool reverse)
+  internal Task HandleTabAsync() => HandleTabCompletionAsync(reverse: false);
+
+  internal Task HandleReverseTabAsync() => HandleTabCompletionAsync(reverse: true);
+
+  private Task HandleTabCompletionAsync(bool reverse)
   {
-    ClearSelection();
     (UserInput, CursorPosition, bool displayedCandidates) = TabCompletionHandler.HandleTab(UserInput, CursorPosition, reverse);
     if (displayedCandidates)
       AdoptPhysicalCursorAsNewSingleLineAnchor();
@@ -234,10 +199,6 @@ public sealed partial class ReplConsoleReader
       UserInput = UserInput[..CursorPosition] + charToInsert + UserInput[CursorPosition..];
       CursorPosition++;
     }
-
-    PrefixSearchString = null;
-    TabCompletionHandler.Reset();
-    ResetKillTracking();
 
     ReplLoggerMessages.UserInputChanged(Logger, UserInput, CursorPosition, null);
     RedrawLine();

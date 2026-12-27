@@ -406,7 +406,7 @@ namespace TimeWarp.Nuru.Tests.Generator.ReplServiceScopes
 
       NuruApp nuruApp = nuruAppBuilder
         .ConfigureServices(RegisterServices)
-        .AddRepl(options => options.AutoStartWhenEmpty = true)
+        .AddRepl(replOptions => replOptions.AutoStartWhenEmpty = true)
         .Map("check").WithHandler(Check).AsQuery().Done()
         .Map("ping").WithHandler(Ping).AsQuery().Done()
         .Build();

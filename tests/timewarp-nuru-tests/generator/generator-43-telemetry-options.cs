@@ -315,14 +315,14 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
 
       AddCalls(generated, "AddSource").ShouldBe(
       [
-        "__tracerBuilder.AddSource(__activitySource.Name)",
+        "__tracerBuilder.AddSource(\"TimeWarp.Nuru\")",
         "__tracerBuilder.AddSource(\"TimeWarp.Nuru.Behavior\")",
         "__tracerBuilder.AddSource(\"TimeWarp.Taratibu\")",
         "__tracerBuilder.AddSource(\"Tel43.Walk\")",
       ]);
       AddCalls(generated, "AddMeter").ShouldBe(
       [
-        "__meterBuilder.AddMeter(__meter.Name)",
+        "__meterBuilder.AddMeter(\"TimeWarp.Nuru\")",
         "__meterBuilder.AddMeter(\"TimeWarp.Nuru.Behavior\")",
         "__meterBuilder.AddMeter(\"Tel43.Meter\")",
       ]);
@@ -346,12 +346,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen43TelemetryOptions
 
       AddCalls(generated, "AddSource").ShouldBe(
       [
-        "__tracerBuilder.AddSource(__activitySource.Name)",
+        "__tracerBuilder.AddSource(\"TimeWarp.Nuru\")",
         "__tracerBuilder.AddSource(\"TimeWarp.Nuru.Behavior\")",
       ]);
       AddCalls(generated, "AddMeter").ShouldBe(
       [
-        "__meterBuilder.AddMeter(__meter.Name)",
+        "__meterBuilder.AddMeter(\"TimeWarp.Nuru\")",
         "__meterBuilder.AddMeter(\"TimeWarp.Nuru.Behavior\")",
       ]);
 

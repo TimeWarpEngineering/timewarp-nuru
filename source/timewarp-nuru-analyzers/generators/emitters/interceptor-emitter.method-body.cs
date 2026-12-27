@@ -1,5 +1,5 @@
 #region Purpose
-// InterceptorEmitter partial: route dispatch method body, exclusive gates and endpoint filtering.
+// InterceptorEmitter partial: route dispatch method body and exclusive gates.
 #endregion
 
 #region Design
@@ -9,8 +9,8 @@
 //   command (Scoped per call), with its session and command instances disposed when it returns. The REPL host
 //   must not open a command scope; nested commands open their own, and `await using` disposes that scope on
 //   every later return.
-// - Only this app's routes (plus filtered endpoints) feed the route index lookup. Using model.AllRoutes would
-//   cause route index collisions between apps.
+// - The route index lookup uses only this app's routes, which already include its selected endpoints.
+//   Keeping the lookup local prevents index collisions between apps.
 // - EmitPrepare normalizes declared --name:value options. Only configured apps filter undeclared
 //   --Section:Key=value overrides for AddCommandLine, so full sources are built after EmitPrepare.
 //   The compilation-wide syntax search and per-app constructor checks both enable full sources.
@@ -42,13 +42,6 @@
 //   mediator, exits 1 before any INuruBehavior lambda opens. TimeWarp.Mediator dispatches only handlers in
 //   its compile-time graph (this compilation plus public types in referenced assemblies, the same set Nuru's
 //   visibility scan covers), so nothing can be probed at run time. Built-ins and other routes run first.
-// - Endpoint filter priority: FilterGroupTypeNames (DiscoverEndpoints(typeof(...))) is checked before plain
-//   DiscoverEndpoints because both set DiscoverEndpoints=true; then explicit Map<T>() calls; then unfiltered
-//   DiscoverEndpoints includes all. A referenced endpoint found only through Map<T>() belongs to the app that
-//   maps it. With no discovery mode no endpoints are included, for test isolation.
-// - Group prefix stripping: the type hierarchy is root-to-leaf, so prefixes are sliced by the matched index
-//   and kept from there on; a root group match (index 0) also strips the first prefix segment, which allows
-//   subset editions from root groups. Ungrouped endpoints never match group filters.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -62,8 +55,8 @@ internal static partial class InterceptorEmitter
     stringBuilder.AppendLine("      __nuruCall.Value = new __NuruCall();");
     stringBuilder.AppendLine("    __replCommandActive = fromRepl || __isolatedCall;");
 
-    List<RouteDefinition> allRoutesOrdered = RoutesInIndexOrder(appModel, generatorModel);
-    JsonArgsEmitter.EmitPrepare(stringBuilder, appModel, allRoutesOrdered);
+    EquatableArray<RouteDefinition> routesEquatableArray = appModel.RoutesEquatableArray;
+    JsonArgsEmitter.EmitPrepare(stringBuilder, appModel, routesEquatableArray);
 
     int blankConfigurationAt = -1;
     if (appModel.HasConfiguration)
@@ -105,9 +98,9 @@ internal static partial class InterceptorEmitter
     string methodSuffix = generatorModel.AppsEquatableArray.Length > 1 ? $"_{appIndex}" : "";
 
     StringBuilder invocationBodyStringBuilder = new();
-    JsonArgsEmitter.EmitInvocationDispatch(invocationBodyStringBuilder, allRoutesOrdered, appModel, methodSuffix, loggerFactoryFieldName, generatorModel.HasGeneratedMediator);
+    JsonArgsEmitter.EmitInvocationDispatch(invocationBodyStringBuilder, routesEquatableArray, appModel, methodSuffix, loggerFactoryFieldName, generatorModel.HasGeneratedMediator);
     StringBuilder jsonBodyStringBuilder = new();
-    JsonArgsEmitter.EmitDispatch(jsonBodyStringBuilder, allRoutesOrdered, appModel, methodSuffix, loggerFactoryFieldName, generatorModel.HasGeneratedMediator, forwardRoutes: appModel.ServeRouteModel is not null);
+    JsonArgsEmitter.EmitDispatch(jsonBodyStringBuilder, routesEquatableArray, appModel, methodSuffix, loggerFactoryFieldName, generatorModel.HasGeneratedMediator, forwardRoutes: appModel.ServeRouteModel is not null);
     string forwardArgument = appModel.ServeRouteModel is not null ? ", __forwardMode" : "";
     stringBuilder.AppendLine("    if (__invocation is not null)");
     stringBuilder.AppendLine($"      return await {InvocationDispatchMethodName}{methodSuffix}(app, args, routeArgs, cancellationToken, fromRepl, {configurationArgument}, __invocation{forwardArgument}).ConfigureAwait(false);");
@@ -126,11 +119,11 @@ internal static partial class InterceptorEmitter
     EmitInteractiveFlag(stringBuilder, appModel, methodSuffix);
 
     HashSet<RouteForm> sharedPrefixHelpRoutes =
-      RouteHelpEmitter.EmitSharedPrefixHelpChecks(stringBuilder, allRoutesOrdered, 4);
+      RouteHelpEmitter.EmitSharedPrefixHelpChecks(stringBuilder, routesEquatableArray, 4);
 
-    RouteHelpEmitter.EmitGroupHelpChecks(stringBuilder, allRoutesOrdered, 4);
+    RouteHelpEmitter.EmitGroupHelpChecks(stringBuilder, routesEquatableArray, 4);
 
-    foreach ((RouteForm routeForm, int routeIndex, int formIndex) in allRoutesOrdered
+    foreach ((RouteForm routeForm, int routeIndex, int formIndex) in routesEquatableArray
       .SelectMany((routeDefinition, index) => routeDefinition.WordForms.Select((eachRouteForm, attempt) => (Form: eachRouteForm, Index: index, Attempt: attempt)))
       .OrderByDescending(entry => entry.Form.Specificity))
     {
@@ -257,101 +250,4 @@ internal static partial class InterceptorEmitter
 
   internal static bool IsMissingHandler(HandlerDefinition handlerDefinition) =>
     !handlerDefinition.HandlerVisible && !string.IsNullOrEmpty(handlerDefinition.HandlerInterfaceName);
-
-  private static ImmutableArray<RouteDefinition> FilterEndpointsForApp
-  (
-    AppModel appModel,
-    ImmutableArray<RouteDefinition> allEndpoints
-  )
-  {
-    if (!appModel.FilterGroupTypeNamesEquatableArray.IsDefaultOrEmpty && appModel.FilterGroupTypeNamesEquatableArray.Length > 0)
-    {
-      return
-      [
-        .. allEndpoints
-          .Where(routeDefinition => !routeDefinition.IsExplicitOnly && MatchesFilterGroupType(routeDefinition, appModel.FilterGroupTypeNamesEquatableArray))
-          .Select(routeDefinition => StripGroupPrefixAboveMatchedType(routeDefinition, appModel.FilterGroupTypeNamesEquatableArray))
-      ];
-    }
-
-    if (!appModel.ExplicitEndpointTypesEquatableArray.IsDefaultOrEmpty && appModel.ExplicitEndpointTypesEquatableArray.Length > 0)
-    {
-      return
-      [
-        .. allEndpoints.Where
-        (
-          routeDefinition => appModel.ExplicitEndpointTypesEquatableArray.Any
-          (
-            t => routeDefinition.HandlerDefinition.FullTypeName?.EndsWith(t, StringComparison.Ordinal) == true ||
-                 routeDefinition.HandlerDefinition.FullTypeName == t
-          )
-        )
-      ];
-    }
-
-    if (appModel.DiscoverEndpoints)
-      return [.. allEndpoints.Where(static routeDefinition => !routeDefinition.IsExplicitOnly)];
-
-    return [];
-  }
-
-  private static bool MatchesFilterGroupType
-  (
-    RouteDefinition endpointRouteDefinition,
-    ImmutableArray<string> filterTypeNames
-  )
-  {
-    if (endpointRouteDefinition.GroupTypeHierarchyEquatableArray.IsDefaultOrEmpty)
-      return false;
-
-    return endpointRouteDefinition.GroupTypeHierarchyEquatableArray.Any(typeName =>
-      filterTypeNames.Any(filterType =>
-        string.Equals(filterType, typeName, StringComparison.OrdinalIgnoreCase)));
-  }
-
-  private static RouteDefinition StripGroupPrefixAboveMatchedType
-  (
-    RouteDefinition endpointRouteDefinition,
-    ImmutableArray<string> filterTypeNames
-  )
-  {
-    if (endpointRouteDefinition.GroupTypeHierarchyEquatableArray.IsDefaultOrEmpty || string.IsNullOrEmpty(endpointRouteDefinition.GroupPrefix))
-    {
-      return endpointRouteDefinition;
-    }
-
-    int? matchedIndex = null;
-    for (int i = 0; i < endpointRouteDefinition.GroupTypeHierarchyEquatableArray.Length; i++)
-    {
-      string typeName = endpointRouteDefinition.GroupTypeHierarchyEquatableArray[i];
-      if (filterTypeNames.Any(filterType =>
-        string.Equals(filterType, typeName, StringComparison.OrdinalIgnoreCase)))
-      {
-        matchedIndex = i;
-        break;
-      }
-    }
-
-    if (matchedIndex is null)
-    {
-      return endpointRouteDefinition;
-    }
-
-    ImmutableArray<string> allPrefixes = endpointRouteDefinition.GroupWords;
-
-    if (matchedIndex.Value >= allPrefixes.Length)
-    {
-      return endpointRouteDefinition.WithStrippedGroupPrefix(null);
-    }
-
-    int startIndex = matchedIndex.Value == 0
-      ? matchedIndex.Value + 1
-      : matchedIndex.Value;
-    ImmutableArray<string> effectivePrefixes = allPrefixes[startIndex..];
-    string? effectivePrefix = effectivePrefixes.Length > 0
-      ? string.Join(" ", effectivePrefixes)
-      : null;
-
-    return endpointRouteDefinition.WithStrippedGroupPrefix(effectivePrefix);
-  }
 }

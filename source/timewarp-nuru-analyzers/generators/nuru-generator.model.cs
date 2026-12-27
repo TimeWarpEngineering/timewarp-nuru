@@ -21,9 +21,9 @@
 // - The FilterGroupTypeNames check must run before the DiscoverEndpoints check because both set
 //   DiscoverEndpoints=true.
 // - A referenced endpoint found only through Map<T>() belongs to the app that maps it.
-// - GroupTypeHierarchy is ordered root to leaf, and GroupPrefix is built in the same order, so a prefix can
-//   be sliced by hierarchy index.
-// - StripGroupPrefixAboveMatchedType keeps prefixes from the matched type onward; for a root group (index 0)
+// - A CLI binding can supply a route prefix independently of the base types.
+// - Each base type owns its whole prefix (possibly empty or multi-word). The first matching type
+//   in root-to-leaf order keeps its prefix and descendants. For a root group (index 0)
 //   it also strips the root prefix, which allows subset editions of a root group.
 #endregion
 
@@ -157,6 +157,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
       apps.Add(appModel with
       {
+        RoutesEquatableArray = combinedRoutes,
         HasConfiguration = appModel.HasConfiguration || ConstructorsUseConfiguration(appModel, combinedRoutes)
       });
     }
@@ -171,7 +172,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     GeneratorModel generatorModel = new(
       AppsEquatableArray: [.. apps],
       UserUsingsEquatableArray: userUsings,
-      EndpointsEquatableArray: allEndpoints,
       Version: assemblyMetadata.Version,
       CommitHash: assemblyMetadata.CommitHash,
       CommitDate: assemblyMetadata.CommitDate,
@@ -220,14 +220,36 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     ImmutableArray<RouteDefinition> allEndpoints
   )
   {
-    if (!appModel.FilterGroupTypeNamesEquatableArray.IsDefaultOrEmpty && appModel.FilterGroupTypeNamesEquatableArray.Length > 0)
+    if (!appModel.FilterGroupTypeNamesEquatableArray.IsDefaultOrEmpty)
     {
-      return
-      [
-        .. allEndpoints
-          .Where(routeDefinition => !routeDefinition.IsExplicitOnly && MatchesFilterGroupType(routeDefinition, appModel.FilterGroupTypeNamesEquatableArray))
-          .Select(routeDefinition => StripGroupPrefixAboveMatchedType(routeDefinition, appModel.FilterGroupTypeNamesEquatableArray))
-      ];
+      HashSet<string> filters = new(appModel.FilterGroupTypeNamesEquatableArray, StringComparer.OrdinalIgnoreCase);
+      ImmutableArray<RouteDefinition>.Builder selectedBuilder = ImmutableArray.CreateBuilder<RouteDefinition>();
+      foreach (RouteDefinition endpointRouteDefinition in allEndpoints)
+      {
+        if (endpointRouteDefinition.IsExplicitOnly)
+          continue;
+
+        for (int i = 0; i < endpointRouteDefinition.GroupTypeHierarchyEquatableArray.Length; i++)
+        {
+          if (!filters.Contains(endpointRouteDefinition.GroupTypeHierarchyEquatableArray[i].TypeName))
+            continue;
+
+          if (!endpointRouteDefinition.GroupTypeHierarchyEquatableArray.Any(group => group.Prefix.Length > 0))
+          {
+            selectedBuilder.Add(endpointRouteDefinition);
+            break;
+          }
+
+          string prefix = string.Join(" ", endpointRouteDefinition.GroupTypeHierarchyEquatableArray
+            .Skip(Math.Max(1, i))
+            .Select(group => group.Prefix)
+            .Where(prefix => prefix.Length > 0));
+          selectedBuilder.Add(endpointRouteDefinition.WithStrippedGroupPrefix(prefix.Length == 0 ? null : prefix));
+          break;
+        }
+      }
+
+      return selectedBuilder.ToImmutable();
     }
 
     if (!appModel.ExplicitEndpointTypesEquatableArray.IsDefaultOrEmpty && appModel.ExplicitEndpointTypesEquatableArray.Length > 0)
@@ -249,66 +271,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       return [.. allEndpoints.Where(static routeDefinition => !routeDefinition.IsExplicitOnly)];
 
     return [];
-  }
-
-  private static bool MatchesFilterGroupType
-  (
-    RouteDefinition endpointRouteDefinition,
-    ImmutableArray<string> filterTypeNames
-  )
-  {
-    if (endpointRouteDefinition.GroupTypeHierarchyEquatableArray.IsDefaultOrEmpty)
-      return false;
-
-    return endpointRouteDefinition.GroupTypeHierarchyEquatableArray.Any(typeName =>
-      filterTypeNames.Any(filterType =>
-        string.Equals(filterType, typeName, StringComparison.OrdinalIgnoreCase)));
-  }
-
-  private static RouteDefinition StripGroupPrefixAboveMatchedType
-  (
-    RouteDefinition endpointRouteDefinition,
-    ImmutableArray<string> filterTypeNames
-  )
-  {
-    if (endpointRouteDefinition.GroupTypeHierarchyEquatableArray.IsDefaultOrEmpty || string.IsNullOrEmpty(endpointRouteDefinition.GroupPrefix))
-    {
-      return endpointRouteDefinition;
-    }
-
-    int? matchedIndex = null;
-    for (int i = 0; i < endpointRouteDefinition.GroupTypeHierarchyEquatableArray.Length; i++)
-    {
-      string typeName = endpointRouteDefinition.GroupTypeHierarchyEquatableArray[i];
-      if (filterTypeNames.Any(filterType =>
-        string.Equals(filterType, typeName, StringComparison.OrdinalIgnoreCase)))
-      {
-        matchedIndex = i;
-        break;
-      }
-    }
-
-    if (matchedIndex is null)
-    {
-      return endpointRouteDefinition;
-    }
-
-    ImmutableArray<string> allPrefixes = endpointRouteDefinition.GroupWords;
-
-    if (matchedIndex.Value >= allPrefixes.Length)
-    {
-      return endpointRouteDefinition.WithStrippedGroupPrefix(null);
-    }
-
-    int startIndex = matchedIndex.Value == 0
-      ? matchedIndex.Value + 1
-      : matchedIndex.Value;
-    ImmutableArray<string> effectivePrefixes = allPrefixes[startIndex..];
-    string? effectivePrefix = effectivePrefixes.Length > 0
-      ? string.Join(" ", effectivePrefixes)
-      : null;
-
-    return endpointRouteDefinition.WithStrippedGroupPrefix(effectivePrefix);
   }
 
   private static EquatableArray<InterceptSiteGroup> MergeInterceptSites(

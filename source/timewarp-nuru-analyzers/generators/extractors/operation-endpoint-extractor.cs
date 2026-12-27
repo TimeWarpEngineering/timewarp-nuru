@@ -127,7 +127,14 @@ internal static partial class EndpointExtractor
   }
 
   private static GroupInfo WithoutRoutePrefix(GroupInfo groupInfo) =>
-    groupInfo with { FullPrefix = null, GroupAliases = [], GroupPrefixes = [], GroupDescriptions = [] };
+    groupInfo with
+    {
+      TypeHierarchy = [.. groupInfo.TypeHierarchy.Select(group => (group.TypeName, ""))],
+      FullPrefix = null,
+      GroupAliases = [],
+      GroupPrefixes = [],
+      GroupDescriptions = []
+    };
 
   private static GroupInfo ApplyCliBindingGroup(GroupInfo groupInfo, INamedTypeSymbol classNamedTypeSymbol)
   {

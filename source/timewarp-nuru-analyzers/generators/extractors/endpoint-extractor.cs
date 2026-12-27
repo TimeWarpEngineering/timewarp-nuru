@@ -5,7 +5,7 @@
 
 #region Design
 // ENDPOINT SCOPING: All [NuruRoute] classes in a compilation are collected globally by the
-// source generator. They are filtered per-app via FilterEndpointsForApp() during emission.
+// source generator. FilterEndpointsForApp selects endpoints once per app when the generator builds the model.
 // .DiscoverEndpoints() includes ALL endpoints; .Map<T>() includes only that type.
 // Extraction runs on the type symbol, so a referenced-assembly type (ReferencedEndpointLocator)
 // goes through the same code. A diagnostic whose attribute syntax is not in this compilation

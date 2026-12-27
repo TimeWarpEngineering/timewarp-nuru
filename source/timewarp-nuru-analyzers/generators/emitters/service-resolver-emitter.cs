@@ -113,9 +113,9 @@ internal static class ServiceResolverEmitter
 
     if (!httpClientConfigurations.IsDefaultOrEmpty)
     {
-      string normalizedTypeName = NormalizeTypeName(typeName);
+      string normalizedTypeName = CSharpIdentifierUtils.WithoutGlobalPrefix(typeName);
       HttpClientConfiguration? httpClientConfiguration = httpClientConfigurations.FirstOrDefault(eachHttpClientConfiguration =>
-        eachHttpClientConfiguration.ServiceTypeName is not null && NormalizeTypeName(eachHttpClientConfiguration.ServiceTypeName) == normalizedTypeName);
+        eachHttpClientConfiguration.ServiceTypeName is not null && CSharpIdentifierUtils.WithoutGlobalPrefix(eachHttpClientConfiguration.ServiceTypeName) == normalizedTypeName);
 
       if (httpClientConfiguration?.ImplementationTypeName is not null)
       {
@@ -137,23 +137,16 @@ internal static class ServiceResolverEmitter
         return serviceDefinition;
     }
 
-    string normalizedTypeName = NormalizeTypeName(typeName);
+    string normalizedTypeName = CSharpIdentifierUtils.WithoutGlobalPrefix(typeName);
     foreach (ServiceDefinition serviceDefinition in services)
     {
       if (!serviceDefinition.CanConstruct)
         continue;
-      if (NormalizeTypeName(serviceDefinition.ServiceTypeName) == normalizedTypeName)
+      if (CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ServiceTypeName) == normalizedTypeName)
         return serviceDefinition;
     }
 
     return null;
-  }
-
-  private static string NormalizeTypeName(string typeName)
-  {
-    return typeName.StartsWith("global::", StringComparison.Ordinal)
-      ? typeName[8..]
-      : typeName;
   }
 
   internal static bool IsConfigurationType(string typeName)
@@ -275,10 +268,7 @@ internal static class ServiceResolverEmitter
 
   private static string GetShortTypeName(string fullTypeName)
   {
-    string typeName = fullTypeName;
-
-    if (typeName.StartsWith("global::", StringComparison.Ordinal))
-      typeName = typeName[8..];
+    string typeName = CSharpIdentifierUtils.WithoutGlobalPrefix(fullTypeName);
 
     int lastDot = typeName.LastIndexOf('.', StringComparison.Ordinal);
     if (lastDot >= 0)
@@ -289,10 +279,7 @@ internal static class ServiceResolverEmitter
 
   private static string GetConfigurationSectionKey(string innerTypeName)
   {
-    string className = innerTypeName;
-
-    if (className.StartsWith("global::", StringComparison.Ordinal))
-      className = className[8..];
+    string className = CSharpIdentifierUtils.WithoutGlobalPrefix(innerTypeName);
 
     int lastDot = className.LastIndexOf('.', StringComparison.Ordinal);
     if (lastDot >= 0)

@@ -5,7 +5,7 @@
 #region Design
 // The parser is split across parser.segments.cs, parser.validation.cs and parser.navigation.cs.
 // Errors do not stop parsing: a segment error is recorded, the parser resynchronises and carries on,
-// so one bad segment does not hide later ones. After parsing, the SemanticValidator runs on the tree.
+// so one bad segment does not hide later ones.
 // Adjacent parameter blocks with no whitespace, such as a-b braces back to back, are rejected, and the
 // error spans the whole second parameter so editor squiggles cover the segment. That diagnostic is
 // recorded even when parsing later throws, and the check itself does not throw.
@@ -38,7 +38,9 @@ internal sealed partial class Parser : IParser
   public Parser() { }
 #endif
 
-  public ParseResult<Syntax> Parse(string pattern)
+  public ParseResult<Syntax> Parse(string pattern) => Parse(pattern, validatePattern: true);
+
+  internal ParseResult<Syntax> Parse(string pattern, bool validatePattern)
   {
     ArgumentNullException.ThrowIfNull(pattern);
 
@@ -66,7 +68,7 @@ internal sealed partial class Parser : IParser
     List<SegmentSyntax> segments = ParsePattern();
     Syntax syntax = new(segments);
 
-    IReadOnlyList<SemanticError>? semanticErrors = SemanticValidator.Validate(syntax);
+    IReadOnlyList<SemanticError>? semanticErrors = validatePattern ? new PatternErrors().Collect(syntax) : null;
 
     ParseResult<Syntax> parseResult = new()
     {

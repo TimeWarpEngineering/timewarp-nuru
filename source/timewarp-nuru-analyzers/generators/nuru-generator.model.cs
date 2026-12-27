@@ -88,16 +88,21 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       .SelectMany(eachAppModel => eachAppModel.UserUsingsEquatableArray)
       .Distinct()];
 
-    ImmutableArray<RouteDefinition> allEndpoints = [.. endpoints
+    ImmutableArray<RouteDefinition> allEndpoints = ModelValidator.ValidatePatterns(endpoints
       .OfType<RouteDefinition>()
-      .DistinctBy(routeDefinition => routeDefinition.HandlerDefinition.FullTypeName ?? routeDefinition.EffectivePattern)];
+      .DistinctBy(routeDefinition => routeDefinition.HandlerDefinition.FullTypeName ?? routeDefinition.EffectivePattern),
+      routeLocations, allDiagnostics);
 
     int appFileCount = DiscoverEndpointsValidator.CountAppFiles(uniqueApps.Values);
 
     HashSet<string>? registeredResults = isDesignTimeBuild ? null : GetRegisteredJsonResults(compilation);
     List<AppModel> apps = [];
-    foreach (AppModel appModel in uniqueApps.Values)
+    foreach (AppModel extractedAppModel in uniqueApps.Values)
     {
+      AppModel appModel = extractedAppModel with
+      {
+        RoutesEquatableArray = ModelValidator.ValidatePatterns(extractedAppModel.RoutesEquatableArray, routeLocations, allDiagnostics)
+      };
       ImmutableArray<RouteDefinition> endpointsForApp = FilterEndpointsForApp(appModel, allEndpoints);
 
       allDiagnostics.AddRange(

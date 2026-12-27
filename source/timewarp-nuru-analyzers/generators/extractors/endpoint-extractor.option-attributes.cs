@@ -11,7 +11,6 @@
 // - A collection property repeats from its type even when IsRepeated is false.
 // - Repeated-option detection uses ITypeSymbol inspection, not substring matching, which would false-positive
 //   on user types like MyApp.IListManager. string is IEnumerable<char> but is never repeated.
-// - The long-form option name helper must match ExtractOptionFromAttribute.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -188,24 +187,5 @@ internal static partial class EndpointExtractor
       "global::System.Net.IPAddress" or "System.Net.IPAddress" or "IPAddress" => "ipaddress",
       _ => null
     };
-  }
-
-  private static string ExtractOptionLongForm(AttributeData attributeData, string propertyName)
-  {
-    string longForm = propertyName.ToLowerInvariant();
-
-    if (attributeData.ConstructorArguments.Length > 0 && attributeData.ConstructorArguments[0].Value is string ctorLongForm)
-      longForm = ctorLongForm.TrimStart('-');
-
-    foreach (KeyValuePair<string, TypedConstant> namedArgumentKeyValuePair in attributeData.NamedArguments)
-    {
-      if (namedArgumentKeyValuePair.Key == "LongName")
-      {
-        longForm = (namedArgumentKeyValuePair.Value.Value as string)?.TrimStart('-') ?? longForm;
-        break;
-      }
-    }
-
-    return longForm;
   }
 }

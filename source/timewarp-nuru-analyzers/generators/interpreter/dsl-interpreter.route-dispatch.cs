@@ -8,8 +8,7 @@
 // - DiscoverEndpoints with arguments takes only the typeof() expressions it can resolve to a named type.
 // - WithName is dispatched only after a semantic check that it is a DSL builder method, so unrelated methods
 //   of the same name (CustomKeyBindingProfile.WithName) are not misrouted.
-// - Map validates the pattern and the handler expression, mapping parse and semantic errors to diagnostics
-//   rather than throwing.
+// - Map reports syntax errors. ModelValidator checks the completed route pattern.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -120,18 +119,6 @@ public sealed partial class DslInterpreter
           }
         }
       }
-
-      if (patternParseResult.SemanticErrors is not null)
-      {
-        foreach (SemanticError semanticError in patternParseResult.SemanticErrors)
-        {
-          Diagnostic? diagnostic = MapSemanticErrorToDiagnostic(semanticError, pattern, patternLocation);
-          if (diagnostic is not null)
-          {
-            CollectedDiagnostics.Add(diagnostic);
-          }
-        }
-      }
     }
 
     return irRouteSource.Map(pattern);
@@ -181,41 +168,6 @@ public sealed partial class DslInterpreter
 
       AdjacentParametersError =>
         Diagnostic.Create(DiagnosticDescriptors.AdjacentParametersDiagnosticDescriptor, location, "{a} {b}", "{a}{b}"),
-
-      _ => null
-    };
-  }
-
-  private static Diagnostic? MapSemanticErrorToDiagnostic(SemanticError semanticError, string pattern, Location location)
-  {
-    return semanticError switch
-    {
-      DuplicateParameterNamesError eDuplicateParameterNamesError =>
-        Diagnostic.Create(DiagnosticDescriptors.DuplicateParameterNamesDiagnosticDescriptor, location, eDuplicateParameterNamesError.ParameterName),
-
-      ConflictingOptionalParametersError eConflictingOptionalParametersError =>
-        Diagnostic.Create(DiagnosticDescriptors.ConflictingOptionalParametersDiagnosticDescriptor, location, string.Join(", ", eConflictingOptionalParametersError.ConflictingParameters)),
-
-      CatchAllNotAtEndError eCatchAllNotAtEndError =>
-        Diagnostic.Create(DiagnosticDescriptors.CatchAllNotAtEndDiagnosticDescriptor, location, eCatchAllNotAtEndError.CatchAllParameter, eCatchAllNotAtEndError.FollowingSegment),
-
-      MixedCatchAllWithOptionalError eMixedCatchAllWithOptionalError =>
-        Diagnostic.Create(DiagnosticDescriptors.MixedCatchAllWithOptionalDiagnosticDescriptor, location, string.Join(", ", eMixedCatchAllWithOptionalError.OptionalParams), eMixedCatchAllWithOptionalError.CatchAllParam),
-
-      DuplicateOptionAliasError eDuplicateOptionAliasError =>
-        Diagnostic.Create(DiagnosticDescriptors.DuplicateOptionAliasDiagnosticDescriptor, location, eDuplicateOptionAliasError.Alias, string.Join(", ", eDuplicateOptionAliasError.ConflictingOptions)),
-
-      OptionalBeforeRequiredError eOptionalBeforeRequiredError =>
-        Diagnostic.Create(DiagnosticDescriptors.OptionalBeforeRequiredDiagnosticDescriptor, location, eOptionalBeforeRequiredError.OptionalParam, eOptionalBeforeRequiredError.RequiredParam),
-
-      InvalidEndOfOptionsSeparatorError eInvalidEndOfOptionsSeparatorError =>
-        Diagnostic.Create(DiagnosticDescriptors.InvalidEndOfOptionsSeparatorDiagnosticDescriptor, location, eInvalidEndOfOptionsSeparatorError.Reason),
-
-      OptionsAfterEndOfOptionsSeparatorError eOptionsAfterEndOfOptionsSeparatorError =>
-        Diagnostic.Create(DiagnosticDescriptors.OptionsAfterEndOfOptionsSeparatorDiagnosticDescriptor, location, eOptionsAfterEndOfOptionsSeparatorError.Option),
-
-      RawCatchAllNotAloneError eRawCatchAllNotAloneError =>
-        Diagnostic.Create(DiagnosticDescriptors.RawCatchAllNotAloneDiagnosticDescriptor, location, eRawCatchAllNotAloneError.CatchAllParam),
 
       _ => null
     };

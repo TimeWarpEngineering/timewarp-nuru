@@ -13,6 +13,22 @@ namespace TimeWarp.Nuru.Validation;
 
 internal static class ModelValidator
 {
+  public static ImmutableArray<RouteDefinition> ValidatePatterns(
+    IEnumerable<RouteDefinition> routes,
+    IReadOnlyDictionary<string, Location> routeLocations,
+    List<Diagnostic> diagnostics)
+  {
+    ImmutableArray<RouteDefinition>.Builder validRoutesBuilder = ImmutableArray.CreateBuilder<RouteDefinition>();
+    foreach (RouteDefinition routeDefinition in routes)
+    {
+      RoutePatternValidator routePatternValidator = new(RouteLocationLookup.FindOrNone(routeDefinition, routeLocations), diagnostics);
+      if (routePatternValidator.IsValid(routeDefinition))
+        validRoutesBuilder.Add(routeDefinition);
+    }
+
+    return validRoutesBuilder.ToImmutable();
+  }
+
   public static ImmutableArray<Diagnostic> Validate(
     AppModel appModel,
     IReadOnlyDictionary<string, Location> routeLocations,

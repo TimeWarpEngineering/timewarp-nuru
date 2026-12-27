@@ -1,5 +1,5 @@
 #region Purpose
-// Extracts route segments from pattern strings using the existing PatternParser.
+// Extracts route segments from pattern strings using the syntax parser.
 #endregion
 
 #region Design
@@ -18,20 +18,9 @@ namespace TimeWarp.Nuru.Generators;
 
 internal sealed record PatternParseResult(
   ImmutableArray<SegmentDefinition> Segments,
-  IReadOnlyList<ParseError>? ParseErrors,
-  IReadOnlyList<SemanticError>? SemanticErrors)
+  IReadOnlyList<ParseError>? ParseErrors)
 {
-  public bool Success => (ParseErrors is null || ParseErrors.Count == 0) &&
-                         (SemanticErrors is null || SemanticErrors.Count == 0);
-
-  public static PatternParseResult Ok(ImmutableArray<SegmentDefinition> segments) =>
-    new(segments, null, null);
-
-  public static PatternParseResult Failed(
-    ImmutableArray<SegmentDefinition> segments,
-    IReadOnlyList<ParseError>? parseErrors,
-    IReadOnlyList<SemanticError>? semanticErrors) =>
-    new(segments, parseErrors, semanticErrors);
+  public bool Success => ParseErrors is null;
 }
 
 internal static class PatternStringExtractor
@@ -45,35 +34,13 @@ internal static class PatternStringExtractor
   public static PatternParseResult ExtractSegmentsWithErrors(string pattern)
   {
     if (string.IsNullOrWhiteSpace(pattern))
-      return PatternParseResult.Ok([]);
-
-    bool success = PatternParser.TryParse(
-      pattern,
-      out _,
-      out IReadOnlyList<ParseError>? parseErrors,
-      out IReadOnlyList<SemanticError>? semanticErrors);
-
-    if (!success)
-    {
-      return PatternParseResult.Failed(
-        [],
-        parseErrors,
-        semanticErrors);
-    }
+      return new([], null);
 
     Parser parser = new();
-    ParseResult<Syntax> parseResult = parser.Parse(pattern);
-
-    if (!parseResult.Success || parseResult.Value is null)
-    {
-      return PatternParseResult.Failed(
-        [],
-        parseErrors,
-        semanticErrors);
-    }
-
-    ImmutableArray<SegmentDefinition> segments = ConvertSyntaxSegments(parseResult.Value.Segments);
-    return PatternParseResult.Ok(segments);
+    ParseResult<Syntax> parseResult = parser.Parse(pattern, validatePattern: false);
+    return parseResult.Success && parseResult.Value is not null
+      ? new(ConvertSyntaxSegments(parseResult.Value.Segments), null)
+      : new([], parseResult.ParseErrors);
   }
 
   private static ImmutableArray<SegmentDefinition> ConvertSyntaxSegments(IReadOnlyList<SegmentSyntax> segments)

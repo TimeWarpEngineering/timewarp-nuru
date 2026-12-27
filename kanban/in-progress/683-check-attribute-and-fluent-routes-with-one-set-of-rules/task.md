@@ -6,10 +6,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-parsing-04:** Constructed: an optional value before a required segment passes validation and then crashes.
-- [ ] **RR-parsing-05:** Constructed: attribute endpoints skip the pattern rules that fluent routes must pass.
-- [ ] **RR-parsing-06:** Constructed: two names that become the same C# member are not reported.
-- [ ] **RR-extract-11:** Route segments and property bindings come from two parallel walks.
+- [x] **RR-parsing-04:** Constructed: an optional value before a required segment passes validation and then crashes.
+- [x] **RR-parsing-05:** Constructed: attribute endpoints skip the pattern rules that fluent routes must pass.
+- [x] **RR-parsing-06:** Constructed: two names that become the same C# member are not reported.
+- [x] **RR-extract-11:** Route segments and property bindings come from two parallel walks.
 
 ## What to do
 

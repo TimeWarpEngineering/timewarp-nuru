@@ -10,8 +10,6 @@
 // - NURU_H004: Local functions and inaccessible method groups
 // - NURU_H006: Discard parameters in lambdas
 //
-// This replaces the syntax-level NuruHandlerAnalyzer with model-level validation
-// that integrates with the unified NuruAnalyzer.
 // - Closure detection walks DescendantNodesAndSelf, not DescendantNodes, so a body that is a single
 //   identifier such as `() => capturedLocal` is checked; DescendantNodes excludes the body node itself and
 //   silently missed that capture.
@@ -90,7 +88,7 @@ internal static class HandlerValidator
       }
     }
 
-    List<string> capturedVariables = DetectAnonymousMethodClosures(anonymousMethodExpressionSyntax, semanticModel);
+    List<string> capturedVariables = DetectClosures(anonymousMethodExpressionSyntax, semanticModel);
 
     if (capturedVariables.Count > 0)
     {
@@ -197,15 +195,15 @@ internal static class HandlerValidator
   }
 
   private static List<string> DetectClosures(
-    LambdaExpressionSyntax lambdaExpressionSyntax,
+    AnonymousFunctionExpressionSyntax anonymousFunctionExpressionSyntax,
     SemanticModel semanticModel)
   {
     List<string> capturedVariables = [];
 
-    if (lambdaExpressionSyntax.Body is null)
+    if (anonymousFunctionExpressionSyntax.Body is null)
       return capturedVariables;
 
-    foreach (IdentifierNameSyntax identifierNameSyntax in lambdaExpressionSyntax.Body.DescendantNodesAndSelf()
+    foreach (IdentifierNameSyntax identifierNameSyntax in anonymousFunctionExpressionSyntax.Body.DescendantNodesAndSelf()
       .OfType<IdentifierNameSyntax>())
     {
       string name = identifierNameSyntax.Identifier.Text;
@@ -237,75 +235,7 @@ internal static class HandlerValidator
       switch (symbol)
       {
         case ILocalSymbol or IParameterSymbol:
-          if (!IsDeclaredWithin(symbol, lambdaExpressionSyntax))
-          {
-            capturedVariables.Add(name);
-          }
-
-          break;
-
-        case IFieldSymbol fieldSymbol when !fieldSymbol.IsStatic:
-          capturedVariables.Add($"this.{name}");
-          break;
-
-        case IPropertySymbol propertySymbol when !propertySymbol.IsStatic:
-          capturedVariables.Add($"this.{name}");
-          break;
-
-        case IMethodSymbol:
-        case IFieldSymbol { IsStatic: true }:
-        case IPropertySymbol { IsStatic: true }:
-        case INamedTypeSymbol:
-        case INamespaceSymbol:
-          break;
-      }
-    }
-
-    return capturedVariables;
-  }
-
-  private static List<string> DetectAnonymousMethodClosures(
-    AnonymousMethodExpressionSyntax anonymousMethodExpressionSyntax,
-    SemanticModel semanticModel)
-  {
-    List<string> capturedVariables = [];
-
-    if (anonymousMethodExpressionSyntax.Block is null)
-      return capturedVariables;
-
-    foreach (IdentifierNameSyntax identifierNameSyntax in anonymousMethodExpressionSyntax.Block.DescendantNodes()
-      .OfType<IdentifierNameSyntax>())
-    {
-      string name = identifierNameSyntax.Identifier.Text;
-
-      if (identifierNameSyntax.Parent is MemberAccessExpressionSyntax memberAccessExpressionSyntax && memberAccessExpressionSyntax.Name == identifierNameSyntax)
-        continue;
-
-      if (identifierNameSyntax.Parent is MemberBindingExpressionSyntax memberBindingExpressionSyntax && memberBindingExpressionSyntax.Name == identifierNameSyntax)
-        continue;
-
-      if (identifierNameSyntax.Parent is NameColonSyntax nameColonSyntax && nameColonSyntax.Name == identifierNameSyntax)
-        continue;
-
-      if (identifierNameSyntax.Parent is NameEqualsSyntax nameEqualsSyntax && nameEqualsSyntax.Name == identifierNameSyntax)
-        continue;
-
-      if (IsObjectInitializerTarget(identifierNameSyntax))
-        continue;
-
-      SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(identifierNameSyntax);
-      ISymbol? symbol = symbolInfo.Symbol;
-
-      if (symbol is null)
-      {
-        capturedVariables.Add(name);
-        continue;
-      }
-
-      switch (symbol)
-      {
-        case ILocalSymbol or IParameterSymbol:
-          if (!IsDeclaredWithin(symbol, anonymousMethodExpressionSyntax))
+          if (!IsDeclaredWithin(symbol, anonymousFunctionExpressionSyntax))
           {
             capturedVariables.Add(name);
           }

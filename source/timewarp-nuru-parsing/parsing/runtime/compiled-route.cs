@@ -32,7 +32,4 @@ public class CompiledRoute
 
   public IReadOnlyList<OptionMatcher> OptionMatchers =>
     field ??= Segments.OfType<OptionMatcher>().ToArray();
-
-  public IReadOnlyList<OptionMatcher> RepeatedOptions =>
-    field ??= OptionMatchers.Where(optionMatcher => optionMatcher.IsRepeated).ToArray();
 }

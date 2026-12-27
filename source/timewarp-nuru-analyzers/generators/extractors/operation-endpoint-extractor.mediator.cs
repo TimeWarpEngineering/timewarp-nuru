@@ -50,8 +50,8 @@ internal static partial class EndpointExtractor
 
     string handlerInterface = $"global::TimeWarp.Mediator.IRequestHandler<{commandTypeName}, {responseTypeName}>";
 
-    string? renderer = FindRenderer(compilation, successTypeName, requestNamedTypeSymbol);
-    string? problemRenderer = problem ? FindRenderer(compilation, ProblemDetailsMetadataTypeName, requestNamedTypeSymbol) : null;
+    string? renderer = FindRenderer(compilation, successTypeName);
+    string? problemRenderer = problem ? FindRenderer(compilation, ProblemDetailsMetadataTypeName) : null;
     return new ResponseShape(handlerReturnType, problem, successTypeName, renderer, handlerInterface, problemRenderer, successResultValueKind);
   }
 
@@ -214,11 +214,10 @@ internal static partial class EndpointExtractor
   }
 
   internal static string? FindProblemRenderer(Compilation compilation) =>
-    FindRenderer(compilation, ProblemDetailsMetadataTypeName, requestNamedTypeSymbol: null);
+    FindRenderer(compilation, ProblemDetailsMetadataTypeName);
 
-  private static string? FindRenderer(Compilation? compilation, string successTypeName, INamedTypeSymbol? requestNamedTypeSymbol)
+  private static string? FindRenderer(Compilation? compilation, string successTypeName)
   {
-    _ = requestNamedTypeSymbol;
     if (compilation is null)
       return null;
 

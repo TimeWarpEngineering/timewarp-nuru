@@ -7,7 +7,6 @@ Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 NURU_P001 | RoutePattern.Syntax | Error | Invalid parameter syntax
 NURU_P002 | RoutePattern.Syntax | Error | Unbalanced braces in route pattern
-NURU_P003 | RoutePattern.Syntax | Error | Invalid option format
 NURU_P004 | RoutePattern.Syntax | Error | Invalid type constraint
 NURU_P005 | RoutePattern.Syntax | Error | Invalid character in route pattern
 NURU_P006 | RoutePattern.Syntax | Error | Unexpected token in route pattern
@@ -41,7 +40,7 @@ NURU_H007 | Handler.Validation | Warning | ILogger<T> injected without logging c
 NURU_H008 | Handler.Validation | Warning | No handler visible for operation
 NURU_H009 | Handler.Validation | Error | Endpoint type has no callable constructor
 NURU_H010 | Handler.Validation | Warning | Route result has no JSON registration
-NURU_I001 | Interception | Warning | RunAsync() call is not intercepted
+NURU_I001 | Interception | Warning | Entry point call is not intercepted
 NURU_I002 | Interception | Warning | Top-level RunAsync() result is discarded
 NURU_D001 | Nuru.Builder | Error | Unreadable builder argument
 NURU_T001 | Telemetry | Warning | UseTelemetry option value is not a compile-time constant

@@ -53,7 +53,6 @@ using RoslynSyntaxNode = Microsoft.CodeAnalysis.SyntaxNode;
 
 internal static partial class EndpointExtractor
 {
-  private const string NuruRouteAttributeName = "NuruRoute";
   private const string NuruRouteAliasAttributeName = "NuruRouteAlias";
   private const string NuruRouteExampleAttributeName = "NuruRouteExample";
   private const string DestructiveAttributeFullName = "TimeWarp.Contracts.DestructiveAttribute";

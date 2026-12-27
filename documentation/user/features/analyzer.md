@@ -54,22 +54,20 @@ builder.Map("deploy {env}").WithHandler(handler).AsCommand().Done();
 
 ### NURU_P002: Unbalanced Braces
 
-**Problem**: Missing opening or closing brace
+**Problem**: Missing closing brace
 
 ```csharp
 // ❌ Error: Missing closing brace
 builder.Map("deploy {env").WithHandler(handler).AsCommand().Done();
 
-// ❌ Error: Missing opening brace
+// ❌ NURU_P006: Unexpected closing brace
 builder.Map("deploy env}").WithHandler(handler).AsCommand().Done();
 
 // ✅ Correct
 builder.Map("deploy {env}").WithHandler(handler).AsCommand().Done();
 ```
 
-### NURU_P003: Invalid Option Format
-
-**Problem**: Malformed option syntax
+### Option syntax
 
 ```csharp
 // ✅ Correct: Double-dash for long options
@@ -350,7 +348,6 @@ There is no `NURU_DEBUG` diagnostic id.
 |------|-------------|
 | NURU_P001 | Invalid parameter syntax (wrong brackets) |
 | NURU_P002 | Unbalanced braces |
-| NURU_P003 | Invalid option format |
 | NURU_P004 | Invalid type constraint |
 | NURU_P005 | Invalid character in pattern |
 | NURU_P006 | Unexpected token |

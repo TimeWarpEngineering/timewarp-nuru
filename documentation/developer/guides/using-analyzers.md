@@ -35,22 +35,22 @@ builder.Map("deploy {env}").WithHandler(handler).AsCommand().Done();
 ```
 
 ### NURU_P002: Unbalanced Braces
-Catches missing opening or closing braces in parameters.
+Catches missing closing braces in parameters.
 
 ```csharp
 // ❌ Error: Missing closing brace
 builder.Map("deploy {env").WithHandler(handler).AsCommand().Done();
 
-// ❌ Error: Missing opening brace
+// ❌ NURU_P006: Unexpected closing brace
 builder.Map("deploy env}").WithHandler(handler).AsCommand().Done();
 
 // ✅ Correct
 builder.Map("deploy {env}").WithHandler(handler).AsCommand().Done();
 ```
 
-### NURU_P003: Invalid Option Format
+### Option syntax
 
-The diagnostic message is “options must start with '--' or '-'”. A token that already starts with `-` or `--` is an option. That includes multi-character single-dash names.
+A token that already starts with `-` or `--` is an option. That includes multi-character single-dash names.
 
 ```csharp
 // ✅ Correct: Double-dash for long options
@@ -67,7 +67,7 @@ builder.Map("build -bl").WithHandler(handler).AsCommand().Done();
 builder.Map("build --verbose,-v").WithHandler(handler).AsCommand().Done();
 ```
 
-Matching is exact, so POSIX-style flag grouping (`-la` meaning `-l` and `-a`) is not supported. The current parser does not construct `InvalidOptionFormatError` for a dash-prefixed token.
+Matching is exact, so POSIX-style flag grouping (`-la` meaning `-l` and `-a`) is not supported.
 
 ### NURU_P004: Invalid Type Constraint
 

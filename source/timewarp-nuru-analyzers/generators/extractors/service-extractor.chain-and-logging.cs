@@ -1,5 +1,5 @@
 #region Purpose
-// ServiceExtractor partial: builder chain extraction and AddLogging configuration extraction.
+// ServiceExtractor partial: AddLogging configuration extraction.
 #endregion
 
 #region Design
@@ -19,28 +19,6 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class ServiceExtractor
 {
-  public static ServiceExtractionResult ExtractFromChain
-  (
-    IEnumerable<InvocationExpressionSyntax> builderChain,
-    SemanticModel semanticModel,
-    CancellationToken cancellationToken
-  )
-  {
-    ServiceExtractionResult serviceExtractionResult = ServiceExtractionResult.EmptyServiceExtractionResult;
-
-    foreach (InvocationExpressionSyntax invocationExpressionSyntax in builderChain)
-    {
-      string? methodName = GetMethodName(invocationExpressionSyntax);
-      if (methodName == "ConfigureServices")
-      {
-        ServiceExtractionResult extractedServiceExtractionResult = Extract(invocationExpressionSyntax, semanticModel, cancellationToken);
-        serviceExtractionResult = serviceExtractionResult.Merge(extractedServiceExtractionResult);
-      }
-    }
-
-    return serviceExtractionResult;
-  }
-
   public static LoggingConfiguration? ExtractLoggingConfiguration
   (
     InvocationExpressionSyntax configureServicesInvocationExpressionSyntax,

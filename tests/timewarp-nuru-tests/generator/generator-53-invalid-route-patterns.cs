@@ -122,10 +122,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen53InvalidRoutePatterns
 
     public static async Task Should_still_diagnose_unbalanced_brace_and_not_emit_route()
     {
-      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator("greet {name");
-
-      AllDiagnostics(generatorDriverRunResult).ShouldContain(diagnostic => diagnostic.Id.StartsWith("NURU_P", StringComparison.Ordinal));
-      GeneratedCode(generatorDriverRunResult).ShouldNotContain("// Route: greet {name\n");
+      AssertDiagnosedAndNotEmitted("greet {name", "NURU_P002", "Unbalanced braces in route pattern: greet {name");
       await Task.CompletedTask;
     }
 

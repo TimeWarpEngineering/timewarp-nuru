@@ -1,6 +1,5 @@
 #region Purpose
-// EndpointExtractor partial: [NuruRoute], alias and example attribute extraction and attribute-syntax
-// helpers.
+// EndpointExtractor partial: [NuruRoute], alias and example attribute extraction.
 #endregion
 
 #region Design
@@ -66,27 +65,6 @@ internal static partial class EndpointExtractor
       DiagnosticDescriptors.InvalidNuruRoutePatternDiagnosticDescriptor,
       attributeLocation,
       pattern);
-  }
-
-  private static (string? Pattern, string? Description, Location Location) ExtractNuruRouteAttribute(TypeDeclarationSyntax classTypeDeclarationSyntax)
-  {
-    foreach (AttributeListSyntax attributeListSyntax in classTypeDeclarationSyntax.AttributeLists)
-    {
-      foreach (AttributeSyntax attributeSyntax in attributeListSyntax.Attributes)
-      {
-        string? attributeName = GetAttributeName(attributeSyntax);
-        if (attributeName != NuruRouteAttributeName && attributeName != $"{NuruRouteAttributeName}Attribute")
-          continue;
-
-        string? pattern = ExtractPositionalStringArgument(attributeSyntax, 0);
-        string? description = ExtractNamedStringArgument(attributeSyntax, "Description");
-        Location location = attributeSyntax.GetLocation();
-
-        return (pattern, description, location);
-      }
-    }
-
-    return (null, null, Location.None);
   }
 
   private static ImmutableArray<string> ExtractNuruRouteAliasAttribute(INamedTypeSymbol classNamedTypeSymbol)
@@ -213,56 +191,5 @@ internal static partial class EndpointExtractor
     }
 
     return [.. examples];
-  }
-
-  private static string? GetAttributeName(AttributeSyntax attributeSyntax)
-  {
-    return attributeSyntax.Name switch
-    {
-      IdentifierNameSyntax identifierNameSyntax => identifierNameSyntax.Identifier.Text,
-      QualifiedNameSyntax qualifiedNameSyntax => qualifiedNameSyntax.Right.Identifier.Text,
-      _ => null
-    };
-  }
-
-  private static string? ExtractPositionalStringArgument(AttributeSyntax attributeSyntax, int index)
-  {
-    AttributeArgumentListSyntax? attributeArgumentListSyntax = attributeSyntax.ArgumentList;
-    if (attributeArgumentListSyntax is null || attributeArgumentListSyntax.Arguments.Count <= index)
-      return null;
-
-    AttributeArgumentSyntax attributeArgumentSyntax = attributeArgumentListSyntax.Arguments[index];
-
-    if (attributeArgumentSyntax.NameEquals is not null || attributeArgumentSyntax.NameColon is not null)
-      return null;
-
-    return attributeArgumentSyntax.Expression switch
-    {
-      LiteralExpressionSyntax literalExpressionSyntax when literalExpressionSyntax.IsKind(SyntaxKind.StringLiteralExpression)
-        => literalExpressionSyntax.Token.ValueText,
-      _ => null
-    };
-  }
-
-  private static string? ExtractNamedStringArgument(AttributeSyntax attributeSyntax, string name)
-  {
-    AttributeArgumentListSyntax? attributeArgumentListSyntax = attributeSyntax.ArgumentList;
-    if (attributeArgumentListSyntax is null)
-      return null;
-
-    foreach (AttributeArgumentSyntax attributeArgumentSyntax in attributeArgumentListSyntax.Arguments)
-    {
-      if (attributeArgumentSyntax.NameEquals?.Name.Identifier.Text == name)
-      {
-        return attributeArgumentSyntax.Expression switch
-        {
-          LiteralExpressionSyntax literalExpressionSyntax when literalExpressionSyntax.IsKind(SyntaxKind.StringLiteralExpression)
-            => literalExpressionSyntax.Token.ValueText,
-          _ => null
-        };
-      }
-    }
-
-    return null;
   }
 }

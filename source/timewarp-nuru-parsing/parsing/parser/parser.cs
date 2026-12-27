@@ -15,7 +15,7 @@
 
 namespace TimeWarp.Nuru;
 
-internal sealed partial class Parser : IParser
+internal sealed partial class Parser
 {
 #if !ANALYZER_BUILD
   private readonly ILogger<Parser> Logger;

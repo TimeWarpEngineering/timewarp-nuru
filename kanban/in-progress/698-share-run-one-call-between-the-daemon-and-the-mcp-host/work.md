@@ -52,3 +52,4 @@ Smoke a simulated allocation failure through the daemon and local MCP with a fai
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Blocked — open M5, M6

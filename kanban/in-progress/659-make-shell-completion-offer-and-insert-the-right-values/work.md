@@ -25,6 +25,7 @@ Confirmed that the scaffold already computes the app's routable endpoints. Both 
 
 Round 1 fixes addressed M1–M3. The first test run found two existing analyzer errors in the directive fixture (TWA0023 and RCS1021) and a new expectation missing the second valid match for the common prefix. Renamed the registry parameter, used an expression lambda and corrected the assertion.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:44:20Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:29:34Z
 
 ## Results
 

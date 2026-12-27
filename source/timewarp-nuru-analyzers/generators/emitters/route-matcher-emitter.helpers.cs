@@ -225,7 +225,7 @@ internal static partial class RouteMatcherEmitter
         continue;
 
       string varName = GetOptionLocalName(optionDefinition);
-      string escapedVarName = CSharpIdentifierUtils.EscapeIfKeyword(varName);
+      string escapedVarName = CSharpIdentifierUtils.BindingLocal(varName);
       string longForm = optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value";
       string rejectedFlag = JsonArgvRejectedFlag(escapedVarName, routeIndex);
       stringBuilder.AppendLine($"      if ({rejectedFlag})");

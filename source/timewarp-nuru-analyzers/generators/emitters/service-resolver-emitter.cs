@@ -10,8 +10,8 @@
 // runs before the value is wrapped. The configuration expression is the route's configuration
 // local, or an IConfiguration resolved from a service provider inside the source-gen mediator
 // container. IOptionsSnapshot<T> and IOptionsMonitor<T> are not this path.
-// - IConfiguration and IConfigurationRoot use the local `configuration` variable built by
-//   ConfigurationEmitter; a parameter already named `configuration` is not redeclared (CS0136/CS0165).
+// - BindingLocal gives each delegate service a __bound_ local, including IConfiguration and
+//   IConfigurationRoot parameters that read the route's configuration local.
 // - `NuruApp` and ITerminal resolve to framework service fields, so handlers can invoke other routes through
 //   `app.RunAsync`.
 // - ILogger<T>, ILogger and ILoggerFactory come from the app's logger factory, also under runtime DI.
@@ -23,8 +23,8 @@
 // - A constructor argument prefers `ConstructorParametersEquatableArray` (optional defaults) and falls back to
 //   `ConstructorDependencyTypesEquatableArray`; an optional parameter with a default uses it when nothing resolves.
 // - The default options section key is the class name minus a trailing `Options`.
-// - An options value local is `__name` for a constructor dependency and `__nameValue` for a delegate
-//   parameter; a keyword parameter arrives as `@type`, so the suffix goes on the identifier, not the token.
+// - Options temporaries have separate prefixes so a binding named optionsValue cannot collide
+//   with the value read for a binding named options.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -44,12 +44,11 @@ internal static class ServiceResolverEmitter
   private static void EmitServiceResolution(StringBuilder stringBuilder, ParameterBinding parameterBinding, ImmutableArray<ServiceDefinition> services, ImmutableArray<HttpClientConfiguration> httpClientConfigurations, string? loggerFactoryFieldName, string indent, bool useRuntimeDI, string runtimeDISuffix)
   {
     string typeName = parameterBinding.ParameterTypeName;
-    string varName = CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName);
+    string varName = CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName);
 
     if (IsConfigurationType(typeName))
     {
-      if (CSharpIdentifierUtils.Bare(varName) != "configuration")
-        stringBuilder.AppendLine($"{indent}{typeName} {varName} = configuration;");
+      stringBuilder.AppendLine($"{indent}{typeName} {varName} = configuration;");
 
       return;
     }
@@ -208,7 +207,7 @@ internal static class ServiceResolverEmitter
       stringBuilder,
       parameterBinding.ParameterTypeName,
       innerTypeName,
-      $"__{parameterBinding.ParameterName}",
+      CSharpIdentifierUtils.ConstructorLocal(parameterBinding.ParameterName),
       sectionKey,
       parameterBinding.ValidatorTypeName,
       indent);
@@ -248,18 +247,15 @@ internal static class ServiceResolverEmitter
     string indent,
     string configurationExpression = "configuration")
   {
-    string compoundName = CSharpIdentifierUtils.Bare(varName);
-    string valueVarName = compoundName.StartsWith("__", StringComparison.Ordinal)
-      ? $"{compoundName}Value"
-      : $"__{compoundName}Value";
+    string valueVarName = $"__optionsValue{varName}";
 
     stringBuilder.AppendLine($"{indent}// Resolve {optionsTypeName} from configuration section \"{sectionKey}\"");
     stringBuilder.AppendLine($"{indent}{innerTypeName} {valueVarName} = {configurationExpression}.GetSection(\"{sectionKey}\").Get<{innerTypeName}>() ?? new();");
 
     if (validatorTypeName is not null)
     {
-      string validatorVarName = $"__{compoundName}Validator";
-      string resultVarName = $"__{compoundName}ValidationResult";
+      string validatorVarName = $"__optionsValidator{varName}";
+      string resultVarName = $"__optionsValidationResult{varName}";
 
       stringBuilder.AppendLine();
       stringBuilder.AppendLine($"{indent}// Validate options using {validatorTypeName}");

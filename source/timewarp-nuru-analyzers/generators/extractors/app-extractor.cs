@@ -71,7 +71,7 @@ internal static partial class AppExtractor
     if (models.Count == 0)
       return null;
 
-    ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax);
+    ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax, generatorSyntaxContext.SemanticModel, cancellationToken);
 
     if (models.Count == 1)
       return models[0] with { UserUsingsEquatableArray = userUsings };
@@ -136,7 +136,7 @@ internal static partial class AppExtractor
 
     if (extractionResult.AppModel is not null)
     {
-      ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax);
+      ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax, generatorSyntaxContext.SemanticModel, cancellationToken);
       AppModel withUsingsAppModel = extractionResult.AppModel with { UserUsingsEquatableArray = userUsings };
       return new ExtractionResult(withUsingsAppModel, extractionResult.Diagnostics);
     }
@@ -162,7 +162,7 @@ internal static partial class AppExtractor
 
     if (extractionResult.AppModel is not null)
     {
-      ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax);
+      ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax, generatorSyntaxContext.SemanticModel, cancellationToken);
       AppModel withUsingsAppModel = extractionResult.AppModel with { UserUsingsEquatableArray = userUsings };
       return new ExtractionResult(withUsingsAppModel, extractionResult.Diagnostics);
     }
@@ -203,7 +203,7 @@ internal static partial class AppExtractor
 
     if (extractionResult.AppModel is not null)
     {
-      ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax);
+      ImmutableArray<string> userUsings = ExtractUserUsings(compilationUnitSyntax, semanticModel, cancellationToken);
       string buildLocation = buildInvocationExpressionSyntax.GetLocation().GetLineSpan().ToString();
 
       EquatableArray<InterceptSiteGroup> interceptSitesEquatableArray = extractionResult.AppModel.InterceptSitesByMethodEquatableArray;

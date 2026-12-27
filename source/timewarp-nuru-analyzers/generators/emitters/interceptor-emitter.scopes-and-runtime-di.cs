@@ -315,6 +315,7 @@ internal static partial class InterceptorEmitter
 
     stringBuilder.AppendLine("  // Static HttpClient fields - AOT path: compile-time deterministic");
 
+    HashSet<string> emittedFields = [];
     foreach (AppModel appModel in generatorModel.AppsEquatableArray)
     {
       if (!appModel.HasHttpClients)
@@ -327,31 +328,25 @@ internal static partial class InterceptorEmitter
 
         string fieldName = GetHttpClientFieldName(httpClientConfiguration.ServiceTypeName);
 
+        if (!emittedFields.Add(fieldName))
+          continue;
+
+        string clientName = httpClientConfiguration.LambdaParameterName;
         stringBuilder.AppendLine($"  private static readonly global::System.Net.Http.HttpClient {fieldName} = Create_{fieldName}();");
         stringBuilder.AppendLine($"  private static global::System.Net.Http.HttpClient Create_{fieldName}()");
         stringBuilder.AppendLine("  {");
-        stringBuilder.AppendLine("    var client = new global::System.Net.Http.HttpClient();");
+        stringBuilder.AppendLine($"    var {clientName} = new global::System.Net.Http.HttpClient();");
 
-        if (httpClientConfiguration.ConfigurationLambdaBody is not null)
+        if (httpClientConfiguration.ConfigurationLambdaBody is { } body)
         {
-          string lambdaBody = httpClientConfiguration.ConfigurationLambdaBody.TrimEnd();
+          string lambdaBody = body.TrimEnd();
+          if (!lambdaBody.StartsWith('{', StringComparison.Ordinal) && !lambdaBody.EndsWith(';', StringComparison.Ordinal))
+            lambdaBody += ";";
 
-          if (lambdaBody.StartsWith('{', StringComparison.Ordinal) && lambdaBody.EndsWith('}', StringComparison.Ordinal))
-          {
-            string inner = lambdaBody[1..^1].Trim();
-            inner = inner.Replace(httpClientConfiguration.LambdaParameterName + ".", "client.", StringComparison.Ordinal);
-            stringBuilder.AppendLine($"    {inner}");
-          }
-          else
-          {
-            string body = lambdaBody.Replace(httpClientConfiguration.LambdaParameterName + ".", "client.", StringComparison.Ordinal);
-            if (!body.EndsWith(';', StringComparison.Ordinal))
-              body += ";";
-            stringBuilder.AppendLine($"    {body}");
-          }
+          stringBuilder.AppendLine($"    {lambdaBody}");
         }
 
-        stringBuilder.AppendLine("    return client;");
+        stringBuilder.AppendLine($"    return {clientName};");
         stringBuilder.AppendLine("  }");
         stringBuilder.AppendLine();
       }

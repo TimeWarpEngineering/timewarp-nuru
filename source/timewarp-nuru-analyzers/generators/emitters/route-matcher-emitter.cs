@@ -105,9 +105,9 @@ internal static partial class RouteMatcherEmitter
     bool forward = forwardRoutes && !routeDefinition.IsLocalOnly;
     EmitMatch(stringBuilder, routeDefinition, routeIndex, services, behaviors, customConverters, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, httpClientConfigurations, useDirectInvoke, hasGeneratedMediator, forward, verbatimRendererOutput);
 
-    foreach (string alias in routeDefinition.AliasesEquatableArray)
+    for (int aliasIndex = 0; aliasIndex < routeDefinition.AliasesEquatableArray.Length; aliasIndex++)
     {
-      EmitAliasMatch(stringBuilder, routeDefinition, routeIndex, alias, services, behaviors, customConverters, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, httpClientConfigurations, useDirectInvoke, hasGeneratedMediator, forward, verbatimRendererOutput);
+      EmitAliasMatch(stringBuilder, routeDefinition, routeIndex, aliasIndex, services, behaviors, customConverters, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, httpClientConfigurations, useDirectInvoke, hasGeneratedMediator, forward, verbatimRendererOutput);
     }
 
     stringBuilder.AppendLine();

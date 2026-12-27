@@ -13,9 +13,8 @@
 //   behaviors apply only when the route implements the filter interface.
 // - Endpoint routes need `__command` even when no behavior applies, because HandlerInvokerEmitter.Emit
 //   expects it for Command handlers.
-// - The command initializer must use the variable names route-matcher-emitter generates (catch-all uses a
-//   unique name, others need keyword escaping; flags use LongForm ?? ShortForm, value options use
-//   ParameterName as written) and the property names CommandClassEmitter generates.
+// - Command initializers use CommandClassEmitter property names and the route matcher's __bound_
+//   locals from CSharpIdentifierUtils.BindingLocal. String and untyped catch-alls keep indexed names.
 // - BehaviorContext takes cancellationToken from ExecuteRouteAsync's parameter, the REPL per-command token.
 #endregion
 
@@ -149,7 +148,7 @@ internal static class BehaviorEmitter
         string propertyName = CommandClassEmitter.GetParameterPropertyName(parameterDefinition);
         string varName = parameterDefinition.IsCatchAll
           ? $"__{parameterDefinition.CamelCaseName}_{routeIndex}"
-          : CSharpIdentifierUtils.EscapeIfKeyword(parameterDefinition.CamelCaseName);
+          : CSharpIdentifierUtils.BindingLocal(parameterDefinition.CamelCaseName);
 
         ParameterBinding? parameterBinding = routeDefinition.HandlerDefinition.ParametersEquatableArray
           .FirstOrDefault(candidateParameterBinding => candidateParameterBinding.BindingSource == BindingSource.Parameter && candidateParameterBinding.SourceName == parameterDefinition.Name);
@@ -161,8 +160,8 @@ internal static class BehaviorEmitter
       {
         string propertyName = CommandClassEmitter.GetOptionPropertyName(optionDefinition);
         string varName = optionDefinition.IsFlag
-          ? CSharpIdentifierUtils.EscapeIfKeyword(ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "flag"))
-          : CSharpIdentifierUtils.EscapeIfKeyword(optionDefinition.ParameterName ?? ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value"));
+          ? CSharpIdentifierUtils.BindingLocal(ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "flag"))
+          : CSharpIdentifierUtils.BindingLocal(optionDefinition.ParameterName ?? ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value"));
 
         ParameterBinding? parameterBinding = routeDefinition.HandlerDefinition.ParametersEquatableArray
           .FirstOrDefault(candidateParameterBinding => ReferenceEquals(OptionBindingMatcher.Match(routeDefinition, candidateParameterBinding), optionDefinition));
@@ -330,7 +329,7 @@ internal static class BehaviorEmitter
 
   internal static string GetBehaviorFieldName(BehaviorDefinition behaviorDefinition)
   {
-    return $"__behavior_{behaviorDefinition.SafeIdentifierName}";
+    return $"__behavior_{CSharpIdentifierUtils.TypeNameSuffix(behaviorDefinition.FullTypeName)}";
   }
 
   private static string ToCamelCase(string value) => CSharpIdentifierUtils.ToCamelCase(value);

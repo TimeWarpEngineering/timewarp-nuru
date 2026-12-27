@@ -149,7 +149,7 @@ internal static class CommandConstructionEmitter
 
     string rawName = optionDefinition.ParameterName ?? CSharpIdentifierUtils.ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value");
     if (optionDefinition.IsFlag)
-      return CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "flag"));
+      return CSharpIdentifierUtils.BindingLocal(CSharpIdentifierUtils.ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "flag"));
 
     if (optionDefinition.IsRepeated)
       return $"__{rawName}_list_{routeIndex}.Count > 0";
@@ -161,8 +161,8 @@ internal static class CommandConstructionEmitter
     parameterBinding.BindingSource switch
     {
       BindingSource.CatchAll => $"__{CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)}_{routeIndex}",
-      BindingSource.Parameter => CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)),
-      BindingSource.Flag => CSharpIdentifierUtils.EscapeIfKeyword(CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)),
-      _ => CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName.ToLowerInvariant())
+      BindingSource.Parameter => CSharpIdentifierUtils.BindingLocal(CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)),
+      BindingSource.Flag => CSharpIdentifierUtils.BindingLocal(CSharpIdentifierUtils.ToCamelCase(parameterBinding.SourceName)),
+      _ => CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName.ToLowerInvariant())
     };
 }

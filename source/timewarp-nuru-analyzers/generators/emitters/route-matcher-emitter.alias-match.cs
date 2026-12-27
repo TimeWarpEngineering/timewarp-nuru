@@ -30,7 +30,7 @@ internal static partial class RouteMatcherEmitter
     StringBuilder stringBuilder,
     RouteDefinition routeDefinition,
     int routeIndex,
-    string alias,
+    int aliasIndex,
     ImmutableArray<ServiceDefinition> services,
     ImmutableArray<BehaviorDefinition> behaviors,
     ImmutableArray<CustomConverterDefinition> customConverters,
@@ -43,6 +43,7 @@ internal static partial class RouteMatcherEmitter
     bool forward,
     bool verbatimRendererOutput)
   {
+    string alias = routeDefinition.AliasesEquatableArray[aliasIndex];
     stringBuilder.AppendLine($"    // Alias: {EscapeXmlComment(alias)}");
 
     if (routeDefinition.HasRawCatchAll)
@@ -58,7 +59,7 @@ internal static partial class RouteMatcherEmitter
       routeDefinition.Parameters.Count(parameterDefinition => !parameterDefinition.IsOptional && !parameterDefinition.IsCatchAll) +
       routeDefinition.SegmentsEquatableArray.Count(eachSegmentDefinition => eachSegmentDefinition is EndOfOptionsSeparatorDefinition);
 
-    string aliasSkipLabel = $"alias_skip_{routeIndex}_{alias.GetHashCode(System.StringComparison.Ordinal):X}";
+    string aliasSkipLabel = $"alias_skip_{routeIndex}_{aliasIndex}";
 
     stringBuilder.AppendLine($"    if (routeArgs.Length >= {minPositionalArgs})");
     stringBuilder.AppendLine("    {");

@@ -85,7 +85,7 @@ internal static partial class ServiceExtractor
         continue;
       }
 
-      return ExtractLoggingLambdaBody(invocationOperation);
+      return ExtractLoggingLambdaBody(invocationOperation, semanticModel, cancellationToken);
     }
 
     return null;
@@ -134,7 +134,7 @@ internal static partial class ServiceExtractor
     return ExtractLoggingFromLambdaBody(methodBodyCSharpSyntaxNode, methodSemanticModel, cancellationToken);
   }
 
-  private static LoggingConfiguration? ExtractLoggingLambdaBody(IInvocationOperation addLoggingInvocationOperation)
+  private static LoggingConfiguration? ExtractLoggingLambdaBody(IInvocationOperation addLoggingInvocationOperation, SemanticModel semanticModel, CancellationToken cancellationToken)
   {
     IArgumentOperation? configureArgumentOperation = addLoggingInvocationOperation.Arguments.FirstOrDefault(argumentOperation =>
       argumentOperation.Parameter?.Type is INamedTypeSymbol { Name: "Action", TypeArguments: [{ Name: "ILoggingBuilder" }] });
@@ -146,7 +146,7 @@ internal static partial class ServiceExtractor
 
     if (configureSyntaxNode is LambdaExpressionSyntax lambdaExpressionSyntax)
     {
-      string bodyText = lambdaExpressionSyntax.Body.ToFullString().Trim();
+      string bodyText = LambdaBodyQualifier.Qualify(lambdaExpressionSyntax.Body, semanticModel, cancellationToken).Trim();
 
       string parameterName = lambdaExpressionSyntax switch
       {
@@ -162,7 +162,7 @@ internal static partial class ServiceExtractor
     if (configureSyntaxNode is AnonymousMethodExpressionSyntax { ParameterList.Parameters.Count: 1 } anonymousMethodExpressionSyntax)
     {
       return new LoggingConfiguration(
-        anonymousMethodExpressionSyntax.Block.ToFullString().Trim(),
+        LambdaBodyQualifier.Qualify(anonymousMethodExpressionSyntax.Block, semanticModel, cancellationToken).Trim(),
         anonymousMethodExpressionSyntax.ParameterList.Parameters[0].Identifier.Text);
     }
 

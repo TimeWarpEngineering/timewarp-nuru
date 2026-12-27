@@ -49,7 +49,9 @@ internal static partial class RouteMatcherEmitter
         stringBuilder.AppendLine($"      {clrType}? {varName} = {optionDefinition.DefaultValueLiteral ?? "null"};");
         stringBuilder.AppendLine($"      if ({rawVarName} is not null)");
         stringBuilder.AppendLine("      {");
-        stringBuilder.AppendLine($"        if ({tryParseCondition.Replace($"out {varName}", $"out {clrType} {tempVarName}", StringComparison.Ordinal)})");
+        string tryParseWithTemp = TypeConversionMap.GetBuiltInTryConversion(baseType, rawVarName, tempVarName)!.Value.TryParseCondition;
+        stringBuilder.AppendLine($"        {clrType} {tempVarName};");
+        stringBuilder.AppendLine($"        if ({tryParseWithTemp})");
         stringBuilder.AppendLine("        {");
         stringBuilder.AppendLine($"          {varName} = {tempVarName};");
         stringBuilder.AppendLine("        }");

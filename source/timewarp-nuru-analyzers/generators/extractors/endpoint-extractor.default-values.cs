@@ -90,8 +90,7 @@ internal static partial class EndpointExtractor
           or ArrayCreationExpressionSyntax
           or ImplicitArrayCreationExpressionSyntax)
       {
-        string syntax = initializerValueExpressionSyntax.ToString();
-        return new PropertyDefault(syntax, syntax);
+        return QualifiedDefault(initializerValueExpressionSyntax, semanticModel, cancellationToken);
       }
 
       if (initializerValueExpressionSyntax is ObjectCreationExpressionSyntax
@@ -101,10 +100,17 @@ internal static partial class EndpointExtractor
       {
         return new PropertyDefault(UnemittableDefaultLiteral, null);
       }
+
+      return QualifiedDefault(initializerValueExpressionSyntax, semanticModel, cancellationToken);
     }
 
-    string text = initializerValueExpressionSyntax.ToString();
-    return new PropertyDefault(text, text);
+    return new PropertyDefault(UnemittableDefaultLiteral, initializerValueExpressionSyntax.ToString());
+  }
+
+  private static PropertyDefault QualifiedDefault(ExpressionSyntax expressionSyntax, SemanticModel semanticModel, CancellationToken cancellationToken)
+  {
+    string literal = LambdaBodyQualifier.Qualify(expressionSyntax, semanticModel, cancellationToken).Trim();
+    return new PropertyDefault(literal, expressionSyntax.ToString());
   }
 
   private static PropertyDefault MetadataPropertyDefault(IPropertySymbol propertySymbol, Compilation? compilation)

@@ -16,13 +16,10 @@
 // - User value types come from the semantic model as ResultValueKind; the type-name list covers BCL types and
 //   callers with no kind.
 // - A simple type name (no dots) is not given a `global::` prefix, because it may be a local type.
-// - Argument variable names must match route-matcher-emitter: typed catch-all with a non-string type and
-//   typed parameters use the escaped original name (the conversion creates it); a string or untyped catch-all
-//   uses `__{name}_{routeIndex}`; simple parameters use the escaped camelCase name; value options use
-//   ParameterName; flags use LongForm or ShortForm.
-// - Options bind to handler parameters by matching the parameter name to the option's parameter name, long
-//   form, short form, or camelCase of the long form. Service parameters use the resolved service variable
-//   named by ParameterName.
+// - CSharpIdentifierUtils.BindingLocal produces __bound_ names shared by route matching, service
+//   resolution and invocation. String and untyped argv catch-alls keep their indexed capture name.
+// - Options match by parameter name, long form, short form or camelCase long form. Copied lambda
+//   bodies still reference their original parameter names, so their declarations escape keywords.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -50,14 +47,14 @@ internal static partial class HandlerInvokerEmitter
 
     stringBuilder.AppendLine($"{indent}if ({valueExpression} is not null)");
     stringBuilder.AppendLine($"{indent}{{");
-    stringBuilder.AppendLine($"{indent}  {resultTypeName} result = ({resultTypeName}){valueExpression};");
+    stringBuilder.AppendLine($"{indent}  {resultTypeName} __result = ({resultTypeName}){valueExpression};");
     if (handlerDefinition.HandlerKind == HandlerKind.Command)
     {
       EmitCommandResult(stringBuilder, indent + "  ", handlerDefinition, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix, terminal, verbatimRendererOutput);
     }
     else
     {
-      EmitResultOutput(stringBuilder, indent + "  ", resultTypeName, handlerDefinition.HandlerReturnType.ResultValueKind, "result", terminal);
+      EmitResultOutput(stringBuilder, indent + "  ", resultTypeName, handlerDefinition.HandlerReturnType.ResultValueKind, "__result", terminal);
     }
 
     stringBuilder.AppendLine($"{indent}}}");
@@ -68,7 +65,7 @@ internal static partial class HandlerInvokerEmitter
     string indent,
     string? resultTypeName,
     ResultValueKind resultValueKind,
-    string valueName = "result",
+    string valueName = "__result",
     string terminal = "app.Terminal")
   {
     OutputStrategy outputStrategy = GetOutputStrategy(resultTypeName, resultValueKind);
@@ -247,13 +244,13 @@ internal static partial class HandlerInvokerEmitter
               TypeConversionMap.IsStringConstraint(routeParameterDefinition.TypeConstraint);
             string varName = routeParameterDefinition.IsCatchAll && (!routeParameterDefinition.HasTypeConstraint || isStringTypedCatchAll)
               ? $"__{routeParameterDefinition.CamelCaseName}_{routeIndex}"
-              : CSharpIdentifierUtils.EscapeIfKeyword(routeParameterDefinition.CamelCaseName);
+              : CSharpIdentifierUtils.BindingLocal(routeParameterDefinition.CamelCaseName);
             args.Add(RouteArgument(parameterBinding, routeParameterDefinition, varName));
             routeParamIndex++;
           }
           else
           {
-            args.Add(CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName));
+            args.Add(CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName));
           }
 
           break;
@@ -271,17 +268,17 @@ internal static partial class HandlerInvokerEmitter
             string optVarName = matchingOptionDefinition.ExpectsValue
               ? ToCamelCase(matchingOptionDefinition.ParameterName ?? matchingOptionDefinition.LongForm ?? matchingOptionDefinition.ShortForm ?? parameterBinding.ParameterName)
               : ToCamelCase(matchingOptionDefinition.LongForm ?? matchingOptionDefinition.ShortForm ?? parameterBinding.ParameterName);
-            args.Add(RouteArgument(parameterBinding, matchingOptionDefinition, CSharpIdentifierUtils.EscapeIfKeyword(optVarName)));
+            args.Add(RouteArgument(parameterBinding, matchingOptionDefinition, CSharpIdentifierUtils.BindingLocal(optVarName)));
           }
           else
           {
-            args.Add(CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName));
+            args.Add(CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName));
           }
 
           break;
 
         case BindingSource.Service:
-          args.Add(CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName));
+          args.Add(CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName));
           break;
 
         case BindingSource.CancellationToken:
@@ -320,21 +317,21 @@ internal static partial class HandlerInvokerEmitter
       {
         case BindingSource.Parameter:
           ParameterDefinition? parameterDefinition = routeDefinition.Parameters.FirstOrDefault(candidateParameterDefinition => candidateParameterDefinition.Name == parameterBinding.SourceName);
-          args.Add(RouteArgument(parameterBinding, parameterDefinition, CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName)));
+          args.Add(RouteArgument(parameterBinding, parameterDefinition, CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName)));
           break;
 
         case BindingSource.Option:
           OptionDefinition? optionDefinition = OptionBindingMatcher.Match(routeDefinition, parameterBinding);
-          args.Add(RouteArgument(parameterBinding, optionDefinition, CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName)));
+          args.Add(RouteArgument(parameterBinding, optionDefinition, CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName)));
           break;
 
         case BindingSource.Flag:
         case BindingSource.CatchAll:
-          args.Add(CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName));
+          args.Add(CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName));
           break;
 
         case BindingSource.Service:
-          args.Add(CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName));
+          args.Add(CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName));
           break;
 
         case BindingSource.CancellationToken:

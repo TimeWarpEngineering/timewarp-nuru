@@ -167,7 +167,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
       GeneratorRun generatorRun = Run("s => LoggingServiceCollectionExtensions.AddLogging(s, b => b.SetMinimumLevel(LogLevel.Warning))");
 
       ShouldConfigureLogging(generatorRun);
-      generatorRun.GeneratedSource.ShouldContain("b.SetMinimumLevel(LogLevel.Warning);");
+      generatorRun.GeneratedSource.ShouldContain("b.SetMinimumLevel(global::Microsoft.Extensions.Logging.LogLevel.Warning);");
 
       await Task.CompletedTask;
     }
@@ -177,7 +177,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
       GeneratorRun generatorRun = Run("s => s.AddLogging(configure: b => b.SetMinimumLevel(LogLevel.Warning))");
 
       ShouldConfigureLogging(generatorRun);
-      generatorRun.GeneratedSource.ShouldContain("b.SetMinimumLevel(LogLevel.Warning);");
+      generatorRun.GeneratedSource.ShouldContain("b.SetMinimumLevel(global::Microsoft.Extensions.Logging.LogLevel.Warning);");
 
       await Task.CompletedTask;
     }
@@ -187,7 +187,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen68AddLoggingCallShapes
       GeneratorRun generatorRun = Run("s => s.AddLogging(delegate (ILoggingBuilder lb) { lb.SetMinimumLevel(LogLevel.Warning); })");
 
       ShouldConfigureLogging(generatorRun);
-      generatorRun.GeneratedSource.ShouldContain("lb.SetMinimumLevel(LogLevel.Warning);");
+      generatorRun.GeneratedSource.ShouldContain("lb.SetMinimumLevel(global::Microsoft.Extensions.Logging.LogLevel.Warning);");
 
       await Task.CompletedTask;
     }

@@ -6,8 +6,8 @@
 // - Framework services (IConfiguration, ILogger, ITerminal, NuruApp, CancellationToken, IOptions*) are
 //   provided by the runtime and need no registration; Mediator types (`ISender`, `IPublisher`, `IMediator`)
 //   are resolved through `MediatorExpression` instead.
-// - `GetFieldName` names fields `__fw_<Name>`; generic types include the fully qualified type argument with
-//   non-identifier characters replaced by `_`, so `ILogger<A.Foo>` and `ILogger<B.Foo>` do not share a field.
+// - Generic framework fields encode the qualified argument with TypeNameSuffix so punctuation
+//   and underscores remain distinct.
 // - `GetInitExpression` for ILogger<T> uses a NullLogger factory because no logging is configured at that
 //   point; `IOptions<T>` is not initialized here and must be handled in service resolution.
 #endregion
@@ -60,13 +60,10 @@ internal static class FrameworkServices
       string genericTypeName = normalized[..genericIndex];
       string typeArg = normalized[(genericIndex + 1)..^1];
 
-      if (typeArg.StartsWith("global::", StringComparison.Ordinal))
-        typeArg = typeArg[8..];
-
       int lastDot = genericTypeName.LastIndexOf('.', StringComparison.Ordinal);
       string simpleGenericName = lastDot >= 0 ? genericTypeName[(lastDot + 1)..] : genericTypeName;
 
-      string qualifiedTypeArg = ToIdentifier(typeArg.Replace("global::", "", StringComparison.Ordinal));
+      string qualifiedTypeArg = CSharpIdentifierUtils.TypeNameSuffix(typeArg);
 
       return $"__fw_{simpleGenericName}_{qualifiedTypeArg}";
     }
@@ -75,18 +72,6 @@ internal static class FrameworkServices
     string simpleName = simpleLastDot >= 0 ? normalized[(simpleLastDot + 1)..] : normalized;
 
     return $"__fw_{simpleName}";
-  }
-
-  private static string ToIdentifier(string typeName)
-  {
-    char[] chars = typeName.ToCharArray();
-    for (int i = 0; i < chars.Length; i++)
-    {
-      if (!char.IsLetterOrDigit(chars[i]) && chars[i] != '_')
-        chars[i] = '_';
-    }
-
-    return new string(chars);
   }
 
   public static string GetInitExpression(string typeName)

@@ -1,6 +1,6 @@
 #region Purpose
 // The `dev doctor` check of area dev-cli: `./bin/dev` exists and is not
-// older than the newest file under tools/dev-cli/.
+// older than its tools/dev-cli sources or root build inputs.
 #endregion
 #region Design
 // Missing fails: gates and walks call ./bin/dev. Stale warns: the old binary still runs, but
@@ -22,6 +22,8 @@ namespace DevCli;
 
 internal sealed class DevBinaryDoctorCheck : IDevDoctorCheck
 {
+  private static readonly string[] RootInputs = ["Directory.Packages.props", "Directory.Build.props", "global.json"];
+
   public string Name => "dev-binary";
 
   public string Area => DevDoctorChecks.DevCliArea;
@@ -50,6 +52,15 @@ internal sealed class DevBinaryDoctorCheck : IDevDoctorCheck
 
     DateTime binaryTime = File.GetLastWriteTimeUtc(binaryPath);
     FileInfo? newestFileInfo = DevDoctorPath.NewestFile(devCliDirectory);
+    foreach (string input in RootInputs)
+    {
+      FileInfo inputFileInfo = new(Path.Combine(devDoctorContext.RepoRoot, input));
+      if (inputFileInfo.Exists && (newestFileInfo is null || inputFileInfo.LastWriteTimeUtc > newestFileInfo.LastWriteTimeUtc))
+      {
+        newestFileInfo = inputFileInfo;
+      }
+    }
+
     if (newestFileInfo is not null && newestFileInfo.LastWriteTimeUtc > binaryTime)
     {
       string relative = DevDoctorPath.Relative(devDoctorContext.RepoRoot, newestFileInfo.FullName);
@@ -59,7 +70,7 @@ internal sealed class DevBinaryDoctorCheck : IDevDoctorCheck
       );
     }
 
-    return ValueTask.FromResult(DevDoctorCheckResult.Pass("./bin/dev is newer than every file under tools/dev-cli/"));
+    return ValueTask.FromResult(DevDoctorCheckResult.Pass("./bin/dev is up to date with its sources and root build inputs"));
   }
 
   public async ValueTask<DevDoctorFixOutcome> FixAsync(DevDoctorContext devDoctorContext, CancellationToken cancellationToken)

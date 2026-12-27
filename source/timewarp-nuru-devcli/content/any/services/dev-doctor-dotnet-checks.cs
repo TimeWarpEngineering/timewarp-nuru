@@ -13,7 +13,7 @@
 // the Xcode command line tools; Windows needs the Visual Studio C++ tools. The remedy is the
 // install command for the package manager found on PATH. It needs sudo, so it is NeedsHuman.
 
-// A global.json that does not parse or has no sdk.version fails with a fix-the-file remedy. A
+// A global.json without sdk.version leaves SDK selection to the host. Malformed JSON fails with a fix-the-file remedy. A
 // missing dotnet on PATH fails as NeedsHuman, since installing an SDK needs a person.
 #endregion
 
@@ -33,10 +33,10 @@ internal sealed class DotNetSdkDoctorCheck : IDevDoctorCheck
     string? requested = null;
     if (File.Exists(globalJsonPath))
     {
-      requested = ReadRequest(await File.ReadAllTextAsync(globalJsonPath, cancellationToken).ConfigureAwait(false));
-      if (requested is null)
+      string globalJson = await File.ReadAllTextAsync(globalJsonPath, cancellationToken).ConfigureAwait(false);
+      if (!TryReadRequest(globalJson, out requested))
       {
-        return DevDoctorCheckResult.Fail("global.json does not parse or has no sdk.version", "fix global.json; see https://learn.microsoft.com/dotnet/core/tools/global-json");
+        return DevDoctorCheckResult.Fail("global.json does not parse", "fix global.json; see https://learn.microsoft.com/dotnet/core/tools/global-json");
       }
     }
 
@@ -60,12 +60,13 @@ internal sealed class DotNetSdkDoctorCheck : IDevDoctorCheck
 
     string version = commandOutput.Stdout.Trim();
     return requested is null
-      ? DevDoctorCheckResult.Pass($"SDK {version} (no global.json)")
+      ? DevDoctorCheckResult.Pass($"SDK {version} (no SDK version requested)")
       : DevDoctorCheckResult.Pass($"SDK {version} satisfies global.json {requested}");
   }
 
-  public static string? ReadRequest(string globalJson)
+  public static bool TryReadRequest(string globalJson, out string? request)
   {
+    request = null;
     try
     {
       System.Text.Json.JsonDocumentOptions jsonDocumentOptions = new()
@@ -74,22 +75,25 @@ internal sealed class DotNetSdkDoctorCheck : IDevDoctorCheck
         AllowTrailingCommas = true
       };
       using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(globalJson, jsonDocumentOptions);
-      if (!jsonDocument.RootElement.TryGetProperty("sdk", out System.Text.Json.JsonElement sdk) ||
+      if (jsonDocument.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object ||
+          !jsonDocument.RootElement.TryGetProperty("sdk", out System.Text.Json.JsonElement sdk) ||
+          sdk.ValueKind != System.Text.Json.JsonValueKind.Object ||
           !sdk.TryGetProperty("version", out System.Text.Json.JsonElement version) ||
           version.ValueKind != System.Text.Json.JsonValueKind.String)
       {
-        return null;
+        return true;
       }
 
       string rollForward = sdk.TryGetProperty("rollForward", out System.Text.Json.JsonElement rollForwardElement) &&
         rollForwardElement.ValueKind == System.Text.Json.JsonValueKind.String
           ? rollForwardElement.GetString() ?? "latestPatch"
           : "latestPatch";
-      return $"{version.GetString()} (rollForward {rollForward})";
+      request = $"{version.GetString()} (rollForward {rollForward})";
+      return true;
     }
     catch (System.Text.Json.JsonException)
     {
-      return null;
+      return false;
     }
   }
 }

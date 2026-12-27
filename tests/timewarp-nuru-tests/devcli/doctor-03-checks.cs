@@ -55,6 +55,23 @@ public class DevDoctorCheckTests
     devDoctorCheckResult.DevDoctorFix.ShouldBe(DevDoctorFix.Local);
   }
 
+  public static async Task Dev_binary_older_than_a_root_build_input_warns()
+  {
+    foreach (string input in new[] { "Directory.Packages.props", "Directory.Build.props", "global.json" })
+    {
+      using TempCheckout tempCheckout = TempCheckout.WithDevCli();
+      string binary = tempCheckout.Write(DevBinaryDoctorCheck.BinaryPath(tempCheckout.Root), "binary");
+      File.SetLastWriteTimeUtc(binary, DateTime.UtcNow.AddHours(1));
+      File.SetLastWriteTimeUtc(tempCheckout.Write(input, "{}"), DateTime.UtcNow.AddHours(2));
+
+      DevDoctorCheckResult devDoctorCheckResult = await new DevBinaryDoctorCheck().RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+
+      devDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Warn);
+      devDoctorCheckResult.Detail.ShouldContain(input);
+      devDoctorCheckResult.DevDoctorFix.ShouldBe(DevDoctorFix.Local);
+    }
+  }
+
   public static async Task Dev_binary_newer_than_every_dev_cli_file_passes()
   {
     using TempCheckout tempCheckout = TempCheckout.WithDevCli();
@@ -167,11 +184,21 @@ public class DevDoctorCheckTests
 
   public static async Task Global_json_request_names_version_and_roll_forward()
   {
-    DotNetSdkDoctorCheck.ReadRequest("{ \"sdk\": { \"version\": \"11.0.100\", \"rollForward\": \"latestFeature\", } // comment\n}")
-      .ShouldBe("11.0.100 (rollForward latestFeature)");
-    DotNetSdkDoctorCheck.ReadRequest("{ \"sdk\": { \"version\": \"11.0.100\" } }").ShouldBe("11.0.100 (rollForward latestPatch)");
-    DotNetSdkDoctorCheck.ReadRequest("{ \"msbuild-sdks\": {} }").ShouldBeNull();
-    DotNetSdkDoctorCheck.ReadRequest("not json").ShouldBeNull();
+    DotNetSdkDoctorCheck.TryReadRequest("{ \"sdk\": { \"version\": \"11.0.100\", \"rollForward\": \"latestFeature\", } // comment\n}", out string? request).ShouldBeTrue();
+    request.ShouldBe("11.0.100 (rollForward latestFeature)");
+    DotNetSdkDoctorCheck.TryReadRequest("{ \"sdk\": { \"version\": \"11.0.100\" } }", out request).ShouldBeTrue();
+    request.ShouldBe("11.0.100 (rollForward latestPatch)");
+
+    await Task.CompletedTask;
+  }
+
+  public static async Task Global_json_without_a_version_is_distinct_from_malformed_json()
+  {
+    DotNetSdkDoctorCheck.TryReadRequest("{ \"msbuild-sdks\": {} }", out string? request).ShouldBeTrue();
+    request.ShouldBeNull();
+    DotNetSdkDoctorCheck.TryReadRequest("{ \"sdk\": {} }", out request).ShouldBeTrue();
+    request.ShouldBeNull();
+    DotNetSdkDoctorCheck.TryReadRequest("not json", out request).ShouldBeFalse();
 
     await Task.CompletedTask;
   }

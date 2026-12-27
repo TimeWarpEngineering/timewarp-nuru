@@ -4,6 +4,9 @@
 #endregion
 
 #region Design
+// Linux ISIG consumes Ctrl+Z before Undo can see it. Disable signal keys throughout line editing
+// so Ctrl+C copies or cancels while editing and interrupts commands during execution.
+// BS (0x08) is Ctrl+H. Preserve distinct Ctrl+Backspace events and profiles without Ctrl+H.
 // The reader is public, but handlers are internal: key-binding profiles receive the reader in
 // IKeyBindingProfile.GetBindings(this) and bind Func<Task> delegates to those handlers, so the
 // binding table is data (profile or JSON config) rather than a switch in the read loop.
@@ -112,6 +115,23 @@ public sealed partial class ReplConsoleReader
   {
     ArgumentException.ThrowIfNullOrEmpty(prompt);
 
+    if (!OperatingSystem.IsLinux())
+      return await ReadLineCoreAsync(prompt).ConfigureAwait(false);
+
+    bool previous = Terminal.TreatControlCAsInput;
+    try
+    {
+      Terminal.TreatControlCAsInput = true;
+      return await ReadLineCoreAsync(prompt).ConfigureAwait(false);
+    }
+    finally
+    {
+      Terminal.TreatControlCAsInput = previous;
+    }
+  }
+
+  private async Task<string?> ReadLineCoreAsync(string prompt)
+  {
     ReplLoggerMessages.ReadLineStarted(Logger, prompt, History.Count, null);
 
     string formattedPrompt = PromptFormatter.Format(prompt, ReplOptions.EnableColors, ReplOptions.PromptColor);

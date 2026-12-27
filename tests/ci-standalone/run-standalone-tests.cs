@@ -33,6 +33,7 @@
 // The shared ProjectReferences are built once (Debug, serially) so the parallel dotnet run invocations do not race on
 // the same obj/bin outputs.
 // generator-75 references the daemon and MCP host packages.
+// Run the Linux PTY driver after the parallel children so it can rebuild project references safely.
 #endregion
 
 using TimeWarp.Amuru;
@@ -176,6 +177,24 @@ await Parallel.ForEachAsync
     }
   }
 );
+if (OperatingSystem.IsLinux())
+{
+  string script = Path.Combine(ciDir, "linux-shortcuts-pty.cs");
+  WriteLine($"Running standalone: {Path.GetFileName(script)}");
+  CommandOutput commandOutput = await DotNet.Run()
+    .WithNoCache()
+    .WithFile(script)
+    .WithNoValidation()
+    .CaptureAsync();
+  WriteLine(commandOutput.Stdout);
+  if (commandOutput.ExitCode != 0)
+  {
+    standaloneFailures++;
+    WriteLine(commandOutput.Stderr);
+    WriteLine($"❌ {Path.GetFileName(script)} failed with exit code {commandOutput.ExitCode}");
+  }
+}
+
 standaloneExecuteStopwatch.Stop();
 WriteLine
 (

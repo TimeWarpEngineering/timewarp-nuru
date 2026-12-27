@@ -3,10 +3,12 @@
 #endregion
 
 #region Design
+// Linux reports Ctrl+_ as Ctrl+D7 and Ctrl+J as Ctrl+Enter. Alt+P/N jump to the first/newest
+// history positions and Alt+M shows completions. Keep OEM aliases for terminals that emit them.
 // Mirrors PSReadLine's function set, plus Emacs-style Ctrl aliases for the same functions, so users
 // coming from PowerShell get familiar behavior. Enter submits; Shift+Enter inserts a line
 // break instead of submitting. This is the profile a REPL uses unless configuration selects another.
-// Oem7 is the '=' key, so Alt+= is possible completions; Ctrl+_ is OemMinus with Control.
+// Oem7 is the quote key. Alt+M shows completions even when Alt+quote has no key code.
 // Ctrl+M and Ctrl+J are exit keys with Enter because terminals deliver them as Enter and newline.
 // Ctrl+H is an alternative backspace.
 #endregion
@@ -29,6 +31,7 @@ public sealed class DefaultKeyBindingProfile : IKeyBindingProfile
       [(ConsoleKey.Tab, ConsoleModifiers.None)] = replConsoleReader.HandleTabAsync,
       [(ConsoleKey.Tab, ConsoleModifiers.Shift)] = replConsoleReader.HandleReverseTabAsync,
       [(ConsoleKey.Oem7, ConsoleModifiers.Alt)] = replConsoleReader.HandlePossibleCompletionsAsync,
+      [(ConsoleKey.M, ConsoleModifiers.Alt)] = replConsoleReader.HandlePossibleCompletionsAsync,
 
       [(ConsoleKey.LeftArrow, ConsoleModifiers.None)] = replConsoleReader.HandleBackwardCharAsync,
       [(ConsoleKey.B, ConsoleModifiers.Control)] = replConsoleReader.HandleBackwardCharAsync,
@@ -51,7 +54,9 @@ public sealed class DefaultKeyBindingProfile : IKeyBindingProfile
       [(ConsoleKey.N, ConsoleModifiers.Control)] = replConsoleReader.HandleNextHistoryAsync,
 
       [(ConsoleKey.OemComma, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = replConsoleReader.HandleBeginningOfHistoryAsync,
+      [(ConsoleKey.P, ConsoleModifiers.Alt)] = replConsoleReader.HandleBeginningOfHistoryAsync,
       [(ConsoleKey.OemPeriod, ConsoleModifiers.Alt | ConsoleModifiers.Shift)] = replConsoleReader.HandleEndOfHistoryAsync,
+      [(ConsoleKey.N, ConsoleModifiers.Alt)] = replConsoleReader.HandleEndOfHistoryAsync,
 
       [(ConsoleKey.F8, ConsoleModifiers.None)] = replConsoleReader.HandleHistorySearchBackwardAsync,
       [(ConsoleKey.F8, ConsoleModifiers.Shift)] = replConsoleReader.HandleHistorySearchForwardAsync,
@@ -97,6 +102,7 @@ public sealed class DefaultKeyBindingProfile : IKeyBindingProfile
       [(ConsoleKey.Z, ConsoleModifiers.Control)] = replConsoleReader.HandleUndoAsync,
       [(ConsoleKey.Z, ConsoleModifiers.Control | ConsoleModifiers.Shift)] = replConsoleReader.HandleRedoAsync,
       [(ConsoleKey.OemMinus, ConsoleModifiers.Control)] = replConsoleReader.HandleUndoAsync,
+      [(ConsoleKey.D7, ConsoleModifiers.Control)] = replConsoleReader.HandleUndoAsync,
       [(ConsoleKey.R, ConsoleModifiers.Alt)] = replConsoleReader.HandleRevertLineAsync,
 
       [(ConsoleKey.LeftArrow, ConsoleModifiers.Shift)] = replConsoleReader.HandleSelectBackwardCharAsync,
@@ -122,6 +128,7 @@ public sealed class DefaultKeyBindingProfile : IKeyBindingProfile
 
       [(ConsoleKey.M, ConsoleModifiers.Control)] = replConsoleReader.HandleEnterAsync,
       [(ConsoleKey.J, ConsoleModifiers.Control)] = replConsoleReader.HandleEnterAsync,
+      [(ConsoleKey.Enter, ConsoleModifiers.Control)] = replConsoleReader.HandleEnterAsync,
 
       [(ConsoleKey.Escape, ConsoleModifiers.None)] = replConsoleReader.HandleEscapeAsync,
     };
@@ -132,5 +139,6 @@ public sealed class DefaultKeyBindingProfile : IKeyBindingProfile
     (ConsoleKey.Enter, ConsoleModifiers.None),
     (ConsoleKey.M, ConsoleModifiers.Control),
     (ConsoleKey.J, ConsoleModifiers.Control),
+    (ConsoleKey.Enter, ConsoleModifiers.Control),
   ];
 }

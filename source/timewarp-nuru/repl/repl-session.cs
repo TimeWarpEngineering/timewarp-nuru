@@ -21,8 +21,10 @@
 //   token (e.g. an HttpClient timeout) is an ordinary command failure, not a user cancel.
 // - Ctrl+C on a running command reports cancellation, returns to the prompt, and exits 130
 //   (128 + SIGINT). Cancellation is not a command failure, so ContinueOnError does not apply, and
-//   it honors ShowExitCode/ShowTiming without the "Exiting REPL" text. Idle Ctrl+C only prints a
-//   newline; exit with `exit` or Ctrl+D. The handler swallows a cancel racing with disposal and
+//   it honors ShowExitCode/ShowTiming without the "Exiting REPL" text.
+//   At a Linux prompt Ctrl+C copies the selection or cancels the line through the key binding.
+//   Where the console raises a signal, idle Ctrl+C only prints a newline. Exit with `exit` or Ctrl+D.
+//   The handler swallows a cancel racing with disposal and
 //   exceptions thrown by user cancellation callbacks, since an unhandled exception on the console
 //   event thread would kill the process. The field is unpublished before disposal so the handler
 //   never cancels a disposed source (CA2213 is suppressed for that reason).

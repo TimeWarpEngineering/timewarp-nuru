@@ -64,6 +64,14 @@ public sealed partial class ReplConsoleReader
       return false;
 
     (ConsoleKey Key, ConsoleModifiers Modifiers) binding = (consoleKeyInfo.Key, consoleKeyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift));
+
+    if (OperatingSystem.IsLinux() && consoleKeyInfo.KeyChar == '\b'
+        && binding == (ConsoleKey.Backspace, ConsoleModifiers.Control)
+        && KeyBindings.ContainsKey((ConsoleKey.H, ConsoleModifiers.Control)))
+    {
+      binding = (ConsoleKey.H, ConsoleModifiers.Control);
+    }
+
     KeyBindings.TryGetValue(binding, out Func<Task>? handler);
     if (handler is not null || char.IsControl(consoleKeyInfo.KeyChar))
       FlushCharacters();

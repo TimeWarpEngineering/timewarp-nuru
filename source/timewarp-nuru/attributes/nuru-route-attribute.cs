@@ -11,8 +11,8 @@
 // Use "" for the default route. Multi-word patterns and parameters are rejected (NURU_A001); use
 // [NuruRouteGroup] on a base class for sub-command prefixes. Parameters and options come from
 // properties marked [Parameter] and [Option]. When the class inherits a [NuruRouteGroup] base, the
-// group prefix is prepended to this pattern. The generator emits registration code that runs at
-// module initialization.
+// group prefix is prepended to this pattern. The generator emits interceptors that match routes and
+// invoke their handlers.
 #endregion
 
 namespace TimeWarp.Nuru;

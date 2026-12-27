@@ -7,7 +7,7 @@ The repo's DevCli configuration is one `dev.jsonc` file. `DevCliConfigLocator` p
 and 632):
 
 1. **Explicit values.** A command option still wins over the file (`check-version --package`,
-   `workflow --attestation-mode`), and a caller that passes its own `PullRequestBuildConfig` to
+   `workflow --attestation`), and a caller that passes its own `PullRequestBuildConfig` to
    `PullRequestBuildClassifier.DecideAsync(repoRoot, eventName, eventPath, config)` reads no file.
    There is no option that names a different file.
 2. **`.tools/timewarp/dev-cli/dev.jsonc`**, the vendor path: TimeWarp's namespace in the shared

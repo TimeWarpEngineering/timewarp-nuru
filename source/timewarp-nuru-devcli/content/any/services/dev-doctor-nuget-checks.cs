@@ -27,8 +27,9 @@
 // Credential: a packageSourceCredentials entry for the effective source's key in any of those
 // configs (NuGet merges credentials across them) passes;
 // otherwise GitHubPackagesCredential (GITHUB_TOKEN, GH_TOKEN, `gh auth token`), the same lookup
-// `dev check-version` and `dev release` use against that feed. None fails: those commands fail
-// closed without it. The remedy is a gh login, which is interactive, so NeedsHuman.
+// `dev check-version` and `dev release` use against that feed. When the only feed is nuget.org,
+// neither command needs a GitHub Packages token. Doctor still fails this check if it finds
+// no credential. The remedy is a gh login, which is interactive, so NeedsHuman.
 
 // A packageSourceCredentials key with spaces is written by NuGet as an element name with
 // _x0020_ in place of each space, so the credential lookup must match that form.

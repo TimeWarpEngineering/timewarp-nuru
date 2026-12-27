@@ -168,9 +168,9 @@ public sealed partial class ReplConsoleReader
       CurrentSelection.Clear();
     }
 
-    SyncToMultilineBuffer();
-    InputMultilineBuffer.InsertText(clipboardText);
-    SyncFromMultilineBuffer();
+    MultilineBuffer multilineBuffer = CreateMultilineBuffer();
+    multilineBuffer.InsertText(clipboardText);
+    SyncFromMultilineBuffer(multilineBuffer);
 
     RedrawLine();
   }

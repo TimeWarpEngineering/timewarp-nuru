@@ -8,7 +8,9 @@
 // IKeyBindingProfile.GetBindings(this) and bind Func<Task> delegates to those handlers, so the
 // binding table is data (profile or JSON config) rather than a switch in the read loop.
 // UserInput is the source of truth. Search, selection and editing share a wrapped display.
-// Clear only previously drawn cells. The end cursor after writing gives the scrolled origin.
+// Clear only previously drawn cells. Track the end after writing to account for scrolling.
+// Between keys the terminal can move the input. Recover its origin from the live cursor
+// and the visible row offset where we last placed it.
 // Some terminals defer an exact wrap until the next printable character. Complete it once
 // before tracking the end or starting a continuation. Queued characters share one redraw.
 // Cursor and edit math index UserInput by UTF-16 code unit (see word-operations partial).
@@ -22,7 +24,7 @@
 // - ReadLine: Enter, Ctrl+M and Ctrl+J accept the line; handlers that signal EOF (e.g.
 //   DeleteCharOrExit on an empty line) set ShouldExitRepl, which is reset on each read.
 // - Typing a character saves grouped undo state, replaces any selection, honors overwrite mode,
-//   and redraws the line. Recalled history containing newlines switches to multiline rendering.
+//   and redraws the line. DrawInput handles line breaks in recalled history too.
 // - WriteToTerminal lets custom key-binding actions emit output (e.g. the bell for Ctrl+G).
 // - Search state saves the original input and cursor so cancel restores them; Ctrl+R searches
 //   backward, Ctrl+S forward.
@@ -65,7 +67,7 @@ public sealed partial class ReplConsoleReader
 
   private bool ShouldExitRepl;
 
-  private int InputStartRow;
+  private int LastCursorVisualIndex;
   private bool PendingRedraw;
   private int LastDrawnDisplayLength;
   private int HiddenRows;
@@ -140,7 +142,6 @@ public sealed partial class ReplConsoleReader
     PrepareCommand(CommandKind.Other);
     UndoStack.Clear();
     UndoStack.SetInitialState(string.Empty, 0);
-    InputMultilineBuffer.Clear();
     InitializeSingleLineDisplay();
   }
 
@@ -151,7 +152,6 @@ public sealed partial class ReplConsoleReader
       PositionCursor(LastDrawnDisplayLength, width);
 
     await Terminal.WriteLineAsync().ConfigureAwait(false);
-    InputMultilineBuffer.Clear();
   }
 
   internal Task HandleTabAsync() => HandleTabCompletionAsync(reverse: false);
@@ -221,7 +221,7 @@ public sealed partial class ReplConsoleReader
 
   private void AdoptPhysicalCursorAsNewSingleLineAnchor()
   {
-    InputStartRow = Math.Max(0, Terminal.GetCursorPosition().Top);
+    LastCursorVisualIndex = 0;
     LastDrawnDisplayLength = 0;
     HiddenRows = 0;
   }
@@ -234,27 +234,28 @@ public sealed partial class ReplConsoleReader
 
   private void TrackEnd(int length, int width)
   {
-    (int left, int top) = Terminal.GetCursorPosition();
+    int left = Terminal.GetCursorPosition().Left;
     if (length > 0 && length % width == 0 && left == width - 1 && width > 1)
-    {
       Terminal.WriteLine();
-      top = Terminal.GetCursorPosition().Top;
-    }
 
-    InputStartRow = WrappedLineLayout.StartRow(top, length, width);
+    LastCursorVisualIndex = length;
     HiddenRows = Terminal.BufferHeight > 0 ? Math.Max(0, (length / width) - Terminal.BufferHeight + 1) : 0;
     LastDrawnDisplayLength = length;
   }
+
+  private int GetInputStartRow(int width) =>
+    WrappedLineLayout.StartRow(Terminal.GetCursorPosition().Top, LastCursorVisualIndex, width, HiddenRows);
 
   private void DrawInput(string prompt, string text, int cursor, bool search)
   {
     ReplLoggerMessages.LineRedrawn(Logger, text, null);
     int width = WrappedLineLayout.EffectiveWindowWidth(Terminal.WindowWidth);
-    Terminal.SetCursorPosition(0, InputStartRow);
+    int startRow = GetInputStartRow(width);
+    Terminal.SetCursorPosition(0, startRow);
     if (LastDrawnDisplayLength > 0)
     {
       Terminal.Write(new string(' ', Math.Max(0, LastDrawnDisplayLength - (HiddenRows * width))));
-      Terminal.SetCursorPosition(0, InputStartRow);
+      Terminal.SetCursorPosition(0, startRow);
     }
 
     int offset = 0;
@@ -340,6 +341,7 @@ public sealed partial class ReplConsoleReader
   {
     (int column, int rowOffset) = WrappedLineLayout.MapCursor(index, width);
     ReplLoggerMessages.CursorPositionUpdated(Logger, ReplOptions.Prompt.Length, CursorPosition, null);
-    Terminal.SetCursorPosition(column, InputStartRow + Math.Max(0, rowOffset - HiddenRows));
+    Terminal.SetCursorPosition(column, GetInputStartRow(width) + Math.Max(0, rowOffset - HiddenRows));
+    LastCursorVisualIndex = index;
   }
 }

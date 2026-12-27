@@ -18,6 +18,10 @@ Redraw long, multiline and pasted REPL input correctly
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
 
+- Round 1 M1. Follow the live cursor when the terminal grows between keys.
+- Round 1 M2 and M3. Remove obsolete clearing code and correct the multiline design notes.
+- Round 1 M4. Exercise deferred wrap and input taller than the window and run the named REPL files.
+
 ## Session
 
 - Implementation: 01a2b559-30db-7443-96e5-fe874a91ffb4 (2026-12-27)
@@ -34,9 +38,11 @@ The current reader cleared full rows, kept its pre-write origin, and drew search
 
 Measured ReadLineAsync with a fresh TestTerminal at width 80, colors off, a two-character prompt, 2,000 queued a characters and Enter. A 100-character warmup preceded five reads. The median fell from 13.43 ms to 4.05 ms. Output fell from 4,089,003 to 2,007 characters per read. These are in-memory timings, including per-key dispatch, with no real terminal I/O. The test checks redraw count rather than elapsed time.
 
+Round 1 fixes M1–M4. Cursor moves, redraw and Enter now recover the input row from the live cursor and its previous visible offset. Removed RowsToClear and its test. Add-line and paste use local buffers and the design notes point to DrawInput.
+
 ## Results
 
-The REPL now uses the cursor after writing to locate the start of wrapped input. Editing, selection and history search share the same redraw, and Enter advances from the last input row. Queued text redraws once per run of characters. Multiline commands persist as one escaped history record and ignore patterns match across line breaks.
+The REPL now uses the cursor after writing and between keys to follow wrapped input as the terminal scrolls or grows. Editing, selection and history search share the same redraw, and Enter advances from the last input row. Queued text redraws once per run of characters. Multiline commands persist as one escaped history record and ignore patterns match across line breaks.
 
 ### How to validate
 
@@ -46,3 +52,30 @@ The REPL now uses the cursor after writing to locate the start of wrapped input.
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-04-history-persistence.cs` passed all 9 tests.
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-43-wrapped-line-redraw.cs` passed all 18 tests after removing an extra blank line flagged in the combined run.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable task store and 104 unmatched written paths.
+
+#### Round 1 fix validation
+
+- Smoke a bottom-row prompt and grow the window by three rows after typing ab. Finish typing cd and press Enter.
+- Expect the earlier output to remain intact and one copy of > abcd. At exact width expect one wrap even on a terminal that defers it. With six rows of input in a five-row window expect the visible tail followed by a blank row on Enter.
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-{43,04,06,07,19,20,25,26,27,28,28b,30,31,31b,32,33,33b,44,45}-*.cs` passed all 19 files in order.
+- `tests/timewarp-nuru-tests/repl/repl-43-wrapped-line-redraw.cs` passed 20 tests.
+- `tests/timewarp-nuru-tests/repl/repl-04-history-persistence.cs` passed 9 tests.
+- `tests/timewarp-nuru-tests/repl/repl-06-tab-completion-basic.cs` passed 8 tests.
+- `tests/timewarp-nuru-tests/repl/repl-07-tab-completion-advanced.cs` passed 10 tests.
+- `tests/timewarp-nuru-tests/repl/repl-19-tab-cycling-bug.cs` passed 2 tests.
+- `tests/timewarp-nuru-tests/repl/repl-20-double-tab-bug.cs` passed 1 test.
+- `tests/timewarp-nuru-tests/repl/repl-25-interactive-history-search.cs` passed 14 tests.
+- `tests/timewarp-nuru-tests/repl/repl-26-kill-ring.cs` passed 17 tests.
+- `tests/timewarp-nuru-tests/repl/repl-27-undo-redo.cs` passed 15 tests.
+- `tests/timewarp-nuru-tests/repl/repl-28-text-selection.cs` passed 12 tests.
+- `tests/timewarp-nuru-tests/repl/repl-28b-text-selection-actions.cs` passed 7 tests.
+- `tests/timewarp-nuru-tests/repl/repl-30-basic-editing-enhancement.cs` passed 12 tests.
+- `tests/timewarp-nuru-tests/repl/repl-31-multiline-buffer.cs` passed 17 tests.
+- `tests/timewarp-nuru-tests/repl/repl-31b-multiline-buffer-editing.cs` passed 20 tests.
+- `tests/timewarp-nuru-tests/repl/repl-32-multiline-editing.cs` passed 9 tests.
+- `tests/timewarp-nuru-tests/repl/repl-33-yank-arguments.cs` passed 15 tests.
+- `tests/timewarp-nuru-tests/repl/repl-33b-yank-arguments-nth-and-edge.cs` passed 6 tests.
+- `tests/timewarp-nuru-tests/repl/repl-44-stale-selection-character-insert.cs` passed 3 tests.
+- `tests/timewarp-nuru-tests/repl/repl-45-crlf-clipboard-paste.cs` passed 4 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Two warnings covered one unreadable task store and 104 unmatched paths.

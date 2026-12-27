@@ -65,14 +65,6 @@ public class WrappedLineLayoutTests
     WrappedLineLayout.StartRow(currentTop: 0, lastCursorVisualIndex: 40, windowWidth: 20).ShouldBe(0);
     await Task.CompletedTask;
   }
-
-  public static async Task Rows_to_clear_uses_the_larger_occupancy()
-  {
-    WrappedLineLayout.RowsToClear(previousDisplayLength: 80, nextDisplayLength: 40, windowWidth: 80).ShouldBe(1);
-    WrappedLineLayout.RowsToClear(previousDisplayLength: 81, nextDisplayLength: 40, windowWidth: 80).ShouldBe(2);
-    WrappedLineLayout.RowsToClear(previousDisplayLength: 40, nextDisplayLength: 161, windowWidth: 80).ShouldBe(3);
-    await Task.CompletedTask;
-  }
 }
 
 [TestTag("REPL")]
@@ -148,6 +140,42 @@ public class WrappedLineRedrawTests
     (await replConsoleReader.ReadLineAsync("> ")).ShouldBe("abcdefghijklmnopq");
     scrollingTerminal.Screen.ShouldBe("|> abcdef|ghijklmn|opq|");
     scrollingTerminal.CursorBeforeEnter.ShouldBe((2, 2));
+  }
+
+  public static async Task Growing_the_window_between_keys_preserves_prior_output_and_one_copy_of_input()
+  {
+    using ScrollingTerminal scrollingTerminal = new() { GrowBeforeKey = 3 };
+    scrollingTerminal.SetCursorPosition(0, 1);
+    scrollingTerminal.Write("old");
+    scrollingTerminal.SetCursorPosition(0, 4);
+    scrollingTerminal.InnerTestTerminal.QueueKeys("abcd");
+    scrollingTerminal.InnerTestTerminal.QueueKey(ConsoleKey.Enter);
+
+    (await scrollingTerminal.CreateReader([]).ReadLineAsync("> ")).ShouldBe("abcd");
+    scrollingTerminal.Screen.ShouldBe("|||old|||> abcd|");
+  }
+
+  public static async Task Deferred_wrap_at_bottom_margin_advances_once_at_exact_width()
+  {
+    using ScrollingTerminal scrollingTerminal = new() { DeferWrap = true };
+    scrollingTerminal.InnerTestTerminal.QueueKeys("abcdef");
+    scrollingTerminal.InnerTestTerminal.QueueKey(ConsoleKey.Enter);
+
+    (await scrollingTerminal.CreateReader([]).ReadLineAsync("> ")).ShouldBe("abcdef");
+    scrollingTerminal.CursorBeforeEnter.ShouldBe((0, 4));
+    scrollingTerminal.Screen.ShouldBe("||> abcdef||");
+  }
+
+  public static async Task Input_taller_than_window_keeps_the_visible_tail_aligned()
+  {
+    using ScrollingTerminal scrollingTerminal = new();
+    const string Input = "abcdef1111111122222222333333334444444455";
+    scrollingTerminal.InnerTestTerminal.QueueKeys(Input);
+    scrollingTerminal.InnerTestTerminal.QueueKey(ConsoleKey.Enter);
+
+    (await scrollingTerminal.CreateReader([]).ReadLineAsync("> ")).ShouldBe(Input);
+    scrollingTerminal.CursorBeforeEnter.ShouldBe((2, 4));
+    scrollingTerminal.Screen.ShouldBe("22222222|33333333|44444444|55|");
   }
 
   public static async Task Wrapped_search_cancellation_restores_multiline_input()
@@ -331,13 +359,17 @@ public class WrappedLineRedrawTests
   internal sealed class ScrollingTerminal : ITerminal, IDisposable
   {
     public TestTerminal InnerTestTerminal { get; } = new();
-    private readonly char[][] Rows;
+    private char[][] Rows;
+    private int KeysRead;
+    private bool WrapPending;
+    public int GrowBeforeKey { get; init; }
+    public bool DeferWrap { get; init; }
     public string Screen => string.Join("|", Rows.Select(row => new string(row).TrimEnd()));
     public (int Left, int Top) CursorBeforeEnter { get; private set; }
 
     public ScrollingTerminal()
     {
-      Rows = [.. Enumerable.Range(0, WindowHeight).Select(_ => new string(' ', WindowWidth).ToCharArray())];
+      Rows = [.. Enumerable.Range(0, 5).Select(_ => new string(' ', WindowWidth).ToCharArray())];
       SetCursorPosition(0, WindowHeight - 1);
     }
 
@@ -348,6 +380,12 @@ public class WrappedLineRedrawTests
     public ConsoleKeyInfo ReadKey() => ReadKey(true);
     public ConsoleKeyInfo ReadKey(bool intercept)
     {
+      if (++KeysRead == GrowBeforeKey)
+      {
+        Rows = [.. Enumerable.Range(0, 3).Select(_ => new string(' ', WindowWidth).ToCharArray()), .. Rows];
+        CursorTop += 3;
+      }
+
       ConsoleKeyInfo consoleKeyInfo = InnerTestTerminal.ReadKey(intercept);
       if (consoleKeyInfo.Key == ConsoleKey.Enter) CursorBeforeEnter = GetCursorPosition();
       return consoleKeyInfo;
@@ -357,8 +395,14 @@ public class WrappedLineRedrawTests
     {
       foreach (char value in message)
       {
-        Rows[CursorTop][CursorLeft++] = value;
-        if (CursorLeft == WindowWidth) WriteLine();
+        if (WrapPending) WriteLine();
+        Rows[CursorTop][CursorLeft] = value;
+        if (CursorLeft < WindowWidth - 1)
+          CursorLeft++;
+        else if (DeferWrap)
+          WrapPending = true;
+        else
+          WriteLine();
       }
 
       return this;
@@ -367,6 +411,7 @@ public class WrappedLineRedrawTests
     public ITerminal WriteLine(string? message = null)
     {
       if (message is not null) Write(message);
+      WrapPending = false;
       CursorLeft = 0;
       if (CursorTop < WindowHeight - 1)
       {
@@ -392,7 +437,7 @@ public class WrappedLineRedrawTests
     public int CursorTop { get => InnerTestTerminal.CursorTop; set => InnerTestTerminal.CursorTop = value; }
     public bool CursorVisible { get => InnerTestTerminal.CursorVisible; set => InnerTestTerminal.CursorVisible = value; }
     public int WindowWidth => 8;
-    public int WindowHeight => 5;
+    public int WindowHeight => Rows.Length;
     public int BufferWidth => WindowWidth;
     public int BufferHeight => WindowHeight;
     public bool IsInteractive => InnerTestTerminal.IsInteractive;
@@ -430,6 +475,7 @@ public class WrappedLineRedrawTests
     {
       ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(top, WindowHeight);
       ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(left, WindowWidth);
+      WrapPending = false;
       InnerTestTerminal.SetCursorPosition(left, top);
     }
     public (int Left, int Top) GetCursorPosition() => InnerTestTerminal.GetCursorPosition();

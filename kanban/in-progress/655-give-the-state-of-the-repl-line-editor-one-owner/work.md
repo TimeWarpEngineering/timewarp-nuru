@@ -102,6 +102,9 @@ The REPL now keeps one reader per interactive session. Kill-ring contents and ov
 - M3 (suggestion): Design regions still describe the per-handler resets, and none records the one-reader-per-session decision.
 - M4 (nit): `changelog.md` has no entry for the user-visible REPL fixes.
 - The goal restatement matches the task. Findings: `review/round-1/merged.md`.
+- Round 2 (effort 3, general), reviewed the fix delta at c638dc26c: M1, M2, M3 and M4 are fixed, with no new findings.
+- Final counts: 0 open, 4 fixed (3 suggestions, 1 nit), 0 wontfix.
+- Disposition: clean. Paths: `review/review-framework.md`, `review/round-2/merged.md`.
 
 ## Review
 
@@ -111,3 +114,4 @@ The REPL now keeps one reader per interactive session. Kill-ring contents and ov
 
 - M1 and M2 are covered by the per-file results and the four reader regressions above.
 - M3 and M4 are covered by the dispatch and session Design notes and the Unreleased Fixed entry for 655.
+- Round 2: Done

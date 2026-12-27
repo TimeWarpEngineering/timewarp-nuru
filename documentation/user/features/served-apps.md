@@ -54,7 +54,9 @@ The server runs the same generated matching, binding, behaviors and handler code
 
 `--json-args` calls are forwarded too. The client reads `-` (stdin) and `@path` itself and sends the JSON object, so the server never reads the client's stdin or resolves a path from its own directory.
 
-A call is never retried locally after its request reached the server, because the handler may already have run. If the server fails mid-call, the CLI prints the error and exits 1.
+A server that is shutting down can reply `stopping` to confirm that it never started the call. The same guarantee holds if the server disappears between the initial ping and the connection for the call. In either case the CLI can safely run the call locally. With `--daemon` or `autoStart`, it first looks for a replacement server, starts one if necessary and retries once. If the replacement is unavailable or also shutting down, `autoStart` runs the call locally and `--daemon` exits 1.
+
+If the CLI loses the reply after sending a request, the handler may already have run. The CLI reports the lost reply, exits 1 and never retries the call.
 
 ### Which routes forward
 
@@ -170,7 +172,7 @@ myapp server is running: pid 4120, version 1.2.0 at /home/me/.dotnet/tools/myapp
 Also serving myapp: pid 3988, version 1.2.0 at /home/me/.nuget/packages/myapp/1.2.0/tools/net11.0/any/myapp.dll, written 2026-10-20T17:03:10Z, socket /run/user/1000/nuru/myapp-a71e5b09.sock. Stop it with 'serve --stop' from that build, or with NURU_DAEMON_SOCKET=/run/user/1000/nuru/myapp-a71e5b09.sock set.
 ```
 
-To stop another build's server, run `serve --stop` from that build. Or point any build at its socket: `NURU_DAEMON_SOCKET=<socket> myapp serve --stop`. `serve --stop` cancels the calls that server is running, so stop it only when you mean to.
+To stop another build's server, run `serve --stop` from that build. Or point any build at its socket: `NURU_DAEMON_SOCKET=<socket> myapp serve --stop`. `serve --stop` cancels the calls that server is running, so stop it only when you mean to. If the server still answers after ten seconds, `serve --stop` reports the failure and exits 1.
 
 A fixed socket (`socketPath` or `NURU_DAEMON_SOCKET`) is shared by every build. A client from another build then leaves the running server alone. In Auto mode its call runs in its own process. With `--daemon` or `autoStart` the call fails with one line that names both builds and how to stop the server:
 

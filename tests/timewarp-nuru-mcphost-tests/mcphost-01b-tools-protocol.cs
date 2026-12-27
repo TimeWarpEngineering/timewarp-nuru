@@ -336,10 +336,10 @@ internal sealed class McpRecordingForwarder(NuruForwardResult? nuruForwardResult
 {
   public List<NuruForwardRequest> Requests { get; } = [];
 
-  public Task<NuruForwardResult?> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken)
+  public Task<NuruForwardResult> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken)
   {
     Requests.Add(nuruForwardRequest);
-    return Task.FromResult(nuruForwardResult);
+    return Task.FromResult(nuruForwardResult ?? NuruForwardResult.RunHere());
   }
 }
 

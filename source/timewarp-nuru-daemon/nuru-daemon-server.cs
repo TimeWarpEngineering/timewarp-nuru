@@ -38,7 +38,7 @@
 // holds it, give up as soon as that server answers, or after the start timeout (it may be finishing a
 // call before it exits). TryDelete is best effort because the next server deletes a stale socket.
 //
-// Session: the listener is closed at once on stop so a stop is visible while calls finish. A request
+// Session: stop unlinks the socket before draining queued connections and closing the listener. A request
 // line must arrive within 30 seconds. A client that closes its side before the response cancels only
 // its own call (CancelOnDisconnectAsync). A cancelled call returns exit code 130 and a handler failure
 // returns exit code 1 with the message on standard error. If the problem renderer throws, the plain
@@ -209,8 +209,14 @@ public static partial class NuruDaemonServer
     ArgumentNullException.ThrowIfNull(nuruApp);
     NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
     string name = nuruApp.CapabilitiesResponse.Name;
-    bool stopped = await nuruDaemonClient.StopAsync(nuruApp, cancellationToken).ConfigureAwait(false);
-    await nuruApp.Terminal.WriteLineAsync(stopped ? $"{name} server stopped." : $"{name} server is not running.").ConfigureAwait(false);
+    NuruDaemonStopResult nuruDaemonStopResult = await nuruDaemonClient.StopAsync(nuruApp, cancellationToken).ConfigureAwait(false);
+    if (nuruDaemonStopResult == NuruDaemonStopResult.StillAnswering)
+    {
+      await nuruApp.Terminal.WriteErrorLineAsync($"Error: {name} server is still answering after 10 seconds.").ConfigureAwait(false);
+      return 1;
+    }
+
+    await nuruApp.Terminal.WriteLineAsync(nuruDaemonStopResult == NuruDaemonStopResult.Stopped ? $"{name} server stopped." : $"{name} server is not running.").ConfigureAwait(false);
     return 0;
   }
 

@@ -223,12 +223,12 @@ public class DaemonConcurrencyTests
       NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
       CcTracker.CurrentCcTracker = new CcTracker();
       NuruForwardResult[] exclusive = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => nuruDaemonClient.RunAsync(nuruApp, ["dcc-excl", $"{i}"]))).WaitAsync(Limit);
-      exclusive.ShouldAllBe(result => result.ExitCode == 0);
+      exclusive.ShouldAllBe(nuruForwardResult => nuruForwardResult.ExitCode == 0);
       CcTracker.CurrentCcTracker.MaxActive.ShouldBe(1);
 
       CcTracker.CurrentCcTracker = new CcTracker();
       NuruForwardResult[] free = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => nuruDaemonClient.RunAsync(nuruApp, ["dcc-free", $"{i}"]))).WaitAsync(Limit);
-      free.ShouldAllBe(result => result.ExitCode == 0);
+      free.ShouldAllBe(nuruForwardResult => nuruForwardResult.ExitCode == 0);
       CcTracker.CurrentCcTracker.MaxActive.ShouldBeGreaterThan(1);
     }
     finally
@@ -243,7 +243,7 @@ public class DaemonConcurrencyTests
       NuruDaemonClient nuruDaemonClient = new(serialNuruDaemonOptions);
       CcTracker.CurrentCcTracker = new CcTracker();
       NuruForwardResult[] free = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => nuruDaemonClient.RunAsync(nuruApp, ["dcc-free", $"{i}"]))).WaitAsync(Limit);
-      free.ShouldAllBe(result => result.ExitCode == 0);
+      free.ShouldAllBe(nuruForwardResult => nuruForwardResult.ExitCode == 0);
       CcTracker.CurrentCcTracker.MaxActive.ShouldBe(1);
 
       CcTracker.CurrentCcTracker = new CcTracker();

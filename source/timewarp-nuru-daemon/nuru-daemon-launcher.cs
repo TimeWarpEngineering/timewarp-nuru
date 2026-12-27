@@ -65,7 +65,8 @@ internal static class NuruDaemonLauncher
           return null;
         if (nuruDaemonStatus is not null)
           return NuruDaemonClient.OtherBuildMessage(name, socketPath, nuruDaemonStatus, nuruDaemonBuild);
-        return $"Error: the {name} server exited with code {process.ExitCode.ToString(CultureInfo.InvariantCulture)} before it answered on {socketPath}.";
+        string error = await ReadErrorAsync(process.StandardError, cancellationToken).ConfigureAwait(false);
+        return $"Error: the {name} server exited with code {process.ExitCode.ToString(CultureInfo.InvariantCulture)} before it answered on {socketPath}.{error}";
       }
 
       await Task.Delay(50, cancellationToken).ConfigureAwait(false);
@@ -74,6 +75,25 @@ internal static class NuruDaemonLauncher
     return otherNuruDaemonStatus is not null
       ? NuruDaemonClient.OtherBuildMessage(name, socketPath, otherNuruDaemonStatus, nuruDaemonBuild)
       : $"Error: the {name} server did not answer on {socketPath} within {nuruDaemonOptions.StartTimeout.TotalSeconds.ToString(CultureInfo.InvariantCulture)} s.";
+  }
+
+  private static async Task<string> ReadErrorAsync(StreamReader standardErrorStreamReader, CancellationToken cancellationToken)
+  {
+    using CancellationTokenSource timeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+    timeoutCancellationTokenSource.CancelAfter(TimeSpan.FromMilliseconds(500));
+    try
+    {
+      string text = (await standardErrorStreamReader.ReadToEndAsync(timeoutCancellationTokenSource.Token).ConfigureAwait(false)).Trim();
+      return text.Length == 0 ? "" : " " + text;
+    }
+    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+    {
+      return "";
+    }
+    catch (IOException)
+    {
+      return "";
+    }
   }
 
 #pragma warning disable RS0030 // A detached daemon needs ProcessStartInfo; see Design.

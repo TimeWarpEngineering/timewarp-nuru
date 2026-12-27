@@ -5,6 +5,9 @@
 #region Design
 // The runtime rules for a call (own terminal, directory, exit code, exclusive gate, cancellation on
 // disconnect, error mapping) are written in the Design region of nuru-daemon-server.cs.
+// Count connections before reading so idle shutdown cannot cancel a partial request. If idle wins,
+// drain the late request before replying so closing the socket cannot reset unread data.
+// Unlink under the server lock before draining the listen queue. Pending writers get one second to finish the line.
 #endregion
 
 namespace TimeWarp.Nuru.Daemon;
@@ -15,7 +18,9 @@ public static partial class NuruDaemonServer
   {
     private readonly System.Collections.Concurrent.ConcurrentDictionary<Task, byte> Handlers = new();
     private long LastActivity = Environment.TickCount64;
-    private int ActiveCalls;
+    private readonly Lock ActivityLock = new();
+    private int ActiveConnections;
+    private bool IdleStopping;
 
     public async Task RunAsync()
     {
@@ -33,18 +38,48 @@ public static partial class NuruDaemonServer
           {
             break;
           }
+          catch (SocketException)
+          {
+            await Task.Delay(50, CancellationToken.None).ConfigureAwait(false);
+            continue;
+          }
 
-          Task handler = HandleAsync(clientSocket);
-          Handlers.TryAdd(handler, 0);
-          _ = handler.ContinueWith(t => Handlers.TryRemove(t, out _), TaskScheduler.Default);
+          TrackConnection(clientSocket);
         }
       }
       finally
       {
         await stoppingCancellationTokenSource.CancelAsync().ConfigureAwait(false);
+        TryDelete(socketPath);
+        while (listenerSocket.Poll(0, SelectMode.SelectRead))
+        {
+          try
+          {
+            TrackConnection(await listenerSocket.AcceptAsync().ConfigureAwait(false));
+          }
+          catch (SocketException)
+          {
+            break;
+          }
+        }
+
         listenerSocket.Close();
         await Task.WhenAll([idle, .. Handlers.Keys]).ConfigureAwait(false);
       }
+    }
+
+    private void TrackConnection(Socket clientSocket)
+    {
+      bool stopping;
+      lock (ActivityLock)
+      {
+        stopping = IdleStopping || stoppingCancellationTokenSource.IsCancellationRequested;
+        ActiveConnections++;
+      }
+
+      Task handler = HandleAsync(clientSocket, stopping);
+      Handlers.TryAdd(handler, 0);
+      _ = handler.ContinueWith(t => Handlers.TryRemove(t, out _), TaskScheduler.Default);
     }
 
     private async Task WatchIdleAsync()
@@ -59,12 +94,16 @@ public static partial class NuruDaemonServer
       {
         while (await periodicTimer.WaitForNextTickAsync(stoppingCancellationTokenSource.Token).ConfigureAwait(false))
         {
-          long idleMilliseconds = Environment.TickCount64 - Interlocked.Read(ref LastActivity);
-          if (Volatile.Read(ref ActiveCalls) == 0 && idleMilliseconds >= timeout.TotalMilliseconds)
+          lock (ActivityLock)
           {
-            await stoppingCancellationTokenSource.CancelAsync().ConfigureAwait(false);
-            return;
+            if (ActiveConnections != 0 || Environment.TickCount64 - LastActivity < timeout.TotalMilliseconds)
+              continue;
+
+            IdleStopping = true;
           }
+
+          await stoppingCancellationTokenSource.CancelAsync().ConfigureAwait(false);
+          return;
         }
       }
       catch (OperationCanceledException)
@@ -72,44 +111,61 @@ public static partial class NuruDaemonServer
       }
     }
 
-    private async Task HandleAsync(Socket clientSocket)
-    {
-      NetworkStream networkStream = new(clientSocket, ownsSocket: true);
-      await using (networkStream.ConfigureAwait(false))
-      {
-        await HandleAsync(networkStream).ConfigureAwait(false);
-      }
-    }
-
-    private async Task HandleAsync(NetworkStream networkStream)
+    private async Task HandleAsync(Socket clientSocket, bool stopping)
     {
       try
       {
-        using StreamReader streamReader = new(networkStream, NoBomUTF8Encoding, detectEncodingFromByteOrderMarks: false, bufferSize: 4096, leaveOpen: true);
-
-        string? line;
-        using (CancellationTokenSource readTimeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(stoppingCancellationTokenSource.Token))
+        NetworkStream networkStream = new(clientSocket, ownsSocket: false);
+        await using (networkStream.ConfigureAwait(false))
         {
-          readTimeoutCancellationTokenSource.CancelAfter(TimeSpan.FromSeconds(30));
-          line = await streamReader.ReadLineAsync(readTimeoutCancellationTokenSource.Token).ConfigureAwait(false);
+          await HandleAsync(networkStream, stopping).ConfigureAwait(false);
         }
+      }
+      catch (Exception exception) when (exception is OperationCanceledException or IOException or SocketException)
+      {
+      }
+      finally
+      {
+        clientSocket.Dispose();
+        lock (ActivityLock)
+          ActiveConnections--;
+      }
+    }
 
-        if (line is null)
-          return;
+    private async Task HandleAsync(NetworkStream networkStream, bool stopping)
+    {
+      using StreamReader streamReader = new(networkStream, NoBomUTF8Encoding, detectEncodingFromByteOrderMarks: false, bufferSize: 4096, leaveOpen: true);
 
-        byte[] response = await RespondAsync(line, streamReader).ConfigureAwait(false);
-        await networkStream.WriteAsync(response, CancellationToken.None).ConfigureAwait(false);
-        await networkStream.FlushAsync(CancellationToken.None).ConfigureAwait(false);
-      }
-      catch (OperationCanceledException)
+      using CancellationTokenSource readTimeoutCancellationTokenSource = new(TimeSpan.FromSeconds(30));
+      using CancellationTokenRegistration cancellationTokenRegistration = stoppingCancellationTokenSource.Token.Register(
+        () => readTimeoutCancellationTokenSource.CancelAfter(TimeSpan.FromSeconds(1)));
+      string? line;
+      try
       {
+        line = await streamReader.ReadLineAsync(readTimeoutCancellationTokenSource.Token).ConfigureAwait(false);
       }
-      catch (IOException)
+      catch (OperationCanceledException) when (stoppingCancellationTokenSource.IsCancellationRequested)
       {
+        line = "";
       }
-      catch (SocketException)
+
+      if (line is null)
+        return;
+
+      byte[] response;
+      try
       {
+        response = stopping || stoppingCancellationTokenSource.IsCancellationRequested
+          ? NuruDaemonProtocol.EncodeError(NuruDaemonProtocol.Stopping, notStarted: true)
+          : await RespondAsync(line, streamReader).ConfigureAwait(false);
       }
+      catch (Exception exception) when (exception is not OutOfMemoryException)
+      {
+        response = NuruDaemonProtocol.EncodeError(exception.Message);
+      }
+
+      await networkStream.WriteAsync(response, CancellationToken.None).ConfigureAwait(false);
+      await networkStream.FlushAsync(CancellationToken.None).ConfigureAwait(false);
     }
 
     private async Task<byte[]> RespondAsync(string line, StreamReader streamReader)
@@ -131,11 +187,10 @@ public static partial class NuruDaemonServer
 
         case NuruDaemonOperations.Run or NuruDaemonOperations.Invoke when nuruDaemonRequest.BuildId is not null && nuruDaemonRequest.BuildId != nuruDaemonBuild.Id:
           return NuruDaemonProtocol.EncodeError(
-            $"This {nuruApp.CapabilitiesResponse.Name} server (pid {Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}) is a different build of the app ({nuruDaemonBuild.Describe()}); stop it with 'serve --stop'.");
+            $"This {nuruApp.CapabilitiesResponse.Name} server (pid {Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}) is a different build of the app ({nuruDaemonBuild.Describe()}); stop it with 'serve --stop'.", notStarted: true);
 
         case NuruDaemonOperations.Run when nuruDaemonRequest.Args is not null:
         case NuruDaemonOperations.Invoke when nuruDaemonRequest.Route is not null:
-          Interlocked.Increment(ref ActiveCalls);
           try
           {
             using CancellationTokenSource callCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(stoppingCancellationTokenSource.Token);
@@ -160,8 +215,8 @@ public static partial class NuruDaemonServer
           }
           finally
           {
-            Interlocked.Exchange(ref LastActivity, Environment.TickCount64);
-            Interlocked.Decrement(ref ActiveCalls);
+            lock (ActivityLock)
+              LastActivity = Environment.TickCount64;
           }
 
         default:

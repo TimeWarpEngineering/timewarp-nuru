@@ -53,6 +53,7 @@ string[] standaloneTests =
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "repl", "repl-04-history-persistence.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "routing", "routing-37-unknown-options.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "auto", "operation-endpoint-dispatch.cs"),
+  Path.Combine(ciDir, "..", "timewarp-nuru-daemon-tests", "daemon-02-forwarding.cs"),
 ];
 
 int parallelism = Math.Max(1, Environment.ProcessorCount);

@@ -6,7 +6,7 @@
 // Core knows only the contract, so generated code can call it without referencing the daemon package.
 // Generated route code calls NuruForwarding.TryForwardAsync after argv matching and type conversion and
 // before behaviors and the handler: parse errors stay local, and behaviors run once, where the handler runs.
-// A null result means "run here"; the forwarder decides (no server, local mode, or this app is the server).
+// RunHere means "run here"; the forwarder decides (no server, local mode, or this app is the server).
 // Mode: Auto forwards when a server is reachable or the forwarder may start one, else runs here; Require
 // (--daemon) forwards, starting the server if needed, and fails when that is not possible; Never
 // (--no-daemon) always runs in this process. The flags are stripped only before a "--" separator.
@@ -17,6 +17,7 @@
 // printed; RenderedOutput is the text RenderAsync wrote for a binder call result, kept apart from console
 // text and empty for an argv call. A forwarded result is replayed as standard output as is, then each
 // standard error line.
+// Only Completed carries a command exit code. NotStarted is safe to retry. LostAfterSending may already have changed state.
 #endregion
 
 namespace TimeWarp.Nuru;
@@ -32,7 +33,7 @@ public enum NuruForwardMode
 
 public interface INuruRouteForwarder
 {
-  Task<NuruForwardResult?> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken);
+  Task<NuruForwardResult> ForwardAsync(NuruApp nuruApp, NuruForwardRequest nuruForwardRequest, CancellationToken cancellationToken);
 }
 
 public sealed class NuruForwardRequest
@@ -68,7 +69,26 @@ public sealed class NuruForwardRequest
   }
 }
 
-public sealed record NuruForwardResult(int ExitCode, string Output, string ErrorOutput, string RenderedOutput = "");
+public enum NuruForwardOutcome
+{
+  Completed,
+  RunHere,
+  NotStarted,
+  LostAfterSending
+}
+
+public sealed record NuruForwardResult(int ExitCode, string Output, string ErrorOutput, string RenderedOutput = "")
+{
+  public NuruForwardOutcome NuruForwardOutcome { get; private init; } = NuruForwardOutcome.Completed;
+
+  public static NuruForwardResult RunHere() => new(0, "", "") { NuruForwardOutcome = NuruForwardOutcome.RunHere };
+
+  public static NuruForwardResult NotStarted(string message) =>
+    new(1, "", message) { NuruForwardOutcome = NuruForwardOutcome.NotStarted };
+
+  public static NuruForwardResult LostAfterSending(string message) =>
+    new(1, "", message) { NuruForwardOutcome = NuruForwardOutcome.LostAfterSending };
+}
 
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class NuruForwarding
@@ -118,10 +138,10 @@ public static class NuruForwarding
     if (nuruApp.NuruRouteForwarder is not INuruRouteForwarder nuruRouteForwarder || nuruForwardMode == NuruForwardMode.Never)
       return null;
 
-    NuruForwardResult? nuruForwardResult = await nuruRouteForwarder
+    NuruForwardResult nuruForwardResult = await nuruRouteForwarder
       .ForwardAsync(nuruApp, NuruForwardRequest.ForArgs(route, args, jsonArguments, nuruForwardMode), cancellationToken)
       .ConfigureAwait(false);
-    if (nuruForwardResult is null)
+    if (nuruForwardResult.NuruForwardOutcome == NuruForwardOutcome.RunHere)
       return null;
 
     WriteResult(nuruApp.Terminal, nuruForwardResult);

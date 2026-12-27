@@ -40,5 +40,5 @@ Practical guides for building CLI applications with TimeWarp.Nuru.
 ## Related Documentation
 
 - **[Design Documents](../design/overview.md)** - Architecture and design decisions
-- **[Ubiquitous Language](../ubiquitous-language.md)** - Canonical terminology
+- **[Glossary](../../../glossary.md)** - Canonical terminology
 - **[Reference](../reference/)** - API documentation and current implementation

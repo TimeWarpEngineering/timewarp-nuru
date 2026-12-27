@@ -454,4 +454,4 @@ EndOfOptions     = "--"
 
 - [Syntax Rules](syntax-rules.md) - Validation rules and error codes
 - [Parameter Optionality](../cross-cutting/parameter-optionality.md) - Required vs optional semantics
-- [Ubiquitous Language](../../ubiquitous-language.md) - Domain terminology
+- [Glossary](../../../../glossary.md) - Domain terminology

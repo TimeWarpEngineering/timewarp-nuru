@@ -36,6 +36,7 @@ Redraw long, multiline and pasted REPL input correctly
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 The current reader cleared full rows, kept its pre-write origin, and drew search on one row. The multiline renderer counted logical lines only. Shift+Enter and clipboard paste use the multiline buffer, so this change keeps it for editing. History wrote raw lines and its wildcard regex did not span line breaks.
@@ -96,10 +97,11 @@ Merged origin/master (6ca7f4841) into the task branch. Task 657 appends history 
 
 ### Review disposition
 
-- Two rounds, effort 2, roster `general`. Outcome: accepted-exceptions, 0 open.
+- Three rounds, effort 2 in rounds 1 and 2 and effort 1 in round 3, roster `general`. Outcome: accepted-exceptions, 0 open.
+- Round 3 reviewed the merge of master (4c76f0da9), mainly the history file conflict with task 657. No new findings.
 - Bug: 1 fixed (M1). Suggestion: 2 fixed (M2, M4), 1 wontfix (M5). Nit: 1 fixed (M3), 3 wontfix (M6, M7, M8).
 - M5 wontfix: the completion list drawn over the tail of a wrapped line predates this change and the card does not name it. Follow-up card recommended.
 - M6 wontfix: input taller than the window is rewritten into scrollback on each redraw. A windowed redraw is a larger design than this card.
 - M7 wontfix: constructed trigger (empty `ContinuationPrompt`).
 - M8 wontfix: constructed trigger (window width changed while editing multiline input, which RR-repl-10 classes as constructed).
-- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md` (written by the host).
+- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`, `review/round-3/merged.md` (written by the host).

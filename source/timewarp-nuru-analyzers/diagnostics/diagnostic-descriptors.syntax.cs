@@ -36,11 +36,11 @@ internal static partial class DiagnosticDescriptors
   public static readonly DiagnosticDescriptor InvalidTypeConstraintDiagnosticDescriptor = new(
       id: "NURU_P004",
       title: "Invalid type constraint",
-      messageFormat: $"Invalid type constraint '{{0}}' - supported types: {BuiltInTypeNames.SupportedList}",
+      messageFormat: "Invalid type constraint '{0}' - use a valid identifier",
       category: SyntaxCategory,
       defaultSeverity: DiagnosticSeverity.Error,
       isEnabledByDefault: true,
-      description: "Type constraints must be one of the supported types or an enum type.");
+      description: "A type constraint must start with a letter or underscore and contain only letters, digits or underscores.");
 
   public static readonly DiagnosticDescriptor InvalidCharacterDiagnosticDescriptor = new(
       id: "NURU_P005",

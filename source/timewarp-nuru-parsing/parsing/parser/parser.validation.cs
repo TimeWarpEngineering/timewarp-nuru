@@ -3,27 +3,14 @@
 #endregion
 
 #region Design
-// A type constraint is accepted if it is a built-in name or any valid identifier, since custom type
-// converters can be registered. Identifier format: first character a letter or underscore, the rest
-// letters, digits or underscores.
+// Parameter names and type constraints share the same identifier syntax. The analyzer resolves
+// built-in and custom types after parsing.
 #endregion
 
 namespace TimeWarp.Nuru;
 
 internal sealed partial class Parser
 {
-  private static bool IsBuiltInType(string type)
-  {
-    return BuiltInTypeNames.Contains(type);
-  }
-
-  private static bool IsValidTypeConstraint(string type)
-  {
-    if (IsBuiltInType(type)) return true;
-
-    return IsValidIdentifierFormat(type);
-  }
-
   private static bool IsValidIdentifierFormat(string identifier)
   {
     if (string.IsNullOrWhiteSpace(identifier))

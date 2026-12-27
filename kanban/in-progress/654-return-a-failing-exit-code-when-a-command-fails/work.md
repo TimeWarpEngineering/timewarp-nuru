@@ -17,6 +17,7 @@ Return a failing exit code when a command fails
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ad729010-8a14-4428-8bd8-a33bf67a7bad, max-turns 200, artifacts verdict.json — 2026-12-27T00:35:02Z
 
 - Fix pass 2 addresses review M1–M4. Add child-process tests for search failures and missing tools, correct update-check visibility and design notes, document the warning and search failures, and handle both remaining discarded results.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T00:40:58Z
 
 ## Spec corrections
 

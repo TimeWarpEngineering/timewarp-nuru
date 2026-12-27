@@ -85,6 +85,19 @@ public class OptionDescriptionBoundaryTests
     await Task.CompletedTask;
   }
 
+  public static async Task Should_preserve_inline_descriptions_and_prefer_the_options_own_text()
+  {
+    CompiledRoute compiledRoute = PatternParser.Parse(
+      "run {name|Name: first,  last.} --input {file|Input: a/b.txt} --mode|Pick: fast,  slow! {mode|Ignored}");
+
+    ParameterMatcher nameParameterMatcher = (ParameterMatcher)compiledRoute.PositionalMatchers[1];
+    nameParameterMatcher.Description.ShouldBe("Name: first,  last.");
+    compiledRoute.OptionMatchers[0].Description.ShouldBe("Input: a/b.txt");
+    compiledRoute.OptionMatchers[1].Description.ShouldBe("Pick: fast,  slow!");
+
+    await Task.CompletedTask;
+  }
+
   public static async Task Should_not_swallow_end_of_options_into_option_description()
   {
     bool parsed = PatternParser.TryParse
@@ -99,7 +112,7 @@ public class OptionDescriptionBoundaryTests
     compiledRoute.ShouldBeNull();
     parseErrors.ShouldBeNull();
     semanticErrors.ShouldNotBeNull();
-    semanticErrors.ShouldContain(error => error is InvalidEndOfOptionsSeparatorError);
+    semanticErrors.ShouldContain(semanticError => semanticError is InvalidEndOfOptionsSeparatorError);
 
     await Task.CompletedTask;
   }

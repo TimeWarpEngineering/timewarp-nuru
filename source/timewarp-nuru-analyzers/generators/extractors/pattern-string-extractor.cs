@@ -110,7 +110,7 @@ internal static class PatternStringExtractor
         ShortForm: optionSyntax.ShortForm,
         ParameterName: optionSyntax.ParameterSyntax?.Name,
         TypeConstraint: optionSyntax.ParameterSyntax?.Type,
-        Description: optionSyntax.Description,
+        Description: optionSyntax.Description ?? optionSyntax.ParameterSyntax?.Description,
         ExpectsValue: optionSyntax.ParameterSyntax is not null,
         IsOptional: optionSyntax.IsOptional,
         IsRepeated: optionSyntax.ParameterSyntax?.IsRepeated ?? false,

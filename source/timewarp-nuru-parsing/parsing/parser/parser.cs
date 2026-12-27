@@ -9,8 +9,8 @@
 // Adjacent parameter blocks with no whitespace, such as a-b braces back to back, are rejected, and the
 // error spans the whole second parameter so editor squiggles cover the segment. That diagnostic is
 // recorded even when parsing later throws, and the check itself does not throw.
-// Option descriptions run until a token that starts a new segment; unexpected tokens inside a
-// description are skipped.
+// Copy description text from the pattern after the pipe up to the closing brace for a parameter
+// or the next segment for an option. Trim outer whitespace and preserve punctuation and spacing inside.
 #endregion
 
 namespace TimeWarp.Nuru;
@@ -22,6 +22,7 @@ internal sealed partial class Parser : IParser
   private readonly ILoggerFactory? LoggerFactory;
 #endif
   private IReadOnlyList<Token> Tokens = [];
+  private string Pattern = string.Empty;
   private int CurrentIndex;
   private List<ParseError>? ParseErrors;
 
@@ -41,6 +42,7 @@ internal sealed partial class Parser : IParser
   {
     ArgumentNullException.ThrowIfNull(pattern);
 
+    Pattern = pattern;
     CurrentIndex = 0;
     ParseErrors = null;
 
@@ -161,7 +163,7 @@ internal sealed partial class Parser : IParser
 
   private string ConsumeDescription(bool stopAtRightBrace)
   {
-    List<string> description = [];
+    int start = Previous().EndPosition;
 
     while (!IsAtEnd())
     {
@@ -180,22 +182,10 @@ internal sealed partial class Parser : IParser
         }
       }
 
-      if (token.RouteTokenType == RouteTokenType.Identifier)
-      {
-        description.Add(token.Value);
-        Advance();
-      }
-      else if (token.RouteTokenType == RouteTokenType.EndOfInput)
-      {
-        break;
-      }
-      else
-      {
-        Advance();
-      }
+      Advance();
     }
 
-    return string.Join(" ", description);
+    return Pattern.Substring(start, Peek().Position - start).Trim();
   }
 
   private void AddParseError(ParseError parseError)

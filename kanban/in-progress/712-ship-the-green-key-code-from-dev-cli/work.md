@@ -1,0 +1,29 @@
+## Session
+
+- Implementation by Codex in the task 712 claim, 2026-12-27.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:38:39Z
+
+## Goal (implementer restatement)
+
+- Ship the green-key code from DevCli.
+- RR-ci-tool-10: Four repositories have their own green-key code.
+- Ship the ledger from DevCli, with the excluded paths as configuration.
+- T58 ships it from DevCli. T59 is one task in each of the three repositories.
+- Do RR-ci-tool-01 and RR-ci-tool-09 first, so that the shared version is the small, correct one.
+- Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+Task 665 completed both prerequisites. The nine green-key services still live under tools/dev-cli/services and GreenKeyManifest still hardcodes Nuru's path lists.
+
+## Results
+
+DevCli now ships the green-key ledger as opt-in source under content/any/green-key. Consumers pass directory prefixes and exact file exclusions through GreenKeyPaths. Nuru uses the shared ledger with its existing workflow exclusions and retains the pinned v1 key. The other repositories adopt it in T59. No release was cut.
+
+### How to validate
+
+- Smoke with `./bin/dev build`. Passed. The DevCli nupkg contains all ten green-key sources, verified with `unzip -Z1`.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` passed 22/22. Expect the pinned manifest and digest, paths-ignore parity and independent consumer exclusions.
+- `dotnet run --project tests/devcli-consumer-check/devcli-consumer-check.csproj -- --help` passed. Expect CLI help after compiling the opt-in ledger and sample call under consumer analyzers. The consumer example has no JARIBU_MULTI guard and is compiled as part of the project.
+- `ganda repo audit --fix` passed 47 checks with zero failures and three notices after shortening the README to meet the line cap. Notices concern live task 713, a task store read and unmatched written paths.

@@ -62,3 +62,9 @@ Search refreshes a CLI when its executable is newer than the indexed UTC timesta
 - Final counts: suggestion 1 fixed (M1); nit 1 fixed (M2) and 1 wontfix (M3); no bugs.
 - M3 (nit, wontfix, constructed trigger): when an upgraded executable reports a different app name, the entry under the old name stays in the index. No org CLI was found that does this. `nuru index clear --cli <old name>` removes the entry.
 - Files: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
+## Parked
+
+2026-12-27 at ci: PR #494 CI still pending after wait timeout; refusing merge.
+
+No failing command output.

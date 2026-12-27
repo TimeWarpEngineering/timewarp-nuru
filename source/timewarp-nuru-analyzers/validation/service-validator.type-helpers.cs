@@ -1,24 +1,11 @@
 #region Purpose
-// Type name normalization and registration lookup helpers (ServiceValidator partial).
+// Short type names for service diagnostics (ServiceValidator partial).
 #endregion
 
 namespace TimeWarp.Nuru.Validation;
 
 internal static partial class ServiceValidator
 {
-  private static bool IsServiceRegistered(string typeName, HashSet<string> registeredServices)
-  {
-    return registeredServices.Contains(typeName)
-        || registeredServices.Contains(CSharpIdentifierUtils.WithoutGlobalPrefix(typeName));
-  }
-
-  private static bool IsBoundOptionsType(string typeName)
-  {
-    string normalized = CSharpIdentifierUtils.WithoutGlobalPrefix(typeName);
-    return normalized.StartsWith("Microsoft.Extensions.Options.IOptions<", StringComparison.Ordinal)
-        || normalized.StartsWith("IOptions<", StringComparison.Ordinal);
-  }
-
   private static string GetShortTypeName(string typeName)
   {
     string normalized = CSharpIdentifierUtils.WithoutGlobalPrefix(typeName);

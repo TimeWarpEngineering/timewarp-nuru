@@ -161,7 +161,7 @@ internal static partial class ServiceExtractor
     return new HttpClientConfiguration(
       ClientName: null,
       ServiceTypeName: serviceTypeName,
-      ImplementationTypeName: implementationTypeName,
+      ImplementationTypeName: implementationTypeName ?? serviceTypeName,
       ConfigurationLambdaBody: lambdaBody,
       LambdaParameterName: lambdaParamName
     );

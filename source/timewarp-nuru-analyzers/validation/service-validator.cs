@@ -4,16 +4,8 @@
 
 #region Design
 // All validation is skipped when UseMicrosoftDependencyInjection = true.
-// - Always-available services need no registration: ITerminal, IConfiguration, IConfigurationRoot, NuruApp,
-//   CancellationToken (a special parameter), the framework service types, and the mediator services when the
-//   generated mediator is present (ISender, IPublisher, IMediator).
-// - ILogger, ILogger<T> and ILoggerFactory are always resolvable (via NullLogger without logging), so
-//   NURU_H007 warns instead of NURU050.
-// - Only IOptions<T> is bound from configuration by ServiceResolverEmitter, for handlers and constructors.
-//   Unregistered IOptionsSnapshot<T> and IOptionsMonitor<T> produce NURU050 for handlers and behaviors
-//   and NURU051 for registered services.
-// - Services registered through HttpClient are added to the registered set; names are stored both with and
-//   without the `global::` prefix for matching.
+// - ServiceResolver checks each required dependency without expanding transient graphs. Validation
+//   reports missing registrations before emission, including typed clients without an implementation.
 // - Registration locations are keyed by the normalized full name (cycle detection) and by short name
 //   (lifetime mismatches), so diagnostics anchor at the registration when it is known.
 // - NURU051 requires registration only when the emitter has no constructor default to use. Registered
@@ -39,22 +31,8 @@ internal static partial class ServiceValidator
 
     List<Diagnostic> diagnostics = [];
 
-    HashSet<string> registeredServices = BuildRegisteredServiceSet(appModel.ServicesEquatableArray);
-
-    if (hasGeneratedMediator)
-      AddMediatorServices(registeredServices);
-
-    if (!appModel.HttpClientConfigurationsEquatableArray.IsDefaultOrEmpty)
-    {
-      foreach (HttpClientConfiguration httpClientConfiguration in appModel.HttpClientConfigurationsEquatableArray)
-      {
-        if (httpClientConfiguration.ServiceTypeName is not null)
-        {
-          registeredServices.Add(httpClientConfiguration.ServiceTypeName);
-          registeredServices.Add(CSharpIdentifierUtils.WithoutGlobalPrefix(httpClientConfiguration.ServiceTypeName));
-        }
-      }
-    }
+    ServiceResolver serviceResolver = new(appModel.ServicesEquatableArray, appModel.HttpClientConfigurationsEquatableArray,
+      hasGeneratedMediator: hasGeneratedMediator);
 
     Dictionary<string, Location> serviceLocationByImpl = [with(StringComparer.Ordinal)];
     Dictionary<string, Location> serviceLocationByShortImpl = [with(StringComparer.Ordinal)];
@@ -71,9 +49,9 @@ internal static partial class ServiceValidator
       }
     }
 
-    ValidateHandlerServiceRequirements(appModel, registeredServices, routeLocations, diagnostics);
+    ValidateHandlerServiceRequirements(appModel, serviceResolver, routeLocations, diagnostics);
 
-    ValidateServiceConstructorDependencies(appModel.ServicesEquatableArray, registeredServices, diagnostics, compilation);
+    ValidateServiceConstructorDependencies(appModel.ServicesEquatableArray, serviceResolver, diagnostics, compilation);
 
     ValidateUnsupportedRegistrations(appModel.ServicesEquatableArray, diagnostics, compilation);
 
@@ -105,65 +83,12 @@ internal static partial class ServiceValidator
         extensionMethodCall.MethodName))];
   }
 
-  private static HashSet<string> BuildRegisteredServiceSet(ImmutableArray<ServiceDefinition> services)
-  {
-    HashSet<string> set = [with(StringComparer.Ordinal)];
-
-    if (!services.IsDefaultOrEmpty)
-    {
-      foreach (ServiceDefinition serviceDefinition in services)
-      {
-        set.Add(serviceDefinition.ServiceTypeName);
-        set.Add(CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ServiceTypeName));
-      }
-    }
-
-    AddBuiltInServices(set);
-
-    return set;
-  }
-
-  private static void AddBuiltInServices(HashSet<string> set)
-  {
-    set.Add("global::TimeWarp.Terminal.ITerminal");
-    set.Add("TimeWarp.Terminal.ITerminal");
-    set.Add("ITerminal");
-
-    set.Add("global::Microsoft.Extensions.Configuration.IConfiguration");
-    set.Add("Microsoft.Extensions.Configuration.IConfiguration");
-    set.Add("IConfiguration");
-
-    set.Add("global::Microsoft.Extensions.Configuration.IConfigurationRoot");
-    set.Add("Microsoft.Extensions.Configuration.IConfigurationRoot");
-    set.Add("IConfigurationRoot");
-
-    set.Add("global::TimeWarp.Nuru.NuruApp");
-    set.Add("TimeWarp.Nuru.NuruApp");
-    set.Add("NuruApp");
-
-    set.Add("global::System.Threading.CancellationToken");
-    set.Add("System.Threading.CancellationToken");
-    set.Add("CancellationToken");
-  }
-
-  private static void AddMediatorServices(HashSet<string> set)
-  {
-    foreach (string name in (string[])["ISender", "IPublisher", "IMediator"])
-    {
-      set.Add($"global::TimeWarp.Mediator.{name}");
-      set.Add($"TimeWarp.Mediator.{name}");
-    }
-  }
-
   private static void ValidateHandlerServiceRequirements(
     AppModel appModel,
-    HashSet<string> registeredServices,
+    ServiceResolver serviceResolver,
     IReadOnlyDictionary<string, Location>? routeLocations,
     List<Diagnostic> diagnostics)
   {
-    if (appModel.RoutesEquatableArray.IsDefaultOrEmpty)
-      return;
-
     foreach (RouteDefinition routeDefinition in appModel.RoutesEquatableArray)
     {
       Location routeLocation = routeLocations is not null
@@ -172,14 +97,14 @@ internal static partial class ServiceValidator
 
       foreach (ParameterBinding parameterBinding in routeDefinition.HandlerDefinition.ServiceParameters)
       {
-        ValidateServiceRequirement(parameterBinding.ParameterTypeName, registeredServices, routeLocation, diagnostics);
+        ValidateServiceRequirement(parameterBinding.ParameterTypeName, serviceResolver, ServiceSite.Delegate, routeLocation, diagnostics);
       }
 
       if (!routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray.IsDefaultOrEmpty)
       {
         foreach (ParameterBinding dependencyParameterBinding in routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray)
         {
-          ValidateServiceRequirement(dependencyParameterBinding.ParameterTypeName, registeredServices, routeLocation, diagnostics);
+          ValidateServiceRequirement(dependencyParameterBinding.ParameterTypeName, serviceResolver, ServiceSite.Handler, routeLocation, diagnostics);
         }
       }
     }
@@ -192,7 +117,7 @@ internal static partial class ServiceValidator
         {
           foreach (ParameterBinding dependencyParameterBinding in behaviorDefinition.ConstructorDependenciesEquatableArray)
           {
-            ValidateServiceRequirement(dependencyParameterBinding.ParameterTypeName, registeredServices, Location.None, diagnostics);
+            ValidateServiceRequirement(dependencyParameterBinding.ParameterTypeName, serviceResolver, ServiceSite.Behavior, Location.None, diagnostics);
           }
         }
       }
@@ -200,21 +125,14 @@ internal static partial class ServiceValidator
   }
 
   private static void ValidateServiceRequirement(
-    string? typeName,
-    HashSet<string> registeredServices,
+    string typeName,
+    ServiceResolver serviceResolver,
+    ServiceSite serviceSite,
     Location location,
     List<Diagnostic> diagnostics)
   {
-    if (typeName is null)
-      return;
-
-    if (IsBoundOptionsType(typeName))
-      return;
-
-    if (LoggerExpressions.IsLoggingServiceType(typeName))
-      return;
-
-    if (!IsServiceRegistered(typeName, registeredServices))
+    ServiceResolveMode serviceResolveMode = serviceSite == ServiceSite.Behavior ? ServiceResolveMode.ProcessInit : ServiceResolveMode.Command;
+    if (!serviceResolver.Resolve(typeName, serviceResolveMode, serviceSite).IsRegistered)
     {
       diagnostics.Add(Diagnostic.Create(
         DiagnosticDescriptors.UnregisteredServiceDiagnosticDescriptor,
@@ -225,7 +143,7 @@ internal static partial class ServiceValidator
 
   private static void ValidateServiceConstructorDependencies(
     ImmutableArray<ServiceDefinition> services,
-    HashSet<string> registeredServices,
+    ServiceResolver serviceResolver,
     List<Diagnostic> diagnostics,
     Compilation? compilation)
   {
@@ -244,13 +162,8 @@ internal static partial class ServiceValidator
 
       foreach (string depType in requiredTypes)
       {
-        if (!IsServiceRegistered(depType, registeredServices))
-        {
-          if (FrameworkServices.IsFrameworkServiceType(depType))
-            continue;
-
+        if (!serviceResolver.Resolve(depType, ServiceResolveMode.ProcessInit, ServiceSite.Constructor).IsRegistered)
           missingDeps.Add(GetShortTypeName(depType));
-        }
       }
 
       if (missingDeps.Count > 0)

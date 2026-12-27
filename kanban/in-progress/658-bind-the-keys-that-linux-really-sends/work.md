@@ -17,6 +17,11 @@ Bind the keys that Linux really sends
 
 - Implementation via ganda task work 658 (2026-12-27).
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:04:31Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 91b78dbc-4181-424f-8a8d-acb2c70c9b66, max-turns 120, artifacts verdict.json — 2026-12-27T02:09:53Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
@@ -41,3 +46,9 @@ Smoke — From the repository root run the commands below. The four C# paths wer
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 104 unmatched written paths.
 
 Expect — Default and Emacs each pass nine byte sequences. Vi and VSCode each pass the two shared sequences. Ctrl+Z undoes without suspending, Ctrl+C clears the line and the terminal returns to signal mode after submission. The catalog matches the profiles and command cancellation still works.
+
+### Review
+
+- Round 1 (effort 2, roster general), reviewed commit eb5c45f20d7b56a41d322ba225f6685b3f742db2. Open: 1 bug (M1), 1 suggestion (M2), 2 nits (M3, M4). Fixed: 0. Wontfix: 0.
+- Disposition: pending. A fix pass is needed for M1, M2, M3 and M4. Findings are under `review/round-1/`.
+- The restatement matches the task, so no misread was recorded.

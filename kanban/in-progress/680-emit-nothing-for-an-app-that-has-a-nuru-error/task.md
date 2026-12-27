@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-emit-07:** Constructed: a cycle of transient services recurses without end inside the generator.
-- [ ] **RR-x-04:** Constructed: NURU055 promises that runtime DI handles a cycle, and nothing here does.
+- [x] **RR-emit-07:** Constructed: a cycle of transient services recurses without end inside the generator.
+- [x] **RR-x-04:** Constructed: NURU055 promises that runtime DI handles a cycle, and nothing here does.
 
 ## What to do
 

@@ -139,7 +139,7 @@ internal sealed class RouteDefinitionBuilder
     return new RouteDefinition
     (
       OriginalPattern: Pattern,
-      SegmentsEquatableArray: Segments,
+      SegmentsEquatableArray: ApplyOptionDefaults(Segments, reboundHandlerDefinition),
       MessageType: MessageType,
       Description: Description,
       HandlerDefinition: reboundHandlerDefinition,
@@ -154,32 +154,43 @@ internal sealed class RouteDefinitionBuilder
     );
   }
 
+  private static ImmutableArray<SegmentDefinition> ApplyOptionDefaults(ImmutableArray<SegmentDefinition> segments, HandlerDefinition handlerDefinition)
+  {
+    foreach (ParameterBinding parameterBinding in handlerDefinition.ParametersEquatableArray)
+    {
+      if (parameterBinding.BindingSource is not (BindingSource.Option or BindingSource.Flag)
+          || parameterBinding.DefaultValueExpression is not { } literal)
+      {
+        continue;
+      }
+
+      for (int i = 0; i < segments.Length; i++)
+      {
+        if (segments[i] is OptionDefinition optionDefinition && (optionDefinition.LongForm ?? optionDefinition.ShortForm) == parameterBinding.SourceName)
+        {
+          segments = segments.SetItem(i, optionDefinition with { DefaultValueLiteral = literal });
+          break;
+        }
+      }
+    }
+
+    return segments;
+  }
+
   private static HandlerDefinition RebindHandlerParameters(HandlerDefinition handlerDefinition, ImmutableArray<SegmentDefinition> segments)
   {
-    ImmutableArray<(string Name, string TypeName, bool IsOptional, bool IsEnumType)> handlerParams =
-    [
-      .. handlerDefinition.ParametersEquatableArray
-        .Where(parameterBinding => parameterBinding.BindingSource is BindingSource.Parameter or BindingSource.CatchAll or BindingSource.Option or BindingSource.Flag)
-        .Select(parameterBinding => (parameterBinding.ParameterName, parameterBinding.ParameterTypeName, parameterBinding.IsOptional, parameterBinding.IsEnumType))
-    ];
-
-    ImmutableArray<ParameterBinding> reboundParams = PatternStringExtractor.BuildBindings(segments, handlerParams);
-
     List<ParameterBinding> finalParams = [];
-    int reboundIndex = 0;
 
     foreach (ParameterBinding originalParameterBinding in handlerDefinition.ParametersEquatableArray)
     {
-      if (originalParameterBinding.BindingSource is BindingSource.Service or BindingSource.CancellationToken)
+      if (!originalParameterBinding.IsFromRoute)
       {
         finalParams.Add(originalParameterBinding);
+        continue;
       }
-      else if (reboundIndex < reboundParams.Length)
-      {
-        finalParams.Add(reboundParams[reboundIndex]);
-        reboundIndex++;
-      }
-      else
+
+      ParameterBinding? reboundParameterBinding = PatternStringExtractor.TryBindParameter(segments, originalParameterBinding);
+      if (reboundParameterBinding is null)
       {
         string segmentNames = string.Join(", ", segments.Select(segmentDefinition => segmentDefinition switch
         {
@@ -193,6 +204,10 @@ internal sealed class RouteDefinitionBuilder
           originalParameterBinding.ParameterTypeName,
           segmentNames);
       }
+
+      finalParams.Add(originalParameterBinding.DefaultValueExpression is { } literal
+        ? reboundParameterBinding with { DefaultValueExpression = literal }
+        : reboundParameterBinding);
     }
 
     return handlerDefinition with { ParametersEquatableArray = [.. finalParams] };

@@ -59,7 +59,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen31ParamMismatch
         using TimeWarp.Nuru;
 
         NuruApp.CreateBuilder(args)
-          .Map("greet").WithHandler((string name) => $"Hello {name}").AsCommand().Done()
+          .Map("greet {name}").WithHandler((string missing, string name) => $"{missing} {name}").AsCommand().Done()
           .Map("status").WithHandler(() => "OK").AsCommand().Done()
           .Build();
         """;
@@ -72,7 +72,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen31ParamMismatch
       Diagnostic[] diagnostics = [.. generatorDriverRunResult.Diagnostics.Where(diagnostic => diagnostic.Id == "NURU_H005")];
       diagnostics.Length.ShouldBe(1);
       string message = diagnostics[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture);
-      message.ShouldContain("name");
+      message.ShouldContain("Handler parameter 'missing'");
       message.ShouldContain("greet");
       message.ShouldNotContain("g, r, e, e, t");
 

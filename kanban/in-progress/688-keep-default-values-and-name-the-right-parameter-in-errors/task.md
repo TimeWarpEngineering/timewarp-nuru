@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-extract-06:** Constructed: a C# default value on a delegate handler parameter is lost.
-- [ ] **RR-extract-07:** Constructed: NURU_H005 can name the parameter that is correct.
+- [x] **RR-extract-06:** Constructed: a C# default value on a delegate handler parameter is lost.
+- [x] **RR-extract-07:** Constructed: NURU_H005 can name the parameter that is correct.
 
 ## What to do
 

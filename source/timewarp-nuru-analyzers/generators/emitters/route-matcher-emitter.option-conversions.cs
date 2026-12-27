@@ -46,7 +46,7 @@ internal static partial class RouteMatcherEmitter
       if (isNullableValueType)
       {
         string tempVarName = $"__{compoundName}_parsed_{routeIndex}";
-        stringBuilder.AppendLine($"      {clrType}? {varName} = null;");
+        stringBuilder.AppendLine($"      {clrType}? {varName} = {optionDefinition.DefaultValueLiteral ?? "null"};");
         stringBuilder.AppendLine($"      if ({rawVarName} is not null)");
         stringBuilder.AppendLine("      {");
         stringBuilder.AppendLine($"        if ({tryParseCondition.Replace($"out {varName}", $"out {clrType} {tempVarName}", StringComparison.Ordinal)})");

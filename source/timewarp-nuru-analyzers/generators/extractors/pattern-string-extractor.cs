@@ -136,42 +136,23 @@ internal static class PatternStringExtractor
     return isNullable ? $"{resolvedBase}?" : resolvedBase;
   }
 
-  public static ImmutableArray<ParameterBinding> BuildBindings
+  public static ParameterBinding? TryBindParameter
   (
     ImmutableArray<SegmentDefinition> segments,
-    ImmutableArray<(string Name, string TypeName, bool IsOptional, bool IsEnumType)> handlerParameters
+    ParameterBinding parameterBinding
   )
   {
-    ImmutableArray<ParameterBinding>.Builder bindingsBuilder = ImmutableArray.CreateBuilder<ParameterBinding>();
+    string paramName = parameterBinding.ParameterName;
+    string typeName = parameterBinding.ParameterTypeName;
+    bool isOptional = parameterBinding.IsOptional;
+    bool isEnumType = parameterBinding.IsEnumType;
 
-    foreach ((string paramName, string typeName, bool isOptional, bool isEnumType) in handlerParameters)
-    {
-      string paramNameLower = paramName.ToLowerInvariant();
-
-      ParameterBinding? parameterBinding = TryBindParameter(segments, paramName, paramNameLower, typeName, isOptional, isEnumType);
-      if (parameterBinding is not null)
-        bindingsBuilder.Add(parameterBinding);
-    }
-
-    return bindingsBuilder.ToImmutable();
-  }
-
-  private static ParameterBinding? TryBindParameter
-  (
-    ImmutableArray<SegmentDefinition> segments,
-    string paramName,
-    string paramNameLower,
-    string typeName,
-    bool isOptional,
-    bool isEnumType
-  )
-  {
     foreach (SegmentDefinition segmentDefinition in segments)
     {
       switch (segmentDefinition)
       {
         case ParameterDefinition parameterDefinition
-          when string.Equals(parameterDefinition.Name, paramNameLower, StringComparison.OrdinalIgnoreCase):
+          when string.Equals(parameterDefinition.Name, paramName, StringComparison.OrdinalIgnoreCase):
           if (parameterDefinition.IsCatchAll)
           {
             return ParameterBinding.FromCatchAll(paramName, typeName, parameterDefinition.Name);
@@ -186,8 +167,8 @@ internal static class PatternStringExtractor
             isEnumType: isEnumType);
 
         case OptionDefinition optionDefinition
-          when string.Equals(optionDefinition.LongForm, paramNameLower, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(optionDefinition.ShortForm, paramNameLower, StringComparison.OrdinalIgnoreCase)
+          when string.Equals(optionDefinition.LongForm, paramName, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(optionDefinition.ShortForm, paramName, StringComparison.OrdinalIgnoreCase)
             || string.Equals(CSharpIdentifierUtils.ToCamelCase(optionDefinition.LongForm ?? ""), paramName, StringComparison.OrdinalIgnoreCase):
           string optionName = optionDefinition.LongForm ?? optionDefinition.ShortForm!;
           if (optionDefinition.IsFlag)
@@ -206,7 +187,7 @@ internal static class PatternStringExtractor
 
         case OptionDefinition optionDefinition
           when optionDefinition.ParameterName is not null &&
-               string.Equals(optionDefinition.ParameterName, paramNameLower, StringComparison.OrdinalIgnoreCase):
+               string.Equals(optionDefinition.ParameterName, paramName, StringComparison.OrdinalIgnoreCase):
           return ParameterBinding.FromOption(
             parameterName: paramName,
             typeName: typeName,

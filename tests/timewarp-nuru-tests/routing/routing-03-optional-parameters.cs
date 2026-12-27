@@ -17,6 +17,38 @@ namespace TimeWarp.Nuru.Tests.Routing
     [ModuleInitializer]
     internal static void Register() => RegisterTests<OptionalParametersTests>();
 
+    public static async Task Should_use_delegate_defaults_only_for_omitted_arguments()
+    {
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
+        .Map("welcome {name?} --count? {count:int}")
+        .WithHandler((string name = "a \"guest\"", int count = 7) => $"{name}:{count}")
+        .AsCommand().Done()
+        .Build();
+
+      (await nuruApp.RunAsync(["welcome"])).ShouldBe(0);
+      testTerminal.OutputContains("a \"guest\":7").ShouldBeTrue();
+      (await nuruApp.RunAsync(["welcome", "Sam", "--count", "0"])).ShouldBe(0);
+      testTerminal.OutputContains("Sam:0").ShouldBeTrue();
+      (await nuruApp.RunAsync(["welcome", "--json-args", """{"name":"Jo"}"""])).ShouldBe(0);
+      testTerminal.OutputContains("Jo:7").ShouldBeTrue();
+    }
+
+    public static string Price(decimal amount = 1.25m) => amount == 1.25m ? "default price" : "custom price";
+
+    public static async Task Should_use_method_parameter_default_for_optional_decimal()
+    {
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
+        .Map("price {amount:decimal?}").WithHandler(Price).AsCommand().Done()
+        .Build();
+
+      (await nuruApp.RunAsync(["price"])).ShouldBe(0);
+      testTerminal.OutputContains("default price").ShouldBeTrue();
+    }
+
     public static async Task Should_match_required_string_deploy_prod()
     {
       using TestTerminal testTerminal = new();

@@ -115,7 +115,7 @@ Create a `dev.jsonc` file ([location](https://github.com/TimeWarpEngineering/tim
 }
 ```
 
-If neither file exists, `IRepoConfigService` returns defaults and the package set is fully
+If the file does not exist, `IRepoConfigService` returns defaults and the package set is fully
 derived.
 
 ### Feeds (`checkVersionConfig.feeds`)

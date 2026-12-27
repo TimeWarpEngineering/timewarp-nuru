@@ -16,6 +16,8 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T16:40:36Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1b6d0e63-cec0-4b85-a171-e2f669ca7c97, max-turns 200, artifacts verdict.json — 2026-12-27T16:42:45Z
 
+- Fix pass 2 addressed M1–M4. Updated the migration notes, changelog, release guide and readme. Removed the terminal constructor and updated five explicit calls and four target-typed calls.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
@@ -25,11 +27,11 @@
 - The shared release pipeline still calls FindDebugAssemblies. Its entry reader and ReadAssemblyBuildInfo stay shared. Nuru's workflow and tests compile the two local members through a partial class.
 - Corrected the runner Design. Only KeyAsync failures other than cancellation count as no key. HasPass and RecordPass errors propagate.
 - Roslynk must move .timewarp/dev.jsonc to .tools/timewarp/dev-cli/dev.jsonc when it takes the new pin. No release or Roslynk pin change belongs to this task.
-- The first CLI bootstrap reported CA1822 after conflict reporting was removed. Made LoadAsync static and retained the constructor for existing callers.
+- The first CLI bootstrap reported CA1822 after conflict reporting was removed. Made LoadAsync static. The first pass kept the constructor until M4 identified the unused dependency.
 
 ## Results
 
-DevCli now reads only `.tools/timewarp/dev-cli/dev.jsonc`. Move older configurations there before upgrading or the readers will use defaults. Nuru's package entry list and named assembly check now compile only with Nuru's tooling and tests. The shared release check still scans packages for debug assemblies. Removed the unused parser wrapper and tree stamp, retained the repository cache hook, and documented which cache errors propagate.
+DevCli now reads only `.tools/timewarp/dev-cli/dev.jsonc`. Move older configurations there before upgrading or the readers will use defaults. The locator returns a nullable path and RepoConfigService now uses a parameterless constructor. Nuru's package entry list and named assembly check now compile only with Nuru's tooling and tests. The shared release check still scans packages for debug assemblies. Removed the unused parser wrapper and tree stamp, retained the repository cache hook, and documented which cache errors propagate.
 
 ### How to validate
 
@@ -45,3 +47,13 @@ DevCli now reads only `.tools/timewarp/dev-cli/dev.jsonc`. Move older configurat
 - `tests/timewarp-nuru-tests/devcli/doctor-03-checks.cs` passed 17 tests.
 - Inspected all 85 C# entries in the built DevCli NuGet archive with Python zipfile. Confirmed the local and deleted members and retired paths are absent, while the shared reader, release scan, cache interface, vendor path and TryParse method remain.
 - `ganda repo audit --fix` passed after shortening the migration history to meet the line cap. 47 passed, 0 failed, 3 nonblocking notices covering the live task 716, a task-store read and unmatched paths.
+
+#### Fix pass 2
+
+- Smoke by running `./bin/dev build` and one `./bin/dev test` invocation with the four files below in order. Expect the parameterless service to compile and the version, attestation and release checks to pass.
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/timewarp-nuru-tests/devcli/check-version-04-endpoint-zero-package.cs` passed 1 test.
+- `tests/timewarp-nuru-tests/devcli/check-version-07-endpoint-fail-closed.cs` passed 13 tests.
+- `tests/timewarp-nuru-tests/devcli/release-03-target-attestation.cs` passed 9 tests.
+- `tests/timewarp-nuru-tests/devcli/release-04-pipeline.cs` passed 10 tests.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 nonblocking notices for live task 716, a task-store read and unmatched paths.

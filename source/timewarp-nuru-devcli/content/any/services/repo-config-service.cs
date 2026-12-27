@@ -15,7 +15,6 @@
 // GetTypeInfo<T>() exists only on net11.
 //
 // Read and parse errors propagate to the caller.
-// Keep the terminal constructor for callers compiled from existing repository sources.
 // LoadAsync takes a start path so a test can point it at a scratch repository; GetConfigAsync
 // starts from the current directory.
 #endregion
@@ -31,11 +30,6 @@ internal sealed class RepoConfigService : IRepoConfigService
       ReadCommentHandling = System.Text.Json.JsonCommentHandling.Skip,
       AllowTrailingCommas = true
     });
-
-  public RepoConfigService(ITerminal terminal)
-  {
-    ArgumentNullException.ThrowIfNull(terminal);
-  }
 
   public ValueTask<RepoConfig> GetConfigAsync(CancellationToken cancellationToken = default) =>
     LoadAsync(startPath: null, cancellationToken);

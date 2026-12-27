@@ -8,6 +8,12 @@ Move `.tools/devcli/dev.jsonc` or `.timewarp/dev.jsonc` to `.tools/timewarp/dev-
 when upgrading. Without the vendor file, both readers use defaults. Repositories that cache
 audit passes supply their own `IDevAuditPassCache` through `ConfigurePassCache`.
 
+`DevCliConfigLocator.Locate` and `LocateInRoot` now return the config path or `null`.
+Drop `.ConfigPath` from calls such as `DevCliConfigLocator.LocateInRoot(repoRoot).ConfigPath`.
+DevCli removed `DevCliConfigLocation`, `DevCliConfigSource` and `DevCliConfigLocator.Candidates`.
+Call the static `RepoConfigService.LoadAsync` directly. When constructing the service,
+use `new RepoConfigService()` without a terminal. Dependency injection registrations stay the same.
+
 Callers of `AttestationVerifyRunner.Describe` must now pass `isPullRequest` (for example, `isPullRequest: ciMode == CiMode.Pr`).
 
 After upgrading, you can remove `.github/actions` from `pullRequestBuild.buildPaths` in `dev.jsonc`.
@@ -69,10 +75,7 @@ See [Configuration file location](dev-config.md) for the current rule.
 
 This version introduced the pilot path and retained the legacy fallback.
 
-- `RepoConfigService` now takes an `ITerminal` (for the warning when both files exist and
-  differ). Repos that register it with `services.AddSingleton<IRepoConfigService,
-  RepoConfigService>()` need no change; code that calls `new RepoConfigService()` passes a
-  terminal.
+- That version added a terminal argument to `RepoConfigService` for conflict warnings.
 - `PullRequestBuildClassifier.DecideAsync(repoRoot, cancellationToken)` accepts a directory
   inside the repository or a linked worktree and resolves the root. The new
   `DecideFromRepositoryAsync(startPath, eventName, eventPath, cancellationToken)` is the same

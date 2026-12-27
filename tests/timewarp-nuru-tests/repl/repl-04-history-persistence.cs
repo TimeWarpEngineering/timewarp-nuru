@@ -34,6 +34,35 @@ namespace TimeWarp.Nuru.Tests.ReplTests.HistoryPersistence
   private static string GetTestHistoryPath() =>
     Path.Combine(Path.GetTempPath(), $"nuru-test-history-{Guid.NewGuid()}.txt");
 
+  public static async Task Multiline_entries_survive_compaction_and_ignore_patterns_span_lines()
+  {
+    using TestTerminal testTerminal = new();
+    string historyPath = GetTestHistoryPath();
+    try
+    {
+      ReplOptions replOptions = new() { PersistHistory = true, HistoryFilePath = historyPath, HistoryIgnorePatterns = ["*secret*"] };
+      ReplHistory replHistory = new(replOptions, testTerminal);
+      const string Command = "first\n%0A\r\nsecond\nthird\rlast";
+      await File.WriteAllLinesAsync(historyPath, [@"legacy\n"]);
+      replHistory.Add(Command);
+      replHistory.Add("first\nsecret\nlast");
+      replHistory.Add("\u001eNuru:%0A");
+      replHistory.Add("\u001eNuru:%0A");
+      (await File.ReadAllLinesAsync(historyPath)).Length.ShouldBe(4);
+      replHistory.Load();
+      (await File.ReadAllLinesAsync(historyPath)).Length.ShouldBe(3);
+      replHistory.Load();
+      replHistory.Count.ShouldBe(3);
+      replHistory[0].ShouldBe(@"legacy\n");
+      replHistory[1].ShouldBe(Command);
+      replHistory[2].ShouldBe("\u001eNuru:%0A");
+    }
+    finally
+    {
+      File.Delete(historyPath);
+    }
+  }
+
   public static async Task Should_save_history_when_enabled()
   {
     string historyPath = GetTestHistoryPath();

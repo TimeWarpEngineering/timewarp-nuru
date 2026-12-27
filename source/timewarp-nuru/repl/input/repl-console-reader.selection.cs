@@ -23,7 +23,7 @@ public sealed partial class ReplConsoleReader
       StartOrExtendSelection();
       CursorPosition--;
       CurrentSelection.ExtendTo(CursorPosition);
-      RedrawLineWithSelection();
+      RedrawLine();
     }
 
     return Task.CompletedTask;
@@ -36,7 +36,7 @@ public sealed partial class ReplConsoleReader
       StartOrExtendSelection();
       CursorPosition++;
       CurrentSelection.ExtendTo(CursorPosition);
-      RedrawLineWithSelection();
+      RedrawLine();
     }
 
     return Task.CompletedTask;
@@ -56,7 +56,7 @@ public sealed partial class ReplConsoleReader
 
     CursorPosition = newPos;
     CurrentSelection.ExtendTo(CursorPosition);
-    RedrawLineWithSelection();
+    RedrawLine();
     return Task.CompletedTask;
   }
 
@@ -74,7 +74,7 @@ public sealed partial class ReplConsoleReader
 
     CursorPosition = newPos;
     CurrentSelection.ExtendTo(CursorPosition);
-    RedrawLineWithSelection();
+    RedrawLine();
     return Task.CompletedTask;
   }
 
@@ -83,7 +83,7 @@ public sealed partial class ReplConsoleReader
     StartOrExtendSelection();
     CursorPosition = 0;
     CurrentSelection.ExtendTo(CursorPosition);
-    RedrawLineWithSelection();
+    RedrawLine();
     return Task.CompletedTask;
   }
 
@@ -92,7 +92,7 @@ public sealed partial class ReplConsoleReader
     StartOrExtendSelection();
     CursorPosition = UserInput.Length;
     CurrentSelection.ExtendTo(CursorPosition);
-    RedrawLineWithSelection();
+    RedrawLine();
     return Task.CompletedTask;
   }
 
@@ -101,7 +101,7 @@ public sealed partial class ReplConsoleReader
     CurrentSelection.StartAt(0);
     CursorPosition = UserInput.Length;
     CurrentSelection.ExtendTo(CursorPosition);
-    RedrawLineWithSelection();
+    RedrawLine();
     return Task.CompletedTask;
   }
 
@@ -168,9 +168,9 @@ public sealed partial class ReplConsoleReader
       CurrentSelection.Clear();
     }
 
-    SyncToMultilineBuffer();
-    InputMultilineBuffer.InsertText(clipboardText);
-    SyncFromMultilineBuffer();
+    MultilineBuffer multilineBuffer = CreateMultilineBuffer();
+    multilineBuffer.InsertText(clipboardText);
+    SyncFromMultilineBuffer(multilineBuffer);
 
     RedrawLine();
   }
@@ -197,57 +197,5 @@ public sealed partial class ReplConsoleReader
     {
       CurrentSelection.StartAt(CursorPosition);
     }
-  }
-
-  private void RedrawLineWithSelection()
-  {
-    int displayLength = ReplOptions.Prompt.Length + UserInput.Length;
-    ClearOccupiedDisplayRows(displayLength);
-
-    Terminal.Write(PromptFormatter.Format(ReplOptions));
-
-    if (CurrentSelection.IsActive && CurrentSelection.IsValidFor(UserInput.Length))
-    {
-      int start = Math.Min(CurrentSelection.Start, UserInput.Length);
-      int end = Math.Min(CurrentSelection.End, UserInput.Length);
-
-      if (start > 0)
-      {
-        string before = UserInput[..start];
-        if (ReplOptions.EnableColors)
-          Terminal.Write(SyntaxHighlighter.Highlight(before));
-        else
-          Terminal.Write(before);
-      }
-
-      if (end > start)
-      {
-        string selected = UserInput[start..end];
-        Terminal.Write($"\u001b[7m{selected}\u001b[0m");
-      }
-
-      if (end < UserInput.Length)
-      {
-        string after = UserInput[end..];
-        if (ReplOptions.EnableColors)
-          Terminal.Write(SyntaxHighlighter.Highlight(after));
-        else
-          Terminal.Write(after);
-      }
-    }
-    else
-    {
-      if (ReplOptions.EnableColors)
-      {
-        Terminal.Write(SyntaxHighlighter.Highlight(UserInput));
-      }
-      else
-      {
-        Terminal.Write(UserInput);
-      }
-    }
-
-    LastDrawnDisplayLength = displayLength;
-    UpdateCursorPosition();
   }
 }

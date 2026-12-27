@@ -11,8 +11,9 @@
 // A server this client starts is used only once a ping reports this build, and the call itself carries
 // the build id so the server refuses it otherwise. With no server, the call runs here unless --daemon or
 // AutoStart asks to start one. A connect failure before the request is sent falls back to local in Auto
-// mode; once the request is sent the call is never retried locally, because the handler may already
-// have run. --json-args values are inlined so the server never reads this process's stdin or resolves
+// mode. A stopping refusal confirms the handler never started. Auto runs locally unless AutoStart or
+// --daemon requests one more probe and start attempt. A lost reply is never retried because the
+// handler may already have run. --json-args values are inlined so the server never reads this process's stdin or resolves
 // @path itself, and the client's directory travels with the call. ForwardAsync never forwards when
 // this process is itself the server (it runs every route itself). TryConnectAsync refuses a socket in
 // a directory other users can write, since the file may belong to someone else's server. PingAsync
@@ -61,45 +62,61 @@ public sealed class NuruDaemonClient : INuruRouteForwarder
 
     NuruDaemonBuild nuruDaemonBuild = NuruDaemonPaths.GetBuild(nuruApp);
     string buildId = nuruDaemonBuild.Id;
-    NuruDaemonStatus? nuruDaemonStatus = await PingAsync(socketPath, cancellationToken).ConfigureAwait(false);
-    if (nuruDaemonStatus is not null && nuruDaemonStatus.BuildId != buildId)
-    {
-      return mayStart ? NuruForwardResult.NotStarted(OtherBuildMessage(nuruApp.CapabilitiesResponse.Name, socketPath, nuruDaemonStatus, nuruDaemonBuild) + "\n") : NuruForwardResult.RunHere();
-    }
-
-    if (nuruDaemonStatus is null)
-    {
-      if (!mayStart)
-        return NuruForwardResult.RunHere();
-
-      string? failure = await NuruDaemonLauncher.StartAsync(nuruApp, NuruDaemonOptions, socketPath, nuruDaemonBuild, cancellationToken).ConfigureAwait(false);
-      if (failure is not null)
-        return nuruForwardRequest.NuruForwardMode == NuruForwardMode.Require ? NuruForwardResult.NotStarted(failure + "\n") : NuruForwardResult.RunHere();
-    }
-
     byte[] payload = nuruForwardRequest.Args is { } args
       ? NuruDaemonProtocol.EncodeRunRequest(InlineJsonArguments(args, nuruForwardRequest.JsonArguments), Environment.CurrentDirectory, buildId)
       : NuruDaemonProtocol.EncodeInvokeRequest(nuruForwardRequest.Route, nuruForwardRequest.JsonArguments ?? "{}", Environment.CurrentDirectory, buildId);
 
-    Socket? socket = await TryConnectAsync(socketPath, cancellationToken).ConfigureAwait(false);
-    if (socket is null)
+    bool retry = false;
+    NuruForwardResult Unavailable(string message)
     {
-      return nuruForwardRequest.NuruForwardMode == NuruForwardMode.Require
-        ? NuruForwardResult.NotStarted($"Error: no {nuruApp.CapabilitiesResponse.Name} server answers on {socketPath}.\n")
-        : NuruForwardResult.RunHere();
+      if (nuruForwardRequest.NuruForwardMode != NuruForwardMode.Require)
+        return NuruForwardResult.RunHere();
+
+      string prefix = retry ? $"Error: the {nuruApp.CapabilitiesResponse.Name} server was shutting down. " : "";
+      return NuruForwardResult.NotStarted(prefix + message + "\n");
     }
 
-    try
+    while (true)
     {
-      string line = await ExchangeAsync(socket, payload, cancellationToken).ConfigureAwait(false);
-      NuruForwardResult nuruForwardResult = NuruDaemonProtocol.DecodeResult(line);
-      return nuruForwardResult.NuruForwardOutcome == NuruForwardOutcome.NotStarted && !mayStart
-        ? NuruForwardResult.RunHere()
-        : nuruForwardResult;
-    }
-    catch (Exception exception) when (exception is NuruDaemonException or IOException or SocketException or JsonException)
-    {
-      return NuruForwardResult.LostAfterSending($"Error: the {nuruApp.CapabilitiesResponse.Name} server may have run the call but its result was lost: {exception.Message}\n");
+      NuruDaemonStatus? nuruDaemonStatus = await PingAsync(socketPath, cancellationToken).ConfigureAwait(false);
+      if (nuruDaemonStatus is not null && nuruDaemonStatus.BuildId != buildId)
+      {
+        return mayStart ? NuruForwardResult.NotStarted(OtherBuildMessage(nuruApp.CapabilitiesResponse.Name, socketPath, nuruDaemonStatus, nuruDaemonBuild) + "\n") : NuruForwardResult.RunHere();
+      }
+
+      if (nuruDaemonStatus is null)
+      {
+        if (!mayStart)
+          return NuruForwardResult.RunHere();
+
+        string? failure = await NuruDaemonLauncher.StartAsync(nuruApp, NuruDaemonOptions, socketPath, nuruDaemonBuild, cancellationToken).ConfigureAwait(false);
+        if (failure is not null)
+          return Unavailable(failure);
+      }
+
+      Socket? socket = await TryConnectAsync(socketPath, cancellationToken).ConfigureAwait(false);
+      if (socket is null)
+        return Unavailable($"Error: no {nuruApp.CapabilitiesResponse.Name} server answers on {socketPath}.");
+
+      try
+      {
+        string line = await ExchangeAsync(socket, payload, cancellationToken).ConfigureAwait(false);
+        NuruForwardResult nuruForwardResult = NuruDaemonProtocol.DecodeResult(line, out bool stopping);
+        if (nuruForwardResult.NuruForwardOutcome != NuruForwardOutcome.NotStarted)
+          return nuruForwardResult;
+        if (!mayStart)
+          return NuruForwardResult.RunHere();
+        if (!stopping)
+          return nuruForwardResult;
+        if (retry)
+          return Unavailable("The replacement server also refused the call.");
+
+        retry = true;
+      }
+      catch (Exception exception) when (exception is NuruDaemonException or IOException or SocketException or JsonException)
+      {
+        return NuruForwardResult.LostAfterSending($"Error: the {nuruApp.CapabilitiesResponse.Name} server may have run the call but its result was lost: {exception.Message}\n");
+      }
     }
   }
 

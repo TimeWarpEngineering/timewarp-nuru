@@ -7,6 +7,7 @@
 // disconnect, error mapping) are written in the Design region of nuru-daemon-server.cs.
 // Count connections before reading so idle shutdown cannot cancel a partial request. If idle wins,
 // drain the late request before replying so closing the socket cannot reset unread data.
+// Unlink under the server lock before draining the listen queue. Pending writers get one second to finish the line.
 #endregion
 
 namespace TimeWarp.Nuru.Daemon;
@@ -43,24 +44,42 @@ public static partial class NuruDaemonServer
             continue;
           }
 
-          bool stopping;
-          lock (ActivityLock)
-          {
-            stopping = IdleStopping || stoppingCancellationTokenSource.IsCancellationRequested;
-            ActiveConnections++;
-          }
-
-          Task handler = HandleAsync(clientSocket, stopping);
-          Handlers.TryAdd(handler, 0);
-          _ = handler.ContinueWith(t => Handlers.TryRemove(t, out _), TaskScheduler.Default);
+          TrackConnection(clientSocket);
         }
       }
       finally
       {
         await stoppingCancellationTokenSource.CancelAsync().ConfigureAwait(false);
+        TryDelete(socketPath);
+        while (listenerSocket.Poll(0, SelectMode.SelectRead))
+        {
+          try
+          {
+            TrackConnection(await listenerSocket.AcceptAsync().ConfigureAwait(false));
+          }
+          catch (SocketException)
+          {
+            break;
+          }
+        }
+
         listenerSocket.Close();
         await Task.WhenAll([idle, .. Handlers.Keys]).ConfigureAwait(false);
       }
+    }
+
+    private void TrackConnection(Socket clientSocket)
+    {
+      bool stopping;
+      lock (ActivityLock)
+      {
+        stopping = IdleStopping || stoppingCancellationTokenSource.IsCancellationRequested;
+        ActiveConnections++;
+      }
+
+      Task handler = HandleAsync(clientSocket, stopping);
+      Handlers.TryAdd(handler, 0);
+      _ = handler.ContinueWith(t => Handlers.TryRemove(t, out _), TaskScheduler.Default);
     }
 
     private async Task WatchIdleAsync()
@@ -117,13 +136,19 @@ public static partial class NuruDaemonServer
     {
       using StreamReader streamReader = new(networkStream, NoBomUTF8Encoding, detectEncodingFromByteOrderMarks: false, bufferSize: 4096, leaveOpen: true);
 
-      using CancellationTokenSource readTimeoutCancellationTokenSource = stopping
-        ? new(TimeSpan.FromSeconds(1))
-        : CancellationTokenSource.CreateLinkedTokenSource(stoppingCancellationTokenSource.Token);
-      if (!stopping)
-        readTimeoutCancellationTokenSource.CancelAfter(TimeSpan.FromSeconds(30));
+      using CancellationTokenSource readTimeoutCancellationTokenSource = new(TimeSpan.FromSeconds(30));
+      using CancellationTokenRegistration cancellationTokenRegistration = stoppingCancellationTokenSource.Token.Register(
+        () => readTimeoutCancellationTokenSource.CancelAfter(TimeSpan.FromSeconds(1)));
+      string? line;
+      try
+      {
+        line = await streamReader.ReadLineAsync(readTimeoutCancellationTokenSource.Token).ConfigureAwait(false);
+      }
+      catch (OperationCanceledException) when (stoppingCancellationTokenSource.IsCancellationRequested)
+      {
+        line = "";
+      }
 
-      string? line = await streamReader.ReadLineAsync(readTimeoutCancellationTokenSource.Token).ConfigureAwait(false);
       if (line is null)
         return;
 

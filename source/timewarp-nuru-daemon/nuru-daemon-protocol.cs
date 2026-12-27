@@ -162,13 +162,17 @@ internal static class NuruDaemonProtocol
     }
   }
 
-  public static NuruForwardResult DecodeResult(string line)
+  public static NuruForwardResult DecodeResult(string line) => DecodeResult(line, out _);
+
+  public static NuruForwardResult DecodeResult(string line, out bool stopping)
   {
+    stopping = false;
     using JsonDocument jsonDocument = JsonDocument.Parse(line);
     JsonElement root = jsonDocument.RootElement;
     if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("ok", out JsonElement ok) && ok.ValueKind == JsonValueKind.False
       && root.TryGetProperty("notStarted", out JsonElement notStarted) && notStarted.ValueKind == JsonValueKind.True)
     {
+      stopping = GetString(root, "error") == "stopping";
       return NuruForwardResult.NotStarted($"Error: {GetString(root, "error") ?? "The server refused the request."}\n");
     }
 

@@ -76,20 +76,18 @@ public class DaemonServerBuildIdentityTests
     return nuruApp;
   }
 
-  private static NuruDaemonOptions CreateOptions(TimeSpan? idleTimeout = null) => new()
+  private static NuruDaemonOptions CreateOptions() => new()
   {
     SocketPath = Path.Combine(Directory.CreateTempSubdirectory("nuru-dm-").FullName, "dm.sock"),
-    IdleTimeout = idleTimeout ?? TimeSpan.Zero
+    IdleTimeout = TimeSpan.Zero
   };
 
-  private static async Task<string> SendRawAsync(string socketPath, string line, int delayMilliseconds = 0)
+  private static async Task<string> SendRawAsync(string socketPath, string line)
   {
     using Socket socket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
     await socket.ConnectAsync(new UnixDomainSocketEndPoint(socketPath));
     await using NetworkStream networkStream = new(socket);
-    await networkStream.WriteAsync(Encoding.UTF8.GetBytes(line));
-    await Task.Delay(delayMilliseconds);
-    await networkStream.WriteAsync("\n"u8.ToArray());
+    await networkStream.WriteAsync(Encoding.UTF8.GetBytes(line + "\n"));
     using StreamReader streamReader = new(networkStream, Encoding.UTF8, leaveOpen: true);
     return await streamReader.ReadLineAsync() ?? "";
   }
@@ -109,32 +107,6 @@ public class DaemonServerBuildIdentityTests
     await stopCancellationTokenSource.CancelAsync();
     (await server.WaitAsync(TimeSpan.FromSeconds(10))).ShouldBe(0);
     stopCancellationTokenSource.Dispose();
-  }
-
-  public static async Task Should_finish_connections_that_span_the_idle_timeout()
-  {
-    NuruApp nuruApp = CreateServedApp();
-    NuruDaemonOptions nuruDaemonOptions = CreateOptions(TimeSpan.FromMilliseconds(250));
-    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
-    try
-    {
-      string path = nuruDaemonOptions.SocketPath!;
-      foreach (string invalid in new[] { """{"v":"1","op":"ping"}""", """{"v":1,"op":"run","args":[42]}""" })
-        (await SendRawAsync(path, invalid)).ShouldContain("\"ok\":false");
-
-      for (int i = 0; i < 5; i++)
-      {
-        string reply = await SendRawAsync(path, """{"v":1,"op":"run","args":["dm-add","1","2"]}""", 300);
-        reply.ShouldContain("\"exitCode\":0");
-        reply.ShouldContain("\"stdout\":\"3");
-      }
-
-      (await server.WaitAsync(TimeSpan.FromSeconds(5))).ShouldBe(0);
-    }
-    finally
-    {
-      await StopAsync(server, stopCancellationTokenSource);
-    }
   }
 
   private static async Task ReplyAsync(Socket listenerSocket, string? reply, CancellationToken cancellationToken)
@@ -160,7 +132,7 @@ public class DaemonServerBuildIdentityTests
     string build = JsonEncodedText.Encode(NuruDaemonPaths.GetBuildId(nuruApp)).ToString();
     foreach ((string? reply, NuruForwardOutcome expectedNuruForwardOutcome) in new (string?, NuruForwardOutcome)[]
     {
-      ("""{"ok":false,"notStarted":true,"error":"stopping"}""", NuruForwardOutcome.NotStarted),
+      ("""{"ok":false,"notStarted":true,"error":"different build"}""", NuruForwardOutcome.NotStarted),
       (null, NuruForwardOutcome.LostAfterSending),
       ("""{"ok":true,"exitCode":1}""", NuruForwardOutcome.Completed)
     })
@@ -171,6 +143,45 @@ public class DaemonServerBuildIdentityTests
       NuruForwardResult nuruForwardResult = await call;
       nuruForwardResult.NuruForwardOutcome.ShouldBe(expectedNuruForwardOutcome);
       nuruForwardResult.ExitCode.ShouldBe(1);
+    }
+  }
+
+  public static async Task Should_retry_only_a_safe_shutdown_refusal()
+  {
+    const string Stopping = """{"ok":false,"notStarted":true,"error":"stopping"}""";
+    NuruApp nuruApp = CreateServedApp();
+    NuruDaemonOptions nuruDaemonOptions = CreateOptions();
+    using Socket listenerSocket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+    listenerSocket.Bind(new UnixDomainSocketEndPoint(nuruDaemonOptions.SocketPath!));
+    listenerSocket.Listen();
+    using CancellationTokenSource timeoutCancellationTokenSource = new(TimeSpan.FromSeconds(10));
+    CancellationToken cancellationToken = timeoutCancellationTokenSource.Token;
+    string ping = $$"""{"ok":true,"build":"{{JsonEncodedText.Encode(NuruDaemonPaths.GetBuildId(nuruApp))}}"}""";
+    foreach ((NuruForwardMode nuruForwardMode, bool autoStart, string? second, NuruForwardOutcome expectedNuruForwardOutcome) in new (NuruForwardMode, bool, string?, NuruForwardOutcome)[]
+    {
+      (NuruForwardMode.Auto, false, null, NuruForwardOutcome.RunHere),
+      (NuruForwardMode.Auto, true, Stopping, NuruForwardOutcome.RunHere),
+      (NuruForwardMode.Require, false, Stopping, NuruForwardOutcome.NotStarted),
+      (NuruForwardMode.Auto, true, """{"ok":true,"exitCode":0}""", NuruForwardOutcome.Completed),
+      (NuruForwardMode.Require, false, null, NuruForwardOutcome.LostAfterSending)
+    })
+    {
+      nuruDaemonOptions.AutoStart = autoStart;
+      NuruDaemonClient nuruDaemonClient = new(nuruDaemonOptions);
+      NuruForwardRequest nuruForwardRequest = NuruForwardRequest.ForArgs("dm-add {x:int} {y:int}", ["dm-add", "1", "2"], null, nuruForwardMode);
+      Task<NuruForwardResult> call = nuruDaemonClient.ForwardAsync(nuruApp, nuruForwardRequest, cancellationToken);
+      await ReplyAsync(listenerSocket, ping, cancellationToken);
+      await ReplyAsync(listenerSocket, Stopping, cancellationToken);
+      if (autoStart || nuruForwardMode == NuruForwardMode.Require)
+      {
+        await ReplyAsync(listenerSocket, ping, cancellationToken);
+        await ReplyAsync(listenerSocket, second, cancellationToken);
+      }
+
+      NuruForwardResult nuruForwardResult = await call;
+      nuruForwardResult.NuruForwardOutcome.ShouldBe(expectedNuruForwardOutcome);
+      if (expectedNuruForwardOutcome == NuruForwardOutcome.NotStarted)
+        nuruForwardResult.ErrorOutput.ShouldContain("dm-app server was shutting down");
     }
   }
 

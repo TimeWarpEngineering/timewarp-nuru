@@ -27,6 +27,8 @@ return await RunAllTests();
 
 namespace TimeWarp.Nuru.Tests.Daemon.Server
 {
+using System.Net.Sockets;
+using System.Text;
 using System.Text.Json;
 using TimeWarp.Nuru.Daemon;
 
@@ -209,6 +211,125 @@ public class DaemonServerTests
       (await nuruDaemonClient.PingAsync(nuruApp)).ShouldBeNull();
       (await nuruDaemonClient.StopAsync(nuruApp)).ShouldBe(NuruDaemonStopResult.NotRunning);
       await Should.ThrowAsync<NuruDaemonException>(() => nuruDaemonClient.RunAsync(nuruApp, ["dm-add", "1", "1"]));
+    }
+  }
+
+  private static async Task<string> SendRawAsync(string socketPath, string line, int delayMilliseconds = 0)
+  {
+    using Socket socket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+    await socket.ConnectAsync(new UnixDomainSocketEndPoint(socketPath));
+    await using NetworkStream networkStream = new(socket);
+    await networkStream.WriteAsync(Encoding.UTF8.GetBytes(line));
+    await Task.Delay(delayMilliseconds);
+    await networkStream.WriteAsync("\n"u8.ToArray());
+    using StreamReader streamReader = new(networkStream, Encoding.UTF8, leaveOpen: true);
+    return await streamReader.ReadLineAsync() ?? "";
+  }
+
+  public static async Task Should_finish_connections_that_span_the_idle_timeout()
+  {
+    NuruApp nuruApp = CreateServedApp();
+    NuruDaemonOptions nuruDaemonOptions = CreateOptions(TimeSpan.FromMilliseconds(250));
+    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
+    try
+    {
+      string path = nuruDaemonOptions.SocketPath!;
+      foreach (string invalid in new[] { """{"v":"1","op":"ping"}""", """{"v":1,"op":"run","args":[42]}""" })
+        (await SendRawAsync(path, invalid)).ShouldContain("\"ok\":false");
+
+      for (int i = 0; i < 5; i++)
+      {
+        string reply = await SendRawAsync(path, """{"v":1,"op":"run","args":["dm-add","1","2"]}""", 300);
+        reply.ShouldContain("\"exitCode\":0");
+        reply.ShouldContain("\"stdout\":\"3");
+      }
+
+      (await server.WaitAsync(TimeSpan.FromSeconds(5))).ShouldBe(0);
+    }
+    finally
+    {
+      await StopAsync(server, stopCancellationTokenSource);
+    }
+  }
+
+  public static async Task Should_answer_every_connected_client_across_idle_shutdown()
+  {
+    NuruApp nuruApp = CreateServedApp();
+    for (int i = 0; i < 10; i++)
+    {
+      NuruDaemonOptions nuruDaemonOptions = CreateOptions(TimeSpan.FromMilliseconds(100));
+      (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
+      try
+      {
+        using CancellationTokenSource timeoutCancellationTokenSource = new(TimeSpan.FromSeconds(5));
+        UnixDomainSocketEndPoint unixDomainSocketEndPoint = new(nuruDaemonOptions.SocketPath!);
+        Task<int>[] clients = [.. Enumerable.Range(0, 4).Select(_ => PingUntilClosedAsync(unixDomainSocketEndPoint, timeoutCancellationTokenSource.Token))];
+        int[] counts = await Task.WhenAll(clients);
+        counts.Sum().ShouldBeGreaterThan(0);
+        (await server.WaitAsync(TimeSpan.FromSeconds(5))).ShouldBe(0);
+      }
+      finally
+      {
+        await StopAsync(server, stopCancellationTokenSource);
+      }
+    }
+  }
+
+  private static async Task<int> PingUntilClosedAsync(UnixDomainSocketEndPoint unixDomainSocketEndPoint, CancellationToken cancellationToken)
+  {
+    int count = 0;
+    while (true)
+    {
+      using Socket socket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+      try
+      {
+        await socket.ConnectAsync(unixDomainSocketEndPoint, cancellationToken);
+      }
+      catch (SocketException)
+      {
+        return count;
+      }
+
+      await using NetworkStream networkStream = new(socket);
+      await networkStream.WriteAsync("{\"v\":1,\"op\":\"ping\"}\n"u8.ToArray(), cancellationToken);
+      using StreamReader streamReader = new(networkStream, Encoding.UTF8, leaveOpen: true);
+      string? line = await streamReader.ReadLineAsync(cancellationToken);
+      line.ShouldNotBeNull();
+      using JsonDocument jsonDocument = JsonDocument.Parse(line!);
+      JsonElement root = jsonDocument.RootElement;
+      if (!root.GetProperty("ok").GetBoolean())
+      {
+        root.GetProperty("error").GetString().ShouldBe("stopping");
+        root.GetProperty("notStarted").GetBoolean().ShouldBeTrue();
+      }
+
+      count++;
+      if (count % 16 == 0)
+        await Task.Delay(1, cancellationToken);
+    }
+  }
+
+  public static async Task Should_refuse_a_partial_request_on_explicit_stop()
+  {
+    NuruApp nuruApp = CreateServedApp();
+    NuruDaemonOptions nuruDaemonOptions = CreateOptions();
+    (Task<int> server, CancellationTokenSource stopCancellationTokenSource) = await StartAsync(nuruApp, nuruDaemonOptions);
+    try
+    {
+      using Socket socket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+      await socket.ConnectAsync(new UnixDomainSocketEndPoint(nuruDaemonOptions.SocketPath!));
+      await using NetworkStream networkStream = new(socket);
+      await networkStream.WriteAsync("{"u8.ToArray());
+      (await SendRawAsync(nuruDaemonOptions.SocketPath!, """{"v":1,"op":"stop"}""")).ShouldContain("\"ok\":true");
+      using StreamReader streamReader = new(networkStream, Encoding.UTF8, leaveOpen: true);
+      string? reply = await streamReader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5));
+      reply.ShouldNotBeNull();
+      reply!.ShouldContain("\"error\":\"stopping\"");
+      reply.ShouldContain("\"notStarted\":true");
+    }
+    finally
+    {
+      await StopAsync(server, stopCancellationTokenSource);
     }
   }
 

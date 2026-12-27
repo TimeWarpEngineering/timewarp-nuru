@@ -5,12 +5,28 @@
 #region Design
 // Derive the expected set independently of the ordered build list so an omitted project
 // fails before upload. Use the same filename comparison as release promotion.
+// Clear prior outputs only for builds. A matching leftover can hide an omitted project,
+// and a stale version can fail a valid build.
 #endregion
 
 namespace DevCli;
 
 internal static class PackageSetCheck
 {
+  private static string[] GetPackageFiles(string repoRoot)
+  {
+    string directory = Path.Combine(repoRoot, "artifacts", "packages");
+    return Directory.Exists(directory) ? Directory.GetFiles(directory, "*.nupkg") : [];
+  }
+
+  internal static void ClearPreviousPackages(string repoRoot)
+  {
+    foreach (string file in GetPackageFiles(repoRoot))
+    {
+      File.Delete(file);
+    }
+  }
+
   internal static async Task<string?> FindMismatchAsync
   (
     string repoRoot,
@@ -27,9 +43,7 @@ internal static class PackageSetCheck
       return "derived=unreadable";
     }
 
-    string directory = Path.Combine(repoRoot, "artifacts", "packages");
-    string[] files = Directory.Exists(directory) ? Directory.GetFiles(directory, "*.nupkg") : [];
-    IReadOnlyList<string> names = [.. files.Select(Path.GetFileName).OfType<string>()];
+    IReadOnlyList<string> names = [.. GetPackageFiles(repoRoot).Select(Path.GetFileName).OfType<string>()];
     PackageSetVerification packageSetVerification = CiRunPromotion.VerifyPackageSet(names, projects, version);
     if (packageSetVerification.IsMatch)
     {

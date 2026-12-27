@@ -267,6 +267,7 @@
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-nuget-checks.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-doctor-tool-checks.cs" />
     <Compile Include="$(RepositoryRoot)tools/dev-cli/services/runfile-cache-doctor-check.cs" />
+    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/package-set-check.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-benchmark.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/dev-benchmarks.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/benchmark-comparison.cs" />

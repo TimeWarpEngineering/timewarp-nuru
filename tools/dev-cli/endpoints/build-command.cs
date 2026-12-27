@@ -71,6 +71,7 @@ public sealed class BuildCommand : ICommand<Unit>
         "source/timewarp-nuru-devcli/timewarp-nuru-devcli.csproj"
       ];
 
+      PackageSetCheck.ClearPreviousPackages(repoRoot);
       foreach (string projectPath in projectsToBuild)
       {
         string fullPath = Path.Combine(repoRoot, projectPath);

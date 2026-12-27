@@ -107,6 +107,7 @@
     <!-- Nuru's runfile-cache doctor check (task 611). Its registration (nuru-doctor-checks.cs)
          is not compiled here: doctor-02-endpoint.cs implements AddRepoChecks itself. -->
     <Compile Include="$(RepositoryRoot)tools/dev-cli/services/runfile-cache-doctor-check.cs" />
+    <Compile Include="$(RepositoryRoot)tools/dev-cli/services/package-set-check.cs" />
 
     <!-- Green-key rules (task 540). The ledger calls gh and is not compiled here. -->
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/green-key/*.cs"

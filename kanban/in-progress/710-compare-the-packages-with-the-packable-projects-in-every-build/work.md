@@ -13,6 +13,7 @@
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
 - If the finding does not hold in the current code, drop that part and say so in work.md.
+- M1 — Delete the *.nupkg files in artifacts/packages before the project loop. Test with an old-version package and confirm an unchanged build repacks all five packages.
 
 ## Review
 
@@ -22,17 +23,17 @@
 
 Confirmed RR-ci-tool-08 before editing. MSBuild reported IsPackable=true and PackageId=Probe710 for a temporary source/probe710/probe.csproj outside the build list. The original build exited 0 with five packages and no Probe710 package. The workflow checked the main package layout and configuration only. The release comparison moved to source/timewarp-nuru-devcli/content/any/release/release-pipeline.cs. Green-key carry also checked filenames. Both use CiRunPromotion.VerifyPackageSet.
 
+M1 — CI runners start from a fresh checkout. The clean command only removes bin and obj directories. Before the cleanup fix, a temporary unlisted Probe710 project and a seeded Unexpected710.nupkg produced exit 1 with both missing and unexpected filenames. Both fixtures were removed. The new cleanup removes seeded packages before comparison.
+
 ## Results
 
-The local build and CI build stage now compare package filenames against MSBuild's packable projects and the repository version before reporting success. They share the green-key carry check and report missing and unexpected filenames together. The ordered build list still includes the non-packable analyzer and build projects.
+The local build and CI build stage now compare package filenames against MSBuild's packable projects and the repository version before reporting success. They share the green-key carry check and report missing and unexpected filenames together. After restore, the build removes top-level *.nupkg files from artifacts/packages so leftovers cannot hide an omitted project or fail a valid rebuild. Downloaded artifacts still undergo comparison without cleanup. The ordered build list still includes the non-packable analyzer and build projects.
 
 ### How to validate
 
-- Smoke — Run `./bin/dev build`. Passed with eight evaluated projects and five packages.
-- Expect — Add a temporary project under source with IsPackable=true and PackageId=Probe710 outside the build list, place Unexpected710.nupkg in artifacts/packages and repeat the build. Observed exit 1 with missing Probe710.4.0.0-beta.32.nupkg and unexpected Unexpected710.nupkg. Removed both fixtures.
-- `./bin/dev test tests/timewarp-nuru-tests/devcli/promotion-03-package-set-verification.cs` passed 5 tests after renaming the lambda parameter to resolve TWA0023 in the initial three-file run.
-- `./bin/dev test tests/timewarp-nuru-tests/devcli/packable-projects-02-derivation-fixture.cs` passed 4 tests in that run.
-- `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` passed 23 tests in that run.
-- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings (kanban landing, task store read and unmatched paths).
-
-The comparison checks filenames. CI cleans first. A local build can retain a matching file from an earlier run. No release was run.
+- Smoke — Seed artifacts/packages with a copy of the DevCli package named TimeWarp.Nuru.DevCli.4.0.0-beta.27.nupkg. Run `./bin/dev build` twice without changing inputs. Both runs passed and evaluated eight projects.
+- Expect — The beta.27 file disappeared and each log reported five newly created beta.32 packages. The directory held exactly those five files after each run.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/promotion-03-package-set-verification.cs` passed all 6 tests, including cleanup of matching and old packages while keeping an unrelated file.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/packable-projects-02-derivation-fixture.cs` passed 4 tests in the initial pass.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` passed 23 tests in the initial pass.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings (task 716 landing, task store read and unmatched paths).

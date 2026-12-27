@@ -15,6 +15,11 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T15:40:31Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T17:11:21Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T17:15:16Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e3f7ddff-b71f-4f2b-8882-1144b8360f4b, max-turns 120, artifacts verdict.json — 2026-12-27T17:17:10Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -35,3 +40,11 @@ Removed the REPL's system clipboard helpers, Paste action and Ctrl+V bindings. C
   - `repl-45-selection-kill-ring.cs` passed all 4 tests.
   - `repl-46-key-binding-config-loader.cs` passed all 8 tests.
 - `ganda repo audit --fix` passed 48 checks with 0 failures and 2 warnings (one live task could not be read and 32 paths were unmatched). The audit marked the selection test executable. The earlier pass removed the deleted clipboard file from the suppression baseline.
+
+### Review disposition
+
+- Round 1 (effort 2, roster: general) reviewed a5dcc1801. Not yet disposed: a fix pass is needed.
+- Counts: 0 bugs, 2 suggestions open (M1, M2), 0 nits. No fixed or wontfix findings.
+- M1: `changelog.md` has no entry for the removed `Paste` action and Ctrl+V bindings. M2: `MultilineBuffer.InsertText` has no production caller after this change.
+- The goal restatement matches the task. No misread.
+- Findings: `review/round-1/merged.md` (written by the host).

@@ -37,7 +37,7 @@ NuruApp.CreateBuilder()
   {
     options.Prompt = "myapp> ";
     options.ContinuationPrompt = "...... ";
-    options.WelcomeMessage = "Welcome to MyApp! Type 'help' for commands.";
+    options.WelcomeMessage = "Welcome to MyApp! Type '--help' for commands.";
     options.GoodbyeMessage = "See you next time!";
     options.MaxHistorySize = 500;
     options.ShowTiming = true;
@@ -118,7 +118,7 @@ cannot read is ignored with warning NURU_T001 (see [Telemetry](../features/telem
 
 ## EnableCompletion
 
-Registers custom completion sources for shell tab-completion.
+Registers custom completion sources for shell completion and REPL Tab.
 
 ```csharp
 NuruApp.CreateBuilder()
@@ -145,14 +145,12 @@ sealed class EnvironmentCompletionSource : ICompletionSource
 
 ### Shell vs REPL Completion
 
-There are two distinct completion systems:
+Both use the same registered sources and generated route metadata.
 
 | System | Context | How It Works |
 |--------|---------|--------------|
 | **Shell Completion** | External (bash, zsh, pwsh, fish) | Shell invokes CLI to get completions before execution |
 | **REPL Completion** | In-process | Running REPL handles Tab keypresses internally |
-
-`EnableCompletion` configures **shell completion** sources. REPL completion uses route pattern metadata automatically.
 
 ### CompletionSourceRegistry Methods
 
@@ -230,7 +228,7 @@ NuruApp app = NuruApp.CreateBuilder()
   .AddRepl(options =>
   {
     options.Prompt = "calc> ";
-    options.WelcomeMessage = "Calculator REPL - Type 'help' for commands";
+    options.WelcomeMessage = "Calculator REPL - Type '--help' for commands";
     options.KeyBindingProfileName = KeyBindingProfileName.Emacs;
   })
   // Configure telemetry

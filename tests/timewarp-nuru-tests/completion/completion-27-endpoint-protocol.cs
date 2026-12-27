@@ -91,14 +91,70 @@ public class CompletionEndpointProtocolTests
       .UseTerminal(testTerminal)
       .Map("deploy {env}").WithHandler((string env) => env.Length).AsCommand().Done()
       .EnableCompletion(configure: completionSourceRegistry => completionSourceRegistry.RegisterForParameter("env", new TestEnvironmentSource()))
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
       .Build();
 
+    testTerminal.QueueKeys("deploy ");
+    testTerminal.QueueKey(ConsoleKey.Tab);
+    testTerminal.QueueKey(ConsoleKey.Escape);
+    testTerminal.QueueLine("exit");
+    await nuruApp.RunAsync(["--interactive"]);
+    testTerminal.OutputContains("production").ShouldBeTrue();
+    testTerminal.OutputContains("staging").ShouldBeTrue();
+
+    testTerminal.ClearOutput();
     int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "deploy"]);
 
     exitCode.ShouldBe(0);
     testTerminal.OutputContains("production").ShouldBeTrue();
     testTerminal.OutputContains("staging").ShouldBeTrue();
     testTerminal.OutputContains("development").ShouldBeTrue();
+  }
+
+  public static async Task Options_should_take_precedence_over_registered_positional_sources()
+  {
+    using TestTerminal testTerminal = new();
+
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("deploy {env} --version {tag}").WithHandler((string env, string tag) => env + tag).AsCommand().Done()
+      .EnableCompletion(configure: completionSourceRegistry => completionSourceRegistry.RegisterForParameter("env", new TestEnvironmentSource()))
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
+      .Build();
+
+    testTerminal.QueueKeys("deploy --v");
+    testTerminal.QueueKey(ConsoleKey.Tab);
+    testTerminal.QueueKey(ConsoleKey.Escape);
+    testTerminal.QueueLine("exit");
+    await nuruApp.RunReplAsync();
+    testTerminal.OutputContains("--version").ShouldBeTrue();
+    testTerminal.OutputContains("production").ShouldBeFalse();
+
+    testTerminal.ClearOutput();
+    int exitCode = await nuruApp.RunAsync(["__complete", "2", "app", "deploy", "--v"]);
+    exitCode.ShouldBe(0);
+    testTerminal.OutputContains("--version").ShouldBeTrue();
+    testTerminal.OutputContains("production").ShouldBeFalse();
+  }
+
+  public static async Task Tab_should_preserve_editable_input_when_a_source_throws()
+  {
+    using TestTerminal testTerminal = new();
+
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .Map("deploy {env}").WithHandler((string env) => $"Deployed to {env}").AsCommand().Done()
+      .EnableCompletion(configure: completionSourceRegistry => completionSourceRegistry.RegisterForParameter("env", new FailingSource()))
+      .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
+      .Build();
+
+    testTerminal.QueueKeys("deploy sta");
+    testTerminal.QueueKey(ConsoleKey.Tab);
+    testTerminal.QueueLine("ging");
+    testTerminal.QueueLine("exit");
+    await nuruApp.RunReplAsync();
+    testTerminal.ErrorOutput.ShouldContain("registry unavailable");
+    testTerminal.OutputContains("Deployed to staging").ShouldBeTrue();
   }
 
   public static async Task Complete_should_include_help_option()
@@ -278,6 +334,15 @@ public sealed class UnmappedCommand : ICommand<Unit>
       ArgumentNullException.ThrowIfNull(command);
       return default;
     }
+  }
+}
+
+sealed class FailingSource : ICompletionSource
+{
+  public IEnumerable<CompletionCandidate> GetCompletions(CompletionContext completionContext)
+  {
+    yield return new CompletionCandidate("standby", null, CompletionType.Parameter);
+    throw new InvalidOperationException("registry unavailable");
   }
 }
 

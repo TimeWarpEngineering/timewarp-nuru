@@ -35,8 +35,7 @@ internal static class HelpEmitter
     ("cls", "Clear the screen"),
     ("clear-history", "Clear command history"),
     ("history", "Show command history"),
-    ("key-bindings", "Show REPL key bindings"),
-    ("help", "Show REPL help")
+    ("key-bindings", "Show REPL key bindings")
   ];
 
   public static void Emit(StringBuilder stringBuilder, AppModel appModel, string methodSuffix = "")

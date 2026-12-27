@@ -18,6 +18,7 @@
 
 - M1. Compile DevCli content with the central SourceGenerators pin and verify the consumer check.
 - M2. Document analyzer package retirement and the DevCli dependency minimums.
+- Merge origin/master into the task branch, resolve each conflict so both changes stand, and run the tests that cover those files.
 
 ## Session
 
@@ -65,6 +66,14 @@ TimeWarp.Nuru now ships the analyzer and its decompiler without the unused loggi
 - M1. Smoke with `./bin/dev build` (passed), then `dotnet msbuild tests/devcli-consumer-check/devcli-consumer-check.csproj -restore -t:Build -clp:Summary` (passed with zero warnings and errors). This compile-only project has no standalone Jaribu test. Expect `TimeWarp.SourceGenerators/1.0.0-beta.24` in its restored project.assets.json, confirmed.
 - M2. Checked the Unreleased entries and the NU1605 guidance against Directory.Packages.props. Expect both Amuru packages at 3.0.0-beta.19 and Terminal at 2.0.0-beta.11. The Removed entry explains how to drop the standalone analyzer reference.
 - `ganda repo audit --fix` passed with 47 passes, zero failures and three notices about task 713, a task store read failure and unmatched paths.
+
+#### Verify conflict fix
+
+- Smoke with `./bin/dev build` (passed) and `./bin/dev test tests/timewarp-nuru-tests/devcli/{green-key-01-rules,pull-request-build-01-classifier}.cs` (both passed).
+- tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs passed.
+- tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs passed.
+- Expect the changelog from 4c4150631 plus the two task 708 entries. Confirmed byte-for-byte after excluding those two lines. The task branch's work log retained the earlier session and added the review and fix records.
+- `ganda repo audit --fix` passed with 48 passes and zero failures. Warnings covered one unreadable task record and 101 unmatched paths.
 
 ### Review
 

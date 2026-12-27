@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-ci-tool-10:** Four repositories have their own green-key code.
+- [x] **RR-ci-tool-10:** Four repositories have their own green-key code.
 
 ## What to do
 

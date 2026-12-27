@@ -52,6 +52,23 @@ internal static class CompletionEmitter
     stringBuilder.AppendLine("    ];");
     stringBuilder.AppendLine();
 
+    stringBuilder.AppendLine("    public bool IsKnownCommand(string token)");
+    stringBuilder.AppendLine("    {");
+    stringBuilder.AppendLine("      if (string.IsNullOrEmpty(token))");
+    stringBuilder.AppendLine("        return false;");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      foreach (string prefix in CommandPrefixes)");
+    stringBuilder.AppendLine("      {");
+    stringBuilder.AppendLine("        if (string.Equals(prefix, token, global::System.StringComparison.OrdinalIgnoreCase))");
+    stringBuilder.AppendLine("          return true;");
+    stringBuilder.AppendLine("        if (prefix.StartsWith(token + \" \", global::System.StringComparison.OrdinalIgnoreCase))");
+    stringBuilder.AppendLine("          return true;");
+    stringBuilder.AppendLine("      }");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      return false;");
+    stringBuilder.AppendLine("    }");
+
+    stringBuilder.AppendLine();
     EmitGetCompletionsMethod(stringBuilder, commandPrefixes, options, routeOptions, parameters, enumParameters);
     stringBuilder.AppendLine();
 

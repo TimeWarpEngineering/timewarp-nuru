@@ -17,26 +17,6 @@ namespace TimeWarp.Nuru.Tests.ReplTests.NoDuplicateOptions
     [ModuleInitializer]
     internal static void Register() => RegisterTests<NoDuplicateOptionsTests>();
 
-    private sealed class TestReplRouteProvider : IReplRouteProvider
-    {
-      private readonly string[] CommandPrefixes;
-      private readonly List<CompletionCandidate> Completions;
-
-      public TestReplRouteProvider(string[] commandPrefixes, List<CompletionCandidate> completions)
-      {
-        CommandPrefixes = commandPrefixes;
-        Completions = completions;
-      }
-
-      public IReadOnlyList<string> GetCommandPrefixes() => CommandPrefixes;
-
-      public IEnumerable<CompletionCandidate> GetCompletions(string[] args, bool hasTrailingSpace) => Completions;
-
-      public bool IsKnownCommand(string token) =>
-        CommandPrefixes.Any(p => p.Equals(token, StringComparison.OrdinalIgnoreCase) ||
-                                  p.StartsWith(token + " ", StringComparison.OrdinalIgnoreCase));
-    }
-
     public static async Task Should_not_duplicate_options_in_completion()
     {
       List<CompletionCandidate> completions =

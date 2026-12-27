@@ -75,4 +75,13 @@ internal static partial class DiagnosticDescriptors
       description: "--json-args is peeled from the original argument list before user routes run. " +
                    "A user option whose long form is json-args would claim that flag. " +
                    "Rename the option. There is no short form to use instead.");
+
+  public static readonly DiagnosticDescriptor ReplBuiltInConflictDiagnosticDescriptor = new(
+      id: "NURU_R006",
+      title: "Built-in REPL command hides a route",
+      messageFormat: "The REPL handles '{0}' before dispatching route '{1}'. Rename the route or alias to avoid the conflict.",
+      category: OverlapCategory,
+      defaultSeverity: DiagnosticSeverity.Warning,
+      isEnabledByDefault: true,
+      description: "Built-in commands take precedence in interactive sessions. The route remains available from the command line.");
 }

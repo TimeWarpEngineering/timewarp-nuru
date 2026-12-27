@@ -7,6 +7,8 @@
 // description), then a final ":<directive>" line. Diagnostics go to stderr so they never reach the
 // shell. Resolution order is a source registered for the parameter name, then for the parameter
 // type, then the generator-emitted provider, which is the reflection-free path.
+// Words starting with '-' go straight to the generated provider so options still complete
+// when a positional parameter has a registered source.
 // ResolveDirective turns File/Directory candidates into delegation to the shell's own
 // path completion and otherwise suppresses file completion.
 // - HandleCompletion always returns 0. Candidates with an empty value are skipped in the output; they
@@ -87,14 +89,17 @@ public static class DynamicCompletionHandler
     return completionDirective;
   }
 
-  private static IEnumerable<CompletionCandidate> GetCompletions
+  internal static IEnumerable<CompletionCandidate> GetCompletions
   (
     CompletionContext completionContext,
     CompletionSourceRegistry completionSourceRegistry,
     IShellCompletionProvider shellCompletionProvider
   )
   {
-    if (shellCompletionProvider.TryGetParameterInfo(completionContext.CursorPosition, completionContext.Args, out string? paramName, out Type? paramType))
+    int cursorIndex = completionContext.CursorPosition;
+    bool completingOption = cursorIndex >= 0 && cursorIndex < completionContext.Args.Length &&
+      completionContext.Args[cursorIndex].StartsWith('-', StringComparison.Ordinal);
+    if (!completingOption && shellCompletionProvider.TryGetParameterInfo(completionContext.CursorPosition, completionContext.Args, out string? paramName, out Type? paramType))
     {
       if (paramName is not null)
       {

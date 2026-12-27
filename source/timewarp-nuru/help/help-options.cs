@@ -9,9 +9,9 @@
 // help routes still work, they are just not listed. ExcludePatterns uses a settable collection so a
 // lambda can assign a collection expression.
 // - ShowPerCommandHelpRoutes hides routes like "blog --help?"; ShowReplCommandsInCli hides exit,
-//   quit, q, clear, cls, clear-history, history, key-bindings and literal help from CLI --help (the
-//   REPL help command still shows them); ShowCompletionRoutes hides __complete, --generate-completion
-//   and --install-completion. All default to false.
+//   quit, q, clear, cls, clear-history, history and key-bindings from CLI --help.
+// - ShowCompletionRoutes hides __complete, --generate-completion and --install-completion.
+//   All three options default to false.
 // - ExcludePatterns takes route patterns where * matches any characters (for example "*-debug").
 #endregion
 

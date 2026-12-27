@@ -31,7 +31,7 @@ public class ReplOptions
 
   public string? ContinuationPrompt { get; set; } = ">> ";
 
-  public string? WelcomeMessage { get; set; } = "TimeWarp.Nuru REPL Mode. Type 'help' for commands, 'exit' to quit.";
+  public string? WelcomeMessage { get; set; } = "TimeWarp.Nuru REPL Mode. Type '--help' for commands, 'exit' to quit.";
 
   public string? GoodbyeMessage { get; set; } = "Goodbye!";
 

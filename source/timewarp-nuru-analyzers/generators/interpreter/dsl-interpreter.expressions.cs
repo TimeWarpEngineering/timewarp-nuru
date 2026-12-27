@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Recursive evaluation of the right side must also bind in this declaration's file.
 // Dispatch is by method name, so a name the DSL shares with other APIs must also be checked
 // semantically. CreateBuilder is the entry point: only TimeWarp.Nuru.NuruApp.CreateBuilder starts
 // an IR app. WebApplication.CreateBuilder and other CreateBuilder calls in the same method body are
@@ -125,15 +126,24 @@ public sealed partial class DslInterpreter
     {
       RoslynSyntaxNode typeSyntaxNode = syntaxReference.GetSyntax(CancellationToken);
 
-      foreach (AssignmentExpressionSyntax assignmentExpressionSyntax in typeSyntaxNode.DescendantNodes()
-        .OfType<AssignmentExpressionSyntax>())
+      SemanticModel previousSemanticModel = SemanticModel;
+      try
       {
-        if (IsAssignmentToField(assignmentExpressionSyntax, fieldSymbol))
+        SemanticModel = previousSemanticModel.ForNode(typeSyntaxNode);
+        foreach (AssignmentExpressionSyntax assignmentExpressionSyntax in typeSyntaxNode.DescendantNodes()
+          .OfType<AssignmentExpressionSyntax>())
         {
-          object? value = EvaluateExpression(assignmentExpressionSyntax.Right);
-          if (value is not null)
-            return value;
+          if (IsAssignmentToField(assignmentExpressionSyntax, fieldSymbol))
+          {
+            object? value = EvaluateExpression(assignmentExpressionSyntax.Right);
+            if (value is not null)
+              return value;
+          }
         }
+      }
+      finally
+      {
+        SemanticModel = previousSemanticModel;
       }
     }
 

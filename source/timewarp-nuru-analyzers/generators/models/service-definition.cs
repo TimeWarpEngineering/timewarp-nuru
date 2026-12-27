@@ -6,8 +6,7 @@
 // - `ConstructorDependencyTypesEquatableArray` is the older type-name-only list kept for compatibility;
 //   `ConstructorParametersEquatableArray` holds the detailed parameters (name, type, default). `HasConstructorDependencies`
 //   is true if either is non-empty.
-// - `IsFactoryRegistration` means a factory delegate registered it; `IsInternalType` means the implementation
-//   is internal.
+// - Only type mappings can be constructed by source-generated DI.
 // - `RegistrationLocationInfo` is a value-equatable `LocationInfo` used for error reporting.
 // - `ServiceLifetime` is the model's own enum, not public API. `Scoped` is one instance per CLI invocation
 //   (per command in the REPL). `SessionScoped` is per invocation, or per REPL session disposed at exit.
@@ -42,70 +41,28 @@ public sealed record ConstructorParameter(
   }
 }
 
+public enum ServiceRegistrationKind
+{
+  Type,
+  Factory,
+  Instance
+}
+
 public sealed record ServiceDefinition(
   string ServiceTypeName,
   string ImplementationTypeName,
   ServiceLifetime ServiceLifetime,
   EquatableArray<string> ConstructorDependencyTypesEquatableArray = default,
   EquatableArray<ConstructorParameter> ConstructorParametersEquatableArray = default,
-  bool IsFactoryRegistration = false,
+  ServiceRegistrationKind ServiceRegistrationKind = ServiceRegistrationKind.Type,
   bool IsInternalType = false,
   LocationInfo? RegistrationLocationInfo = null)
 {
+  public bool CanConstruct => ServiceRegistrationKind == ServiceRegistrationKind.Type && !IsInternalType;
+
   public bool HasConstructorDependencies =>
     (!ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty && ConstructorDependencyTypesEquatableArray.Length > 0) ||
     (!ConstructorParametersEquatableArray.IsDefaultOrEmpty && ConstructorParametersEquatableArray.Length > 0);
-
-  public static ServiceDefinition Singleton(
-    string serviceType,
-    string implementationType,
-    EquatableArray<string> constructorDependencyTypesEquatableArray = default,
-    EquatableArray<ConstructorParameter> constructorParametersEquatableArray = default,
-    bool isFactoryRegistration = false,
-    bool isInternalType = false,
-    LocationInfo? registrationLocationInfo = null) => new(
-    ServiceTypeName: serviceType,
-    ImplementationTypeName: implementationType,
-    ServiceLifetime: ServiceLifetime.Singleton,
-    ConstructorDependencyTypesEquatableArray: constructorDependencyTypesEquatableArray,
-    ConstructorParametersEquatableArray: constructorParametersEquatableArray,
-    IsFactoryRegistration: isFactoryRegistration,
-    IsInternalType: isInternalType,
-    RegistrationLocationInfo: registrationLocationInfo);
-
-  public static ServiceDefinition Scoped(
-    string serviceType,
-    string implementationType,
-    EquatableArray<string> constructorDependencyTypesEquatableArray = default,
-    EquatableArray<ConstructorParameter> constructorParametersEquatableArray = default,
-    bool isFactoryRegistration = false,
-    bool isInternalType = false,
-    LocationInfo? registrationLocationInfo = null) => new(
-    ServiceTypeName: serviceType,
-    ImplementationTypeName: implementationType,
-    ServiceLifetime: ServiceLifetime.Scoped,
-    ConstructorDependencyTypesEquatableArray: constructorDependencyTypesEquatableArray,
-    ConstructorParametersEquatableArray: constructorParametersEquatableArray,
-    IsFactoryRegistration: isFactoryRegistration,
-    IsInternalType: isInternalType,
-    RegistrationLocationInfo: registrationLocationInfo);
-
-  public static ServiceDefinition Transient(
-    string serviceType,
-    string implementationType,
-    EquatableArray<string> constructorDependencyTypesEquatableArray = default,
-    EquatableArray<ConstructorParameter> constructorParametersEquatableArray = default,
-    bool isFactoryRegistration = false,
-    bool isInternalType = false,
-    LocationInfo? registrationLocationInfo = null) => new(
-    ServiceTypeName: serviceType,
-    ImplementationTypeName: implementationType,
-    ServiceLifetime: ServiceLifetime.Transient,
-    ConstructorDependencyTypesEquatableArray: constructorDependencyTypesEquatableArray,
-    ConstructorParametersEquatableArray: constructorParametersEquatableArray,
-    IsFactoryRegistration: isFactoryRegistration,
-    IsInternalType: isInternalType,
-    RegistrationLocationInfo: registrationLocationInfo);
 
   public string ShortServiceTypeName => GetShortName(ServiceTypeName);
 

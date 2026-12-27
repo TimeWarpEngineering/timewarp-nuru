@@ -48,7 +48,7 @@ internal static class LambdaBodyQualifier
       if (!semanticModel.Compilation.ContainsSyntaxTree(bodySyntaxNode.SyntaxTree))
         return bodySyntaxNode.ToFullString();
 
-      semanticModel = semanticModel.Compilation.GetSemanticModel(bodySyntaxNode.SyntaxTree);
+      semanticModel = semanticModel.ForNode(bodySyntaxNode);
     }
 
     Dictionary<RoslynSyntaxNode, Func<RoslynSyntaxNode, RoslynSyntaxNode?>> replacements = [];

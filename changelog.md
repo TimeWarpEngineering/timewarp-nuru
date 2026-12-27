@@ -85,7 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Daemon (breaking)** `INuruRouteForwarder.ForwardAsync` now returns a non-null `NuruForwardResult`. Return `NuruForwardResult.RunHere()` where you returned `null` and check `NuruForwardOutcome` to distinguish completion, refusal and a lost reply. `NuruDaemonClient.StopAsync` now returns `NuruDaemonStopResult` (`NotRunning`, `Stopped`, or `StillAnswering`) instead of `bool` (663).
 - **BREAKING** The REPL removed the `Paste` action, Ctrl+V bindings and `MultilineBuffer.InsertText` (725). Remove `Paste` bindings from custom key binding JSON before loading it. Use your terminal’s paste shortcut for the system clipboard. Cut and copy save text only to the REPL kill ring. Press Ctrl+Y to insert it.
-- **DevCli** now requires `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` 3.0.0-beta.19 or later and `TimeWarp.Terminal` 2.0.0-beta.11 or later (708).
+- **DevCli** now requires `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` 3.0.0-beta.20 or later and `TimeWarp.Terminal` 2.0.0-beta.11 or later (708).
 - **BREAKING** REPL Tab now uses the same registered completion sources as the shell (706). The `ReplConsoleReader` constructor and `ReplSession.RunAsync` take `IShellCompletionProvider` in place of the removed `IReplRouteProvider`. Implement `GetCompletions(int cursorIndex, string[] words)` with a zero-based word index and the executable at `words[0]`. The new `IsKnownCommand` method defaults to false. Override it for command highlighting.
 - **BREAKING** REPL and shell completion (705)
   - Use `CustomKeyBindingProfile` in place of `KeyBindingBuilder`, `NestedKeyBindingBuilder<TParent>`, `IKeyBindingBuilder<TSelf>` and `KeyBindingResult`.

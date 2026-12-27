@@ -22,6 +22,7 @@ Keep default values, and name the right parameter in errors
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Blocked — open M5
+- Round 3: Done
 ## Notes
 
 Both method-symbol extraction paths used ToString for default values. BuildBindings discarded failed matches and the builder paired the shortened list with the original parameters by index. The routing regression also exposed a generated JSON local that could not represent an omitted decimal before invocation.
@@ -51,3 +52,10 @@ Delegate and method handlers now use the endpoint literal formatter for C# defau
 - Smoke with `./bin/dev build` — passed with zero warnings and errors.
 - `./bin/dev test tests/timewarp-nuru-tests/routing/routing-03-optional-parameters.cs` — 15 passed after correcting the enum parameter name for TWA0023. Expect null for all three omitted options and 0, Dev and converter-backed Prod when supplied.
 - `ganda repo audit --fix` — 47 passed, 0 failed. The two warnings were a live-task store read failure and 104 unmatched paths.
+
+### Review disposition
+
+- Outcome: accepted-exceptions after 3 rounds, effort 1, roster general. No finding is open.
+- Fixed: M1, M2, M3 and M5 (bugs), M4 (nit).
+- Wontfix: M6 (nit). An option written `{count?:int}` with a non-nullable default does not compile. The trigger is constructed: no org repo writes an option that way, and the JSON path already failed on it before this task. Decided by the reviewer.
+- Files: `review/review-framework.md`, and `review/round-N/merged.md` with `verdict.json` for each round.

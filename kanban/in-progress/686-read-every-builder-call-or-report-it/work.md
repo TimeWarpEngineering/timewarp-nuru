@@ -4,6 +4,7 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:26:55Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:30:39Z
 - Conflict: verify found origin/master (324d97b12) conflicting in source/timewarp-nuru-analyzers/generators/interpreter/dsl-interpreter.expressions.cs, tests/ci-standalone/run-standalone-tests.cs, tests/ci-tests/Directory.Build.props; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T09:27:03Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 2bdf0e85-42b1-4d2b-97f9-6f6404b465f9, max-turns 200, artifacts verdict.json — 2026-12-27T09:34:16Z
 
 ## Goal (implementer restatement)
 
@@ -20,6 +21,10 @@ Read every builder call, or report it.
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+
 ## Notes
 
 Checked the findings against the claimed sources. The two-parameter ConfigureServices overload had no active callers. Removing it is a source compatibility change for anyone using it. The single-parameter overload now preserves each body in a separate generated method, including its parameter binding and local scope.
@@ -29,6 +34,13 @@ The reflection fixture exercises builder calls and compares distinct Roslyn meth
 ## Results
 
 The interpreter checks the declaring type before dispatch, reads compile-time constants in route, help and REPL settings, and reports unsupported configuration. Unreadable endpoint filters fail the build. Named HTTP clients produce NURU052 under generated DI. Runtime DI replays all ConfigureServices callbacks in order. The unused two-parameter overload was removed.
+
+### Review
+
+- Round 1 (effort 3, roster general) reviewed ecf37ab64 on 2026-12-27. Six findings are open (1 bug, 4 suggestions, 1 nit) and one nit is `wontfix`. A fix pass is needed before disposition.
+- M1 is the bug: a builder extension method from outside Nuru is skipped with no diagnostic. Before this change it reported NURU_S999.
+- The restatement matches the task. No misread.
+- Findings are in `review/round-1/`.
 
 ### How to validate
 

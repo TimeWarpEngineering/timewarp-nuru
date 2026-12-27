@@ -4,7 +4,7 @@
 #:package Microsoft.CodeAnalysis.CSharp
 
 #region Purpose
-// Pins NURU_S011 for a raw catch-all that is not alone, and that a valid raw route
+// Checks pattern rules for fluent and attribute routes, including NURU_S011 for a raw catch-all that is not alone, and that a valid raw route
 // is emitted with {**args} and the unstripped argv (__rawRouteArgs).
 #endregion
 
@@ -198,6 +198,136 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen81RawCatchAllDiagnostic
 
       DiagnosticWithId(Run(Source), "NURU_S011").ShouldNotBeNull();
 
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_keep_optional_state_across_options_and_literals()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder([])
+          .Map("move {from?} now to here").WithHandler(() => 0).AsCommand().Done()
+          .Map("copy {src?} --mode {mode} {dest}").WithHandler(() => 0).AsCommand().Done()
+          .Map("show {first?} --mode {mode} {second?}").WithHandler(() => 0).AsCommand().Done()
+          .Build();
+        app.RunAsync([]);
+
+        NuruApp validApp = NuruApp.CreateBuilder([])
+          .Map("valid {src} --mode {mode} {dest?}").WithHandler(() => 0).AsCommand().Done()
+          .Build();
+        validApp.RunAsync([]);
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = Run(Source);
+      generatorDriverRunResult.Diagnostics.Count(diagnostic => diagnostic.Id == "NURU_S006").ShouldBe(2);
+      generatorDriverRunResult.Diagnostics.Count(diagnostic => diagnostic.Id == "NURU_S002").ShouldBe(1);
+      string generated = Generated(generatorDriverRunResult);
+      generated.ShouldContain("// Route: valid");
+      generated.ShouldNotContain("// Route: move");
+      generated.ShouldNotContain("// Route: copy");
+      generated.ShouldNotContain("// Route: show");
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_reject_colliding_command_members_including_flags()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder([])
+          .Map("deploy {force} --force").WithHandler(() => 0).AsCommand().Done()
+          .Map("go --dry-run --dryRun").WithHandler(() => 0).AsCommand().Done()
+          .Map("ok").WithHandler(() => 0).AsCommand().Done()
+          .Build();
+        app.RunAsync([]);
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = Run(Source);
+      generatorDriverRunResult.Diagnostics.Count(diagnostic => diagnostic.Id == "NURU_S001").ShouldBe(2);
+      Generated(generatorDriverRunResult).ShouldNotContain("// Route: deploy");
+      Generated(generatorDriverRunResult).ShouldNotContain("// Route: go");
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_check_endpoint_locals_without_synthesizing_command_properties()
+    {
+      const string Source = """
+        #nullable enable
+        using TimeWarp.Nuru;
+        using TimeWarp.Mediator;
+
+        NuruApp app = NuruApp.CreateBuilder().DiscoverEndpoints().Build();
+        app.RunAsync([]);
+
+        [NuruRoute("conflict")]
+        public sealed class Conflict : ICommand<Unit>
+        {
+          [Option("force")] public bool Enabled { get; set; }
+          [Option("level")] public string? Force { get; set; }
+
+          public sealed class Handler : IRequestHandler<Conflict, Unit>
+          {
+            public ValueTask<Unit> Handle(Conflict command, CancellationToken cancellationToken) => Unit.ValueTask;
+          }
+        }
+
+        [NuruRoute("export")]
+        public sealed class Export : ICommand<Unit>
+        {
+          [Parameter] public string Output { get; set; } = "";
+          [Option("output")] public string? OutputPath { get; set; }
+
+          public sealed class Handler : IRequestHandler<Export, Unit>
+          {
+            public ValueTask<Unit> Handle(Export command, CancellationToken cancellationToken) => Unit.ValueTask;
+          }
+        }
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = Run(Source);
+      generatorDriverRunResult.Diagnostics.Count(diagnostic => diagnostic.Id == "NURU_S001").ShouldBe(1);
+      string generated = Generated(generatorDriverRunResult);
+      generated.ShouldNotContain("// Route: conflict");
+      generated.ShouldContain("// Route: export");
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_validate_ordered_endpoint_parameters_and_inherited_aliases()
+    {
+      const string Source = """
+        #nullable enable
+        using TimeWarp.Nuru;
+        using TimeWarp.Mediator;
+
+        NuruApp app = NuruApp.CreateBuilder().DiscoverEndpoints().Build();
+        app.RunAsync([]);
+
+        [NuruRouteGroup("tool")]
+        public abstract class ToolGroup
+        {
+          [GroupOption("verbose", "v")] public bool Verbose { get; set; }
+        }
+
+        [NuruRoute("copy")]
+        public sealed class Copy : ToolGroup, ICommand<Unit>
+        {
+          [Parameter(Order = 1)] public string Dest { get; set; } = "";
+          [Option("version", "v")] public bool Version { get; set; }
+          [Parameter(Order = 0, Name = "version")] public string? Source { get; set; }
+
+          public sealed class Handler : IRequestHandler<Copy, Unit>
+          {
+            public ValueTask<Unit> Handle(Copy command, CancellationToken cancellationToken) => Unit.ValueTask;
+          }
+        }
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = Run(Source);
+      DiagnosticWithId(generatorDriverRunResult, "NURU_S001").ShouldNotBeNull();
+      DiagnosticWithId(generatorDriverRunResult, "NURU_S005").ShouldNotBeNull();
+      DiagnosticWithId(generatorDriverRunResult, "NURU_S006").ShouldNotBeNull();
+      Generated(generatorDriverRunResult).ShouldNotContain("// Route: tool copy");
       await Task.CompletedTask;
     }
 

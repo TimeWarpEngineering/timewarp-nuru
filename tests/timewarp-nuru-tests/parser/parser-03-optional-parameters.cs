@@ -69,6 +69,20 @@ public class OptionalParameterParsingTests
     await Task.CompletedTask;
   }
 
+  public static async Task Should_report_only_the_first_required_segment_and_keep_optional_state()
+  {
+    PatternException patternException = Should.Throw<PatternException>(() =>
+      PatternParser.Parse("move {from?} now to here {dest?}")
+    );
+
+    patternException.SemanticErrors.ShouldNotBeNull();
+    patternException.SemanticErrors.Count.ShouldBe(2);
+    patternException.SemanticErrors[0].ShouldBeOfType<OptionalBeforeRequiredError>().RequiredParam.ShouldBe("now");
+    patternException.SemanticErrors[1].ShouldBeOfType<ConflictingOptionalParametersError>();
+
+    await Task.CompletedTask;
+  }
+
   public static async Task Should_reject_consecutive_optional_parameters()
   {
     PatternException patternException = Should.Throw<PatternException>(() =>

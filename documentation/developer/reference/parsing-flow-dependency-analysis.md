@@ -4,7 +4,7 @@ This document provides an analysis of the method dependencies in the TimeWarp.Nu
 
 ## High-Level Flow
 
-Route patterns declared with `Map("pattern").WithHandler(...).AsCommand().Done()` are parsed with the same pipeline that the source generator uses at compile time (the analyzer calls `PatternParser.TryParse`).
+The public parser validates the syntax tree before compiling a route. For fluent routes the generator calls `Parser.Parse(pattern, validatePattern: false)` and defers semantic checks until both fluent and attribute routes have a `RouteDefinition`.
 
 1. **PatternParser.Parse() / PatternParser.TryParse()**
    - Creates a `Parser` and a `Compiler`
@@ -14,7 +14,7 @@ Route patterns declared with `Map("pattern").WithHandler(...).AsCommand().Done()
 2. **Parser.Parse()**
    - Creates a `Lexer` and calls `lexer.Tokenize()`
    - Calls `ParsePattern()` to build the `Syntax` tree
-   - Calls `SemanticValidator.Validate(ast)`
+   - Calls `new PatternErrors().Collect(syntax)`
    - Returns a `ParseResult<Syntax>` holding the tree, `ParseErrors`, and `SemanticErrors`
 
 3. **Lexer.Tokenize()**
@@ -58,7 +58,7 @@ The `Parser` class is split across partial files: `parser.cs`, `parser.segments.
 - `Token` record
 - `RouteTokenType` enum
 - Syntax node records (`Syntax`, `SegmentSyntax`, `LiteralSyntax`, `ParameterSyntax`, `OptionSyntax`, `EndOfOptionsSyntax`)
-- `SemanticValidator` class
+- `PatternErrors` class
 - `ParseError` record (and subclasses such as `UnexpectedTokenError`)
 - `ParseException` class
 - `ParseResult<T>` class
@@ -67,7 +67,7 @@ The `Parser` class is split across partial files: `parser.cs`, `parser.segments.
 
 | Method | Calls |
 |--------|-------|
-| **Parse()** | `Lexer.Tokenize()`, `ParsePattern()`, `SemanticValidator.Validate()` |
+| **Parse()** | `Lexer.Tokenize()`, `ParsePattern()`, `PatternErrors.Collect()` |
 | **ParsePattern()** | `IsAtEnd()`, `ParseSegment()`, `Synchronize()` |
 | **ParseSegment()** | `Peek()`, `Previous()`, `ParseParameter()`, `ParseOption()`, `ParseEndOfOptions()`, `ParseLiteral()`, `ParseInvalidToken()`, `HandleUnexpectedRightBrace()`, `HandleUnexpectedToken()`, `AddParseError()` |
 | **ParseOption()** | `Current()`, `Advance()`, `Consume()`, `ParseOptionForms()`, `Match()`, `ParseOptionDescription()`, `ParseOptionParameter()`, `Previous()` |
@@ -84,9 +84,9 @@ The `Parser` class is split across partial files: `parser.cs`, `parser.segments.
 
 `ParseLiteral()`, `ParseParameter()`, `ParseOptionDescription()`, `ParseOptionParameter()`, and `ConsumeDescription()` are also in the parser; they use the same navigation helpers (`Consume()`, `Match()`, `Advance()`, `Peek()`).
 
-### SemanticValidator
+### PatternRules
 
-`SemanticValidator.Validate(Syntax)` collects segment metadata into a `ValidationContext` and runs the checks `ValidateDuplicateParameters`, `ValidateOptionalBeforeRequired`, `ValidateConsecutiveOptionalParameters`, `ValidateCatchAllPosition`, `ValidateEndOfOptionsSeparator`, `ValidateDuplicateOptionAliases`, and `ValidateMixedCatchAllWithOptional`, producing `SemanticError` values.
+`PatternErrors` applies the shared rules to syntax segments and returns `SemanticError` values with source spans. In the generator, `RoutePatternValidator` applies the same rules to route definitions and reports diagnostics directly. It also checks matcher locals and any generated command properties for collisions.
 
 ### Compiler
 
@@ -137,7 +137,7 @@ These methods do not call any other methods in the parsing flow:
 1. The parsing flow follows a clear pipeline:
    - `Lexer` tokenizes the input string
    - `Parser` builds a `Syntax` tree from tokens
-   - `SemanticValidator` validates the tree
+   - `PatternErrors` applies `PatternRules` to the tree
    - `Compiler` converts the tree to a `CompiledRoute`
 
 2. Most complexity is in the middle layers (parsing and tree traversal)

@@ -29,7 +29,7 @@ using TimeWarp.Foundation.Types;
 [TestTag("Routing")]
 public class JsonBindInvokeTests
 {
-  public enum BindEnv
+  public enum Env
   {
     Dev,
     Staging,
@@ -45,7 +45,7 @@ public class JsonBindInvokeTests
       .UseTerminal(testTerminal)
       .Map("jbi-deploy {env}").WithHandler((string env) => $"pos:{env}").AsCommand().Done()
       .Map("jbi-count --count {count:int}").WithHandler((int count) => count * 2).AsQuery().Done()
-      .Map("jbi-pick --env {env}").WithHandler((BindEnv env) => $"env:{env}").AsCommand().Done()
+      .Map("jbi-pick --env {env}").WithHandler((Env env) => $"env:{env}").AsCommand().Done()
       .Map("jbi-docker run --env {e}*").WithHandler((string[] e) => $"e:[{string.Join(",", e)}]").AsCommand().Done()
       .Map("jbi-run {*args}").WithHandler((string[] args) => $"args:[{string.Join(",", args)}]").AsCommand().Done()
       .Map("jbi-promote {env} now").WithHandler((string env) => $"promoted:{env}").AsCommand().Done()
@@ -67,7 +67,7 @@ public class JsonBindInvokeTests
       .UseTerminal(testTerminal)
       .Map("jbi-deploy {env}").WithHandler((string env) => $"pos:{env}").AsCommand().Done()
       .Map("jbi-count --count {count:int}").WithHandler((int count) => count * 2).AsQuery().Done()
-      .Map("jbi-pick --env {env}").WithHandler((BindEnv env) => $"env:{env}").AsCommand().Done()
+      .Map("jbi-pick --env {env}").WithHandler((Env env) => $"env:{env}").AsCommand().Done()
       .Map("jbi-docker run --env {e}*").WithHandler((string[] e) => $"e:[{string.Join(",", e)}]").AsCommand().Done()
       .Map("jbi-run {*args}").WithHandler((string[] args) => $"args:[{string.Join(",", args)}]").AsCommand().Done()
       .Map("jbi-promote {env} now").WithHandler((string env) => $"promoted:{env}").AsCommand().Done()
@@ -246,7 +246,7 @@ public class JsonBindInvokeTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options => options.AutoStartWhenEmpty = true)
+      .AddRepl(replOptions => replOptions.AutoStartWhenEmpty = true)
       .Map("jbi-repl {name}").WithHandler((string name) => $"repl:{name}").AsQuery().Done()
       .Build();
 

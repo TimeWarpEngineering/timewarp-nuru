@@ -18,11 +18,11 @@ internal static partial class DiagnosticDescriptors
   public static readonly DiagnosticDescriptor ConflictingOptionalParametersDiagnosticDescriptor = new(
       id: "NURU_S002",
       title: "Conflicting optional parameters",
-      messageFormat: "Multiple consecutive optional parameters create ambiguity: {0}",
+      messageFormat: "Multiple optional positional parameters create ambiguity: {0}",
       category: SemanticCategory,
       defaultSeverity: DiagnosticSeverity.Error,
       isEnabledByDefault: true,
-      description: "Having multiple consecutive optional parameters creates parsing ambiguity.");
+      description: "Having multiple optional positional parameters creates parsing ambiguity.");
 
   public static readonly DiagnosticDescriptor CatchAllNotAtEndDiagnosticDescriptor = new(
       id: "NURU_S003",
@@ -54,7 +54,7 @@ internal static partial class DiagnosticDescriptors
   public static readonly DiagnosticDescriptor OptionalBeforeRequiredDiagnosticDescriptor = new(
       id: "NURU_S006",
       title: "Optional parameter before required parameter",
-      messageFormat: "Optional parameter '{0}' appears before required parameter '{1}'",
+      messageFormat: "Optional parameter '{0}' appears before required segment '{1}'",
       category: SemanticCategory,
       defaultSeverity: DiagnosticSeverity.Error,
       isEnabledByDefault: true,

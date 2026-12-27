@@ -39,7 +39,7 @@ internal static partial class RouteMatcherEmitter
     int routeIndex,
     RouteDefinition routeDefinition)
   {
-    string varName = ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "flag");
+    string varName = GetOptionLocalName(optionDefinition);
     string escapedVarName = CSharpIdentifierUtils.EscapeIfKeyword(varName);
 
     string? longCheck = optionDefinition.LongForm is not null ? $"routeArgs[__i] == \"--{optionDefinition.LongForm}\"" : null;
@@ -77,7 +77,7 @@ internal static partial class RouteMatcherEmitter
     ImmutableArray<CustomConverterDefinition> customConverters,
     RouteDefinition routeDefinition)
   {
-    string varName = optionDefinition.ParameterName ?? ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value");
+    string varName = GetOptionLocalName(optionDefinition);
     string escapedVarName = CSharpIdentifierUtils.EscapeIfKeyword(varName);
     if (optionDefinition.IsJsonValue)
     {
@@ -172,7 +172,7 @@ internal static partial class RouteMatcherEmitter
     ImmutableArray<CustomConverterDefinition> customConverters,
     RouteDefinition routeDefinition)
   {
-    string varName = optionDefinition.ParameterName ?? ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value");
+    string varName = GetOptionLocalName(optionDefinition);
     string escapedVarName = CSharpIdentifierUtils.EscapeIfKeyword(varName);
     string listVarName = $"__{varName}_list_{routeIndex}";
 

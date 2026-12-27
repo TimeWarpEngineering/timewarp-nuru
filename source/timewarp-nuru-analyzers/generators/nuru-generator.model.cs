@@ -90,9 +90,10 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     if (uniqueApps.Count == 0)
       return new GeneratorModelWithDiagnostics(null, [.. allDiagnostics], [], false);
 
-    ImmutableArray<RouteDefinition> allEndpoints = [.. endpoints
+    ImmutableArray<RouteDefinition> allEndpoints = ModelValidator.ValidatePatterns(endpoints
       .OfType<RouteDefinition>()
-      .DistinctBy(routeDefinition => routeDefinition.HandlerDefinition.FullTypeName ?? routeDefinition.EffectivePattern)];
+      .DistinctBy(routeDefinition => routeDefinition.HandlerDefinition.FullTypeName ?? routeDefinition.EffectivePattern),
+      routeLocations, allDiagnostics);
 
     int appFileCount = DiscoverEndpointsValidator.CountAppFiles(uniqueApps.Values);
 
@@ -100,14 +101,19 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     ImmutableHashSet<InterceptSiteModel>.Builder tracedRunAsyncSitesBuilder = ImmutableHashSet.CreateBuilder<InterceptSiteModel>();
     bool hasLoggingConfigured = false;
     List<AppModel> apps = [];
-    foreach ((string key, AppModel appModel) in uniqueApps)
+    foreach ((string key, AppModel extractedAppModel) in uniqueApps)
     {
+      int diagnosticStart = allDiagnostics.Count;
+      AppModel appModel = extractedAppModel with
+      {
+        RoutesEquatableArray = ModelValidator.ValidatePatterns(extractedAppModel.RoutesEquatableArray, routeLocations, allDiagnostics)
+      };
+
       if (appModel.InterceptSitesByMethodEquatableArray.TryGetSites("RunAsync", out EquatableArray<InterceptSiteModel> sitesEquatableArray))
         tracedRunAsyncSitesBuilder.UnionWith(sitesEquatableArray);
 
       hasLoggingConfigured |= appModel.HasLogging || (appModel.HasTelemetry && (appModel.OptionsTelemetryModel?.EnableLogging ?? true));
 
-      int diagnosticStart = allDiagnostics.Count;
       ImmutableArray<RouteDefinition> endpointsForApp = FilterEndpointsForApp(appModel, allEndpoints);
 
       allDiagnostics.AddRange(

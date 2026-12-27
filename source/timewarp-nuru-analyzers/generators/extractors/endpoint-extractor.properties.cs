@@ -13,13 +13,8 @@
 // - Message type precedence is Query, then IdempotentCommand, then Command, independent of interface order,
 //   because IIdempotentCommand<T> derives ICommand<T> and a first-match scan could classify it as a plain
 //   Command.
-// - Inherited public settable members are options too: bindings already include them, so the route must
-//   declare the same locals.
-// - A derived member that redeclares a base property under a different option name is skipped by declared
-//   name, not option spelling.
-// - Group options stay on ExtractGroupOptionsFromBaseClasses.
-// - A raw catch-all may share the endpoint with leading literals only; literals come from [NuruRoute] and are
-//   not in the segment list.
+// - Reorder whole pairs so each binding follows its segment. Inherited operation members
+//   are derived once and hidden members are skipped by declared name.
 // - The [Parameter] name must follow the route parser's identifier rule so the matcher local and command-
 //   construction local both compile.
 #endregion
@@ -64,7 +59,9 @@ internal static partial class EndpointExtractor
   private static bool IsMediatorInterface(INamedTypeSymbol interfaceNamedTypeSymbol) =>
     interfaceNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == MediatorNamespace;
 
-  private static ImmutableArray<SegmentDefinition> ExtractSegmentsFromProperties
+  private readonly record struct PropertySegment(SegmentDefinition SegmentDefinition, ParameterBinding? ParameterBinding);
+
+  private static ImmutableArray<PropertySegment> ExtractPropertySegments
   (
     INamedTypeSymbol classNamedTypeSymbol,
     Compilation compilation,
@@ -73,7 +70,7 @@ internal static partial class EndpointExtractor
     CancellationToken cancellationToken
   )
   {
-    ImmutableArray<SegmentDefinition>.Builder segmentsBuilder = ImmutableArray.CreateBuilder<SegmentDefinition>();
+    ImmutableArray<PropertySegment>.Builder segmentsBuilder = ImmutableArray.CreateBuilder<PropertySegment>();
     List<PendingParameter> pendingParameters = [];
     int position = 100;
     int declarationIndex = 0;
@@ -108,98 +105,37 @@ internal static partial class EndpointExtractor
         declarationIndex++;
       }
 
-      segmentsBuilder.Add(segmentDefinition);
+      segmentsBuilder.Add(BindProperty(propertySymbol, segmentDefinition));
     }
 
-    if (deriveUnmarkedMembers)
+    for (INamedTypeSymbol? baseNamedTypeSymbol = classNamedTypeSymbol.BaseType;
+         baseNamedTypeSymbol is not null && baseNamedTypeSymbol.SpecialType != SpecialType.System_Object;
+         baseNamedTypeSymbol = baseNamedTypeSymbol.BaseType)
     {
-      for (INamedTypeSymbol? baseNamedTypeSymbol = classNamedTypeSymbol.BaseType;
-           baseNamedTypeSymbol is not null && baseNamedTypeSymbol.SpecialType != SpecialType.System_Object;
-           baseNamedTypeSymbol = baseNamedTypeSymbol.BaseType)
+      bool derive = deriveUnmarkedMembers && !HasNuruRouteGroup(baseNamedTypeSymbol);
+      foreach (IPropertySymbol propertySymbol in baseNamedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
       {
-        if (HasNuruRouteGroup(baseNamedTypeSymbol))
+        if (!seenPropertyNames.Add(propertySymbol.Name))
           continue;
 
-        foreach (IPropertySymbol propertySymbol in baseNamedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
-        {
-          if (!seenPropertyNames.Add(propertySymbol.Name))
-            continue;
+        AttributeData? groupOptionAttributeData = propertySymbol.GetAttributes().FirstOrDefault(
+          attributeData => IsMetadataAttribute(attributeData, GroupOptionAttributeMetadataName));
+        OptionDefinition? optionDefinition = null;
+        if (groupOptionAttributeData is not null)
+          optionDefinition = ExtractGroupOptionFromAttribute(propertySymbol, groupOptionAttributeData, position, compilation, cancellationToken);
+        else if (derive)
+          optionDefinition = TryDeriveSegment(propertySymbol, position, compilation, cancellationToken);
+        if (optionDefinition is null)
+          continue;
 
-          SegmentDefinition? inheritedSegmentDefinition = TryDeriveSegment(
-            propertySymbol,
-            position,
-            compilation,
-            cancellationToken);
-          if (inheritedSegmentDefinition is null)
-            continue;
-
-          segmentsBuilder.Add(inheritedSegmentDefinition);
-          position++;
-        }
+        segmentsBuilder.Add(BindProperty(propertySymbol, optionDefinition));
+        position++;
       }
     }
-
-    ImmutableArray<SegmentDefinition> groupOptions = ExtractGroupOptionsFromBaseClasses(
-      classNamedTypeSymbol,
-      compilation,
-      position,
-      cancellationToken);
-    segmentsBuilder.AddRange(groupOptions);
 
     ReportMissingParameterOrder(pendingParameters, diagnosticsBuilder);
     ReorderParametersByOrder(segmentsBuilder, pendingParameters);
-    ReportRawCatchAllNotAlone(classNamedTypeSymbol, segmentsBuilder, diagnosticsBuilder);
     return segmentsBuilder.ToImmutable();
-  }
-
-  private static void ReportRawCatchAllNotAlone(
-    INamedTypeSymbol classNamedTypeSymbol,
-    ImmutableArray<SegmentDefinition>.Builder segmentsBuilder,
-    ImmutableArray<Diagnostic>.Builder diagnosticsBuilder)
-  {
-    List<ParameterDefinition> parameters = [];
-    bool hasOption = false;
-    bool hasEndOfOptions = false;
-    foreach (SegmentDefinition segmentDefinition in segmentsBuilder)
-    {
-      switch (segmentDefinition)
-      {
-        case ParameterDefinition parameterDefinition:
-          parameters.Add(parameterDefinition);
-          break;
-        case OptionDefinition:
-          hasOption = true;
-          break;
-        case EndOfOptionsSeparatorDefinition:
-          hasEndOfOptions = true;
-          break;
-      }
-    }
-
-    foreach (ParameterDefinition rawParameterDefinition in parameters)
-    {
-      if (!rawParameterDefinition.IsRaw)
-        continue;
-
-      if (parameters.Count == 1 && !hasOption && !hasEndOfOptions && !rawParameterDefinition.HasTypeConstraint && rawParameterDefinition.IsCatchAll)
-        continue;
-
-      diagnosticsBuilder.Add(Diagnostic.Create(
-        DiagnosticDescriptors.RawCatchAllNotAloneDiagnosticDescriptor,
-        LocationForRawParameter(classNamedTypeSymbol, rawParameterDefinition.Name),
-        rawParameterDefinition.Name));
-    }
-  }
-
-  private static Location LocationForRawParameter(INamedTypeSymbol classNamedTypeSymbol, string parameterName)
-  {
-    foreach (IPropertySymbol propertySymbol in classNamedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
-    {
-      if (string.Equals(propertySymbol.Name, parameterName, StringComparison.OrdinalIgnoreCase))
-        return propertySymbol.Locations.FirstOrDefault() ?? Location.None;
-    }
-
-    return classNamedTypeSymbol.Locations.FirstOrDefault() ?? Location.None;
   }
 
   private readonly record struct PendingParameter(
@@ -230,7 +166,7 @@ internal static partial class EndpointExtractor
   }
 
   private static void ReorderParametersByOrder(
-    ImmutableArray<SegmentDefinition>.Builder segmentsBuilder,
+    ImmutableArray<PropertySegment>.Builder segmentsBuilder,
     List<PendingParameter> parameters)
   {
     if (parameters.Count < 2)
@@ -249,7 +185,7 @@ internal static partial class EndpointExtractor
       return byOrder != 0 ? byOrder : pendingParameter.DeclarationIndex.CompareTo(eachPendingParameter.DeclarationIndex);
     });
 
-    SegmentDefinition[] ordered = new SegmentDefinition[sorted.Count];
+    PropertySegment[] ordered = new PropertySegment[sorted.Count];
     int[] slots = new int[parameters.Count];
     for (int i = 0; i < sorted.Count; i++)
     {
@@ -278,15 +214,13 @@ internal static partial class EndpointExtractor
 
     foreach (AttributeData attributeData in propertySymbol.GetAttributes())
     {
-      string? attributeName = attributeData.AttributeClass?.Name;
-
-      if (attributeName == ParameterAttributeName || attributeName == $"{ParameterAttributeName}Attribute")
+      if (IsMetadataAttribute(attributeData, ParameterAttributeMetadataName))
       {
         isParameter = true;
         return ExtractParameterFromAttribute(propertySymbol, attributeData, position, diagnosticsBuilder, out parameterOrder);
       }
 
-      if (attributeName == OptionAttributeName || attributeName == $"{OptionAttributeName}Attribute")
+      if (IsMetadataAttribute(attributeData, OptionAttributeMetadataName))
       {
         return ExtractOptionFromAttribute(propertySymbol, attributeData, position, compilation, diagnosticsBuilder, cancellationToken);
       }
@@ -348,7 +282,7 @@ internal static partial class EndpointExtractor
   (
     AttributeData attributeData,
     IPropertySymbol propertySymbol,
-    ImmutableArray<Diagnostic>.Builder? diagnosticsBuilder
+    ImmutableArray<Diagnostic>.Builder diagnosticsBuilder
   )
   {
     foreach (KeyValuePair<string, TypedConstant> namedArgumentKeyValuePair in attributeData.NamedArguments)
@@ -358,7 +292,7 @@ internal static partial class EndpointExtractor
         string trimmed = name.Trim();
         if (!IsValidParameterName(trimmed))
         {
-          diagnosticsBuilder?.Add(Diagnostic.Create(
+          diagnosticsBuilder.Add(Diagnostic.Create(
             DiagnosticDescriptors.InvalidParameterNameDiagnosticDescriptor,
             propertySymbol.Locations.FirstOrDefault() ?? Location.None,
             trimmed));

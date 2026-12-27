@@ -93,7 +93,7 @@ public class RawCatchAllTests
     );
 
     patternException.ParseErrors.ShouldNotBeNull();
-    patternException.ParseErrors!.ShouldContain(error => error is InvalidModifierCombinationError);
+    patternException.ParseErrors!.ShouldContain(parseError => parseError is InvalidModifierCombinationError);
 
     await Task.CompletedTask;
   }
@@ -105,7 +105,7 @@ public class RawCatchAllTests
     );
 
     patternException.SemanticErrors.ShouldNotBeNull();
-    patternException.SemanticErrors!.ShouldContain(error => error is RawCatchAllNotAloneError);
+    patternException.SemanticErrors!.ShouldContain(semanticError => semanticError is RawCatchAllNotAloneError);
     return Task.CompletedTask;
   }
 }

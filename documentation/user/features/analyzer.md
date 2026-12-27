@@ -117,7 +117,7 @@ builder.Map("run {source} {dest}").WithHandler(handler).AsCommand().Done();
 
 ### NURU_S002: Conflicting Optional Parameters
 
-**Problem**: Multiple consecutive optional parameters create ambiguity
+**Problem**: Multiple optional positional parameters create ambiguity
 
 ```csharp
 // ❌ Error: Which parameter gets the value?
@@ -159,7 +159,7 @@ builder.Map("run {script?}").WithHandler(handler).AsCommand().Done();          /
 
 ### NURU_S006: Optional Before Required
 
-**Problem**: Optional parameters must come after required ones
+**Problem**: An optional positional parameter must follow all required positional parameters and literals
 
 ```csharp
 // ❌ Error: Optional before required

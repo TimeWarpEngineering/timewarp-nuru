@@ -17,27 +17,31 @@ Task 715, claimed worktree, 2026-12-27. Compared the runner paths with the XML i
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T14:02:16Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 11e36d38-a637-4e6c-826a-8998c02f7414, max-turns 200, artifacts verdict.json — 2026-12-27T14:04:57Z
 
+Fix pass 2 addresses round 1 findings M1–M3. Compile the standalone driver, cover the routing-37 standalone assertion and update the NURU_A003 guidance.
+
 ## Spec corrections
 
 - “Delete the script and the three files.” The MCP project and its list are already gone. Remove the two remaining lists and the script. Search also grants individual runfile names and needs the shared name for internal access.
-- “Keep only the three files that run in both phases as extra entries.” The current runner has 61 paths and the props file excludes 56. Preserve all five dual-phase files. release-03, generator-19, generator-20 (parameterized constructor), repl-04 and operation-endpoint-dispatch each have code guarded by `#if !JARIBU_MULTI` beyond the entry point.
+- “Keep only the three files that run in both phases as extra entries.” The props file excludes 56 files. Six dual-phase files need standalone coverage. release-03, generator-19, generator-20 (parameterized constructor), repl-04, routing-37 and operation-endpoint-dispatch each have code guarded by `#if !JARIBU_MULTI` beyond the entry point.
 
 ## Results
 
-Test runfiles now share the friend name `TimeWarp.Nuru.Tests`. Nuru, Parsing and Search grant access to that name, and the consumer check keeps its own identity. Removed the generated lists and their script. The standalone runner reads `CiTestExcludes` from the multi-mode props file and adds the five files with standalone-only cases, preserving all 61 paths.
+Test runfiles now share the friend name `TimeWarp.Nuru.Tests`. Nuru, Parsing and Search grant access to that name, and the consumer check keeps its own identity. Removed the generated lists and their script. The standalone runner reads `CiTestExcludes` from the multi-mode props file and adds six files with standalone-only cases. The 62 paths include the previous 61 plus routing-37, so CI also checks rejection of `--Section:Key=value`. The NURU_A003 guidance now points to `CiTestExcludes`.
 
 ### How to validate
 
-- Smoke — Run `./bin/dev build` and the four files below in one `./bin/dev test` invocation. Compare the normalized props includes plus the runner extras against the previous runner paths.
-- Expect — White-box tests can access internals, consumer compilations have no grant, and every standalone file appears once.
+- Smoke — Run `./bin/dev build` and the five test files below in one `./bin/dev test` invocation. Compare the normalized props includes plus the runner extras against the previous runner paths.
+- Expect — White-box tests can access internals, consumer compilations have no grant, and all 62 standalone files appear once.
 - `./bin/dev build` passed.
 - `tests/timewarp-nuru-tests/lexer/lexer-01-basic-token-types.cs` passed 21 tests.
 - `tests/timewarp-nuru-search-tests/search-01-fts-sanitizer.cs` passed 27 tests.
 - `tests/timewarp-nuru-tests/generator/generator-65-check-updates-consumer-no-ivt.cs` passed 3 tests.
 - `tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs` passed 6 tests.
-- `tests/ci-standalone/run-standalone-tests.cs` is the CI driver with no `#if !JARIBU_MULTI` guard. CI runs it. A Python XML and path comparison matched 61 distinct existing paths against the pre-change runner.
+- `dotnet build tests/ci-standalone/run-standalone-tests.cs -v q` passed. The driver has no `#if !JARIBU_MULTI` guard. This compiled it without launching the suite.
+- `./bin/dev test tests/timewarp-nuru-tests/routing/routing-37-unknown-options.cs` passed all 19 standalone tests.
+- A Python XML and path comparison verified 56 exclusions plus six extras, all distinct and present. Only routing-37 was new compared with the original runner.
 - `dotnet msbuild tests/devcli-consumer-check/devcli-consumer-check.csproj -getProperty:AssemblyName` returned `devcli-consumer-check`.
-- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings (another live task, task store read and unmatched paths).
+- `ganda repo audit --fix` passed 48 checks with 0 failures and 2 warnings (task store read failed for one live task and 101 unmatched paths).
 
 ## Review
 

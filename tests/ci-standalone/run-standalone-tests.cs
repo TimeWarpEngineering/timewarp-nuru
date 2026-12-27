@@ -42,15 +42,16 @@ if
 
 string ciDir = AppContext.GetData("EntryPointFileDirectoryPath") as string ?? ".";
 string propsDirectory = Path.GetFullPath(Path.Combine(ciDir, "..", "ci-tests"));
-XDocument props = XDocument.Load(Path.Combine(propsDirectory, "Directory.Build.props"));
+XDocument propsXDocument = XDocument.Load(Path.Combine(propsDirectory, "Directory.Build.props"));
 string[] standaloneTests =
 [
-  .. props.Descendants("CiTestExcludes")
-    .Select(item => Path.GetFullPath(item.Attribute("Include")!.Value, propsDirectory)),
+  .. propsXDocument.Descendants("CiTestExcludes")
+    .Select(xElement => Path.GetFullPath(xElement.Attribute("Include")!.Value, propsDirectory)),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "devcli", "release-03-target-attestation.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-19-group-filtering.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "generator", "generator-20-parameterized-service-constructor.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "repl", "repl-04-history-persistence.cs"),
+  Path.Combine(ciDir, "..", "timewarp-nuru-tests", "routing", "routing-37-unknown-options.cs"),
   Path.Combine(ciDir, "..", "timewarp-nuru-tests", "auto", "operation-endpoint-dispatch.cs"),
 ];
 

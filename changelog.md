@@ -132,8 +132,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Unchanged on purpose: `CapabilitiesResponse.Filter` and `Invocation`, `EndpointCapability.Kind` and `ReturnType`, and `ReturnTypeCapability.Kind` keep their names because they are the serialized member names of `--capabilities` and the search index. `NuruAppBuilder.Services` keeps its name because it is the obsolete guard that sends `builder.Services` callers to `ConfigureServices`.
 
 ### Removed
-- **BREAKING** Removed `AddSessionScoped`, `AddCommandScoped` and their `TryAdd` variants (727). Use `AddScoped` for a fresh instance per REPL command or isolated call. A singleton lives for the process. Applications that need a shorter session lifetime must manage it explicitly.
 - We no longer publish `TimeWarp.Nuru.Analyzers` separately. Remove its package reference from your project. `TimeWarp.Nuru` already includes the analyzer (708).
+- **BREAKING** Removed `AddSessionScoped`, `AddCommandScoped` and their `TryAdd` variants (727). Use `AddScoped` for a fresh instance per REPL command or isolated call. A singleton lives for the process. Applications that need a shorter session lifetime must manage it explicitly.
 - **BREAKING** The analyzer now validates route patterns only at build time (700). Declare routes with `Map(string)` and resolve build diagnostics. There is no runtime replacement for `PatternParser.Parse` or `TryParse`. `SafeExceptionConverter` no longer writes `routePattern`, `parseErrors` or `semanticErrors`. The following public types left `TimeWarp.Nuru.dll`.
   - Parser and syntax types include `PatternParser`, `PatternException`, `ParseException`, `SyntaxNode`, `SegmentSyntax` and `MessageType`.
   - Compiled routes and matchers include `CompiledRoute`, `RouteMatcher`, `LiteralMatcher`, `OptionMatcher` and `ParameterMatcher`.

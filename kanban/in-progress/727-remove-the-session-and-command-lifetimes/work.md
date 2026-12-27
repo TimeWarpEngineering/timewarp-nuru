@@ -63,6 +63,19 @@ Merged origin/master at 57f4efd8a into the task branch. Compared the Removed sec
 - `./bin/dev build` passed. Neither finding named a test file and this pass changed none, so no tests were rerun.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings covering task 716’s live walk, a task store read failure and 32 unmatched paths.
 
+#### Resume validation on 2026-12-28
+
+Moved the 727 removal below the 708 entry so the DevCli removal from 711 can land at the top of the section. The task branch retains both review fixes. No production edits were needed on resume.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test` ran the following files together in order. All 24 tests passed.
+- `tests/timewarp-nuru-tests/generator/generator-51-repl-service-scopes.cs` passed 7 tests.
+- `tests/timewarp-nuru-tests/generator/generator-57-singleton-over-per-run-scoped.cs` passed 1 test.
+- `tests/timewarp-nuru-tests/generator/generator-58-nuru056-per-run-scoped.cs` passed 3 tests.
+- `tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs` passed 6 tests.
+- `tests/timewarp-nuru-tests/routing/routing-35-call-context.cs` passed 7 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. It warned about a live task store read failure and 32 unmatched paths.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2

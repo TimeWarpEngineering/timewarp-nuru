@@ -14,8 +14,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-emit-02:** State that belongs to one app lives in process statics, and a new app resets only part of it.
-- [ ] **RR-emit-13:** Evidence gap: no rule says who disposes singletons.
+- [x] **RR-emit-02:** State that belongs to one app lives in process statics, and a new app resets only part of it.
+- [x] **RR-emit-13:** Evidence gap: no rule says who disposes singletons.
 
 ## What to do
 

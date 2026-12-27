@@ -28,6 +28,7 @@
 - Round 2: Blocked — open M3
 - Fix pass 3 addressed M3. The positional walk now consumes the environment after an option error so the next literal matches and the first diagnostic survives.
 - Round 3: Done
+- Round 4: Done
 ## Notes
 
 Confirmed that the JSON loop took just one separated value per occurrence and stopped after the first flag. The normal loop collected a run, reserved required positionals, and consumed every flag occurrence.
@@ -38,9 +39,9 @@ Normal and `--json-args` calls now share the generated option scanner. Repeated 
 
 ### Review disposition
 
-- Outcome: clean after 3 rounds at effort 1 (general reviewer).
+- Outcome: clean after 4 rounds at effort 1 (general reviewer). Round 4 covered the CI fix for run 52091918574.
 - Final counts: 1 bug fixed (M1), 2 nits fixed (M2, M3), 0 open, 0 wontfix.
-- Trail: `review/review-framework.md` and `review/round-3/merged.md`.
+- Trail: `review/review-framework.md` and `review/round-4/merged.md`.
 
 ### How to validate
 

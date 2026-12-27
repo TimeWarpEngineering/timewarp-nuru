@@ -26,7 +26,7 @@ Delete dead generator and parser code.
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 - Fixed round 1 M1–M4. Confirmed no Merge callers in source, tests, tools or benchmarks. Updated both presentation trees that still listed deleted locators and documented the upgrade impact in Unreleased.
@@ -40,6 +40,10 @@ Delete dead generator and parser code.
 ## Results
 
 NURU_I001 now identifies untraced RunReplAsync calls and matches traced sites by method. NURU_I002 remains specific to RunAsync. A missing parameter closing brace raises NURU_P002 with the affected span. Balanced parameters with extra tokens retain NURU_P006 at the unexpected token. Removed NURU_P003, 22 unused locators, obsolete extraction paths and unused parser code. Lambdas and anonymous methods now share one closure check.
+
+### Review disposition
+
+Clean after 2 rounds with the general reviewer (effort 3, then 2). M1 (bug), M2 and M3 (suggestions) and M4 (nit) are fixed. No finding is open or wontfix. See `review/review-framework.md` and `review/round-2/merged.md`.
 
 ### How to validate
 

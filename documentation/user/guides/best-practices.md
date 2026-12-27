@@ -333,10 +333,14 @@ NuruApp app = NuruApp.CreateBuilder()
 
 ```csharp
 // Commands/DeployCommand.cs
-[NuruRoute("deploy {env}", Description = "Deploy to environment")]
+using TimeWarp.Mediator;
+using TimeWarp.Nuru;
+using TimeWarp.Terminal;
+
+[NuruRoute("deploy", Description = "Deploy to environment")]
 public sealed class DeployCommand : ICommand<Unit>
 {
-  public required string Env { get; set; }
+  [Parameter] public required string Env { get; set; }
 
   public sealed class Handler(IDeploymentService deployment, ITerminal terminal)
     : IRequestHandler<DeployCommand, Unit>

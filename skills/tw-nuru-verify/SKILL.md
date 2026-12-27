@@ -136,15 +136,19 @@ from. Nothing in the run writes to the global cache.
     `unknown feed(s): 'nuru-verify-vendor-sentinel'` and no `Warning:` (no conflict diagnostic).
   - A control run after deleting the file must take the defaults: exit 1 with
     `no packable projects found under source/` and no sentinel.
-- *docs* (a doc-defect report, not part of the release verdict): extracts every C# block that contains `CreateBuilder` from `readme.md` and
-  `documentation/user/**`, and builds each one as a program. A block that calls
-  `builder.Map("pattern", handler)` without `CreateBuilder` is built too, after a
-  `var builder = NuruApp.CreateBuilder();` line, so the pre-3.0 two-argument `Map` meets a real
-  receiver (`context` = `builder` in `snippets.tsv`). When a block is followed by
-  `dotnet run -- <args>` and `# Output: <text>`, it runs the app and checks the output. Each
-  snippet gets one of three results, and `broken` is a DOC-DEFECT row with `file:line`:
+- *docs* scans Markdown in `readme.md`, `documentation/user/`, `documentation/developer/guides/`,
+  `skills/` and `samples/`. Its report is separate from the release verdict. The `context` column
+  in `snippets.tsv` shows how the check builds each C# block:
+  - `program` builds a block containing `CreateBuilder` as an app.
+  - `builder` supplies `var builder = NuruApp.CreateBuilder();` for a standalone
+    `builder.Map("pattern", handler)` call so the old two-argument overload gets checked.
+  - `endpoint` writes other blocks containing `[NuruRoute(` to `Endpoint.cs`, replacing
+    `{ ... }` with `{ }` so route analysis runs. A two-line program discovers and runs endpoints.
+  <!-- why: task 720 review M2, keep the report contexts in sync with the checker -->
+  For program and builder blocks, the check also compares `dotnet run -- <args>` output with
+  the following `# Output: <text>`. Each snippet gets one of three results:
   - `compiles`
-  - `broken`: the build fails on a Nuru API or on the package. Examples: a `NuruAppBuilder` member
+  - `broken`: a Nuru API or package failure (DOC-DEFECT). `NURU_A001` always counts as broken. Examples: a `NuruAppBuilder` member
     that does not exist, `NURU_S999 Unrecognized DSL method`, a route the analyzer rejects, an
     inaccessible package type, or a call shape that no longer exists. `CS1501` (wrong argument
     count, such as `Map` with 2 arguments) is always broken. `CS1061` and `CS0117` (missing member)

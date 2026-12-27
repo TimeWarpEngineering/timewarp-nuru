@@ -10,7 +10,7 @@ Direct delegate routing works seamlessly with Native AOT:
 
 ```csharp
 #!/usr/bin/dotnet --
-#:package TimeWarp.Nuru
+#:package TimeWarp.Nuru@4.0.0-beta.30
 
 using TimeWarp.Nuru;
 
@@ -153,7 +153,7 @@ Here's a complete example that works with full Native AOT:
 
 ```csharp
 #!/usr/bin/dotnet --
-#:package TimeWarp.Nuru
+#:package TimeWarp.Nuru@4.0.0-beta.30
 
 using TimeWarp.Nuru;
 

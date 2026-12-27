@@ -6,10 +6,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-core-10:** One Design region and one sample describe the old generator.
-- [ ] **RR-devcli-04:** Doctor requires the GitHub Packages feed in repositories that do not use it.
-- [ ] **RR-devcli-16:** Documentation drift: the attestation option has two names.
-- [ ] **RR-ci-tool-14:** Documentation drift: build and release text describes an older pipeline.
+- [x] **RR-core-10:** One Design region and one sample describe the old generator.
+- [x] **RR-devcli-04:** Doctor requires the GitHub Packages feed in repositories that do not use it.
+- [x] **RR-devcli-16:** Documentation drift: the attestation option has two names.
+- [x] **RR-ci-tool-14:** Documentation drift: build and release text describes an older pipeline.
 
 ## What to do
 

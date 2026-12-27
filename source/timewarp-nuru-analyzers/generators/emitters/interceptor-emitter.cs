@@ -55,7 +55,7 @@ internal static partial class InterceptorEmitter
     IEnumerable<ServiceDefinition> sourceGenServices = generatorModel.AppsEquatableArray
       .Where(appModel => !appModel.UseMicrosoftDependencyInjection)
       .SelectMany(appModel => appModel.ServicesEquatableArray)
-      .Where(serviceDefinition => !serviceDefinition.IsInternalType)
+      .Where(serviceDefinition => serviceDefinition.CanConstruct)
       .DistinctBy(serviceDefinition => serviceDefinition.ImplementationTypeName);
     IEnumerable<ServiceDefinition> runtimeDIServices = generatorModel.AppsEquatableArray
       .Where(appModel => appModel.UseMicrosoftDependencyInjection)

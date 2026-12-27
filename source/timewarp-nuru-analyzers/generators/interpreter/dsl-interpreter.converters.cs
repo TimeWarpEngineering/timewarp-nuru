@@ -68,9 +68,7 @@ public sealed partial class DslInterpreter
           if (expressionSyntax is null)
             continue;
 
-          SemanticModel semanticModel = propertyDeclarationSyntax.SyntaxTree == SemanticModel.SyntaxTree
-            ? SemanticModel
-            : SemanticModel.Compilation.GetSemanticModel(propertyDeclarationSyntax.SyntaxTree);
+          SemanticModel semanticModel = SemanticModel.ForNode(propertyDeclarationSyntax);
           return (expressionSyntax, semanticModel);
         }
 

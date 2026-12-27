@@ -35,6 +35,18 @@ Smoke by running the build and the three generator runfiles below together in on
 - `./bin/dev build` passed with no warnings or errors after fixing analyzer naming and formatting diagnostics.
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-15-runtime-di.cs` passed 7 tests after correcting test identifiers and lambda style.
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-40-with-example-non-literal-command.cs` passed 1 test.
-- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-82-builder-coverage.cs` passed 3 tests after fixing test analyzer diagnostics.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-83-builder-coverage.cs` passed 3 tests after fixing test analyzer diagnostics.
 - `tests/ci-standalone/run-standalone-tests.cs` is the CI runner with no standalone test guard. CI runs it.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered a live task store read failure and 103 unmatched written paths.
+
+#### Verify fix pass
+
+Merged origin/master at 9406bb63c into the task branch. Preserved semantic model selection in the declaration file and the single builder check before dispatch. Both branches used generator number 82, so builder coverage moved to 83. Both fixtures run standalone and are excluded from the shared CI assembly.
+
+Smoke by running both files below in a single invocation. Expect cross-file registrations to retain their identity and every public builder member to be interpreted or diagnosed.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-82-registration-extraction.cs` passed 4 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-83-builder-coverage.cs` passed 3 tests.
+- `tests/ci-standalone/run-standalone-tests.cs` has no standalone test guard. CI runs the runner.
+- `ganda repo audit --fix` passed 48 checks with zero failures. The live task store read failed and 103 written paths were unmatched.

@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// Recursive evaluation of the right side must also bind in this declaration's file.
 // Check the declaring type once before dispatching by name. Keep the syntax fallback for an
 // unresolved NuruApp.CreateBuilder while the consumer is editing a chain.
 // - ResolveIdentifier pre-caches a null sentinel before evaluating a declaration's initializer. The cache
@@ -129,15 +130,24 @@ public sealed partial class DslInterpreter
     {
       RoslynSyntaxNode typeSyntaxNode = syntaxReference.GetSyntax(CancellationToken);
 
-      foreach (AssignmentExpressionSyntax assignmentExpressionSyntax in typeSyntaxNode.DescendantNodes()
-        .OfType<AssignmentExpressionSyntax>())
+      SemanticModel previousSemanticModel = SemanticModel;
+      try
       {
-        if (IsAssignmentToField(assignmentExpressionSyntax, fieldSymbol))
+        SemanticModel = previousSemanticModel.ForNode(typeSyntaxNode);
+        foreach (AssignmentExpressionSyntax assignmentExpressionSyntax in typeSyntaxNode.DescendantNodes()
+          .OfType<AssignmentExpressionSyntax>())
         {
-          object? value = EvaluateExpression(assignmentExpressionSyntax.Right);
-          if (value is not null)
-            return value;
+          if (IsAssignmentToField(assignmentExpressionSyntax, fieldSymbol))
+          {
+            object? value = EvaluateExpression(assignmentExpressionSyntax.Right);
+            if (value is not null)
+              return value;
+          }
         }
+      }
+      finally
+      {
+        SemanticModel = previousSemanticModel;
       }
     }
 

@@ -285,6 +285,7 @@ internal static partial class AppExtractor
     foreach (SyntaxReference syntaxReference in containingNamedTypeSymbol.DeclaringSyntaxReferences)
     {
       RoslynSyntaxNode typeSyntaxNode = syntaxReference.GetSyntax(cancellationToken);
+      SemanticModel declarationSemanticModel = semanticModel.ForNode(typeSyntaxNode);
 
       foreach (InvocationExpressionSyntax invocationExpressionSyntax in typeSyntaxNode.DescendantNodes().OfType<InvocationExpressionSyntax>())
       {
@@ -295,11 +296,11 @@ internal static partial class AppExtractor
         if (methodName is not ("RunAsync" or "RunReplAsync"))
           continue;
 
-        ISymbol? receiverSymbol = semanticModel.GetSymbolInfo(receiverExpressionSyntax, cancellationToken).Symbol;
+        ISymbol? receiverSymbol = declarationSemanticModel.GetSymbolInfo(receiverExpressionSyntax, cancellationToken).Symbol;
         if (receiverSymbol is null || !SymbolEqualityComparer.Default.Equals(receiverSymbol, fieldSymbol))
           continue;
 
-        InterceptSiteModel? interceptSiteModel = InterceptSiteExtractor.Extract(semanticModel, invocationExpressionSyntax);
+        InterceptSiteModel? interceptSiteModel = InterceptSiteExtractor.Extract(declarationSemanticModel, invocationExpressionSyntax);
         if (interceptSiteModel is not null)
         {
           sitesBuilder.Add((methodName, interceptSiteModel));

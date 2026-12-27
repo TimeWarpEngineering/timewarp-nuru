@@ -1,5 +1,5 @@
 #region Purpose
-// Argument checks, chain flattening and method symbol helpers (ExtensionMethodLowerer partial).
+// Registration, collection receiver and method symbol helpers (ExtensionMethodLowerer partial).
 #endregion
 
 #region Design
@@ -13,37 +13,6 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class ExtensionMethodLowerer
 {
-  private static bool HasUnlowerableArguments(InvocationExpressionSyntax invocationExpressionSyntax, string? collectionParameterName)
-  {
-    if (ServiceExtractor.IsFactoryDelegate(invocationExpressionSyntax))
-      return true;
-
-    ArgumentListSyntax? argumentListSyntax = invocationExpressionSyntax.ArgumentList;
-    if (argumentListSyntax is null || argumentListSyntax.Arguments.Count == 0)
-      return false;
-
-    foreach (ArgumentSyntax argumentSyntax in argumentListSyntax.Arguments)
-    {
-      if (argumentSyntax.Expression is TypeOfExpressionSyntax typeOfExpressionSyntax)
-      {
-        if (typeOfExpressionSyntax.Type is GenericNameSyntax genericNameSyntax && genericNameSyntax.IsUnboundGenericName)
-          return true;
-        continue;
-      }
-
-      if (argumentSyntax.Expression is IdentifierNameSyntax identifierNameSyntax
-          && collectionParameterName is not null
-          && identifierNameSyntax.Identifier.Text == collectionParameterName)
-      {
-        continue;
-      }
-
-      return true;
-    }
-
-    return false;
-  }
-
   private static bool IsOpenGeneric(ITypeSymbol typeSymbol)
   {
     if (typeSymbol is ITypeParameterSymbol)

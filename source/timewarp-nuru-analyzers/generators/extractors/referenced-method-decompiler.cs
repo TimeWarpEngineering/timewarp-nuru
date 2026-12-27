@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// Declaration IDs encode the declaring type, method name, generic arity and parameter types.
+// Tokens are local to a module, so both the body check and cache must use the matched lib token.
 // Roslyn compilations bind against NuGet ref/ stubs whose bodies are throw-null. A "successful"
 // decompile of that is garbage, so we resolve lib/ before ILSpy runs. No real body, metadata-only,
 // or throw-null IL → treat as cannot-decompile (NURU052). Cache is process-wide for agent rebuild loops.
@@ -35,12 +37,7 @@ internal static class ReferencedMethodDecompiler
     ArgumentNullException.ThrowIfNull(compilation);
 
     IMethodSymbol definitionMethodSymbol = (methodSymbol.ReducedFrom ?? methodSymbol).OriginalDefinition;
-    int token = definitionMethodSymbol.MetadataToken;
-    if (token == 0)
-      return new CachedDecompile(false, null);
-
-    string? implementationPath = ResolveImplementationAssemblyPath(compilation, definitionMethodSymbol.ContainingAssembly, token);
-    if (implementationPath is null)
+    if (ResolveImplementation(compilation, definitionMethodSymbol) is not (string implementationPath, int token))
       return new CachedDecompile(false, null);
 
     Guid? mvid = TryReadMvid(implementationPath);
@@ -102,20 +99,50 @@ internal static class ReferencedMethodDecompiler
     }
   }
 
-  internal static string? ResolveImplementationAssemblyPath(Compilation compilation, IAssemblySymbol assemblySymbol, int methodToken)
+  private static (string Path, int Token)? ResolveImplementation(Compilation compilation, IMethodSymbol methodSymbol)
   {
-    MetadataReference? metadataReference = compilation.GetMetadataReference(assemblySymbol);
-    if (metadataReference is not PortableExecutableReference pePortableExecutableReference || string.IsNullOrEmpty(pePortableExecutableReference.FilePath))
+    if (methodSymbol.MetadataToken == 0
+        || compilation.GetMetadataReference(methodSymbol.ContainingAssembly) is not PortableExecutableReference stubPortableExecutableReference
+        || string.IsNullOrEmpty(stubPortableExecutableReference.FilePath))
+    {
+      return null;
+    }
+
+    string path = stubPortableExecutableReference.FilePath;
+    if (!IsReferenceAssemblyPath(path) && !HasReferenceAssemblyAttribute(path))
+      return (path, methodSymbol.MetadataToken);
+
+    string? declarationId = methodSymbol.GetDocumentationCommentId();
+    if (declarationId is null)
       return null;
 
-    string path = pePortableExecutableReference.FilePath;
-    if (IsReferenceAssemblyPath(path))
-      return FindLibSibling(path, compilation, methodToken);
+    return FindLibSibling(stubPortableExecutableReference, compilation, declarationId);
+  }
 
-    if (HasReferenceAssemblyAttribute(path))
-      return FindLibSibling(path, compilation, methodToken);
+  private static int? MatchImplementationToken
+  (
+    string path,
+    PortableExecutableReference stubPortableExecutableReference,
+    Compilation compilation,
+    string declarationId
+  )
+  {
+    try
+    {
+      PortableExecutableReference libPortableExecutableReference = MetadataReference.CreateFromFile(path);
+      Compilation implementationCompilation = compilation.ReplaceReference(stubPortableExecutableReference, libPortableExecutableReference);
+      if (implementationCompilation.GetAssemblyOrModuleSymbol(libPortableExecutableReference) is not IAssemblySymbol assemblySymbol)
+        return null;
 
-    return path;
+      IMethodSymbol? matchedMethodSymbol = DocumentationCommentId.GetSymbolsForDeclarationId(declarationId, implementationCompilation)
+        .OfType<IMethodSymbol>()
+        .SingleOrDefault(methodSymbol => SymbolEqualityComparer.Default.Equals(methodSymbol.ContainingAssembly, assemblySymbol));
+      return matchedMethodSymbol?.MetadataToken;
+    }
+    catch (Exception)
+    {
+      return null;
+    }
   }
 
   private static bool IsReferenceAssemblyPath(string path)
@@ -124,9 +151,9 @@ internal static class ReferencedMethodDecompiler
     return normalized.Contains("/ref/", StringComparison.OrdinalIgnoreCase);
   }
 
-  private static string? FindLibSibling(string referencePath, Compilation compilation, int methodToken)
+  private static (string Path, int Token)? FindLibSibling(PortableExecutableReference stubPortableExecutableReference, Compilation compilation, string declarationId)
   {
-    string? tfmDirectory = Path.GetDirectoryName(referencePath);
+    string? tfmDirectory = Path.GetDirectoryName(stubPortableExecutableReference.FilePath);
     string? refDirectory = tfmDirectory is null ? null : Path.GetDirectoryName(tfmDirectory);
     string? packageRoot = refDirectory is null ? null : Path.GetDirectoryName(refDirectory);
     if (tfmDirectory is null || refDirectory is null || packageRoot is null)
@@ -135,15 +162,21 @@ internal static class ReferencedMethodDecompiler
     if (!string.Equals(Path.GetFileName(refDirectory), "ref", StringComparison.OrdinalIgnoreCase))
       return null;
 
-    string fileName = Path.GetFileName(referencePath);
+    string? fileName = Path.GetFileName(stubPortableExecutableReference.FilePath);
+    if (string.IsNullOrEmpty(fileName))
+      return null;
+
     string libRoot = Path.Combine(packageRoot, "lib");
     if (!Directory.Exists(libRoot))
       return null;
 
     string stubTfm = Path.GetFileName(tfmDirectory);
     string sameTfm = Path.Combine(libRoot, stubTfm, fileName);
-    if (File.Exists(sameTfm) && !HasNoRealBody(sameTfm, methodToken))
-      return sameTfm;
+    if (File.Exists(sameTfm) && MatchImplementationToken(sameTfm, stubPortableExecutableReference, compilation, declarationId) is int sameToken
+        && !HasNoRealBody(sameTfm, sameToken))
+    {
+      return (sameTfm, sameToken);
+    }
 
     string[] matches = Directory.GetFiles(libRoot, fileName, SearchOption.AllDirectories);
     if (matches.Length == 0)
@@ -159,8 +192,11 @@ internal static class ReferencedMethodDecompiler
       if (string.Equals(candidate, sameTfm, StringComparison.OrdinalIgnoreCase))
         continue;
 
-      if (!HasNoRealBody(candidate, methodToken))
-        return candidate;
+      if (MatchImplementationToken(candidate, stubPortableExecutableReference, compilation, declarationId) is int token
+          && !HasNoRealBody(candidate, token))
+      {
+        return (candidate, token);
+      }
     }
 
     return null;

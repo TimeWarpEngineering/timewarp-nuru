@@ -29,6 +29,8 @@ Fix pass 2 addresses round 1 findings M1–M3. Compile the standalone driver, co
 
 Test runfiles now share the friend name `TimeWarp.Nuru.Tests`. Nuru, Parsing and Search grant access to that name, and the consumer check keeps its own identity. Removed the generated lists and their script. The standalone runner reads `CiTestExcludes` from the multi-mode props file and adds six files with standalone-only cases. The 62 paths include the previous 61 plus routing-37, so CI also checks rejection of `--Section:Key=value`. The NURU_A003 guidance now points to `CiTestExcludes`.
 
+Review disposition: clean after 2 rounds (roster: general; effort 3, then 1). Final counts: 0 open, 3 fixed (M1 bug, M2 suggestion, M3 nit), 0 wontfix. Records are in `review/review-framework.md` and `review/round-2/merged.md`.
+
 ### How to validate
 
 - Smoke — Run `./bin/dev build` and the five test files below in one `./bin/dev test` invocation. Compare the normalized props includes plus the runner extras against the previous runner paths.
@@ -47,3 +49,4 @@ Test runfiles now share the friend name `TimeWarp.Nuru.Tests`. Nuru, Parsing and
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done

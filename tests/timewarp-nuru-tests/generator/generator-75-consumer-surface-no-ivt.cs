@@ -270,8 +270,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
             services.AddSingleton<IGen75Clock, Gen75Clock>();
             services.AddTransient<Gen75Formatter>();
             services.AddScoped<Gen75Unit>();
-            services.AddCommandScoped<Gen75PerCommand>();
-            services.AddSessionScoped<Gen75PerSession>();
             services.AddHttpClient<Gen75Http>(client => client.BaseAddress = new Uri("https://example.invalid/"));
             services.Configure<Gen75Settings>(_ => { });
           })
@@ -296,8 +294,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
         public sealed class Gen75Clock : IGen75Clock { public DateTimeOffset Now => DateTimeOffset.UnixEpoch; }
         public sealed class Gen75Formatter { public string Format(string value) => value; }
         public sealed class Gen75Unit { }
-        public sealed class Gen75PerCommand { }
-        public sealed class Gen75PerSession { }
         public sealed class Gen75Http(HttpClient client) { public HttpClient Client { get; } = client; }
         public sealed class Gen75Settings { public string Name { get; set; } = "n"; }
 
@@ -332,12 +328,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
           [Option("retries", Description = "Retries")]
           public int? Retries { get; set; }
 
-          public sealed class Handler(IGen75Clock clock, Gen75Formatter formatter, Gen75PerCommand perCommand, Gen75Http http, ITerminal terminal)
+          public sealed class Handler(IGen75Clock clock, Gen75Formatter formatter, Gen75Unit unit, Gen75Http http, ITerminal terminal)
             : IRequestHandler<Gen75DeployCommand, Unit>
           {
             public ValueTask<Unit> Handle(Gen75DeployCommand command, CancellationToken cancellationToken)
             {
-              _ = perCommand;
+              _ = unit;
               _ = http;
               terminal.WriteLine(formatter.Format($"{command.Env}{command.Stage}{command.Force}{command.Retries}{clock.Now}"));
               return default;

@@ -6,7 +6,7 @@
 // - `--json-args` is peeled before the command scope so the REPL host check sees routeArgs (config args
 //   stripped), including AutoStartWhenEmpty on an empty route.
 // - A call in a NuruCallContext (daemon, MCP host) is isolated: its own __NuruCall, scoped like a REPL
-//   command (Scoped per call), with its session and command instances disposed when it returns. The REPL host
+//   command (Scoped per call), with its scoped instances disposed when it returns. The REPL host
 //   must not open a command scope; nested commands open their own, and `await using` disposes that scope on
 //   every later return.
 // - The route index lookup uses only this app's routes, which already include its selected endpoints.
@@ -74,7 +74,6 @@ internal static partial class InterceptorEmitter
 
     string enteringRepl = EnteringReplExpression(appModel);
     stringBuilder.AppendLine("    // Initialize services with the running app");
-    stringBuilder.AppendLine($"    bool __enteringRepl = __invocation is null && ({enteringRepl});");
     string scopeSuffix = generatorModel.AppsEquatableArray.Length > 1 ? $"_{appIndex}" : "";
     string configurationArgument = blankConfigurationAt < 0 ? "configuration" : ConfigurationArgumentPlaceholder;
     string ensureArgs = generatorModel.AppsEquatableArray.Any(HasLoggerFactorySource)
@@ -83,14 +82,15 @@ internal static partial class InterceptorEmitter
     if (appModel.UseMicrosoftDependencyInjection)
     {
       stringBuilder.AppendLine($"    EnsureServicesInitialized({ensureArgs});");
-      stringBuilder.AppendLine($"    await using global::TimeWarp.Nuru.NuruCommandLease __nuruLease = global::TimeWarp.Nuru.NuruCommandLease.Enter(GetServiceProvider{scopeSuffix}(app), fromRepl, static scope => __commandScope{scopeSuffix} = scope, hostRepl: __enteringRepl, isolatedCall: __isolatedCall);");
+      stringBuilder.AppendLine($"    await using global::TimeWarp.Nuru.NuruCommandLease __nuruLease = global::TimeWarp.Nuru.NuruCommandLease.Enter(GetServiceProvider{scopeSuffix}(app), fromRepl || __isolatedCall, static scope => __commandScope{scopeSuffix} = scope);");
     }
     else
     {
       stringBuilder.AppendLine($"    EnsureServicesInitialized({ensureArgs});");
+      stringBuilder.AppendLine($"    bool __enteringRepl = __invocation is null && ({enteringRepl});");
       stringBuilder.AppendLine("    await using global::TimeWarp.Nuru.NuruAsyncLease __nuruLease = __enteringRepl");
       stringBuilder.AppendLine("      ? global::TimeWarp.Nuru.NuruAsyncLease.Idle()");
-      stringBuilder.AppendLine("      : global::TimeWarp.Nuru.NuruAsyncLease.For(fromRepl, EndReplCommandServicesAsync, EndSingleRunServicesAsync);");
+      stringBuilder.AppendLine("      : global::TimeWarp.Nuru.NuruAsyncLease.For(EndCommandServicesAsync);");
     }
 
     stringBuilder.AppendLine();

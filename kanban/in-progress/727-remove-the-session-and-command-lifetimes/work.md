@@ -1,0 +1,35 @@
+## Goal (implementer restatement)
+
+- Remove the session and command lifetimes.
+- RR-core-04. Under runtime DI, session and command services are also tracked by the container, so they are disposed too often or kept too long.
+- RR-emit-08. One service that throws on dispose leaves the REPL command scope half closed.
+- Delete the two caches, the construction provider, the registrations and the emitter paths.
+- The lease keeps its scope for AddScoped in the REPL.
+- Task 660 edits the same emitters. If both are planned, do this one first.
+- Check that each place still looks as described before changing it.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+2026-12-27. Implementer pass in the task 727 claim.
+
+Confirmed both transient factory paths, the construction provider's root routing, the lease's private disposal-list access and the emitter's cleanup after a fallible await. The original cleanup still tracked scoped and transient instances, so removing the extra lifetimes alone would leave RR-emit-08 open.
+
+## Results
+
+Removed the session and command registrations, caches, construction provider and generator paths. Microsoft DI owns its scope for each REPL command and isolated call. Generated cleanup clears scoped fields and tracking before disposing services in reverse order, then reports all failures together. Updated the lifetime guide and breaking-change notes.
+
+### How to validate
+
+Smoke by running the five files below together with `./bin/dev test`. The REPL regression queues two commands and forces two transient disposal failures in the first.
+
+Expect both failures to appear, every tracked instance to be disposed once and a fresh scoped instance on the second command. Concurrent calls should have distinct scopes in both DI modes.
+
+- `./bin/dev build` passed with zero warnings and errors after correcting a constant name.
+- `./bin/dev test` passed all 24 tests across the following files. Generator 51 and routing 35 passed on rerun after fixing fixture diagnostics.
+- `tests/timewarp-nuru-tests/generator/generator-51-repl-service-scopes.cs` passed 7 tests.
+- `tests/timewarp-nuru-tests/generator/generator-57-singleton-over-per-run-scoped.cs` passed 1 test.
+- `tests/timewarp-nuru-tests/generator/generator-58-nuru056-per-run-scoped.cs` passed 3 tests.
+- `tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs` passed 6 tests.
+- `tests/timewarp-nuru-tests/routing/routing-35-call-context.cs` passed 7 tests.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The report noted another live walk, a task store read failure and unmatched paths.

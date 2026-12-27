@@ -15,6 +15,7 @@ Tasks 685 and 699 are done. Only tests call PatternParser. The runtime still com
 
 The parser and lexer runfiles now resolve types from TimeWarp.Nuru.Parsing through their folder props. The routing specificity test and combined CI runner reference that project too. Keeping the test paths preserves discovery and friend assembly names. Tests still use CompiledRoute and the matchers through PatternParser, so Compiler and its output types remain.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:37:58Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d56b8fbc-551b-4e7d-b35b-543d62d49cd0, max-turns 80, artifacts verdict.json — 2026-12-27T11:40:25Z
 
 ## Results
 
@@ -32,3 +33,11 @@ Removed the route parser and its exception metadata from TimeWarp.Nuru.dll. Pars
 - `./bin/dev test tests/timewarp-nuru-tests/serialization/serialization-01-safe-exception.cs` passed 1 test.
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-53-invalid-route-patterns.cs` passed 7 tests.
 - `ganda repo audit --fix` passed 48 checks with no failures. Warnings covered one unreadable live task record and 101 unmatched written paths.
+
+## Learnings
+
+- Misread (review round 1): the task states an outcome, "no type is defined in two assemblies, which is what forces most standalone test runs today". The restatement turned it into a check, "Check that no type is defined in two assemblies that tests use together", and no result was recorded. The runtime no longer shares types with the analyzer library, but the CI assembly now references TimeWarp.Nuru.Parsing, which does. See finding M3.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4

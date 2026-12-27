@@ -3,6 +3,8 @@
 Task 709 implementer, 2026-12-27, claimed task worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T15:54:50Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T15:57:12Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6767b0b3-c7e3-4517-aca0-e82c985ad87d, max-turns 80, artifacts verdict.json — 2026-12-27T15:59:29Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T16:03:51Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +15,10 @@ Task 709 implementer, 2026-12-27, claimed task worktree.
 - Check that each place still looks as described before changing it. If the finding does not hold in the current code, drop that part and say so here.
 - Stop packing the first six. Load Roslyn from the SDK folder. Test Visual Studio's MSBuild before relying on this, if anyone uses it.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -35,3 +41,6 @@ The JSON task now loads Roslyn from the SDK selected by MSBuild. The package and
 - `tests/timewarp-nuru-tests/devcli/nupkg-layout-03-release-configuration.cs` passed 5/5.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings covering other task state, a task store read and unmatched paths.
 - Verify fix pass — `ganda kanban reconcile --task-id 709` landed the checklist and work log. `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. No tests changed or were named in the finding.
+- Review fix M1 — Corrected the comment on Microsoft.Build.Utilities.Core in Directory.Packages.props. The consumer's SDK supplies the MSBuild assemblies at runtime. No package versions or build settings changed.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/nupkg-layout-02-csproj-gate-parity.cs` passed 3/3 on the comment fix.
+- Review fix M1 — `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings about other task state, a task store read and unmatched paths.

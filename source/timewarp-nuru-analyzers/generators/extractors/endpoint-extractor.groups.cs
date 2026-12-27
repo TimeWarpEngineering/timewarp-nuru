@@ -22,7 +22,7 @@ internal static partial class EndpointExtractor
 
   private readonly record struct GroupInfo
   (
-    ImmutableArray<string> TypeHierarchy,
+    ImmutableArray<(string TypeName, string Prefix)> TypeHierarchy,
     string? FullPrefix,
     ImmutableArray<GroupAliasDefinition> GroupAliases,
     ImmutableArray<string> GroupPrefixes,
@@ -122,7 +122,8 @@ internal static partial class EndpointExtractor
 
     recalculatedAliases.Reverse();
 
-    ImmutableArray<string> typeHierarchy = [.. typeHierarchyReversed];
+    ImmutableArray<(string TypeName, string Prefix)> typeHierarchy =
+      [.. typeHierarchyReversed.Select((name, index) => (name, prefixesReversed[index]))];
 
     string? fullPrefix = prefixesReversed.Any(p => !string.IsNullOrEmpty(p))
       ? string.Join(" ", prefixesReversed.Where(p => !string.IsNullOrEmpty(p)))

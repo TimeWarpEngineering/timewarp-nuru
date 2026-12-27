@@ -15,7 +15,7 @@
 // - Session and command state lives on a `__NuruCall`: the process one outside a call context (a CLI run, the
 //   REPL), or the call's own for a daemon or MCP host call, so concurrent calls never share or dispose each
 //   other's scope. Static properties keep the field names generated code uses.
-// - Services are emitted topologically sorted (dependencies first). Framework service fields are collected
+// - Framework service fields are collected
 //   from all services including Transient, because Transient services are instantiated inline but still need
 //   them.
 // - Service fields are built on first read by their `__Resolve` accessor, so a call that never reaches a
@@ -62,12 +62,9 @@ internal static partial class InterceptorEmitter
         .DistinctBy(static eachServiceDefinition => eachServiceDefinition.ImplementationTypeName)
     ];
 
-    ImmutableArray<ServiceDefinition> sortedProcessServices =
-      DependencyGraphBuilder.TopologicalSort([.. processServices]);
-
     ImmutableArray<ServiceDefinition> cachedProcessServices =
     [
-      .. sortedProcessServices.Where(eachServiceDefinition => !ServiceScopeExpressions.IsPerRun(eachServiceDefinition, allServices))
+      .. processServices.Where(eachServiceDefinition => !ServiceScopeExpressions.IsPerRun(eachServiceDefinition, allServices))
     ];
 
     stringBuilder.AppendLine("  // Static service fields, built on first read by their __Resolve accessors");
@@ -99,7 +96,7 @@ internal static partial class InterceptorEmitter
     [
       .. sessionServices.Select(static eachServiceDefinition => (eachServiceDefinition.ImplementationTypeName, ServiceScopeExpressions.SessionField(eachServiceDefinition.ImplementationTypeName))),
       .. commandServices.Select(static eachServiceDefinition => (eachServiceDefinition.ImplementationTypeName, ServiceScopeExpressions.CommandField(eachServiceDefinition.ImplementationTypeName))),
-      .. sortedProcessServices
+      .. processServices
         .Where(static eachServiceDefinition => eachServiceDefinition.ServiceLifetime == ServiceLifetime.Scoped)
         .Select(static eachServiceDefinition => (eachServiceDefinition.ImplementationTypeName, ServiceScopeExpressions.CommandField(eachServiceDefinition.ImplementationTypeName)))
     ];
@@ -252,7 +249,7 @@ internal static partial class InterceptorEmitter
     return frameworkTypes;
   }
 
-  private static void EmitEnsureServicesInitialized(StringBuilder stringBuilder, ImmutableArray<ServiceDefinition> sortedServices, HashSet<string> frameworkServiceTypes, bool requiresMediator, string? loggerFactoryFieldName, ImmutableArray<BehaviorDefinition> behaviors, ImmutableArray<ServiceDefinition> behaviorServices)
+  private static void EmitEnsureServicesInitialized(StringBuilder stringBuilder, ImmutableArray<ServiceDefinition> cachedProcessServices, HashSet<string> frameworkServiceTypes, bool requiresMediator, string? loggerFactoryFieldName, ImmutableArray<BehaviorDefinition> behaviors, ImmutableArray<ServiceDefinition> behaviorServices)
   {
     string loggerFactoryParameter = loggerFactoryFieldName is null
       ? ""
@@ -304,7 +301,7 @@ internal static partial class InterceptorEmitter
     stringBuilder.AppendLine();
 
     stringBuilder.AppendLine("    // User services: built on first read; a new app drops the previous app's instances");
-    foreach (ServiceDefinition serviceDefinition in sortedServices)
+    foreach (ServiceDefinition serviceDefinition in cachedProcessServices)
       stringBuilder.AppendLine($"    {GetServiceFieldName(serviceDefinition.ImplementationTypeName)} = null;");
 
     BehaviorEmitter.EmitLoggingBehaviorResets(stringBuilder, behaviors, behaviorServices, loggerFactoryFieldName);

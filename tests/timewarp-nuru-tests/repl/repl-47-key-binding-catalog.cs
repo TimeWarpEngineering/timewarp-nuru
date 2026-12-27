@@ -2,7 +2,7 @@
 #:project $(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj
 
 #region Purpose
-// Pins that the key binding catalog matches each built-in profile and that the REPL command prints it.
+// Checks catalog formatting and the effective bindings printed by the REPL.
 #endregion
 
 #region Design
@@ -24,22 +24,6 @@ public class KeyBindingCatalogTests
 {
   [ModuleInitializer]
   internal static void Register() => RegisterTests<KeyBindingCatalogTests>();
-
-  private sealed class EmptyRoutes : IShellCompletionProvider
-  {
-    public IEnumerable<CompletionCandidate> GetCompletions(int cursorIndex, string[] words) => [];
-
-    public bool IsKnownCommand(string token) => false;
-  }
-
-  public static Task Should_match_every_built_in_profile()
-  {
-    AssertCatalogMatchesProfile(new DefaultKeyBindingProfile());
-    AssertCatalogMatchesProfile(new EmacsKeyBindingProfile());
-    AssertCatalogMatchesProfile(new ViKeyBindingProfile());
-    AssertCatalogMatchesProfile(new VSCodeKeyBindingProfile());
-    return Task.CompletedTask;
-  }
 
   public static Task Should_format_default_bindings_by_category()
   {
@@ -276,12 +260,18 @@ public class KeyBindingCatalogTests
         replOptions.PersistHistory = false;
         replOptions.WelcomeMessage = null;
         replOptions.ShowTiming = false;
-        replOptions.KeyBindingProfile = new CustomKeyBindingProfile(new DefaultKeyBindingProfile()).WithName("Mine");
+        replOptions.KeyBindingProfile = new CustomKeyBindingProfile(new DefaultKeyBindingProfile())
+          .WithName("Mine")
+          .Add(ConsoleKey.F12, static _ => static () => Task.CompletedTask);
       })
       .Build();
     await nuruApp.RunAsync(["--interactive"]);
 
-    testTerminal.ErrorOutput.ShouldContain("Unknown key binding profile: 'Mine'");
+    testTerminal.ErrorOutput.ShouldBeEmpty();
+    testTerminal.OutputContains("Profile: Mine").ShouldBeTrue();
+    testTerminal.OutputContains("F12").ShouldBeTrue();
+    testTerminal.OutputContains("Custom").ShouldBeTrue();
+    testTerminal.OutputContains("DigitArgument:7").ShouldBeTrue();
     testTerminal.OutputContains("Profile: Default").ShouldBeTrue();
     testTerminal.OutputContains("BeginningOfLine").ShouldBeTrue();
     testTerminal.OutputContains("Goodbye!").ShouldBeTrue();
@@ -291,7 +281,7 @@ public class KeyBindingCatalogTests
   {
     string configFile = Path.Combine(Path.GetTempPath(), $"nuru-keybindings-{Guid.NewGuid():N}.json");
     string? previous = Environment.GetEnvironmentVariable(KeyBindingConfigLoader.EnvironmentVariableName);
-    await File.WriteAllTextAsync(configFile, """{"name":"Json","baseProfile":"Default"}""");
+    await File.WriteAllTextAsync(configFile, """{"name":"Json","baseProfile":"Default","overrides":{"Ctrl+A":"KillLineToRing"},"removals":["Home"]}""");
     Environment.SetEnvironmentVariable(KeyBindingConfigLoader.EnvironmentVariableName, configFile);
     try
     {
@@ -311,7 +301,10 @@ public class KeyBindingCatalogTests
         .Build();
       await nuruApp.RunAsync(["--interactive"]);
 
-      testTerminal.ErrorOutput.ShouldContain("Unknown key binding profile: 'Json'");
+      testTerminal.ErrorOutput.ShouldBeEmpty();
+      testTerminal.OutputContains("Profile: Json").ShouldBeTrue();
+      testTerminal.OutputContains("KillLineToRing").ShouldBeTrue();
+      testTerminal.OutputContains("BeginningOfLine").ShouldBeFalse();
       testTerminal.OutputContains("Profile: Default").ShouldBeFalse();
       testTerminal.OutputContains("Goodbye!").ShouldBeTrue();
     }
@@ -348,51 +341,6 @@ public class KeyBindingCatalogTests
     testTerminal.OutputContains("Goodbye!").ShouldBeTrue();
   }
 
-  private static void AssertCatalogMatchesProfile(IKeyBindingProfile keyBindingProfile)
-  {
-    using TestTerminal testTerminal = new();
-    ReplConsoleReader replConsoleReader = CreateReader(testTerminal, keyBindingProfile);
-    Dictionary<(ConsoleKey Key, ConsoleModifiers Modifiers), Func<Task>> bindings = keyBindingProfile.GetBindings(replConsoleReader);
-    IReadOnlyList<KeyBindingRow> rows = KeyBindingCatalog.List(keyBindingProfile.Name);
-
-    rows.Count.ShouldBe(bindings.Count, keyBindingProfile.Name);
-
-    HashSet<(ConsoleKey Key, ConsoleModifiers Modifiers)> seen = [];
-    foreach (KeyBindingRow keyBindingRow in rows)
-    {
-      keyBindingRow.Description.ShouldNotBeNullOrWhiteSpace($"{keyBindingProfile.Name} {keyBindingRow.Key}");
-      (ConsoleKey consoleKey, ConsoleModifiers consoleModifiers) = KeyBindingComboParser.Parse(keyBindingRow.Key);
-      seen.Add((consoleKey, consoleModifiers)).ShouldBeTrue($"{keyBindingProfile.Name} displays {keyBindingRow.Key} twice");
-      bindings.ContainsKey((consoleKey, consoleModifiers)).ShouldBeTrue($"{keyBindingProfile.Name} catalog chord {keyBindingRow.Key} is not in the profile");
-
-      if (SkipsMethodParity(keyBindingRow.Function))
-      {
-        continue;
-      }
-
-      Func<Task> expected = KeyBindingActionRegistry.GetAction(keyBindingRow.Function, replConsoleReader);
-      bindings[(consoleKey, consoleModifiers)].Method.ShouldBe
-      (
-        expected.Method,
-        $"{keyBindingProfile.Name} {keyBindingRow.Key} should run {keyBindingRow.Function}"
-      );
-    }
-
-    foreach ((ConsoleKey keyConsoleKey, ConsoleModifiers modifiersConsoleModifiers) in bindings.Keys)
-    {
-      seen.Contains((keyConsoleKey, modifiersConsoleModifiers)).ShouldBeTrue
-      (
-        $"{keyBindingProfile.Name} is missing {KeyBindingCatalog.FormatChord(keyConsoleKey, modifiersConsoleModifiers)}"
-      );
-    }
-  }
-
-  private static bool SkipsMethodParity(string function)
-  {
-    return function is "TabComplete" or "TabCompleteReverse"
-      || function.StartsWith("DigitArgument:", StringComparison.Ordinal);
-  }
-
   private static void AssertRoundTrip(ConsoleKey consoleKey, ConsoleModifiers consoleModifiers, string expected)
   {
     string display = KeyBindingCatalog.FormatChord(consoleKey, consoleModifiers);
@@ -401,26 +349,6 @@ public class KeyBindingCatalogTests
     parsedConsoleKey.ShouldBe(consoleKey, expected);
     parsedConsoleModifiers.ShouldBe(consoleModifiers, expected);
   }
-
-  private static ReplConsoleReader CreateReader(TestTerminal testTerminal, IKeyBindingProfile keyBindingProfile)
-  {
-    ReplOptions optionsReplOptions = new()
-    {
-      PersistHistory = false,
-      EnableColors = false,
-      KeyBindingProfile = keyBindingProfile
-    };
-
-    return new ReplConsoleReader
-    (
-      history: [],
-      shellCompletionProvider: new EmptyRoutes(),
-      replOptions: optionsReplOptions,
-      loggerFactory: null,
-      terminal: testTerminal
-    );
-  }
-
 }
 
 }

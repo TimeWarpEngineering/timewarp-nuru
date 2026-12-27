@@ -15,8 +15,9 @@
 //   {ApplicationName}.settings.{Environment}.json, user secrets (Development/DEBUG builds only;
 //   runfiles need #:property UserSecretsId=<guid>), environment variables, command line args.
 //   The resulting IConfiguration is injectable into handlers.
-// - UseTelemetry(): when called the generator emits ActivitySource/Meter, TracerProvider and
-//   MeterProvider with OTLP export, command spans and metrics, and a flush when RunAsync completes.
+// - UseTelemetry(): the generator configures the enabled tracing and metrics providers with OTLP
+//   export. They subscribe to TimeWarp.Nuru for workflows and TimeWarp.Nuru.Behavior for commands.
+//   The providers flush when RunAsync completes.
 //   When not called none of it is generated, so OpenTelemetry packages stay fully AOT-trimmable.
 // - UseMicrosoftDependencyInjection(): default DI is source-generated static instantiation (AOT
 //   friendly, fast start) and only handles services with visible parameterless constructors or

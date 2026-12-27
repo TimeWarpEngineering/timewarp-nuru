@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// - `EndpointsEquatableArray` are routes from `[NuruRoute]` classes and are shared across all apps.
+// - Each app owns its validated routes in index order, fluent routes followed by selected endpoints.
 // - `GeneratedMediatorNamespace` is where TimeWarp.Mediator emits `AddGeneratedMediator()`; null means no
 //   generated mediator.
 // - `ProblemRendererTypeName` is the one visible `IResponseRenderer<SharedProblemDetails>`, or null; it
@@ -21,7 +21,6 @@ namespace TimeWarp.Nuru.Generators;
 public sealed record GeneratorModel(
   EquatableArray<AppModel> AppsEquatableArray,
   EquatableArray<string> UserUsingsEquatableArray,
-  EquatableArray<RouteDefinition> EndpointsEquatableArray,
   string? Version,
   string? CommitHash,
   string? CommitDate,
@@ -36,8 +35,6 @@ public sealed record GeneratorModel(
 
   public bool HasConfiguration => AppsEquatableArray.Any(appModel => appModel.HasConfiguration);
 
-  public bool HasTelemetry => AppsEquatableArray.Any(appModel => appModel.HasTelemetry);
-
   public bool UsesMicrosoftDependencyInjection => AppsEquatableArray.Any(appModel => appModel.UseMicrosoftDependencyInjection);
 
   public bool SourceGenDIRequiresMediator
@@ -50,7 +47,6 @@ public sealed record GeneratorModel(
 
       IEnumerable<string> handlerTypes = sourceGenApps
         .SelectMany(eachAppModel => eachAppModel.RoutesEquatableArray)
-        .Concat(EndpointsEquatableArray)
         .SelectMany(routeDefinition => routeDefinition.HandlerDefinition.ServiceParameters.Concat(routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray))
         .Select(parameterBinding => parameterBinding.ParameterTypeName);
 
@@ -68,7 +64,7 @@ public sealed record GeneratorModel(
 
       foreach (AppModel appModel in sourceGenApps)
       {
-        foreach (RouteDefinition routeDefinition in appModel.RoutesEquatableArray.Concat(EndpointsEquatableArray))
+        foreach (RouteDefinition routeDefinition in appModel.RoutesEquatableArray)
         {
           if (RouteDispatchesThroughMediator(routeDefinition, appModel.UseDirectInvoke))
             return true;
@@ -108,5 +104,5 @@ public sealed record GeneratorModel(
   public HelpModel? OptionsHelpModel => AppsEquatableArray.FirstOrDefault(appModel => appModel.OptionsHelpModel is not null)?.OptionsHelpModel;
 
   public IEnumerable<RouteDefinition> AllRoutes =>
-    AppsEquatableArray.SelectMany(appModel => appModel.RoutesEquatableArray).Concat(EndpointsEquatableArray);
+    AppsEquatableArray.SelectMany(appModel => appModel.RoutesEquatableArray);
 }

@@ -63,3 +63,14 @@ Shell completion and REPL Tab now share one generated provider and DynamicComple
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-46b-key-binding-config-search.cs` passed 5 tests.
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 18 tests.
 - `ganda repo audit --fix` passed 48 checks with no failures. Warnings covered one unreadable live task store and 101 unmatched written paths.
+
+#### Integration with origin/master at 9127f0984
+
+Kept both breaking change entries and the full task history. The shared GetConsoleReader introduced by task 704 now receives the shell completion provider and the app's source registry. The upstream catalog tests exercise the session directly, so the removed test reader and its provider stub stay removed.
+
+- Smoke — Run the two files below together with `./bin/dev test`.
+- Expect — The REPL reports effective custom and JSON bindings and completes registered values just like the shell.
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 17 tests.
+- `tests/timewarp-nuru-tests/completion/completion-27-endpoint-protocol.cs` passed 16 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task store and 101 unmatched written paths.

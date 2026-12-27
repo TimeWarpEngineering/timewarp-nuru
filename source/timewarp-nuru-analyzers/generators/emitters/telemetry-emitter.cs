@@ -1,10 +1,9 @@
 #region Purpose
-// Emits OpenTelemetry setup (ActivitySource, Meter, TracerProvider, MeterProvider) when UseTelemetry() is called.
+// Emits OpenTelemetry setup (TracerProvider, MeterProvider) when UseTelemetry() is called.
 #endregion
 
 #region Design
 // When telemetry is enabled, this emitter generates:
-// - ActivitySource and Meter static fields
 // - TracerProvider and MeterProvider setup code
 //
 // Command spans and command metrics are not emitted here. UseTelemetry() registers
@@ -27,28 +26,6 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class TelemetryEmitter
 {
-  public static void EmitTelemetryFields(StringBuilder stringBuilder, bool enableTracing, bool enableMetrics)
-  {
-    if (!enableTracing && !enableMetrics)
-      return;
-
-    stringBuilder.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
-    stringBuilder.AppendLine("  // TELEMETRY INFRASTRUCTURE (generated because UseTelemetry() was called)");
-    stringBuilder.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
-    stringBuilder.AppendLine();
-    if (enableTracing)
-    {
-      stringBuilder.AppendLine("  private static readonly global::System.Diagnostics.ActivitySource __activitySource = new(\"TimeWarp.Nuru\", \"1.0.0\");");
-    }
-
-    if (enableMetrics)
-    {
-      stringBuilder.AppendLine("  private static readonly global::System.Diagnostics.Metrics.Meter __meter = new(\"TimeWarp.Nuru\", \"1.0.0\");");
-    }
-
-    stringBuilder.AppendLine();
-  }
-
   public static void EmitTelemetrySetup(StringBuilder stringBuilder, TelemetryModel optionsTelemetryModel)
   {
     if (!optionsTelemetryModel.EnableTracing && !optionsTelemetryModel.EnableMetrics && !optionsTelemetryModel.EnableLogging)
@@ -111,7 +88,7 @@ internal static class TelemetryEmitter
     {
       stringBuilder.AppendLine("      global::OpenTelemetry.Trace.TracerProviderBuilder __tracerBuilder = global::OpenTelemetry.Sdk.CreateTracerProviderBuilder();");
       stringBuilder.AppendLine("      __tracerBuilder = global::OpenTelemetry.Trace.TracerProviderBuilderExtensions.SetResourceBuilder(__tracerBuilder, __resource);");
-      stringBuilder.AppendLine("      __tracerBuilder = __tracerBuilder.AddSource(__activitySource.Name);");
+      stringBuilder.AppendLine("      __tracerBuilder = __tracerBuilder.AddSource(\"TimeWarp.Nuru\");");
       stringBuilder.AppendLine("      __tracerBuilder = __tracerBuilder.AddSource(\"TimeWarp.Nuru.Behavior\"); // Command spans (TelemetryBehavior)");
       foreach (string source in optionsTelemetryModel.ActivitySourcesEquatableArray)
       {
@@ -127,7 +104,7 @@ internal static class TelemetryEmitter
     {
       stringBuilder.AppendLine("      global::OpenTelemetry.Metrics.MeterProviderBuilder __meterBuilder = global::OpenTelemetry.Sdk.CreateMeterProviderBuilder();");
       stringBuilder.AppendLine("      __meterBuilder = global::OpenTelemetry.Metrics.MeterProviderBuilderExtensions.SetResourceBuilder(__meterBuilder, __resource);");
-      stringBuilder.AppendLine("      __meterBuilder = __meterBuilder.AddMeter(__meter.Name);");
+      stringBuilder.AppendLine("      __meterBuilder = __meterBuilder.AddMeter(\"TimeWarp.Nuru\");");
       stringBuilder.AppendLine("      __meterBuilder = __meterBuilder.AddMeter(\"TimeWarp.Nuru.Behavior\"); // Command metrics (TelemetryBehavior)");
       foreach (string meter in optionsTelemetryModel.MetersEquatableArray)
       {

@@ -51,7 +51,7 @@ internal static partial class ServiceValidator
         if (httpClientConfiguration.ServiceTypeName is not null)
         {
           registeredServices.Add(httpClientConfiguration.ServiceTypeName);
-          registeredServices.Add(NormalizeTypeName(httpClientConfiguration.ServiceTypeName));
+          registeredServices.Add(CSharpIdentifierUtils.WithoutGlobalPrefix(httpClientConfiguration.ServiceTypeName));
         }
       }
     }
@@ -66,7 +66,7 @@ internal static partial class ServiceValidator
         if (location is null)
           continue;
 
-        serviceLocationByImpl.TryAdd(NormalizeTypeName(serviceDefinition.ImplementationTypeName), location);
+        serviceLocationByImpl.TryAdd(CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ImplementationTypeName), location);
         serviceLocationByShortImpl.TryAdd(serviceDefinition.ShortImplementationTypeName, location);
       }
     }
@@ -114,7 +114,7 @@ internal static partial class ServiceValidator
       foreach (ServiceDefinition serviceDefinition in services)
       {
         set.Add(serviceDefinition.ServiceTypeName);
-        set.Add(NormalizeTypeName(serviceDefinition.ServiceTypeName));
+        set.Add(CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ServiceTypeName));
       }
     }
 
@@ -333,7 +333,7 @@ internal static partial class ServiceValidator
       Location location = Location.None;
       foreach (string node in cycles)
       {
-        if (serviceLocationByImpl.TryGetValue(NormalizeTypeName(node), out Location? foundLocation))
+        if (serviceLocationByImpl.TryGetValue(CSharpIdentifierUtils.WithoutGlobalPrefix(node), out Location? foundLocation))
         {
           location = foundLocation;
           break;

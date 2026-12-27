@@ -12,8 +12,8 @@
 // - Behavior constructors, delegate and method handler parameters, endpoint handler constructors and
 //   registered service constructors all get a NullLogger without logging, so all of them are checked for
 //   NURU_H007.
-// - NURU_H007 warns once per logger category, because a route can appear both in an app's routes and in the
-//   endpoint list; it has no location because the model carries none.
+// - Several apps can select the same endpoint, so NURU_H007 warns once per logger category.
+//   The warning has no location because the model carries none.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;

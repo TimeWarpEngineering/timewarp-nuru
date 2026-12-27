@@ -38,19 +38,14 @@ internal static partial class ExtensionMethodLowerer
 
   private static bool AlreadyRegistered(List<ServiceDefinition> services, string serviceTypeName)
   {
-    string normalized = NormalizeTypeName(serviceTypeName);
+    string normalized = CSharpIdentifierUtils.WithoutGlobalPrefix(serviceTypeName);
     foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (string.Equals(NormalizeTypeName(serviceDefinition.ServiceTypeName), normalized, StringComparison.Ordinal))
+      if (string.Equals(CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ServiceTypeName), normalized, StringComparison.Ordinal))
         return true;
     }
 
     return false;
-  }
-
-  private static string NormalizeTypeName(string typeName)
-  {
-    return typeName.StartsWith("global::", StringComparison.Ordinal) ? typeName[8..] : typeName;
   }
 
   internal static List<InvocationExpressionSyntax> FlattenChain(ExpressionSyntax expressionSyntax)

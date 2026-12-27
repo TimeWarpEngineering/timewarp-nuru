@@ -49,7 +49,7 @@ NuruApp app = NuruApp.CreateBuilder()
     .Done()
   .AddRepl(options =>
   {
-    options.KeyBindingProfileName = "Emacs";  // or "Vi", "VSCode", "Default"
+    options.KeyBindingProfileName = KeyBindingProfileName.Emacs;
   })
   .Build();
 
@@ -229,7 +229,7 @@ NuruApp app = NuruApp.CreateBuilder()
   .AddRepl(options =>
   {
     options.Prompt = "calc> ";
-    options.KeyBindingProfileName = "Emacs";
+    options.KeyBindingProfileName = KeyBindingProfileName.Emacs;
     options.EnableColors = true;
   })
   .Build();
@@ -239,13 +239,13 @@ await app.RunReplAsync();
 
 ### Global JSON profiles
 
-Users can save one profile for every Nuru app. `NURU_KEYBINDINGS` is a path to a JSON file, not a profile name. When `KeyBindingProfile` is unset and `KeyBindingProfileName` is still `"Default"`, the REPL loads the first file that exists:
+Users can save one profile for every Nuru app. `NURU_KEYBINDINGS` is a path to a JSON file, not a profile name. When `KeyBindingProfile` is unset and `KeyBindingProfileName` is still `KeyBindingProfileName.Default`, the REPL loads the first file that exists:
 
 1. `$NURU_KEYBINDINGS`
 2. `./.nuru/keybindings.json`
 3. `~/.nuru/keybindings.json`
 
-An explicit profile name such as `"Emacs"` skips those files. See [Global Key Binding Profiles](global-key-binding-profiles.md).
+An explicit profile selection such as `KeyBindingProfileName.Emacs` skips those files. See [Global Key Binding Profiles](global-key-binding-profiles.md).
 
 ### Available Profile Names
 
@@ -269,7 +269,7 @@ See [samples/13-repl/](../../../samples/13-repl/) for complete working examples:
 
 ## Listing bindings
 
-In the REPL, `key-bindings` prints the built-in profile that is active. Bindings are grouped by category. Each table has three columns: Key, Function, and Description.
+In the REPL, `key-bindings` prints the active profile. Bindings are grouped by category. Each table has three columns: Key, Function, and Description.
 
 ```text
 key-bindings
@@ -289,7 +289,7 @@ key-bindings --key LeftArrow
 
 A missing flag value or an unknown argument prints usage on the error stream and leaves the REPL running. The command does not change the process exit code.
 
-`key-bindings` lists a built-in catalog chosen by name. With no `--profile`, that name is the active profile's `Name`. `Default`, `Emacs`, `Vi`, and `VSCode` print that catalog. Any other name, including a `CustomKeyBindingProfile` or a JSON profile, prints an error and does not expand those chords. Pass `--profile Default` to print the Default catalog.
+With no profile argument, `key-bindings` shows the active bindings, including additions, overrides and removals from custom or JSON profiles. Handlers outside the action registry appear as `Custom`. Pass `--profile Default` to inspect the original built-in bindings.
 
 `Alt+'` is `PossibleCompletions`. That chord is Alt plus the quote key (`ConsoleKey.Oem7`).
 

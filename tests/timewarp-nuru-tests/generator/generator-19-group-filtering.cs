@@ -32,6 +32,23 @@ namespace TimeWarp.Nuru.Tests.Generator.GroupFiltering
     [ModuleInitializer]
     internal static void Register() => RegisterTests<GroupFilteringTests>();
 
+    public static async Task FilterByType_RemovesWholePrefixesAndSkipsUnprefixedBases()
+    {
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
+        .DiscoverEndpoints(typeof(FilterRemoteGroup), typeof(TestGitGroup))
+        .Build();
+
+      int exitCode = await nuruApp.RunAsync(["remote", "show"]);
+      exitCode.ShouldBe(0);
+      testTerminal.OutputContains("Remote shown").ShouldBeTrue();
+
+      exitCode = await nuruApp.RunAsync(["git", "commit", "-m", "filtered"]);
+      exitCode.ShouldBe(0);
+      testTerminal.OutputContains("Committed: filtered").ShouldBeTrue();
+    }
+
     public static async Task FilterBySingleType_IncludesDescendants()
     {
       using TestTerminal testTerminal = new();
@@ -181,8 +198,29 @@ public abstract class TestTopGroup;
 [NuruRouteGroup("kanban")]
 public abstract class TestKanbanGroup : TestTopGroup;
 
+public abstract class UnprefixedGitBase : TestTopGroup;
+
 [NuruRouteGroup("git")]
-public abstract class TestGitGroup : TestTopGroup;
+public abstract class TestGitGroup : UnprefixedGitBase;
+
+[NuruRouteGroup("source control")]
+public abstract class FilterSourceControlGroup;
+
+[NuruRouteGroup("remote")]
+public abstract class FilterRemoteGroup : FilterSourceControlGroup;
+
+[NuruRoute("show")]
+public sealed class FilterRemoteShowCommand : FilterRemoteGroup, ICommand<Unit>
+{
+  public sealed class Handler(ITerminal terminal) : IRequestHandler<FilterRemoteShowCommand, Unit>
+  {
+    public ValueTask<Unit> Handle(FilterRemoteShowCommand command, CancellationToken ct)
+    {
+      terminal.WriteLine("Remote shown");
+      return Unit.ValueTask;
+    }
+  }
+}
 
 [NuruRouteGroup("nonexistent")]
 public abstract class NonExistentGroup;

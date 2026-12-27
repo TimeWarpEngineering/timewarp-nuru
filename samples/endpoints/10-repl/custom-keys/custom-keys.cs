@@ -18,14 +18,14 @@ using TimeWarp.Nuru;
 
 // Check for keybinding preference
 string? profile = Environment.GetEnvironmentVariable("REPL_KEYBINDINGS")?.ToLower();
-string profileName = profile switch
+KeyBindingProfileName keyBindingProfileName = profile switch
 {
-  "emacs" => "Emacs",
-  "vi" or "vim" => "Vi",
-  _ => "Default"
+  "emacs" => KeyBindingProfileName.Emacs,
+  "vi" or "vim" => KeyBindingProfileName.Vi,
+  _ => KeyBindingProfileName.Default
 };
 
-Console.WriteLine($"REPL mode with {profileName} key bindings");
+Console.WriteLine($"REPL mode with {keyBindingProfileName} key bindings");
 Console.WriteLine("Set REPL_KEYBINDINGS=emacs|vi to change");
 Console.WriteLine();
 
@@ -34,7 +34,7 @@ NuruApp app = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .AddRepl(options =>
   {
-    options.KeyBindingProfileName = profileName;
+    options.KeyBindingProfileName = keyBindingProfileName;
     options.Prompt = $"nuru-{profile ?? "default"}> ";
     options.WelcomeMessage = "Interactive REPL with custom key bindings";
     options.GoodbyeMessage = "Goodbye!";

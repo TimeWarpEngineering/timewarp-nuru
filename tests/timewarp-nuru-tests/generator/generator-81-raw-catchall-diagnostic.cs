@@ -50,9 +50,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen81RawCatchAllDiagnostic
       diagnostic.Descriptor.Category.ShouldBe("RoutePattern.Semantic");
       diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("args");
 
-      string generated = Generated(generatorDriverRunResult);
-      generated.ShouldContain("// Route: greet {name}");
-      generated.ShouldNotContain("// Route: tail {**args} --verbose");
+      generatorDriverRunResult.GeneratedTrees.ShouldBeEmpty();
 
       await Task.CompletedTask;
     }
@@ -212,9 +210,13 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen81RawCatchAllDiagnostic
           .Map("move {from?} now to here").WithHandler(() => 0).AsCommand().Done()
           .Map("copy {src?} --mode {mode} {dest}").WithHandler(() => 0).AsCommand().Done()
           .Map("show {first?} --mode {mode} {second?}").WithHandler(() => 0).AsCommand().Done()
-          .Map("valid {src} --mode {mode} {dest?}").WithHandler(() => 0).AsCommand().Done()
           .Build();
         app.RunAsync([]);
+
+        NuruApp validApp = NuruApp.CreateBuilder([])
+          .Map("valid {src} --mode {mode} {dest?}").WithHandler(() => 0).AsCommand().Done()
+          .Build();
+        validApp.RunAsync([]);
         """;
 
       GeneratorDriverRunResult generatorDriverRunResult = Run(Source);

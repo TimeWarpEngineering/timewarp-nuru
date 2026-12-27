@@ -192,7 +192,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
           sourceProductionContext.ReportDiagnostic(diagnostic);
         }
 
-        if (generatorModelWithDiagnostics.GeneratorModel is null)
+        if (generatorModelWithDiagnostics.GeneratorModel is null || generatorModelWithDiagnostics.HasLoggingConfigured)
           return;
 
         ReportLoggerWithoutConfigurationWarnings(sourceProductionContext, generatorModelWithDiagnostics.GeneratorModel);

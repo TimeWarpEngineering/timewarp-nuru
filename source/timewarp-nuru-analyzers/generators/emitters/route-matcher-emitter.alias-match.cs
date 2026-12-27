@@ -89,8 +89,6 @@ internal static partial class RouteMatcherEmitter
       EmitOptionGuardSkip(stringBuilder, routeDefinition, routeIndex, aliasSkipLabel);
     }
 
-    stringBuilder.Append(optionConversions);
-
     stringBuilder.AppendLine($"      if (__positionalArgs_{routeIndex}.Length < {minPositionalArgs}) goto {aliasSkipLabel};");
     EmitMaxPositionalCheck(stringBuilder, routeDefinition, routeIndex, minPositionalArgs, aliasSkipLabel);
 
@@ -138,6 +136,7 @@ internal static partial class RouteMatcherEmitter
       }
     }
 
+    stringBuilder.Append(optionConversions);
     EmitJsonMemberAfterMatch(stringBuilder, routeDefinition, routeIndex);
     EmitTypeConversions(stringBuilder, routeDefinition, routeIndex, customConverters, indent: 6);
     if (forward)

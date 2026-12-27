@@ -31,10 +31,11 @@
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 7ca93ba3-e9dc-4858-af96-7dc527950005, max-turns 200, artifacts verdict.json — 2026-12-27T08:14:36Z
 - 2026-12-27 · Round 1 fixes. M1 checks matcher locals separately from generated command properties and shares option naming with the emitter. M2 filed timewarp-ganda task 954 (published at 05c2737). M3 reports the first required segment per misplaced optional. M4 aligns runtime messages and documentation with the shared rules. M5 expands the test record below.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T08:30:49Z
+- 2026-12-27 · Integrated origin/master c1fd6a8b9. Count fluent pattern errors in the affected app while retaining its tracing and logging context. Keep the complete task log.
 
 ## Results
 
-Fluent and attribute routes now pass through the same model checks before emission. Invalid routes report diagnostics for ambiguous positional order, duplicate aliases and colliding generated members, including flags. Valid neighboring routes still emit. Each endpoint property now supplies its segment and binding together, including inherited group options and derived operation members. Endpoint validation now checks actual matcher locals and only checks generated command properties when the handler emits them. A misplaced optional produces one NURU_S006 even when several required segments follow.
+Fluent and attribute routes now pass through the same model checks before emission. Invalid routes report diagnostics for ambiguous positional order, duplicate aliases and colliding generated members, including flags. Valid apps and valid neighboring attribute endpoints still emit. Each endpoint property now supplies its segment and binding together, including inherited group options and derived operation members. Endpoint validation now checks actual matcher locals and only checks generated command properties when the handler emits them. A misplaced optional produces one NURU_S006 even when several required segments follow.
 
 Before upgrading Ganda from TimeWarp.Nuru 4.0.0-beta.31, address [timewarp-ganda task 954](https://github.com/TimeWarpEngineering/timewarp-ganda/blob/master/kanban/to-do/954-remove-ambiguous-optional-positionals-from-workspace-repo-add-and-update/task.md). Both `workspace repo add` (Path, Title) and `workspace repo update` (Title, Path) currently declare two optional positionals and will fail compilation with NURU_S002.
 
@@ -72,6 +73,17 @@ Before upgrading Ganda from TimeWarp.Nuru 4.0.0-beta.31, address [timewarp-ganda
 - `./bin/dev test tests/timewarp-nuru-tests/routing/routing-33-json-args.cs` passed 15 tests.
 - `./bin/dev test tests/timewarp-nuru-tests/routing/routing-34-json-bind-invoke.cs` passed 10 tests on rerun.
 - `ganda repo audit --fix` passed 47 checks with no failures. Three notices covered task 681 in another live walk, one unreadable task store and 104 unmatched written paths.
+
+#### Integration with origin/master c1fd6a8b9
+
+- Smoke with `./bin/dev build` (passed), then run the five files below together in one `./bin/dev test` call.
+- Expect invalid fluent apps to produce pattern diagnostics without emitting code. A separate valid app still emits. Excluded apps retain logging and RunAsync diagnostic context.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-81-raw-catchall-diagnostic.cs` passed 10 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-53-invalid-route-patterns.cs` passed 7 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-26-constructor-dependency-resolution.cs` passed 6 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-58-nuru056-per-run-scoped.cs` passed 4 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-72b-run-async-not-intercepted-closures.cs` passed 10 tests.
+- `ganda repo audit --fix` passed 48 checks with no failures. Warnings covered one unreadable live task store and 104 unmatched written paths.
 
 ## Review
 

@@ -4,8 +4,9 @@
 #endregion
 
 #region Design
-// - NURU_I001 skips a RunAsync call in the same EntryPointScope as a generator error, because that error is
-//   why its app has no interceptor. A call elsewhere is still reported even when another app failed.
+// - NURU_I001 skips calls traced to any app, including apps excluded by errors at an endpoint or without
+//   a location. An extraction error can prevent tracing, so calls in its EntryPointScope also stay quiet.
+// - NURU_H007 checks logging across all traced apps, including those excluded from emission.
 // - Logging counts as configured by AddLogging or by telemetry logging, the same two sources
 //   InterceptorEmitter picks the logger factory from.
 // - Behavior constructors, delegate and method handler parameters, endpoint handler constructors and
@@ -41,16 +42,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       errorScopes.Add(RunAsyncLocator.EntryPointScope(syntaxNode).GetLocation());
     }
 
-    HashSet<InterceptSiteModel> interceptedSites = [];
-    if (generatorModelWithDiagnostics?.GeneratorModel is { } generatorModel)
-    {
-      foreach (AppModel appModel in generatorModel.AppsEquatableArray)
-      {
-        if (appModel.InterceptSitesByMethodEquatableArray.TryGetSites("RunAsync", out EquatableArray<InterceptSiteModel> sitesEquatableArray))
-          interceptedSites.UnionWith(sitesEquatableArray);
-      }
-    }
-
     foreach (RunAsyncCall runAsyncCall in calls)
     {
       if (runAsyncCall.IsDiscardedAtTopLevel)
@@ -59,7 +50,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
           DiagnosticDescriptors.DiscardedRunAsyncDiagnosticDescriptor, runAsyncCall.Location));
       }
 
-      if (runAsyncCall.InterceptSiteModel is not null && interceptedSites.Contains(runAsyncCall.InterceptSiteModel))
+      if (runAsyncCall.InterceptSiteModel is not null && generatorModelWithDiagnostics?.TracedRunAsyncSites.Contains(runAsyncCall.InterceptSiteModel) == true)
         continue;
 
       if (errorScopes.Contains(runAsyncCall.ScopeLocation))
@@ -74,11 +65,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
   private static void ReportLoggerWithoutConfigurationWarnings(SourceProductionContext sourceProductionContext, GeneratorModel generatorModel)
   {
-    bool hasLoggingConfigured = generatorModel.AppsEquatableArray.Any(appModel =>
-      appModel.HasLogging || (appModel.HasTelemetry && (appModel.OptionsTelemetryModel?.EnableLogging ?? true)));
-    if (hasLoggingConfigured)
-      return;
-
     IEnumerable<string> loggerSiteTypes = generatorModel.AllBehaviors
       .SelectMany(behaviorDefinition => behaviorDefinition.ConstructorDependenciesEquatableArray)
       .Concat(generatorModel.AllRoutes.SelectMany(routeDefinition =>

@@ -46,8 +46,15 @@ NURU_R006 warns at the route declaration when a built-in REPL command intercepts
 - `tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed all 17 tests.
 - `ganda repo audit --fix` passed 47 checks with zero failures on the first three passes. The fix and conflict resolution passes reported three notices covering tasks 705 and 706, a live-task store read failure, and unmatched paths. M4 passed 48 checks with zero failures and two warnings (one live-task store read failure and 101 unmatched paths).
 
+### Review disposition
+
+- Disposition: clean after 3 rounds, with one general reviewer each round.
+- Final counts: 1 bug and 3 suggestions, all fixed. Nothing is open or wontfix.
+- Records: `review/review-framework.md` and `review/round-3/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Blocked — open M4
+- Round 3: Done
 - M4 addressed in the banner, examples, HelpOptions design notes and REPL tests. The options sample keeps its own literal `help` route.

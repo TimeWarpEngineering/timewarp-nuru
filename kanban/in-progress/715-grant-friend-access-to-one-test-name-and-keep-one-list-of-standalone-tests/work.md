@@ -18,6 +18,7 @@ Task 715, claimed worktree, 2026-12-27. Compared the runner paths with the XML i
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 11e36d38-a637-4e6c-826a-8998c02f7414, max-turns 200, artifacts verdict.json — 2026-12-27T14:04:57Z
 
 Fix pass 2 addresses round 1 findings M1–M3. Compile the standalone driver, cover the routing-37 standalone assertion and update the NURU_A003 guidance.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T14:08:31Z
 
 ## Spec corrections
 

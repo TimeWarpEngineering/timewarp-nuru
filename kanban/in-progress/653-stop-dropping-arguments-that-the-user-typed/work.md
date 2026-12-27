@@ -80,7 +80,9 @@ Merged origin/master at c9188f689 into task 653 and kept the task branch's updat
 - Round 1, effort 2, axis general, reviewed `ea07cf0ac`. Not dispositioned. Open: 3 bugs (M1, M2, M3), 2 suggestions (M4, M5), 1 nit (M6).
 - M1 to M3 are existing test files the recorded run did not include: generator-13 fails 2 of 5, routing-43 fails 1 of 18, and routing-12 fails 3 of 11 when run alone.
 - The restatement matches the task. No misread.
+- Round 2, effort 3, axis general, reviewed `848ee2d66`. Not dispositioned. Fixed: M1 to M6. Open: 1 suggestion (M7), `documentation/user/features/agent-invocation.md:155` still says `/json-args=` and `/json-args:` exit 1.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
+- Round 2: Blocked — open M7

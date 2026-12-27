@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-repl-14:** Shell and REPL completion are two systems, and only one sees registered sources.
+- [x] **RR-repl-14:** Shell and REPL completion are two systems, and only one sees registered sources.
 
 ## What to do
 

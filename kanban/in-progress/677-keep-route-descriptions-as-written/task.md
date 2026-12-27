@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-parsing-01:** Help text loses the punctuation of inline descriptions.
-- [ ] **RR-parsing-02:** The description of an option's value is thrown away.
+- [x] **RR-parsing-01:** Help text loses the punctuation of inline descriptions.
+- [x] **RR-parsing-02:** The description of an option's value is thrown away.
 
 ## What to do
 

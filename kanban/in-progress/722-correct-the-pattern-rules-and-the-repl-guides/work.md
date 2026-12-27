@@ -23,7 +23,7 @@ Correct the pattern rules and the REPL guides
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - Task 701 already corrected the analyzer examples. A missing closing brace produces NURU_P002, an extra closing brace NURU_P006, and an unresolved identifier such as `integer` NURU_S010. Task 677 preserves the punctuation in the help examples. Keep those examples and clarify what readers should expect.
@@ -60,10 +60,10 @@ The route guide now explains how generated dispatch scores each route form, with
 
 ### Review
 
-- Round 1, general reviewer, effort 2. One nit is open (M1) and one nit is wontfix (M2). Not yet dispositioned.
-- M1: design principle 2 in `specificity-algorithm.md` is wrong for endpoint classes. A fix pass is needed.
-- M2: `route-pattern-anatomy.md:127` still says typed routes match before untyped ones. This card does not name that page, so it needs a separate task.
-- Files: `review/review-framework.md` and `review/round-1/`.
+- Disposition: accepted-exceptions after two rounds with one general reviewer (effort 2, then effort 1). Final counts: 0 open, 1 nit fixed, 1 nit wontfix.
+- M1 (fixed): design principle 2 in `specificity-algorithm.md` was wrong for endpoint classes. The fix pass now states both the fluent and the endpoint rule, and round 2 confirmed it against the extractors.
+- M2 (wontfix): `route-pattern-anatomy.md:127` still says typed routes match before untyped ones. This card does not name that page, so it needs a separate task.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/` and `review/disposition.md`.
 
 ### How to validate
 - Smoke — Compare design principle 2 with the fluent examples in the score table and the endpoint extractors in `endpoint-extractor.properties.cs` and `endpoint-extractor.option-attributes.cs`.

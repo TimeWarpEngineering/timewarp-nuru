@@ -15,6 +15,7 @@ Correct the SDK and stale-binary checks of `dev doctor`.
 Verified both findings in the claimed worktree. The reader returns null for both cases and freshness checks only tools/dev-cli. Use the card's smallest fix within DevCli.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:32:41Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 7825d0aa-6353-437e-ab8e-e5b24f4d3eb0, max-turns 80, artifacts verdict.json — 2026-12-27T06:36:02Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T06:43:04Z
 
 ## Results
 

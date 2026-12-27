@@ -20,9 +20,6 @@ namespace DevCli;
 [NuruRoute("build", Description = "Build all TimeWarp.Nuru projects")]
 public sealed class BuildCommand : ICommand<Unit>
 {
-  [Option("clean", "c", Description = "Clean before building")]
-  public bool Clean { get; set; }
-
   [Option("verbose", "v", Description = "Verbose output")]
   public bool Verbose { get; set; }
 
@@ -63,21 +60,6 @@ public sealed class BuildCommand : ICommand<Unit>
       }
 
       Verbosity verbosity = command.Verbose ? Verbosity.Normal : Verbosity.Minimal;
-      if (command.Clean)
-      {
-        Terminal.WriteLine("\nCleaning before build...");
-
-        CommandResult cleanCommandResult = DotNet.Clean()
-          .WithProject(Path.Combine(repoRoot, "timewarp-nuru.slnx"))
-          .WithVerbosity(verbosity)
-          .Build();
-
-        if (await cleanCommandResult.RunAsync() != 0)
-        {
-          throw new InvalidOperationException("Clean failed!");
-        }
-      }
-
       string[] projectsToBuild =
       [
         "source/timewarp-nuru-analyzers/timewarp-nuru-analyzers.csproj",

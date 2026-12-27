@@ -87,6 +87,16 @@ TimeWarp.Nuru now ships the analyzer and its decompiler without the unused loggi
 - tests/timewarp-nuru-tests/devcli/packable-projects-02-derivation-fixture.cs passed.
 - `ganda repo audit --fix` passed with 48 passes and zero failures. Warnings covered one unreadable task record and 101 unmatched paths.
 
+#### CI conflict with 942af4d57
+
+Merged origin/master into the task branch. Kept the removal of the clean option and passed Amuru's typed verbosity to the project builds.
+
+- Smoke with `dotnet run --file tools/dev-cli/dev.cs -- self-install` and `./bin/dev build`. Both passed. Expect only `--verbose` on build, confirmed with `./bin/dev --capabilities`.
+- Ran `./bin/dev test tests/timewarp-nuru-tests/devcli/{dev-test-02-endpoint,workflow-03-stage-spans}.cs`.
+- tests/timewarp-nuru-tests/devcli/dev-test-02-endpoint.cs passed all eight tests including Release and verbosity in the shipped DevCli.
+- tests/timewarp-nuru-tests/devcli/workflow-03-stage-spans.cs passed its workflow stage test.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable task record and 101 unmatched paths.
+
 ### Review
 
 - Round 1 (effort 2, roster general) reviewed d5bdda817. It left two suggestions open for a fix pass: M1, the DevCli consumer check still pins SourceGenerators beta.23, and M2, the changelog and DevCli migration notes do not cover the change. Zero bugs, zero nits. No disposition yet.

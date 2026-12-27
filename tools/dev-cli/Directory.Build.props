@@ -35,7 +35,6 @@
     <Using Include="System.Globalization" />
     <Using Include="System.Security.Cryptography" />
     <Using Include="System.ComponentModel" />
-    <Using Include="System.Xml.Linq" />
 
     <Using Include="TimeWarp.Nuru" />
     <Using Include="TimeWarp.Mediator" />

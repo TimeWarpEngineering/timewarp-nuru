@@ -237,6 +237,7 @@
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/pull-request-build-config.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/pull-request-build-classifier.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/tag-assertion.cs" />
+    <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/workflow-stage-span.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/nupkg-layout-check.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/publish-state.cs" />
     <Compile Include="$(SourceDirectory)timewarp-nuru-devcli/content/any/services/prerelease-distance.cs" />

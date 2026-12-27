@@ -21,6 +21,26 @@ using Microsoft.Extensions.Logging;
 return await RunAllTests();
 #endif
 
+public interface IGen26CycleA
+{
+  IGen26CycleB Gen26CycleB { get; }
+}
+
+public interface IGen26CycleB
+{
+  IGen26CycleA Gen26CycleA { get; }
+}
+
+public sealed class Gen26CycleA(IGen26CycleB gen26CycleB) : IGen26CycleA
+{
+  public IGen26CycleB Gen26CycleB { get; } = gen26CycleB;
+}
+
+public sealed class Gen26CycleB(IGen26CycleA gen26CycleA) : IGen26CycleB
+{
+  public IGen26CycleA Gen26CycleA { get; } = gen26CycleA;
+}
+
 public interface IGen26ServiceB
 {
   string GetValue();
@@ -86,24 +106,24 @@ public class Gen26MultiCtor : IGen26MultiCtor
 {
   private readonly IGen26ServiceB? Gen26ServiceB;
   private readonly IGen26MultiC? ServiceGen26MultiC;
-  private readonly string _source;
+  private readonly string Source;
 
   public Gen26MultiCtor()
   {
-    _source = "parameterless";
+    Source = "parameterless";
   }
 
   public Gen26MultiCtor(IGen26ServiceB gen26ServiceB)
   {
     Gen26ServiceB = gen26ServiceB;
-    _source = "single-param";
+    Source = "single-param";
   }
 
   public Gen26MultiCtor(IGen26ServiceB gen26ServiceB, IGen26MultiC serviceGen26MultiC)
   {
     Gen26ServiceB = gen26ServiceB;
     ServiceGen26MultiC = serviceGen26MultiC;
-    _source = "two-param";
+    Source = "two-param";
   }
 
   public string GetInfo()
@@ -115,7 +135,7 @@ public class Gen26MultiCtor : IGen26MultiCtor
       (null, not null) => $"C only: {ServiceGen26MultiC.GetC()}",
       (not null, not null) => $"B: {Gen26ServiceB.GetValue()}, C: {ServiceGen26MultiC.GetC()}"
     };
-    return $"{_source} -> {deps}";
+    return $"{Source} -> {deps}";
   }
 }
 
@@ -126,18 +146,18 @@ public interface IGen26MixedService
 
 public class Gen26MixedService : IGen26MixedService
 {
-  private readonly ILogger<Gen26MixedService> _logger;
+  private readonly ILogger<Gen26MixedService> Logger;
   private readonly IGen26ServiceB Gen26ServiceB;
 
   public Gen26MixedService(ILogger<Gen26MixedService> logger, IGen26ServiceB gen26ServiceB)
   {
-    _logger = logger;
+    Logger = logger;
     Gen26ServiceB = gen26ServiceB;
   }
 
   public string LogAndGet(string message)
   {
-    _logger.LogInformation("Processing: {Message}", message);
+    Logger.LogInformation("Processing: {Message}", message);
     return $"{message} + {Gen26ServiceB.GetValue()}";
   }
 }
@@ -149,8 +169,8 @@ public interface IGen26TransientWithDeps
 
 public class Gen26TransientWithDeps : IGen26TransientWithDeps
 {
-  private static int s_counter;
-  private readonly int _instanceId = Interlocked.Increment(ref s_counter);
+  private static int Counter;
+  private readonly int InstanceId = Interlocked.Increment(ref Counter);
   private readonly IGen26ServiceB Gen26ServiceB;
 
   public Gen26TransientWithDeps(IGen26ServiceB gen26ServiceB)
@@ -158,9 +178,9 @@ public class Gen26TransientWithDeps : IGen26TransientWithDeps
     Gen26ServiceB = gen26ServiceB;
   }
 
-  public string Process(string input) => $"[{_instanceId}] {input}: {Gen26ServiceB.GetValue()}";
+  public string Process(string input) => $"[{InstanceId}] {input}: {Gen26ServiceB.GetValue()}";
 
-  public static void Reset() => s_counter = 0;
+  public static void Reset() => Counter = 0;
 }
 
 namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
@@ -180,13 +200,13 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddTransient<IGen26ServiceB, Gen26ServiceB>();
-          services.AddTransient<IGen26ServiceA, Gen26ServiceA>();
+          serviceCollection.AddTransient<IGen26ServiceB, Gen26ServiceB>();
+          serviceCollection.AddTransient<IGen26ServiceA, Gen26ServiceA>();
         })
         .Map("gen26-single")
-          .WithHandler((IGen26ServiceA serviceA) => serviceA.GetMessage())
+          .WithHandler((IGen26ServiceA gen26ServiceA) => gen26ServiceA.GetMessage())
           .AsQuery()
           .Done()
         .Build();
@@ -212,14 +232,14 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddTransient<IGen26ServiceB, Gen26ServiceB>();
-          services.AddTransient<IGen26MultiC, Gen26MultiC>();
-          services.AddTransient<IGen26MultiA, Gen26MultiA>();
+          serviceCollection.AddTransient<IGen26ServiceB, Gen26ServiceB>();
+          serviceCollection.AddTransient<IGen26MultiC, Gen26MultiC>();
+          serviceCollection.AddTransient<IGen26MultiA, Gen26MultiA>();
         })
         .Map("gen26-multi")
-          .WithHandler((IGen26MultiA multiA) => multiA.GetCombined())
+          .WithHandler((IGen26MultiA gen26MultiA) => gen26MultiA.GetCombined())
           .AsQuery()
           .Done()
         .Build();
@@ -245,14 +265,14 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddTransient<IGen26ServiceB, Gen26ServiceB>();
-          services.AddTransient<IGen26MultiC, Gen26MultiC>();
-          services.AddTransient<IGen26MultiCtor, Gen26MultiCtor>();
+          serviceCollection.AddTransient<IGen26ServiceB, Gen26ServiceB>();
+          serviceCollection.AddTransient<IGen26MultiC, Gen26MultiC>();
+          serviceCollection.AddTransient<IGen26MultiCtor, Gen26MultiCtor>();
         })
         .Map("gen26-multictor")
-          .WithHandler((IGen26MultiCtor multiCtor) => multiCtor.GetInfo())
+          .WithHandler((IGen26MultiCtor gen26MultiCtor) => gen26MultiCtor.GetInfo())
           .AsQuery()
           .Done()
         .Build();
@@ -280,14 +300,14 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddLogging(builder => builder.AddConsole());
-          services.AddTransient<IGen26ServiceB, Gen26ServiceB>();
-          services.AddTransient<IGen26MixedService, Gen26MixedService>();
+          serviceCollection.AddLogging(loggingBuilder => loggingBuilder.AddConsole());
+          serviceCollection.AddTransient<IGen26ServiceB, Gen26ServiceB>();
+          serviceCollection.AddTransient<IGen26MixedService, Gen26MixedService>();
         })
         .Map("gen26-mixed {message}")
-          .WithHandler((string message, IGen26MixedService mixed) => mixed.LogAndGet(message))
+          .WithHandler((string message, IGen26MixedService gen26MixedService) => gen26MixedService.LogAndGet(message))
           .AsQuery()
           .Done()
         .Build();
@@ -315,13 +335,13 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddSingleton<IGen26ServiceB, Gen26ServiceB>();
-          services.AddTransient<IGen26TransientWithDeps, Gen26TransientWithDeps>();
+          serviceCollection.AddSingleton<IGen26ServiceB, Gen26ServiceB>();
+          serviceCollection.AddTransient<IGen26TransientWithDeps, Gen26TransientWithDeps>();
         })
         .Map("gen26-transient-deps")
-          .WithHandler((IGen26TransientWithDeps transient) => transient.Process("test"))
+          .WithHandler((IGen26TransientWithDeps gen26TransientWithDeps) => gen26TransientWithDeps.Process("test"))
           .AsQuery()
           .Done()
         .Build();
@@ -347,27 +367,29 @@ namespace TimeWarp.Nuru.Tests.Generator.ConstructorDependencyResolution
     [ModuleInitializer]
     internal static void Register() => RegisterTests<CircularDependencyRuntimeDITests>();
 
-    public static async Task Should_resolve_circular_dependency_with_runtime_di()
+    public static async Task Should_reject_circular_dependency_with_runtime_di()
     {
       using TestTerminal testTerminal = new();
 
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddTransient<IGen26ServiceB, Gen26ServiceB>();
-          services.AddTransient<IGen26MultiC, Gen26MultiC>();
+          serviceCollection.AddTransient<IGen26CycleA, Gen26CycleA>();
+          serviceCollection.AddTransient<IGen26CycleB, Gen26CycleB>();
         })
         .Map("gen26-circular-runtime")
-          .WithHandler((IGen26ServiceB serviceB) => serviceB.GetValue())
+          .WithHandler((IGen26CycleA gen26CycleA) => gen26CycleA.Gen26CycleB.ToString())
           .AsQuery()
           .Done()
         .Build();
 
       int exitCode = await nuruApp.RunAsync(["gen26-circular-runtime"]);
-      exitCode.ShouldBe(0);
-      testTerminal.OutputContains("B-Value").ShouldBeTrue();
+      exitCode.ShouldNotBe(0);
+      testTerminal.ErrorOutput.ShouldContain("circular dependency");
+      testTerminal.ErrorOutput.ShouldContain(nameof(IGen26CycleA));
+      testTerminal.ErrorOutput.ShouldContain(nameof(IGen26CycleB));
     }
   }
 }

@@ -50,9 +50,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen81RawCatchAllDiagnostic
       diagnostic.Descriptor.Category.ShouldBe("RoutePattern.Semantic");
       diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("args");
 
-      string generated = Generated(generatorDriverRunResult);
-      generated.ShouldContain("// Route: greet {name}");
-      generated.ShouldNotContain("// Route: tail {**args} --verbose");
+      generatorDriverRunResult.GeneratedTrees.ShouldBeEmpty();
 
       await Task.CompletedTask;
     }

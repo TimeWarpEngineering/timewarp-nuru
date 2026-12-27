@@ -11,6 +11,8 @@
 // - An app with no entry-point call is still emitted when its Build() can be intercepted, so an in- process
 //   host can read NuruApp.Capabilities without calling RunAsync().
 // - NURU_A003 fires only when apps are built in more than one source file.
+// - Keep diagnostics for failed apps but exclude them from emission because transient constructor expansion
+//   recurses indefinitely on a dependency cycle.
 // - Each app validates its own fluent routes combined with its filtered endpoints, which catches duplicates
 //   between fluent and endpoint definitions.
 // - Endpoint filtering priority is FilterGroupTypeNames (DiscoverEndpoints(typeof(...))) first, then explicit
@@ -56,6 +58,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     allDiagnostics.AddRange(endpointDiagnostics);
 
     Dictionary<string, AppModel> uniqueApps = [];
+    HashSet<string> appsWithErrors = [with(StringComparer.Ordinal)];
 
     foreach (ExtractionResult resultExtractionResult in extractionResults)
     {
@@ -63,6 +66,9 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         continue;
 
       string key = resultExtractionResult.AppModel.BuildLocation ?? "unknown";
+
+      if (resultExtractionResult.HasErrors)
+        appsWithErrors.Add(key);
 
       if (!uniqueApps.TryGetValue(key, out AppModel? existingAppModel))
       {
@@ -84,10 +90,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     if (uniqueApps.Count == 0)
       return new GeneratorModelWithDiagnostics(null, [.. allDiagnostics]);
 
-    ImmutableArray<string> userUsings = [.. uniqueApps.Values
-      .SelectMany(eachAppModel => eachAppModel.UserUsingsEquatableArray)
-      .Distinct()];
-
     ImmutableArray<RouteDefinition> allEndpoints = [.. endpoints
       .OfType<RouteDefinition>()
       .DistinctBy(routeDefinition => routeDefinition.HandlerDefinition.FullTypeName ?? routeDefinition.EffectivePattern)];
@@ -96,8 +98,9 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
     HashSet<string>? registeredResults = isDesignTimeBuild ? null : GetRegisteredJsonResults(compilation);
     List<AppModel> apps = [];
-    foreach (AppModel appModel in uniqueApps.Values)
+    foreach ((string key, AppModel appModel) in uniqueApps)
     {
+      int diagnosticStart = allDiagnostics.Count;
       ImmutableArray<RouteDefinition> endpointsForApp = FilterEndpointsForApp(appModel, allEndpoints);
 
       allDiagnostics.AddRange(
@@ -118,11 +121,6 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         }
       }
 
-      apps.Add(appModel with
-      {
-        HasConfiguration = appModel.HasConfiguration || ConstructorsUseConfiguration(appModel, combinedRoutes)
-      });
-
       ImmutableArray<Diagnostic> validationDiagnostics = ModelValidator.Validate(
         appModel with { RoutesEquatableArray = combinedRoutes },
         routeLocations,
@@ -131,7 +129,25 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         compilation);
 
       allDiagnostics.AddRange(validationDiagnostics);
+
+      if (appsWithErrors.Contains(key) ||
+          allDiagnostics.FindIndex(diagnosticStart, static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error) >= 0)
+      {
+        continue;
+      }
+
+      apps.Add(appModel with
+      {
+        HasConfiguration = appModel.HasConfiguration || ConstructorsUseConfiguration(appModel, combinedRoutes)
+      });
     }
+
+    if (apps.Count == 0)
+      return new GeneratorModelWithDiagnostics(null, [.. allDiagnostics]);
+
+    ImmutableArray<string> userUsings = [.. apps
+      .SelectMany(eachAppModel => eachAppModel.UserUsingsEquatableArray)
+      .Distinct()];
 
     GeneratorModel generatorModel = new(
       AppsEquatableArray: [.. apps],

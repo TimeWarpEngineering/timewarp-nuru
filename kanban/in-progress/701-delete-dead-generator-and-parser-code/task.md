@@ -10,10 +10,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-extract-13:** Dead code from earlier designs.
-- [ ] **RR-gen-model-06:** NURU_I001 covers `RunAsync` but not `RunReplAsync`.
-- [ ] **RR-gen-model-07:** 22 of the 27 locators are dead.
-- [ ] **RR-parsing-15:** Dead and duplicate code in the parser and validators.
+- [x] **RR-extract-13:** Dead code from earlier designs.
+- [x] **RR-gen-model-06:** NURU_I001 covers `RunAsync` but not `RunReplAsync`.
+- [x] **RR-gen-model-07:** 22 of the 27 locators are dead.
+- [x] **RR-parsing-15:** Dead and duplicate code in the parser and validators.
 
 ## What to do
 

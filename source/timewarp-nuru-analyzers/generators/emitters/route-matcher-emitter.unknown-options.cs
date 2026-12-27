@@ -124,15 +124,7 @@ internal static partial class RouteMatcherEmitter
     if (HasOptionGuard(routeDefinition))
       stringBuilder.AppendLine($"      bool __optionMissing_{routeIndex} = false;");
 
-    bool hasRepeatedValue = routeDefinition.Options.Any(eachOptionDefinition => !eachOptionDefinition.IsFlag && eachOptionDefinition.IsRepeated);
-    if (hasRepeatedValue)
-    {
-      stringBuilder.AppendLine($"      global::System.Collections.Generic.List<int> __greedyRun_{routeIndex} = [];");
-      stringBuilder.AppendLine($"      global::System.Collections.Generic.List<string>? __greedyList_{routeIndex} = null;");
-      stringBuilder.AppendLine($"      int __greedyStart_{routeIndex} = 0;");
-      stringBuilder.AppendLine($"      int __greedyKeep_{routeIndex} = 0;");
-    }
-
+    bool hasRepeatedValue = EmitOptionScanSetup(stringBuilder, routeDefinition, routeIndex);
     StringBuilder conversionsStringBuilder = new();
     foreach (OptionDefinition optionDefinition in routeDefinition.Options)
     {
@@ -151,15 +143,35 @@ internal static partial class RouteMatcherEmitter
     }
 
     if (hasRepeatedValue)
-      EmitGreedyPositionalGiveBack(stringBuilder, routeIndex, requiredPositionalCount, routeDefinition.HasEndOfOptions);
+      EmitGreedyPositionalGiveBack(stringBuilder, routeIndex, requiredPositionalCount.ToString(global::System.Globalization.CultureInfo.InvariantCulture), routeDefinition.HasEndOfOptions);
 
     return conversionsStringBuilder.ToString();
   }
 
-  private static void EmitGreedyPositionalGiveBack(
+  internal static bool EmitOptionScanSetup(StringBuilder stringBuilder, RouteDefinition routeDefinition, int routeIndex)
+  {
+    EmitOptionFormsSet(stringBuilder, routeDefinition, routeIndex);
+
+    stringBuilder.AppendLine($"      int __endOfOptions_{routeIndex} = global::System.Array.IndexOf(routeArgs, \"--\");");
+    stringBuilder.AppendLine($"      if (__endOfOptions_{routeIndex} < 0) __endOfOptions_{routeIndex} = routeArgs.Length;");
+    stringBuilder.AppendLine($"      global::System.Collections.Generic.HashSet<int> __consumed_{routeIndex} = [];");
+
+    bool hasRepeatedValue = routeDefinition.Options.Any(eachOptionDefinition => !eachOptionDefinition.IsFlag && eachOptionDefinition.IsRepeated);
+    if (hasRepeatedValue)
+    {
+      stringBuilder.AppendLine($"      global::System.Collections.Generic.List<int> __greedyRun_{routeIndex} = [];");
+      stringBuilder.AppendLine($"      global::System.Collections.Generic.List<string>? __greedyList_{routeIndex} = null;");
+      stringBuilder.AppendLine($"      int __greedyStart_{routeIndex} = 0;");
+      stringBuilder.AppendLine($"      int __greedyKeep_{routeIndex} = 0;");
+    }
+
+    return hasRepeatedValue;
+  }
+
+  internal static void EmitGreedyPositionalGiveBack(
     StringBuilder stringBuilder,
     int routeIndex,
-    int requiredPositionalCount,
+    string requiredPositionalCount,
     bool hasEndOfOptions)
   {
     stringBuilder.AppendLine($"      int __positionalHave_{routeIndex} = 0;");

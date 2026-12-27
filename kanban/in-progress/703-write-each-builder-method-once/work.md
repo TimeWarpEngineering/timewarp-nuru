@@ -2,6 +2,7 @@
 
 - Implementation of task 703 after task 686.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:58:13Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 3224f5ff-53e7-48cd-ae50-8bada7043390, max-turns 200, artifacts verdict.json — 2026-12-27T12:01:57Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +14,10 @@ Write each builder method once.
 - Delete ir-builders/abstractions/.
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 

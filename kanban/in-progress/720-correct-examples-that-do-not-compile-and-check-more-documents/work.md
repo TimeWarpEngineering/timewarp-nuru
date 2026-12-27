@@ -23,7 +23,7 @@ Correct examples that do not compile, and check more documents
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 - Checked the cited locations against the review. Task 681 (a9a81beb3) already replaced the AOT local functions with static methods. The checker compiled the C# at line 155 after stripping file directives, so that run did not verify package restore.
@@ -56,4 +56,6 @@ Pinned both AOT runfile references to 4.0.0-beta.30 and preserved the MCP comman
 
 - Round 1 (effort 1, roster: general) at b4e3bf1d8: 3 open suggestions, 0 bugs, 0 nits. Addressed M1–M3 in the fix pass.
 - M1: the check misses the invalid `[NuruRoute("cache clear")]` in `documentation/user/features/mcp-hosting.md:172`. M2: `skills/tw-nuru-verify/SKILL.md:139` describes the old docs scope. M3: the AOT runfile example has no package version.
-- Findings are under `review/round-1/`.
+- Round 2 (effort 1, roster: general) at fa8bcb1d2: M1, M2 and M3 fixed, no new findings. Final counts: 0 open, 3 fixed (suggestions), 0 wontfix.
+- Disposition: clean.
+- Findings are under `review/round-1/` and `review/round-2/`.

@@ -607,17 +607,15 @@ builder.Map("deploy --verbose")
 
 ### EnableCompletion()
 
-Enable dynamic completion and optionally register custom completion sources:
+Enable dynamic completion and optionally register custom completion sources. Nuru uses the executable name detected at run time.
 
 ```csharp
 public static NuruAppBuilder EnableCompletion(
     this NuruAppBuilder builder,
-    string? appName = null,
     Action<CompletionSourceRegistry>? configure = null)
 ```
 
 **Parameters:**
-- `appName` (optional): Application name for completion functions. Defaults to executable name.
 - `configure` (optional): Action to register custom completion sources.
 
 **Example:**

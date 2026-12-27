@@ -4,7 +4,7 @@
 
 #region Design
 // LoggerMessage.Define avoids allocations when the level is disabled. Event ids are grouped by area:
-// 2000-2099 input, 2100-2199 completion, 2200-2299 history, 2300-2399 syntax highlighting,
+// 2000-2099 input, 2100-2199 completion, 2300-2399 syntax highlighting,
 // 2400-2499 display, 2500-2509 key binding configuration.
 #endregion
 
@@ -54,12 +54,6 @@ internal static class ReplLoggerMessages
       new EventId(2100, "TabCompletionTriggered"),
       "Tab completion triggered. UserInput='{UserInput}', CursorPosition={CursorPosition}, Args=[{Args}]");
 
-  internal static readonly Action<ILogger, int, Exception?> CompletionContextCreated =
-    LoggerMessage.Define<int>(
-      LogLevel.Trace,
-      new EventId(2101, "CompletionContextCreated"),
-      "Completion context created with {ArgCount} arguments");
-
   internal static readonly Action<ILogger, int, Exception?> CompletionCandidatesGenerated =
     LoggerMessage.Define<int>(
       LogLevel.Debug,
@@ -84,18 +78,6 @@ internal static class ReplLoggerMessages
       new EventId(2105, "CompletionCycling"),
       "Cycling completion: Index={CompletionIndex}, Total={TotalCandidates}");
 
-  internal static readonly Action<ILogger, int, int, Exception?> HistoryNavigation =
-    LoggerMessage.Define<int, int>(
-      LogLevel.Trace,
-      new EventId(2200, "HistoryNavigation"),
-      "History navigation: Index={HistoryIndex}, Total={TotalHistory}");
-
-  internal static readonly Action<ILogger, string, Exception?> HistoryEntryLoaded =
-    LoggerMessage.Define<string>(
-      LogLevel.Debug,
-      new EventId(2201, "HistoryEntryLoaded"),
-      "Loaded history entry: '{Entry}'");
-
   internal static readonly Action<ILogger, string, Exception?> SyntaxHighlightingStarted =
     LoggerMessage.Define<string>(
       LogLevel.Trace,
@@ -113,12 +95,6 @@ internal static class ReplLoggerMessages
       LogLevel.Trace,
       new EventId(2302, "TokenProcessed"),
       "Token: Type={TokenType}, Text='{TokenText}'");
-
-  internal static readonly Action<ILogger, string, bool, Exception?> CommandRecognitionChecked =
-    LoggerMessage.Define<string, bool>(
-      LogLevel.Debug,
-      new EventId(2303, "CommandRecognitionChecked"),
-      "Command recognition: '{Command}' IsKnown={IsKnown}");
 
   internal static readonly Action<ILogger, string, Exception?> HighlightedTextGenerated =
     LoggerMessage.Define<string>(

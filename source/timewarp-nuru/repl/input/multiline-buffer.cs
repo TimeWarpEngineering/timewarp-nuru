@@ -4,18 +4,13 @@
 #endregion
 
 #region Design
-// The linear-position domain (PositionToCursor, CursorToPosition, TotalLength) counts
+// The linear-position domain (PositionToCursor, CursorToPosition) counts
 // exactly ONE character per line break, and GetFullText() joins with '\n' to match —
-// linear positions must index into that string. Environment.NewLine is only valid as
-// an explicit display separator via GetFullText(string); using it as the internal
-// representation broke cursor mapping on Windows.
+// linear positions must index into that string. Using Environment.NewLine broke cursor mapping on Windows.
 // SetText and InsertText accept any newline style (\r\n, \n, \r) on input and split
 // the same way: a CRLF pair is one break, not two.
-// - GetFullText() uses a single-character separator by contract; use GetFullText(string) for a
-//   display separator such as Environment.NewLine.
 // - PositionToCursor past the end returns the end of the buffer; each line break counts as one
-//   character in linear positions. Backspace at column 0 merges with the previous line, Delete at
-//   end of line merges with the next. SetText leaves the cursor at the end of the last line.
+//   character in linear positions. SetText leaves the cursor at the end of the last line.
 // - SetCursor throws ArgumentOutOfRangeException for an invalid position.
 #endregion
 
@@ -40,11 +35,7 @@ public sealed class MultilineBuffer
 
   public bool IsMultiline => LineList.Count > 1;
 
-  public string CurrentLine => LineList[MultilineCursor.Line];
-
   public string GetFullText() => string.Join('\n', LineList);
-
-  public string GetFullText(string separator) => string.Join(separator, LineList);
 
   public void Clear()
   {
@@ -70,15 +61,6 @@ public sealed class MultilineBuffer
     MultilineCursor = new MultilineCursor(LineList.Count - 1, LineList[^1].Length);
   }
 
-  public void InsertCharacter(char c)
-  {
-    string line = LineList[MultilineCursor.Line];
-    int col = MultilineCursor.Column;
-
-    LineList[MultilineCursor.Line] = line[..col] + c + line[col..];
-    MultilineCursor = new MultilineCursor(MultilineCursor.Line, col + 1);
-  }
-
   public void InsertText(string text)
   {
     if (string.IsNullOrEmpty(text))
@@ -94,49 +76,6 @@ public sealed class MultilineBuffer
     }
   }
 
-  public bool DeleteCharacterBefore()
-  {
-    if (MultilineCursor.Column > 0)
-    {
-      string line = LineList[MultilineCursor.Line];
-      LineList[MultilineCursor.Line] = line[..(MultilineCursor.Column - 1)] + line[MultilineCursor.Column..];
-      MultilineCursor = new MultilineCursor(MultilineCursor.Line, MultilineCursor.Column - 1);
-      return true;
-    }
-
-    if (MultilineCursor.Line > 0)
-    {
-      string currentLine = LineList[MultilineCursor.Line];
-      int prevLineLength = LineList[MultilineCursor.Line - 1].Length;
-      LineList[MultilineCursor.Line - 1] += currentLine;
-      LineList.RemoveAt(MultilineCursor.Line);
-      MultilineCursor = new MultilineCursor(MultilineCursor.Line - 1, prevLineLength);
-      return true;
-    }
-
-    return false;
-  }
-
-  public bool DeleteCharacterAt()
-  {
-    string line = LineList[MultilineCursor.Line];
-
-    if (MultilineCursor.Column < line.Length)
-    {
-      LineList[MultilineCursor.Line] = line[..MultilineCursor.Column] + line[(MultilineCursor.Column + 1)..];
-      return true;
-    }
-
-    if (MultilineCursor.Line < LineList.Count - 1)
-    {
-      LineList[MultilineCursor.Line] += LineList[MultilineCursor.Line + 1];
-      LineList.RemoveAt(MultilineCursor.Line + 1);
-      return true;
-    }
-
-    return false;
-  }
-
   public void AddLine()
   {
     string line = LineList[MultilineCursor.Line];
@@ -146,60 +85,6 @@ public sealed class MultilineBuffer
     LineList[MultilineCursor.Line] = beforeCursor;
     LineList.Insert(MultilineCursor.Line + 1, afterCursor);
     MultilineCursor = new MultilineCursor(MultilineCursor.Line + 1, 0);
-  }
-
-  public bool MoveCursorLeft()
-  {
-    if (MultilineCursor.Column > 0)
-    {
-      MultilineCursor = new MultilineCursor(MultilineCursor.Line, MultilineCursor.Column - 1);
-      return true;
-    }
-
-    if (MultilineCursor.Line > 0)
-    {
-      MultilineCursor = new MultilineCursor(MultilineCursor.Line - 1, LineList[MultilineCursor.Line - 1].Length);
-      return true;
-    }
-
-    return false;
-  }
-
-  public bool MoveCursorRight()
-  {
-    if (MultilineCursor.Column < LineList[MultilineCursor.Line].Length)
-    {
-      MultilineCursor = new MultilineCursor(MultilineCursor.Line, MultilineCursor.Column + 1);
-      return true;
-    }
-
-    if (MultilineCursor.Line < LineList.Count - 1)
-    {
-      MultilineCursor = new MultilineCursor(MultilineCursor.Line + 1, 0);
-      return true;
-    }
-
-    return false;
-  }
-
-  public void MoveCursorToLineStart()
-  {
-    MultilineCursor = new MultilineCursor(MultilineCursor.Line, 0);
-  }
-
-  public void MoveCursorToLineEnd()
-  {
-    MultilineCursor = new MultilineCursor(MultilineCursor.Line, LineList[MultilineCursor.Line].Length);
-  }
-
-  public void MoveCursorToStart()
-  {
-    MultilineCursor = MultilineCursor.StartMultilineCursor;
-  }
-
-  public void MoveCursorToEnd()
-  {
-    MultilineCursor = new MultilineCursor(LineList.Count - 1, LineList[^1].Length);
   }
 
   public void SetCursor(int line, int column)
@@ -237,22 +122,6 @@ public sealed class MultilineBuffer
 
     position += multilineCursor.Column;
     return position;
-  }
-
-  public int TotalLength
-  {
-    get
-    {
-      if (LineList.Count == 0) return 0;
-      int total = 0;
-      foreach (string line in LineList)
-      {
-        total += line.Length;
-      }
-
-      total += LineList.Count - 1;
-      return total;
-    }
   }
 
   private static string[] SplitLines(string text) =>

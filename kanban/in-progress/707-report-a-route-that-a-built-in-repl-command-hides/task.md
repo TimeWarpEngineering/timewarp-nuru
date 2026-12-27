@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-repl-09:** Built-in REPL commands hide an app's own routes, with no warning.
+- [x] **RR-repl-09:** Built-in REPL commands hide an app's own routes, with no warning.
 
 ## What to do
 

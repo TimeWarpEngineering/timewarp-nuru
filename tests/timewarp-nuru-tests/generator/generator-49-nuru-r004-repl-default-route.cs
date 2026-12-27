@@ -4,6 +4,7 @@
 #:package Microsoft.CodeAnalysis.CSharp
 
 #region Purpose
+// NURU_R006 warns about spellings intercepted by REPL commands without preventing generation.
 // NURU_R004: REPL AutoStartWhenEmpty makes a top-level default route unreachable.
 // The generated interceptor starts the REPL when routeArgs.Length == 0 before user
 // routes are matched, so Map("") / [NuruRoute("")] at the top level can never run.
@@ -391,6 +392,63 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen49NuruR004ReplDefaultRoute
       spans.ShouldContain("\"\"");
       spans.Any(span => span.Contains("NuruRoute", StringComparison.Ordinal)).ShouldBeTrue();
 
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_warn_only_for_spellings_intercepted_by_the_repl()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder([])
+          .AddRepl(options => options.AutoStartWhenEmpty = false)
+          .ConfigureHelp(options => options.ShowReplCommandsInCli = true)
+          .Map("history {count:int?}").WithHandler((int? count) => "recent").AsQuery().Done()
+          .Map("leave").WithAlias("q").WithHandler(() => "leave").AsCommand().Done()
+          .Map("key-bindings show").WithHandler(() => "keys").AsQuery().Done()
+          .Map("exit {code:int}").WithHandler((int code) => "code").AsCommand().Done()
+          .Map("clear cache").WithHandler(() => "cache").AsCommand().Done()
+          .Map("help").WithHandler(() => "custom-help").AsQuery().Done()
+          .WithGroupPrefix("admin")
+            .Map("cls").WithHandler(() => "grouped").AsCommand().Done()
+          .Done()
+          .Build();
+
+        app.RunAsync([]);
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      List<Diagnostic> diagnostics = DiagnosticsWithId(generatorDriverRunResult, "NURU_R006");
+      diagnostics.Count.ShouldBe(3);
+      foreach (string command in new[] { "history", "q", "key-bindings" })
+      {
+        Diagnostic diagnostic = diagnostics.Single(candidateDiagnostic => candidateDiagnostic.GetMessage(CultureInfo.InvariantCulture).Contains($"'{command}'", StringComparison.Ordinal));
+        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
+        diagnostic.Location.IsInSource.ShouldBeTrue();
+      }
+
+      string generated = GeneratedSource(generatorDriverRunResult);
+      generated.ShouldContain("custom-help");
+      generated.ShouldContain("Show REPL key bindings");
+      generated.ShouldNotContain("Show REPL help");
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_allow_builtin_names_without_repl()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder([])
+          .Map("history").WithHandler(() => "recent").AsQuery().Done()
+          .Build();
+
+        app.RunAsync([]);
+        """;
+
+      GeneratorDriverRunResult generatorDriverRunResult = RunNuruGenerator(Source);
+      DiagnosticsWithId(generatorDriverRunResult, "NURU_R006").ShouldBeEmpty();
+      GeneratedSource(generatorDriverRunResult).ShouldContain("recent");
       await Task.CompletedTask;
     }
 

@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// - Validators run in a fixed order: overlap, REPL default route (R004), reserved json-args (R005), unknown
+// - Validators run in a fixed order: overlap, REPL conflicts (R004, R006), reserved json-args (R005), unknown
 //   type constraint (S010), service validation, then extension-method validation (NURU052).
 // - Extension-method validation runs only when extension method calls were detected during service
 //   extraction.

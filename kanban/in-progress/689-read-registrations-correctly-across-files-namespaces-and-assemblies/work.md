@@ -20,7 +20,7 @@ Read registrations correctly across files, namespaces and assemblies
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 - Confirmed all four findings against the claimed tree. The type extraction helper now lives in service-extractor.type-resolution.cs.
@@ -55,9 +55,10 @@ The generator now binds partial declarations in their own files and keeps servic
 ### Review
 
 - Round 1 (effort 3, roster `general`) reviewed 40eb7279e. No bugs. The four recommendations are implemented as the card asks, and the restatement matches the card.
-- Open for a fix pass: M1 (suggestion), M2 (suggestion), M3 (nit). M4 (nit) is `wontfix`: constructed trigger, no observable failure.
-- Disposition: pending the fix pass. The round is under `review/round-1/`.
-
+- Round 1 opened M1 (suggestion), M2 (suggestion) and M3 (nit) for a fix pass. M4 (nit) is `wontfix`: constructed trigger, no observable failure.
+- Round 2 (effort 2, roster `general`) reviewed the fix delta 40eb7279e..4b8b75575. M1, M2 and M3 are fixed. No new findings.
+- Final counts: 0 open, 3 fixed (2 suggestions, 1 nit), 1 wontfix (nit).
+- Disposition: `accepted-exceptions`, for M4 only. The rounds are under `review/round-1/` and `review/round-2/`.
 - Fix pass addressed M1 by documenting supplied instances and updating the diagnostic title and extractor comments.
 - M2 removed three unused ServiceDefinition helpers after confirming no callers in source or tests.
 - M3 routed logging and HTTP client method groups through ForNode. Only the helper now calls `semanticModel.Compilation.GetSemanticModel` in the analyzer.

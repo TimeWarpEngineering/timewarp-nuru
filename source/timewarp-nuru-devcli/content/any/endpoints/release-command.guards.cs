@@ -1,8 +1,7 @@
 #region Purpose
 // ReleaseCommand.Handler steps split out of Handle: the tag-availability guard, the
 // check-version publish-state gate, the release-target walk, the release-target attestation
-// guard and the tag/push/gh release create execution. Guard helpers print their own refusal and return false;
-// Handle sets the exit code.
+// guard and the tag/push/gh release create execution. Guards return verdicts to Handle for output and exit status.
 #endregion
 #region Design
 // CheckTagAvailableAsync: the tag must be absent locally and on origin. A non-zero local
@@ -13,12 +12,10 @@
 // packable projects. Ids are validated against the NuGet id grammar before any HTTP call. The
 // lookup fails closed: an unreachable or erroring feed is refused, never read as "not yet
 // published". A version on no declared feed while a declared GitHub Packages feed was unreadable
-// is refused with that feed's own message, not the already-released one. Then the 3-state publish
-// classification (None proceeds; Partial and All refuse) decides.
+// is refused with that feed's own message, not the already-released one. Only a new version passes.
 //
 // CheckTargetAttestedAsync: the mode comes from the repo's attestation config as the release job
-// resolves it; mode Off skips verification. A warn verdict prints and passes, a refusal returns
-// false. Verification errors print and refuse.
+// resolves it; mode Off skips verification. Warnings pass. Verification errors refuse.
 //
 // ExecuteReleaseAsync: tag locally, push, then gh release create. A push failure deletes the
 // local tag (nothing is public yet). A release-create failure after the push keeps the tag, since
@@ -30,8 +27,7 @@
 // probe dispatch run is printed as skipped and the commit is walked like one with no run. Changed
 // paths are listed with --no-renames so a move from source/ into kanban/ still shows the source/
 // path, whatever diff.renames is set to. The walk stops at the first releasable commit or the
-// first commit touching a path outside kanban/. Returns null after printing the error when git or
-// gh fails.
+// first commit touching a path outside kanban/. Git and gh failures return a refusal.
 #endregion
 
 namespace DevCli;
@@ -40,7 +36,7 @@ internal sealed partial class ReleaseCommand
 {
   internal sealed partial class Handler
   {
-    private async Task<bool> CheckTagAvailableAsync(string tag, CancellationToken cancellationToken)
+    private static async Task<GuardVerdict> CheckTagAvailableAsync(string tag, CancellationToken cancellationToken)
     {
       CommandOutput localTagCommandOutput = await Shell.Builder("git")
         .WithArguments("rev-parse", "-q", "--verify", $"refs/tags/{tag}")
@@ -59,8 +55,7 @@ internal sealed partial class ReleaseCommand
       }
       else
       {
-        Terminal.WriteErrorLine($"Error: could not check for local tag {tag}.\n{localTagCommandOutput.Stderr.Trim()}");
-        return false;
+        return GuardVerdict.Fail($"could not check for local tag {tag}.\n{localTagCommandOutput.Stderr.Trim()}");
       }
 
       CommandOutput remoteTagCommandOutput = await Shell.Builder("git")
@@ -71,8 +66,7 @@ internal sealed partial class ReleaseCommand
 
       if (remoteTagCommandOutput.ExitCode != 0)
       {
-        Terminal.WriteErrorLine($"Error: could not check for remote tag {tag}.\n{remoteTagCommandOutput.Stderr.Trim()}");
-        return false;
+        return GuardVerdict.Fail($"could not check for remote tag {tag}.\n{remoteTagCommandOutput.Stderr.Trim()}");
       }
 
       bool existsOnRemote = !string.IsNullOrWhiteSpace(remoteTagCommandOutput.Stdout);
@@ -80,15 +74,13 @@ internal sealed partial class ReleaseCommand
       GuardVerdict tagGuardVerdict = ReleaseGuard.CheckTagAvailability(tag, existsLocally, existsOnRemote);
       if (!tagGuardVerdict.Ok)
       {
-        Terminal.WriteErrorLine($"Error: {tagGuardVerdict.Reason}");
-        return false;
+        return tagGuardVerdict;
       }
 
-      Terminal.WriteLine($"✓ tag {tag} available".Green());
-      return true;
+      return new(true, $"✓ tag {tag} available".Green());
     }
 
-    private async Task<bool> CheckNotYetPublishedAsync
+    private async Task<GuardVerdict> CheckNotYetPublishedAsync
     (
       RepoConfig repoConfig,
       string? repoRoot,
@@ -97,100 +89,33 @@ internal sealed partial class ReleaseCommand
       CancellationToken cancellationToken
     )
     {
-      string? packageInput = repoConfig.CheckVersionConfig?.Packages;
-      IReadOnlyList<string> packages;
+      CheckVersionService checkVersionService = new(NuGetVersionService, PackableProjectService);
+      CheckVersionResult checkVersionResult = await checkVersionService.CheckAsync(
+        repoRoot, version, repoConfig.CheckVersionConfig?.Packages, packageFeedsResolution, cancellationToken).ConfigureAwait(false);
 
-      if (packageInput is not null)
+      return checkVersionResult.CheckVersionOutcome switch
       {
-        packages = PublishStateClassifier.ParsePackageList(packageInput);
-      }
-      else if (repoRoot is not null)
-      {
-        IReadOnlyList<PackableProject> packableProjects = await PackableProjectService
-          .GetPackableProjectsAsync(repoRoot, cancellationToken)
-          .ConfigureAwait(false);
-
-        packages = [.. packableProjects.Select(packableProject => packableProject.PackageId)];
-      }
-      else
-      {
-        packages = [];
-      }
-
-      if (packages.Count == 0)
-      {
-        Terminal.WriteErrorLine("Error: no packable projects found under source/ and no packages configured. Use checkVersionConfig.packages in dev.jsonc.");
-        return false;
-      }
-
-      List<string> invalidPackages = [.. packages.Where(p => !NuGetVersionService.IsValidPackageId(p))];
-      if (invalidPackages.Count > 0)
-      {
-        Terminal.WriteErrorLine($"Error: invalid NuGet package id(s): {string.Join(", ", invalidPackages)}");
-        return false;
-      }
-
-      List<string> alreadyPublished = [];
-      foreach (string pkg in packages)
-      {
-        PackageFeedLookup packageFeedLookup;
-        try
-        {
-          packageFeedLookup = await NuGetVersionService
-            .LookupAsync(pkg, packageFeedsResolution.ResolvedPackageFeeds, cancellationToken)
-            .ConfigureAwait(false);
-        }
-        catch (HttpRequestException httpRequestException)
-        {
-          Terminal.WriteErrorLine($"Error: NuGet lookup for '{pkg}' failed: {httpRequestException.Message}");
-          Terminal.WriteErrorLine("  Cannot determine whether this version is already published; refusing to release. Retry when NuGet is reachable.");
-          return false;
-        }
-
-        PackagePublishVerdict packagePublishVerdict = packageFeedLookup.Check(version);
-
-        if (packagePublishVerdict == PackagePublishVerdict.Unknown)
-        {
-          foreach (string line in packageFeedLookup.FormatUnknownRefusal(version))
-          {
-            Terminal.WriteErrorLine(line);
-          }
-
-          return false;
-        }
-
-        if (packagePublishVerdict == PackagePublishVerdict.Published)
-        {
-          alreadyPublished.Add(pkg);
-        }
-      }
-
-      PublishState publishState = PublishStateClassifier.Classify(packages.Count, alreadyPublished.Count);
-
-      GuardVerdict publishGuardVerdict = ReleaseGuard.CheckPublishState(publishState, version);
-      if (!publishGuardVerdict.Ok)
-      {
-        Terminal.WriteErrorLine($"Error: {publishGuardVerdict.Reason}");
-        return false;
-      }
-
-      Terminal.WriteLine($"✓ version {version} not yet published".Green());
-      return true;
+        CheckVersionOutcome.NewVersion => new(true, $"✓ version {version} not yet published".Green()),
+        CheckVersionOutcome.PartiallyPublished => ReleaseGuard.CheckPublishState(PublishState.Partial, version),
+        CheckVersionOutcome.AlreadyReleased => ReleaseGuard.CheckPublishState(PublishState.All, version),
+        _ => GuardVerdict.Fail(checkVersionResult.Error!)
+      };
     }
 
-    private async Task<bool> CheckTargetAttestedAsync
+    private static async Task<GuardVerdict> CheckTargetAttestedAsync
     (
       RepoConfig repoConfig,
       string? repoRoot,
       string targetSha,
       string headSha,
+      List<string> notes,
       CancellationToken cancellationToken
     )
     {
       (AttestationMode attestationMode, string? modeWarning) = ReleaseAttestationGuard.ResolveReleaseMode(repoConfig.AttestationConfig?.Mode);
       if (modeWarning is not null)
       {
-        Terminal.WriteLine(modeWarning.Yellow());
+        notes.Add(modeWarning.Yellow());
       }
 
       AttestationVerifyOutcome? attestationVerifyOutcome = null;
@@ -204,40 +129,20 @@ internal sealed partial class ReleaseCommand
         }
         catch (InvalidOperationException invalidOperationException)
         {
-          Terminal.WriteErrorLine($"Error: {invalidOperationException.Message}");
-          return false;
+          return GuardVerdict.Fail(invalidOperationException.Message);
         }
       }
 
       ReleaseAttestationGuardVerdict releaseAttestationGuardVerdict = ReleaseAttestationGuard.Check(attestationMode, targetSha, headSha, attestationVerifyOutcome);
 
-      switch (releaseAttestationGuardVerdict.ReleaseAttestationGuardKind)
+      IReadOnlyList<string> lines = releaseAttestationGuardVerdict.Lines;
+      return releaseAttestationGuardVerdict.ReleaseAttestationGuardKind switch
       {
-        case ReleaseAttestationGuardKind.Pass:
-          Terminal.WriteLine(releaseAttestationGuardVerdict.Lines[0].Green());
-          return true;
-
-        case ReleaseAttestationGuardKind.Skipped:
-          Terminal.WriteLine(releaseAttestationGuardVerdict.Lines[0]);
-          return true;
-
-        case ReleaseAttestationGuardKind.Warn:
-          foreach (string line in releaseAttestationGuardVerdict.Lines)
-          {
-            Terminal.WriteLine(line.Yellow());
-          }
-
-          return true;
-
-        default:
-          Terminal.WriteErrorLine($"Error: {releaseAttestationGuardVerdict.Lines[0]}");
-          foreach (string line in releaseAttestationGuardVerdict.Lines.Skip(1))
-          {
-            Terminal.WriteErrorLine(line);
-          }
-
-          return false;
-      }
+        ReleaseAttestationGuardKind.Pass => new(true, lines[0].Green()),
+        ReleaseAttestationGuardKind.Skipped => new(true, lines[0]),
+        ReleaseAttestationGuardKind.Warn => new(true, string.Join("\n", lines.Select(line => line.Yellow()))),
+        _ => GuardVerdict.Fail(string.Join("\n", lines))
+      };
     }
 
     private async Task ExecuteReleaseAsync
@@ -307,7 +212,7 @@ internal sealed partial class ReleaseCommand
       Terminal.WriteLine($"✓ Released {tag}".Green());
     }
 
-    private async Task<ReleaseTargetVerdict?> LocateReleaseTargetAsync(string headSha, CancellationToken cancellationToken)
+    private static async Task<ReleaseTargetVerdict> LocateReleaseTargetAsync(string headSha, List<string> notes, CancellationToken cancellationToken)
     {
       CommandOutput revListCommandOutput = await Shell.Builder("git")
         .WithArguments("rev-list", "--first-parent", $"--max-count={ReleaseGuard.ReleaseTargetWalkLimit}", headSha)
@@ -317,8 +222,7 @@ internal sealed partial class ReleaseCommand
 
       if (revListCommandOutput.ExitCode != 0)
       {
-        Terminal.WriteErrorLine($"Error: git rev-list failed.\n{revListCommandOutput.Stderr.Trim()}");
-        return null;
+        return ReleaseTargetVerdict.Fail($"git rev-list failed.\n{revListCommandOutput.Stderr.Trim()}");
       }
 
       string[] shas = revListCommandOutput.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -329,8 +233,7 @@ internal sealed partial class ReleaseCommand
         GhRunListResult ghRunListResult = await CiRunLookup.ListRunsAsync(sha, cancellationToken).ConfigureAwait(false);
         if (!ghRunListResult.Success)
         {
-          Terminal.WriteErrorLine($"Error: gh run list failed.\n{ghRunListResult.Output.Stderr.Trim()}");
-          return null;
+          return ReleaseTargetVerdict.Fail($"gh run list failed.\n{ghRunListResult.Output.Stderr.Trim()}");
         }
 
         IReadOnlyList<CiRunSummary> candidateRuns = CiRunLookup.Candidates(ghRunListResult.Runs, sha);
@@ -345,8 +248,7 @@ internal sealed partial class ReleaseCommand
 
           if (artifactsCommandOutput.ExitCode != 0)
           {
-            Terminal.WriteErrorLine($"Error: could not list the artifacts of CI run {ciRunSummary.DatabaseId}.\n{artifactsCommandOutput.Stderr.Trim()}");
-            return null;
+            return ReleaseTargetVerdict.Fail($"could not list the artifacts of CI run {ciRunSummary.DatabaseId}.\n{artifactsCommandOutput.Stderr.Trim()}");
           }
 
           RunArtifactListResponse? runArtifactListResponse = System.Text.Json.JsonSerializer.Deserialize(artifactsCommandOutput.Stdout, DevCliJsonContext.Default.RunArtifactListResponse);
@@ -358,7 +260,7 @@ internal sealed partial class ReleaseCommand
             break;
           }
 
-          Terminal.WriteLine($"  {skipLine} at {ShortSha(sha)}".Yellow());
+          notes.Add($"  {skipLine} at {ShortSha(sha)}".Yellow());
         }
 
         if (releasableRunId is not null)
@@ -375,8 +277,7 @@ internal sealed partial class ReleaseCommand
 
         if (diffCommandOutput.ExitCode != 0)
         {
-          Terminal.WriteErrorLine($"Error: could not list the paths changed by {sha}.\n{diffCommandOutput.Stderr.Trim()}");
-          return null;
+          return ReleaseTargetVerdict.Fail($"could not list the paths changed by {sha}.\n{diffCommandOutput.Stderr.Trim()}");
         }
 
         string[] changedPaths = diffCommandOutput.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

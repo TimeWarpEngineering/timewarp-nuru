@@ -154,15 +154,16 @@ internal sealed partial class ReleasePipeline(
       terminal.WriteLine("===============================================================================");
       terminal.WriteLine("  Step 2/6: Check Version");
       terminal.WriteLine("===============================================================================");
-      CheckVersionCommand.Handler checkVersionHandler = new(terminal, nuGetVersionService, repoConfigService, packableProjectService)
-      {
-        PinnedReleaseVersion = pinnedVersion
-      };
-      await checkVersionHandler.Handle(new CheckVersionCommand(), CancellationToken.None);
+      RepoConfig repoConfig = await repoConfigService.GetConfigAsync(CancellationToken.None).ConfigureAwait(false);
+      CheckVersionConfig? checkVersionConfig = repoConfig.CheckVersionConfig;
+      CheckVersionService checkVersionService = new(nuGetVersionService, packableProjectService);
+      CheckVersionResult checkVersionResult = await checkVersionService.CheckAsync(
+        repoRoot, propsVersion, checkVersionConfig?.Packages, PackageFeedsResolver.Resolve(checkVersionConfig?.Feeds), CancellationToken.None).ConfigureAwait(false);
 
-      if (Environment.ExitCode != 0)
+      string? abortReason = CheckVersionGate(terminal, checkVersionResult, pinnedVersion);
+      if (abortReason is not null)
       {
-        AbortPipeline(CheckVersionAbort.FormatAbortReason(checkVersionHandler.LastCheckVersionOutcome, checkVersionHandler.GitHubPackageFeedUnreadableException));
+        AbortPipeline(abortReason);
         return WorkflowStageSpan.Result.Stop(WorkflowStageSpan.PipelineAbort);
       }
 
@@ -329,5 +330,17 @@ internal sealed partial class ReleasePipeline(
     terminal.WriteLine("===============================================================================");
     terminal.WriteLine("  Pipeline SUCCEEDED - Packages published");
     terminal.WriteLine("===============================================================================");
+  }
+
+  internal static string? CheckVersionGate(ITerminal terminal, CheckVersionResult checkVersionResult, string? pinnedVersion)
+  {
+    bool retrySymbols = pinnedVersion is not null && pinnedVersion == checkVersionResult.Version;
+    CheckVersionReport.Write(terminal, checkVersionResult, retrySymbols);
+    return checkVersionResult.CheckVersionOutcome switch
+    {
+      CheckVersionOutcome.NewVersion or CheckVersionOutcome.PartiallyPublished => null,
+      CheckVersionOutcome.AlreadyReleased => retrySymbols ? null : "version already released",
+      _ => checkVersionResult.AbortReason ?? "check-version failed"
+    };
   }
 }

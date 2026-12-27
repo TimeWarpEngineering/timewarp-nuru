@@ -250,17 +250,37 @@ public class TwoFeedLookupTests
 
   public static async Task Abort_reason_names_the_feed_not_already_released()
   {
-    PackageFeedUnreadableException failurePackageFeedUnreadableException = new("forbidden", innerException: null, HttpStatusCode.Forbidden);
+    FeedStub feedStub = new() { GitHubPackages = _ => new HttpResponseMessage(HttpStatusCode.Forbidden) };
+    using NuGetVersionService nuGetVersionService = feedStub.CreateService();
+    using TestTerminal testTerminal = new();
+    CheckVersionService checkVersionService = new(nuGetVersionService, new PackableProjectService(testTerminal));
+    CheckVersionResult checkVersionResult = await checkVersionService.CheckAsync(
+      null, "1.0.0", "TimeWarp.Nuru", PackageFeedsResolver.Resolve("nuget.org,github-packages"), CancellationToken.None);
 
-    string reason = CheckVersionAbort.FormatAbortReason(CheckVersionOutcome.GitHubPackagesUnreadable, failurePackageFeedUnreadableException);
-
+    checkVersionResult.CheckVersionOutcome.ShouldBe(CheckVersionOutcome.LookupFailed);
+    string reason = checkVersionResult.AbortReason!;
     reason.ShouldContain(NuGetVersionService.GitHubPackagesServiceIndexUrl);
     reason.ShouldContain("HTTP 403 Forbidden");
     reason.ShouldContain("packages: read");
     reason.ShouldNotContain("already released");
-    CheckVersionAbort.FormatAbortReason(CheckVersionOutcome.AlreadyReleased, null).ShouldBe("version already released");
-    CheckVersionAbort.FormatAbortReason(CheckVersionOutcome.NuGetOrgLookupFailed, null).ShouldNotContain("already released");
-    await Task.CompletedTask;
+  }
+
+  public static async Task Highest_version_across_packages_overrides_partial_publish()
+  {
+    FeedStub feedStub = new()
+    {
+      GitHubPackages = id => id == "timewarp.taratibu" ? FeedStub.Versions("1.0.0") : FeedStub.Versions("2.0.0")
+    };
+    using NuGetVersionService nuGetVersionService = feedStub.CreateService();
+    using TestTerminal testTerminal = new();
+    CheckVersionService checkVersionService = new(nuGetVersionService, new PackableProjectService(testTerminal));
+    PackageFeedsResolution packageFeedsResolution = PackageFeedsResolver.Resolve("github-packages");
+    CheckVersionResult checkVersionResult = await checkVersionService.CheckAsync(null, "1.0.0", "TimeWarp.Taratibu,TimeWarp.Nuru", packageFeedsResolution, CancellationToken.None);
+    checkVersionResult.CheckVersionOutcome.ShouldBe(CheckVersionOutcome.Behind);
+    checkVersionResult.Latest.ShouldBe("2.0.0");
+    (await checkVersionService.CheckAsync(null, "2.0.0", "TimeWarp.Taratibu,TimeWarp.Nuru", packageFeedsResolution, CancellationToken.None)).CheckVersionOutcome.ShouldBe(CheckVersionOutcome.PartiallyPublished);
+    (await checkVersionService.CheckAsync(null, "3.0.0", "TimeWarp.Taratibu", packageFeedsResolution, CancellationToken.None)).CheckVersionOutcome.ShouldBe(CheckVersionOutcome.NewVersion);
+    (await checkVersionService.CheckAsync(null, "3.0.0", ",", packageFeedsResolution, CancellationToken.None)).CheckVersionOutcome.ShouldBe(CheckVersionOutcome.NoPackages);
   }
 
   private sealed class FeedStub : HttpMessageHandler

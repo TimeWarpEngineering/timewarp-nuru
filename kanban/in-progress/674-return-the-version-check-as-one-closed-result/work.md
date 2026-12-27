@@ -1,0 +1,40 @@
+## Goal (implementer restatement)
+
+Return the version check as one closed result
+
+- **RR-devcli-10:** Constructed: check-version says "safe to release" for a version below the latest one.
+- **RR-devcli-15:** Results travel through the process exit code, and two commands repeat the version check.
+- One service returns: new, partly published, all published, lookup failed, no packages, or behind. `check-version`, `release` and the release job each switch on it.
+- "Behind the latest version" fails. Widen the Purpose region of `check-version` to say so.
+- **Fix:** fail when the source version is lower than the latest one. The Purpose region claims only "has not already been released", so widen it in the same change.
+
+- **Fix:** one service that returns a closed outcome: new, partly published, all published, lookup failed, or no packages. Both commands and the release job switch on it. Give the guards of `dev release` the same shape: an ordered list of steps that each return a verdict, with one place that prints and sets the exit code.
+- This does not propose a Ramani machine. Task 568 evaluated one for this pipeline and decided "not now", because the steps are a straight line and the lasting state is outside the process. The code still fits that reason.
+
+- Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+Confirmed the duplicate feed loops, the pipeline exit-code read and the missing lower-version refusal in the shared DevCli sources after task 673.
+
+The focused run first caught identifier and nullability diagnostics. Compiling the CLI also identified three guards that could be static and a nested conditional. Fixed these before the passing runs below.
+
+## Results
+
+A single version check now compares the source with the highest version across packages and declared feeds. An older version fails even if it would otherwise qualify for a partial push or a pinned symbol retry. Both commands and the release job consume the six outcomes directly. The release guards run in order and report their verdicts through one loop.
+
+### How to validate
+
+Smoke with the following commands. The five files ran together in one invocation of `./bin/dev test`.
+
+- `./bin/dev build` passed.
+- `dotnet run --file tools/dev-cli/dev.cs -- --help` compiled the shared CLI endpoints and passed.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/check-version-04-endpoint-zero-package.cs` passed 1 test.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/check-version-07-endpoint-fail-closed.cs` passed 12 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/check-version-07b-endpoint-declared-feeds.cs` passed 2 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/check-version-09-two-feed-lookup.cs` passed 17 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/release-01-guard-matrix.cs` passed 38 tests.
+- `ganda repo audit --fix` passed 48 checks with 0 failures. Warnings covered one live task skipped after a store read failure and 104 unmatched paths.
+
+Expect an older source version to exit 1 without reporting it safe. An equal, fully published version permits a symbol retry only at the matching pin. A failed feed lookup names the cause. No release was attempted.

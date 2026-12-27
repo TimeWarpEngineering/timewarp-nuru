@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-devcli-10:** Constructed: check-version says "safe to release" for a version below the latest one.
-- [ ] **RR-devcli-15:** Results travel through the process exit code, and two commands repeat the version check.
+- [x] **RR-devcli-10:** Constructed: check-version says "safe to release" for a version below the latest one.
+- [x] **RR-devcli-15:** Results travel through the process exit code, and two commands repeat the version check.
 
 ## What to do
 

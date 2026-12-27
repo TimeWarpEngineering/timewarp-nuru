@@ -6,18 +6,8 @@
 // Search is SQLite FTS5 over pattern, description and CLI name, kept in step with the endpoints table
 // by insert, update and delete triggers, so writers touch only endpoints. Indexing a CLI replaces all
 // of its rows in one transaction, so a failed rebuild leaves the previous index intact. Schema
-// creation is idempotent and lazy (InitializeAsync runs on first use), and a column added after the
-// first release (clis.cli_path) is migrated in place; old rows keep a null path and rebuild falls
-// back to the CLI name (rebuild runs the stored cli_path, not the capabilities name). Each endpoint's
-// group_path is stored space-separated and its full JSON is kept in endpoint_json. The data source is injectable (":memory:") so tests never open the real
-// ~/.nuru database. The class owns its connection and is disposed by its container.
-#endregion
-
-#region Open Questions
-// Q1 (2026-11-14, claude): ClearIndexAsync deletes from endpoints and clis as two separate commands
-//     with no transaction, while ClearCliAsync and IndexCliAsync use one. Is the lack of a
-//     transaction in the clear-all path intended, or should a failure between the two deletes be
-//     unable to leave clis rows without endpoints?
+// creation is lazy. The unversioned cache stored JSON and may lack cli_path, so discard it once.
+// The data source is injectable (":memory:") so tests never open the real ~/.nuru database.
 #endregion
 
 namespace TimeWarp.Nuru.Search.Services;
@@ -63,30 +53,39 @@ public sealed partial class SearchIndex : IAsyncDisposable
 
   private async Task CreateSchemaAsync(CancellationToken cancellationToken)
   {
-    string createClisTable = """
+    await using DbTransaction dbTransaction = await SqliteConnection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+    await using SqliteCommand sqliteCommand = SqliteConnection.CreateCommand();
+    sqliteCommand.Transaction = (SqliteTransaction)dbTransaction;
+    sqliteCommand.CommandText = "PRAGMA user_version";
+    if (await sqliteCommand.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is 0L)
+    {
+      sqliteCommand.CommandText = """
+        DROP TABLE IF EXISTS endpoints_fts;
+        DROP TABLE IF EXISTS endpoints;
+        DROP TABLE IF EXISTS clis;
+        PRAGMA user_version = 1;
+        """;
+      await sqliteCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    sqliteCommand.CommandText = """
       CREATE TABLE IF NOT EXISTS clis (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL UNIQUE,
         cli_path TEXT,
         version TEXT NOT NULL,
-        indexed_at TEXT NOT NULL,
-        capabilities_json TEXT NOT NULL
-      )
-      """;
+        indexed_at TEXT NOT NULL
+      );
 
-    string createEndpointsTable = """
       CREATE TABLE IF NOT EXISTS endpoints (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         cli_name TEXT NOT NULL,
         pattern TEXT NOT NULL,
         description TEXT,
         group_path TEXT NOT NULL,
-        endpoint_json TEXT NOT NULL,
         FOREIGN KEY (cli_name) REFERENCES clis(name) ON DELETE CASCADE
-      )
-      """;
+      );
 
-    string createFtsTable = """
       CREATE VIRTUAL TABLE IF NOT EXISTS endpoints_fts USING fts5(
         pattern,
         description,
@@ -94,100 +93,38 @@ public sealed partial class SearchIndex : IAsyncDisposable
         content='endpoints',
         content_rowid='id',
         tokenize='porter unicode61'
-      )
-      """;
+      );
 
-    string createInsertTrigger = """
       CREATE TRIGGER IF NOT EXISTS endpoints_ai AFTER INSERT ON endpoints BEGIN
         INSERT INTO endpoints_fts(rowid, pattern, description, cli_name)
         VALUES (new.id, new.pattern, COALESCE(new.description, ''), new.cli_name);
-      END
-      """;
+      END;
 
-    string createDeleteTrigger = """
       CREATE TRIGGER IF NOT EXISTS endpoints_ad AFTER DELETE ON endpoints BEGIN
         INSERT INTO endpoints_fts(endpoints_fts, rowid, pattern, description, cli_name)
         VALUES ('delete', old.id, old.pattern, COALESCE(old.description, ''), old.cli_name);
-      END
-      """;
+      END;
 
-    string createUpdateTrigger = """
       CREATE TRIGGER IF NOT EXISTS endpoints_au AFTER UPDATE ON endpoints BEGIN
         INSERT INTO endpoints_fts(endpoints_fts, rowid, pattern, description, cli_name)
         VALUES ('delete', old.id, old.pattern, COALESCE(old.description, ''), old.cli_name);
         INSERT INTO endpoints_fts(rowid, pattern, description, cli_name)
         VALUES (new.id, new.pattern, COALESCE(new.description, ''), new.cli_name);
-      END
+      END;
       """;
-
-    await using (SqliteCommand sqliteCommand = SqliteConnection.CreateCommand())
-    {
-      sqliteCommand.CommandText = createClisTable;
-      await sqliteCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    await using (SqliteCommand sqliteCommand = SqliteConnection.CreateCommand())
-    {
-      sqliteCommand.CommandText = createEndpointsTable;
-      await sqliteCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    await using (SqliteCommand sqliteCommand = SqliteConnection.CreateCommand())
-    {
-      sqliteCommand.CommandText = createFtsTable;
-      await sqliteCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    await using (SqliteCommand sqliteCommand = SqliteConnection.CreateCommand())
-    {
-      sqliteCommand.CommandText = createInsertTrigger;
-      await sqliteCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    await using (SqliteCommand sqliteCommand = SqliteConnection.CreateCommand())
-    {
-      sqliteCommand.CommandText = createDeleteTrigger;
-      await sqliteCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    await using (SqliteCommand sqliteCommand = SqliteConnection.CreateCommand())
-    {
-      sqliteCommand.CommandText = createUpdateTrigger;
-      await sqliteCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    await EnsureCliPathColumnAsync(cancellationToken).ConfigureAwait(false);
-  }
-
-  private async Task EnsureCliPathColumnAsync(CancellationToken cancellationToken)
-  {
-    await using (SqliteCommand sqliteCommand = SqliteConnection.CreateCommand())
-    {
-      sqliteCommand.CommandText = "SELECT COUNT(*) FROM pragma_table_info('clis') WHERE name = 'cli_path'";
-      long count = (long)(await sqliteCommand.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0L);
-
-      if (count > 0)
-      {
-        return;
-      }
-    }
-
-    await using SqliteCommand alterSqliteCommand = SqliteConnection.CreateCommand();
-    alterSqliteCommand.CommandText = "ALTER TABLE clis ADD COLUMN cli_path TEXT";
-    await alterSqliteCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    await sqliteCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    await dbTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
   }
 
   public async Task IndexCliAsync(
     string cliName,
     string version,
-    string capabilitiesJson,
     IReadOnlyList<EndpointCapability> endpoints,
     string? cliPath = null,
     CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(cliName);
     ArgumentNullException.ThrowIfNull(version);
-    ArgumentNullException.ThrowIfNull(capabilitiesJson);
     ArgumentNullException.ThrowIfNull(endpoints);
 
     if (!Initialized)
@@ -205,14 +142,13 @@ public sealed partial class SearchIndex : IAsyncDisposable
       {
         sqliteCommand.Transaction = (SqliteTransaction)dbTransaction;
         sqliteCommand.CommandText = """
-          INSERT OR REPLACE INTO clis (name, cli_path, version, indexed_at, capabilities_json)
-          VALUES ($name, $cliPath, $version, $indexedAt, $capabilitiesJson)
+          INSERT OR REPLACE INTO clis (name, cli_path, version, indexed_at)
+          VALUES ($name, $cliPath, $version, $indexedAt)
           """;
         sqliteCommand.Parameters.AddWithValue("$name", cliName);
         sqliteCommand.Parameters.AddWithValue("$cliPath", cliPath ?? (object)DBNull.Value);
         sqliteCommand.Parameters.AddWithValue("$version", version);
-        sqliteCommand.Parameters.AddWithValue("$indexedAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-        sqliteCommand.Parameters.AddWithValue("$capabilitiesJson", capabilitiesJson);
+        sqliteCommand.Parameters.AddWithValue("$indexedAt", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
         await sqliteCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
       }
 
@@ -258,14 +194,13 @@ public sealed partial class SearchIndex : IAsyncDisposable
     await using SqliteCommand sqliteCommand = SqliteConnection.CreateCommand();
     sqliteCommand.Transaction = (SqliteTransaction)dbTransaction;
     sqliteCommand.CommandText = """
-      INSERT INTO endpoints (cli_name, pattern, description, group_path, endpoint_json)
-      VALUES ($cliName, $pattern, $description, $groupPath, $endpointJson)
+      INSERT INTO endpoints (cli_name, pattern, description, group_path)
+      VALUES ($cliName, $pattern, $description, $groupPath)
       """;
     sqliteCommand.Parameters.AddWithValue("$cliName", cliName);
     sqliteCommand.Parameters.AddWithValue("$pattern", endpointCapability.Pattern);
     sqliteCommand.Parameters.AddWithValue("$description", endpointCapability.Description ?? (object)DBNull.Value);
     sqliteCommand.Parameters.AddWithValue("$groupPath", string.Join(" ", endpointCapability.GroupPath));
-    sqliteCommand.Parameters.AddWithValue("$endpointJson", JsonSerializer.Serialize(endpointCapability, SearchIndexJsonContext.Default.EndpointCapability));
     await sqliteCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
   }
 
@@ -294,7 +229,7 @@ public sealed partial class SearchIndex : IAsyncDisposable
       {
         Name = sqliteDataReader.GetString(0),
         Version = sqliteDataReader.GetString(1),
-        IndexedAt = DateTime.Parse(sqliteDataReader.GetString(2), CultureInfo.InvariantCulture),
+        IndexedAt = DateTimeOffset.Parse(sqliteDataReader.GetString(2), CultureInfo.InvariantCulture),
         EndpointCount = sqliteDataReader.GetInt32(3),
         CliPath = await sqliteDataReader.IsDBNullAsync(4, cancellationToken).ConfigureAwait(false) ? null : sqliteDataReader.GetString(4)
       });
@@ -310,13 +245,12 @@ public sealed partial class SearchIndex : IAsyncDisposable
       await InitializeAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    await using DbTransaction dbTransaction = await SqliteConnection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
     await using SqliteCommand sqliteCommand = SqliteConnection.CreateCommand();
-    sqliteCommand.CommandText = "DELETE FROM endpoints";
+    sqliteCommand.Transaction = (SqliteTransaction)dbTransaction;
+    sqliteCommand.CommandText = "DELETE FROM endpoints; DELETE FROM clis;";
     await sqliteCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-
-    await using SqliteCommand deleteClisSqliteCommand = SqliteConnection.CreateCommand();
-    deleteClisSqliteCommand.CommandText = "DELETE FROM clis";
-    await deleteClisSqliteCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    await dbTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
     LogClearedAll(Logger);
   }
@@ -367,14 +301,13 @@ public sealed class SearchResult
   public required string Pattern { get; init; }
   public string? Description { get; init; }
   public required string GroupPath { get; init; }
-  public required EndpointCapability EndpointCapability { get; init; }
 }
 
 public sealed class CliInfo
 {
   public required string Name { get; init; }
   public required string Version { get; init; }
-  public required DateTime IndexedAt { get; init; }
+  public required DateTimeOffset IndexedAt { get; init; }
   public required int EndpointCount { get; init; }
 
   public string? CliPath { get; init; }

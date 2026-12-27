@@ -29,22 +29,14 @@ public class SearchVersionFormatterTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<SearchVersionFormatterTests>();
 
-  private static SearchResult CreateResult(string? cliVersion, string groupPath = "", EndpointKind endpointKind = EndpointKind.Command) =>
+  private static SearchResult CreateResult(string? cliVersion, string groupPath = "") =>
     new()
     {
       CliName = "mycli",
       CliVersion = cliVersion,
       Pattern = "deploy {env}",
       Description = "Deploy the thing",
-      GroupPath = groupPath,
-      EndpointCapability = new EndpointCapability
-      {
-        Pattern = "deploy {env}",
-        GroupPath = [],
-        Kind = endpointKind,
-        Parameters = [],
-        Options = []
-      }
+      GroupPath = groupPath
     };
 
   public static async Task Should_print_cli_name_only_without_version_flag()
@@ -61,17 +53,6 @@ public class SearchVersionFormatterTests
     string line = SearchQuery.Handler.FormatResultHeader(CreateResult("1.2.3"), showVersion: true);
 
     line.ShouldBe("  deploy {env} [mycli@1.2.3]");
-
-    await Task.CompletedTask;
-  }
-
-  public static async Task Should_not_print_endpoint_kind_as_version()
-  {
-    string line = SearchQuery.Handler.FormatResultHeader(CreateResult("1.2.3", endpointKind: EndpointKind.Query), showVersion: true);
-
-    line.ShouldNotContain("Query");
-    line.ShouldNotContain("Command");
-    line.ShouldContain("@1.2.3");
 
     await Task.CompletedTask;
   }

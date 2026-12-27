@@ -5,7 +5,7 @@
 
 #region Design
 // `--cli` takes the app name (WithName / capabilities name) or the executable name; both select the same
-// indexed CLI (SearchIndex.ResolveCliNamesAsync). Auto-index runs only when neither matches, and it
+// indexed CLI (SearchIndex.ResolveCliNamesAsync). A newer executable refreshes its entry. A miss
 // resolves the value on PATH, so it needs the executable name. The CLI is stored under its capabilities
 // name with the resolved path, so the same value finds it on the next search without re-indexing.
 // The handler writes the human listing itself and returns Unit: a non-Unit return value would be
@@ -91,11 +91,18 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
 
     private async Task<bool> EnsureCliIndexedAsync(string cliName, CancellationToken cancellationToken)
     {
-      IReadOnlyList<string> indexedNames = await searchIndex.ResolveCliNamesAsync(cliName, cancellationToken).ConfigureAwait(false);
-
-      if (indexedNames.Count > 0)
+      IReadOnlyList<CliInfo> matches = await searchIndex.ResolveClisAsync(cliName, cancellationToken).ConfigureAwait(false);
+      if (matches.Count > 0)
       {
-        LogCliAlreadyIndexed(logger, cliName, string.Join(", ", indexedNames));
+        foreach (CliInfo cliInfo in matches)
+        {
+          if (cliInfo.CliPath is { } path && File.GetLastWriteTimeUtc(path) > cliInfo.IndexedAt
+            && !await AutoIndexAsync(cliInfo.Name, path, cancellationToken).ConfigureAwait(false))
+          {
+            return false;
+          }
+        }
+
         return true;
       }
 
@@ -107,6 +114,11 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
         return false;
       }
 
+      return await AutoIndexAsync(cliName, cliPath, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<bool> AutoIndexAsync(string cliName, string cliPath, CancellationToken cancellationToken)
+    {
       LogAutoIndexingCli(logger, cliName, cliPath);
 
       CliCapabilities? cliCapabilities = await capabilitiesClient.GetCapabilitiesAsync(cliPath, cancellationToken).ConfigureAwait(false);
@@ -120,7 +132,6 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
       await searchIndex.IndexCliAsync(
         cliCapabilities.Name,
         cliCapabilities.Version,
-        cliCapabilities.RawJson,
         cliCapabilities.Endpoints,
         cliPath,
         cancellationToken).ConfigureAwait(false);
@@ -156,9 +167,6 @@ public sealed partial class SearchQuery : SearchGroup, IQuery<Unit>
 
       return string.Empty;
     }
-
-    [LoggerMessage(LogLevel.Debug, "CLI {CliName} already indexed as {IndexedNames}")]
-    private static partial void LogCliAlreadyIndexed(ILogger logger, string cliName, string indexedNames);
 
     [LoggerMessage(LogLevel.Information, "Auto-indexing CLI {CliName} from {CliPath}")]
     private static partial void LogAutoIndexingCli(ILogger logger, string cliName, string cliPath);

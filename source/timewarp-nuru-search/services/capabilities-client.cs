@@ -6,8 +6,7 @@
 // The catalog is obtained by running the CLI with --capabilities rather than reading its assembly, so
 // any Nuru app (AOT or not, any location) can be indexed with no reference to it. A non-zero exit,
 // empty output or invalid JSON returns null and a logged warning, so one broken CLI does not abort an
-// index run. RawJson is kept verbatim because the index stores the full catalog, while only the fields
-// search needs are copied into CliCapabilities (invocation stays in RawJson).
+// index run. A missing executable also returns null so rebuild can continue.
 #endregion
 
 namespace TimeWarp.Nuru.Search.Services;
@@ -27,11 +26,20 @@ public sealed partial class CapabilitiesClient
   {
     ArgumentNullException.ThrowIfNull(cliPath);
 
-    CommandOutput commandOutput = await Shell.Builder(cliPath)
-      .WithArguments("--capabilities")
-      .WithNoValidation()
-      .CaptureAsync(cancellationToken)
-      .ConfigureAwait(false);
+    CommandOutput commandOutput;
+    try
+    {
+      commandOutput = await Shell.Builder(cliPath)
+        .WithArguments("--capabilities")
+        .WithNoValidation()
+        .CaptureAsync(cancellationToken)
+        .ConfigureAwait(false);
+    }
+    catch (System.ComponentModel.Win32Exception win32Exception)
+    {
+      LogStartFailed(Logger, win32Exception, cliPath);
+      return null;
+    }
 
     if (!commandOutput.Success)
     {
@@ -62,8 +70,7 @@ public sealed partial class CapabilitiesClient
         Name = capabilitiesResponse.Name,
         Version = capabilitiesResponse.Version,
         Description = capabilitiesResponse.Description,
-        Endpoints = capabilitiesResponse.Endpoints,
-        RawJson = stdout
+        Endpoints = capabilitiesResponse.Endpoints
       };
     }
     catch (JsonException jsonException)
@@ -72,6 +79,9 @@ public sealed partial class CapabilitiesClient
       return null;
     }
   }
+
+  [LoggerMessage(LogLevel.Warning, "Failed to start CLI {CliPath}")]
+  private static partial void LogStartFailed(ILogger logger, Exception exception, string cliPath);
 
   [LoggerMessage(LogLevel.Warning, "CLI {CliPath} returned exit code {ExitCode}")]
   private static partial void LogCliFailed(ILogger logger, string cliPath, int exitCode);
@@ -92,5 +102,4 @@ public sealed class CliCapabilities
   public required string Version { get; init; }
   public string? Description { get; init; }
   public required IReadOnlyList<EndpointCapability> Endpoints { get; init; }
-  public required string RawJson { get; init; }
 }

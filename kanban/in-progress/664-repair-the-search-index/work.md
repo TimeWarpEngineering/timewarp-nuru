@@ -1,0 +1,42 @@
+## Goal (implementer restatement)
+
+Repair the search index
+
+- **RR-hosts-03:** One missing executable stops index rebuild --all.
+- **RR-hosts-04:** index list prints local time and labels it UTC.
+- **RR-hosts-06:** A crash during index clear leaves CLIs that look indexed but have no endpoints.
+- **RR-hosts-13:** The search index stores JSON that no command reads.
+- **RR-hosts-14:** The search index does not notice an upgraded CLI.
+- Treat a missing program as "no result" in `CapabilitiesClient`, so that `index rebuild --all` continues.
+- Store the index time with its offset. Do this before the next step, which compares it.
+- Index a CLI again when its file is newer than the index. Clear both tables in one transaction.
+- Drop the two JSON columns that no command prints. The index is a cache and can be rebuilt.
+- Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+- Implementation by Codex on 2026-12-27
+
+## Notes
+
+Confirmed the five findings against the claimed tree. Rebuild already skips unresolved paths, but a process start failure could still escape the client. The missing-program test calls the client directly. The rebuild test also puts a missing entry before a working one.
+
+The first open discards the unversioned cache in a transaction. Re-add previously indexed tools with `index rebuild --cli <path>` or search by executable name on PATH. Freshness follows the stored executable timestamp. A change to a separate DLL alone can go undetected.
+
+## Results
+
+Search refreshes a CLI when its executable is newer than the indexed UTC timestamp. Rebuilding all CLIs continues after a missing executable, and clearing the index now removes CLIs and endpoints in one transaction. The new cache drops both JSON columns and rebuilds the schema on first use, so existing tools need to be indexed again.
+
+### How to validate
+
+- Smoke — Index a CLI, search by executable and app name, then upgrade its executable and repeat with `--version`. Run `index list` in a non-UTC zone. Remove one of two executables and run `index rebuild --all`.
+- Expect — Unchanged searches reuse the cache. The upgrade shows the new version. List shows UTC. Rebuild reports one failure and one success. The rollback test forces the second delete to fail and checks both the endpoint count and full-text search.
+- `./bin/dev build` passed after correcting analyzer naming and using a fixed SQL batch.
+- `TZ=Asia/Bangkok ./bin/dev test tests/timewarp-nuru-search-tests/search-0{2,3,5,6,7}-*.cs` ran sequentially. After fixing lambda names in 03 and 06, `TZ=Asia/Bangkok ./bin/dev test tests/timewarp-nuru-search-tests/search-0{3,6}-*.cs` passed.
+- `search-02-version-formatter.cs` passed 4 tests.
+- `search-03-search-index.cs` passed 13 tests.
+- `search-05-search-query-output.cs` passed 4 tests.
+- `search-06-index-rebuild-path.cs` passed 4 tests.
+- `search-07-cli-key.cs` passed 8 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 104 unmatched written paths.

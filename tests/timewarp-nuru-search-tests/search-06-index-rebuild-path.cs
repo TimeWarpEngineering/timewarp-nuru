@@ -13,7 +13,7 @@
 // The fake executable's file name deliberately differs from the capabilities name. "mycli" is not on PATH, so running
 // the capabilities name would fail and leave 1.0.0 in place.
 // `search --cli` takes the capabilities name or the executable file name.
-// An index created before the cli_path column existed must still work.
+// A legacy JSON cache is discarded before storing new entries.
 // Tests use an in-memory index and a fake executable in a temp directory, so ~/.nuru is never touched.
 #endregion
 
@@ -80,11 +80,12 @@ public class IndexRebuildPathTests
       clis[0].CliPath.ShouldBe(Path.GetFullPath(cliPath));
       clis[0].Version.ShouldBe("1.0.0");
 
+      await searchIndex.IndexCliAsync("absent", "1.0.0", [], Path.Combine(directory, "missing"));
       WriteFakeCli(directory, "2.0.0");
       await handler.Handle(new IndexRebuildCommand { All = true }, CancellationToken.None);
 
-      testTerminal.OutputContains("1 succeeded, 0 failed").ShouldBeTrue(testTerminal.Output);
-      clis = await searchIndex.ListClisAsync();
+      testTerminal.OutputContains("1 succeeded, 1 failed").ShouldBeTrue(testTerminal.Output);
+      clis = (await searchIndex.ListClisAsync()).Where(cliInfo => cliInfo.Name == CapabilitiesName).ToArray();
       clis.Count.ShouldBe(1);
       clis[0].Version.ShouldBe("2.0.0");
       clis[0].CliPath.ShouldBe(Path.GetFullPath(cliPath));
@@ -98,18 +99,24 @@ public class IndexRebuildPathTests
     }
   }
 
+  public static async Task Should_return_no_capabilities_for_missing_program()
+  {
+    CapabilitiesClient capabilitiesClient = new(NullLogger<CapabilitiesClient>.Instance);
+    (await capabilitiesClient.GetCapabilitiesAsync(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")))).ShouldBeNull();
+  }
+
   public static async Task Should_leave_path_null_when_indexed_without_one()
   {
     await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
 
-    await searchIndex.IndexCliAsync(CapabilitiesName, "1.0.0", "{}", []);
+    await searchIndex.IndexCliAsync(CapabilitiesName, "1.0.0", []);
 
     IReadOnlyList<CliInfo> clis = await searchIndex.ListClisAsync();
     clis.Count.ShouldBe(1);
     clis[0].CliPath.ShouldBeNull();
   }
 
-  public static async Task Should_add_cli_path_column_to_existing_index()
+  public static async Task Should_replace_legacy_json_cache()
   {
     string databasePath = Path.Combine(Path.GetTempPath(), $"nuru-search-482-011-{Guid.NewGuid():N}.db");
 
@@ -136,13 +143,11 @@ public class IndexRebuildPathTests
       await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, databasePath);
 
       IReadOnlyList<CliInfo> clis = await searchIndex.ListClisAsync();
-      clis.Count.ShouldBe(1);
-      clis[0].Name.ShouldBe("oldcli");
-      clis[0].CliPath.ShouldBeNull();
+      clis.Count.ShouldBe(0);
 
-      await searchIndex.IndexCliAsync("newcli", "1.0.0", "{}", [], "/opt/tools/newcli");
+      await searchIndex.IndexCliAsync("newcli", "1.0.0", [], "/opt/tools/newcli");
       clis = await searchIndex.ListClisAsync();
-      clis.Single(c => c.Name == "newcli").CliPath.ShouldBe("/opt/tools/newcli");
+      clis.Single(cliInfo => cliInfo.Name == "newcli").CliPath.ShouldBe("/opt/tools/newcli");
     }
     finally
     {

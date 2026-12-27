@@ -51,7 +51,7 @@ public sealed partial class SearchIndex
 
     StringBuilder sqlStringBuilder = new();
     sqlStringBuilder.AppendLine("""
-      SELECT e.cli_name, e.pattern, e.description, e.group_path, e.endpoint_json, c.version, endpoints_fts.rank
+      SELECT e.cli_name, e.pattern, e.description, e.group_path, c.version
       FROM endpoints_fts
       JOIN endpoints e ON endpoints_fts.rowid = e.id
       LEFT JOIN clis c ON c.name = e.cli_name
@@ -100,21 +100,14 @@ public sealed partial class SearchIndex
       await using SqliteDataReader sqliteDataReader = await sqliteCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
       while (await sqliteDataReader.ReadAsync(cancellationToken).ConfigureAwait(false))
       {
-        string endpointJson = sqliteDataReader.GetString(4);
-        EndpointCapability? endpointCapability = JsonSerializer.Deserialize(endpointJson, SearchIndexJsonContext.Default.EndpointCapability);
-
-        if (endpointCapability is not null)
+        results.Add(new SearchResult
         {
-          results.Add(new SearchResult
-          {
-            CliName = sqliteDataReader.GetString(0),
-            Pattern = sqliteDataReader.GetString(1),
-            Description = await sqliteDataReader.IsDBNullAsync(2, cancellationToken).ConfigureAwait(false) ? null : sqliteDataReader.GetString(2),
-            GroupPath = sqliteDataReader.GetString(3),
-            CliVersion = await sqliteDataReader.IsDBNullAsync(5, cancellationToken).ConfigureAwait(false) ? null : sqliteDataReader.GetString(5),
-            EndpointCapability = endpointCapability
-          });
-        }
+          CliName = sqliteDataReader.GetString(0),
+          Pattern = sqliteDataReader.GetString(1),
+          Description = await sqliteDataReader.IsDBNullAsync(2, cancellationToken).ConfigureAwait(false) ? null : sqliteDataReader.GetString(2),
+          GroupPath = sqliteDataReader.GetString(3),
+          CliVersion = await sqliteDataReader.IsDBNullAsync(4, cancellationToken).ConfigureAwait(false) ? null : sqliteDataReader.GetString(4)
+        });
       }
     }
     catch (SqliteException sqliteException)
@@ -128,21 +121,17 @@ public sealed partial class SearchIndex
 
   public async Task<IReadOnlyList<string>> ResolveCliNamesAsync(string cli, CancellationToken cancellationToken = default)
   {
+    IReadOnlyList<CliInfo> matches = await ResolveClisAsync(cli, cancellationToken).ConfigureAwait(false);
+    return [.. matches.Select(cliInfo => cliInfo.Name)];
+  }
+
+  internal async Task<IReadOnlyList<CliInfo>> ResolveClisAsync(string cli, CancellationToken cancellationToken)
+  {
     ArgumentNullException.ThrowIfNull(cli);
 
     IReadOnlyList<CliInfo> clis = await ListClisAsync(cancellationToken).ConfigureAwait(false);
-
-    if (clis.Any(cliInfo => string.Equals(cliInfo.Name, cli, StringComparison.Ordinal)))
-    {
-      return [cli];
-    }
-
-    return
-    [
-      .. clis
-        .Where(cliInfo => IsExecutableName(cliInfo.CliPath, cli))
-        .Select(cliInfo => cliInfo.Name)
-    ];
+    CliInfo? exactCliInfo = clis.FirstOrDefault(cliInfo => string.Equals(cliInfo.Name, cli, StringComparison.Ordinal));
+    return exactCliInfo is not null ? [exactCliInfo] : [.. clis.Where(cliInfo => IsExecutableName(cliInfo.CliPath, cli))];
   }
 
   internal static bool IsExecutableName(string? cliPath, string cli)

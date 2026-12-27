@@ -133,7 +133,6 @@ public sealed class IndexRebuildCommand : IndexGroup, ICommand<Unit>
       await searchIndex.IndexCliAsync(
         cliCapabilities.Name,
         cliCapabilities.Version,
-        cliCapabilities.RawJson,
         cliCapabilities.Endpoints,
         cliPath,
         cancellationToken).ConfigureAwait(false);

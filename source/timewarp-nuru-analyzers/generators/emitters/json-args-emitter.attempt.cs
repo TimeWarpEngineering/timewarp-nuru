@@ -14,27 +14,11 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class JsonArgsEmitter
 {
-  private static List<string> LiteralWords(RouteDefinition routeDefinition)
-  {
-    List<string> words = [.. GroupWords(routeDefinition)];
-    foreach (SegmentDefinition segmentDefinition in routeDefinition.SegmentsEquatableArray)
-    {
-      if (segmentDefinition is LiteralDefinition literalDefinition)
-        words.Add(literalDefinition.Value);
-      else if (segmentDefinition is EndOfOptionsSeparatorDefinition)
-        words.Add("--");
-    }
-
-    return words;
-  }
-
   private static void EmitAttemptBody(
     StringBuilder stringBuilder,
     RouteDefinition routeDefinition,
     List<Slot> slots,
     string pattern,
-    IReadOnlyList<string> prefix,
-    bool aliasMode,
     bool bind,
     int indent)
   {
@@ -69,7 +53,7 @@ internal static partial class JsonArgsEmitter
 
     if (hasRepeatedValue)
     {
-      int literals = prefix.Count + ReservedAfter(segments, -1, aliasMode);
+      int literals = ReservedAfter(segments, -1);
       StringBuilder requiredStringBuilder = new(literals.ToString(global::System.Globalization.CultureInfo.InvariantCulture));
       foreach (Slot slot in slots.Where(eachSlot => !eachSlot.IsOption && eachSlot.Required))
         requiredStringBuilder.Append($" + (__jsonMap.ContainsKey(\"{Escape(slot.Key)}\") ? 0 : 1)");
@@ -102,17 +86,12 @@ internal static partial class JsonArgsEmitter
     stringBuilder.AppendLine($"{ind}string[] __pos = [.. __positionalList];");
     stringBuilder.AppendLine($"{ind}int __pi = 0;");
 
-    foreach (string word in prefix)
-    {
-      EmitLiteral(stringBuilder, word, indent);
-    }
-
     for (int i = 0; i < segments.Count; i++)
     {
-      int reserved = ReservedAfter(segments, i, aliasMode);
+      int reserved = ReservedAfter(segments, i);
       switch (segments[i])
       {
-        case LiteralDefinition literalDefinition when !aliasMode:
+        case LiteralDefinition literalDefinition:
           stringBuilder.AppendLine($"{ind}if (__litOk)");
           stringBuilder.AppendLine($"{ind}{{");
           EmitLiteral(stringBuilder, literalDefinition.Value, indent + 2);

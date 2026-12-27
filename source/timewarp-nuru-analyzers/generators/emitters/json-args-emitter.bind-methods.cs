@@ -21,8 +21,6 @@ internal static partial class JsonArgsEmitter
     string pattern,
     int routeIndex,
     int attempt,
-    IReadOnlyList<string> prefix,
-    bool aliasMode,
     int indent)
   {
     string ind = new(' ', indent);
@@ -31,7 +29,7 @@ internal static partial class JsonArgsEmitter
     stringBuilder.AppendLine($"{ind}__litOk = true;");
     stringBuilder.AppendLine($"{ind}__fail = null;");
     stringBuilder.AppendLine($"{ind}{{");
-    EmitAttemptBody(stringBuilder, routeDefinition, slots, pattern, prefix, aliasMode, bind: false, indent + 2);
+    EmitAttemptBody(stringBuilder, routeDefinition, slots, pattern, bind: false, indent + 2);
     stringBuilder.AppendLine($"{ind}}}");
     stringBuilder.AppendLine($"{ind}if (__ok && __litOk)");
     stringBuilder.AppendLine($"{ind}{{");
@@ -203,7 +201,6 @@ internal static partial class JsonArgsEmitter
     List<Slot> slots = BuildSlots(routeDefinition, routeIndex, appModel.CustomConvertersEquatableArray);
     string pattern = Escape(routeDefinition.FullPattern);
     string bound = BoundClassName(methodSuffix, routeIndex);
-    List<string> aliases = routeDefinition.AliasesEquatableArray.IsDefaultOrEmpty ? [] : [.. routeDefinition.AliasesEquatableArray];
     stringBuilder.AppendLine($"  private static bool {BindMethodName(methodSuffix, routeIndex)}(");
     stringBuilder.AppendLine("    string[] routeArgs,");
     stringBuilder.AppendLine("    global::System.Collections.Generic.Dictionary<string, global::System.Text.Json.JsonElement> __jsonMap,");
@@ -241,18 +238,13 @@ internal static partial class JsonArgsEmitter
     stringBuilder.AppendLine("    int __lit;");
     stringBuilder.AppendLine("    bool __litOk;");
     stringBuilder.AppendLine("    global::TimeWarp.Nuru.NuruBindError? __fail;");
-    stringBuilder.AppendLine("    if (__jsonWinnerAttempt == 0)");
-    stringBuilder.AppendLine("    {");
-    stringBuilder.AppendLine("      __ok = true; __lit = 0; __litOk = true; __fail = null;");
-    EmitAttemptBody(stringBuilder, routeDefinition, slots, pattern, GroupWords(routeDefinition), aliasMode: false, bind: true, indent: 6);
-    stringBuilder.AppendLine("    }");
-    for (int aliasIndex = 0; aliasIndex < aliases.Count; aliasIndex++)
+    for (int attempt = 0; attempt < routeDefinition.WordForms.Count; attempt++)
     {
-      string[] aliasWords = aliases[aliasIndex].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-      stringBuilder.AppendLine($"    else if (__jsonWinnerAttempt == {aliasIndex + 1})");
+      string condition = attempt == 0 ? "if" : "else if";
+      stringBuilder.AppendLine($"    {condition} (__jsonWinnerAttempt == {attempt})");
       stringBuilder.AppendLine("    {");
       stringBuilder.AppendLine("      __ok = true; __lit = 0; __litOk = true; __fail = null;");
-      EmitAttemptBody(stringBuilder, routeDefinition, slots, pattern, aliasWords, aliasMode: true, bind: true, indent: 6);
+      EmitAttemptBody(stringBuilder, routeDefinition.WordForms[attempt].PatternRouteDefinition, slots, pattern, bind: true, indent: 6);
       stringBuilder.AppendLine("    }");
     }
 
@@ -295,7 +287,7 @@ internal static partial class JsonArgsEmitter
   {
     for (int routeIndex = 0; routeIndex < routes.Count; routeIndex++)
     {
-      string words = string.Join(", ", LiteralWords(routes[routeIndex]).Select(w => $"\"{Escape(w)}\""));
+      string words = string.Join(", ", routes[routeIndex].WordForms[0].MatchWords.Select(w => $"\"{Escape(w)}\""));
       stringBuilder.AppendLine($"  private static readonly string[] __JsonRouteWords{methodSuffix}_{routeIndex} = [{words}];");
     }
 

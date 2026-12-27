@@ -189,20 +189,12 @@ internal static partial class JsonArgsEmitter
     return id + "_" + n;
   }
 
-  private static string[] GroupWords(RouteDefinition routeDefinition)
-  {
-    if (string.IsNullOrEmpty(routeDefinition.GroupPrefix))
-      return [];
-
-    return routeDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-  }
-
-  private static int ReservedAfter(List<SegmentDefinition> segments, int index, bool aliasMode)
+  private static int ReservedAfter(List<SegmentDefinition> segments, int index)
   {
     int count = 0;
     for (int i = index + 1; i < segments.Count; i++)
     {
-      if (!aliasMode && segments[i] is LiteralDefinition)
+      if (segments[i] is LiteralDefinition)
         count++;
 
       if (segments[i] is EndOfOptionsSeparatorDefinition)

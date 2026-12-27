@@ -191,7 +191,7 @@ public class CapabilitiesIntegrationTests
     capabilitiesResponse.Endpoints.Count.ShouldBeGreaterThan(0);
     AssertStandardInvocation(capabilitiesResponse.Invocation);
 
-    EndpointCapability greetEndpointCapability = capabilitiesResponse.Endpoints.First(e => e.Pattern.Contains("greet"));
+    EndpointCapability greetEndpointCapability = capabilitiesResponse.Endpoints.First(endpointCapability => endpointCapability.Pattern.Contains("greet"));
     greetEndpointCapability.Kind.ShouldBe(EndpointKind.Query);
     greetEndpointCapability.Description.ShouldBe("Greet someone");
     greetEndpointCapability.Parameters.Count.ShouldBe(1);

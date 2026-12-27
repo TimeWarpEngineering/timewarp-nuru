@@ -31,7 +31,7 @@ public class CompletionEndpointProtocolTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("deploy {env}").WithHandler((string env) => env.Length).AsCommand().Done()
+      .Map("deploy {env}").WithAlias("ship").WithHandler((string env) => env.Length).AsCommand().Done()
       .Map("list-environments").WithHandler(() => { }).AsQuery().Done()
       .Map("status").WithHandler(() => { }).AsQuery().Done()
       .EnableCompletion()
@@ -41,6 +41,7 @@ public class CompletionEndpointProtocolTests
 
     exitCode.ShouldBe(0);
     testTerminal.OutputContains("deploy").ShouldBeTrue();
+    testTerminal.OutputContains("ship").ShouldBeTrue();
     testTerminal.OutputContains("list-environments").ShouldBeTrue();
     testTerminal.OutputContains("unmapped-command").ShouldBeFalse();
     testTerminal.OutputContains("status").ShouldBeTrue();

@@ -293,7 +293,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       return endpointRouteDefinition;
     }
 
-    string[] allPrefixes = endpointRouteDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    ImmutableArray<string> allPrefixes = endpointRouteDefinition.GroupWords;
 
     if (matchedIndex.Value >= allPrefixes.Length)
     {
@@ -303,7 +303,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
     int startIndex = matchedIndex.Value == 0
       ? matchedIndex.Value + 1
       : matchedIndex.Value;
-    string[] effectivePrefixes = allPrefixes[startIndex..];
+    ImmutableArray<string> effectivePrefixes = allPrefixes[startIndex..];
     string? effectivePrefix = effectivePrefixes.Length > 0
       ? string.Join(" ", effectivePrefixes)
       : null;

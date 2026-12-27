@@ -104,9 +104,6 @@ internal static partial class InterceptorEmitter
 
     string methodSuffix = generatorModel.AppsEquatableArray.Length > 1 ? $"_{appIndex}" : "";
 
-    ImmutableArray<RouteDefinition> endpointsForApp = FilterEndpointsForApp(appModel, generatorModel.EndpointsEquatableArray);
-    IEnumerable<RouteDefinition> allRoutes = appModel.RoutesBySpecificity.Concat(endpointsForApp);
-
     StringBuilder invocationBodyStringBuilder = new();
     JsonArgsEmitter.EmitInvocationDispatch(invocationBodyStringBuilder, allRoutesOrdered, appModel, methodSuffix, loggerFactoryFieldName, generatorModel.HasGeneratedMediator);
     StringBuilder jsonBodyStringBuilder = new();
@@ -128,21 +125,16 @@ internal static partial class InterceptorEmitter
 
     EmitInteractiveFlag(stringBuilder, appModel, methodSuffix);
 
-    HashSet<RouteDefinition> sharedPrefixHelpRoutes =
+    HashSet<RouteForm> sharedPrefixHelpRoutes =
       RouteHelpEmitter.EmitSharedPrefixHelpChecks(stringBuilder, allRoutesOrdered, 4);
 
     RouteHelpEmitter.EmitGroupHelpChecks(stringBuilder, allRoutesOrdered, 4);
 
-    foreach (RouteDefinition routeDefinition in allRoutes.OrderByDescending(eachRouteDefinition => eachRouteDefinition.ComputedSpecificity))
+    foreach ((RouteForm routeForm, int routeIndex, int formIndex) in allRoutesOrdered
+      .SelectMany((routeDefinition, index) => routeDefinition.WordForms.Select((eachRouteForm, attempt) => (Form: eachRouteForm, Index: index, Attempt: attempt)))
+      .OrderByDescending(entry => entry.Form.Specificity))
     {
-      int routeIndex = allRoutesOrdered.FindIndex(eachRouteDefinition => ReferenceEquals(eachRouteDefinition, routeDefinition));
-      if (routeIndex < 0)
-      {
-        routeIndex = allRoutesOrdered.Count;
-        allRoutesOrdered.Add(routeDefinition);
-      }
-
-      RouteMatcherEmitter.Emit(stringBuilder, routeDefinition, routeIndex, appModel.ServicesEquatableArray, appModel.BehaviorsEquatableArray, appModel.CustomConvertersEquatableArray, loggerFactoryFieldName, appModel.UseMicrosoftDependencyInjection, methodSuffix, appModel.HttpClientConfigurationsEquatableArray, sharedPrefixHelpRoutes, appModel.UseDirectInvoke, generatorModel.HasGeneratedMediator, forwardRoutes: appModel.ServeRouteModel is not null, verbatimRendererOutput: appModel.VerbatimRendererOutput);
+      RouteMatcherEmitter.Emit(stringBuilder, routeForm, formIndex, routeIndex, appModel.ServicesEquatableArray, appModel.BehaviorsEquatableArray, appModel.CustomConvertersEquatableArray, loggerFactoryFieldName, appModel.UseMicrosoftDependencyInjection, methodSuffix, appModel.HttpClientConfigurationsEquatableArray, sharedPrefixHelpRoutes, appModel.UseDirectInvoke, generatorModel.HasGeneratedMediator, forwardRoutes: appModel.ServeRouteModel is not null, verbatimRendererOutput: appModel.VerbatimRendererOutput);
     }
 
     stringBuilder.AppendLine("    }");
@@ -345,7 +337,7 @@ internal static partial class InterceptorEmitter
       return endpointRouteDefinition;
     }
 
-    string[] allPrefixes = endpointRouteDefinition.GroupPrefix.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    ImmutableArray<string> allPrefixes = endpointRouteDefinition.GroupWords;
 
     if (matchedIndex.Value >= allPrefixes.Length)
     {
@@ -355,7 +347,7 @@ internal static partial class InterceptorEmitter
     int startIndex = matchedIndex.Value == 0
       ? matchedIndex.Value + 1
       : matchedIndex.Value;
-    string[] effectivePrefixes = allPrefixes[startIndex..];
+    ImmutableArray<string> effectivePrefixes = allPrefixes[startIndex..];
     string? effectivePrefix = effectivePrefixes.Length > 0
       ? string.Join(" ", effectivePrefixes)
       : null;

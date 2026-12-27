@@ -19,19 +19,10 @@ internal static class CompletionDataExtractor
   {
     HashSet<string> prefixes = [with(StringComparer.OrdinalIgnoreCase)];
 
-    foreach (RouteDefinition routeDefinition in routes)
+    foreach (RouteForm routeForm in routes.SelectMany(routeDefinition => routeDefinition.WordForms))
     {
-      StringBuilder prefixStringBuilder = new();
-
-      foreach (LiteralDefinition literalDefinition in routeDefinition.Literals)
-      {
-        if (prefixStringBuilder.Length > 0)
-          prefixStringBuilder.Append(' ');
-        prefixStringBuilder.Append(literalDefinition.Value);
-      }
-
-      if (prefixStringBuilder.Length > 0)
-        prefixes.Add(prefixStringBuilder.ToString());
+      if (!routeForm.Prefix.IsEmpty)
+        prefixes.Add(string.Join(" ", routeForm.Prefix));
     }
 
     return [.. prefixes];
@@ -56,12 +47,13 @@ internal static class CompletionDataExtractor
   {
     List<RouteOptionInfo> routeOptions = [];
 
-    foreach (RouteDefinition routeDefinition in routes)
+    foreach (RouteForm routeForm in routes.SelectMany(routeDefinition => routeDefinition.WordForms))
     {
+      RouteDefinition routeDefinition = routeForm.SourceRouteDefinition;
       if (!routeDefinition.Options.Any())
         continue;
 
-      string cmdPrefix = string.Join(" ", routeDefinition.Literals.Select(literalDefinition => literalDefinition.Value));
+      string cmdPrefix = string.Join(" ", routeForm.Prefix);
       if (string.IsNullOrEmpty(cmdPrefix))
         continue;
 
@@ -81,9 +73,10 @@ internal static class CompletionDataExtractor
   {
     List<ParameterInfo> parameters = [];
 
-    foreach (RouteDefinition routeDefinition in routes)
+    foreach (RouteForm routeForm in routes.SelectMany(routeDefinition => routeDefinition.WordForms))
     {
-      string cmdPrefix = string.Join(" ", routeDefinition.Literals.Select(literalDefinition => literalDefinition.Value));
+      RouteDefinition routeDefinition = routeForm.SourceRouteDefinition;
+      string cmdPrefix = string.Join(" ", routeForm.Prefix);
 
       int position = 0;
       foreach (ParameterDefinition parameterDefinition in routeDefinition.Parameters)
@@ -106,12 +99,13 @@ internal static class CompletionDataExtractor
   {
     List<EnumParameterInfo> result = [];
 
-    foreach (RouteDefinition routeDefinition in routes)
+    foreach (RouteForm routeForm in routes.SelectMany(routeDefinition => routeDefinition.WordForms))
     {
+      RouteDefinition routeDefinition = routeForm.SourceRouteDefinition;
       if (routeDefinition.HandlerDefinition is null)
         continue;
 
-      string cmdPrefix = string.Join(" ", routeDefinition.Literals.Select(literalDefinition => literalDefinition.Value));
+      string cmdPrefix = string.Join(" ", routeForm.Prefix);
       if (string.IsNullOrEmpty(cmdPrefix))
         continue;
 

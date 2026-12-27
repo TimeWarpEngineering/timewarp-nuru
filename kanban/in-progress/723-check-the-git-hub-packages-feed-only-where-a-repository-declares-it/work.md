@@ -12,6 +12,7 @@
 Confirmed RR-devcli-04 against the claimed tree. Both checks run unconditionally and the Design explicitly describes failing even for nuget.org alone. The card approves changing that behavior.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T15:40:28Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 2ac98989-2673-4c1b-8ed6-cfb732eabe51, max-turns 80, artifacts verdict.json — 2026-12-27T15:42:05Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T15:43:51Z
 
 ## Results
 

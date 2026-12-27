@@ -14,6 +14,7 @@
 - Round 1 M1. Include an existing context during design-time builds without generating it or reporting NURU_H010.
 - Round 1 M2. Run the CI test assembly and verify-samples after clearing the runfile cache.
 - Round 1 M3. Document NURU_H010, incremental builds and extraction failures in Unreleased.
+- Round 2 M4. Keep CoreCompile up to date across a regular build, a design-time build and a second regular build of one SDK project.
 
 ## Session
 
@@ -30,6 +31,8 @@
 
 Confirmed the unconditional write, missing target inputs and outputs, default parse options, separate method scan and swallowed extraction exceptions in the claim. The shared BuildLocator and AppExtractor now drive discovery. The task and diagnostic use the invoker's JSON output strategy. NURU_H010 is a warning so projects can see which route is missing a registration while retaining the existing runtime fallback.
 
+Round 2 M4. The targets now append NURU_DESIGN_TIME_BUILD to the design-time compiler arguments immediately before CoreCompile. The generator reads the symbol from Roslyn parse options. This keeps the shared SDK editorconfig stable and avoids adding a NoWarn suppression.
+
 ## Results
 
 The JSON context task now skips unchanged builds, preserves identical output, and removes the generated file when the last JSON route disappears. It uses the generator's Build() search with the project's conditional symbols and language version. Unexpected extraction failures fail the build. The generator reports NURU_H010 on a route whose JSON result lacks a registration, even when other results are registered. Design-time builds reuse an existing context and defer this warning until a regular build can verify the registrations.
@@ -41,11 +44,13 @@ The JSON context task now skips unchanged builds, preserves identical output, an
 
 ### How to validate
 
-- `./bin/dev build` passed in Release on the fix pass after moving the design-time rationale into the Design region.
-- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-60-json-context-referenced-endpoints.cs` passed all six tests after adopting the typed Amuru MSBuild command and correcting the driver name. Coverage includes conditional expression-bodied builds, timestamp preservation, stale output deletion, partial registration and referenced endpoints. The design-time checks expect an existing context in Compile, no generation side effects and no NURU_H010 for missing registrations.
+- `./bin/dev build` passed in Release on the M4 fix pass.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-60-json-context-referenced-endpoints.cs` passed all seven tests after correcting two local names and using AppContext.BaseDirectory for the task assembly directory. Coverage includes conditional expression-bodied builds, timestamp preservation, stale output deletion, partial registration and referenced endpoints. The design-time checks expect an existing context in Compile, no generation side effects and no NURU_H010 for missing registrations.
+- Smoke by running the generator-60 SDK regression with a regular Build, a design-time Compile with SkipCompilerExecution and ProvideCommandLineArgs, and another regular Build sharing the same obj directory.
+- Expect the intermediate assembly timestamp to stay unchanged. This passed on SDK 11.0.101.
 - Smoke with a temporary SDK executable under samples referencing timewarp-nuru. Define ROUTES, put a default route returning new Item("a", 1) under #if ROUTES in a constructor, assign the built app to a field and call RunAsync on that field. Run `dotnet run --project samples/smoke668 -c Release -v normal` twice. Replace the result with a string and repeat.
 - Expect JSON `{"name":"a","count":1}` both times, then plain text and no generated context after the change. Both second runs reported GenerateNuruJsonContext and CoreCompile skipped as up to date. Removed the temporary sample.
 - Cleared 101 entries with `ganda runfile cache --clear` before validation.
 - `NURU_CI_PHASE=multi dotnet run --file tests/ci-tests/run-ci-tests.cs` compiled with JARIBU_MULTI and ran 2,505 cases. 2,496 passed, six skipped and three failed because zsh was absent. Reran the same compiled assembly with `NURU_CI_PHASE=multi JARIBU_FILTER_TAG=Completion` in bubblewrap with checksum-verified Arch zsh 5.9.2. All 94 selected cases passed, including the three failures.
 - `./bin/dev verify-samples` built all 68 samples successfully.
-- `ganda repo audit --fix` passed 47 checks with zero failures and three notices covering live tasks 667 and 669, a task store read failure and 104 unmatched paths.
+- `ganda repo audit --fix` passed 48 checks with zero failures on the M4 fix pass. Two warnings remain about a task store read failure and 104 unmatched paths.

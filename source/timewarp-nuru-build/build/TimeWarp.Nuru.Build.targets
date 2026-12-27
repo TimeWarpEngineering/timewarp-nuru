@@ -22,10 +22,6 @@
     TaskName="TimeWarp.Nuru.Build.GenerateNuruJsonContextTask" 
     AssemblyFile="$(_NuruBuildTaskDir)TimeWarp.Nuru.Build.dll" />
 
-  <ItemGroup>
-    <CompilerVisibleProperty Include="DesignTimeBuild" />
-  </ItemGroup>
-
   <!-- Resolve the path after the SDK has finalized IntermediateOutputPath. -->
   <Target Name="_SetNuruJsonContextPaths">
     <PropertyGroup>
@@ -64,6 +60,10 @@
   <Target Name="_IncludeNuruJsonContext" BeforeTargets="CoreCompile"
           Condition="'@(Compile)' != ''"
           DependsOnTargets="_SetNuruJsonContextPaths;GenerateNuruJsonContext">
+    <!-- Keep the editor flag off the shared GeneratedMSBuildEditorConfig input. -->
+    <PropertyGroup Condition="'$(DesignTimeBuild)' == 'true'">
+      <DefineConstants>$(DefineConstants);NURU_DESIGN_TIME_BUILD</DefineConstants>
+    </PropertyGroup>
     <ItemGroup>
       <Compile Include="$(_NuruContext)" Condition="Exists('$(_NuruContext)')" />
       <FileWrites Include="$(_NuruInputs);$(_NuruStamp)" />

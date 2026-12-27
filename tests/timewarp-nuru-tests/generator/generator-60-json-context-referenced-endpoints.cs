@@ -28,7 +28,6 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen60JsonContextReferencedEndpoints
   using TaskItem = Microsoft.Build.Utilities.TaskItem;
   using Microsoft.CodeAnalysis;
   using Microsoft.CodeAnalysis.CSharp;
-  using Microsoft.CodeAnalysis.Diagnostics;
   using Microsoft.CodeAnalysis.Emit;
   using TimeWarp.Amuru;
   using TimeWarp.Nuru.Build;
@@ -173,26 +172,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen60JsonContextReferencedEndpoints
         generators: [new TimeWarp.Nuru.Generators.NuruGenerator().AsSourceGenerator()], parseOptions: cSharpParseOptions);
       Diagnostic diagnostic = generatorDriver.RunGenerators(cSharpCompilation).GetRunResult().Diagnostics.Single(eachDiagnostic => eachDiagnostic.Id == "NURU_H010");
       diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("Second");
-      GeneratorDriver designTimeGeneratorDriver = generatorDriver.WithUpdatedAnalyzerConfigOptions(new DesignTimeOptionsProvider());
-      designTimeGeneratorDriver.RunGenerators(cSharpCompilation).GetRunResult().Diagnostics
+      CSharpParseOptions designTimeCSharpParseOptions = cSharpParseOptions.WithPreprocessorSymbols("NURU_DESIGN_TIME_BUILD");
+      CSharpCompilation designTimeCSharpCompilation = cSharpCompilation.RemoveAllSyntaxTrees()
+        .AddSyntaxTrees(CSharpSyntaxTree.ParseText(Source, designTimeCSharpParseOptions, path: "app.cs"));
+      generatorDriver.WithUpdatedParseOptions(designTimeCSharpParseOptions).RunGenerators(designTimeCSharpCompilation).GetRunResult().Diagnostics
         .Any(eachDiagnostic => eachDiagnostic.Id == "NURU_H010").ShouldBeFalse();
       await Task.CompletedTask;
-    }
-
-    private sealed class DesignTimeOptionsProvider : AnalyzerConfigOptionsProvider
-    {
-      public override AnalyzerConfigOptions GlobalOptions { get; } = new DesignTimeOptions();
-      public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
-      public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => GlobalOptions;
-
-      private sealed class DesignTimeOptions : AnalyzerConfigOptions
-      {
-        public override bool TryGetValue(string key, out string value)
-        {
-          value = "true";
-          return key == "build_property.DesignTimeBuild";
-        }
-      }
     }
 
     public static async Task Should_include_existing_context_without_generating_during_design_time()
@@ -212,7 +197,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen60JsonContextReferencedEndpoints
             <Import Project="{System.Security.SecurityElement.Escape(targets)}" />
             <Target Name="CoreCompile">
               <Error Condition="'@(Compile)' != 'app.cs;obj/NuruUserTypesJsonContext.g.cs'" Text="Unexpected Compile items: @(Compile)" />
-              <Error Condition="'@(CompilerVisibleProperty)' != 'DesignTimeBuild'" Text="DesignTimeBuild must reach the generator" />
+              <Error Condition="!$(DefineConstants.Contains('NURU_DESIGN_TIME_BUILD'))" Text="Missing generator design-time symbol" />
             </Target>
           </Project>
           """);
@@ -224,6 +209,42 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen60JsonContextReferencedEndpoints
           .RunAsync();
         exitCode.ShouldBe(0);
         Directory.GetFiles(output).Length.ShouldBe(1);
+      }
+      finally
+      {
+        directoryInfo.Delete(recursive: true);
+      }
+    }
+
+    public static async Task Should_skip_compilation_after_an_intervening_design_time_build()
+    {
+      DirectoryInfo directoryInfo = Directory.CreateTempSubdirectory("gen60-");
+      try
+      {
+        string project = Path.Combine(directoryInfo.FullName, "Incremental.csproj");
+        string taskDirectory = AppContext.BaseDirectory;
+        await File.WriteAllTextAsync(project, $"""
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <TargetFramework>net11.0</TargetFramework>
+              <_NuruBuildTaskDir>{System.Security.SecurityElement.Escape(taskDirectory)}/</_NuruBuildTaskDir>
+            </PropertyGroup>
+            <Import Project="{System.Security.SecurityElement.Escape(GetTargetsPath())}" />
+          </Project>
+          """);
+        await File.WriteAllTextAsync(Path.Combine(directoryInfo.FullName, "Item.cs"), "public record Item;");
+        (await DotNet.MsBuild().WithProject(project).WithRestore().WithTarget("Build").RunAsync()).ShouldBe(0);
+        string assembly = Directory.GetFiles(Path.Combine(directoryInfo.FullName, "obj"), "Incremental.dll", SearchOption.AllDirectories)
+          .Single(path => Path.GetFileName(Path.GetDirectoryName(path)) == "net11.0");
+        DateTime compiled = File.GetLastWriteTimeUtc(assembly);
+
+        (await DotNet.MsBuild().WithProject(project).WithTarget("Compile")
+          .WithProperty("DesignTimeBuild", "true")
+          .WithProperty("SkipCompilerExecution", "true")
+          .WithProperty("ProvideCommandLineArgs", "true")
+          .RunAsync()).ShouldBe(0);
+        (await DotNet.MsBuild().WithProject(project).WithTarget("Build").RunAsync()).ShouldBe(0);
+        File.GetLastWriteTimeUtc(assembly).ShouldBe(compiled);
       }
       finally
       {

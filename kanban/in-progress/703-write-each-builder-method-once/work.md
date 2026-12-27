@@ -24,6 +24,7 @@ Write each builder method once.
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 Both findings still applied after 686. Sealing the runtime builder also required concrete receivers for completion, updates, MCP and daemon extensions. App-only Map and Build now extend EndpointBuilder<NuruAppBuilder>. The Build interceptor takes its receiver from Roslyn's method symbol. The interpreter passes the existing parse result to the shared route source.
@@ -36,7 +37,7 @@ Sealed NuruAppBuilder and replaced the separate app and group endpoint implement
 
 ### Review disposition
 
-Clean after 2 rounds with one general reviewer (effort 3, then effort 2). Final counts are 0 open, 4 fixed (1 bug, 1 suggestion, 2 nits) and 0 wontfix. Round 2 raised no new findings. See `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
+Clean after 3 rounds with one general reviewer (effort 3, then effort 2 for round 2). Final counts are 0 open, 4 fixed (1 bug, 1 suggestion, 2 nits) and 0 wontfix. Rounds 2 and 3 raised no new findings. Round 3 covered the merge of origin/master (bdffc8a27). See `review/review-framework.md`, `review/round-1/`, `review/round-2/` and `review/round-3/`.
 
 ### How to validate
 

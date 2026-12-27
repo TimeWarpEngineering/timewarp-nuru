@@ -26,7 +26,7 @@
   // Pull request build decision (kanban task 595): additions to the
   // PullRequestBuildClassifier rule in TimeWarp.Nuru.DevCli. An entry is a path,
   // "dir/", or "dir/**". buildPaths always build; nonBuildPaths skip, but never
-  // source/, tests/, tools/, msbuild/, .github/workflows/, or .editorconfig.
+  // source/, tests/, tools/, msbuild/, .github/workflows/, .github/actions/, or .editorconfig.
   // readme.md and assets/logo.png are packed into the nupkgs, so they build.
   // These match the push trigger's paths-ignore in .github/workflows/workflow.yml.
   "pullRequestBuild": {

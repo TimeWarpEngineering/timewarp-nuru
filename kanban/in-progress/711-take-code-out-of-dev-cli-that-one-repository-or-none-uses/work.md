@@ -17,6 +17,7 @@
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1b6d0e63-cec0-4b85-a171-e2f669ca7c97, max-turns 200, artifacts verdict.json — 2026-12-27T16:42:45Z
 
 - Fix pass 2 addressed M1–M4. Updated the migration notes, changelog, release guide and readme. Removed the terminal constructor and updated five explicit calls and four target-typed calls.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T16:48:38Z
 
 ## Review
 

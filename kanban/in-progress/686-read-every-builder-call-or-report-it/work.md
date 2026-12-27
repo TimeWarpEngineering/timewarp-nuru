@@ -25,7 +25,7 @@ Read every builder call, or report it.
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
-
+- Round 2: Blocked — open M8
 ## Notes
 
 Checked the findings against the claimed sources. The two-parameter ConfigureServices overload had no active callers. Removing it is a source compatibility change for anyone using it. The single-parameter overload now preserves each body in a separate generated method, including its parameter binding and local scope.
@@ -42,6 +42,9 @@ The interpreter reports unknown builder extensions with NURU_S999, checks the de
 - M1 is the bug: a builder extension method from outside Nuru is skipped with no diagnostic. Before this change it reported NURU_S999.
 - The restatement matches the task. No misread.
 - Findings are in `review/round-1/`.
+- Round 2 (effort 2, roster general) reviewed the fix delta at a1c47e411 on 2026-12-27. M1 to M6 are fixed and M7 stays `wontfix` (constructed trigger). One new suggestion, M8, is open, so a fix pass is needed before disposition.
+- M8: the rewritten DataAnnotations example validates nothing in a handler and throws in a service, because the runtime DI container has no `IConfiguration`.
+- Findings are in `review/round-2/`.
 
 ### How to validate
 

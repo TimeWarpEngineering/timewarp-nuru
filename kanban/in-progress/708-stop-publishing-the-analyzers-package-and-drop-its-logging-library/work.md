@@ -9,24 +9,46 @@
 - Give the comment in nupkg-layout-check.cs another example.
 - Check that each place still looks as described before changing it. Change only what this card names. Stop before a release.
 
+- Resume with TimeWarp.Amuru and TimeWarp.Amuru.Tools 3.0.0-beta.19, TimeWarp.SourceGenerators 1.0.0-beta.24 and TimeWarp.Terminal 2.0.0-beta.11.
+- Check source, tools, tests, runfiles and samples for old run, gh, download, tool separator and excluded_files usage.
+- Make shipped DevCLI content work with and require Amuru beta.19.
+- Run self-install, build, tests and audit.
+
 ## Session
 
 Verified the current pack items and warning settings. The main project is source/timewarp-nuru/timewarp-nuru.csproj. Keep the decompiler output copy because the main package reads it from the analyzer build.
 
 Removed the unused central version for the two deleted references. Test apps disable blanket warning promotion, so they explicitly promote CS8785. Two packaging fixtures failed compilation with TWA0023. Renamed only the lambda parameters in those tests and reran both.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T13:26:40Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:47:25Z
+
+### Resume 2026-12-27
+
+The earlier commit eef71d2a3 already contains the package updates and packaging changes. Preserved the published history and made the compatibility fixes separately. The implement oracle prohibits merging master. The host handles integration. The first audit failed at verify-build on the old API calls. No excluded_files setting or extra tool separator remained. The WithProject calls belong to other builders.
 
 ## Results
 
-TimeWarp.Nuru now ships the analyzer and its decompiler without the unused logging DLL. The analyzer project no longer produces a separate package. The package layout check and DevCLI example reflect that change, and generator failures surface as errors in tests. Existing package versions still need manual unlisting.
+TimeWarp.Nuru now ships the analyzer and its decompiler without the unused logging DLL. The analyzer project no longer produces a separate package, and generator failures surface as errors in tests. DevCLI and the test runners use Amuru beta.19 file targets, verbosity values and numeric run IDs. Existing analyzer package versions still need manual unlisting.
 
 ### How to validate
 
-- Smoke by running `./bin/dev build` and inspecting the Release archives under `artifacts/packages`. Build passed.
-- Expect no standalone analyzer package and exactly TimeWarp.Nuru.Analyzers.dll and ICSharpCode.Decompiler.dll under analyzers/dotnet/cs in TimeWarp.Nuru. Verified both and confirmed no logging abstractions DLL anywhere in the main archive.
-- Ran `./bin/dev test tests/timewarp-nuru-tests/devcli/nupkg-layout-*.cs tests/timewarp-nuru-tests/devcli/packable-projects-02-derivation-fixture.cs` in file order.
-- nupkg-layout-01-check.cs passed.
-- nupkg-layout-02-csproj-gate-parity.cs passed after TWA0023 fix.
-- nupkg-layout-03-release-configuration.cs passed.
-- packable-projects-02-derivation-fixture.cs passed after TWA0023 fix.
-- `ganda repo audit --fix` removed the three obsolete CS8785 baseline entries. It reported 48 passes, two warnings and one failure in verify-build. The cached CLI worked, but self-install fails against the pinned Amuru packages. The build and verify-samples endpoints pass strings for Verbosity, jaribu-dev-test-runner.cs calls a missing WithFile method and release-pipeline.gates.cs passes a string for a long. Repairing the separate DevCLI API mismatch is outside this card. Rerun the audit after that repair.
+- Smoke with `dotnet run --file tools/dev-cli/dev.cs -- self-install` and `./bin/dev build`. Both passed. Consolidated the verbosity variable after a TWA0023 warning during self-install.
+- Expect no standalone analyzer package. Verified the Release Nuru archive has only TimeWarp.Nuru.Analyzers.dll and ICSharpCode.Decompiler.dll in analyzers/dotnet/cs and no logging abstractions DLL. Verified the DevCLI nuspec requires both Amuru packages at 3.0.0-beta.19 and its packed runner uses RunTarget.File.
+- Ran `./bin/dev test tests/timewarp-nuru-mcphost-tests/mcphost-{02,04}*.cs tests/timewarp-nuru-tests/devcli/{dev-test-01*,dev-test-02*,release-04*,nupkg-layout-*,packable-projects-02*}.cs` serially.
+- tests/timewarp-nuru-tests/devcli/dev-test-01-session.cs passed.
+- tests/timewarp-nuru-tests/devcli/dev-test-02-endpoint.cs passed.
+- tests/timewarp-nuru-tests/devcli/release-04-pipeline.cs passed.
+- tests/timewarp-nuru-tests/devcli/nupkg-layout-01-check.cs passed.
+- tests/timewarp-nuru-tests/devcli/nupkg-layout-02-csproj-gate-parity.cs passed.
+- tests/timewarp-nuru-tests/devcli/nupkg-layout-03-release-configuration.cs passed.
+- tests/timewarp-nuru-tests/devcli/packable-projects-02-derivation-fixture.cs passed.
+- tests/ci-standalone/run-standalone-tests.cs is a suite runner without a standalone Jaribu guard. CI runs the suite.
+- tests/ci-tests/run-ci-tests.cs is a suite runner without a standalone Jaribu guard. CI runs the suite.
+- tests/scripts/run-all-tests.cs is a suite runner without a standalone Jaribu guard. CI runs the suite.
+- tests/scripts/run-nuru-tests.cs is a suite runner without a standalone Jaribu guard. CI runs the suite.
+- tests/scripts/run-repl-tests.cs is a suite runner without a standalone Jaribu guard. CI runs the suite.
+- tests/scripts/run-tests-sequential.cs is a suite runner without a standalone Jaribu guard. CI runs the suite.
+- Reran `./bin/dev test tests/timewarp-nuru-mcphost-tests/mcphost-{02,04}*.cs` after fixing TWA0023 lambda names.
+- tests/timewarp-nuru-mcphost-tests/mcphost-02-calculator-parity.cs passed.
+- tests/timewarp-nuru-mcphost-tests/mcphost-04-schema-fidelity.cs passed.
+- `ganda repo audit --fix` passed with 47 passes, zero failures and three notices covering other live tasks, a task store read and unmatched written paths.

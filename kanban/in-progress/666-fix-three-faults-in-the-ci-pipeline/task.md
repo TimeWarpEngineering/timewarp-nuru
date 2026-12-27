@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-ci-tool-04:** dev workflow finds the repository root in its own way, and fails in a subfolder.
-- [ ] **RR-ci-tool-06:** One failed API call while old artifacts are pruned turns a green master run red.
-- [ ] **RR-ci-tool-12:** The local pipeline leaves out a check that CI requires.
+- [x] **RR-ci-tool-04:** dev workflow finds the repository root in its own way, and fails in a subfolder.
+- [x] **RR-ci-tool-06:** One failed API call while old artifacts are pruned turns a green master run red.
+- [x] **RR-ci-tool-12:** The local pipeline leaves out a check that CI requires.
 
 ## What to do
 

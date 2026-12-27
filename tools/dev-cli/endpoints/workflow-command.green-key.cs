@@ -17,9 +17,8 @@ public sealed partial class WorkflowCommand
 {
   internal sealed partial class Handler
   {
-    private async Task RunGreenKeySkipAsync()
+    private async Task RunGreenKeySkipAsync(string repoRoot)
     {
-      string repoRoot = ResolveRepoRoot();
       ReleasePipeline.AttestationStepResult attestationStepResult = await ReleasePipeline.RunAttestationPolicyStepAsync(
         repoRoot,
         cliAttestationMode: null,

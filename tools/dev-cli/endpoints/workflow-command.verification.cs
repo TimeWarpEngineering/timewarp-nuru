@@ -9,9 +9,8 @@
 // return false and set the exit code when the built packages must not ship. The Release-configuration
 // gate exists because published betas up to beta.80 shipped Debug assemblies after
 // later steps repacked over the Release package.
-// Repo root heuristic shared by both pipeline modes: prefer the AOT-published binary on-disk
-// layout (bin/<rid>/, so the repo root is four levels up), and fall back to the current directory
-// when that guess misses, for example under dotnet run tools/dev-cli/dev.cs.
+// The handler uses Git.FindRoot() from the working directory, so package verification
+// uses the same repository root from any subfolder and under either launch method.
 #endregion
 
 namespace DevCli;
@@ -34,10 +33,9 @@ public sealed partial class WorkflowCommand
       return label;
     }
 
-    private bool VerifyBuiltPackages()
+    private bool VerifyBuiltPackages(string repoRoot)
     {
-      string layoutRepoRoot = ResolveRepoRoot();
-      string? layoutVersion = PropsVersionReader.Read(layoutRepoRoot);
+      string? layoutVersion = PropsVersionReader.Read(repoRoot);
       if (string.IsNullOrWhiteSpace(layoutVersion))
       {
         Terminal.WriteErrorLine("Package layout gate failed: could not read package version from directory.build.props — cannot locate the TimeWarp.Nuru nupkg to verify.");
@@ -45,7 +43,7 @@ public sealed partial class WorkflowCommand
         return false;
       }
 
-      string nuruNupkg = Path.Combine(layoutRepoRoot, "artifacts", "packages", $"TimeWarp.Nuru.{layoutVersion}.nupkg");
+      string nuruNupkg = Path.Combine(repoRoot, "artifacts", "packages", $"TimeWarp.Nuru.{layoutVersion}.nupkg");
       if (!File.Exists(nuruNupkg))
       {
         Terminal.WriteErrorLine($"Package layout gate failed: expected {nuruNupkg} to exist after build (GeneratePackageOnBuild).");
@@ -134,17 +132,6 @@ public sealed partial class WorkflowCommand
       Terminal.WriteLine($"  Pipeline ABORTED — {reason}");
       Terminal.WriteLine("===============================================================================");
       Environment.ExitCode = 1;
-    }
-
-    private static string ResolveRepoRoot()
-    {
-      string repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
-      if (!File.Exists(Path.Combine(repoRoot, "timewarp-nuru.slnx")))
-      {
-        repoRoot = Path.GetFullPath(Directory.GetCurrentDirectory());
-      }
-
-      return repoRoot;
     }
   }
 }

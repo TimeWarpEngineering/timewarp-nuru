@@ -20,7 +20,7 @@
 
 - Round 1: Blocked — open M1, M2
 - Fix pass 2 addressed M1 and M2. The binder uses UnexpectedArgument for an unknown argv option and formats it with the normal matcher’s suggestion.
-
+- Round 2: Blocked — open M3
 ## Notes
 
 Confirmed that the JSON loop took just one separated value per occurrence and stopped after the first flag. The normal loop collected a run, reserved required positionals, and consumed every flag occurrence.

@@ -15,6 +15,8 @@ Make the daemon report what really happened to a call
 
 ## Session
 
+Fix pass 3 — M6–M8 cover a failed connect after a good ping, the full targeted daemon and MCP test set, the wire contract and retry diagnostics.
+
 Fix pass 2 — M1–M5 cover queued connections, interrupted reads, safe retries, concurrent idle shutdown tests, served-app guidance and the changelog.
 
 2026-12-28 — Confirmed RR-hosts-08 before editing. StopAsync returned true after ten seconds of successful pings and the CLI printed success. The listener closes before running calls finish. Confirmed the other four findings in the claimed tree.
@@ -22,11 +24,14 @@ Fix pass 2 — M1–M5 cover queued connections, interrupted reads, safe retries
 - Verify: merged origin/master (0cd9e00dd) after the source-file-line-cap refusal "source-file-line-cap" — 2026-12-27T17:21:46Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 64430fc7-998c-4f8e-9e04-cec57b6dda63, max-turns 120, artifacts verdict.json — 2026-12-27T17:25:12Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T17:31:36Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T17:50:08Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T17:53:35Z
+- Conflict: verify found origin/master (c054ca6e5) conflicting in changelog.md; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T17:50:14Z
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
-
+- Round 2: Blocked — open M6, M7, M8
 ## Notes
 
 The forwarder now returns a non-null result. Custom forwarders should use `NuruForwardResult.RunHere()` for local execution. Client stop callers must handle `NuruDaemonStopResult` instead of a Boolean. The generated CLI still uses the existing int-returning stop route and nullable exit-code forwarding helper. Auto can execute locally after an explicit pre-execution refusal. An ambiguous disconnect never triggers a retry.
@@ -35,13 +40,25 @@ The first test run exposed existing TWA0023 lambda names in the daemon fixtures 
 
 ## Results
 
-The daemon counts accepted connections under the idle lock, removes the socket path and drains queued connections before closing the listener. It replies `stopping` to requests that cannot start. Auto can then run locally. AutoStart and Require probe for a replacement, start one if needed and retry once. A lost reply never triggers another attempt. Four concurrent clients exercised ten short idle shutdowns without losing a connected request. It continues serving after accept errors and malformed requests. Forwarding distinguishes local execution, command completion, safe refusal, and a lost reply. The CLI reports a server still answering after the stop deadline as a failure and includes the child's stderr when startup fails.
+The daemon counts accepted connections under the idle lock, removes the socket path and drains queued connections before closing the listener. It replies `stopping` to requests that cannot start. Auto can then run locally. After a shutdown refusal or a failed connection following a successful ping, AutoStart and Require probe for a replacement, start one if needed and retry once. A failed replacement launch reports the reason with one error prefix. A lost reply never triggers another attempt. Four concurrent clients exercised ten short idle shutdowns without losing a connected request. It continues serving after accept errors and malformed requests. Forwarding distinguishes local execution, command completion, safe refusal, and a lost reply. The CLI reports a server still answering after the stop deadline as a failure and includes the child's stderr when startup fails.
 
 ### How to validate
 
 Smoke — Run the targeted files below in one `Configuration=Release ./bin/dev test` invocation after building. The socket tests run four concurrent ping loops across ten 100 ms idle shutdowns, interrupt a partial request with an explicit stop, simulate replacement servers in all three forwarding configurations, send malformed requests, hold five partial calls across a 250 ms timeout, drop a reply, and keep a server answering for ten seconds. The sample tries to bind an occupied socket path.
 
 Expect — Each connected ping receives a status or a safe stopping refusal. Explicit stop returns a stopping refusal for the partial request. A second shutdown returns RunHere for AutoStart and names the shutting-down app for Require. All five slow calls return 3 and the server then exits idle. A refusal, lost reply, and command exit 1 have distinct outcomes. A still-answering server returns CLI exit 1. Failed launch output includes the child's bind error.
+
+Fix pass 3 ran all seven files together. The standalone forwarding runfile also acts as the replacement process, so its new launch test runs outside JARIBU_MULTI. Close the listener before delivering a successful ping reply and have the replacement record its launch and exit with code 23. Expect exactly one launch for each mode, RunHere for AutoStart and NotStarted with the child exit code and one error prefix for Require.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-01-server.cs` passed 12 tests.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-01b-server-build-identity.cs` passed 14 tests.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-02-forwarding.cs` passed 15 tests on rerun after handling a nullable ping line (CS8604).
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-03-served-app.cs` passed 1 test with a detached server.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-04-concurrency.cs` passed 6 tests.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-05-lazy-singletons.cs` passed 5 tests.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs` passed 12 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 32 unmatched paths.
 
 Fix pass 2 ran the two files together. After correcting TWA0023 in the second file, only that file needed another run.
 
@@ -61,3 +78,14 @@ Initial implementation gates
 - `./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-05-lazy-singletons.cs` passed 5 tests.
 - `./bin/dev test tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs` passed 10 tests.
 - 2026-12-27T17:20:57Z — `ganda repo audit --fix` reported 46 passed checks and 3 warnings. Its only blocking check was source-file-line-cap. The unchanged shrink-only baseline retains ten entries removed on origin/master. Verify must reconcile the default branch and repeat the audit.
+
+Conflict resolution against origin/master at c054ca6e5
+
+- Smoke — Compare `git diff c054ca6e5 HEAD -- changelog.md` and run the two DevCli files below together.
+- Expect — Only the two daemon entries are added. The REPL paste migration stays intact. Both classifiers exclude the changelog from code inputs.
+- Kept the newer task record and review framework from the task branch, including round 2 and fix pass 3.
+- `./bin/dev build` passed with zero warnings and errors.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` passed both files.
+  - `pull-request-build-01-classifier.cs` passed 24 tests.
+  - `green-key-01-rules.cs` passed 23 tests.
+- `ganda repo audit --fix` passed 48 checks with no failures. Warnings covered one unreadable live task and 32 unmatched paths.

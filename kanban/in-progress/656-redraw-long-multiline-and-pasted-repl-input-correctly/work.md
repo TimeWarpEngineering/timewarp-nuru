@@ -32,7 +32,7 @@ Redraw long, multiline and pasted REPL input correctly
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 The current reader cleared full rows, kept its pre-write origin, and drew search on one row. The multiline renderer counted logical lines only. Shift+Enter and clipboard paste use the multiline buffer, so this change keeps it for editing. History wrote raw lines and its wildcard regex did not span line breaks.
@@ -80,3 +80,13 @@ The REPL now uses the cursor after writing and between keys to follow wrapped in
 - `tests/timewarp-nuru-tests/repl/repl-44-stale-selection-character-insert.cs` passed 3 tests.
 - `tests/timewarp-nuru-tests/repl/repl-45-crlf-clipboard-paste.cs` passed 4 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Two warnings covered one unreadable task store and 104 unmatched paths.
+
+### Review disposition
+
+- Two rounds, effort 2, roster `general`. Outcome: accepted-exceptions, 0 open.
+- Bug: 1 fixed (M1). Suggestion: 2 fixed (M2, M4), 1 wontfix (M5). Nit: 1 fixed (M3), 3 wontfix (M6, M7, M8).
+- M5 wontfix: the completion list drawn over the tail of a wrapped line predates this change and the card does not name it. Follow-up card recommended.
+- M6 wontfix: input taller than the window is rewritten into scrollback on each redraw. A windowed redraw is a larger design than this card.
+- M7 wontfix: constructed trigger (empty `ContinuationPrompt`).
+- M8 wontfix: constructed trigger (window width changed while editing multiline input, which RR-repl-10 classes as constructed).
+- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md` (written by the host).

@@ -8,13 +8,24 @@ _{{APP_NAME}}_completions()
 {
     local cur prev words cword
     if declare -F _init_completion >/dev/null 2>&1; then
-        _init_completion || return
+        _init_completion -n : || return
     else
         COMPREPLY=()
         words=("${COMP_WORDS[@]}")
         cword=$COMP_CWORD
         cur="${COMP_WORDS[COMP_CWORD]}"
-        prev="${COMP_WORDS[COMP_CWORD-1]}"
+        # Readline splits host:8 into host, :, 8. Join only adjacent pieces
+        # of the current word, preserving the index sent to __complete.
+        local line=${COMP_LINE:0:COMP_POINT}
+        while (( cword > 1 )) && [[ $COMP_WORDBREAKS == *:* ]]; do
+            prev=${words[cword-1]}
+            [[ $prev == : || ${words[cword]} == : ]] || break
+            [[ $line == *"$prev$cur" ]] || break
+            cur=$prev$cur
+            unset 'words[cword]'
+            (( --cword ))
+        done
+        words[cword]=$cur
     fi
 
     # Call application for dynamic completions
@@ -39,9 +50,14 @@ _{{APP_NAME}}_completions()
     # Prefix-filter into COMPREPLY without unquoted $(compgen -W ...), which joins on
     # IFS and re-splits — corrupting spaced/glob candidates (M19 / 470-013).
     COMPREPLY=()
-    local s
+    # Readline replaces only the suffix after the last word-breaking colon.
+    local s colon_prefix=
+    if [[ $COMP_WORDBREAKS == *:* && $cur == *:* ]]; then
+        colon_prefix=${cur%:*}:
+    fi
     for s in "${suggestions[@]}"; do
         if [[ "$s" == "$cur"* ]]; then
+            printf -v s '%q' "${s#"$colon_prefix"}"
             COMPREPLY+=("$s")
         fi
     done

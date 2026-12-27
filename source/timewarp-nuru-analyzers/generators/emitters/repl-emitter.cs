@@ -16,21 +16,21 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static class ReplEmitter
 {
-  public static void Emit(StringBuilder stringBuilder, AppModel appModel, string methodSuffix, ImmutableArray<RouteDefinition> endpoints, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
+  public static void Emit(StringBuilder stringBuilder, AppModel appModel, string methodSuffix, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
   {
     stringBuilder.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
     stringBuilder.AppendLine("  // REPL (INTERACTIVE MODE) SUPPORT");
     stringBuilder.AppendLine("  // ═══════════════════════════════════════════════════════════════════════════════");
     stringBuilder.AppendLine();
 
-    EmitGeneratedReplRouteProvider(stringBuilder, appModel, methodSuffix, endpoints, enumValues);
+    EmitGeneratedReplRouteProvider(stringBuilder, appModel, methodSuffix, enumValues);
     stringBuilder.AppendLine();
     EmitRunReplAsyncMethod(stringBuilder, appModel, methodSuffix);
   }
 
-  private static void EmitGeneratedReplRouteProvider(StringBuilder stringBuilder, AppModel appModel, string methodSuffix, ImmutableArray<RouteDefinition> endpoints, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
+  private static void EmitGeneratedReplRouteProvider(StringBuilder stringBuilder, AppModel appModel, string methodSuffix, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
   {
-    IEnumerable<RouteDefinition> allRoutes = appModel.RoutesEquatableArray.Concat(endpoints);
+    IEnumerable<RouteDefinition> allRoutes = appModel.RoutesEquatableArray;
 
     List<string> commandPrefixes = CompletionDataExtractor.ExtractCommandPrefixes(allRoutes);
     List<CompletionDataExtractor.OptionInfo> options = CompletionDataExtractor.ExtractOptions(allRoutes);

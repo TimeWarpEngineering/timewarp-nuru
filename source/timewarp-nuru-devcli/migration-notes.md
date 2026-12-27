@@ -11,7 +11,8 @@ Changes under that directory always trigger a pull request build, even if `nonBu
 
 DevCli now declares dependencies on `TimeWarp.Nuru`, `TimeWarp.Terminal`, `TimeWarp.Mediator`, `TimeWarp.Amuru`
 and `TimeWarp.Amuru.Tools`. Older direct pins fail restore with `NU1605`. Match `TimeWarp.Nuru` to DevCli's
-version and raise other outdated pins to at least the versions DevCli requires.
+version. Raise direct pins for `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` to at least 3.0.0-beta.19
+and `TimeWarp.Terminal` to at least 2.0.0-beta.11. If you pin `TimeWarp.Mediator`, use at least the version DevCli requires.
 
 [Custom release pipelines](custom-release-pipelines.md) must replace `CheckVersionAbort` and the removed
 handler properties `LastCheckVersionOutcome` and `GitHubPackageFeedUnreadableException`.

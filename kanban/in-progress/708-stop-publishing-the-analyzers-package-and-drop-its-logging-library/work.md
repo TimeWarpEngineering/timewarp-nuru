@@ -9,10 +9,15 @@
 - Give the comment in nupkg-layout-check.cs another example.
 - Check that each place still looks as described before changing it. Change only what this card names. Stop before a release.
 
+- Merge origin/master first (the host owns integration in this walk).
+- Put the package update in a commit of its own before the packaging change (see Resume for the existing commit).
 - Resume with TimeWarp.Amuru and TimeWarp.Amuru.Tools 3.0.0-beta.19, TimeWarp.SourceGenerators 1.0.0-beta.24 and TimeWarp.Terminal 2.0.0-beta.11.
 - Check source, tools, tests, runfiles and samples for old run, gh, download, tool separator and excluded_files usage.
 - Make shipped DevCLI content work with and require Amuru beta.19.
 - Run self-install, build, tests and audit.
+
+- M1. Compile DevCli content with the central SourceGenerators pin and verify the consumer check.
+- M2. Document analyzer package retirement and the DevCli dependency minimums.
 
 ## Session
 
@@ -29,7 +34,7 @@ The earlier commit eef71d2a3 already contains the package updates and packaging 
 
 ## Results
 
-TimeWarp.Nuru now ships the analyzer and its decompiler without the unused logging DLL. The analyzer project no longer produces a separate package, and generator failures surface as errors in tests. DevCLI and the test runners use Amuru beta.19 file targets, verbosity values and numeric run IDs. Existing analyzer package versions still need manual unlisting.
+TimeWarp.Nuru now ships the analyzer and its decompiler without the unused logging DLL. The analyzer project no longer produces a separate package, and generator failures surface as errors in tests. DevCLI and the test runners use Amuru beta.19 file targets, verbosity values and numeric run IDs. The DevCli consumer check follows the central SourceGenerators pin. The changelog and migration notes list the new DevCli minimums. Existing analyzer package versions still need manual unlisting.
 
 ### How to validate
 
@@ -53,6 +58,12 @@ TimeWarp.Nuru now ships the analyzer and its decompiler without the unused loggi
 - tests/timewarp-nuru-mcphost-tests/mcphost-02-calculator-parity.cs passed.
 - tests/timewarp-nuru-mcphost-tests/mcphost-04-schema-fidelity.cs passed.
 - `ganda repo audit --fix` passed with 47 passes, zero failures and three notices covering other live tasks, a task store read and unmatched written paths.
+
+#### Round 1 fixes
+
+- M1. Smoke with `./bin/dev build` (passed), then `dotnet msbuild tests/devcli-consumer-check/devcli-consumer-check.csproj -restore -t:Build -clp:Summary` (passed with zero warnings and errors). This compile-only project has no standalone Jaribu test. Expect `TimeWarp.SourceGenerators/1.0.0-beta.24` in its restored project.assets.json, confirmed.
+- M2. Checked the Unreleased entries and the NU1605 guidance against Directory.Packages.props. Expect both Amuru packages at 3.0.0-beta.19 and Terminal at 2.0.0-beta.11. The Removed entry explains how to drop the standalone analyzer reference.
+- `ganda repo audit --fix` passed with 47 passes, zero failures and three notices about task 713, a task store read failure and unmatched paths.
 
 ### Review
 

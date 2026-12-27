@@ -12,6 +12,7 @@
 Confirmed both Default.Options calls in handler-invoker-emitter.output.cs and the seven IL codes in Directory.Build.props.
 
 Removing the seven codes exposed IL2026 and IL3050 on JsonArray.Add<T>. Passing a JsonNode selects the trim-safe overload and keeps the schema string "null". The standalone Roslyn consumer test loads the SDK generator dynamically, so it runs as a JIT host. Production AOT settings are unchanged. Fixed TWA0023 parameter names in the two affected routing and schema runfiles.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T04:26:52Z
 
 ## Results
 

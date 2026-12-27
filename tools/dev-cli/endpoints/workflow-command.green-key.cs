@@ -19,7 +19,7 @@ public sealed partial class WorkflowCommand
   {
     private async Task RunGreenKeySkipAsync(CiMode ciMode)
     {
-      string repoRoot = ResolveRepoRoot();
+      string repoRoot = RepositoryRoot;
       ReleasePipeline.AttestationStepResult attestationStepResult = await ReleasePipeline.RunAttestationPolicyStepAsync(
         repoRoot,
         cliAttestationMode: null,

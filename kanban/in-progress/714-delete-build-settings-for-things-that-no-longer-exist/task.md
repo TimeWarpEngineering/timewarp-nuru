@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-package-11:** Build files describe projects and settings that no longer exist.
+- [x] **RR-package-11:** Build files describe projects and settings that no longer exist.
 
 ## What to do
 

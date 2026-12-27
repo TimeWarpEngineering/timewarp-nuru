@@ -87,7 +87,7 @@ public class NupkgLayoutCsprojGateParityTests
     XDocument xDocument = XDocument.Parse(csprojXml);
     HashSet<string> entries = [with(StringComparer.Ordinal)];
 
-    foreach (XElement noneXElement in xDocument.Descendants().Where(e => e.Name.LocalName == "None"))
+    foreach (XElement noneXElement in xDocument.Descendants().Where(xElement => xElement.Name.LocalName == "None"))
     {
       string? pack = (string?)noneXElement.Attribute("Pack");
       if (!string.Equals(pack, "true", StringComparison.OrdinalIgnoreCase))

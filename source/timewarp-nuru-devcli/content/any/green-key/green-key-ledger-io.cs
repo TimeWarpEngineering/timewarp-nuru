@@ -28,7 +28,7 @@ internal static partial class GreenKeyLedger
 
     string name = GreenKeyMarkers.ArtifactName(key);
     string path = "repos/" + repository + "/actions/artifacts?per_page=100&name=" + Uri.EscapeDataString(name);
-    CommandOutput listedCommandOutput;
+    CommandOutput? listedCommandOutput;
     try
     {
       listedCommandOutput = await Gh.Api(path)
@@ -40,6 +40,11 @@ internal static partial class GreenKeyLedger
         .ConfigureAwait(false);
     }
     catch (System.ComponentModel.Win32Exception)
+    {
+      listedCommandOutput = null;
+    }
+
+    if (listedCommandOutput?.NotFound != false)
     {
       return new GreenKeyLookup(null, LookupStatus.Unavailable, []);
     }

@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-devcli-04:** Doctor requires the GitHub Packages feed in repositories that do not use it.
+- [x] **RR-devcli-04:** Doctor requires the GitHub Packages feed in repositories that do not use it.
 
 ## What to do
 

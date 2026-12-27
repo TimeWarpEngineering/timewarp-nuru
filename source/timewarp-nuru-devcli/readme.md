@@ -110,7 +110,7 @@ Create a `dev.jsonc` file ([location](https://github.com/TimeWarpEngineering/tim
   "checkVersionConfig": {
     // packages: comma-separated NuGet package IDs to check.
     // Optional — omit to use the derived (IsPackable=true) set under source/.
-    "packages": "TimeWarp.Nuru,TimeWarp.Nuru.Analyzers",
+    "packages": "TimeWarp.Nuru",
     // feeds: nuget.org | github-packages, comma-separated. Default: nuget.org.
     "feeds": "nuget.org"
   }

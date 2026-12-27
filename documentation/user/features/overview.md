@@ -104,7 +104,7 @@ Testable I/O and colored output:
 - TestTerminal for unit testing output capture
 - Fluent ANSI color extensions (`"text".Red().Bold()`)
 - Lightweight Spectre.Console alternative
-- Full CSS named colors support
+- Bright ANSI colors such as `"text".BrightBlue()`
 
 ### [Terminal Widgets](widgets.md)
 Built-in widgets for formatted terminal output:

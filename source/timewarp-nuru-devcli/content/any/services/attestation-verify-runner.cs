@@ -115,6 +115,12 @@ internal static class AttestationVerifyRunner
       return new AttestationVerifyOutcome(attestationEvaluation.AttestationVerificationStatus, treeSha, attestationEvaluation.AttestationNoteDto?.CheckSet, attestationEvaluation.AttestationNoteDto?.Ts, attestationEvaluation.Detail, attestationEvaluation.AttestationNoteDto?.KeyId);
     }
 
+    return await VerifySignatureAsync(treeSha, attestationEvaluation, cancellationToken).ConfigureAwait(false);
+  }
+
+  internal static async Task<AttestationVerifyOutcome> VerifySignatureAsync(
+    string treeSha, AttestationEvaluation attestationEvaluation, CancellationToken cancellationToken)
+  {
     DirectoryInfo tempDirectoryInfo = Directory.CreateTempSubdirectory("dev-attest-");
     try
     {
@@ -126,7 +132,7 @@ internal static class AttestationVerifyRunner
       await File.WriteAllBytesAsync(sigPath, attestationEvaluation.SignatureBytes!, cancellationToken).ConfigureAwait(false);
       await File.WriteAllTextAsync(pemPath, attestationEvaluation.PublicKeyPem, cancellationToken).ConfigureAwait(false);
 
-      CommandOutput verifyCommandOutput;
+      CommandOutput? verifyCommandOutput;
       try
       {
         verifyCommandOutput = await Shell.Builder("openssl")
@@ -136,6 +142,11 @@ internal static class AttestationVerifyRunner
           .ConfigureAwait(false);
       }
       catch (System.ComponentModel.Win32Exception)
+      {
+        verifyCommandOutput = null;
+      }
+
+      if (verifyCommandOutput?.NotFound != false)
       {
         return new AttestationVerifyOutcome(
           AttestationVerificationStatus.VerifierUnavailable,

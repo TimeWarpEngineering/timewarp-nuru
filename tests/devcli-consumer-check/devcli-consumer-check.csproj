@@ -39,6 +39,7 @@
          stays hidden (RCS1194 on beta.8). Not discovering .editorconfig files compiles this
          project against analyzer defaults plus AnalysisMode=All, as the consumer does. -->
     <DiscoverEditorConfigFiles>false</DiscoverEditorConfigFiles>
+    <!-- Inherit the central TimeWarp.SourceGenerators version so this check follows upgrades (task 637). -->
     <!-- TimeWarp.SourceGenerators reports TWA0038, TWA0053 and TWA0054 only on files the project
          owns. Its build props expose NuGetPackageRoot, ProjectDir and RepositoryRoot to the analyzer,
          and a file under the NuGet package root, or outside both ProjectDir and RepositoryRoot, is
@@ -87,14 +88,4 @@
     <PackageReference Include="TimeWarp.Amuru" />
     <PackageReference Include="TimeWarp.Amuru.Tools" />
   </ItemGroup>
-
-  <ItemGroup>
-    <!-- Consumers compile the content with their own TimeWarp.SourceGenerators, which can be newer
-         than Nuru's pin in Directory.Packages.props. beta.23 widened TWA0023 to lambda parameters
-         and 26 content identifiers broke Flexbox and Mediator dev CLIs on DevCli 4.0.0-beta.26
-         (task 637). Compile the content here with the newest generator those consumers use, so a
-         rule a consumer will hit fails this check first. Raise it when consumers move. -->
-    <PackageReference Update="TimeWarp.SourceGenerators" VersionOverride="1.0.0-beta.23" />
-  </ItemGroup>
-
 </Project>

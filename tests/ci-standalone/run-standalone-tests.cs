@@ -73,7 +73,7 @@ foreach (string sharedProject in sharedProjects)
 {
   CommandOutput sharedBuildCommandOutput = await DotNet.Build(Path.Combine(ciRepoRoot, sharedProject))
     .WithConfiguration("Debug")
-    .WithVerbosity("quiet")
+    .WithVerbosity(Verbosity.Quiet)
     .WithNoValidation()
     .CaptureAsync();
   if (sharedBuildCommandOutput.ExitCode != 0)
@@ -98,7 +98,7 @@ await Parallel.ForEachAsync
     string name = Path.GetFileName(fullPath);
     CommandOutput commandOutput = await DotNet.Run()
       .WithNoCache()
-      .WithFile(fullPath)
+      .WithTarget(RunTarget.File(fullPath))
       .WithProperty("BuildProjectReferences", "false")
       .WithWorkingDirectory(Path.GetDirectoryName(fullPath)!)
       .WithEnvironmentVariable("DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER", "1")
@@ -125,7 +125,7 @@ if (OperatingSystem.IsLinux())
   WriteLine($"Running standalone: {Path.GetFileName(script)}");
   CommandOutput commandOutput = await DotNet.Run()
     .WithNoCache()
-    .WithFile(script)
+    .WithTarget(RunTarget.File(script))
     .WithNoValidation()
     .CaptureAsync();
   WriteLine(commandOutput.Stdout);

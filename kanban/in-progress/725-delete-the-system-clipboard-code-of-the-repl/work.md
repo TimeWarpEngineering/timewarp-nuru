@@ -1,0 +1,38 @@
+## Goal (implementer restatement)
+
+- Delete the system clipboard code of the REPL.
+- Pasting is left to the terminal.
+- RR-repl-08: Paste with Ctrl+V does not try the Wayland clipboard.
+- Ctrl+V goes too, and the text for cut and copy says that they stay inside the REPL.
+- `TimeWarp.Nuru` then drops its reference to Amuru.
+- Check that each place still looks as described before changing it.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+- Implementation of task 725 on 2026-12-27. Confirmed the clipboard partial probes PowerShell and X11 tools and all four binding tables include Paste.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T15:40:31Z
+
+## Notes
+
+The review's assumption that deleting clipboard access removes the last use of Amuru no longer holds. Commit `31dd34267` added `source/timewarp-nuru/capabilities/capability-search.cs`. Its `SearchAsync` calls `Shell.Builder("nuru")` and uses `CommandOutput` to forward stdout, stderr and the exit code. The generated routes call this method for `--capabilities --search`. Removing the package and its global import would break compilation. `BannedSymbols.txt` directs process execution through Amuru and bans `System.Diagnostics.ProcessStartInfo`.
+
+The card limits changes to what it names. Retain Amuru for search pending a decision to amend the card or authorize a replacement for search process execution. Task 726 also depends on this decision.
+
+## Results
+
+Removed the REPL's system clipboard helpers, Paste action and Ctrl+V bindings. Cut and copy now keep selections in the REPL kill ring for Ctrl+Y. The key descriptions and user guide explain local editing and terminal paste. TimeWarp.Nuru still needs Amuru for capability search.
+
+### How to validate
+
+- Smoke — select text with Ctrl+Shift+A, copy with Ctrl+C or cut with Ctrl+X, then press Ctrl+Y. Use the terminal's paste command to insert external text.
+- Expect — copy preserves the selection text in the input, cut removes it, and Ctrl+Y inserts the stored text. The system clipboard stays unchanged. No built-in profile binds Ctrl+V.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-45-selection-kill-ring.cs tests/timewarp-nuru-tests/repl/repl-46-key-binding-config-loader.cs` passed in one invocation.
+  - `repl-45-selection-kill-ring.cs` passed all 4 tests.
+  - `repl-46-key-binding-config-loader.cs` passed all 8 tests.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. It removed the deleted clipboard file from the suppression baseline.
+
+## Blocked
+
+2026-12-27: Amend task 725 to retain Amuru for capability search, or authorize a replacement for search process execution. The repository bans ProcessStartInfo, and removing Amuru now would break compilation.

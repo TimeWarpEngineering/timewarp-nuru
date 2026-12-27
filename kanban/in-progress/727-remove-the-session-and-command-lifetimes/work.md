@@ -34,3 +34,13 @@ Expect both failures to appear, every tracked instance to be disposed once and a
 - `tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs` passed 6 tests.
 - `tests/timewarp-nuru-tests/routing/routing-35-call-context.cs` passed 7 tests.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The report noted another live walk, a task store read failure and unmatched paths.
+
+#### Verify fix pass
+
+Merged origin/master at 57f4efd8a into the task branch. Compared the Removed section of changelog.md with both parents and confirmed the lifetime removal (727) and analyzer packaging change (708) each appear once, unchanged.
+
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/{green-key-01-rules,pull-request-build-01-classifier}.cs` passed both files in sequence.
+- `tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` passed 23 tests.
+- `tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` passed 24 tests.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings covering task 716’s live walk, a task store read failure and 32 unmatched paths.

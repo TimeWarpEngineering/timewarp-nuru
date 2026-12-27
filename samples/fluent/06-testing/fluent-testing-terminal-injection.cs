@@ -129,8 +129,8 @@ Console.WriteLine("\nTest 4: Progress-style output");
   Console.WriteLine("  PASSED".Green());
 }
 
-// Test 5: Custom colors with WithStyle
-Console.WriteLine("\nTest 5: Custom colors with WithStyle()");
+// Test 5: ANSI colors with WithStyle
+Console.WriteLine("\nTest 5: ANSI colors with WithStyle()");
 {
   using TestTerminal terminal = new();
 
@@ -139,9 +139,9 @@ Console.WriteLine("\nTest 5: Custom colors with WithStyle()");
     .Map("theme")
       .WithHandler((ITerminal t) =>
       {
-        t.WriteLine("Coral message".WithStyle(AnsiColors.Coral));
-        t.WriteLine("Deep pink alert".WithStyle(AnsiColors.DeepPink));
-        t.WriteLine("Dodger blue info".WithStyle(AnsiColors.DodgerBlue));
+        t.WriteLine("Cyan message".WithStyle(AnsiColors.Cyan));
+        t.WriteLine("Magenta alert".WithStyle(AnsiColors.Magenta));
+        t.WriteLine("Blue info".WithStyle(AnsiColors.Blue));
       })
       .AsQuery()
       .Done()
@@ -149,9 +149,9 @@ Console.WriteLine("\nTest 5: Custom colors with WithStyle()");
 
   (await app.RunAsync(["theme"])).ShouldBe(0);
 
-  terminal.OutputContains("Coral message").ShouldBeTrue();
-  terminal.OutputContains("Deep pink alert").ShouldBeTrue();
-  terminal.OutputContains("Dodger blue info").ShouldBeTrue();
+  terminal.OutputContains("Cyan message").ShouldBeTrue();
+  terminal.OutputContains("Magenta alert").ShouldBeTrue();
+  terminal.OutputContains("Blue info").ShouldBeTrue();
   Console.WriteLine("  PASSED".Green());
 }
 

@@ -81,6 +81,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Neutral contracts**: Omitting an option whose initializer cannot be copied (`new()`, a method call) keeps that initializer on argv and on `--json-args`. `--capabilities` omits it, shows plain numbers, and shows an enum member name. `init` members and positional records are derived. A JSON member whose name is a C# keyword still generates a valid rejection flag. A derived type that redeclares a base property does not derive the base property again. NURU_H008 says invoking the route exits 1. A build with no generated mediator calls a nested handler directly and exits 1 for a visible external handler, including when an `INuruBehavior` applies. A `required` member whose initializer cannot be copied is always set, and several such `init` members no longer multiply the generated code. A positional record takes its constructor parameter defaults. A nullable enum keeps its initializer when omitted, including `= null`. `--capabilities` shows a `[Flags]` combination as member names (508-001).
 
 ### Changed
+- **DevCli** now requires `TimeWarp.Amuru` and `TimeWarp.Amuru.Tools` 3.0.0-beta.19 or later and `TimeWarp.Terminal` 2.0.0-beta.11 or later (708).
 - **BREAKING** REPL Tab now uses the same registered completion sources as the shell (706). The `ReplConsoleReader` constructor and `ReplSession.RunAsync` take `IShellCompletionProvider` in place of the removed `IReplRouteProvider`. Implement `GetCompletions(int cursorIndex, string[] words)` with a zero-based word index and the executable at `words[0]`. The new `IsKnownCommand` method defaults to false. Override it for command highlighting.
 - **BREAKING** REPL and shell completion (705)
   - Use `CustomKeyBindingProfile` in place of `KeyBindingBuilder`, `NestedKeyBindingBuilder<TParent>`, `IKeyBindingBuilder<TSelf>` and `KeyBindingResult`.
@@ -132,6 +133,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - **BREAKING** Removed `AddSessionScoped`, `AddCommandScoped` and their `TryAdd` variants (727). Use `AddScoped` for a fresh instance per REPL command or isolated call. A singleton lives for the process. Applications that need a shorter session lifetime must manage it explicitly.
+- We no longer publish `TimeWarp.Nuru.Analyzers` separately. Remove its package reference from your project. `TimeWarp.Nuru` already includes the analyzer (708).
 - **BREAKING** The analyzer now validates route patterns only at build time (700). Declare routes with `Map(string)` and resolve build diagnostics. There is no runtime replacement for `PatternParser.Parse` or `TryParse`. `SafeExceptionConverter` no longer writes `routePattern`, `parseErrors` or `semanticErrors`. The following public types left `TimeWarp.Nuru.dll`.
   - Parser and syntax types include `PatternParser`, `PatternException`, `ParseException`, `SyntaxNode`, `SegmentSyntax` and `MessageType`.
   - Compiled routes and matchers include `CompiledRoute`, `RouteMatcher`, `LiteralMatcher`, `OptionMatcher` and `ParameterMatcher`.

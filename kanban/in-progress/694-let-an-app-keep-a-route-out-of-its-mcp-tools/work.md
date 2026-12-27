@@ -30,3 +30,5 @@ Apps can set `NuruMcpHostOptions.RouteFilter` to decide which routes to publish 
 
 - Round 1: Blocked — open M1
 - Addressed M1 in the MCP hosting guide and Unreleased changelog. The example uses `LocalOnly != true` because the flag is nullable.
+- Round 2: Done
+- Disposition: clean after 2 rounds. See `review/review-framework.md` and `review/round-2/merged.md`.

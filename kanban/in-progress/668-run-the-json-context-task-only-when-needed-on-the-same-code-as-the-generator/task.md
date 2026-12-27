@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-package-01:** The JSON context task runs on every build and makes the compiler run again.
-- [ ] **RR-package-06:** Constructed: the JSON task and the generator do not look at the same code.
+- [x] **RR-package-01:** The JSON context task runs on every build and makes the compiler run again.
+- [x] **RR-package-06:** Constructed: the JSON task and the generator do not look at the same code.
 
 ## What to do
 

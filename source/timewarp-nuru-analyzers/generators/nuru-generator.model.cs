@@ -92,6 +92,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
     int appFileCount = DiscoverEndpointsValidator.CountAppFiles(uniqueApps.Values);
 
+    HashSet<string> registeredResults = GetRegisteredJsonResults(compilation);
     List<AppModel> apps = [];
     foreach (AppModel appModel in uniqueApps.Values)
     {
@@ -101,6 +102,18 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         DiscoverEndpointsValidator.Validate(appModel, endpointsForApp.Length, appFileCount, compilation));
 
       ImmutableArray<RouteDefinition> combinedRoutes = [.. appModel.RoutesEquatableArray.Concat(endpointsForApp)];
+
+      foreach (RouteDefinition routeDefinition in combinedRoutes)
+      {
+        if (HandlerInvokerEmitter.GetJsonResultType(routeDefinition.HandlerDefinition) is string resultType &&
+            !registeredResults.Contains(resultType))
+        {
+          allDiagnostics.Add(Diagnostic.Create(
+            DiagnosticDescriptors.MissingJsonRegistrationDiagnosticDescriptor,
+            RouteLocationLookup.FindOrNone(routeDefinition, routeLocations),
+            routeDefinition.EffectivePattern, resultType));
+        }
+      }
 
       apps.Add(appModel with
       {
@@ -128,6 +141,26 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
       ProblemRendererTypeName: EndpointExtractor.FindProblemRenderer(compilation));
 
     return new GeneratorModelWithDiagnostics(generatorModel, [.. allDiagnostics]);
+  }
+
+  private static HashSet<string> GetRegisteredJsonResults(Compilation compilation)
+  {
+    HashSet<string> registeredResults = [with(StringComparer.Ordinal)];
+    INamedTypeSymbol? contextNamedTypeSymbol = compilation.Assembly.GetTypeByMetadataName("TimeWarp.Nuru.Generated.NuruUserTypesJsonContext");
+    if (contextNamedTypeSymbol is null)
+      return registeredResults;
+
+    foreach (AttributeData attributeData in contextNamedTypeSymbol.GetAttributes())
+    {
+      if (attributeData.AttributeClass?.ToDisplayString() == "System.Text.Json.Serialization.JsonSerializableAttribute" &&
+          attributeData.ConstructorArguments is [{ Value: ITypeSymbol typeSymbol }])
+      {
+        registeredResults.Add(typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+        registeredResults.Add(typeSymbol.ToDisplayString());
+      }
+    }
+
+    return registeredResults;
   }
 
   private static bool ConstructorsUseConfiguration(AppModel appModel, ImmutableArray<RouteDefinition> routes)

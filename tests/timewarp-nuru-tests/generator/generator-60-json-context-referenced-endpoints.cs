@@ -1,6 +1,7 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj
 #:project $(SourceDirectory)timewarp-nuru-build/timewarp-nuru-build.csproj
+#:project $(SourceDirectory)timewarp-nuru-analyzers/timewarp-nuru-analyzers.csproj
 #:package Microsoft.CodeAnalysis.CSharp
 #:package Microsoft.Build.Utilities.Core
 
@@ -126,7 +127,53 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen60JsonContextReferencedEndpoints
       await Task.CompletedTask;
     }
 
-    private static string RunTask(string source)
+    public static async Task Should_register_conditional_expression_body_and_preserve_unchanged_output()
+    {
+      string context = RunTask("""
+        using TimeWarp.Nuru;
+        using RefJson;
+        class Factory
+        {
+        #if ROUTES
+          public static NuruApp Create() => NuruApp.CreateBuilder()
+            .Map("item").WithHandler(() => new RefJsonResult()).AsQuery().Done().Build();
+        #endif
+        }
+        """, "OTHER;ROUTES");
+
+      context.ShouldContain("typeof(global::RefJson.RefJsonResult)");
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_diagnose_only_the_unregistered_result()
+    {
+      const string Source = """
+        using TimeWarp.Nuru;
+        NuruApp app = NuruApp.CreateBuilder()
+          .Map("first").WithHandler(() => new First()).AsQuery().Done()
+          .Map("second").WithHandler(() => new Second()).AsQuery().Done().Build();
+        return await app.RunAsync(args);
+        public record First;
+        public record Second;
+        namespace TimeWarp.Nuru.Generated
+        {
+          [System.Text.Json.Serialization.JsonSerializable(typeof(First))]
+          internal partial class NuruUserTypesJsonContext;
+        }
+        """;
+      CSharpParseOptions cSharpParseOptions = CSharpParseOptions.Default
+        .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "TimeWarp.Nuru.Generated")]);
+      CSharpCompilation cSharpCompilation = CSharpCompilation.Create("PartialContext",
+        [CSharpSyntaxTree.ParseText(Source, cSharpParseOptions, path: "app.cs")],
+        ReferencePaths().Select(static path => MetadataReference.CreateFromFile(path)));
+      GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(
+        generators: [new TimeWarp.Nuru.Generators.NuruGenerator().AsSourceGenerator()], parseOptions: cSharpParseOptions);
+      Diagnostic diagnostic = generatorDriver.RunGenerators(cSharpCompilation).GetRunResult().Diagnostics.Single(eachDiagnostic => eachDiagnostic.Id == "NURU_H010");
+      diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("Second");
+      await Task.CompletedTask;
+    }
+
+    private static string RunTask(string source, string constants = "")
     {
       string directory = Path.Combine(Path.GetTempPath(), $"gen60-{Guid.NewGuid():N}");
       Directory.CreateDirectory(directory);
@@ -142,6 +189,8 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen60JsonContextReferencedEndpoints
         BuildEngine = recordingBuildEngine,
         SourceFiles = [new TaskItem(sourcePath)],
         References = [.. references],
+        DefineConstants = constants,
+        LangVersion = "preview",
         IntermediateOutputPath = directory
       };
 
@@ -149,7 +198,20 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen60JsonContextReferencedEndpoints
       if (generateNuruJsonContextTask.GeneratedFiles.Length == 0)
         return "";
 
-      return File.ReadAllText(generateNuruJsonContextTask.GeneratedFiles[0].ItemSpec);
+      string output = generateNuruJsonContextTask.GeneratedFiles[0].ItemSpec;
+      if (constants.Length > 0)
+      {
+        File.SetLastWriteTimeUtc(output, DateTime.UnixEpoch);
+        generateNuruJsonContextTask.Execute().ShouldBeTrue();
+        File.GetLastWriteTimeUtc(output).ShouldBe(DateTime.UnixEpoch);
+        string content = File.ReadAllText(output);
+        generateNuruJsonContextTask.DefineConstants = "";
+        generateNuruJsonContextTask.Execute().ShouldBeTrue();
+        File.Exists(output).ShouldBeFalse();
+        return content;
+      }
+
+      return File.ReadAllText(output);
     }
 
     private static IEnumerable<string> ReferencePaths()

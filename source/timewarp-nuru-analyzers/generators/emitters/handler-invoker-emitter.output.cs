@@ -143,6 +143,18 @@ internal static partial class HandlerInvokerEmitter
     return $"global::{typeName}";
   }
 
+  internal static string? GetJsonResultType(HandlerDefinition handlerDefinition)
+  {
+    HandlerReturnType handlerReturnType = handlerDefinition.HandlerReturnType;
+    if (!handlerReturnType.HasValue || handlerDefinition.RendererTypeName is not null)
+      return null;
+
+    string? typeName = handlerDefinition.ReturnsProblemPair
+      ? handlerDefinition.SuccessTypeName
+      : handlerReturnType.UnwrappedTypeName ?? handlerReturnType.FullTypeName;
+    return GetOutputStrategy(typeName, handlerDefinition.RenderedResultValueKind) == OutputStrategy.Json ? typeName : null;
+  }
+
   internal static OutputStrategy GetOutputStrategy(string? typeName, ResultValueKind resultValueKind = ResultValueKind.MaybeNull)
   {
     if (string.IsNullOrEmpty(typeName))

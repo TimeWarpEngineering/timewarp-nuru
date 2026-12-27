@@ -49,15 +49,20 @@ dev doctor: 5 passed, 1 warned, 1 failed
 
 ## Common checks
 
-DevCli ships these for every repo that consumes it:
+DevCli ships these checks for every repo that consumes it.
+
+Both `nuget` checks apply only when `checkVersionConfig.feeds` in `dev.jsonc` includes
+`github-packages` or the checkout's own `nuget.config` lists the TimeWarp GitHub Packages
+source. Otherwise both checks pass as **not applicable**. A source in the user NuGet config
+alone does not opt the checkout in.
 
 | Area | Check | Passes when | Remedy |
 |------|-------|-------------|--------|
 | `dotnet` | `dotnet-sdk` | `dotnet --version` in the repo root succeeds, so an installed SDK satisfies `global.json` (version, `rollForward`, `allowPrerelease`) | Install a matching SDK (you) |
 | `dotnet` | `aot-toolchain` | Native AOT can link: Linux has `clang` on PATH and `zlib.h`; macOS has the Xcode command line tools; Windows has the Visual Studio C++ tools. `dev self-install` needs it | `sudo apt-get install clang zlib1g-dev` or your package manager's equivalent (you) |
 | `dev-cli` | `dev-binary` | `./bin/dev` exists (fail when missing) and is not older than the sources under `tools/dev-cli/` or the root `Directory.Packages.props`, `Directory.Build.props` and `global.json` (warn when stale). Passes when the repo has no `tools/dev-cli/dev.cs` | `dev self-install` (`--fix`) |
-| `nuget` | `github-packages-source` | `https://nuget.pkg.github.com/TimeWarpEngineering/index.json` is on the effective source list: the user NuGet config, then the checkout's `nuget.config`, honoring `<clear />` (warn otherwise) | When the checkout's `nuget.config` has a `<clear />` that drops the feed: add the source after `<clear />` in that tracked file (you). Otherwise, with a GitHub token found: `dotnet nuget add source ... --username --password --configfile <user config>` (`--fix`); with none: `gh auth login --scopes read:packages` (you) |
-| `nuget` | `github-packages-credential` | The source has a stored credential, or `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token` gives one (the lookup `dev check-version` uses). The token's scope is not checked offline | `gh auth login --scopes read:packages` (you) |
+| `nuget` | `github-packages-source` | The feed is undeclared, or `https://nuget.pkg.github.com/TimeWarpEngineering/index.json` is on the effective source list: the user NuGet config, then the checkout's `nuget.config`, honoring `<clear />` (warn otherwise) | When the checkout's `nuget.config` has a `<clear />` that drops the feed: add the source after `<clear />` in that tracked file (you). Otherwise, with a GitHub token found: `dotnet nuget add source ... --username --password --configfile <user config>` (`--fix`); with none: `gh auth login --scopes read:packages` (you) |
+| `nuget` | `github-packages-credential` | The feed is undeclared, the source has a stored credential, or `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token` gives one (the lookup `dev check-version` uses). The token's scope is not checked offline | `gh auth login --scopes read:packages` (you) |
 | `tools` | `gh` | `gh` is on PATH and `gh auth token` has a stored login | `gh auth login` (you) |
 | `tools` | `pwsh` | `pwsh` is on PATH | Install PowerShell (you) |
 | `tools` | `git` | `git` is on PATH and the checkout is a git work tree | Clone the repo |
@@ -67,8 +72,8 @@ DevCli ships these for every repo that consumes it:
 `--fix` runs only fixes that are local, cheap and reversible, and never change a tracked file:
 
 - `dev self-install` for a missing or stale `./bin/dev` (`./bin` is gitignored build output).
-- Add the GitHub Packages source to the **user** NuGet config, always with `--configfile`, so the
-  checkout's `nuget.config` is never touched. The source is added with the token
+- When the repo declares GitHub Packages, add the missing source to the **user** NuGet config. The command
+  uses `--configfile` to leave the checkout unchanged. It adds the source with the token
   `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token` gives (stored in clear text off Windows, where
   NuGet cannot encrypt). Requests to GitHub Packages without credentials can return HTTP 401.
   With no token, `--fix` adds nothing and prints the `gh auth login` remedy.
@@ -76,9 +81,9 @@ DevCli ships these for every repo that consumes it:
   The check reads the effective source list the way NuGet merges it: the user config first, then
   the checkout's `nuget.config`. A `<clear />` drops every source listed before it, and an `add`
   after it can put the feed back. So `--fix` adds the user-config source only when nothing nearer
-  clears the feed. When the checkout's `nuget.config` clears it (timewarp-nuru's does), a user
-  source would not be used: the check warns with the tracked-file edit as a "run it yourself"
-  remedy, and `--fix` writes nothing.
+  clears the feed. If `checkVersionConfig.feeds` declares GitHub Packages and the checkout's
+  `nuget.config` clears the source without adding it back, the check warns you to add the
+  source after `<clear />` in that file. `--fix` writes nothing.
 - A repo's own Local fix, such as Nuru's runfile cache clear.
 
 After a fix the check runs again and the report shows its new status. A `NeedsHuman` remedy

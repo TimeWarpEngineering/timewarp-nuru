@@ -3,6 +3,10 @@
 // source is configured, and a credential for it exists.
 #endregion
 #region Design
+// Both checks apply when checkVersionConfig.feeds resolves to include GitHub Packages
+// or the checkout lists the TimeWarp source in nuget.config. A user source alone
+// does not opt a checkout in. Report not applicable before looking for credentials.
+//
 // Both read files and local credential stores only; neither calls the feed, so the default run
 // makes no network call. That also means a token's read:packages scope is not checked here.
 //
@@ -11,9 +15,8 @@
 // checkout's own nuget.config after it, the way NuGet merges them: a later add replaces its key,
 // and a <clear /> drops every source listed before it. So when the checkout's nuget.config
 // clears, a source in the user config is not used. That case warns NeedsHuman: the only fix is
-// an edit to the tracked nuget.config, which --fix never makes, and --fix writes nothing. Missing warns:
-// a repo whose nuget.config lists only nuget.org still builds, but TimeWarp prerelease packages
-// and other org repos need the source. The fix is Local only when GitHubPackagesCredential finds
+// an edit to the tracked nuget.config, which --fix never makes, and --fix writes nothing. A missing source warns.
+// The fix is Local only when GitHubPackagesCredential finds
 // a token: `dotnet nuget add source ... --username --password --configfile <user config>`.
 // A source added with no credential would make every restore that reads the user config fail
 // with 401, so with no token the remedy is the gh login (NeedsHuman) and --fix adds nothing.
@@ -27,10 +30,9 @@
 // Credential: a packageSourceCredentials entry for the effective source's key in any of those
 // configs (NuGet merges credentials across them) passes;
 // otherwise GitHubPackagesCredential (GITHUB_TOKEN, GH_TOKEN, `gh auth token`), the same lookup
-// `dev check-version` and `dev release` use against that feed. When the only feed is nuget.org,
-// neither command needs a GitHub Packages token. Doctor still fails this check if it finds
-// no credential. The remedy is a gh login, which is interactive, so NeedsHuman.
-
+// `dev check-version` and `dev release` use against that feed. A missing credential fails
+// only for a checkout that declares the feed. The remedy is an interactive gh login (NeedsHuman).
+//
 // A packageSourceCredentials key with spaces is written by NuGet as an element name with
 // _x0020_ in place of each space, so the credential lookup must match that form.
 #endregion
@@ -65,6 +67,26 @@ internal static class DevDoctorNuGetConfig
     }
 
     return paths;
+  }
+
+  public static DevDoctorCheckResult NotApplicableDevDoctorCheckResult =>
+    DevDoctorCheckResult.Pass("not applicable: this checkout does not declare GitHub Packages");
+
+  public static DevDoctorNuGetResolution? ResolveIfDeclared(string userConfigPath, string repoRoot)
+  {
+    IReadOnlyList<string> paths = ConfigPaths(userConfigPath, repoRoot);
+    if (Find([.. paths.Skip(1)]) is null)
+    {
+      string? configPath = DevCliConfigLocator.LocateInRoot(repoRoot).ConfigPath;
+      RepoConfig? repoConfig = configPath is null ? null : RepoConfigService.Parse(File.ReadAllText(configPath));
+      PackageFeeds packageFeeds = PackageFeedsResolver.Resolve(repoConfig?.CheckVersionConfig?.Feeds).ResolvedPackageFeeds;
+      if (!packageFeeds.HasFlag(PackageFeeds.GitHubPackages))
+      {
+        return null;
+      }
+    }
+
+    return Resolve(paths);
   }
 
   public static DevDoctorNuGetSource? Find(IReadOnlyList<string> configPaths) => Resolve(configPaths).DevDoctorNuGetSource;
@@ -155,7 +177,11 @@ internal sealed class GitHubPackagesSourceDoctorCheck
   {
     ArgumentNullException.ThrowIfNull(devDoctorContext);
 
-    DevDoctorNuGetResolution devDoctorNuGetResolution = DevDoctorNuGetConfig.Resolve(DevDoctorNuGetConfig.ConfigPaths(UserConfigPath, devDoctorContext.RepoRoot));
+    if (DevDoctorNuGetConfig.ResolveIfDeclared(UserConfigPath, devDoctorContext.RepoRoot) is not { } devDoctorNuGetResolution)
+    {
+      return DevDoctorNuGetConfig.NotApplicableDevDoctorCheckResult;
+    }
+
     if (devDoctorNuGetResolution.DevDoctorNuGetSource is { } foundDevDoctorNuGetSource)
     {
       return DevDoctorCheckResult.Pass($"source {foundDevDoctorNuGetSource.Key} in {foundDevDoctorNuGetSource.ConfigPath}");
@@ -187,7 +213,11 @@ internal sealed class GitHubPackagesSourceDoctorCheck
   {
     ArgumentNullException.ThrowIfNull(devDoctorContext);
 
-    DevDoctorNuGetResolution devDoctorNuGetResolution = DevDoctorNuGetConfig.Resolve(DevDoctorNuGetConfig.ConfigPaths(UserConfigPath, devDoctorContext.RepoRoot));
+    if (DevDoctorNuGetConfig.ResolveIfDeclared(UserConfigPath, devDoctorContext.RepoRoot) is not { } devDoctorNuGetResolution)
+    {
+      return DevDoctorFixOutcome.NoFixDevDoctorFixOutcome;
+    }
+
     if (devDoctorNuGetResolution.DevDoctorNuGetSource is null && CheckoutClearedBy(devDoctorNuGetResolution) is { } clearingConfigPath)
     {
       return DevDoctorFixOutcome.Failed($"{clearingConfigPath} clears package sources, so a source in {UserConfigPath} would not be used; the user config was not changed");
@@ -259,8 +289,12 @@ internal sealed class GitHubPackagesCredentialDoctorCheck(string? userConfigPath
   {
     ArgumentNullException.ThrowIfNull(devDoctorContext);
 
-    DevDoctorNuGetSource? devDoctorNuGetSource = DevDoctorNuGetConfig.Find(DevDoctorNuGetConfig.ConfigPaths(UserConfigPath, devDoctorContext.RepoRoot));
-    if (devDoctorNuGetSource is { HasStoredCredential: true } storedDevDoctorNuGetSource)
+    if (DevDoctorNuGetConfig.ResolveIfDeclared(UserConfigPath, devDoctorContext.RepoRoot) is not { } devDoctorNuGetResolution)
+    {
+      return DevDoctorNuGetConfig.NotApplicableDevDoctorCheckResult;
+    }
+
+    if (devDoctorNuGetResolution.DevDoctorNuGetSource is { HasStoredCredential: true } storedDevDoctorNuGetSource)
     {
       return DevDoctorCheckResult.Pass($"stored for source {storedDevDoctorNuGetSource.Key} in {storedDevDoctorNuGetSource.ConfigPath}");
     }

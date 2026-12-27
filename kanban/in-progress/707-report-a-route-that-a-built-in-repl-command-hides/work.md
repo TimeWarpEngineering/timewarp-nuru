@@ -11,17 +11,34 @@
 
 ## Session
 
+- 2026-12-27, integrated origin/master at c837e6a84. Kept the active profile description and typed key binding example alongside the corrected application help instructions.
+
+- 2026-12-27, fix pass for M1 (bound flags), M2 (release note), and M3 (REPL help guide).
+
 - 2026-12-27, implementer in the claimed task 707 worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T12:54:50Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 41fe7018-f1cf-4c1c-8cd5-98568fe37e56, max-turns 80, artifacts verdict.json — 2026-12-27T12:58:08Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T13:01:40Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T13:05:04Z
+- Conflict: verify found origin/master (c837e6a84) conflicting in documentation/user/guides/using-repl-mode.md; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T13:01:45Z
 
 ## Results
 
-NURU_R006 warns at the route declaration when a built-in REPL command intercepts a route or alias. Built-ins retain precedence, and command-line dispatch stays available. The custom-keys sample uses `recent` so its optional count works with or without an argument. Generated REPL help omits `help` because the session does not handle it.
+NURU_R006 warns at the route declaration when a built-in REPL command intercepts a route or alias. Built-ins retain precedence, and command-line dispatch stays available. The custom-keys sample uses `recent` so its optional count works with or without an argument. The warning covers handler-bound boolean flags that users can omit. The changelog explains how to resolve the warning, and the guide directs users to `--help`. Generated REPL help omits `help` because the session does not handle it.
 
 ### How to validate
 
 - Smoke — Enable the REPL with automatic startup disabled. Register `history {count:int?}`, a `q` alias, `key-bindings show`, and `clear cache`. Enable the REPL command list in CLI help.
 - Expect — The first three spellings warn and generation continues. `clear cache` stays reachable. The built-in list includes `key-bindings` and omits `help`. Without the REPL, `history` produces no warning.
-- `./bin/dev build` passed.
-- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-49-nuru-r004-repl-default-route.cs` passed all 12 tests after correcting a TWA0023 parameter name in the new test.
-- `ganda repo audit --fix` passed 47 checks with zero failures. The three notices covered task 706, a live-task store read failure, and unmatched paths.
+- Smoke — Add `clear --force` with a `bool force` handler and `cls --all` with a parameterless handler.
+- Expect — Only `clear --force` warns among these two routes because bare `clear` matches it.
+- `./bin/dev build` passed on the initial, fix and conflict resolution passes.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-49-nuru-r004-repl-default-route.cs` passed all 12 tests on all three passes, after correcting a TWA0023 parameter name on the initial pass and including the extended flag cases on the fix pass.
+- The conflict resolution pass ran all three files in one `./bin/dev test` invocation.
+- `tests/timewarp-nuru-tests/repl/repl-09-builtin-commands.cs` passed all 8 tests.
+- `tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed all 17 tests.
+- `ganda repo audit --fix` passed 47 checks with zero failures on all three passes. The fix and conflict resolution passes reported three notices covering tasks 705 and 706, a live-task store read failure, and unmatched paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3

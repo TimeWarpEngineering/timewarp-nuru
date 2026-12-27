@@ -338,7 +338,7 @@ Debug: ✓ Matched route: 'deploy {env}'               // Final success
 ### 📚 Documentation
 - **[Basic Logging Setup](Logging.md)** - Fundamental logging configuration
 - **[Route Pattern Syntax](RoutePatternSyntax.md)** - Pattern debugging examples
-- **[Glossary](Glossary.md)** - Terminology definitions
+- **[Glossary](../../../glossary.md)** - Terminology definitions
 
 ### 🎯 Community Feedback
 This debugging system was shaped by **community feedback analysis** in:

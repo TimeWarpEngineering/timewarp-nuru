@@ -1,0 +1,43 @@
+## Session
+
+- Implementation on 2026-12-27 in the task 717 claim.
+
+## Goal (implementer restatement)
+
+Delete old scripts, reports and trials.
+
+- Confirm first: surface-12, from the list in its row of `disposition.md`.
+- RR-surface-12: Old scripts, reports and trials can go.
+- Delete `.agent/workspace/`.
+- Delete the five `tests/scripts/run-*.cs`.
+- Delete `tests/scripts/test-mcp-server.cs`.
+- Delete `tests/test-apps/timewarp-nuru-testapp-delegates/`.
+- Delete `spikes/roslynk-cli/`.
+- Keep `benchmark-daemon-concurrency.cs` and `tests/test-apps/Directory.Build.props`.
+- Move the glossary terms that still hold from `documentation/developer/reference/glossary.md` and `documentation/developer/ubiquitous-language.md` to the root `glossary.md`, and change the links.
+- Read the test plans (`tests/**/*-test-plan*.md`) before deciding on them.
+- Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
+- If it does not hold in the current code, drop that part and say so in `work.md`.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+- Checked task 643's RR-surface-12 disposition and challenge against this checkout and snapshot 1bd08a7dd. The MCP runner, server script and MCP plan were already removed. The four remaining run scripts only forward to `tests/ci-tests/run-ci-tests.cs`.
+- The 36 workspace reports are historical. The solution commented out the delegates project and no build or workflow uses the Roslynk trial. Removed their stale references and only the five obsolete assembly grants from each generated list. Regeneration also showed unrelated changes to other assembly names, which are outside this card.
+- Kept the concurrency benchmark cited by `served-apps.md` and the repository marker used by `routing-33b-json-args-stdin-and-defaults.cs`.
+- Read the three plans and their overview before removal. All 87 named lexer cases exist in executable tests. Parser 13 now checks the numeric identifier case marked failing, and parser 09 covers the separator. Routing 06 covers repeated options and later tests cover binding beyond the plan's range. The overview linked these obsolete inventories and directed readers to the missing Jaribu runner. No executable test cases were removed.
+- Consolidated route syntax, tokenization, matching and binding terms. The old runtime registry and execution models no longer describe generated dispatch. Checked all six developer glossary links and searched tracked files outside kanban for stale references.
+
+## Results
+
+Removed obsolete test wrappers, workspace reports, the unused delegates app, the Roslynk trial and the outdated test plans. Consolidated current terminology in the root glossary and updated the developer links. The CI runner, concurrency benchmark, test discovery marker and executable coverage remain in place.
+
+### How to validate
+
+- Smoke — Follow the glossary links from the developer overview, guides, reference and design pages. Check the remaining scripts and test-apps marker.
+- Expect — All six links resolve to the root glossary. The benchmark and `tests/test-apps/Directory.Build.props` remain. No retired assembly receives access to internals.
+- `./bin/dev build` passed.
+- `./bin/dev test` ran both files in order in one invocation.
+  - `tests/timewarp-nuru-tests/generator/generator-65-check-updates-consumer-no-ivt.cs` passed.
+  - `tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs` passed.
+- `ganda repo audit --fix` passed 48 checks with no failures. Two warnings remained. The task store read failed for one live task (`task-live-dead-end`) and `written-paths` reported 84 unmatched paths.

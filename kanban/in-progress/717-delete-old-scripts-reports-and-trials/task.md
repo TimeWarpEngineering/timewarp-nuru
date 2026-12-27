@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-surface-12:** Old scripts, reports and trials can go.
+- [x] **RR-surface-12:** Old scripts, reports and trials can go.
 
 ## What to do
 

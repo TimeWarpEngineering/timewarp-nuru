@@ -7,7 +7,6 @@
 //
 // This example demonstrates the Fluent DSL for Nuru
 
-// Reference: .agent/workspace/2024-12-25T01-00-00_v2-generator-architecture.md
 // Reference: sandbox/experiments/manual-runtime-construction.cs
 
 using TestTerminal terminal = new();

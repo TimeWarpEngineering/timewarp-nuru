@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Runner image: GREEN_KEY_RUNNER_IMAGE when set. Otherwise the hosted ImageOS/ImageVersion, and the
+// Runner image: the hosted ImageOS/ImageVersion, and the
 // SHA-256 of /var/lib/dpkg/status when that file exists. The wslc image publishes no image id into
 // the job, so the package-status hash is the image version there. A rebuild that changes
 // no installed package does not bust the key.
@@ -25,13 +25,8 @@ internal static class GreenKeyRunnerImage
     RegexOptions.CultureInvariant | RegexOptions.Multiline,
     TimeSpan.FromSeconds(1));
 
-  internal static string Describe(string? overrideImage, string? imageOs, string? imageVersion, string? dpkgStatusSha256)
+  internal static string Describe(string? imageOs, string? imageVersion, string? dpkgStatusSha256)
   {
-    if (!string.IsNullOrWhiteSpace(overrideImage))
-    {
-      return GreenKeyManifest.OneLine(overrideImage);
-    }
-
     List<string> parts = [];
     if (!string.IsNullOrWhiteSpace(imageVersion))
     {

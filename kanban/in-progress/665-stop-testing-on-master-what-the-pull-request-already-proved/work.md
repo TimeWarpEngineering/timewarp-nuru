@@ -7,6 +7,8 @@
 - Make the lookup result a closed enum, and turn values into text only where the log line is written.
 - Done when a master push after a green pull request packs without testing, and the test for that case passes.
 - Change only what this card names. Stop before a release.
+- Round 1 M1 — Keep the lookup result typed through the decision and pipeline end. Parse GREEN_KEY_EARLIER once and test the emitted text and fallback.
+- Round 1 M2 — Describe PipelineFor and PackageProbe accurately and name the carry probe limit.
 
 ## Session
 
@@ -24,14 +26,18 @@ Confirmed against the current tree. PredictMasterCarryAsync returns full on zero
 
 The repository and run artifact endpoints returned workflow_run.id, repository_id and head_repository_id for a live Packages-* artifact (run 52044481207). The event is available on the run itself, so the probe checks that endpoint before accepting a package set.
 
+Round 1 fixes addressed M1 and M2. The finish step parses GREEN_KEY_EARLIER once. The decision and false_skip checks use LookupResult. The design notes now describe cancellation, carry failure and all three package probe outcomes. CarryRunLimit keeps the existing eight-run bound.
+
 ## Results
 
-A master push with a matching green pull request marker now builds and packs without repeating tests when there are no packages to carry. A failed probe still triggers a full run. Markers and packages require matching repository IDs, and package reuse requires a push run. The ledger uses one typed run decision and a lookup status enum. Removed the completed shadow trial and unused inputs.
+A master push with a matching green pull request marker now builds and packs without repeating tests when there are no packages to carry. A failed probe still triggers a full run. Markers and packages require matching repository IDs, and package reuse requires a push run. The ledger distinguishes API status from the lookup result and keeps both typed until it writes logs or workflow outputs. Removed the completed shadow trial and unused inputs.
 
 ### How to validate
 
 - Smoke — Use a same-repository PR marker with no master carry candidates, then simulate a failed package probe and mismatched repository IDs in the green-key rules test.
 - Expect — The PR hit selects `pack-only` without probing. A failed probe selects `full`. Fork artifacts cannot supply a marker or packages, and pull request runs cannot supply packages.
+- Smoke — Round-trip hit, miss, excluded and error through the workflow output formatter and parser. Supply missing, empty and unknown inputs.
+- Expect — Valid values retain their spelling. Invalid inputs become error. Only a hit followed by a failed full run sets false_skip=true.
 - `./bin/dev build` passed.
-- `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` passed all 19 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` passed all 20 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one live task whose store could not be read and 104 unmatched written paths.

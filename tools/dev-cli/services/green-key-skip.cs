@@ -5,21 +5,23 @@
 #region Design
 // A run may skip only when it is a same-repo candidate, the key hit, and the head commit does not carry
 // `Green-Key: full-run`. On a master push the carry is required: skip only when a green run for the key
-// still has a live Packages-* artifact. Otherwise the master run packs only (it builds this commit and
+// still has a live Packages-* artifact. With no live packages the master run packs only (it builds this commit and
 // does not retest). Pull request runs never upload Packages-*, so a pull request hit skips with nothing
 // to carry. Carry probes read master rows only. A pull-request marker has no Packages-* and must not
 // consume the probe limit. A failed probe requires a full run.
 // The key does not hash the attestation git note, so a skip still runs attestation.
 // Phase-2 kind: a miss, a non-candidate, or the force trailer is Full. A candidate hit off master
-// is Skip. On a master push, carried true is Skip and false is PackOnly. Skip runs attestation
-// only and, on master, republishes the carried Packages-*. PackOnly builds and packs without
-// testing.
+// is Skip. On a master push, PackageProbe.Live means Skip, None means PackOnly and Unknown
+// means Full. Skip runs attestation and, on master, republishes the carried Packages-*.
+// PackOnly builds and packs without testing.
 #endregion
 
 namespace DevCli;
 
 internal static class GreenKeySkip
 {
+  private const int CarryRunLimit = 8;
+
   internal const string ForceTrailerKey = "Green-Key";
 
   internal const string ForceTrailerValue = "full-run";
@@ -115,7 +117,7 @@ internal static class GreenKeySkip
     Func<long, Task<PackageProbe>> probe)
   {
     ArgumentNullException.ThrowIfNull(probe);
-    foreach (long runId in CarryCandidateRuns(rows).Take(8))
+    foreach (long runId in CarryCandidateRuns(rows).Take(CarryRunLimit))
     {
       PackageProbe packageProbe = await probe(runId).ConfigureAwait(false);
       if (packageProbe != PackageProbe.None)

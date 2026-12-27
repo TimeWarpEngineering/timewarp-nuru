@@ -238,27 +238,50 @@ public class GreenKeyRulesTests
     await Task.CompletedTask;
   }
 
+  public static async Task Lookup_results_round_trip_through_workflow_text_and_unknown_values_mean_error()
+  {
+    (LookupResult Result, string Text)[] cases =
+    [
+      (LookupResult.Hit, "hit"),
+      (LookupResult.Miss, "miss"),
+      (LookupResult.Excluded, "excluded"),
+      (LookupResult.Error, "error")
+    ];
+    foreach ((LookupResult lookupResult, string text) in cases)
+    {
+      GreenKeyLog.LookupResultName(lookupResult).ShouldBe(text);
+      GreenKeyLog.ParseLookupResult(text).ShouldBe(lookupResult);
+      string line = GreenKeyLog.FormatPipelineEnd(lookupResult, GreenKeyLog.Failed, "abc", "1", "def");
+      line.ShouldContain(" earlier=" + text + " false_skip=" + (lookupResult == LookupResult.Hit ? "true" : "false"));
+    }
+
+    GreenKeyLog.ParseLookupResult(null).ShouldBe(LookupResult.Error);
+    GreenKeyLog.ParseLookupResult("").ShouldBe(LookupResult.Error);
+    GreenKeyLog.ParseLookupResult("unknown").ShouldBe(LookupResult.Error);
+    await Task.CompletedTask;
+  }
+
   public static async Task End_line_marks_a_failed_hit_and_leaves_path_skips_out_of_the_rate()
   {
-    string failed = GreenKeyLog.FormatPipelineEnd("hit", GreenKeyLog.Failed, "abc", "1", "def");
+    string failed = GreenKeyLog.FormatPipelineEnd(LookupResult.Hit, GreenKeyLog.Failed, "abc", "1", "def");
     failed.ShouldContain("false_skip=true");
     failed.ShouldContain("rate=in");
 
-    string skipped = GreenKeyLog.FormatPipelineEnd("miss", GreenKeyLog.PathSkipped, "abc", "1", "def");
+    string skipped = GreenKeyLog.FormatPipelineEnd(LookupResult.Miss, GreenKeyLog.PathSkipped, "abc", "1", "def");
     skipped.ShouldContain("false_skip=false");
     skipped.ShouldContain("rate=out");
     skipped.ShouldContain("pipeline=path-skipped");
 
-    string passed = GreenKeyLog.FormatPipelineEnd("hit", GreenKeyLog.Succeeded, "abc", "1", "def");
+    string passed = GreenKeyLog.FormatPipelineEnd(LookupResult.Hit, GreenKeyLog.Succeeded, "abc", "1", "def");
     passed.ShouldContain("false_skip=false");
     passed.ShouldContain("rate=in");
 
-    string cancelled = GreenKeyLog.FormatPipelineEnd("hit", GreenKeyLog.Cancelled, "abc", "1", "def");
+    string cancelled = GreenKeyLog.FormatPipelineEnd(LookupResult.Hit, GreenKeyLog.Cancelled, "abc", "1", "def");
     cancelled.ShouldContain("pipeline=cancelled");
     cancelled.ShouldContain("false_skip=false");
     cancelled.ShouldContain("rate=out");
 
-    string keySkipped = GreenKeyLog.FormatPipelineEnd("hit", GreenKeyLog.KeySkipped, "abc", "1", "def");
+    string keySkipped = GreenKeyLog.FormatPipelineEnd(LookupResult.Hit, GreenKeyLog.KeySkipped, "abc", "1", "def");
     keySkipped.ShouldContain("pipeline=key-skipped");
     keySkipped.ShouldContain("false_skip=false");
     keySkipped.ShouldContain("rate=out");
@@ -292,11 +315,11 @@ public class GreenKeyRulesTests
       "abc",
       trustedGreenKeyMarker,
       44,
-      "hit");
+      LookupResult.Hit);
     acted.ShouldNotBeNull();
     acted!.ShouldContain("skip=yes");
     acted.ShouldContain("carry_run=44");
-    GreenKeyLog.FormatActed(GreenKeyRunKind.Full, "miss", PinnedKey, "9", "abc", null, null, "miss").ShouldBeNull();
+    GreenKeyLog.FormatActed(GreenKeyRunKind.Full, "miss", PinnedKey, "9", "abc", null, null, LookupResult.Miss).ShouldBeNull();
 
     string would = GreenKeyLog.FormatWould(GreenKeyRunKind.Full, "miss", PinnedKey, "9", "abc", null);
     would.ShouldContain("mode=skip");

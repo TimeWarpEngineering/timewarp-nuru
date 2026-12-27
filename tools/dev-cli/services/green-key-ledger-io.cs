@@ -140,7 +140,7 @@ internal static partial class GreenKeyLedger
   private static async Task WriteOutputsAsync(
     string key,
     bool writer,
-    string earlier,
+    LookupResult lookupResult,
     string runKind,
     long? carryRun,
     CancellationToken cancellationToken)
@@ -154,7 +154,7 @@ internal static partial class GreenKeyLedger
     string carry = carryRun is long id ? id.ToString(CultureInfo.InvariantCulture) : "";
     string text = "green_key=" + key + "\n"
       + "green_key_writer=" + (writer ? "true" : "false") + "\n"
-      + "green_key_earlier=" + earlier + "\n"
+      + "green_key_earlier=" + GreenKeyLog.LookupResultName(lookupResult) + "\n"
       + "green_key_run=" + runKind + "\n"
       + "green_key_carry_run=" + carry + "\n";
     try

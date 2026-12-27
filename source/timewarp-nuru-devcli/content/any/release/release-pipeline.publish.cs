@@ -19,6 +19,7 @@
 // must abort (mode require with a non-Valid result) and, in warn mode with a non-Valid result, the
 // advisory line PR/merge repeats before the SUCCEEDED banner. Release mode ignores RepeatAdvisory
 // because its gate is early and one print is enough.
+// NuGet skips implicit symbol upload when the package already exists (HTTP 409).
 // The feed defaults to NuGet.org. Notify once after all pushes succeed. A callback exception
 // fails this stage. Retrying uses --skip-duplicate for packages already on the feed.
 #endregion
@@ -61,13 +62,34 @@ internal sealed partial class ReleasePipeline
         throw new FileNotFoundException($"Package not found: {nupkgPath}");
       }
 
-      terminal.WriteLine($"Pushing {packableProject.PackageId}.{version}.nupkg...");
+      await PushAsync(nupkgPath, symbols: false).ConfigureAwait(false);
+      string symbolPath = Path.ChangeExtension(nupkgPath, ".snupkg");
+      if (File.Exists(symbolPath))
+      {
+        await PushAsync(symbolPath, symbols: true).ConfigureAwait(false);
+      }
+    }
+
+    terminal.WriteLine("\nAll packages pushed successfully!");
+    if (notifyAsync is not null)
+    {
+      await notifyAsync(projects, version).ConfigureAwait(false);
+    }
+
+    async Task PushAsync(string path, bool symbols)
+    {
+      terminal.WriteLine($"Pushing {Path.GetFileName(path)}...");
 
       DotNetNuGetPushBuilder dotNetNuGetPushBuilder = DotNet.NuGet()
         .WithWorkingDirectory(repoRoot)
-        .Push(nupkgPath)
+        .Push(path)
         .WithSource(feed)
         .WithSkipDuplicate();
+
+      if (!symbols)
+      {
+        dotNetNuGetPushBuilder = dotNetNuGetPushBuilder.WithNoSymbols();
+      }
 
       if (!string.IsNullOrEmpty(apiKey))
       {
@@ -78,14 +100,8 @@ internal sealed partial class ReleasePipeline
 
       if (exitCode != 0)
       {
-        throw new InvalidOperationException($"Failed to push {packableProject.PackageId}!");
+        throw new InvalidOperationException($"Failed to push {Path.GetFileName(path)}!");
       }
-    }
-
-    terminal.WriteLine("\nAll packages pushed successfully!");
-    if (notifyAsync is not null)
-    {
-      await notifyAsync(projects, version).ConfigureAwait(false);
     }
   }
 

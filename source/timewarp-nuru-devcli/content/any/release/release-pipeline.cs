@@ -33,6 +33,7 @@ internal sealed partial class ReleasePipeline(
 
     const string Mode = "release";
     string? propsVersion = null;
+    string? pinnedVersion = null;
     IReadOnlyList<PackableProject> packableProjects = [];
     LocateRunOutcome? locateRunOutcome = null;
 
@@ -80,6 +81,7 @@ internal sealed partial class ReleasePipeline(
             break;
 
           case TagPinStatus.Match:
+            pinnedVersion = propsVersion;
             terminal.WriteLine($"Tag pin passed: HEAD is at {pinTag}.");
             break;
 
@@ -152,7 +154,10 @@ internal sealed partial class ReleasePipeline(
       terminal.WriteLine("===============================================================================");
       terminal.WriteLine("  Step 2/6: Check Version");
       terminal.WriteLine("===============================================================================");
-      CheckVersionCommand.Handler checkVersionHandler = new(terminal, nuGetVersionService, repoConfigService, packableProjectService);
+      CheckVersionCommand.Handler checkVersionHandler = new(terminal, nuGetVersionService, repoConfigService, packableProjectService)
+      {
+        PinnedReleaseVersion = pinnedVersion
+      };
       await checkVersionHandler.Handle(new CheckVersionCommand(), CancellationToken.None);
 
       if (Environment.ExitCode != 0)

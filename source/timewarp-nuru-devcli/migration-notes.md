@@ -19,6 +19,10 @@ ReleasePipeline pipeline = new(terminal, nuGetVersionService, repoConfigService,
 await pipeline.RunAsync(repoRoot, apiKey, cliAttestationMode);
 ```
 
+Include `.snupkg` files in the CI `Packages-*` artifact. To retry missing symbols,
+rerun at the tagged commit. Each file pushes separately with `--skip-duplicate`.
+Untagged runs and standalone `dev check-version` still refuse a published version.
+
 Omit `feed` for NuGet.org. The optional callback takes
 `(IReadOnlyList<PackableProject> projects, string version)` and returns a Task.
 It runs once after all pushes succeed. An exception fails the push stage.

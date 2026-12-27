@@ -1,7 +1,7 @@
 using TimeWarp.Mediator;
 using TimeWarp.Nuru;
 
-[NuruRoute("history", Description = "Show command history")]
+[NuruRoute("recent", Description = "Show command history")]
 public sealed class HistoryCommand : ICommand<Unit>
 {
   [Parameter] public int? Count { get; set; }

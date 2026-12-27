@@ -36,7 +36,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SessionLifecycle
 
     testTerminal.OutputContains("TimeWarp.Nuru REPL Mode")
       .ShouldBeTrue("Welcome message should be displayed");
-    testTerminal.OutputContains("Type 'help' for commands")
+    testTerminal.OutputContains("Type '--help' for commands")
       .ShouldBeTrue("Help hint should be in welcome message");
   }
 
@@ -208,7 +208,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SessionLifecycle
   public static async Task Should_show_help_command()
   {
     using TestTerminal testTerminal = new();
-    testTerminal.QueueLine("help");
+    testTerminal.QueueLine("--help");
     testTerminal.QueueLine("exit");
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
@@ -222,6 +222,8 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SessionLifecycle
 
     await nuruApp.RunAsync(["--interactive"]);
 
+    testTerminal.OutputContains("greet")
+      .ShouldBeTrue("The --help hint should list the registered greet command");
     testTerminal.OutputContains("Goodbye!")
       .ShouldBeTrue("Session should process help and exit cleanly");
   }

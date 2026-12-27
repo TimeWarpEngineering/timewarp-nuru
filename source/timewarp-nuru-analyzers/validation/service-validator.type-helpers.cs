@@ -12,13 +12,6 @@ internal static partial class ServiceValidator
         || registeredServices.Contains(CSharpIdentifierUtils.WithoutGlobalPrefix(typeName));
   }
 
-  private static bool IsOptionsType(string typeName)
-  {
-    return typeName.Contains("IOptions<", StringComparison.Ordinal)
-        || typeName.Contains("IOptionsSnapshot<", StringComparison.Ordinal)
-        || typeName.Contains("IOptionsMonitor<", StringComparison.Ordinal);
-  }
-
   private static bool IsBoundOptionsType(string typeName)
   {
     string normalized = CSharpIdentifierUtils.WithoutGlobalPrefix(typeName);

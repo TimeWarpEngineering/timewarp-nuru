@@ -33,11 +33,24 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class InterceptorEmitter
 {
-  private static void EmitServiceFields(StringBuilder stringBuilder, IEnumerable<ServiceDefinition> services, bool requiresMediator, string? generatedMediatorNamespace, string? loggerFactoryFieldName, ImmutableArray<HttpClientConfiguration> httpClientConfigurations, ImmutableArray<BehaviorDefinition> behaviors, ImmutableArray<ServiceDefinition> behaviorServices, ImmutableArray<HandlerDefinition> handlerFactories, ImmutableArray<ParameterBinding> endpointOptionsBindings)
+  private static void EmitServiceFields(StringBuilder stringBuilder, IEnumerable<ServiceDefinition> services, bool requiresMediator, string? generatedMediatorNamespace, string? loggerFactoryFieldName, ImmutableArray<HttpClientConfiguration> httpClientConfigurations, EquatableArray<AppModel> appsEquatableArray, ImmutableArray<HandlerDefinition> handlerFactories, ImmutableArray<ParameterBinding> endpointOptionsBindings)
   {
     ImmutableArray<ServiceDefinition> allServices = [.. services];
 
     HashSet<string> frameworkServiceTypes = CollectFrameworkServiceTypes(allServices);
+
+    foreach (AppModel appModel in appsEquatableArray)
+    {
+      foreach (ParameterBinding parameterBinding in appModel.BehaviorsEquatableArray.SelectMany(static eachBehaviorDefinition => eachBehaviorDefinition.ConstructorDependenciesEquatableArray))
+      {
+        string typeName = parameterBinding.ParameterTypeName;
+        if (ServiceResolverEmitter.IsConfigurationType(typeName)
+            || (!appModel.UseMicrosoftDependencyInjection && FrameworkServices.IsFrameworkServiceType(typeName)))
+        {
+          frameworkServiceTypes.Add(typeName);
+        }
+      }
+    }
 
     ImmutableArray<ServiceDefinition> processServices =
     [
@@ -116,7 +129,7 @@ internal static partial class InterceptorEmitter
 
     stringBuilder.AppendLine();
 
-    EmitEnsureServicesInitialized(stringBuilder, frameworkServiceTypes, requiresMediator, loggerFactoryFieldName, behaviors, behaviorServices);
+    EmitEnsureServicesInitialized(stringBuilder, frameworkServiceTypes, requiresMediator, loggerFactoryFieldName, appsEquatableArray);
     EmitSourceGenScopeMethods(stringBuilder, allServices, processServices);
 
     if (requiresMediator)
@@ -248,20 +261,26 @@ internal static partial class InterceptorEmitter
     return frameworkTypes;
   }
 
-  private static void EmitEnsureServicesInitialized(StringBuilder stringBuilder, HashSet<string> frameworkServiceTypes, bool requiresMediator, string? loggerFactoryFieldName, ImmutableArray<BehaviorDefinition> behaviors, ImmutableArray<ServiceDefinition> behaviorServices)
+  private static bool NeedsBehaviorAppIndex(EquatableArray<AppModel> appsEquatableArray) =>
+    appsEquatableArray.Length > 1 && appsEquatableArray.Any(static appModel => appModel.BehaviorsEquatableArray.Length > 0);
+
+  private static void EmitEnsureServicesInitialized(StringBuilder stringBuilder, HashSet<string> frameworkServiceTypes, bool requiresMediator, string? loggerFactoryFieldName, EquatableArray<AppModel> appsEquatableArray)
   {
+    bool selectApp = NeedsBehaviorAppIndex(appsEquatableArray);
+    string appParameter = selectApp ? ", int appIndex" : "";
+    string appArgument = selectApp ? ", appIndex" : "";
     string loggerFactoryParameter = loggerFactoryFieldName is null
       ? ""
       : ", global::Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory";
     string loggerFactoryArgument = loggerFactoryFieldName is null ? "" : ", loggerFactory";
 
-    stringBuilder.AppendLine($"  private static void EnsureServicesInitialized(NuruApp app, global::Microsoft.Extensions.Configuration.IConfigurationRoot? configuration{loggerFactoryParameter})");
+    stringBuilder.AppendLine($"  private static void EnsureServicesInitialized(NuruApp app, global::Microsoft.Extensions.Configuration.IConfigurationRoot? configuration{loggerFactoryParameter}{appParameter})");
     stringBuilder.AppendLine("  {");
     stringBuilder.AppendLine("    lock (__nuruInitLock)");
-    stringBuilder.AppendLine($"      EnsureServicesInitializedLocked(app, configuration{loggerFactoryArgument});");
+    stringBuilder.AppendLine($"      EnsureServicesInitializedLocked(app, configuration{loggerFactoryArgument}{appArgument});");
     stringBuilder.AppendLine("  }");
     stringBuilder.AppendLine();
-    stringBuilder.AppendLine($"  private static void EnsureServicesInitializedLocked(NuruApp app, global::Microsoft.Extensions.Configuration.IConfigurationRoot? configuration{loggerFactoryParameter})");
+    stringBuilder.AppendLine($"  private static void EnsureServicesInitializedLocked(NuruApp app, global::Microsoft.Extensions.Configuration.IConfigurationRoot? configuration{loggerFactoryParameter}{appParameter})");
     stringBuilder.AppendLine("  {");
     stringBuilder.AppendLine("    if (__fw_NuruApp == app)");
     stringBuilder.AppendLine("      return;");
@@ -287,6 +306,16 @@ internal static partial class InterceptorEmitter
       if (!frameworkFieldNames.Add(fieldName))
         continue;
 
+      if (ServiceResolverEmitter.TryGetOptionsInnerType(frameworkType, out string? innerType) && innerType is not null)
+      {
+        string local = fieldName + "_bound";
+        ServiceResolverEmitter.EmitOptionsBinding(stringBuilder, frameworkType, innerType, local,
+          ServiceResolverEmitter.GetConfigurationSectionKey(innerType), null, "    ",
+          "(configuration ?? new global::Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())");
+        stringBuilder.AppendLine($"    {fieldName} = {local};");
+        continue;
+      }
+
       string initExpr = LoggerExpressions.IsLoggingServiceType(frameworkType)
         ? LoggerExpressions.Resolve(frameworkType, loggerFactoryFieldName)
         : FrameworkServices.GetInitExpression(frameworkType);
@@ -298,7 +327,23 @@ internal static partial class InterceptorEmitter
 
     stringBuilder.AppendLine();
 
-    BehaviorEmitter.EmitBehaviorInitializers(stringBuilder, behaviors, behaviorServices, loggerFactoryFieldName);
+    for (int index = 0; index < appsEquatableArray.Length; index++)
+    {
+      AppModel appModel = appsEquatableArray[index];
+      if (appModel.BehaviorsEquatableArray.Length == 0)
+        continue;
+
+      if (selectApp)
+      {
+        stringBuilder.AppendLine($"    if (appIndex == {index})");
+        stringBuilder.AppendLine("    {");
+      }
+
+      BehaviorEmitter.EmitBehaviorInitializers(stringBuilder, appModel, selectApp ? $"_{index}" : "", loggerFactoryFieldName);
+      if (selectApp)
+        stringBuilder.AppendLine("    }");
+    }
+
     stringBuilder.AppendLine("    __fw_NuruApp = app;");
 
     stringBuilder.AppendLine("  }");

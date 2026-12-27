@@ -78,14 +78,16 @@ internal static partial class InterceptorEmitter
     string ensureArgs = generatorModel.AppsEquatableArray.Any(HasLoggerFactorySource)
       ? $"app, {configurationArgument}, {loggerFactoryFieldName ?? "null"}"
       : $"app, {configurationArgument}";
+    if (NeedsBehaviorAppIndex(generatorModel.AppsEquatableArray))
+      ensureArgs += $", {appIndex}";
+
+    stringBuilder.AppendLine($"    EnsureServicesInitialized({ensureArgs});");
     if (appModel.UseMicrosoftDependencyInjection)
     {
-      stringBuilder.AppendLine($"    EnsureServicesInitialized({ensureArgs});");
       stringBuilder.AppendLine($"    await using global::TimeWarp.Nuru.NuruCommandLease __nuruLease = global::TimeWarp.Nuru.NuruCommandLease.Enter(GetServiceProvider{scopeSuffix}(app), fromRepl || __isolatedCall, static scope => __commandScope{scopeSuffix} = scope);");
     }
     else
     {
-      stringBuilder.AppendLine($"    EnsureServicesInitialized({ensureArgs});");
       stringBuilder.AppendLine($"    bool __enteringRepl = __invocation is null && ({enteringRepl});");
       stringBuilder.AppendLine("    await using global::TimeWarp.Nuru.NuruAsyncLease __nuruLease = __enteringRepl");
       stringBuilder.AppendLine("      ? global::TimeWarp.Nuru.NuruAsyncLease.Idle()");

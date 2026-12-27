@@ -64,7 +64,6 @@ internal static partial class InterceptorEmitter
     ];
     string? currentAppLoggerFactory = generatorModel.AppsEquatableArray.Any(HasLoggerFactorySource) ? LoggerExpressions.CurrentAppFactory : null;
     ImmutableArray<BehaviorDefinition> allBehaviors = [.. generatorModel.AllBehaviors];
-    ImmutableArray<ServiceDefinition> allServices = [.. generatorModel.AllServices];
     ImmutableArray<HandlerDefinition> handlerFactories = generatorModel.GeneratedMediatorNamespace is null
       ? []
       : CollectHandlerFactories(generatorModel);
@@ -72,7 +71,7 @@ internal static partial class InterceptorEmitter
     if (handlerFactories.Length > 0 && emitsMediatorContainer)
       EmitHandlerFactoryHelper(stringBuilder);
 
-    EmitServiceFields(stringBuilder, sourceGenServices, generatorModel.SourceGenDIRequiresMediator, generatorModel.GeneratedMediatorNamespace, currentAppLoggerFactory, sourceGenHttpClients, allBehaviors, allServices, handlerFactories, CollectEndpointOptionsBindings(generatorModel));
+    EmitServiceFields(stringBuilder, sourceGenServices, generatorModel.SourceGenDIRequiresMediator, generatorModel.GeneratedMediatorNamespace, currentAppLoggerFactory, sourceGenHttpClients, generatorModel.AppsEquatableArray, handlerFactories, CollectEndpointOptionsBindings(generatorModel));
 
     if (generatorModel.UsesMicrosoftDependencyInjection)
     {

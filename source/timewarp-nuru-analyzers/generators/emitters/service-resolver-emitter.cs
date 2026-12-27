@@ -273,7 +273,7 @@ internal static class ServiceResolverEmitter
     return typeName;
   }
 
-  private static string GetConfigurationSectionKey(string innerTypeName)
+  internal static string GetConfigurationSectionKey(string innerTypeName)
   {
     string className = CSharpIdentifierUtils.WithoutGlobalPrefix(innerTypeName);
 
@@ -308,7 +308,7 @@ internal static class ServiceResolverEmitter
   {
     if (FrameworkServices.IsFrameworkServiceType(constructorParameter.TypeName))
     {
-      return FrameworkServices.GetFieldName(constructorParameter.TypeName);
+      return FrameworkServices.GetFieldRead(constructorParameter.TypeName);
     }
 
     if (FrameworkServices.IsMediatorServiceType(constructorParameter.TypeName))

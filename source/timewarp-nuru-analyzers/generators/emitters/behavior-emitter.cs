@@ -5,6 +5,8 @@
 
 #region Design
 // - Each app owns its lazy behaviors. Constructor dependencies resolve on first use in that app.
+// - Runtime dependencies come from the app root. Generated dependencies use app fields and ProcessInit
+//   so the first command cannot dispose an instance a later command will use.
 // - Behaviors apply in registration order, first is outermost. Global behaviors always apply; filtered
 //   behaviors apply only when the route implements the filter interface.
 // - Endpoint routes need `__command` even when no behavior applies, because HandlerInvokerEmitter.Emit
@@ -31,14 +33,18 @@ internal static class BehaviorEmitter
 
   public static void EmitBehaviorInitializers(
     StringBuilder stringBuilder,
-    ImmutableArray<BehaviorDefinition> behaviors,
-    ImmutableArray<ServiceDefinition> services,
+    AppModel appModel,
+    string suffix,
     string? loggerFactoryFieldName)
   {
-    foreach (BehaviorDefinition behaviorDefinition in behaviors)
+    ImmutableArray<ServiceDefinition> services = [.. appModel.ServicesEquatableArray];
+    string? provider = appModel.UseMicrosoftDependencyInjection ? $"GetServiceProvider{suffix}(__fw_NuruApp!)" : null;
+    string indent = suffix.Length == 0 ? "    " : "      ";
+    foreach (BehaviorDefinition behaviorDefinition in appModel.BehaviorsEquatableArray.DistinctBy(static eachBehaviorDefinition => eachBehaviorDefinition.FullTypeName))
     {
-      string constructorArgs = BuildConstructorArgs(behaviorDefinition, services, loggerFactoryFieldName);
-      stringBuilder.AppendLine($"    __State.{GetBehaviorFieldName(behaviorDefinition)} = new(() => __State.Own(new {behaviorDefinition.FullTypeName}({constructorArgs})));");
+      string constructorArgs = string.Join(", ", behaviorDefinition.ConstructorDependenciesEquatableArray.Select(
+        parameterBinding => ResolveServiceForBehavior(parameterBinding.ParameterTypeName, services, provider, loggerFactoryFieldName)));
+      stringBuilder.AppendLine($"{indent}__State.{GetBehaviorFieldName(behaviorDefinition)} = new(() => __State.Own(new {behaviorDefinition.FullTypeName}({constructorArgs})));");
     }
   }
 
@@ -240,44 +246,23 @@ internal static class BehaviorEmitter
     stringBuilder.AppendLine($"{ind}}}).ConfigureAwait(false);");
   }
 
-  private static string BuildConstructorArgs(
-    BehaviorDefinition behaviorDefinition,
+  private static string ResolveServiceForBehavior(
+    string serviceTypeName,
     ImmutableArray<ServiceDefinition> services,
+    string? provider,
     string? loggerFactoryFieldName)
   {
-    if (behaviorDefinition.ConstructorDependenciesEquatableArray.Length == 0)
-      return string.Empty;
-
-    List<string> args = [];
-
-    foreach (ParameterBinding dependencyParameterBinding in behaviorDefinition.ConstructorDependenciesEquatableArray)
+    if (provider is not null)
     {
-      string resolution = ResolveServiceForBehavior(dependencyParameterBinding.ParameterTypeName, services, loggerFactoryFieldName);
-      args.Add(resolution);
+      if (LoggerExpressions.IsLoggingServiceType(serviceTypeName))
+        return LoggerExpressions.Resolve(serviceTypeName, loggerFactoryFieldName);
+
+      if (!ServiceResolverEmitter.IsConfigurationType(serviceTypeName))
+        return $"global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<{serviceTypeName}>({provider})";
     }
 
-    return string.Join(", ", args);
-  }
-
-  private static string ResolveServiceForBehavior(
-    string? serviceTypeName,
-    ImmutableArray<ServiceDefinition> services,
-    string? loggerFactoryFieldName)
-  {
-    if (string.IsNullOrEmpty(serviceTypeName))
-      return "default!";
-
-    if (serviceTypeName is "global::TimeWarp.Terminal.ITerminal" or "TimeWarp.Terminal.ITerminal")
-      return "__fw_ITerminal!";
-
-    if (serviceTypeName.Contains("IConfiguration", StringComparison.Ordinal))
-      return "configuration";
-
-    if (serviceTypeName is "global::TimeWarp.Nuru.NuruApp" or "TimeWarp.Nuru.NuruApp" or "NuruApp")
-      return "app";
-
-    if (LoggerExpressions.IsLoggingServiceType(serviceTypeName))
-      return LoggerExpressions.Resolve(serviceTypeName, loggerFactoryFieldName);
+    if (FrameworkServices.IsFrameworkServiceType(serviceTypeName))
+      return FrameworkServices.GetFieldRead(serviceTypeName);
 
     if (FrameworkServices.IsMediatorServiceType(serviceTypeName))
       return FrameworkServices.MediatorExpression;
@@ -289,9 +274,9 @@ internal static class BehaviorEmitter
     if (serviceDefinition is not null)
     {
       if (serviceDefinition.ServiceLifetime == ServiceLifetime.Transient)
-        return ServiceScopeExpressions.Construct(serviceDefinition, services, ServiceResolveMode.Command);
+        return $"__State.Own({ServiceScopeExpressions.Construct(serviceDefinition, services, ServiceResolveMode.ProcessInit)})";
 
-      return ServiceScopeExpressions.Read(serviceDefinition, ServiceResolveMode.Command);
+      return ServiceScopeExpressions.Read(serviceDefinition, ServiceResolveMode.ProcessInit);
     }
 
     return $"default! /* ERROR: Service {serviceTypeName} not registered */";

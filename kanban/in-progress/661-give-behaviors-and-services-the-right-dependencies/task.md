@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-emit-03:** Behaviors live for the process but resolve their services as if they lived for one command.
-- [ ] **RR-gen-model-05:** Constructed: framework types are recognized by the start of their name.
-- [ ] **RR-parsing-11:** Constructed: a service that takes IOptionsMonitor<T> passes validation and receives null.
+- [x] **RR-emit-03:** Behaviors live for the process but resolve their services as if they lived for one command.
+- [x] **RR-gen-model-05:** Constructed: framework types are recognized by the start of their name.
+- [x] **RR-parsing-11:** Constructed: a service that takes IOptionsMonitor<T> passes validation and receives null.
 
 ## What to do
 

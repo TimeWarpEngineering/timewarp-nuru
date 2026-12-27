@@ -9,9 +9,9 @@
 //   generated mediator is present (ISender, IPublisher, IMediator).
 // - ILogger, ILogger<T> and ILoggerFactory are always resolvable (via NullLogger without logging), so
 //   NURU_H007 warns instead of NURU050.
-// - Only IOptions<T> is bound from configuration by ServiceResolverEmitter, for delegate parameters and
-//   endpoint Handler constructors. An unregistered IOptionsSnapshot<T> or IOptionsMonitor<T> is reported as
-//   NURU050 rather than compiled to null. Behavior constructors skip every options type.
+// - Only IOptions<T> is bound from configuration by ServiceResolverEmitter, for handlers and constructors.
+//   Unregistered IOptionsSnapshot<T> and IOptionsMonitor<T> produce NURU050 for handlers and behaviors
+//   and NURU051 for registered services.
 // - Services registered through HttpClient are added to the registered set; names are stored both with and
 //   without the `global::` prefix for matching.
 // - Registration locations are keyed by the normalized full name (cycle detection) and by short name
@@ -172,14 +172,14 @@ internal static partial class ServiceValidator
 
       foreach (ParameterBinding parameterBinding in routeDefinition.HandlerDefinition.ServiceParameters)
       {
-        ValidateServiceRequirement(parameterBinding.ParameterTypeName, registeredServices, routeLocation, diagnostics, onlyBoundOptionsResolve: true);
+        ValidateServiceRequirement(parameterBinding.ParameterTypeName, registeredServices, routeLocation, diagnostics);
       }
 
       if (!routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray.IsDefaultOrEmpty)
       {
         foreach (ParameterBinding dependencyParameterBinding in routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray)
         {
-          ValidateServiceRequirement(dependencyParameterBinding.ParameterTypeName, registeredServices, routeLocation, diagnostics, onlyBoundOptionsResolve: true);
+          ValidateServiceRequirement(dependencyParameterBinding.ParameterTypeName, registeredServices, routeLocation, diagnostics);
         }
       }
     }
@@ -209,7 +209,7 @@ internal static partial class ServiceValidator
     if (typeName is null)
       return;
 
-    if (onlyBoundOptionsResolve ? IsBoundOptionsType(typeName) : IsOptionsType(typeName))
+    if (IsBoundOptionsType(typeName))
       return;
 
     if (LoggerExpressions.IsLoggingServiceType(typeName))
@@ -253,7 +253,7 @@ internal static partial class ServiceValidator
           if (LoggerExpressions.IsLoggingServiceType(depType))
             continue;
 
-          if (IsOptionsType(depType))
+          if (IsBoundOptionsType(depType))
             continue;
 
           missingDeps.Add(GetShortTypeName(depType));

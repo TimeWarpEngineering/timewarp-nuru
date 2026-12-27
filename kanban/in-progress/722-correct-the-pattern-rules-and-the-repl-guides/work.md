@@ -2,6 +2,7 @@
 
 - Implementation: task 722, Codex, uncapped (2026-12-27 UTC)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T15:05:15Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d7a9ac1e-df15-4e19-b093-251b577307c0, max-turns 120, artifacts verdict.json — 2026-12-27T15:08:23Z
 
 ## Goal (implementer restatement)
 
@@ -17,6 +18,10 @@ Correct the pattern rules and the REPL guides
 - Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
 - Change only what this card names. Stop before a release.
 - A finding that the review marked as not confirmed needs a check first: RR-repl-19. If it does not hold in the current code, drop that part and say so in `work.md`.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -51,6 +56,13 @@ foreach (var category in bindings.GroupBy(b => b.row.Category))
 ## Results
 
 The route guide now explains how generated dispatch scores each route form, with worked examples for options, flags and catch-alls. The analyzer and help pages clarify brace diagnostics, type names and punctuation. The parsing readme describes its internal role in one paragraph. The REPL guide resolves the history path under the user's home directory. The key reference compares all four built-in profiles from the task 704 catalog and explains Emacs navigation and Linux terminal differences.
+
+### Review
+
+- Round 1, general reviewer, effort 2. One nit is open (M1) and one nit is wontfix (M2). Not yet dispositioned.
+- M1: design principle 2 in `specificity-algorithm.md` is wrong for endpoint classes. A fix pass is needed.
+- M2: `route-pattern-anatomy.md:127` still says typed routes match before untyped ones. This card does not name that page, so it needs a separate task.
+- Files: `review/review-framework.md` and `review/round-1/`.
 
 ### How to validate
 

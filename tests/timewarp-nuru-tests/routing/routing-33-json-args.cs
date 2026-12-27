@@ -41,6 +41,7 @@ public class JsonArgsTests
       (["ship", "--tag", "a", "b", "prod"], "[a,b]|False|prod"),
       (["ship", "-t=a", "--tag", "b", "c", "-v", "--verbose", "prod"], "[a,b,c]|True|prod"),
       (["ship", "--tag=", "-t", "b", "--", "-prod"], "[,b]|False|-prod"),
+      (["ship", "--tag", "a", "b", "--verbos"], null),
       (["ship", "prod", "--tag", "a", "-t", "--verbose"], null)
     ];
 
@@ -61,6 +62,11 @@ public class JsonArgsTests
         }
       }
     }
+
+    testTerminal.Clear();
+    int typo = await nuruApp.RunAsync(["ship", "--tag", "a", "b", "--verbos", "--json-args", """{"destination":"prod"}"""]);
+    typo.ShouldBe(1);
+    testTerminal.ErrorContains("Unknown option '--verbos'. Did you mean '--verbose'?").ShouldBeTrue();
 
     testTerminal.Clear();
     int jsonDestination = await nuruApp.RunAsync(["ship", "--tag", "a", "b", "--json-args", """{"destination":"prod","tag":["ignored"]}"""]);

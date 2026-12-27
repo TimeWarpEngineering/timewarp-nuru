@@ -57,7 +57,9 @@ internal static partial class JsonArgsEmitter
     foreach (Slot slot in slots.Where(eachSlot => eachSlot.IsOption && eachSlot.OptionDefinition is not null))
     {
       string? value = slot.IsList ? $"__al_{slot.Id}" : $"__ar_{slot.Id}";
-      string missing = $"__ok = false; {MissingValue(slot, pattern).Assign()}";
+      string missing = slot.ValueShape == ValueShape.Json
+        ? string.Empty
+        : $"__ok = false; {MissingValue(slot, pattern).Assign()}";
       RouteMatcherEmitter.EmitOptionScan(stringBuilder, routeDefinition, slot.OptionDefinition!, ScanIndex, $"__av_{slot.Id}", value, missing);
     }
 
@@ -80,6 +82,17 @@ internal static partial class JsonArgsEmitter
     }
 
     stringBuilder.AppendLine($"{ind}  if (__consumed_{ScanIndex}.Contains(__i)) continue;");
+    if (!routeDefinition.HasRawCatchAll)
+    {
+      Fail unknownOptionFail = new("UnexpectedArgument", "routeArgs[__i]", $"global::TimeWarp.Nuru.NuruUnknownOption.FormatMessage(routeArgs[__i], __optionForms_{ScanIndex})");
+      stringBuilder.AppendLine($"{ind}  if (__i < __endOfOptions_{ScanIndex} && !__optionForms_{ScanIndex}.Contains(routeArgs[__i]) && global::TimeWarp.Nuru.NuruUnknownOption.IsOptionLike(routeArgs[__i]))");
+      stringBuilder.AppendLine($"{ind}  {{");
+      stringBuilder.AppendLine($"{ind}    __ok = false;");
+      stringBuilder.AppendLine($"{ind}    {unknownOptionFail.Assign()}");
+      stringBuilder.AppendLine($"{ind}    continue;");
+      stringBuilder.AppendLine($"{ind}  }}");
+    }
+
     stringBuilder.AppendLine($"{ind}  __positionalList.Add(routeArgs[__i]);");
     stringBuilder.AppendLine($"{ind}}}");
     stringBuilder.AppendLine($"{ind}string[] __pos = [.. __positionalList];");

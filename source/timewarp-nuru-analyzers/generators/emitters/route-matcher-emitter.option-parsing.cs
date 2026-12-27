@@ -163,7 +163,7 @@ internal static partial class RouteMatcherEmitter
       stringBuilder.AppendLine($"            {value} = routeArgs[__i + 1];");
       stringBuilder.AppendLine($"            __consumed_{routeIndex}.Add(__i + 1);");
       stringBuilder.AppendLine("          }");
-      if (!optionDefinition.ParameterIsOptional)
+      if (!optionDefinition.ParameterIsOptional && onMissing.Length > 0)
         stringBuilder.AppendLine($"          else {{ {onMissing} }}");
       stringBuilder.AppendLine("          break;");
     }

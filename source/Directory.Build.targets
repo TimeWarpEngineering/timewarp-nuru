@@ -10,7 +10,7 @@
        handlers and references TimeWarp.Mediator.Generators directly or through TimeWarp.Nuru
        (timewarp-nuru, timewarp-nuru-daemon, timewarp-nuru-mcphost). Mediator 15 emits a mediator
        into every compilation that loads the generator, and TimeWarpMediatorAssembly=false does not
-       stop that. Apps and other hosts, such as the timewarp-nuru-mcp Exe, do not set it.
+       stop that. Apps and other hosts do not set it.
 
        The settings live in this .targets file, after the project body. NuGet's buildTransitive
        props from the generator package load before the project body and set

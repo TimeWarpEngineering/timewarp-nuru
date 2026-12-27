@@ -111,9 +111,6 @@
       "CA1031": 2,
       "CA2025": 1
     },
-    "source/timewarp-nuru-mcp/timewarp-nuru-mcp.csproj": {
-      "CA2007": 1
-    },
     "source/timewarp-nuru-mcphost/console-redirect.cs": {
       "RS0030": 1
     },
@@ -249,9 +246,6 @@
     },
     "tests/timewarp-nuru-daemon-tests/daemon-01-server.cs": {
       "RS0030": 1
-    },
-    "tests/timewarp-nuru-mcp-tests/Directory.Build.props": {
-      "CS0436": 1
     },
     "tests/timewarp-nuru-mcphost-tests/mcphost-01-tools.cs": {
       "RS0030": 2

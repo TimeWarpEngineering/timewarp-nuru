@@ -14,6 +14,7 @@ Give the right reason and advice when an attestation check fails.
 ## Session
 
 - Implementation by Codex for task 672 on 2026-12-27.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T05:43:44Z
 
 ## Notes
 

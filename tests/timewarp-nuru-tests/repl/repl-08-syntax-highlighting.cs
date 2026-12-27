@@ -17,18 +17,16 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
     [ModuleInitializer]
     internal static void Register() => RegisterTests<SyntaxHighlightingTests>();
 
-  private sealed class TestReplRouteProvider : IReplRouteProvider
+  private sealed class TestShellCompletionProvider : IShellCompletionProvider
   {
     private readonly string[] CommandPrefixes;
 
-    public TestReplRouteProvider(params string[] commandPrefixes)
+    public TestShellCompletionProvider(params string[] commandPrefixes)
     {
       CommandPrefixes = commandPrefixes;
     }
 
-    public IReadOnlyList<string> GetCommandPrefixes() => CommandPrefixes;
-
-    public IEnumerable<CompletionCandidate> GetCompletions(string[] args, bool hasTrailingSpace) => [];
+    public IEnumerable<CompletionCandidate> GetCompletions(int cursorIndex, string[] words) => [];
 
     public bool IsKnownCommand(string token) =>
       CommandPrefixes.Any(p => p.Equals(token, StringComparison.OrdinalIgnoreCase) ||
@@ -37,10 +35,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_highlight_known_command()
   {
-    IReplRouteProvider replRouteProvider = new TestReplRouteProvider("status");
+    IShellCompletionProvider shellCompletionProvider = new TestShellCompletionProvider("status");
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(shellCompletionProvider, loggerFactory);
 
     string result = syntaxHighlighter.Highlight("status");
 
@@ -52,10 +50,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_use_default_color_for_unknown_text()
   {
-    IReplRouteProvider replRouteProvider = new TestReplRouteProvider("status");
+    IShellCompletionProvider shellCompletionProvider = new TestShellCompletionProvider("status");
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(shellCompletionProvider, loggerFactory);
 
     string result = syntaxHighlighter.Highlight("unknown");
 
@@ -66,10 +64,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_highlight_long_options()
   {
-    IReplRouteProvider replRouteProvider = new TestReplRouteProvider();
+    IShellCompletionProvider shellCompletionProvider = new TestShellCompletionProvider();
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(shellCompletionProvider, loggerFactory);
 
     string result = syntaxHighlighter.Highlight("--verbose");
 
@@ -80,10 +78,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_highlight_short_options()
   {
-    IReplRouteProvider replRouteProvider = new TestReplRouteProvider();
+    IShellCompletionProvider shellCompletionProvider = new TestShellCompletionProvider();
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(shellCompletionProvider, loggerFactory);
 
     string result = syntaxHighlighter.Highlight("-v");
 
@@ -94,10 +92,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_highlight_string_literals()
   {
-    IReplRouteProvider replRouteProvider = new TestReplRouteProvider();
+    IShellCompletionProvider shellCompletionProvider = new TestShellCompletionProvider();
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(shellCompletionProvider, loggerFactory);
 
     string result = syntaxHighlighter.Highlight("\"hello world\"");
 
@@ -108,10 +106,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_highlight_numbers()
   {
-    IReplRouteProvider replRouteProvider = new TestReplRouteProvider();
+    IShellCompletionProvider shellCompletionProvider = new TestShellCompletionProvider();
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(shellCompletionProvider, loggerFactory);
 
     string result = syntaxHighlighter.Highlight("42");
 
@@ -122,10 +120,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_highlight_mixed_tokens()
   {
-    IReplRouteProvider replRouteProvider = new TestReplRouteProvider("deploy");
+    IShellCompletionProvider shellCompletionProvider = new TestShellCompletionProvider("deploy");
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(shellCompletionProvider, loggerFactory);
 
     string result = syntaxHighlighter.Highlight("deploy --env \"production\" -v 42");
 
@@ -137,10 +135,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_return_empty_for_empty_input()
   {
-    IReplRouteProvider replRouteProvider = new TestReplRouteProvider();
+    IShellCompletionProvider shellCompletionProvider = new TestShellCompletionProvider();
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(shellCompletionProvider, loggerFactory);
 
     string result = syntaxHighlighter.Highlight("");
 
@@ -151,10 +149,10 @@ namespace TimeWarp.Nuru.Tests.ReplTests.SyntaxHighlighting
 
   public static async Task Should_use_command_cache()
   {
-    IReplRouteProvider replRouteProvider = new TestReplRouteProvider("status");
+    IShellCompletionProvider shellCompletionProvider = new TestShellCompletionProvider("status");
 
     using ILoggerFactory loggerFactory = LoggerFactory.Create(_ => { });
-    SyntaxHighlighter syntaxHighlighter = new(replRouteProvider, loggerFactory);
+    SyntaxHighlighter syntaxHighlighter = new(shellCompletionProvider, loggerFactory);
 
     string result1 = syntaxHighlighter.Highlight("status");
     string result2 = syntaxHighlighter.Highlight("status");

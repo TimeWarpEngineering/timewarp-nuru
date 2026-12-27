@@ -38,7 +38,7 @@ namespace TimeWarp.Nuru;
 public sealed partial class ReplConsoleReader
 {
   private readonly IReadOnlyList<string> History;
-  private readonly IReplRouteProvider ReplRouteProvider;
+  private readonly IShellCompletionProvider ShellCompletionProvider;
   private readonly ReplOptions ReplOptions;
   private readonly SyntaxHighlighter SyntaxHighlighter;
   private readonly ILogger<ReplConsoleReader> Logger;
@@ -78,23 +78,24 @@ public sealed partial class ReplConsoleReader
   public ReplConsoleReader
   (
     IEnumerable<string> history,
-    IReplRouteProvider replRouteProvider,
+    IShellCompletionProvider shellCompletionProvider,
     ReplOptions replOptions,
     ILoggerFactory? loggerFactory,
-    ITerminal terminal
+    ITerminal terminal,
+    CompletionSourceRegistry? completionSourceRegistry = null
   )
   {
     ArgumentNullException.ThrowIfNull(history);
     ArgumentNullException.ThrowIfNull(terminal);
 
     History = history as IReadOnlyList<string> ?? history.ToList();
-    ReplRouteProvider = replRouteProvider ?? EmptyReplRouteProvider.SharedEmptyReplRouteProvider;
+    ShellCompletionProvider = shellCompletionProvider ?? EmptyShellCompletionProvider.SharedEmptyShellCompletionProvider;
     ReplOptions = replOptions ?? new ReplOptions();
-    SyntaxHighlighter = new SyntaxHighlighter(ReplRouteProvider, loggerFactory);
+    SyntaxHighlighter = new SyntaxHighlighter(ShellCompletionProvider, loggerFactory);
     LoggerFactory = loggerFactory;
     Logger = LoggerFactory?.CreateLogger<ReplConsoleReader>() ?? NullLogger<ReplConsoleReader>.Instance;
     Terminal = terminal;
-    TabCompletionHandler = new TabCompletionHandler(ReplRouteProvider, terminal, ReplOptions, loggerFactory);
+    TabCompletionHandler = new TabCompletionHandler(ShellCompletionProvider, terminal, ReplOptions, loggerFactory, completionSourceRegistry ?? new CompletionSourceRegistry());
 
     IKeyBindingProfile keyBindingProfile = KeyBindingConfigLoader.ResolveStartupProfile
     (
@@ -182,8 +183,8 @@ public sealed partial class ReplConsoleReader
 
   private Task HandleTabCompletionAsync(bool reverse)
   {
-    (UserInput, CursorPosition, bool displayedCandidates) = TabCompletionHandler.HandleTab(UserInput, CursorPosition, reverse);
-    if (displayedCandidates)
+    (UserInput, CursorPosition, bool wroteOutput) = TabCompletionHandler.HandleTab(UserInput, CursorPosition, reverse);
+    if (wroteOutput)
       AdoptPhysicalCursorAsNewSingleLineAnchor();
 
     RedrawLine();

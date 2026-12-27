@@ -6,7 +6,7 @@
 #endregion
 
 #region Design
-// The standalone --pty mode is driven by repl-50-linux-shortcuts.py. Each prompt starts
+// The standalone --pty mode is driven by ci-standalone/linux-shortcuts-pty.cs. Each prompt starts
 // with the same history so an earlier submission cannot mask a failed history shortcut.
 #endregion
 

@@ -17,6 +17,7 @@ Bind the keys that Linux really sends
 - M2. Run the PTY script in the Linux standalone phase and propagate failures.
 - M3. Correct the idle Ctrl+C session Design.
 - M4. Document the Linux shortcuts under Unreleased, Fixed.
+- M5. Replace the Python driver with a C# runfile that gets its PTY from util-linux `script`, run it from the standalone phase and record that run.
 
 ## Session
 
@@ -37,7 +38,7 @@ Bind the keys that Linux really sends
 
 ## Results
 
-Linux users can undo with Ctrl+Z across all four REPL profiles. The reader keeps signal keys disabled through handlers and redraws, then restores the previous setting before commands run. Ctrl+C copies the selection or cancels the line. Linux standalone CI now runs the PTY checks. Default and Emacs also accept Ctrl+_ for undo, Ctrl+J for submission and Ctrl+H for single-character deletion. Alt+M lists completions, Alt+P and Alt+N jump to the beginning and end of history, and Alt+. inserts the last argument. Existing OEM bindings remain available on terminals that report them.
+Linux users can undo with Ctrl+Z across all four REPL profiles. The reader keeps signal keys disabled through handlers and redraws, then restores the previous setting before commands run. Ctrl+C copies the selection or cancels the line. Linux standalone CI runs the PTY checks through a C# driver and util-linux `script`, removing the dependency on Python. Default and Emacs also accept Ctrl+_ for undo, Ctrl+J for submission and Ctrl+H for single-character deletion. Alt+M lists completions, Alt+P and Alt+N jump to the beginning and end of history, and Alt+. inserts the last argument. Existing OEM bindings remain available on terminals that report them.
 
 ### How to validate
 
@@ -48,8 +49,8 @@ Smoke — From the repository root run the commands below. In the initial pass t
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 18 tests.
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-42-ctrl-c-cancellation.cs` passed 6 tests.
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-29b-word-delete-undo-and-edge.cs` passed 7 tests.
-- `python3 tests/timewarp-nuru-tests/repl/repl-50-linux-shortcuts.py` passed 22 PTY cases on Linux with --no-cache.
-- `tests/ci-standalone/run-standalone-tests.cs` has no `#if !JARIBU_MULTI` guard. CI runs this orchestrator.
+- `./bin/dev test tests/ci-standalone/linux-shortcuts-pty.cs` passed 22 Linux PTY cases after correcting analyzer diagnostics. This driver has no `#if !JARIBU_MULTI` guard and runs only as a standalone program.
+- `./bin/dev test --phase standalone --coverage` ran `tests/ci-standalone/run-standalone-tests.cs` (no `#if !JARIBU_MULTI` guard) after moving its PTY comment into Design. All 57 files and the Linux PTY driver passed with zero failures. Coverage was written to `artifacts/coverage/coverage.cobertura.xml`.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 104 unmatched written paths.
 
 Expect — Default and Emacs each pass nine byte sequences. Vi and VSCode each pass the two shared sequences. Ctrl+Z undoes without suspending, Ctrl+C clears the line and the terminal returns to signal mode after submission. The catalog matches the profiles and command cancellation still works.
@@ -60,5 +61,5 @@ Expect — Default and Emacs each pass nine byte sequences. Vi and VSCode each p
 - Fix pass addressed M1 with line-scoped signal handling and a handler regression test, M2 with Linux standalone PTY execution, M3 with the corrected session Design and M4 with an Unreleased entry. Findings are under `review/round-1/`.
 - Round 2 (effort 2, roster general), reviewed commit 5118ee310dbb1ad1428f40259681999f34d62b6a. Fixed: M1, M2, M3, M4. Open: 1 bug (M5). Wontfix: 0.
 - M5: the standalone phase now starts `python3`, but the self-hosted runner image `twe-runner-02:latest` that runs `test-standalone` for this repo's pull requests has no `python3`. The recorded validation ran the script directly and not the standalone phase.
-- Disposition: pending. A fix pass is needed for M5.
+- M5 addressed by replacing the Python driver with a C# runfile using util-linux `script`. The driver answers cursor position requests and waits for each prompt before sending keys. The standalone runner counts a nonzero exit as a failure.
 - The restatement matches the task, so no misread was recorded.

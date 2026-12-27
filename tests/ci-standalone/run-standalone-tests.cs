@@ -32,6 +32,7 @@
 // The shared ProjectReferences are built once (Debug, serially) so the parallel dotnet run invocations do not race on
 // the same obj/bin outputs.
 // generator-75 references the daemon and MCP host packages.
+// Run the Linux PTY driver after the parallel children so it can rebuild project references safely.
 #endregion
 
 using TimeWarp.Amuru;
@@ -174,13 +175,13 @@ await Parallel.ForEachAsync
     }
   }
 );
-// Run after the dotnet children so the PTY runfile can build its project references safely.
 if (OperatingSystem.IsLinux())
 {
-  string script = Path.Combine(ciRepoRoot, "tests", "timewarp-nuru-tests", "repl", "repl-50-linux-shortcuts.py");
+  string script = Path.Combine(ciDir, "linux-shortcuts-pty.cs");
   WriteLine($"Running standalone: {Path.GetFileName(script)}");
-  CommandOutput commandOutput = await Shell.Builder("python3")
-    .WithArguments(script)
+  CommandOutput commandOutput = await DotNet.Run()
+    .WithNoCache()
+    .WithFile(script)
     .WithNoValidation()
     .CaptureAsync();
   WriteLine(commandOutput.Stdout);

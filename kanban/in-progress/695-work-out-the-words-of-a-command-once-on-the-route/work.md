@@ -24,6 +24,8 @@ Confirmed RR-x-06 before editing. RouteDefinition splits the group for catalog, 
 - Fix pass 3 addresses CI run 52099231767. The catalog and JSON dispatch both emit the same literal words. Check that only the mapping app registers the referenced command for JSON dispatch.
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:26:09Z
 
+- Fix pass 4 traced all 12 failures in [run 52101676710](https://github.com/TimeWarpEngineering/timewarp-nuru/actions/runs/52101676710) to the retired example server. CI tested d1ca4846f on base 9af1c7a75. Its GetExampleTool read the live master copy of samples/examples.json and received HTTP 404 without a cached manifest.
+
 ## Results
 
 Each route now supplies its primary spelling and aliases with independent specificity scores. Dispatch and overlap checks agree on their order. JSON binding, help and completion use the same parsed segments and prefixes. Generated endpoints publish the main spelling’s literal words, including group prefixes. MCP uses only these words to name tools, so descriptions cannot leak into names. Older catalogs still deserialize. Missing and empty word lists both produce the default tool name.
@@ -79,6 +81,16 @@ Smoke by running the generator test below. Expect exactly one JSON route declara
 - `./bin/dev build` passed with zero warnings and errors.
 - `Configuration=Release ./bin/dev test tests/timewarp-nuru-tests/generator/generator-59-referenced-operation-endpoints.cs` passed all 9 tests, including the discovery case from CI.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 103 unmatched written paths.
+
+Fix pass 4 gates
+
+No product change: [PR #523](https://github.com/TimeWarpEngineering/timewarp-nuru/pull/523) removed the manifest, its reader and the entire ExampleRetrieval suite together in 4e205fcdf. Task 695 leaves all three paths unchanged. A new PR check against current master picks up those deletions.
+
+Smoke by checking the new PR merge tree for tests/timewarp-nuru-mcp-tests and running test-multi in CI. Expect no ExampleRetrieval cases or requests for the removed manifest. The local test can use a disk cache, so a local pass alone cannot confirm cold-cache behavior.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-mcp-tests/mcp-01-example-retrieval.cs` passed all 12 tests on the task branch.
+- `ganda repo audit --fix` refused the shrink-only line-cap baseline at 2026-12-27T11:50:39Z (46 passed, 1 failed, 3 warnings). The branch still lists tests/timewarp-nuru-mcp-tests/mcp-test-plan.md in .tools/timewarp/ganda/audit/line-cap-baseline.json. Current origin/master removed that entry with the test plan. Verify must bring in the newer base and repeat the audit.
 
 ### Review
 

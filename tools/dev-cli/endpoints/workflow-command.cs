@@ -90,6 +90,9 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
     private readonly ReleasePipeline ReleasePipeline;
     private readonly IPackableProjectService PackableProjectService;
 
+    private static string RepositoryRoot => Git.FindRoot()
+      ?? throw new InvalidOperationException("Could not find git repository root (.git not found)");
+
     public Handler
     (
       ITerminal terminal,
@@ -129,18 +132,15 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      if (stage == StageGreenKeyFinish)
+      if (stage == StageGreenKeySkip)
       {
-        GreenKeyLedger.FinishFromEnvironment(Terminal);
+        await RunGreenKeySkipAsync().ConfigureAwait(false);
         return Unit.Value;
       }
 
-      string repoRoot = Git.FindRoot()
-        ?? throw new InvalidOperationException("Could not find git repository root (.git not found)");
-
-      if (stage == StageGreenKeySkip)
+      if (stage == StageGreenKeyFinish)
       {
-        await RunGreenKeySkipAsync(repoRoot).ConfigureAwait(false);
+        GreenKeyLedger.FinishFromEnvironment(Terminal);
         return Unit.Value;
       }
 
@@ -151,7 +151,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           throw new ArgumentException("--stage applies to PR/merge mode only; release mode builds nothing.");
         }
 
-        await ReleasePipeline.RunAsync(repoRoot, command.ApiKey, command.Attestation);
+        await ReleasePipeline.RunAsync(RepositoryRoot, command.ApiKey, command.Attestation);
       }
       else
       {
@@ -161,7 +161,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         {
           if (stage is StageAll or StageClassify)
           {
-            PullRequestBuildDecision pullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(repoRoot, ct);
+            PullRequestBuildDecision pullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(RepositoryRoot, ct);
             Terminal.WriteLine(pullRequestBuildDecision.Message);
             greenKeyObservation = await GreenKeyLedger.ObserveAsync(Terminal, releaseMode: false, ct).ConfigureAwait(false);
             await WriteGitHubOutputAsync("code", pullRequestBuildDecision.RequiresBuild ? "true" : "false", ct);
@@ -177,7 +177,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
             }
           }
 
-          await RunPrWorkflowAsync(repoRoot, command.Attestation, stage, ModeName(ciMode));
+          await RunPrWorkflowAsync(command.Attestation, stage, ModeName(ciMode));
           if (greenKeyObservation is not null)
           {
             greenPipeline = Environment.ExitCode == 0 ? GreenKeyLog.Succeeded : GreenKeyLog.Failed;
@@ -254,7 +254,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
       _ => throw new ArgumentOutOfRangeException(nameof(ciMode), ciMode, "Unknown CI mode.")
     };
 
-    private async Task RunPrWorkflowAsync(string repoRoot, string? cliAttestationMode, string stage, string mode)
+    private async Task RunPrWorkflowAsync(string? cliAttestationMode, string stage, string mode)
     {
       WorkflowStageSpan.TagPipeline(Activity.Current);
 
@@ -294,6 +294,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
       Terminal.WriteLine($"ProcessorCount: {Environment.ProcessorCount}");
       Terminal.WriteLine("");
 
+      string repoRoot = RepositoryRoot;
       Stopwatch pipelineStopwatch = Stopwatch.StartNew();
       Stopwatch stepStopwatch = Stopwatch.StartNew();
       int stepNumber = 0;

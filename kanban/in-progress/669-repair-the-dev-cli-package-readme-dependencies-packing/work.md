@@ -17,6 +17,11 @@ Repair the DevCli package: readme, dependencies, packing
 
 - Implementing task 669 in the claimed worktree on 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T05:04:39Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session b2c0779f-ddf4-45b9-81d4-0917bcb46092, max-turns 80, artifacts verdict.json — 2026-12-27T05:07:04Z
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -34,3 +39,7 @@ DevCli now packs its own README with absolute links to the supporting documents 
 - Smoke — Temporarily remove the source props import and replace the project references and Amuru references in tests/devcli-consumer-check/devcli-consumer-check.csproj with a TimeWarp.Nuru.DevCli PackageReference using VersionOverride 4.0.0-beta.32. Run `dotnet msbuild tests/devcli-consumer-check/devcli-consumer-check.csproj -restore -p:RestoreSources="$PWD/artifacts/packages" -p:RestorePackagesPath="$PWD/artifacts/669/cache" -p:RestoreFallbackFolders="$HOME/.nuget/packages"` with external packages cached. Expect successful compilation. Passed and restored the original project. No production C# or test files changed.
 - Smoke — Repeat the Roslynk probe with the local beta.32 package and run `dotnet restore`. Expect NU1605 for older direct pins. Confirmed.
 - `ganda repo audit --fix` passed with 47 checks, 0 failures and 3 warnings. The build creates the marker under obj to satisfy the tracked filename rule.
+
+### Review
+
+- Round 1 (effort 1, roster: general, reviewed 00680f2b0): fix pass requested. One open suggestion, M1 (the new version floors have no entry in `source/timewarp-nuru-devcli/migration-notes.md`), and one wontfix nit, M2 (constructed trigger). No bugs. Goal restatement matches the task. No final disposition yet. Details are in `review/round-1/`.

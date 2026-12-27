@@ -16,6 +16,7 @@ Make shell completion offer and insert the right values
 - Implementer walk for task 659 on 2026-12-27.
 
 Confirmed that the scaffold already computes the app's routable endpoints. Both completion emitters appended every endpoint again. The new middle-word test failed before the provider change with 13 other tests passing. The endpoint test also needed a registry parameter rename for TWA0023. Moved test comments into Design for TWA0053.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:34:55Z
 
 ## Results
 

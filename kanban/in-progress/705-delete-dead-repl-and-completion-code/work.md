@@ -2,6 +2,7 @@
 
 - Implementation under ganda task work 705, 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T12:58:30Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 71bcd58e-72a8-4472-b6cc-93f888c1e247, max-turns 200, artifacts verdict.json — 2026-12-27T13:00:26Z
 
 ## Goal (implementer restatement)
 
@@ -19,6 +20,10 @@
 - Remove the discarded appName parameter from EnableCompletion.
 - Keep EmptyShellCompletionProvider. Change only what this card names and stop before a release.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
+
 ## Notes
 
 - Checked task 643's corrected RR-repl-17 list against source, tests and samples. Dropped InitializeMultilineFromSingleLine because it is already absent. ReplOptions.KeyBindingProfile now takes IKeyBindingProfile directly. KeyBindingResult still cannot supply one, and there is no nested builder construction site.
@@ -29,6 +34,11 @@
 ## Results
 
 Removed the unused REPL key binding builders, multiline editing helpers, session state, logging delegates, colors and enum values. Removed the ignored application name from both completion overloads and kept the generated empty provider. Retained regression coverage for custom profiles, newline normalization and cursor mapping.
+
+### Review
+
+- Round 1 (effort 3, axis general) reviewed 7dabe0446. The restatement matches the task. Open: 2 suggestions (M1, M2), 2 nits (M3, M4). No disposition yet; a fix pass is needed.
+- Findings are in `review/round-1/`.
 
 ### How to validate
 

@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-x-03:** Constructed: a `[NuruRoute]` class on plain `IRequest<T>` runs, and its result is thrown away.
-- [ ] **RR-extract-12:** The same formatting and lookup rules are written several times.
+- [x] **RR-x-03:** Constructed: a `[NuruRoute]` class on plain `IRequest<T>` runs, and its result is thrown away.
+- [x] **RR-extract-12:** The same formatting and lookup rules are written several times.
 
 ## What to do
 

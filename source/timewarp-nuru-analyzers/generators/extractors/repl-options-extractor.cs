@@ -9,10 +9,10 @@ internal static class ReplOptionsExtractor
   public static ReplModel Extract(ExpressionSyntax configureExpressionSyntax, BuilderOptionReader builderOptionReader)
   {
     ReplModel replModel = ReplModel.DefaultReplModel;
-    foreach ((string name, ExpressionSyntax valueExpressionSyntax) in builderOptionReader.Assignments(configureExpressionSyntax, repl: true))
+    foreach ((string _, ExpressionSyntax valueExpressionSyntax) in builderOptionReader.Assignments(
+      configureExpressionSyntax, static name => name == "AutoStartWhenEmpty", ignoreRuntimeOptions: true))
     {
-      if (name == "AutoStartWhenEmpty")
-        replModel = replModel with { AutoStartWhenEmpty = builderOptionReader.Constant(valueExpressionSyntax, false) };
+      replModel = replModel with { AutoStartWhenEmpty = builderOptionReader.Constant(valueExpressionSyntax, false) };
     }
 
     return replModel;

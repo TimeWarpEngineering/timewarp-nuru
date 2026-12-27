@@ -21,6 +21,17 @@ public class MediatorMessageKindTests
   [ModuleInitializer]
   internal static void Register() => RegisterTests<MediatorMessageKindTests>();
 
+  public static async Task Should_print_a_plain_request_result()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder().UseTerminal(testTerminal).Map<MkPlainRequest>().Build();
+
+    int exitCode = await nuruApp.RunAsync(["mk-plain"]);
+
+    exitCode.ShouldBe(0);
+    testTerminal.Output.Trim().ShouldBe("plain result");
+  }
+
   public static async Task Should_report_query_for_iquery()
   {
     using TestTerminal testTerminal = new();
@@ -105,6 +116,15 @@ public class MediatorMessageKindTests
     }
 
     throw new InvalidOperationException($"Endpoint '{pattern}' not found in --capabilities output.");
+  }
+}
+
+[NuruRoute("mk-plain")]
+public sealed class MkPlainRequest : IRequest<string>
+{
+  public sealed class Handler : IRequestHandler<MkPlainRequest, string>
+  {
+    public ValueTask<string> Handle(MkPlainRequest request, CancellationToken cancellationToken) => ValueTask.FromResult("plain result");
   }
 }
 

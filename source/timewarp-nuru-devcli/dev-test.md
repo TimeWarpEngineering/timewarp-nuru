@@ -76,8 +76,12 @@ repo uses Jaribu.
 
 ### The Jaribu runner
 
-`JaribuDevTestRunner(suiteRunfile, environment)` runs each file, and the suite runfile, with
-`dotnet run --file` from the repo root. `environment` is set on every run it starts.
+`JaribuDevTestRunner(suiteRunfile, environment, configuration)` runs both named files and the
+suite runfile from the repo root with `dotnet run --configuration Release --no-cache --file`.
+The optional `configuration` defaults to Release to match `dev build`. Pass
+`configuration: "Debug"` when registering a runner that needs Debug. The runner bypasses
+the SDK runfile cache so edits to projects referenced through `Directory.Build.props`
+reach the tests. The optional `environment` applies to every run it starts.
 
 In runfile mode (`return await RunAllTests();`) Jaribu reads its tag filters from
 `JARIBU_FILTER_TAG` and `JARIBU_EXCLUDE_TAG`. Those reach a multi-mode suite and the runfiles it

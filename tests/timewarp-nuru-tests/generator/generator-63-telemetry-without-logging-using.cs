@@ -13,7 +13,8 @@
 
 #region Design
 // The reference list carries the OpenTelemetry and Microsoft.Extensions.Logging assemblies timewarp-nuru references, so only a using is missing, as in a user's app.
-// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
+// This Roslyn test runs standalone. See tests/ci-tests/Directory.Build.props for the multi-mode CS0433 conflict.
+// The reference filter mirrors a consumer build, which loads TimeWarp.Nuru.Analyzers as an analyzer only.
 // With no options the endpoint comes from OTEL_EXPORTER_OTLP_ENDPOINT, and tracing, metrics and logging setup are all emitted.
 #endregion
 

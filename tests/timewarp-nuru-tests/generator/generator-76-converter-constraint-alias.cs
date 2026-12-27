@@ -19,9 +19,8 @@
 // read, so its alias reports NURU_S010 too. A typed catch-all and a repeated option have no custom
 // converter path, so a converter constraint there reports NURU_S010. Their built-in element types
 // include Uri, FileInfo, and DirectoryInfo, which have no TryParse (review M2).
-// Roslyn-hosted (the analyzers library collides with timewarp-nuru's parsing types, CS0433), so it
-// runs in the standalone phase.
-// A real app loads the analyzers assembly as an analyzer, not as a reference (CS0433).
+// This Roslyn test runs standalone. See tests/ci-tests/Directory.Build.props for the multi-mode CS0433 conflict.
+// The reference filter mirrors a consumer build, which loads TimeWarp.Nuru.Analyzers as an analyzer only.
 // Errors carry the offending line so a failure names what the emitter wrote.
 // The generated output must compile even when NURU_S010 reports a route.
 #endregion

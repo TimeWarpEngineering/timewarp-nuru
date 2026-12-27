@@ -13,10 +13,10 @@
 #endregion
 
 #region Design
-// Roslyn-hosted like generator-63, so the CI multi-mode assembly excludes it (CS0433) and it runs
-// standalone. Assertions read the generated source for the resolution expression; the end-to-end
+// This Roslyn test runs standalone. See tests/ci-tests/Directory.Build.props for the multi-mode CS0433 conflict.
+// Assertions read the generated source for the resolution expression; the end-to-end
 // logging write through a delegate is covered by generator-66.
-// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
+// The reference filter mirrors a consumer build, which loads TimeWarp.Nuru.Analyzers as an analyzer only.
 // ILogger<ILoggerFactory> ends with ILoggerFactory but is a logger, so it gets CreateLogger<T>() and warns like any other category.
 // A user interface whose name merely contains ILogger is an ordinary service, not a logger.
 // UseTelemetry() logs through app.LoggerFactory, so the logger is not a NullLogger.

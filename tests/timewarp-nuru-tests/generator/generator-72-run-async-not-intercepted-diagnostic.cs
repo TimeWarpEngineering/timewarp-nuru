@@ -11,9 +11,9 @@
 #endregion
 
 #region Design
-// Roslyn-hosted like generator-69, so the CI multi-mode assembly excludes it (CS0433) and it runs
-// standalone. Assertions read the generator diagnostics and the compile errors of the output.
-// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
+// This Roslyn test runs standalone. See tests/ci-tests/Directory.Build.props for the multi-mode CS0433 conflict.
+// Assertions read the generator diagnostics and the compile errors of the output.
+// The reference filter mirrors a consumer build, which loads TimeWarp.Nuru.Analyzers as an analyzer only.
 // target?.RunAsync(...) must be reported when it is neither intercepted nor otherwise handled.
 // Each call binds to the app the local holds at that point; binding through the final value puts the first app's calls on the second and two interceptors for one call site fail to compile.
 // A lambda or local function declared between two assignments runs after the second, so source order would bind it to the first app; a captured local assigned two apps is not traced.

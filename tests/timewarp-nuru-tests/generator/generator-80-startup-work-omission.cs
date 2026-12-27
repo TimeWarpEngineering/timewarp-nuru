@@ -11,9 +11,8 @@
 #endregion
 
 #region Design
-// Roslyn-hosted like generator-69, so the CI multi-mode assembly excludes it (CS0433) and it runs
-// standalone. Each test compiles the generated source and reads its text.
-// The analyzers assembly shares parsing types with timewarp-nuru (CS0433).
+// This Roslyn test runs standalone. See tests/ci-tests/Directory.Build.props for the multi-mode CS0433 conflict.
+// Each test compiles the generated source and reads its text.
 // A runtime container can hand IConfiguration to any type it builds.
 // AddConfiguration builds the full root, and both dispatch methods receive it.
 #endregion

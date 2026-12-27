@@ -9,9 +9,9 @@
 #endregion
 
 #region Design
-// Roslyn-hosted like generator-69, so the CI multi-mode assembly excludes it (CS0433) and it runs
-// standalone. Assertions read the generator diagnostics and the compile errors of the output.
-// The analyzers assembly shares parsing types with timewarp-nuru (CS0433); a real app loads it as an analyzer, not as a reference.
+// This Roslyn test runs standalone. See tests/ci-tests/Directory.Build.props for the multi-mode CS0433 conflict.
+// Assertions read the generator diagnostics and the compile errors of the output.
+// The reference filter mirrors a consumer build, which loads TimeWarp.Nuru.Analyzers as an analyzer only.
 // When a lambda assigns a captured local and then runs it, its own interpretation binds that call; the outer walk must not bind it too (CS9153).
 // An inner lambda runs after the outer method assigns a later app, so binding it to the earlier one runs the wrong app; likewise an argument runs while app is still the earlier one.
 // A null initializer, null!, (null), default!, a cast of null and a later app = null! hold no app, so the one Build() assignment still traces the closure call.

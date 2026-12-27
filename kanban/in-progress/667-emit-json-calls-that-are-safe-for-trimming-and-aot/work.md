@@ -49,6 +49,11 @@ Smoke both generator files together with `./bin/dev test` after clearing the cac
 - `cd tests/devcli-consumer-check && dotnet build` passed with zero warnings and errors.
 - `ganda repo audit --fix` passed 47 checks with zero failures and 3 notices covering the live task 668 kitchen, one task store read failure and 104 unmatched paths.
 
+### Review disposition
+
+Clean after 2 rounds (effort 1, general reviewer). Final counts: 2 bugs fixed (M1, M2), 1 suggestion fixed (M3), 0 open, 0 wontfix. The rounds are under `review/round-1/` and `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done

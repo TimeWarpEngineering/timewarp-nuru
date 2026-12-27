@@ -45,13 +45,47 @@
 //   ILoggerFactory has no timed shutdown, so the wait bounds its dispose. After a timeout the shutdowns
 //   finish on their own threads and a CLI run exits without them. Generated RunAsync calls it when
 //   telemetry is enabled.
+// - The caller disposes the app after its last call. The generated service state owns the DI root and
+//   cached services for the lifetime of this app, across repeated and concurrent calls.
 // - CreateBuilder: the caller owns the returned builder and its disposal.
 #endregion
 
 namespace TimeWarp.Nuru;
 
-public partial class NuruApp
+public partial class NuruApp : IAsyncDisposable
 {
+  private readonly Lock ServiceStateLock = new();
+  private IAsyncDisposable? ServiceStateAsyncDisposable;
+  private bool Disposed;
+
+  [EditorBrowsable(EditorBrowsableState.Never)]
+  public T GetOrCreateServiceState<T>() where T : class, IAsyncDisposable, new()
+  {
+    lock (ServiceStateLock)
+    {
+      ObjectDisposedException.ThrowIf(Disposed, this);
+      return (T)(ServiceStateAsyncDisposable ??= new T());
+    }
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    IAsyncDisposable? stateAsyncDisposable;
+    lock (ServiceStateLock)
+    {
+      if (Disposed)
+        return;
+
+      Disposed = true;
+      stateAsyncDisposable = ServiceStateAsyncDisposable;
+      ServiceStateAsyncDisposable = null;
+    }
+
+    GC.SuppressFinalize(this);
+    if (stateAsyncDisposable is not null)
+      await stateAsyncDisposable.DisposeAsync().ConfigureAwait(false);
+  }
+
   private readonly ITerminal OwnTerminal;
 
   public ITerminal Terminal => NuruCallContext.CurrentNuruCallContext?.Terminal ?? OwnTerminal;

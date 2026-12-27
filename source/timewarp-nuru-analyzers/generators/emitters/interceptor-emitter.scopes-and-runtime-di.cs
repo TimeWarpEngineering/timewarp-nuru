@@ -3,13 +3,13 @@
 #endregion
 
 #region Design
-// - Process instances (singletons, non-REPL Scoped) take the init lock so concurrent served calls build one.
+// - App instances (singletons, non-REPL Scoped) take the init lock so concurrent served calls build one.
 //   Scoped fields belong to the call (`__NuruCall`) and need no lock; the command scope likewise
 //   belongs to the call, so concurrent served calls each have one.
 // - Runtime DI emits per app a static __ConfigureServices (from the lambda body when available, else from
 //   registrations extracted at compile time) and GetServiceProvider. A service whose type equals its
 //   implementation type uses the single type parameter form.
-// - A static LoggerFactory field is emitted only for explicit AddLogging(); telemetry uses the runtime
+// - A per-app LoggerFactory is emitted only for explicit AddLogging(); telemetry uses the runtime
 //   `app.LoggerFactory`. AddLogging() with no configure delegate yields a factory with no providers.
 // - Configure lambda bodies are normalized to end with a semicolon; HttpClient configuration handles both
 //   block and expression bodies.
@@ -51,19 +51,23 @@ internal static partial class InterceptorEmitter
       stringBuilder.AppendLine("    if (instance is not null)");
       stringBuilder.AppendLine("      return instance;");
       stringBuilder.AppendLine("    lock (__nuruInitLock)");
-      stringBuilder.AppendLine($"      return {fieldName} ??= {constructed};");
+      stringBuilder.AppendLine($"      return {fieldName} ??= __State.Own({constructed});");
       stringBuilder.AppendLine("  }");
       stringBuilder.AppendLine();
     }
 
     EmitScopeResolvers(stringBuilder, replCommandServices, allServices, ServiceResolveMode.Command, ServiceScopeExpressions.CommandField);
 
-    stringBuilder.AppendLine("  private static async global::System.Threading.Tasks.ValueTask EndCommandServicesAsync()");
+    stringBuilder.AppendLine("  private static global::System.Threading.Tasks.ValueTask EndCommandServicesAsync()");
     stringBuilder.AppendLine("  {");
     stringBuilder.AppendLine("    var items = __commandDisposables.ToArray();");
     stringBuilder.AppendLine("    __commandDisposables.Clear();");
     EmitNullAssignments(stringBuilder, replCommandServices, ServiceScopeExpressions.CommandField, "    ");
     stringBuilder.AppendLine("    __replCommandActive = false;");
+    stringBuilder.AppendLine("    return DisposeServicesAsync(items);");
+    stringBuilder.AppendLine("  }");
+    stringBuilder.AppendLine("  private static async global::System.Threading.Tasks.ValueTask DisposeServicesAsync(object[] items)");
+    stringBuilder.AppendLine("  {");
     stringBuilder.AppendLine("    global::System.Collections.Generic.List<global::System.Exception>? errors = null;");
     stringBuilder.AppendLine("    for (int i = items.Length - 1; i >= 0; i--)");
     stringBuilder.AppendLine("    {");
@@ -148,7 +152,7 @@ internal static partial class InterceptorEmitter
         stringBuilder.AppendLine();
       }
 
-      stringBuilder.AppendLine($"  private static global::System.IServiceProvider? __serviceProvider{suffix};");
+      EmitAppField(stringBuilder, "global::System.IServiceProvider", $"__serviceProvider{suffix}");
       stringBuilder.AppendLine("  private sealed partial class __NuruCall");
       stringBuilder.AppendLine("  {");
       stringBuilder.AppendLine($"    public global::Microsoft.Extensions.DependencyInjection.IServiceScope? CommandScope{suffix};");
@@ -214,7 +218,7 @@ internal static partial class InterceptorEmitter
       }
 
       stringBuilder.AppendLine();
-      stringBuilder.AppendLine($"    __serviceProvider{suffix} = global::Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);");
+      stringBuilder.AppendLine($"    __serviceProvider{suffix} = __State.Own(global::Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services));");
       stringBuilder.AppendLine($"    return __serviceProvider{suffix};");
       stringBuilder.AppendLine("  }");
       stringBuilder.AppendLine();
@@ -233,8 +237,6 @@ internal static partial class InterceptorEmitter
     if (!hasAnyLogging)
       return;
 
-    stringBuilder.AppendLine("  // Static LoggerFactory - AOT path: compile-time deterministic, zero runtime cost");
-
     for (int appIndex = 0; appIndex < generatorModel.AppsEquatableArray.Length; appIndex++)
     {
       AppModel appModel = generatorModel.AppsEquatableArray[appIndex];
@@ -248,7 +250,16 @@ internal static partial class InterceptorEmitter
       if (lambdaBody.Length > 0 && !lambdaBody.EndsWith(';', StringComparison.Ordinal))
         lambdaBody += ";";
 
-      stringBuilder.AppendLine($"  private static readonly global::Microsoft.Extensions.Logging.ILoggerFactory {fieldName} =");
+      stringBuilder.AppendLine($"  private sealed partial class __AppState {{ public global::Microsoft.Extensions.Logging.ILoggerFactory? {fieldName}; }}");
+      stringBuilder.AppendLine($"  private static global::Microsoft.Extensions.Logging.ILoggerFactory {fieldName}");
+      stringBuilder.AppendLine("  {");
+      stringBuilder.AppendLine("    get");
+      stringBuilder.AppendLine("    {");
+      stringBuilder.AppendLine("      lock (__nuruInitLock)");
+      stringBuilder.AppendLine($"        return __State.{fieldName} ??= __State.Own(Create{fieldName}());");
+      stringBuilder.AppendLine("    }");
+      stringBuilder.AppendLine("  }");
+      stringBuilder.AppendLine($"  private static global::Microsoft.Extensions.Logging.ILoggerFactory Create{fieldName}() =>");
       stringBuilder.AppendLine($"    global::Microsoft.Extensions.Logging.LoggerFactory.Create({paramName} =>");
       stringBuilder.AppendLine("    {");
 

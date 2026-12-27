@@ -13,7 +13,7 @@
 
 #region Design
 // The capture provider takes an app tag, and the AddLogging lambda body is copied into each app's
-// static factory, so a sink entry names the factory it went through. All apps use Map<T>() so the CI
+// per-app factory, so a sink entry names the factory it went through. All apps use Map<T>() so the CI
 // multi-mode assembly, which builds many apps, adds no foreign endpoints. Runs in multi-mode too: that
 // assembly is exactly the several-apps compilation this checks.
 // The delegate handler body is copied into generated code, so the helper it calls must be public.
@@ -132,18 +132,44 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen70PerAppLoggerFactory
 
     private static readonly string[] Sources = ["delegate", "behavior", "endpoint", "alpha", "beta"];
 
+    public static async Task Should_create_a_factory_per_instance_at_one_build_site()
+    {
+      Gen70LogSink.EntriesConcurrentQueue.Clear();
+      for (int index = 0; index < 2; index++)
+      {
+        using TestTerminal testTerminal = new();
+        await using NuruApp nuruApp = NuruApp.CreateBuilder()
+          .UseTerminal(testTerminal)
+          .ConfigureServices(serviceCollection => serviceCollection.AddLogging(loggingBuilder =>
+            loggingBuilder.AddProvider(new Gen70CaptureProvider(Guid.NewGuid().ToString()))))
+          .Map("gen70-instance").WithHandler((ILogger<Gen70DelegateCategory> logger) => Gen70DelegateLogs.Log(logger)).AsCommand().Done()
+          .Build();
+
+        await nuruApp.ExecuteAsync(["gen70-instance"]);
+        await nuruApp.ExecuteAsync(["gen70-instance"]);
+      }
+
+      string[] tags = [.. Gen70LogSink.EntriesConcurrentQueue
+        .Where(entry => entry.EndsWith("gen70-delegate-warning", StringComparison.Ordinal))
+        .Select(entry => entry.Split('|')[0])];
+      tags.Length.ShouldBe(4);
+      tags[0].ShouldBe(tags[1]);
+      tags[2].ShouldBe(tags[3]);
+      tags[0].ShouldNotBe(tags[2]);
+    }
+
     public static async Task Should_log_each_app_through_its_own_factory()
     {
       using TestTerminal infoTestTerminal = new();
-      NuruApp infoNuruApp = NuruApp.CreateBuilder()
+      await using NuruApp infoNuruApp = NuruApp.CreateBuilder()
         .UseTerminal(infoTestTerminal)
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddLogging(builder => builder
+          serviceCollection.AddLogging(loggingBuilder => loggingBuilder
             .AddProvider(new Gen70CaptureProvider("info"))
             .SetMinimumLevel(LogLevel.Information));
-          services.AddSingleton<Gen70.Alpha.Worker>();
-          services.AddSingleton<Gen70.Beta.Worker>();
+          serviceCollection.AddSingleton<Gen70.Alpha.Worker>();
+          serviceCollection.AddSingleton<Gen70.Beta.Worker>();
         })
         .AddBehavior(typeof(Gen70LoggingBehavior))
         .Map<Gen70WorkCommand>()
@@ -151,15 +177,15 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen70PerAppLoggerFactory
         .Build();
 
       using TestTerminal warningTestTerminal = new();
-      NuruApp warningNuruApp = NuruApp.CreateBuilder()
+      await using NuruApp warningNuruApp = NuruApp.CreateBuilder()
         .UseTerminal(warningTestTerminal)
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddLogging(builder => builder
+          serviceCollection.AddLogging(loggingBuilder => loggingBuilder
             .AddProvider(new Gen70CaptureProvider("warning"))
             .SetMinimumLevel(LogLevel.Warning));
-          services.AddSingleton<Gen70.Alpha.Worker>();
-          services.AddSingleton<Gen70.Beta.Worker>();
+          serviceCollection.AddSingleton<Gen70.Alpha.Worker>();
+          serviceCollection.AddSingleton<Gen70.Beta.Worker>();
         })
         .AddBehavior(typeof(Gen70LoggingBehavior))
         .Map<Gen70WorkCommand>()
@@ -167,12 +193,12 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen70PerAppLoggerFactory
         .Build();
 
       using TestTerminal silentTestTerminal = new();
-      NuruApp silentNuruApp = NuruApp.CreateBuilder()
+      await using NuruApp silentNuruApp = NuruApp.CreateBuilder()
         .UseTerminal(silentTestTerminal)
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddSingleton<Gen70.Alpha.Worker>();
-          services.AddSingleton<Gen70.Beta.Worker>();
+          serviceCollection.AddSingleton<Gen70.Alpha.Worker>();
+          serviceCollection.AddSingleton<Gen70.Beta.Worker>();
         })
         .AddBehavior(typeof(Gen70LoggingBehavior))
         .Map<Gen70WorkCommand>()

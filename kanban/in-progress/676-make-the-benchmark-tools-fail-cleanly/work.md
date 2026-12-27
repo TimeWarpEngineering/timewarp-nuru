@@ -1,0 +1,31 @@
+## Goal (implementer restatement)
+
+Make the benchmark tools fail cleanly
+- **RR-package-05:** The AOT benchmark script fails without hyperfine, and can report old timings as new.
+- **RR-devcli-12:** Constructed: cancelling a benchmark during its checkout leaves the worktree behind.
+- `aot-benchmark.cs` stops when `hyperfine` is missing, and reports only results from its own run.
+- A cancelled benchmark checkout removes its worktree.
+- **Where:** `runfiles/aot-benchmark.cs:158-168`, `:252`
+- **Fix:** look for the program on the path first. Pass the result of this run to `GenerateReport` instead of testing for a file.
+- **Where:** `services/benchmark-base-checkout.cs:47-75`
+- **Fix:** a `try`/`catch` around the call that removes the folder, prunes, and throws again.
+- Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+Task 676 implementation, 2026-12-27. Confirmed the direct hyperfine invocation, report file check and unguarded checkout are still present.
+
+The standalone script failed to compile with CS0103 for DotNet.Publish. Added its centrally versioned TimeWarp.Amuru.Tools reference to the runfile. The checkout test compiler flagged TWA0023 on the new local variable. Renaming it to benchmarkBaseCheckout cleared the diagnostic.
+
+## Results
+
+The AOT script checks PATH before invoking hyperfine and generates a compatibility report without timings when measurement is skipped. It reads the current run's unique Markdown export before publishing it at the usual path. Failed or cancelled base checkouts now run the same cleanup as successful checkouts before propagating the original error.
+
+### How to validate
+
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/benchmark-03-base-checkout.cs` passed all three tests.
+- Smoke an isolated copy of `dotnet run --file runfiles/aot-benchmark.cs -- --skip-build` with old Markdown present. Expect no timings with no binaries, with a placeholder binary and no hyperfine, or with `--build-only`. All passed. A stub hyperfine writing CURRENT produced CURRENT in both the report and the published Markdown.
+- Smoke cancellation in a temporary Git repository. Place a git wrapper on PATH that completes worktree add and waits before returning. Cancel CreateAsync after the wrapper records the checkout path. Expect OperationCanceledException, no temporary container and only the fixture's main worktree in `git worktree list`. All passed.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one live task whose store could not be read and 104 unmatched written paths.

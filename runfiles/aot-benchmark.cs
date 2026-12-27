@@ -1,4 +1,5 @@
 #!/usr/bin/env -S dotnet --
+#:package TimeWarp.Amuru.Tools
 
 #region Purpose
 // Builds each CLI framework benchmark project as Native AOT, records which frameworks compile, measures binary
@@ -155,11 +156,12 @@ if (successfulProjects.Count == 0)
     return;
 }
 
-CommandResult hyperfineCheckCommandResult = Shell.Builder("hyperfine")
-    .WithArguments("--version")
-    .Build();
+CommandOutput hyperfineCheckCommandOutput = await Shell.Builder("bash")
+    .WithArguments("-c", "type -P hyperfine")
+    .WithNoValidation()
+    .CaptureAsync();
 
-if (await hyperfineCheckCommandResult.RunAsync() != 0)
+if (hyperfineCheckCommandOutput.ExitCode != 0)
 {
     WriteLine("  ERROR: hyperfine is not installed!");
     WriteLine("  Install with: sudo apt install hyperfine");
@@ -167,7 +169,7 @@ if (await hyperfineCheckCommandResult.RunAsync() != 0)
     return;
 }
 
-string hyperfineResultsFile = Path.Combine(resultsDir, "hyperfine-results.md");
+string hyperfineResultsFile = Path.Combine(resultsDir, $"hyperfine-{Guid.NewGuid():N}.md");
 string hyperfineJsonFile = Path.Combine(resultsDir, "hyperfine-results.json");
 
 StringBuilder hyperfineCmdStringBuilder = new();
@@ -188,15 +190,22 @@ CommandResult hyperfineCommandResult = Shell.Builder("bash")
     .WithArguments("-c", hyperfineCmdStringBuilder.ToString())
     .Build();
 
-await hyperfineCommandResult.RunAsync();
-
-WriteLine();
-
-await GenerateReport();
+try
+{
+    await hyperfineCommandResult.RunAsync();
+    string markdown = await File.ReadAllTextAsync(hyperfineResultsFile);
+    File.Move(hyperfineResultsFile, Path.Combine(resultsDir, "hyperfine-results.md"), overwrite: true);
+    WriteLine();
+    await GenerateReport(markdown);
+}
+finally
+{
+    File.Delete(hyperfineResultsFile);
+}
 
 return;
 
-async Task GenerateReport()
+async Task GenerateReport(string? hyperfineMarkdown = null)
 {
     WriteLine("=== Phase 3: Generating Report ===");
     WriteLine();
@@ -249,11 +258,10 @@ async Task GenerateReport()
         reportStringBuilder.AppendLine();
     }
 
-    if (File.Exists(Path.Combine(resultsDir, "hyperfine-results.md")))
+    if (hyperfineMarkdown is not null)
     {
         reportStringBuilder.AppendLine("## Cold Start Performance (hyperfine)");
         reportStringBuilder.AppendLine();
-        string hyperfineMarkdown = await File.ReadAllTextAsync(Path.Combine(resultsDir, "hyperfine-results.md"));
         reportStringBuilder.AppendLine(hyperfineMarkdown);
         reportStringBuilder.AppendLine();
     }

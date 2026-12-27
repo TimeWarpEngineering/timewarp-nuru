@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-package-05:** The AOT benchmark script fails without hyperfine, and can report old timings as new.
-- [ ] **RR-devcli-12:** Constructed: cancelling a benchmark during its checkout leaves the worktree behind.
+- [x] **RR-package-05:** The AOT benchmark script fails without hyperfine, and can report old timings as new.
+- [x] **RR-devcli-12:** Constructed: cancelling a benchmark during its checkout leaves the worktree behind.
 
 ## What to do
 

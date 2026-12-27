@@ -59,20 +59,28 @@ internal sealed class BenchmarkBaseCheckout : IAsyncDisposable
     string root = Path.Combine(containerDirectoryInfo.FullName, "tree");
     string noHooks = Path.Combine(containerDirectoryInfo.FullName, "no-hooks");
 
-    CommandOutput addCommandOutput = await Shell.Builder("git")
-      .WithArguments("-c", $"core.hooksPath={noHooks}", "worktree", "add", "--detach", root, commit)
-      .WithWorkingDirectory(repoRoot)
-      .WithNoValidation()
-      .CaptureAsync(cancellationToken)
-      .ConfigureAwait(false);
-
-    if (addCommandOutput.ExitCode != 0)
+    BenchmarkBaseCheckout benchmarkBaseCheckout = new(repoRoot, containerDirectoryInfo.FullName, root, commit);
+    try
     {
-      DeleteDirectory(containerDirectoryInfo.FullName);
-      throw new InvalidOperationException($"git worktree add for base {commit} failed: {addCommandOutput.Stderr.Trim()}");
-    }
+      CommandOutput addCommandOutput = await Shell.Builder("git")
+        .WithArguments("-c", $"core.hooksPath={noHooks}", "worktree", "add", "--detach", root, commit)
+        .WithWorkingDirectory(repoRoot)
+        .WithNoValidation()
+        .CaptureAsync(cancellationToken)
+        .ConfigureAwait(false);
 
-    return new BenchmarkBaseCheckout(repoRoot, containerDirectoryInfo.FullName, root, commit);
+      if (addCommandOutput.ExitCode != 0)
+      {
+        throw new InvalidOperationException($"git worktree add for base {commit} failed: {addCommandOutput.Stderr.Trim()}");
+      }
+
+      return benchmarkBaseCheckout;
+    }
+    catch
+    {
+      await benchmarkBaseCheckout.DisposeAsync().ConfigureAwait(false);
+      throw;
+    }
   }
 
   public static async Task<string?> ResolveCommitAsync(string repoRoot, string gitRef, CancellationToken cancellationToken)

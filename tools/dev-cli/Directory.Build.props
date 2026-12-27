@@ -52,7 +52,6 @@
     <Compile Include="endpoints/**/*.cs"
              Exclude="endpoints/clean-command.cs;endpoints/check-version-command.cs;endpoints/self-install-command.cs" />
     <Compile Include="services/**/*.cs" />
-    <Compile Remove="telemetry-proof/**" />
 
     <!-- The repo's named benchmarks for `dev benchmark` (DevBenchmarks.AddRepoBenchmarks) -->
     <Compile Include="benchmarks/**/*.cs" />

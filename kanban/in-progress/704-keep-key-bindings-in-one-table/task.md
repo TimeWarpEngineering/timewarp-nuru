@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-repl-11:** Constructed: key-bindings does not list a custom profile.
-- [ ] **RR-repl-15:** Every key binding is written twice.
-- [ ] **RR-repl-18:** ReplOptions accepts any object as a key binding profile.
+- [x] **RR-repl-11:** Constructed: key-bindings does not list a custom profile.
+- [x] **RR-repl-15:** Every key binding is written twice.
+- [x] **RR-repl-18:** ReplOptions accepts any object as a key binding profile.
 
 ## What to do
 

@@ -59,13 +59,17 @@ The three files ran in one invocation. Only the telemetry file needed a rerun.
 
 ### Review
 
-- Round 1 (effort 2, roster general, commit e819cd037): not yet disposed. Open: M1 (bug), M2 (suggestion). No fixed or wontfix findings.
-- Findings are under `review/round-1/`.
+- Round 1 (effort 2, roster general, commit e819cd037): raised M1 (bug) and M2 (suggestion).
+- Round 2 (effort 2, roster general, commit 4fec0656d): M1 and M2 are fixed. No new findings.
+- Final counts: 1 bug fixed, 1 suggestion fixed, 0 open, 0 wontfix.
+- Disposition: clean.
+- Findings are under `review/round-1/` and `review/round-2/`.
 
 ## Learnings
 
-- Misread, found in review round 1: the goal restatement keeps only the headline of RR-emit-02. Its evidence in task 643 lists three pieces of state, and the third is the telemetry logger factory going stale on a second `RunAsync` of the same app. The card's fix text also names refreshing the logger factory. That case still fails (M1).
+- Misread, found in review round 1: the goal restatement keeps only the headline of RR-emit-02. Its evidence in task 643 lists three pieces of state, and the third is the telemetry logger factory going stale on a second `RunAsync` of the same app. The card's fix text also names refreshing the logger factory. Fix pass 2 added that line to the restatement and fixed the case (M1).
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done

@@ -351,7 +351,7 @@ nuru_errors() {
   if grep -E '^CS(0103|0246|0234):' <<<"$errors" | grep -qviE 'nuru'; then undefined=1; fi
   {
     # The generator rejects a builder method, or a route pattern, the docs teach.
-    grep -E '^NURU_S999: Unrecognized DSL method|^NURU_R[0-9]+:' <<<"$errors"
+    grep -E '^NURU_S999: Unrecognized DSL method|^NURU_R[0-9]+:|^NURU_A001:' <<<"$errors"
     # Other generator errors cascade from undefined names; without any, they blame the API.
     [[ $undefined -eq 0 ]] && grep -E '^NURU_' <<<"$errors"
     # A symbol exists in a referenced assembly but the snippet may not use it.
@@ -667,7 +667,7 @@ PROGRAM
 fi
 
 # ---------------------------------------------------------------------------------------------
-# Docs (nuru#296): compile every C# snippet that builds an app, from the docs of this release
+# Docs (nuru#296): compile app, builder.Map and endpoint snippets from the docs of this release
 # ---------------------------------------------------------------------------------------------
 if has_step docs; then
   mkdir -p "$OUT/docs" "$WORK/docs"
@@ -675,7 +675,7 @@ if has_step docs; then
   if [[ "$DOCS" == "readme" ]]; then
     doc_files=(readme.md)
   else
-    mapfile -t doc_files < <(git -C "$REPO" ls-tree -r --name-only "$DOCS_REF" -- readme.md documentation/user | grep '\.md$')
+    mapfile -t doc_files < <(git -C "$REPO" ls-tree -r --name-only "$DOCS_REF" -- readme.md documentation/user documentation/developer/guides skills samples | grep '\.md$')
   fi
   index="$WORK/docs/index.tsv"
   : >"$index"
@@ -692,14 +692,22 @@ if has_step docs; then
         # line, so the call meets a real receiver. Its using directives move above that line and
         # its column-0 type declarations below the statements (top-level statements come first).
         wrap = csharp && body !~ /CreateBuilder/ && body ~ /builder[[:space:]]*\.[[:space:]]*Map[[:space:]]*\([[:space:]]*"[^"]*"[[:space:]]*,/
-        if (csharp && (body ~ /CreateBuilder/ || wrap)) {
+        # Keep endpoint usings and file-scoped namespaces intact in a separate file.
+        # why: task 720, endpoint-only examples also need route diagnostics
+        endpoint = csharp && body !~ /CreateBuilder/ && !wrap && body ~ /\[NuruRoute[[:space:]]*\(/
+        if (csharp && (body ~ /CreateBuilder/ || wrap || endpoint)) {
           n = sprintf("%s#L%d", doc, start)
           slug = doc; gsub(/[^A-Za-z0-9]+/, "-", slug)
           name = sprintf("s-%s-%d", slug, start)
           dir = root "/" name
           system("mkdir -p \"" dir "\"")
           program = body
-          if (wrap) {
+          if (endpoint) {
+            # Placeholder bodies cause CS1519 before route analysis can run (task 720, M1).
+            gsub(/[{][[:space:]]*[.][.][.][[:space:]]*[}]/, "{ }", body)
+            printf "%s", body > (dir "/Endpoint.cs"); close(dir "/Endpoint.cs")
+            program = "NuruApp app = NuruApp.CreateBuilder().DiscoverEndpoints().Build();\nreturn await app.RunAsync(args);\n"
+          } else if (wrap) {
             usings = ""; rest = ""; types = ""; in_type = 0
             m = split(body, lines, "\n")
             for (i = 1; i < m; i++) {
@@ -715,8 +723,9 @@ if has_step docs; then
             program = usings "var builder = NuruApp.CreateBuilder();\n" rest types
           }
           printf "%s", program > (dir "/Program.cs"); close(dir "/Program.cs")
-          printf "%s\t%s\t%s\n", name, n, (wrap ? "builder" : "program") >> idx_file; close(idx_file)
-          last = name
+          printf "%s\t%s\t%s\n", name, n, (endpoint ? "endpoint" : wrap ? "builder" : "program") >> idx_file; close(idx_file)
+          # An isolated endpoint does not contain the other commands in a page-wide demo.
+          last = endpoint ? "" : name
         } else if ((lang == "bash" || lang == "sh" || lang == "shell") && last != "") {
           m = split(body, lines, "\n")
           for (i = 1; i < m; i++) {
@@ -742,9 +751,9 @@ if has_step docs; then
     # to add it. File-based app directives (#!, #:package, #:project) do not compile in a project.
     extra=()
     for id in TimeWarp.Nuru.McpHost TimeWarp.Nuru.Daemon; do
-      grep -q "$id" "$dir/Program.cs" && package_available "$id" && extra+=("$id")
+      grep -q "$id" "$dir"/*.cs && package_available "$id" && extra+=("$id")
     done
-    sed -i '/^#[!:]/d' "$dir/Program.cs"
+    sed -i '/^#[!:]/d' "$dir"/*.cs
     consumer_csproj "$dir" "$name" "${extra[@]}"
     printf 'global using TimeWarp.Nuru;\n' >"$dir/usings.cs"
   done

@@ -32,6 +32,8 @@ Before removing samples/overview.md, a fresh scan of 483 relative paths found ze
 Aligned the lexer and developer guides with the root glossary from task 717. Preserved its retirement of the duplicate glossary and four test plans, and removed their three stale line-cap entries. A three-way preview still overlaps in documentation/developer/guides/debugging.md. Keep the task branch’s logging.md and route-pattern-syntax.md links alongside ../../../glossary.md.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, audit deferred to verify — 2026-12-27T15:01:05Z
 
+Merged origin/master at bf510eeb4 into task 719. Kept the newer task log, both lowercase guide links and the root glossary link.
+
 ## Results
 
 The README and getting-started guide install Nuru 4.0 prereleases and give runnable examples for both DSLs. The sample indexes now point to folders. Repaired the broken documentation links and added an offline relative link check to the samples stage and PR classification, including documentation-only changes. Deleted pages are skipped as sources while links to them still fail. The performance references now point to the November 21, 2026 benchmark with its machine details and distinguish warm and cold calls from native executable startup.
@@ -46,6 +48,10 @@ The README and getting-started guide install Nuru 4.0 prereleases and give runna
 
 - The verification fix passed `./bin/dev build`. No executable test changed or was named. An offline scan resolved all 466 local Markdown paths.
 - At 2026-12-27T15:00:47Z, `ganda repo audit --fix` had 46 passes, three warnings and one refusal after removing the stale entries. The shrink-only line-cap baseline still includes five workspace reports and ubiquitous-language.md that origin/master retired. Verify needs the newer base.
+
+- Merge validation at bf510eeb4 — `./bin/dev build` passed. No standalone test covers the guide or was named in the finding.
+- Smoke — Run `./bin/dev verify-samples --category hybrid`. Expect valid relative Markdown links and four successful sample builds. Both passed.
+- `ganda repo audit --fix` passed after the merge resolved the baseline refusal. All 47 checks passed with three warnings about other task kitchens, a task store read and 32 unmatched paths.
 
 ## Review
 

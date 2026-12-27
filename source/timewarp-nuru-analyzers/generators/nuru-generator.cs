@@ -208,7 +208,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
     context.RegisterSourceOutput(
       runAsyncCallsIncrementalValueProvider.Combine(generatorModelWithDiagnosticsIncrementalValueProvider),
-      static (sourceProductionContext, data) => ReportRunAsyncNotIntercepted(sourceProductionContext, data.Left, data.Right));
+      static (sourceProductionContext, data) => ReportRunAsyncDiagnostics(sourceProductionContext, data.Left, data.Right));
 
     context.RegisterSourceOutput(
       modelIncrementalValueProvider.Combine(enumInfoIncrementalValueProvider),

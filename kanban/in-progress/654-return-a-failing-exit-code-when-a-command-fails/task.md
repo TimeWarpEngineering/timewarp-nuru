@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-hosts-02:** The search tool reports every failure as success.
-- [ ] **RR-emit-12:** Fixed runtime code is emitted as strings.
-- [ ] **RR-x-01:** Samples, the skill and two readmes teach a main program that exits 0 when a command fails.
+- [x] **RR-hosts-02:** The search tool reports every failure as success.
+- [x] **RR-emit-12:** Fixed runtime code is emitted as strings.
+- [x] **RR-x-01:** Samples, the skill and two readmes teach a main program that exits 0 when a command fails.
 
 ## What to do
 

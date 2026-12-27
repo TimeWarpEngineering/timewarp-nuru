@@ -1,0 +1,39 @@
+## Goal (implementer restatement)
+
+Return a failing exit code when a command fails
+- **RR-hosts-02:** The search tool reports every failure as success.
+- **RR-emit-12:** Fixed runtime code is emitted as strings.
+- **RR-x-01:** Samples, the skill and two readmes teach a main program that exits 0 when a command fails.
+
+- Return the result of `RunAsync` in the search tool and in the eleven places that x-01 names. In the search handlers, write errors to stderr and set exit code 1.
+- In the same change, move the emitted search and update-check code into `TimeWarp.Nuru` as ordinary methods (emit-12). Today the search command would report every failure as "not installed" once the tool returns 1.
+- Add the analyzer rule: a discarded `RunAsync` result in top-level statements is a warning.
+- **Done when** a failed search returns 1 with its own message, and the samples build with the new rule on.
+
+## Session
+
+2026-12-27. Verified the twelve entry points. The DevCli example moved to line 462.
+
+## Spec corrections
+
+- “Return the result of `RunAsync` in the search tool and in the eleven places that x-01 names.” Those sites still apply. To meet “the samples build with the new rule on”, the six 06-testing samples also assert the exit codes of commands run for output checks. Samples treat warnings as errors.
+- The standalone search test sets its own TimeWarpMediatorNamespace because the referenced tool already defines the default generated Mediator (CS0436).
+
+## Results
+
+Search now returns exit code 1 and reports failures on stderr, including failed auto-indexing and partial rebuilds. Generated routes delegate search and update checks to TimeWarp.Nuru. Search forwards the installed tool's diagnostic and reserves installation advice for a missing executable. NURU_I002 warns when top-level statements discard a NuruApp.RunAsync result. The entry points and documentation return the code, and the testing samples assert it.
+
+### How to validate
+
+- Smoke — Run `nuru search --cli missing-nuru-cli-654 --query deploy` with a clean index, then run a Nuru app with `--capabilities --search deploy` and its app name absent from PATH.
+- Expect — Both return 1 with the missing CLI's name on stderr. The wrapper recommends installation only when `nuru` itself is missing. A successful search with zero hits returns 0.
+- Smoke — Compile a top-level `await app.RunAsync(args);` and then add `return` before the await.
+- Expect — NURU_I002 appears only for the discarded result.
+- `./bin/dev build` passed.
+- `./bin/dev test` ran the following files sequentially. After fixes, only failing files were rerun.
+  - `tests/timewarp-nuru-search-tests/search-05-search-query-output.cs` passed 3 tests, including a missing indexed executable on rebuild.
+  - `tests/timewarp-nuru-tests/generator/generator-72-run-async-not-intercepted-diagnostic.cs` passed 8 tests.
+  - `tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs` passed 6 tests.
+- Ran the Release search executable with `--capabilities --search deploy` in a temporary HOME with and without a PATH entry for `nuru`. Both returned 1 with the expected distinct diagnostics.
+- `./bin/dev verify-samples` passed all 68 sample builds with warnings treated as errors.
+- `ganda repo audit --fix` passed 47 checks with zero failures after fitting the skill provenance note within the line cap. Nonblocking reports covered another live task, a task store read and unmatched written paths.

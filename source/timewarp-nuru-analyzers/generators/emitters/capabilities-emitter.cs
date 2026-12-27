@@ -48,60 +48,6 @@ internal static class CapabilitiesEmitter
     stringBuilder.AppendLine("    string json = global::System.Text.Json.JsonSerializer.Serialize(response, global::TimeWarp.Nuru.CapabilitiesJsonSerializerContext.Default.CapabilitiesResponse);");
     stringBuilder.AppendLine("    terminal.WriteLine(json);");
     stringBuilder.AppendLine("  }");
-
-    EmitSearchCapabilities(stringBuilder, appModel, methodSuffix);
-  }
-
-  private static void EmitSearchCapabilities(StringBuilder stringBuilder, AppModel appModel, string methodSuffix)
-  {
-    string? nameLiteral = appModel.Name is not null ? $"\"{EmitterStringUtils.EscapeForStringLiteral(appModel.Name)}\"" : null;
-
-    stringBuilder.AppendLine();
-    stringBuilder.AppendLine($"  private static async global::System.Threading.Tasks.Task<int> SearchCapabilitiesAsync{methodSuffix}(ITerminal terminal, string query, string? groupFilter = null)");
-    stringBuilder.AppendLine("  {");
-    stringBuilder.AppendLine("    // Build nuru arguments");
-    stringBuilder.AppendLine("    global::System.Collections.Generic.List<string> args = new()");
-    stringBuilder.AppendLine("    {");
-    stringBuilder.AppendLine("      \"search\",");
-    stringBuilder.AppendLine($"      \"--cli\", {nameLiteral ?? "global::System.Reflection.Assembly.GetEntryAssembly()!.GetName().Name!"},");
-    stringBuilder.AppendLine("    };");
-    stringBuilder.AppendLine();
-    stringBuilder.AppendLine("    if (groupFilter is not null)");
-    stringBuilder.AppendLine("    {");
-    stringBuilder.AppendLine("      args.Add(\"--group\");");
-    stringBuilder.AppendLine("      args.Add(groupFilter);");
-    stringBuilder.AppendLine("    }");
-    stringBuilder.AppendLine();
-    stringBuilder.AppendLine("    args.Add(\"--query\");");
-    stringBuilder.AppendLine("    args.Add(query);");
-    stringBuilder.AppendLine();
-    stringBuilder.AppendLine("    // Execute nuru via Amuru (wrap in try-catch for missing tool)");
-    stringBuilder.AppendLine("    global::TimeWarp.Amuru.CommandOutput output;");
-    stringBuilder.AppendLine("    try");
-    stringBuilder.AppendLine("    {");
-    stringBuilder.AppendLine("      output = await global::TimeWarp.Amuru.Shell.Builder(\"nuru\")");
-    stringBuilder.AppendLine("        .WithArguments([.. args])");
-    stringBuilder.AppendLine("        .WithNoValidation()");
-    stringBuilder.AppendLine("        .CaptureAsync().ConfigureAwait(false);");
-    stringBuilder.AppendLine("    }");
-    stringBuilder.AppendLine("    catch (global::System.ComponentModel.Win32Exception)");
-    stringBuilder.AppendLine("    {");
-    stringBuilder.AppendLine("      // nuru not found - show install instructions");
-    stringBuilder.AppendLine("      await terminal.WriteErrorLineAsync(\"Search requires TimeWarp.Nuru.Search to be installed.\").ConfigureAwait(false);");
-    stringBuilder.AppendLine("      await terminal.WriteErrorLineAsync(\"Install with: dotnet tool install --global TimeWarp.Nuru.Search\").ConfigureAwait(false);");
-    stringBuilder.AppendLine("      return 1;");
-    stringBuilder.AppendLine("    }");
-    stringBuilder.AppendLine();
-    stringBuilder.AppendLine("    if (!output.Success)");
-    stringBuilder.AppendLine("    {");
-    stringBuilder.AppendLine("      await terminal.WriteErrorLineAsync(\"Search requires TimeWarp.Nuru.Search to be installed.\").ConfigureAwait(false);");
-    stringBuilder.AppendLine("      await terminal.WriteErrorLineAsync(\"Install with: dotnet tool install --global TimeWarp.Nuru.Search\").ConfigureAwait(false);");
-    stringBuilder.AppendLine("      return 1;");
-    stringBuilder.AppendLine("    }");
-    stringBuilder.AppendLine();
-    stringBuilder.AppendLine("    await terminal.WriteLineAsync(output.Stdout).ConfigureAwait(false);");
-    stringBuilder.AppendLine("    return 0;");
-    stringBuilder.AppendLine("  }");
   }
 
   private static void EmitResponseConstruction(StringBuilder stringBuilder, AppModel appModel, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)

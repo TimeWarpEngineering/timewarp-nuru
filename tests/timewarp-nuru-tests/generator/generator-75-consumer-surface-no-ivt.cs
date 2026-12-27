@@ -388,7 +388,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen75ConsumerSurfaceNoIvt
         [
           "global::TimeWarp.Nuru.ReplSession.RunAsync", "global::TimeWarp.Nuru.NuruCommandLease.Enter",
           "global::TimeWarp.Nuru.DynamicCompletionHandler.HandleCompletion",
-          "global::TimeWarp.Nuru.CheckUpdatesGitHubRelease.ParseReleases"
+          "global::TimeWarp.Nuru.UpdateChecker.CheckForUpdatesAsync"
         ]);
       await Task.CompletedTask;
     }

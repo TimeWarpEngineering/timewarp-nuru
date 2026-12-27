@@ -209,12 +209,6 @@ internal static partial class InterceptorEmitter
     };
     VersionEmitter.Emit(stringBuilder, firstForVersionAppModel);
 
-    if (generatorModel.HasCheckUpdatesRoute)
-    {
-      stringBuilder.AppendLine();
-      CheckUpdatesEmitter.Emit(stringBuilder, firstForVersionAppModel);
-    }
-
     stringBuilder.AppendLine("}");
     stringBuilder.AppendLine("}");
   }

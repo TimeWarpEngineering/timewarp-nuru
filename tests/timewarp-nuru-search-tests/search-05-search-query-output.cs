@@ -1,5 +1,6 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-nuru-search/timewarp-nuru-search.csproj
+#:property TimeWarpMediatorNamespace=TimeWarp.Nuru.Tests.Search.Generated
 
 #region Purpose
 // Pins that `nuru search` writes only the human listing and does not append a serialized JSON array to
@@ -53,7 +54,7 @@ public class SearchQueryOutputTests
     return home;
   }
 
-  private static async Task<string> RunSearchAsync(params string[] terms)
+  private static async Task<CommandOutput> RunToolAsync(params string[] arguments)
   {
     string home = await SeedHomeAsync();
 
@@ -61,20 +62,41 @@ public class SearchQueryOutputTests
     {
       string searchDll = Path.Combine(AppContext.BaseDirectory, "TimeWarp.Nuru.Search.dll");
 
-      CommandOutput commandOutput = await DotNet.Builder()
-        .WithArguments([searchDll, "search", .. terms])
+      return await DotNet.Builder()
+        .WithArguments([searchDll, .. arguments])
         .WithEnvironmentVariable("HOME", home)
         .WithEnvironmentVariable("USERPROFILE", home)
         .WithNoValidation()
         .CaptureAsync();
-
-      commandOutput.Success.ShouldBeTrue($"nuru search exited {commandOutput.ExitCode}: {commandOutput.Stderr}");
-      return commandOutput.Stdout;
     }
     finally
     {
       Directory.Delete(home, recursive: true);
     }
+  }
+
+  private static async Task<string> RunSearchAsync(params string[] terms)
+  {
+    CommandOutput commandOutput = await RunToolAsync(["search", .. terms]);
+    commandOutput.Success.ShouldBeTrue(commandOutput.Stderr);
+    return commandOutput.Stdout;
+  }
+
+  public static async Task Should_report_search_and_rebuild_failures_on_stderr()
+  {
+    CommandOutput missingCommandOutput = await RunToolAsync("search", "--cli", "missing-nuru-cli-654", "--query", "deploy");
+    missingCommandOutput.ExitCode.ShouldBe(1);
+    missingCommandOutput.Stderr.ShouldContain("missing-nuru-cli-654");
+    missingCommandOutput.Stdout.ShouldBeEmpty();
+
+    CommandOutput emptyCommandOutput = await RunToolAsync("search");
+    emptyCommandOutput.ExitCode.ShouldBe(1);
+    emptyCommandOutput.Stderr.ShouldContain("No search query provided");
+
+    CommandOutput rebuildCommandOutput = await RunToolAsync("index", "rebuild", "--all");
+    rebuildCommandOutput.ExitCode.ShouldBe(1);
+    rebuildCommandOutput.Stderr.ShouldContain("mycli");
+    rebuildCommandOutput.Stdout.ShouldContain("1 failed");
   }
 
   public static async Task Should_print_listing_without_json_array_for_hit()

@@ -33,7 +33,8 @@ public sealed class IndexRebuildCommand : IndexGroup, ICommand<Unit>
 
       if (string.IsNullOrEmpty(command.Cli) && !command.All)
       {
-        await terminal.WriteLineAsync("Error: Specify --cli <path> or --all").ConfigureAwait(false);
+        NuruCallContext.CurrentExitCode = 1;
+        await terminal.WriteErrorLineAsync("Error: Specify --cli <path> or --all").ConfigureAwait(false);
         return default;
       }
 
@@ -66,7 +67,8 @@ public sealed class IndexRebuildCommand : IndexGroup, ICommand<Unit>
 
       foreach (CliInfo cliInfo in existingClis)
       {
-        bool success = await TryIndexCliAsync(cliInfo.CliPath ?? cliInfo.Name, cancellationToken).ConfigureAwait(false);
+        string? cliPath = ResolveCliPath(cliInfo.CliPath ?? cliInfo.Name);
+        bool success = cliPath is not null && await TryIndexCliAsync(cliPath, cancellationToken).ConfigureAwait(false);
 
         if (success)
         {
@@ -75,6 +77,8 @@ public sealed class IndexRebuildCommand : IndexGroup, ICommand<Unit>
         else
         {
           failCount++;
+          NuruCallContext.CurrentExitCode = 1;
+          await terminal.WriteErrorLineAsync($"Error: Failed to index CLI: {cliInfo.Name}").ConfigureAwait(false);
         }
       }
 
@@ -87,7 +91,8 @@ public sealed class IndexRebuildCommand : IndexGroup, ICommand<Unit>
 
       if (cliPath is null)
       {
-        await terminal.WriteLineAsync($"Error: CLI not found: {indexRebuildCommand.Cli}").ConfigureAwait(false);
+        NuruCallContext.CurrentExitCode = 1;
+        await terminal.WriteErrorLineAsync($"Error: CLI not found: {indexRebuildCommand.Cli}").ConfigureAwait(false);
         return;
       }
 
@@ -101,7 +106,8 @@ public sealed class IndexRebuildCommand : IndexGroup, ICommand<Unit>
       }
       else
       {
-        await terminal.WriteLineAsync("Error: Failed to index CLI. Check that it supports --capabilities.").ConfigureAwait(false);
+        NuruCallContext.CurrentExitCode = 1;
+        await terminal.WriteErrorLineAsync("Error: Failed to index CLI. Check that it supports --capabilities.").ConfigureAwait(false);
       }
     }
 

@@ -30,7 +30,7 @@ Console.WriteLine("Test 1: Handler with colored output");
       .Done()
     .Build();
 
-  await app.RunAsync(["status"]);
+  (await app.RunAsync(["status"])).ShouldBe(0);
 
   // Output contains ANSI codes but text is still searchable
   terminal.OutputContains("All systems operational").ShouldBeTrue();
@@ -64,7 +64,7 @@ Console.WriteLine("\nTest 2: Text formatting");
       .Done()
     .Build();
 
-  await app.RunAsync(["format"]);
+  (await app.RunAsync(["format"])).ShouldBe(0);
 
   terminal.OutputContains("Important").ShouldBeTrue();
   terminal.OutputContains("Emphasis").ShouldBeTrue();
@@ -89,7 +89,7 @@ Console.WriteLine("\nTest 3: Chained styles");
       .Done()
     .Build();
 
-  await app.RunAsync(["alert"]);
+  (await app.RunAsync(["alert"])).ShouldBe(0);
 
   terminal.OutputContains("Critical Error").ShouldBeTrue();
   terminal.OutputContains("Success!").ShouldBeTrue();
@@ -121,7 +121,7 @@ Console.WriteLine("\nTest 4: CSS named colors");
       .Done()
     .Build();
 
-  await app.RunAsync(["palette"]);
+  (await app.RunAsync(["palette"])).ShouldBe(0);
 
   terminal.OutputContains("Coral text").ShouldBeTrue();
   terminal.OutputContains("Gold highlight").ShouldBeTrue();
@@ -149,7 +149,7 @@ string colorOutput;
       .Done()
     .Build();
 
-  await app.RunAsync(["check"]);
+  (await app.RunAsync(["check"])).ShouldBe(0);
 
   colorTerminal.OutputContains("Colors enabled").ShouldBeTrue();
   colorOutput = colorTerminal.Output.Trim();
@@ -177,7 +177,7 @@ string noColorOutput;
       .Done()
     .Build();
 
-  await app.RunAsync(["check"]);
+  (await app.RunAsync(["check"])).ShouldBe(0);
 
   noColorTerminal.OutputContains("Colors disabled").ShouldBeTrue();
   noColorOutput = noColorTerminal.Output.Trim();

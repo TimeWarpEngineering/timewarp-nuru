@@ -388,7 +388,7 @@ NuruApp app = NuruApp.CreateBuilder()
     .Done()
   .Build();
 
-await app.RunAsync(args);
+return await app.RunAsync(args); // why: task 654, propagate command failures
 ```
 
 ### Route Pattern Syntax

@@ -41,7 +41,7 @@ NuruApp app = NuruApp.CreateBuilder()
   .Build();
 
 // Run the demo command
-await app.RunAsync(["demo"]);
+(await app.RunAsync(["demo"])).ShouldBe(0);
 
 // Verify stdout capture
 Console.WriteLine("Verifying stdout capture:");

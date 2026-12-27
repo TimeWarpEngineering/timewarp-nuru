@@ -28,6 +28,7 @@
 - Kept public PatternParser errors and their source spans. Generator extraction requests syntax only. Both consumers use the same ordering, name, alias, separator and catch-all rules.
 - Corrected the second-optional fixture to give --mode its own value. Fixed two TWA0023 lambda names so the existing raw parser tests could run standalone.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T08:09:26Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 7ca93ba3-e9dc-4858-af96-7dc527950005, max-turns 200, artifacts verdict.json — 2026-12-27T08:14:36Z
 
 ## Results
 
@@ -43,3 +44,7 @@ Fluent and attribute routes now pass through the same model checks before emissi
 - `./bin/dev test tests/timewarp-nuru-tests/parser/parser-17-duplicate-option-aliases.cs` passed 7 tests.
 - `./bin/dev test tests/timewarp-nuru-tests/parser/parser-20-raw-catchall.cs` passed 8 tests after the naming correction.
 - `ganda repo audit --fix` passed 48 checks with no failures. Warnings covered one unreadable live-task store and 104 unmatched written paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5

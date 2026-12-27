@@ -29,6 +29,8 @@ Redraw long, multiline and pasted REPL input correctly
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 9b49d0f1-31bc-4cdc-943f-948c56943c94, max-turns 120, artifacts verdict.json — 2026-12-27T02:49:42Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T02:59:08Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T05:41:20Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T05:55:01Z
+- Conflict: ci found origin/master (e1626a7fc) conflicting in source/timewarp-nuru/repl/repl-history.cs, tests/timewarp-nuru-tests/repl/repl-04-history-persistence.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T05:50:23Z
 
 ## Review
 
@@ -81,6 +83,16 @@ The REPL now uses the cursor after writing and between keys to follow wrapped in
 - `tests/timewarp-nuru-tests/repl/repl-44-stale-selection-character-insert.cs` passed 3 tests.
 - `tests/timewarp-nuru-tests/repl/repl-45-crlf-clipboard-paste.cs` passed 4 tests.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Two warnings covered one unreadable task store and 104 unmatched paths.
+
+#### CI conflict fix
+
+Merged origin/master (6ca7f4841) into the task branch. Task 657 appends history on Add and compacts it on Load. Both writes now escape multiline entries, and Load decodes before deduplication.
+
+- Smoke with a legacy line, a multiline command, an ignored multiline secret and a repeated marker-prefixed command. Load twice.
+- Expect four physical records before compaction and three afterward. The legacy text, original line breaks and literal marker survive. The secret stays out of history.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/repl/repl-04-history-persistence.cs` passed all 12 tests.
+- `ganda repo audit --fix` passed 47 checks with zero failures. Notices covered another live walk, one unreadable task store and 104 unmatched paths.
 
 ### Review disposition
 

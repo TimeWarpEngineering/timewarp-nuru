@@ -18,6 +18,7 @@
 The hosts share internal core types through friend assembly grants. ConsoleRedirect lives beside NuruConsoleRouter so process writer access stays in the existing console boundary. MCP uses the same stderr-first error ordering for both paths. Fixed TWA0023 naming diagnostics in four MCP test files to run the focused suites. The sample build needed Configuration=Release to locate the build task produced by dev build.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T18:23:10Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6f962570-4909-4719-8b97-9c4023482eb6, max-turns 120, artifacts verdict.json — 2026-12-27T18:26:22Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T18:32:42Z
 
 ## Results
 

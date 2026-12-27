@@ -21,6 +21,8 @@ Confirmed RR-x-06 before editing. RouteDefinition splits the group for catalog, 
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:04:42Z
 - Conflict: verify found origin/master (c776f85a9) conflicting in tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T11:01:23Z
 
+- Fix pass 3 addresses CI run 52099231767. The catalog and JSON dispatch both emit the same literal words. Check that only the mapping app registers the referenced command for JSON dispatch.
+
 ## Results
 
 Each route now supplies its primary spelling and aliases with independent specificity scores. Dispatch and overlap checks agree on their order. JSON binding, help and completion use the same parsed segments and prefixes. Generated endpoints publish the main spelling’s literal words, including group prefixes. MCP uses only these words to name tools, so descriptions cannot leak into names. Older catalogs still deserialize. Missing and empty word lists both produce the default tool name.
@@ -68,6 +70,14 @@ Smoke by running the protocol file below. Expect the second route to keep `deplo
 - `./bin/dev build` passed.
 - `Configuration=Release ./bin/dev test tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs` passed all 12 tests.
 - `ganda repo audit --fix` passed 47 checks with zero failures. The three notices covered a separate live claim, an unreadable task store and 103 unmatched paths.
+
+Fix pass 3 gates
+
+Smoke by running the generator test below. Expect exactly one JSON route declaration for `ref-add` even when the catalog also includes its literal words.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-tests/generator/generator-59-referenced-operation-endpoints.cs` passed all 9 tests, including the discovery case from CI.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 103 unmatched written paths.
 
 ### Review
 

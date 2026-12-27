@@ -318,7 +318,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen59ReferencedOperationEndpoints
       discoveringOutput.Generated.ShouldContain("\"local\"");
 
       CountOccurrences(discoveringOutput.Generated, "__JsonRouteWords_").ShouldBe(CountOccurrences(plainOutput.Generated, "__JsonRouteWords_"));
-      CountOccurrences(discoveringOutput.Generated, "[\"ref-add\"]").ShouldBe(1);
+      discoveringOutput.Generated.Split('\n').Count(line =>
+        line.Contains("__JsonRouteWords_", StringComparison.Ordinal) &&
+        line.Contains(" = [\"ref-add\"]", StringComparison.Ordinal)).ShouldBe(1);
       await Task.CompletedTask;
     }
 

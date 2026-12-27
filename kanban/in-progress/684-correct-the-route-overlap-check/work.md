@@ -3,6 +3,7 @@
 - Implemented in task/684-correct-the-route-overlap-check on 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T08:10:04Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 43499c3f-0a39-4c04-8ee3-0e17560ffe8b, max-turns 120, artifacts verdict.json — 2026-12-27T08:13:12Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T08:17:40Z
 
 ## Goal (implementer restatement)
 

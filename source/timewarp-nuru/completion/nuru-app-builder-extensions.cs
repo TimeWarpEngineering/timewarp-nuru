@@ -15,28 +15,20 @@
 // - The configure callback registers sources by parameter name or by type (see CompletionSourceRegistry).
 #endregion
 
-#region Open Questions
-// Q1 (2026-11-14, claude): the appName parameter is discarded ("will be used by source generator")
-//     and DispatchEnableCompletion ignores arguments; generated scripts take the name at runtime.
-//     Is appName meant to be honored, or should the parameter be removed or marked obsolete?
-#endregion
-
 namespace TimeWarp.Nuru;
 
 public static class NuruAppBuilderCompletionExtensions
 {
   public static NuruAppBuilder EnableCompletion(
     this EndpointBuilder<NuruAppBuilder> endpointBuilder,
-    string? appName = null,
     Action<CompletionSourceRegistry>? configure = null)
   {
     ArgumentNullException.ThrowIfNull(endpointBuilder);
-    return endpointBuilder.Builder.EnableCompletion(appName, configure);
+    return endpointBuilder.Builder.EnableCompletion(configure);
   }
 
   public static NuruAppBuilder EnableCompletion(
     this NuruAppBuilder builder,
-    string? appName = null,
     Action<CompletionSourceRegistry>? configure = null)
   {
     ArgumentNullException.ThrowIfNull(builder);
@@ -45,8 +37,6 @@ public static class NuruAppBuilderCompletionExtensions
     {
       builder.CompletionRegistryConfiguration = configure;
     }
-
-    _ = appName;
 
     return builder;
   }

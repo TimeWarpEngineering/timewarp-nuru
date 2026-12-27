@@ -7,7 +7,6 @@ namespace TimeWarp.Nuru;
 internal enum ReplTokenType
 {
   Whitespace,
-  Command,
   StringLiteral,
   Number,
   LongOption,

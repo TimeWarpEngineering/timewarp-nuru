@@ -5,17 +5,13 @@
 
 #region Design
 // Commands run through a ReplCommandExecutor delegate into the generated matcher, so the REPL needs no
-// route table of its own. RunAsync runs and disposes a local instance; CurrentSession only mirrors
-// it, so concurrent sessions cannot dispose each other. The in-flight command's token source is
+// route table of its own. RunAsync runs and disposes a local instance. The in-flight command's token source is
 // published for the Ctrl+C handler, which runs on another thread, and is owned by the executing
 // method, not by Dispose. The session tells the app it owns Ctrl+C for the whole run, so a CLI
 // RunAsync does not cancel the session token or start its termination timeout. Only executed
 // commands set the exit code, so a piped script whose last command failed still exits non-zero.
-// - CurrentSession is guaranteed non-null while REPL commands execute.
 // - Dispose is idempotent; it unhooks the Ctrl+C handler. The goodbye message
 //   is cosmetic and not part of the critical cleanup.
-// - RunAsync clears CurrentSession only if it still points at this session, so a newer session is
-//   never nulled.
 // - Per-command token source is linked to the external token. External cancellation (host
 //   shutdown) unwinds RunAsync; an OperationCanceledException not raised by the per-command
 //   token (e.g. an HttpClient timeout) is an ordinary command failure, not a user cancel.
@@ -62,10 +58,6 @@ public sealed class ReplSession : IDisposable
   private volatile CancellationTokenSource? CurrentCommandCancellationTokenSource;
 #pragma warning restore CA2213
 
-  public static ReplSession? CurrentReplSession { get; private set; }
-
-  internal ReplCommands GetCommands() => ReplCommands;
-
   internal ReplSession(
     NuruApp nuruApp,
     ReplOptions replOptions,
@@ -102,7 +94,6 @@ public sealed class ReplSession : IDisposable
     CancellationToken cancellationToken = default)
   {
     ReplSession replSession = new(nuruApp, replOptions, replRouteProvider, replCommandExecutor, loggerFactory);
-    CurrentReplSession = replSession;
     nuruApp.EnterReplCancellation();
 
     try
@@ -114,11 +105,6 @@ public sealed class ReplSession : IDisposable
       nuruApp.ExitReplCancellation();
 
       replSession.Dispose();
-
-      if (ReferenceEquals(CurrentReplSession, replSession))
-      {
-        CurrentReplSession = null;
-      }
     }
   }
 

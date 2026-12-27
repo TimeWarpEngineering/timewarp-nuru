@@ -12,6 +12,7 @@
 
 Confirmed RR-x-06 before editing. RouteDefinition splits the group for catalog, literals and positional matching. Both subset filters split it again. Help and argv rebuild prefixes, JSON checks and binding split aliases separately, and completion joins literals. Overlap builds alias routes but dispatch orders whole routes by primary specificity. MCP splits the pattern text and keeps later words of descriptions.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T10:49:55Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ae4bff71-1b7d-4b03-afe9-0a6662803108, max-turns 120, artifacts verdict.json — 2026-12-27T10:53:05Z
 
 ## Results
 
@@ -31,3 +32,13 @@ Smoke by running the focused files below together with `./bin/dev test`. Expect 
   - `tests/timewarp-nuru-tests/routing/routing-43-raw-catchall.cs` passed 19.
   - `tests/timewarp-nuru-tests/generator/generator-78-member-and-type-names.cs` passed 5.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered a task store read failure and 103 unmatched written paths.
+
+### Review
+
+- Round 1 (effort 2, roster: general) reviewed 65f06b4d9. The restated goal matches the task, so there is no misread.
+- Open: 3 suggestions (M1 to M3) and 1 nit (M4). Wontfix: 1 nit (M5, constructed trigger). No bugs.
+- Disposition: pending a fix pass on M1, M2, M3 and M4. Findings are under `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4

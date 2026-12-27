@@ -7,6 +7,8 @@
 - Review oracle: reviewed by grok (xAI, model grok-4.7), effort 1, roster general, round 1, session not reported. Disposition clean — no findings. The implementer restatement matches the task.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2b586-e96a-7f22-97b4-fc6ce5de01e4, max-turns 80, artifacts verdict.json — 2026-12-27T03:30:06Z
 
+2026-12-27 · Resumed after PR #493 exceeded the CI wait. All six active checks passed on the parked head. The existing fix and regression test cover RR-hosts-01. The resumed task records matched origin/master before this validation update, and git merge-tree reported no conflicts.
+
 ## Goal (implementer restatement)
 
 - Start a new server when a library of the app changed.
@@ -33,7 +35,7 @@ A library-only rebuild now selects a new default daemon socket. The build ID inc
 
 - `./bin/dev build` passed with no warnings or errors.
 - `./bin/dev test tests/timewarp-nuru-daemon-tests/daemon-01b-server-build-identity.cs` passed all 11 tests.
-- `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task store and 104 unmatched written paths.
+- `ganda repo audit --fix` passed 47 checks with zero failures on resume. The three notices covered another active task (674), one unreadable live task store and 104 unmatched written paths.
 - Smoke — Run the identity test above. It supplies two temporary app-local assembly paths and changes only one write time.
 - Expect — The ID and socket change. Reordering the list and excluding a sibling directory leave the ID stable. An absent list and an external-only list yield the same ID.
 

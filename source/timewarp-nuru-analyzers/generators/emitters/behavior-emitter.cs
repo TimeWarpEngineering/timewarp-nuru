@@ -37,13 +37,13 @@ internal static class BehaviorEmitter
     string suffix,
     string? loggerFactoryFieldName)
   {
-    ImmutableArray<ServiceDefinition> services = [.. appModel.ServicesEquatableArray];
-    string? provider = appModel.UseMicrosoftDependencyInjection ? $"GetServiceProvider{suffix}(__fw_NuruApp!)" : null;
+    ServiceResolver serviceResolver = new(appModel.ServicesEquatableArray, appModel.HttpClientConfigurationsEquatableArray,
+      appModel.UseMicrosoftDependencyInjection ? $"GetServiceProvider{suffix}(__fw_NuruApp!)" : null, loggerFactoryFieldName);
     string indent = suffix.Length == 0 ? "    " : "      ";
     foreach (BehaviorDefinition behaviorDefinition in appModel.BehaviorsEquatableArray.DistinctBy(static eachBehaviorDefinition => eachBehaviorDefinition.FullTypeName))
     {
       string constructorArgs = string.Join(", ", behaviorDefinition.ConstructorDependenciesEquatableArray.Select(
-        parameterBinding => ResolveServiceForBehavior(parameterBinding.ParameterTypeName, services, provider, loggerFactoryFieldName)));
+        parameterBinding => serviceResolver.Resolve(parameterBinding.ParameterTypeName, ServiceResolveMode.ProcessInit, ServiceSite.Behavior).Emit()));
       stringBuilder.AppendLine($"{indent}__State.{GetBehaviorFieldName(behaviorDefinition)} = new(() => __State.Own(new {behaviorDefinition.FullTypeName}({constructorArgs})));");
     }
   }
@@ -244,42 +244,6 @@ internal static class BehaviorEmitter
     EmitBehaviorCall(stringBuilder, behaviors, routeDefinition, behaviorIndex + 1, routeIndex, indent + 2, emitHandler);
 
     stringBuilder.AppendLine($"{ind}}}).ConfigureAwait(false);");
-  }
-
-  private static string ResolveServiceForBehavior(
-    string serviceTypeName,
-    ImmutableArray<ServiceDefinition> services,
-    string? provider,
-    string? loggerFactoryFieldName)
-  {
-    if (provider is not null)
-    {
-      if (LoggerExpressions.IsLoggingServiceType(serviceTypeName))
-        return LoggerExpressions.Resolve(serviceTypeName, loggerFactoryFieldName);
-
-      if (!ServiceResolverEmitter.IsConfigurationType(serviceTypeName))
-        return $"global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<{serviceTypeName}>({provider})";
-    }
-
-    if (FrameworkServices.IsFrameworkServiceType(serviceTypeName))
-      return FrameworkServices.GetFieldRead(serviceTypeName);
-
-    if (FrameworkServices.IsMediatorServiceType(serviceTypeName))
-      return FrameworkServices.MediatorExpression;
-
-    ServiceDefinition? serviceDefinition = services.FirstOrDefault(eachServiceDefinition =>
-      eachServiceDefinition.ServiceTypeName == serviceTypeName ||
-      CSharpIdentifierUtils.WithoutGlobalPrefix(eachServiceDefinition.ServiceTypeName) == CSharpIdentifierUtils.WithoutGlobalPrefix(serviceTypeName));
-
-    if (serviceDefinition is not null)
-    {
-      if (serviceDefinition.ServiceLifetime == ServiceLifetime.Transient)
-        return ServiceScopeExpressions.Construct(serviceDefinition, services, ServiceResolveMode.ProcessInit);
-
-      return ServiceScopeExpressions.Read(serviceDefinition, ServiceResolveMode.ProcessInit);
-    }
-
-    return $"default! /* ERROR: Service {serviceTypeName} not registered */";
   }
 
   internal static string GetBehaviorFieldName(BehaviorDefinition behaviorDefinition)

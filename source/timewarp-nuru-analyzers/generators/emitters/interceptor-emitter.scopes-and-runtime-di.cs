@@ -23,7 +23,8 @@ internal static partial class InterceptorEmitter
   (
     StringBuilder stringBuilder,
     ImmutableArray<ServiceDefinition> allServices,
-    ImmutableArray<ServiceDefinition> cachedProcessServices
+    ImmutableArray<ServiceDefinition> cachedProcessServices,
+    ServiceResolver serviceResolver
   )
   {
     ImmutableArray<ServiceDefinition> replCommandServices =
@@ -43,7 +44,7 @@ internal static partial class InterceptorEmitter
     foreach (ServiceDefinition serviceDefinition in cachedProcessServices)
     {
       string fieldName = GetServiceFieldName(serviceDefinition.ImplementationTypeName);
-      string constructed = ServiceScopeExpressions.Construct(serviceDefinition, allServices, ServiceResolveMode.ProcessInit);
+      string constructed = ServiceScopeExpressions.Construct(serviceDefinition, serviceResolver, ServiceResolveMode.ProcessInit);
 
       stringBuilder.AppendLine($"  private static {serviceDefinition.ImplementationTypeName} {ServiceScopeExpressions.ResolverName(fieldName)}()");
       stringBuilder.AppendLine("  {");
@@ -56,7 +57,7 @@ internal static partial class InterceptorEmitter
       stringBuilder.AppendLine();
     }
 
-    EmitScopeResolvers(stringBuilder, replCommandServices, allServices, ServiceResolveMode.Command, ServiceScopeExpressions.CommandField);
+    EmitScopeResolvers(stringBuilder, replCommandServices, serviceResolver, ServiceResolveMode.Command, ServiceScopeExpressions.CommandField);
 
     stringBuilder.AppendLine("  private static global::System.Threading.Tasks.ValueTask EndCommandServicesAsync()");
     stringBuilder.AppendLine("  {");
@@ -92,7 +93,7 @@ internal static partial class InterceptorEmitter
   (
     StringBuilder stringBuilder,
     ImmutableArray<ServiceDefinition> services,
-    ImmutableArray<ServiceDefinition> allServices,
+    ServiceResolver serviceResolver,
     ServiceResolveMode serviceResolveMode,
     Func<string, string> fieldName
   )
@@ -100,7 +101,7 @@ internal static partial class InterceptorEmitter
     foreach (ServiceDefinition serviceDefinition in services)
     {
       string field = fieldName(serviceDefinition.ImplementationTypeName);
-      string constructed = ServiceScopeExpressions.Construct(serviceDefinition, allServices, serviceResolveMode);
+      string constructed = ServiceScopeExpressions.Construct(serviceDefinition, serviceResolver, serviceResolveMode);
       stringBuilder.AppendLine($"  private static {serviceDefinition.ImplementationTypeName} {ServiceScopeExpressions.ResolverName(field)}() => {field} ??= {constructed};");
     }
 

@@ -46,15 +46,20 @@ internal static class ServiceScopeExpressions
   internal static string Construct
   (
     ServiceDefinition serviceDefinition,
-    ImmutableArray<ServiceDefinition> services,
+    ServiceResolver serviceResolver,
     ServiceResolveMode serviceResolveMode
   )
   {
-    string args = ServiceResolverEmitter.ResolveConstructorArguments(serviceDefinition, services, serviceResolveMode);
-    string created = args.Length == 0
-      ? $"new {serviceDefinition.ImplementationTypeName}()"
-      : $"new {serviceDefinition.ImplementationTypeName}({args})";
+    List<string> arguments = [];
+    foreach (ConstructorParameter constructorParameter in serviceDefinition.ConstructorParametersEquatableArray)
+    {
+      ServiceResolution serviceResolution = serviceResolver.Resolve(constructorParameter.TypeName, serviceResolveMode, ServiceSite.Constructor);
+      arguments.Add(!serviceResolution.IsRegistered && constructorParameter.HasDefaultValue && constructorParameter.DefaultValue is string fallback
+        ? fallback
+        : serviceResolution.Emit());
+    }
 
+    string created = $"new {serviceDefinition.ImplementationTypeName}({string.Join(", ", arguments)})";
     string track = TrackMethod(serviceResolveMode);
     return $"{track}({created})";
   }

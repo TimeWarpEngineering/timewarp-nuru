@@ -133,7 +133,7 @@ internal static partial class InterceptorEmitter
     stringBuilder.AppendLine();
 
     EmitEnsureServicesInitialized(stringBuilder, frameworkServiceTypes, requiresMediator, loggerFactoryFieldName, appsEquatableArray);
-    EmitSourceGenScopeMethods(stringBuilder, allServices, processServices);
+    EmitSourceGenScopeMethods(stringBuilder, allServices, processServices, new ServiceResolver(allServices, httpClientConfigurations));
 
     if (requiresMediator)
       EmitSourceGenMediator(stringBuilder, allServices, generatedMediatorNamespace, loggerFactoryFieldName, httpClientConfigurations, handlerFactories, endpointOptionsBindings);
@@ -181,7 +181,7 @@ internal static partial class InterceptorEmitter
     foreach (ServiceDefinition serviceDefinition in allServices.DistinctBy(eachServiceDefinition => eachServiceDefinition.ServiceTypeName))
     {
       string factory = serviceDefinition.ServiceLifetime == ServiceLifetime.Transient
-        ? ServiceScopeExpressions.Construct(serviceDefinition, allServices, ServiceResolveMode.Command)
+        ? ServiceScopeExpressions.Construct(serviceDefinition, new ServiceResolver(allServices, httpClientConfigurations), ServiceResolveMode.Command)
         : ServiceScopeExpressions.Read(serviceDefinition, ServiceResolveMode.Command);
       stringBuilder.AppendLine($"      {Sce}.AddTransient<{serviceDefinition.ServiceTypeName}>(services, static _ => {factory});");
     }

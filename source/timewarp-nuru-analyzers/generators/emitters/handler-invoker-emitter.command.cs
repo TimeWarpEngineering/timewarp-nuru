@@ -21,9 +21,7 @@
 //   exactly when a problem renderer may exist, uses the same lookup order as a problem pair, and returns null
 //   when there is none. TryRenderProblem is synchronous and can run outside a command lease. Transient
 //   renderers own their transient graph for one render. Cached renderers use the process resolver.
-// - Service resolution for a renderer matches registrations with or without `global::`, as
-//   ResolveServiceForCommand does, and returns null on no match so a missing renderer falls through to a
-//   visible one.
+// - An unregistered renderer falls through to the visible renderer or the output strategy.
 // - Well-known services resolve directly even with runtime DI.
 // - A null captured result writes nothing, as the CLI does.
 #endregion
@@ -48,12 +46,14 @@ internal static partial class HandlerInvokerEmitter
       if (handlerDefinition.ConstructorDependenciesEquatableArray.Length > 0)
       {
         stringBuilder.AppendLine($"{indent}// Resolve handler constructor dependencies");
+        ServiceResolver serviceResolver = new(services, httpClientConfigurations,
+          useRuntimeDI ? $"GetResolutionProvider{runtimeDISuffix}(app)" : null, loggerFactoryFieldName);
         foreach (ParameterBinding dependencyParameterBinding in handlerDefinition.ConstructorDependenciesEquatableArray)
         {
           if (!useRuntimeDI && ServiceResolverEmitter.TryEmitConstructorOptions(stringBuilder, dependencyParameterBinding, indent))
             continue;
 
-          string resolution = ResolveServiceForCommand(dependencyParameterBinding.ParameterTypeName, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix);
+          string resolution = serviceResolver.Resolve(dependencyParameterBinding.ParameterTypeName, ServiceResolveMode.Command, ServiceSite.Handler).Emit();
           stringBuilder.AppendLine(
             $"{indent}{dependencyParameterBinding.ParameterTypeName} {CSharpIdentifierUtils.ConstructorLocal(dependencyParameterBinding.ParameterName)} = {resolution};");
         }
@@ -209,7 +209,7 @@ internal static partial class HandlerInvokerEmitter
   internal static bool HasProblemRenderer(AppModel appModel, string? visibleRendererTypeName) =>
     appModel.UseMicrosoftDependencyInjection
     || visibleRendererTypeName is not null
-    || FindRegisteredService(ProblemRendererServiceTypeName, appModel.ServicesEquatableArray) is not null;
+    || ServiceResolver.FindService(ProblemRendererServiceTypeName, appModel.ServicesEquatableArray) is not null;
 
   internal static void EmitProblemRendererMethod(StringBuilder stringBuilder, AppModel appModel, string methodSuffix, string? visibleRendererTypeName)
   {
@@ -222,12 +222,12 @@ internal static partial class HandlerInvokerEmitter
       stringBuilder.AppendLine("    if (__problemRenderer is not null)");
       stringBuilder.AppendLine("      return __problemRenderer.Render(__problem);");
     }
-    else if (FindRegisteredService(ProblemRendererServiceTypeName, services) is ServiceDefinition registeredServiceDefinition)
+    else if (ServiceResolver.FindService(ProblemRendererServiceTypeName, services) is ServiceDefinition registeredServiceDefinition)
     {
       stringBuilder.AppendLine("    _ = app;");
       if (registeredServiceDefinition.ServiceLifetime == ServiceLifetime.Transient)
       {
-        string renderer = ServiceScopeExpressions.Construct(registeredServiceDefinition, services, ServiceResolveMode.Render);
+        string renderer = ServiceScopeExpressions.Construct(registeredServiceDefinition, new ServiceResolver(services, appModel.HttpClientConfigurationsEquatableArray), ServiceResolveMode.Render);
         stringBuilder.AppendLine("    var __renderScope = new __AppState();");
         stringBuilder.AppendLine("    try");
         stringBuilder.AppendLine("    {");
@@ -258,17 +258,6 @@ internal static partial class HandlerInvokerEmitter
       : "    return null;");
     stringBuilder.AppendLine("  }");
     stringBuilder.AppendLine();
-  }
-
-  private static ServiceDefinition? FindRegisteredService(string serviceTypeName, ImmutableArray<ServiceDefinition> services)
-  {
-    if (services.IsDefaultOrEmpty)
-      return null;
-
-    string normalized = CSharpIdentifierUtils.WithoutGlobalPrefix(serviceTypeName);
-    return services.FirstOrDefault(serviceDefinition =>
-      serviceDefinition.CanConstruct
-      && (serviceDefinition.ServiceTypeName == serviceTypeName || CSharpIdentifierUtils.WithoutGlobalPrefix(serviceDefinition.ServiceTypeName) == normalized));
   }
 
   private readonly record struct RendererLookup(
@@ -307,62 +296,14 @@ internal static partial class HandlerInvokerEmitter
       return;
     }
 
-    string? registeredRenderer = TryResolveRegisteredService(
-      rendererService,
-      rendererLookup.Services,
-      rendererLookup.HttpClientConfigurations,
-      rendererLookup.LoggerFactoryFieldName,
-      useRuntimeDI: false,
-      rendererLookup.RuntimeDISuffix);
-    if (registeredRenderer is not null)
-      stringBuilder.AppendLine($"{indent}{write}({registeredRenderer}.Render({valueName}));");
+    ServiceResolver serviceResolver = new(rendererLookup.Services, rendererLookup.HttpClientConfigurations, loggerFactoryFieldName: rendererLookup.LoggerFactoryFieldName);
+    ServiceResolution registeredRendererServiceResolution = serviceResolver.Resolve(rendererService, ServiceResolveMode.Command, ServiceSite.Handler);
+    if (registeredRendererServiceResolution.IsRegistered)
+      stringBuilder.AppendLine($"{indent}{write}({registeredRendererServiceResolution.Emit()}.Render({valueName}));");
     else if (visibleRendererTypeName is not null)
       stringBuilder.AppendLine($"{indent}{write}(new {visibleRendererTypeName}().Render({valueName}));");
     else
       emitFallback(indent);
-  }
-
-  private static string? TryResolveRegisteredService(
-    string serviceTypeName,
-    ImmutableArray<ServiceDefinition> services,
-    ImmutableArray<HttpClientConfiguration> httpClientConfigurations,
-    string? loggerFactoryFieldName,
-    bool useRuntimeDI,
-    string runtimeDISuffix)
-  {
-    if (useRuntimeDI || services.IsDefaultOrEmpty)
-      return null;
-
-    string resolved = ResolveServiceForCommand(
-      serviceTypeName,
-      services,
-      httpClientConfigurations,
-      loggerFactoryFieldName,
-      useRuntimeDI: false,
-      runtimeDISuffix);
-    if (resolved.Contains("ERROR: Service", StringComparison.Ordinal))
-      return null;
-
-    return resolved;
-  }
-
-  private static string ResolveServiceForCommand(string? serviceTypeName, ImmutableArray<ServiceDefinition> services, ImmutableArray<HttpClientConfiguration> httpClientConfigurations, string? loggerFactoryFieldName, bool useRuntimeDI = false, string runtimeDISuffix = "")
-  {
-    if (string.IsNullOrEmpty(serviceTypeName))
-      return "default!";
-
-    if (serviceTypeName == "global::TimeWarp.Terminal.ITerminal")
-      return "app.Terminal";
-    if (serviceTypeName is "global::Microsoft.Extensions.Configuration.IConfiguration"
-                        or "global::Microsoft.Extensions.Configuration.IConfigurationRoot")
-    {
-      return "configuration";
-    }
-
-    if (serviceTypeName == "global::TimeWarp.Nuru.NuruApp")
-      return "app";
-
-    return ServiceResolverEmitter.ResolveServiceExpression(serviceTypeName, services, httpClientConfigurations, loggerFactoryFieldName, useRuntimeDI, runtimeDISuffix);
   }
 
   private static void EmitMethodInvocation(StringBuilder stringBuilder, RouteDefinition routeDefinition, string indent, string? captureResultInto)

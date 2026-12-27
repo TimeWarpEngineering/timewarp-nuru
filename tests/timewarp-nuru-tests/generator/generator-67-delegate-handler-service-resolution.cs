@@ -294,6 +294,58 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen67DelegateHandlerServiceResolution
       await Task.CompletedTask;
     }
 
+    public static async Task Should_resolve_typed_clients_in_behavior_and_service_constructors()
+    {
+      const string Source = """
+        using System;
+        using System.Net.Http;
+        using System.Threading.Tasks;
+        using Microsoft.Extensions.DependencyInjection;
+        using TimeWarp.Nuru;
+
+        NuruApp app = NuruApp.CreateBuilder()
+          .ConfigureServices(services =>
+          {
+            services.AddHttpClient<IGen67Client, Gen67Client>();
+            services.AddSingleton<IGen67Service, Gen67Service>();
+          })
+          .AddBehavior(typeof(Gen67Behavior))
+          .Map("check").WithHandler((IGen67Service service) => service.Name).AsQuery().Done()
+          .Build();
+        return await app.RunAsync([]);
+
+        public interface IGen67Client;
+        public sealed class Gen67Client(HttpClient client) : IGen67Client;
+        public interface IGen67Service { string Name { get; } }
+        public sealed class Gen67Service(IGen67Client client, int retries = 3) : IGen67Service
+        {
+          public string Name => client.GetType().Name + retries;
+        }
+        public sealed class Gen67Behavior(IGen67Client client) : INuruBehavior
+        {
+          public ValueTask HandleAsync(BehaviorContext context, Func<ValueTask> proceed) => proceed();
+        }
+        """;
+
+      GeneratorRun generatorRun = Run(Source);
+      generatorRun.CompileErrors.ShouldBeEmpty(Describe(generatorRun.CompileErrors));
+      generatorRun.GeneratedSource.ShouldNotBeEmpty(Describe(generatorRun.GeneratorDiagnostics));
+      generatorRun.GeneratedSource.ShouldContain("new global::Gen67Behavior(new global::Gen67Client(");
+      generatorRun.GeneratedSource.ShouldContain("new global::Gen67Service(new global::Gen67Client(");
+      generatorRun.GeneratedSource.ShouldContain("), 3)");
+
+      GeneratorRun missingGeneratorRun = Run(Source.Replace("services.AddHttpClient<IGen67Client, Gen67Client>();", "", StringComparison.Ordinal));
+      foreach (string id in new[] { "NURU050", "NURU051" })
+      {
+        Diagnostic diagnostic = missingGeneratorRun.GeneratorDiagnostics.Single(diagnostic => diagnostic.Id == id);
+        diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("IGen67Client");
+      }
+
+      missingGeneratorRun.GeneratedSource.ShouldBeEmpty();
+
+      await Task.CompletedTask;
+    }
+
     public static async Task Should_report_missing_service_constructor_dependencies_by_exact_type()
     {
       const string Source = """

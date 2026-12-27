@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-parsing-03:** NURU_P001 tells the author to write double braces.
-- [ ] **RR-parsing-14:** Two lists of built-in type names, and the one in the error text is incomplete.
+- [x] **RR-parsing-03:** NURU_P001 tells the author to write double braces.
+- [x] **RR-parsing-14:** Two lists of built-in type names, and the one in the error text is incomplete.
 
 ## What to do
 

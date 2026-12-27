@@ -12,6 +12,7 @@
 
 - Implementation of task 725 on 2026-12-27. Confirmed the clipboard partial probes PowerShell and X11 tools and all four binding tables include Paste.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T15:40:31Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T17:11:21Z
 
 ## Notes
 
@@ -32,3 +33,7 @@ Removed the REPL's system clipboard helpers, Paste action and Ctrl+V bindings. C
   - `repl-45-selection-kill-ring.cs` passed all 4 tests.
   - `repl-46-key-binding-config-loader.cs` passed all 8 tests.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. It removed the deleted clipboard file from the suppression baseline.
+
+## Blocked
+
+2026-12-27: Amend task 725 to retain Amuru for capability search, or authorize a replacement for search process execution.

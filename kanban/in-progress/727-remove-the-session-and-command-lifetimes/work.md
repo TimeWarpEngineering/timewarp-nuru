@@ -14,6 +14,7 @@
 2026-12-27. Implementer pass in the task 727 claim.
 
 Confirmed both transient factory paths, the construction provider's root routing, the lease's private disposal-list access and the emitter's cleanup after a fallible await. The original cleanup still tracked scoped and transient instances, so removing the extra lifetimes alone would leave RR-emit-08 open.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T15:45:29Z
 
 ## Results
 

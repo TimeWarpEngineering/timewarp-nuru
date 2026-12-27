@@ -32,8 +32,7 @@
 // - Never feed the Compilation or Location-bearing diagnostics into Stage B; that would re-run
 //   InterceptorEmitter.Emit on every edit. Enum resolution needs the Compilation but only produces the
 //   equatable EnumInfo, so it caches when enum shapes are unchanged.
-// - Full configuration sources are emitted only when AddConfigurationLocator finds configuration use in the
-//   compilation.
+// - Full configuration sources are emitted when the syntax locator or modeled constructor dependencies indicate use.
 // - The empty-string `Map("")` route keeps its location so NURU_R004 can point at it.
 // - Null models are not filtered out of the Build() results; CreateGeneratorModelWithValidation handles them
 //   so diagnostics from every result are collected.
@@ -208,7 +207,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
 
     context.RegisterSourceOutput(
       runAsyncCallsIncrementalValueProvider.Combine(generatorModelWithDiagnosticsIncrementalValueProvider),
-      static (sourceProductionContext, data) => ReportRunAsyncNotIntercepted(sourceProductionContext, data.Left, data.Right));
+      static (sourceProductionContext, data) => ReportRunAsyncDiagnostics(sourceProductionContext, data.Left, data.Right));
 
     context.RegisterSourceOutput(
       modelIncrementalValueProvider.Combine(enumInfoIncrementalValueProvider),

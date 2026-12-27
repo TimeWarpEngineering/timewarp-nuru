@@ -29,12 +29,8 @@
 // A walk where nothing reached a handler would pass vacuously, so the well-formed walk checks that handlers
 // ran.
 // Argv value errors, unknown options and unmatched routes all go to stderr.
-// Two known findings are kept out of the build-blocking walk. A single-dash token with '=' ("-v=true") makes
-// AddCommandLine throw FormatException, so its '=' becomes ':'. "--json-args -" reads the process stdin
-// through System.Console, not the app's terminal, so with an open stdin pipe RunAsync waits for EOF; it
-// becomes "--json-args @-".
-// A free-text value that starts with '-' reads as an option, so it gets a leading 'v'. One that starts with
-// '/' is peeled as a configuration override before routing, so it gets the same treatment.
+// "--json-args -" reads the process stdin and waits for EOF, so it becomes "--json-args @-".
+// A free-text value that starts with '-' reads as an option, so it gets a leading 'v'.
 // The matcher converts option values before it checks the route's literals, so a route that declares --ratio
 // as double rejects "zoom --ratio fast" before the zoom route is tried (own skipped test).
 // Opt-in exploration: set NURU_ARGV_FUZZ_EXPLORE=1, optionally CsCheck_Iter or CsCheck_Time. A failure prints
@@ -127,16 +123,13 @@ public class ArgvFuzzPropertyTests
     (1, Gen.String.AlphaNumeric),
     (1, Gen.String[0, 6]));
 
-  public static readonly Gen<string[]> ArgvGen = TokenGen.Array[0, 10].Select(WithoutKnownFindings);
+  public static readonly Gen<string[]> ArgvGen = TokenGen.Array[0, 10].Select(WithoutStdinReads);
 
-  static string[] WithoutKnownFindings(string[] argv)
+  static string[] WithoutStdinReads(string[] argv)
   {
     for (int index = 0; index < argv.Length; index++)
     {
       string token = argv[index];
-      if (token.StartsWith('-') && !token.StartsWith("--", StringComparison.Ordinal) && token.Contains('=', StringComparison.Ordinal))
-        argv[index] = token.Replace('=', ':');
-
       if (index > 0 && argv[index - 1] == "--json-args" && token == "-")
         argv[index] = "@-";
     }
@@ -150,7 +143,7 @@ public class ArgvFuzzPropertyTests
       (2, Gen.OneOf(UnicodeTokens)),
       (1, Gen.OneOf(ValueTokens)),
       (1, Gen.String[0, 8]))
-    .Select(static value => value.StartsWith('-') || value.StartsWith('/') ? "v" + value : value);
+    .Select(static value => value.StartsWith('-') ? "v" + value : value);
 
   static readonly Gen<int> IntGen = Gen.Int[-1000, 1000];
 
@@ -231,7 +224,7 @@ public class ArgvFuzzPropertyTests
 
   public static async Task Random_argv_never_throws_and_exits_with_defined_code()
   {
-    int successCount = await WalkAsync(ArgvGen, static argv => argv, static (_, result) => CheckDefinedOutcome(result));
+    int successCount = await WalkAsync(ArgvGen, static argv => argv, static (_, runResult) => CheckDefinedOutcome(runResult));
 
     successCount.ShouldBeGreaterThan(0, "no random argv reached a handler");
   }
@@ -281,7 +274,6 @@ public class ArgvFuzzPropertyTests
     testTerminal.OutputContains("zoom:fast").ShouldBeTrue();
   }
 
-  [Skip("Task 497 finding: AddCommandLine throws FormatException for -v=true out of RunAsync when configuration is on")]
   public static async Task Short_option_with_equals_does_not_crash_a_configured_app()
   {
     using TestTerminal testTerminal = new();

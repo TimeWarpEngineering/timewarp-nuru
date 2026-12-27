@@ -31,7 +31,7 @@ Console.WriteLine("Test 1: ITerminal injection in handlers");
       .Done()
     .Build();
 
-  await app.RunAsync(["deploy", "production"]);
+  (await app.RunAsync(["deploy", "production"])).ShouldBe(0);
 
   terminal.OutputContains("Deploying to production").ShouldBeTrue();
   terminal.OutputContains("Deployed to production successfully").ShouldBeTrue();
@@ -62,7 +62,7 @@ Console.WriteLine("\nTest 2: Conditional color output");
       .Done()
     .Build();
 
-  await app.RunAsync(["status"]);
+  (await app.RunAsync(["status"])).ShouldBe(0);
 
   terminal.OutputContains("Service A").ShouldBeTrue();
   terminal.OutputContains("Service B").ShouldBeTrue();
@@ -93,7 +93,7 @@ Console.WriteLine("\nTest 3: Error output capture");
       .Done()
     .Build();
 
-  await app.RunAsync(["validate", "bad.json"]);
+  (await app.RunAsync(["validate", "bad.json"])).ShouldBe(0);
 
   terminal.ErrorContains("Invalid JSON").ShouldBeTrue();
   terminal.ErrorContains("bad.json").ShouldBeTrue();
@@ -121,7 +121,7 @@ Console.WriteLine("\nTest 4: Progress-style output");
       .Done()
     .Build();
 
-  await app.RunAsync(["build"]);
+  (await app.RunAsync(["build"])).ShouldBe(0);
 
   terminal.GetOutputLines().Length.ShouldBe(6);
   terminal.OutputContains("Build started").ShouldBeTrue();
@@ -147,7 +147,7 @@ Console.WriteLine("\nTest 5: Custom colors with WithStyle()");
       .Done()
     .Build();
 
-  await app.RunAsync(["theme"]);
+  (await app.RunAsync(["theme"])).ShouldBe(0);
 
   terminal.OutputContains("Coral message").ShouldBeTrue();
   terminal.OutputContains("Deep pink alert").ShouldBeTrue();

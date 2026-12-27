@@ -28,33 +28,29 @@ NuruApp app = NuruApp.CreateBuilder()
 
 // Test 1: Simple output
 Console.WriteLine("Test 1: Simple output");
-await app.RunAsync(["greet", "World"]);
+(await app.RunAsync(["greet", "World"])).ShouldBe(0);
 terminal.OutputContains("Hello, World!").ShouldBeTrue();
 Console.WriteLine("  ✓ Simple output works");
 
 // Test 2: Styled output
 Console.WriteLine("\nTest 2: Styled output");
 terminal.Clear();
-await app.RunAsync(["info"]);
+(await app.RunAsync(["info"])).ShouldBe(0);
 terminal.OutputContains("INFO").ShouldBeTrue();
 Console.WriteLine("  ✓ Styled output works");
 
 // Test 3: Error output
 Console.WriteLine("\nTest 3: Error output");
 terminal.Clear();
-try
-{
-  await app.RunAsync(["fail"]);
-}
-catch { /* Expected */ }
+(await app.RunAsync(["fail"])).ShouldBe(1);
 terminal.ErrorContains("Failed").ShouldBeTrue();
 Console.WriteLine("  ✓ Error output works");
 
 // Test 4: Multiple terminals
 Console.WriteLine("\nTest 4: Multiple command invocations");
 terminal.Clear();
-await app.RunAsync(["greet", "Alice"]);
-await app.RunAsync(["greet", "Bob"]);
+(await app.RunAsync(["greet", "Alice"])).ShouldBe(0);
+(await app.RunAsync(["greet", "Bob"])).ShouldBe(0);
 terminal.OutputContains("Alice").ShouldBeTrue();
 terminal.OutputContains("Bob").ShouldBeTrue();
 Console.WriteLine("  ✓ Multiple invocations captured");

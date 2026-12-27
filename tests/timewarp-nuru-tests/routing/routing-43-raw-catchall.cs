@@ -50,7 +50,7 @@ public class RawCatchAllRoutingTests
     testTerminal.Output.Trim().ShouldBe(string.Join("|", Tokens));
   }
 
-  public static async Task Should_keep_slash_and_colon_configuration_forms()
+  public static async Task Should_keep_slash_paths_and_hierarchical_overrides()
   {
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
@@ -169,6 +169,7 @@ public class RawCatchAllRoutingTests
   {
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
+      .AddConfiguration()
       .UseTerminal(testTerminal)
       .Map("status").WithHandler(() => "status-hit").AsCommand().Done()
       .Map("{**args}").WithHandler((string[] args) => "raw:" + string.Join("|", args)).AsCommand().Done()
@@ -215,7 +216,7 @@ public class RawCatchAllRoutingTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .Map("tail {**args}").WithHandler((string[] args) => string.Join("|", args)).AsCommand().Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -304,8 +305,27 @@ public class RawCatchAllRoutingTests
       .UseTerminal(testTerminal)
       .AddConfiguration()
       .Map("tail {**args}")
-        .WithHandler((string[] args, IConfiguration config) =>
-          string.Join("|", args) + " cfg:" + (config["lines"] ?? "unset"))
+        .WithHandler((string[] args, IConfiguration configuration) =>
+          string.Join("|", args) + " cfg:" + (configuration["Tail:Lines"] ?? "unset"))
+        .AsCommand()
+        .Done()
+      .Build();
+
+    int exitCode = await nuruApp.RunAsync(["tail", "--Tail:Lines=40"]);
+
+    exitCode.ShouldBe(0);
+    testTerminal.Output.Trim().ShouldBe("--Tail:Lines=40 cfg:40");
+  }
+
+  public static async Task Should_pass_a_flat_option_only_to_the_raw_handler()
+  {
+    using TestTerminal testTerminal = new();
+    NuruApp nuruApp = NuruApp.CreateBuilder()
+      .UseTerminal(testTerminal)
+      .AddConfiguration()
+      .Map("tail {**args}")
+        .WithHandler((string[] args, IConfiguration configuration) =>
+          string.Join("|", args) + " cfg:" + (configuration["lines"] ?? "unset"))
         .AsCommand()
         .Done()
       .Build();
@@ -313,13 +333,14 @@ public class RawCatchAllRoutingTests
     int exitCode = await nuruApp.RunAsync(["tail", "--lines=40"]);
 
     exitCode.ShouldBe(0);
-    testTerminal.Output.Trim().ShouldBe("--lines=40 cfg:40");
+    testTerminal.Output.Trim().ShouldBe("--lines=40 cfg:unset");
   }
 
   public static async Task Should_miss_a_raw_route_when_the_override_precedes_the_literal()
   {
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
+      .AddConfiguration()
       .UseTerminal(testTerminal)
       .Map("tail {**args}").WithHandler((string[] args) => "raw:" + string.Join("|", args)).AsCommand().Done()
       .Build();

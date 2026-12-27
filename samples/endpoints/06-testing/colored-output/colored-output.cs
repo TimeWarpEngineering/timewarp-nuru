@@ -26,7 +26,7 @@ NuruApp app = NuruApp.CreateBuilder()
 
 // Test success output
 Console.WriteLine("Testing success output...");
-await app.RunAsync(["status"]);
+(await app.RunAsync(["status"])).ShouldBe(0);
 terminal.OutputContains("✓").ShouldBeTrue();
 terminal.OutputContains("Healthy".Green().ToString()).ShouldBeTrue();
 Console.WriteLine("  ✓ Success indicators captured");
@@ -34,14 +34,14 @@ Console.WriteLine("  ✓ Success indicators captured");
 // Test error output
 Console.WriteLine("\nTesting error output...");
 terminal.Clear();
-await app.RunAsync(["error", "test"]).ContinueWith(t => { /* Expected to throw */ });
+(await app.RunAsync(["error", "test"])).ShouldBe(1);
 terminal.ErrorContains("Error").ShouldBeTrue();
 Console.WriteLine("  ✓ Error indicators captured");
 
 // Test mixed output
 Console.WriteLine("\nTesting mixed colored output...");
 terminal.Clear();
-await app.RunAsync(["report"]);
+(await app.RunAsync(["report"])).ShouldBe(0);
 string output = terminal.Output;
 output.ShouldContain("SUCCESS".Green().ToString());
 output.ShouldContain("WARNING".Yellow().ToString());

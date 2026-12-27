@@ -8,10 +8,9 @@
 //   after a literal `--` in a route pattern.
 // - Tokens after the first `--` skip the config filter; before it, a declared long option's `--name:value` is
 //   rewritten to `--name=value` so the matcher binds it.
-// - Dropped configuration overrides go to `__configArgList` for ConfigurationEmitter, which must run after
-//   this emitter.
-// - A raw catch-all route also reads `__rawRouteArgs` (peeled args before the config filter) so `--key=value`
-//   reaches its handler.
+// - Only configured apps collect undeclared --Section:Key=value overrides in __configArgList
+//   for ConfigurationEmitter. Flat options and slash paths stay in the route arguments.
+// - Raw catch-alls read __rawRouteArgs before filtering so even --Section:Key=value reaches the handler.
 // - The reader is its own method so a call without `--json-args` never JIT-compiles it.
 // - AddServeRoute offers the selected route to the forwarder with the resolved JSON object so the server
 //   never reads this process's stdin or resolves `@path` from its own directory.
@@ -89,9 +88,7 @@ internal static partial class JsonArgsEmitter
     stringBuilder.AppendLine("        __argsEndOfOptions = __jsonPeeledArgs.Count;");
     stringBuilder.AppendLine();
     stringBuilder.AppendLine("      if (__jarg.StartsWith(\"--json-args=\", global::System.StringComparison.Ordinal)");
-    stringBuilder.AppendLine("        || __jarg.StartsWith(\"--json-args:\", global::System.StringComparison.Ordinal)");
-    stringBuilder.AppendLine("        || __jarg.StartsWith(\"/json-args=\", global::System.StringComparison.Ordinal)");
-    stringBuilder.AppendLine("        || __jarg.StartsWith(\"/json-args:\", global::System.StringComparison.Ordinal))");
+    stringBuilder.AppendLine("        || __jarg.StartsWith(\"--json-args:\", global::System.StringComparison.Ordinal))");
     stringBuilder.AppendLine("      {");
     stringBuilder.AppendLine("        await app.WriteBindErrorAsync(\"Error: --json-args must be a separate token. Use --json-args -, --json-args @path, or --json-args '{...}'.\", null, null).ConfigureAwait(false);");
     stringBuilder.AppendLine("        return 1;");
@@ -120,31 +117,24 @@ internal static partial class JsonArgsEmitter
     stringBuilder.AppendLine("    }");
     stringBuilder.AppendLine();
     EmitDeclaredOptionPredicate(stringBuilder, routes);
-    stringBuilder.AppendLine("    // Returns the route token for an argument before \"--\", or null for a configuration override.");
-    stringBuilder.AppendLine("    // A declared long option's --name:value is rewritten to --name=value so the matcher binds it.");
-    stringBuilder.AppendLine("    static string? RouteTokenOrConfig(string arg)");
+    stringBuilder.AppendLine("    // Normalize declared --name:value options before matching.");
+    stringBuilder.AppendLine($"    static string{(appModel.HasConfiguration ? "?" : "")} RouteTokenOrConfig(string arg)");
     stringBuilder.AppendLine("    {");
-    stringBuilder.AppendLine("      if (arg.StartsWith(\"--\", global::System.StringComparison.Ordinal))");
-    stringBuilder.AppendLine("      {");
-    stringBuilder.AppendLine("        int eqIdx = arg.IndexOf('=');");
-    stringBuilder.AppendLine("        int colonIdx = arg.IndexOf(':');");
-    stringBuilder.AppendLine("        if (eqIdx <= 2 && colonIdx <= 2)");
-    stringBuilder.AppendLine("          return arg;");
-    stringBuilder.AppendLine();
-    stringBuilder.AppendLine("        int sepIdx = eqIdx < 0 ? colonIdx : colonIdx < 0 ? eqIdx : global::System.Math.Min(eqIdx, colonIdx);");
-    stringBuilder.AppendLine("        if (!__IsDeclaredLongOption(arg.Substring(2, sepIdx - 2)))");
-    stringBuilder.AppendLine("          return null;");
-    stringBuilder.AppendLine();
-    stringBuilder.AppendLine("        return arg[sepIdx] == ':' ? arg.Substring(0, sepIdx) + \"=\" + arg.Substring(sepIdx + 1) : arg;");
-    stringBuilder.AppendLine("      }");
-    stringBuilder.AppendLine();
-    stringBuilder.AppendLine("      if (arg.StartsWith(\"/\", global::System.StringComparison.Ordinal) && arg.Length > 1 && char.IsLetter(arg[1]))");
-    stringBuilder.AppendLine("      {");
-    stringBuilder.AppendLine("        int eqIdx = arg.IndexOf('=');");
-    stringBuilder.AppendLine("        int colonIdx = arg.IndexOf(':');");
-    stringBuilder.AppendLine("        return (eqIdx > 1) || (colonIdx > 1) ? null : arg;");
-    stringBuilder.AppendLine("      }");
-    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("      if (!arg.StartsWith(\"--\", global::System.StringComparison.Ordinal))");
+    stringBuilder.AppendLine("        return arg;");
+    stringBuilder.AppendLine("      int colonIdx = arg.IndexOf(':');");
+    stringBuilder.AppendLine("      int eqIdx = arg.IndexOf('=');");
+    stringBuilder.AppendLine("      if (colonIdx <= 2 || (eqIdx >= 0 && eqIdx < colonIdx))");
+    stringBuilder.AppendLine("        return arg;");
+    stringBuilder.AppendLine("      if (__IsDeclaredLongOption(arg.Substring(2, colonIdx - 2)))");
+    stringBuilder.AppendLine("        return arg.Substring(0, colonIdx) + \"=\" + arg.Substring(colonIdx + 1);");
+    if (appModel.HasConfiguration)
+    {
+      stringBuilder.AppendLine("      // Only --Section:Key=value is a configuration override.");
+      stringBuilder.AppendLine("      if (eqIdx > colonIdx + 1)");
+      stringBuilder.AppendLine("        return null;");
+    }
+
     stringBuilder.AppendLine("      return arg;");
     stringBuilder.AppendLine("    }");
     stringBuilder.AppendLine();
@@ -158,17 +148,19 @@ internal static partial class JsonArgsEmitter
 
     stringBuilder.AppendLine("    for (int __ri = 0; __ri < __jsonPeeledArgs.Count; __ri++)");
     stringBuilder.AppendLine("    {");
-    stringBuilder.AppendLine("      string? __routeToken = __argsEndOfOptions >= 0 && __ri >= __argsEndOfOptions");
+    stringBuilder.AppendLine("      var __routeToken = __argsEndOfOptions >= 0 && __ri >= __argsEndOfOptions");
     stringBuilder.AppendLine("        ? __jsonPeeledArgs[__ri]");
     stringBuilder.AppendLine("        : RouteTokenOrConfig(__jsonPeeledArgs[__ri]);");
-    stringBuilder.AppendLine("      if (__routeToken is not null)");
-    stringBuilder.AppendLine("        __routeArgList.Add(__routeToken);");
     if (appModel.HasConfiguration)
     {
-      stringBuilder.AppendLine("      else");
+      stringBuilder.AppendLine("      if (__routeToken is null)");
+      stringBuilder.AppendLine("      {");
       stringBuilder.AppendLine("        __configArgList.Add(__jsonPeeledArgs[__ri]);");
+      stringBuilder.AppendLine("        continue;");
+      stringBuilder.AppendLine("      }");
     }
 
+    stringBuilder.AppendLine("      __routeArgList.Add(__routeToken);");
     stringBuilder.AppendLine("    }");
     stringBuilder.AppendLine();
     stringBuilder.AppendLine("    string[] routeArgs = [.. __routeArgList];");

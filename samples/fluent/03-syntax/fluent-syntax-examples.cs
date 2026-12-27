@@ -175,4 +175,4 @@ Console.WriteLine();
 Console.WriteLine("Run with '--help' to see auto-generated help from descriptions:");
 Console.WriteLine("  ./fluent-syntax-examples.cs --help");
 
-await app.RunAsync(args);
+return await app.RunAsync(args);

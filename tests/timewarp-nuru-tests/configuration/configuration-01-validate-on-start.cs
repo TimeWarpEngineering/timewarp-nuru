@@ -121,8 +121,8 @@ public class LazyOptionsEvaluationTests
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
       .AddConfiguration()
-      .Map("config show").WithHandler((IOptions<Cfg01DatabaseOptions> db, IOptions<Cfg01ServerOptions> server) =>
-        $"db:{db.Value.ConnectionString},server:{server.Value.Host}")
+      .Map("config show").WithHandler((IOptions<Cfg01DatabaseOptions> databaseOptions, IOptions<Cfg01ServerOptions> serverOptions) =>
+        $"db:{databaseOptions.Value.ConnectionString},server:{serverOptions.Value.Host}")
       .AsQuery().Done()
       .Build();
 

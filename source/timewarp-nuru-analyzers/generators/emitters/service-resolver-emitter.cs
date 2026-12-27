@@ -158,7 +158,7 @@ internal static class ServiceResolverEmitter
       : typeName;
   }
 
-  private static bool IsConfigurationType(string typeName)
+  internal static bool IsConfigurationType(string typeName)
   {
     return typeName is "global::Microsoft.Extensions.Configuration.IConfiguration"
         or "global::Microsoft.Extensions.Configuration.IConfigurationRoot"

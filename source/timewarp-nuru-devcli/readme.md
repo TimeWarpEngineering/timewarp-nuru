@@ -459,7 +459,7 @@ NuruApp nuruApp = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .Build();
 
-await nuruApp.RunAsync(args);
+return await nuruApp.RunAsync(args);
 ```
 
 ## Migration Notes

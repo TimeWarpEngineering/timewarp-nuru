@@ -1,6 +1,12 @@
 <Project>
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
+  <PropertyGroup>
+    <!-- Avoid a collision with the search tool in standalone tests. A runfile directive
+         would also rename the mediator in the combined CI assembly. -->
+    <TimeWarpMediatorNamespace>TimeWarp.Nuru.Tests.Search.Generated</TimeWarpMediatorNamespace>
+  </PropertyGroup>
+
   <ItemGroup>
     <Using Include="TimeWarp.Nuru.Search.Services" />
   </ItemGroup>

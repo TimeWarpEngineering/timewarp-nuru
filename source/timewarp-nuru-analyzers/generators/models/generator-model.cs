@@ -36,8 +36,6 @@ public sealed record GeneratorModel(
 
   public bool HasConfiguration => AppsEquatableArray.Any(appModel => appModel.HasConfiguration);
 
-  public bool HasCheckUpdatesRoute => AppsEquatableArray.Any(appModel => appModel.HasCheckUpdatesRoute);
-
   public bool HasTelemetry => AppsEquatableArray.Any(appModel => appModel.HasTelemetry);
 
   public bool UsesMicrosoftDependencyInjection => AppsEquatableArray.Any(appModel => appModel.UseMicrosoftDependencyInjection);

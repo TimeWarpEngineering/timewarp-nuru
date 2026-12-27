@@ -82,7 +82,16 @@ async Task CallApiAsync(string endpoint, IOptions<ApiSettings> apiOptions)
 
 ## Command-Line Overrides
 
-Override any configuration value from the command line using colon-separated syntax:
+Before `--`, an app with configuration reads `--Section:Key=value` as an override only
+when no route declares `--Section` as a long option. A declared option takes precedence
+and binds the text after the first colon as its value. Name matching is case-sensitive.
+
+Enable configuration with `AddConfiguration()` or by consuming `IConfiguration`,
+`IConfigurationRoot` or `IOptions<T>` in a handler or constructor. Without configuration,
+the token stays in the routing input. Ordinary routes reject undeclared options,
+including flat forms like `--mode=fast` and `--mode:fast`. Slash forms such as
+`/mode=fast` and `/src:/dst` are ordinary values. Tokens after `--` never set configuration.
+A [raw catch-all](routing.md#raw-catch-all) also receives overrides unchanged.
 
 ```bash
 # Override single value

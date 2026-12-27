@@ -43,8 +43,8 @@ public class EnumOptionParameterTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("deploy --env {env}")
-        .WithHandler((Environment env) => $"env:{env}")
+      .Map("deploy --env {environment}")
+        .WithHandler((Environment environment) => $"env:{environment}")
         .AsCommand()
         .Done()
       .Build();
@@ -60,8 +60,8 @@ public class EnumOptionParameterTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("deploy --env {env}")
-        .WithHandler((Environment env) => $"env:{env}")
+      .Map("deploy --env {environment}")
+        .WithHandler((Environment environment) => $"env:{environment}")
         .AsCommand()
         .Done()
       .Build();
@@ -77,8 +77,8 @@ public class EnumOptionParameterTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("deploy --env {env}")
-        .WithHandler((Environment env) => $"env:{env}")
+      .Map("deploy --env {environment}")
+        .WithHandler((Environment environment) => $"env:{environment}")
         .AsCommand()
         .Done()
       .Build();
@@ -94,8 +94,8 @@ public class EnumOptionParameterTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("deploy --env {env}")
-        .WithHandler((Environment env) => $"env:{env}")
+      .Map("deploy --env {environment}")
+        .WithHandler((Environment environment) => $"env:{environment}")
         .AsCommand()
         .Done()
       .Build();
@@ -114,8 +114,8 @@ public class EnumOptionParameterTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("deploy --env? {env?}")
-        .WithHandler((Environment? env) => $"env:{env?.ToString() ?? "null"}")
+      .Map("deploy --env? {environment?}")
+        .WithHandler((Environment? environment) => $"env:{environment?.ToString() ?? "null"}")
         .AsCommand()
         .Done()
       .Build();
@@ -131,8 +131,8 @@ public class EnumOptionParameterTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("deploy --env? {env?}")
-        .WithHandler((Environment? env) => $"env:{env?.ToString() ?? "null"}")
+      .Map("deploy --env? {environment?}")
+        .WithHandler((Environment? environment) => $"env:{environment?.ToString() ?? "null"}")
         .AsCommand()
         .Done()
       .Build();
@@ -148,8 +148,8 @@ public class EnumOptionParameterTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("deploy {name} --env {env}")
-        .WithHandler((string name, Environment env) => $"name:{name}|env:{env}")
+      .Map("deploy {name} --env {environment}")
+        .WithHandler((string name, Environment environment) => $"name:{name}|env:{environment}")
         .AsCommand()
         .Done()
       .Build();
@@ -165,8 +165,8 @@ public class EnumOptionParameterTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("deploy --env {env} --verbose")
-        .WithHandler((Environment env, bool verbose) => $"env:{env}|verbose:{verbose}")
+      .Map("deploy --env {environment} --verbose")
+        .WithHandler((Environment environment, bool verbose) => $"env:{environment}|verbose:{verbose}")
         .AsCommand()
         .Done()
       .Build();
@@ -182,8 +182,8 @@ public class EnumOptionParameterTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("deploy --env {env} --log {level}")
-        .WithHandler((Environment env, LogLevel level) => $"env:{env}|log:{level}")
+      .Map("deploy --env {environment} --log {logLevel}")
+        .WithHandler((Environment environment, LogLevel logLevel) => $"env:{environment}|log:{logLevel}")
         .AsCommand()
         .Done()
       .Build();
@@ -199,8 +199,8 @@ public class EnumOptionParameterTests
     using TestTerminal testTerminal = new();
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .Map("deploy --env,-e {env}")
-        .WithHandler((Environment env) => $"env:{env}")
+      .Map("deploy --env,-e {environment}")
+        .WithHandler((Environment environment) => $"env:{environment}")
         .AsCommand()
         .Done()
       .Build();

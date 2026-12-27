@@ -94,6 +94,15 @@ The REPL now keeps one reader per interactive session. Kill-ring contents and ov
 - Expect every generated key to leave the cursor between zero and the text length inclusive, without an exception.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three notices. Task 657 is in a separate live walk, one live task store read failed, and 104 written paths were unmatched.
 
+#### Fix pass 3
+
+- Smoke with `git diff origin/master -- changelog.md`. Expect only the task 655 REPL entry added under Unreleased → Fixed. A byte comparison confirmed the task 654 Search entry and all other upstream text survived unchanged from b4b3782a0.
+- `./bin/dev build` passed on the resolved tree.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` passed both files in sequence.
+- `green-key-01-rules.cs` passed all 16 tests.
+- `pull-request-build-01-classifier.cs` passed all 23 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Two warnings covered one unreadable live task and 104 unmatched paths.
+
 ### Review
 
 - Round 1 (effort 3, general), reviewed at 9e0ee166d: no bugs, 3 suggestions and 1 nit open. No disposition yet. Fix pass needed.

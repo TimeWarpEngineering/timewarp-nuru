@@ -19,6 +19,9 @@ Return a failing exit code when a command fails
 - Fix pass 2 addresses review M1–M4. Add child-process tests for search failures and missing tools, correct update-check visibility and design notes, document the warning and search failures, and handle both remaining discarded results.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T00:40:58Z
 
+- Fix pass 3 (PR #486, run 52033170654). CI processes runfile directives transitively. Move the mediator namespace override from search-05 to the search directory props so it cannot rename the combined assembly's mediator. Keep the generator-46 assertion unchanged.
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:18:19Z
+
 ## Spec corrections
 
 - “Return the result of `RunAsync` in the search tool and in the eleven places that x-01 names.” Those sites still apply. To meet “the samples build with the new rule on”, the six 06-testing samples also assert the exit codes of commands run for output checks. Samples treat warnings as errors.
@@ -54,6 +57,16 @@ Search now returns exit code 1 and reports failures on stderr, including failed 
   - `tests/timewarp-nuru-tests/generator/generator-75-consumer-surface-no-ivt.cs` passed 6 tests.
   - `tests/timewarp-nuru-tests/routing/routing-41-argv-fuzz-property.cs` passed 3 tests with 2 existing task 497 skips after renaming a lambda parameter to `runResult` (TWA0023).
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered a task store read failure and 104 unmatched written paths.
+
+#### Fix pass 3
+
+- Smoke — Check the search and CI directory props with the mediator generator package props. Expect the search namespace only in standalone search tests. A temporary MSBuild probe confirmed `TimeWarp.Nuru.Tests.Search.Generated` for search and `TimeWarp.Mediator.Generated` for CI. No test runfile still sets the namespace.
+- `./bin/dev build` passed.
+- `./bin/dev test` ran both files sequentially.
+  - `tests/timewarp-nuru-search-tests/search-05-search-query-output.cs` passed 4 tests.
+  - `tests/timewarp-nuru-tests/generator/generator-46-generated-mediator.cs` initially failed standalone compilation on TWA0023. After renaming the lambda parameter to `serviceCollection`, the single-file rerun passed all 7 tests including `Should_resolve_generated_mediator_type`.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings.
+- Expect CI's combined `test-multi` job to resolve the default mediator type. This pass ran the targeted tests only.
 
 ### Review disposition
 

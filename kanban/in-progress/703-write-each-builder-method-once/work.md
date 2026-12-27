@@ -20,7 +20,7 @@ Write each builder method once.
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 Both findings still applied after 686. Sealing the runtime builder also required concrete receivers for completion, updates, MCP and daemon extensions. App-only Map and Build now extend EndpointBuilder<NuruAppBuilder>. The Build interceptor takes its receiver from Roslyn's method symbol. The interpreter passes the existing parse result to the shared route source.
@@ -30,6 +30,10 @@ Round 1 fixes addressed M1 through M4. The interpreter now completes a route whe
 ## Results
 
 Sealed NuruAppBuilder and replaced the separate app and group endpoint implementations with one builder typed by its parent. The interpreter now calls a single sealed IrAppBuilder with void configuration methods. Apps and groups share route creation, prefix accumulation and registration through IrRouteSource. Removed the forwarding interfaces and added coverage for an alias on a nested route. Implicit conversions now return the correct parent so a subsequent route keeps its intended prefix.
+
+### Review disposition
+
+Clean after 2 rounds with one general reviewer (effort 3, then effort 2). Final counts are 0 open, 4 fixed (1 bug, 1 suggestion, 2 nits) and 0 wontfix. Round 2 raised no new findings. See `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
 
 ### How to validate
 

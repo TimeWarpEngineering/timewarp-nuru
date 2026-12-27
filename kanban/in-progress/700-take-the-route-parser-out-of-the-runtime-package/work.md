@@ -14,6 +14,7 @@
 Tasks 685 and 699 are done. Only tests call PatternParser. The runtime still compiles the parsing sources and registers PatternException. PatternStringExtractor.ExtractSegmentsWithErrors already calls Parser.Parse once and converts the returned syntax directly. RR-parsing-13 no longer holds, so the generator stays unchanged.
 
 The parser and lexer runfiles now resolve types from TimeWarp.Nuru.Parsing through their folder props. The routing specificity test and combined CI runner reference that project too. Keeping the test paths preserves discovery and friend assembly names. Tests still use CompiledRoute and the matchers through PatternParser, so Compiler and its output types remain.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:37:58Z
 
 ## Results
 

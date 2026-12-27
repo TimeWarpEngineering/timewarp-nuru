@@ -77,7 +77,7 @@ internal sealed class ReplCommands
     return Task.CompletedTask;
   }
 
-  public void ShowKeyBindings(string[] args, ReplConsoleReader replConsoleReader)
+  public void ShowKeyBindings(string[] args, Func<ReplConsoleReader> getConsoleReader)
   {
     ArgumentNullException.ThrowIfNull(args);
 
@@ -141,9 +141,13 @@ internal sealed class ReplCommands
     try
     {
       string listing = profile is null
-        ? KeyBindingCatalog.RenderActive(replConsoleReader, key, function, detailed)
+        ? KeyBindingCatalog.RenderActive(getConsoleReader(), key, function, detailed)
         : KeyBindingCatalog.Render(profile, key, function, detailed);
       Terminal.WriteLine(listing);
+    }
+    catch (KeyBindingConfigException keyBindingConfigException)
+    {
+      Terminal.WriteErrorLine(keyBindingConfigException.Message);
     }
     catch (ArgumentException argumentException)
     {

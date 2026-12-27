@@ -212,7 +212,7 @@ public sealed class ReplSession : IDisposable
 
     if (args.Length > 0 && args[0] == "key-bindings")
     {
-      ReplCommands.ShowKeyBindings(args, GetConsoleReader());
+      ReplCommands.ShowKeyBindings(args, GetConsoleReader);
       return true;
     }
 

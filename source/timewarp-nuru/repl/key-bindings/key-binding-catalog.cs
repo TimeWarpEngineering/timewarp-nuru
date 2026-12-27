@@ -124,6 +124,7 @@ public static partial class KeyBindingCatalog
     bool detailed
   )
   {
+    EnsureTable();
     Dictionary<Func<Task>, string> names = [];
     foreach (string name in KeyBindingActionRegistry.GetAvailableActions())
     {

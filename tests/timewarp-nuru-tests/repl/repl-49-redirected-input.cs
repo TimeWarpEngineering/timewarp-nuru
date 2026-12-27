@@ -47,6 +47,40 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
       exitCode.ShouldBe(0);
     }
 
+    public static async Task Should_keep_processing_piped_commands_after_invalid_key_binding_config()
+    {
+      string configFile = Path.GetTempFileName();
+      string? previous = Environment.GetEnvironmentVariable(KeyBindingConfigLoader.EnvironmentVariableName);
+      try
+      {
+        await File.WriteAllTextAsync(configFile, "{");
+        Environment.SetEnvironmentVariable(KeyBindingConfigLoader.EnvironmentVariableName, configFile);
+        using KeyReadFailingTerminal keyReadFailingTerminal = new
+        (
+          "key-bindings\nkey-bindings --nope\nkey-bindings --profile Default\nexit\n",
+          inputRedirected: true
+        );
+
+        NuruApp nuruApp = NuruApp.CreateBuilder()
+          .UseTerminal(keyReadFailingTerminal)
+          .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
+          .Build();
+
+        int exitCode = await nuruApp.RunAsync(["--interactive"]);
+
+        keyReadFailingTerminal.ErrorContains($"Key binding config '{configFile}'").ShouldBeTrue();
+        keyReadFailingTerminal.ErrorContains("Usage: key-bindings").ShouldBeTrue();
+        keyReadFailingTerminal.OutputContains("Profile: Default").ShouldBeTrue();
+        keyReadFailingTerminal.OutputContains("Goodbye!").ShouldBeTrue();
+        exitCode.ShouldBe(0);
+      }
+      finally
+      {
+        Environment.SetEnvironmentVariable(KeyBindingConfigLoader.EnvironmentVariableName, previous);
+        File.Delete(configFile);
+      }
+    }
+
     public static async Task Should_run_exit_command_from_piped_input()
     {
       using KeyReadFailingTerminal keyReadFailingTerminal = new("greet y\nexit\n", inputRedirected: true);

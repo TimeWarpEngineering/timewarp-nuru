@@ -52,14 +52,17 @@ public static partial class KeyBindingCatalog
         );
       }
 
-      if (!Functions.ContainsKey(assignment.Function))
-      {
-        throw new InvalidOperationException($"Catalog function '{assignment.Function}' has no description.");
-      }
-
       if (!KeyBindingActionRegistry.IsKnownAction(assignment.Function))
       {
         throw new InvalidOperationException($"Catalog function '{assignment.Function}' is not a registered action.");
+      }
+    }
+
+    foreach (string name in KeyBindingActionRegistry.GetAvailableActions())
+    {
+      if (!Functions.ContainsKey(name))
+      {
+        throw new InvalidOperationException($"Catalog function '{name}' has no description.");
       }
     }
 
@@ -74,7 +77,7 @@ public static partial class KeyBindingCatalog
     Add(functions, "DeleteToLineStart", BasicEditing, "Delete to the beginning of the line.");
     Add(functions, "DeleteWord", BasicEditing, "Delete the next word.");
     Add(functions, "DeleteWordBackward", BasicEditing, "Delete the previous word.");
-    Add(functions, "KillLineToRing", BasicEditing, "Save the deleted text in the kill ring.");
+    Add(functions, "KillLineToRing", BasicEditing, "Delete from the cursor to the end of the line and save it in the kill ring.");
     Add(functions, "Enter", BasicEditing, "Submit the input.");
     Add(functions, "AddLine", BasicEditing, "Insert a new line without submitting.");
     Add(functions, "BackwardDeleteChar", BasicEditing, "Delete the character before the cursor.");

@@ -11,8 +11,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-package-10:** Shipped assemblies name 374 test programs as friends.
-- [ ] **RR-surface-11:** A test file can be taken out of one CI phase and forgotten in the other.
+- [x] **RR-package-10:** Shipped assemblies name 374 test programs as friends.
+- [x] **RR-surface-11:** A test file can be taken out of one CI phase and forgotten in the other.
 
 ## What to do
 

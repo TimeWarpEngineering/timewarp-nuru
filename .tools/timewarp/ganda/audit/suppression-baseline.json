@@ -149,9 +149,6 @@
     "source/timewarp-nuru/help/help-options.cs": {
       "CA2227": 1
     },
-    "source/timewarp-nuru/invocation/nuru-call-context.cs": {
-      "RCS1174": 1
-    },
     "source/timewarp-nuru/io/nuru-console-router.cs": {
       "CA2000": 1,
       "CA2213": 1,

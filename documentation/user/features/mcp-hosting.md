@@ -227,6 +227,15 @@ The server instructions are the app description (`WithDescription`), then the `i
 
 `groupFilter` (or `NuruMcpHostOptions.GroupFilter`) publishes only the routes in one group. It uses the rule `--capabilities --group-filter` uses: the filter is split on `.` or space, and each segment is compared with the route's `groupPath` ignoring case. With `groupFilter: "admin"` the server lists only the `admin ...` routes, and calls to other routes fail as unknown tools.
 
+Use `NuruMcpHostOptions.RouteFilter` to select individual routes after `GroupFilter` runs. For example, to keep local-only routes out of MCP, configure the host like this:
+
+```csharp
+builder.Services.AddMcpServer()
+  .WithNuruTools(nuruApp, options => options.RouteFilter = endpoint => endpoint.LocalOnly != true);
+```
+
+When the predicate returns `false`, the route does not appear in `tools/list`, cannot be called through MCP, and reserves no tool name. Set `RouteFilter` on the options for `WithNuruTools` or `NuruMcpServer.RunStdioAsync`. The generated `AddMcpRoute` accepts only compile-time constants, so it cannot take a predicate.
+
 ## Related documentation
 
 - **[Agent invocation](agent-invocation.md)** - `--capabilities`, `--json-args`, and the in-process catalog and binder this package is built on

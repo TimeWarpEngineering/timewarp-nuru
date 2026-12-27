@@ -17,6 +17,8 @@ Confirmed RR-x-06 before editing. RouteDefinition splits the group for catalog, 
 - Fix pass 2 addressed M1–M4. Removed the MCP pattern parser, documented the wire format, added a short-alias overlap regression and renamed the matcher partial to describe forwarding and positional arguments. M5 remains marked wontfix in round 1.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T11:01:18Z
 
+- Verification found a conflict with origin/master at c776f85a9. Keep the filter-before-suffix assertions alongside the literal-word fallback cases and retain the current review history.
+
 ## Results
 
 Each route now supplies its primary spelling and aliases with independent specificity scores. Dispatch and overlap checks agree on their order. JSON binding, help and completion use the same parsed segments and prefixes. Generated endpoints publish the main spelling’s literal words, including group prefixes. MCP uses only these words to name tools, so descriptions cannot leak into names. Older catalogs still deserialize. Missing and empty word lists both produce the default tool name.
@@ -56,6 +58,14 @@ Smoke by running `./bin/dev build` and then `Configuration=Release ./bin/dev tes
   - `tests/timewarp-nuru-tests/capabilities/capabilities-04-roundtrip.cs` passed 8.
   - `tests/timewarp-nuru-tests/capabilities/capabilities-08-runtime-catalog.cs` passed 12.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 103 unmatched written paths.
+
+Conflict resolution against origin/master (c776f85a9)
+
+Smoke by running the protocol file below. Expect the second route to keep `deploy` when the first is filtered out, and missing or empty literal words to use the default tool name.
+
+- `./bin/dev build` passed.
+- `Configuration=Release ./bin/dev test tests/timewarp-nuru-mcphost-tests/mcphost-01b-tools-protocol.cs` passed all 12 tests.
+- `ganda repo audit --fix` passed 47 checks with zero failures. The three notices covered a separate live claim, an unreadable task store and 103 unmatched paths.
 
 ### Review
 

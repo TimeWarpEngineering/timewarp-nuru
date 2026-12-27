@@ -17,6 +17,8 @@ namespace TimeWarp.Nuru;
 
 public class SafeExceptionConverter : JsonConverter<Exception>
 {
+  public override bool CanConvert(Type typeToConvert) => typeof(Exception).IsAssignableFrom(typeToConvert);
+
   public override Exception Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     => throw new NotSupportedException("Exception deserialization is not supported");
 

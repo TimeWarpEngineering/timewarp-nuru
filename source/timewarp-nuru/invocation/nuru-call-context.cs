@@ -15,7 +15,8 @@
 // setting Current, so the previous context is always restored.
 // RunAsync must stay an async method that awaits the delegate: the async method restores the caller's
 // ExecutionContext on return, so Current reverts by itself. Returning the task without await would leak
-// this context to the caller (hence the RCS1174 suppression).
+// this context to the caller. Nested calls inherit an immutable snapshot of the caller’s gates so siblings
+// can acquire their own gates independently. Restore any host-held gates when the nested call exits.
 // WorkingDirectory is always absolute: a null or empty argument uses the current call's directory, else the
 // process directory, and a relative one is resolved against that. CaptureConsole defaults to false.
 // The States dictionary holds per-call state other components keep for this call (generated DI, the command
@@ -63,7 +64,7 @@ public sealed class NuruCallContext
     }
   }
 
-  internal bool HoldsExclusive { get; set; }
+  internal ImmutableHashSet<SemaphoreSlim> HeldExclusiveGates { get; set; } = [];
 
   public static string GetFullPath(string path)
   {
@@ -73,7 +74,7 @@ public sealed class NuruCallContext
 
   internal static NuruCallContext ForNestedCall(ITerminal fallbackTerminal) =>
     CurrentNuruCallContext is { } currentNuruCallContext
-      ? new NuruCallContext(currentNuruCallContext.Terminal, currentNuruCallContext.WorkingDirectory) { CaptureConsole = currentNuruCallContext.CaptureConsole, HoldsExclusive = currentNuruCallContext.HoldsExclusive }
+      ? new NuruCallContext(currentNuruCallContext.Terminal, currentNuruCallContext.WorkingDirectory) { CaptureConsole = currentNuruCallContext.CaptureConsole }
       : new NuruCallContext(fallbackTerminal);
 
   internal T GetState<T>(object owner, Func<T> create)
@@ -85,9 +86,18 @@ public sealed class NuruCallContext
     if (CaptureConsole)
       NuruConsoleRouter.EnsureInstalled();
 
+    ImmutableHashSet<SemaphoreSlim> originalGates = HeldExclusiveGates;
+    if (CurrentNuruCallContext is { } parentNuruCallContext)
+      HeldExclusiveGates = originalGates.Union(parentNuruCallContext.HeldExclusiveGates);
+
     CurrentContextAsyncLocal.Value = this;
-#pragma warning disable RCS1174 // The await is what scopes the AsyncLocal to this call; see above.
-    return await run().ConfigureAwait(false);
-#pragma warning restore RCS1174
+    try
+    {
+      return await run().ConfigureAwait(false);
+    }
+    finally
+    {
+      HeldExclusiveGates = originalGates;
+    }
   }
 }

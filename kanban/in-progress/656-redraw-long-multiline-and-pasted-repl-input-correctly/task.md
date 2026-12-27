@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-repl-01:** Typing past the terminal width repeats the line when the prompt is on the bottom row.
-- [ ] **RR-repl-10:** Constructed: multiline editing draws over the screen, and history splits the entry.
-- [ ] **RR-repl-16:** Pasted text is redrawn in full for each character.
+- [x] **RR-repl-01:** Typing past the terminal width repeats the line when the prompt is on the bottom row.
+- [x] **RR-repl-10:** Constructed: multiline editing draws over the screen, and history splits the entry.
+- [x] **RR-repl-16:** Pasted text is redrawn in full for each character.
 
 ## What to do
 

@@ -29,6 +29,7 @@ Delete old scripts, reports and trials.
 
 - Round 1: Blocked — open M1, M2
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 - Checked task 643's RR-surface-12 disposition and challenge against this checkout and snapshot 1bd08a7dd. The MCP runner, server script and MCP plan were already removed. The four remaining run scripts only forward to `tests/ci-tests/run-ci-tests.cs`.
@@ -69,7 +70,8 @@ Removed obsolete test wrappers, workspace reports, the unused delegates app, the
 
 ### Review disposition
 
-- Disposition: `accepted-exceptions`. Two rounds, roster `general` (effort 3, then effort 1).
+- Disposition: `accepted-exceptions`. Three rounds, roster `general` (effort 3, then effort 1).
 - Final counts: 0 open, 2 fixed (M1 suggestion, M2 nit), 1 wontfix (M3 nit).
 - M3: the `CompiledRoute` glossary entry does not mention that a `--` separator produces no matcher. Accepted because the glossary does not call the separator a segment, and `compiler.cs` states the rule in its Design region.
-- Files: `review/review-framework.md`, `review/round-2/merged.md` and `review/disposition.md`.
+- Round 3 reviewed the merge of `origin/master` (`59b3c1389`) and raised no new findings. The only resolved conflicts are the two generated friend lists, both deleted as on master.
+- Files: `review/review-framework.md`, `review/round-3/merged.md` and `review/disposition.md`.

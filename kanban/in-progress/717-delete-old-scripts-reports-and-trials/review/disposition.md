@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-27
 **Outcome:** accepted-exceptions
-**Rounds:** 2
+**Rounds:** 3
 **Final open count:** 0
 
 ## Summary
 
-The fix pass corrected both round 1 findings in `glossary.md`. M1 and M2 are fixed. Round 2 raised one nit on the new wording and accepted it as is.
+The fix pass corrected both round 1 findings in `glossary.md`. M1 and M2 are fixed. Round 2 raised one nit on the new wording and accepted it as is. Round 3 reviewed the merge of `origin/master` that resolved the CI conflict and raised no new findings.
 
 ## Exception log
 

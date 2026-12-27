@@ -60,12 +60,15 @@ Delegates, endpoint handlers, behaviors and registered service constructors now 
 
 ### Review disposition
 
-- Two rounds at effort 2 with the general reviewer. Disposition is accepted-exceptions with 0 open findings.
+- Three rounds with the general reviewer. Disposition is accepted-exceptions with 0 open findings.
+- Round 3 reviewed the CI fix in 84e52801d. The red run 52161026121 had one failing test, generator-75, and the fix addresses its cause.
+- M3 (nit) is wontfix because its trigger is constructed. `AddHttpClient<IFoo>()` with an interface or abstract class now makes the generator write `new IFoo(...)`, a compile error in generated code, where the first commit on this branch reported NURU050. No org repo registers a client that way.
 - M2 (bug) is fixed. Unsupported registrations report only NURU053 or NURU054.
 - M1 (nit) is wontfix because its trigger is constructed. One class registered under two interfaces, where another service's constructor takes the second interface, still passes validation and then makes the generator throw (CS8785). Round 1 found no org app with this setup.
-- The record is in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
+- The record is in `review/review-framework.md`, `review/round-1/`, `review/round-2/` and `review/round-3/`.
 
 ## Review
 
 - Round 1: Blocked — open M2
 - Round 2: Done
+- Round 3: Done

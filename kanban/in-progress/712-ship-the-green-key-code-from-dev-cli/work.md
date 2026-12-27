@@ -21,7 +21,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 Round 1 fixes address M1 with a validated, read-only prefix snapshot, M2 with corrected input selection and runner documentation, and M3 with the CLI compile below.
@@ -31,6 +31,12 @@ Task 665 completed both prerequisites. Before the move, the nine green-key servi
 ## Results
 
 DevCli now ships the green-key ledger as opt-in source under content/any/green-key. Consumers pass directory prefixes and exact file exclusions through GreenKeyPaths. Construction rejects empty prefixes and prefixes missing a trailing slash. Nuru uses the shared ledger with its existing workflow exclusions and retains the pinned v1 key. The other repositories adopt it in T59. No release was cut.
+
+### Review disposition
+
+- Disposition: `clean`. Two rounds, roster `general` (effort 2, then effort 1).
+- Final counts: 0 open, 3 fixed (1 suggestion M1, 2 nits M2 and M3), 0 wontfix. No misread of the task was found.
+- Trail: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
 
 ### How to validate
 

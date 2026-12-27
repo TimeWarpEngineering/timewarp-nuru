@@ -10,6 +10,7 @@
 #region Design
 // - A ref that starts with a dash is treated as a ref, not an option.
 // - git writes read-only object files; the cleanup clears that attribute because Windows refuses to delete them.
+// - A slow smudge filter signals from inside checkout while git still holds the initialization lock.
 #endregion
 
 #if !JARIBU_MULTI
@@ -45,6 +46,36 @@ public class BenchmarkBaseCheckoutTests
 
       Directory.Exists(checkoutRoot).ShouldBeFalse();
       (await GitAsync(repo, "worktree", "list")).ShouldNotContain(checkoutRoot);
+    }
+    finally
+    {
+      DeleteFixture(repo);
+    }
+  }
+
+  public static async Task Cancellation_during_checkout_removes_the_locked_worktree()
+  {
+    string repo = await CreateFixtureAsync();
+    using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromSeconds(15));
+    try
+    {
+      string originalWorktrees = await GitAsync(repo, "worktree", "list", "--porcelain");
+      await File.WriteAllTextAsync(Path.Combine(repo, ".git", "info", "attributes"), "value.txt filter=slow\n");
+      await GitAsync(repo, "config", "filter.slow.smudge", "touch \"$(git rev-parse --git-common-dir)/checking-out\" && sleep 30 && cat");
+      Task<BenchmarkBaseCheckout> checkoutTask = BenchmarkBaseCheckout.CreateAsync(repo, "HEAD", cancellationTokenSource.Token);
+      string registration = Path.Combine(repo, ".git", "worktrees", "tree");
+      string gitDir = Path.Combine(registration, "gitdir");
+      while (!File.Exists(Path.Combine(repo, ".git", "checking-out")))
+      {
+        await Task.Delay(20, cancellationTokenSource.Token);
+      }
+
+      string root = Path.GetDirectoryName((await File.ReadAllTextAsync(gitDir)).Trim())!;
+      File.Exists(Path.Combine(registration, "locked")).ShouldBeTrue();
+      await cancellationTokenSource.CancelAsync();
+      await Should.ThrowAsync<OperationCanceledException>(async () => await checkoutTask);
+      Directory.Exists(Path.GetDirectoryName(root)).ShouldBeFalse();
+      (await GitAsync(repo, "worktree", "list", "--porcelain")).ShouldBe(originalWorktrees);
     }
     finally
     {

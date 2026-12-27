@@ -9,8 +9,8 @@
 //   command (Scoped per call), with its session and command instances disposed when it returns. The REPL host
 //   must not open a command scope; nested commands open their own, and `await using` disposes that scope on
 //   every later return.
-// - Only this app's routes (plus filtered endpoints) feed the route index lookup. Using model.AllRoutes would
-//   cause route index collisions between apps.
+// - The route index lookup uses only this app's routes, which already include its selected endpoints.
+//   Keeping the lookup local prevents index collisions between apps.
 // - EmitPrepare normalizes declared --name:value options. Only configured apps filter undeclared
 //   --Section:Key=value overrides for AddCommandLine, so full sources are built after EmitPrepare.
 //   The compilation-wide syntax search and per-app constructor checks both enable full sources.

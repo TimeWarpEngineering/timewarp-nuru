@@ -15,6 +15,7 @@
 - Keep one global:: type-name helper.
 - Keep the subscriptions to TimeWarp.Nuru in the telemetry emitter. The workflow spans use that name.
 - Check each place against the current code, drop unconfirmed parts, change only what this card names and stop before a release.
+- M1. Correct the four Design comments about model construction, NURU_H007, route lookup and UseTelemetry().
 
 ## Review
 
@@ -45,3 +46,10 @@ Each app now stores its validated fluent routes followed by its selected endpoin
 - `./bin/dev test tests/timewarp-nuru-tests/help/help-11-root-default-route-parameters.cs` — 7 passed.
 - `./bin/dev test tests/timewarp-nuru-tests/routing/routing-29-multiword-group-alias.cs` — 4 passed.
 - `ganda repo audit --fix` passed with 48 checks, zero failures and two warnings. The task store read failed for one live task and written-paths reported 101 unmatched paths.
+
+#### Round 1 fix
+
+- Corrected the four Design comments in M1. No runtime or generator behavior changed.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-19-group-filtering.cs` passed all 8 tests. The unprefixed base above a root group described in M2 remains untested.
+- `ganda repo audit --fix` passed 48 checks with zero failures. One live task could not be read and written-paths reported 101 unmatched paths.

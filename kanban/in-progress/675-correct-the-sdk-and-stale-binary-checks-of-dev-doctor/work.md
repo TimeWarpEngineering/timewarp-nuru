@@ -7,6 +7,9 @@ Correct the SDK and stale-binary checks of `dev doctor`.
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
 
+- M1: Refresh the installed binary timestamp after a successful publish and test that the stale warning clears.
+- M2: Distinguish SDK resolution failures with and without a requested version and test both messages.
+
 ## Session
 
 Verified both findings in the claimed worktree. The reader returns null for both cases and freshness checks only tools/dev-cli. Use the card's smallest fix within DevCli.
@@ -15,19 +18,19 @@ Verified both findings in the claimed worktree. The reader returns null for both
 
 ## Results
 
-`dev doctor` now lets the .NET host select an SDK when a valid `global.json` omits `sdk.version`. Malformed JSON still gets a file repair message. The stale binary warning names the newest input across the CLI sources and the root `Directory.Packages.props`, `Directory.Build.props` and `global.json`.
+`dev doctor` now lets the .NET host select an SDK when a valid `global.json` omits `sdk.version`. Malformed JSON still gets a file repair message. The stale binary warning names the newest input across the CLI sources and the root `Directory.Packages.props`, `Directory.Build.props` and `global.json`. Successful self-install now updates the binary timestamp even when incremental publish reuses the executable. SDK resolution failures give a general installation remedy when no version was requested.
 
 ### How to validate
 
 - `./bin/dev build` passed.
-- Smoke with `./bin/dev test tests/timewarp-nuru-tests/devcli/doctor-03-checks.cs` passed all 15 tests.
-- Expect the reader to accept an empty SDK object and an MSBuild-only file without a version request, reject malformed JSON, and retain explicit version and roll-forward details. Each root input newer than the binary should trigger a warning naming that file with a local fix.
+- Smoke with `./bin/dev test tests/timewarp-nuru-tests/devcli/doctor-03-checks.cs` passed all 17 tests.
+- Expect the reader to accept an empty SDK object and an MSBuild-only file without a version request, reject malformed JSON, and retain explicit version and roll-forward details. Each root input newer than the binary should trigger a warning naming that file with a local fix. Expect the warning to clear after recording a successful install, and only pinned SDK failures to mention a requested version.
 - `ganda repo audit --fix` passed 47 checks with 0 failures and 3 advisory results covering another live task, a task store read failure and 104 unmatched paths.
 
 ### Review
 
-- Round 1, effort 1, roster `general`: 1 bug open (M1), 1 suggestion open (M2). Disposition is pending a fix pass. Findings are under `review/round-1/`.
+- Round 1, effort 1, roster `general`: 1 bug open (M1), 1 suggestion open (M2). The fix pass addressed both findings with regression tests. Findings are under `review/round-1/`.
 
 ## Review
 
-- Round 1: Blocked — open M1, M2
+- Round 1 requested changes. M1 now records the install time after publish succeeds. M2 now selects the diagnostic and remedy based on whether the host had a version request.

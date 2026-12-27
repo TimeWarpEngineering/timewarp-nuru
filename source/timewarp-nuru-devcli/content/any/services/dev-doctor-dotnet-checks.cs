@@ -50,12 +50,7 @@ internal sealed class DotNetSdkDoctorCheck : IDevDoctorCheck
 
     if (commandOutput.ExitCode != 0)
     {
-      return DevDoctorCheckResult.Fail
-      (
-        $"no installed SDK satisfies global.json {requested}: {DevDoctorPath.FirstLine(commandOutput)}",
-        $"install a .NET SDK global.json accepts ({requested}): https://dotnet.microsoft.com/download",
-        DevDoctorFix.NeedsHuman
-      );
+      return SdkResolutionFailure(requested, DevDoctorPath.FirstLine(commandOutput));
     }
 
     string version = commandOutput.Stdout.Trim();
@@ -63,6 +58,21 @@ internal sealed class DotNetSdkDoctorCheck : IDevDoctorCheck
       ? DevDoctorCheckResult.Pass($"SDK {version} (no SDK version requested)")
       : DevDoctorCheckResult.Pass($"SDK {version} satisfies global.json {requested}");
   }
+
+  public static DevDoctorCheckResult SdkResolutionFailure(string? requested, string firstLine) =>
+    requested is null
+      ? DevDoctorCheckResult.Fail
+      (
+        $"dotnet found no usable SDK: {firstLine}",
+        "install the .NET SDK: https://dotnet.microsoft.com/download",
+        DevDoctorFix.NeedsHuman
+      )
+      : DevDoctorCheckResult.Fail
+      (
+        $"no installed SDK satisfies global.json {requested}: {firstLine}",
+        $"install a .NET SDK global.json accepts ({requested}): https://dotnet.microsoft.com/download",
+        DevDoctorFix.NeedsHuman
+      );
 
   public static bool TryReadRequest(string globalJson, out string? request)
   {

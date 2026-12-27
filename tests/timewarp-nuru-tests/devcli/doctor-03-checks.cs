@@ -72,6 +72,26 @@ public class DevDoctorCheckTests
     }
   }
 
+  public static async Task Successful_install_clears_a_stale_global_json_warning()
+  {
+    using TempCheckout tempCheckout = TempCheckout.WithDevCli();
+    DateTime now = DateTime.UtcNow;
+    File.SetLastWriteTimeUtc(Path.Combine(tempCheckout.Root, "tools", "dev-cli", "dev.cs"), now.AddHours(-3));
+    string binary = tempCheckout.Write(DevBinaryDoctorCheck.BinaryPath(tempCheckout.Root), "binary");
+    File.SetLastWriteTimeUtc(binary, now.AddHours(-2));
+    File.SetLastWriteTimeUtc(tempCheckout.Write("global.json", "{}"), now.AddHours(-1));
+
+    DevBinaryDoctorCheck devBinaryDoctorCheck = new();
+    DevDoctorCheckResult beforeDevDoctorCheckResult = await devBinaryDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    beforeDevDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Warn);
+    beforeDevDoctorCheckResult.Detail.ShouldContain("global.json");
+
+    DevBinaryDoctorCheck.MarkInstalled(tempCheckout.Root);
+
+    DevDoctorCheckResult afterDevDoctorCheckResult = await devBinaryDoctorCheck.RunAsync(tempCheckout.DevDoctorContext, CancellationToken.None);
+    afterDevDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Pass);
+  }
+
   public static async Task Dev_binary_newer_than_every_dev_cli_file_passes()
   {
     using TempCheckout tempCheckout = TempCheckout.WithDevCli();
@@ -199,6 +219,23 @@ public class DevDoctorCheckTests
     DotNetSdkDoctorCheck.TryReadRequest("{ \"sdk\": {} }", out request).ShouldBeTrue();
     request.ShouldBeNull();
     DotNetSdkDoctorCheck.TryReadRequest("not json", out request).ShouldBeFalse();
+
+    await Task.CompletedTask;
+  }
+
+  public static async Task Sdk_failure_names_global_json_only_when_a_version_was_requested()
+  {
+    DevDoctorCheckResult unpinnedDevDoctorCheckResult = DotNetSdkDoctorCheck.SdkResolutionFailure(null, "No SDKs found");
+    unpinnedDevDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Fail);
+    unpinnedDevDoctorCheckResult.Detail.ShouldBe("dotnet found no usable SDK: No SDKs found");
+    unpinnedDevDoctorCheckResult.Remedy.ShouldBe("install the .NET SDK: https://dotnet.microsoft.com/download");
+    unpinnedDevDoctorCheckResult.DevDoctorFix.ShouldBe(DevDoctorFix.NeedsHuman);
+
+    DevDoctorCheckResult pinnedDevDoctorCheckResult = DotNetSdkDoctorCheck.SdkResolutionFailure("11.0.100", "No SDKs found");
+    pinnedDevDoctorCheckResult.DevDoctorStatus.ShouldBe(DevDoctorStatus.Fail);
+    pinnedDevDoctorCheckResult.Detail.ShouldBe("no installed SDK satisfies global.json 11.0.100: No SDKs found");
+    pinnedDevDoctorCheckResult.Remedy.ShouldBe("install a .NET SDK global.json accepts (11.0.100): https://dotnet.microsoft.com/download");
+    pinnedDevDoctorCheckResult.DevDoctorFix.ShouldBe(DevDoctorFix.NeedsHuman);
 
     await Task.CompletedTask;
   }

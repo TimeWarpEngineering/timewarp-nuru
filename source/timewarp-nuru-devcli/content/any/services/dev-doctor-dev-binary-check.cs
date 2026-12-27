@@ -31,6 +31,9 @@ internal sealed class DevBinaryDoctorCheck : IDevDoctorCheck
   public static string BinaryPath(string repoRoot) =>
     Path.Combine(repoRoot, "bin", OperatingSystem.IsWindows() ? "dev.exe" : "dev");
 
+  public static void MarkInstalled(string repoRoot) =>
+    File.SetLastWriteTimeUtc(BinaryPath(repoRoot), DateTime.UtcNow);
+
   public ValueTask<DevDoctorCheckResult> RunAsync(DevDoctorContext devDoctorContext, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(devDoctorContext);

@@ -3,8 +3,9 @@
 #endregion
 
 #region Design
-// Parse only the local pattern. RouteDefinition combines its segments with the
-// accumulated prefix. All groups register routes with the originating app.
+// The interpreter passes Map the parsed local pattern and reports invalid patterns.
+// RouteDefinition.PositionalMatchSegments prepends the accumulated group prefix to
+// the local segments. All groups register valid routes with the originating app.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;

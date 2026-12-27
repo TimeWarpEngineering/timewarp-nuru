@@ -26,7 +26,7 @@ public sealed partial class DslInterpreter
 {
   private object? EvaluateExpression(ExpressionSyntax expressionSyntax)
   {
-    return expressionSyntax switch
+    object? value = expressionSyntax switch
     {
       InvocationExpressionSyntax invocationExpressionSyntax => EvaluateInvocation(invocationExpressionSyntax),
       MemberAccessExpressionSyntax memberAccessExpressionSyntax => EvaluateMemberAccess(memberAccessExpressionSyntax),
@@ -38,6 +38,15 @@ public sealed partial class DslInterpreter
       AssignmentExpressionSyntax assignmentExpressionSyntax => EvaluateAssignment(assignmentExpressionSyntax),
       _ => null
     };
+
+    if (value is IrRouteBuilder irRouteBuilder &&
+        SemanticModel.GetConversion(expressionSyntax, CancellationToken).MethodSymbol is
+          { Name: "op_Implicit", ContainingType.Name: "EndpointBuilder" })
+    {
+      return TryDoneRoute(expressionSyntax, irRouteBuilder);
+    }
+
+    return value;
   }
 
   private object? EvaluateAssignment(AssignmentExpressionSyntax assignmentExpressionSyntax)

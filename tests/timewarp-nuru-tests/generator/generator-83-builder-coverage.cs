@@ -173,6 +173,29 @@ namespace TimeWarp.Nuru.Tests.Generator.BuilderCoverage
       await Task.CompletedTask;
     }
 
+    private static readonly string[] ExpectedPatterns = ["admin users", "status", "list", "ops jobs", "ops daily run"];
+
+    public static async Task Implicit_endpoint_conversions_resume_at_the_parent()
+    {
+      CSharpCompilation cSharpCompilation = Compile("""
+        var builder = NuruApp.CreateBuilder();
+        GroupBuilder<NuruAppBuilder> group = builder.WithGroupPrefix("admin")
+          .Map("users").WithHandler(() => 1).AsQuery();
+        group.Done().Map("status").WithHandler(() => 2).AsQuery().Done();
+        NuruAppBuilder parent = builder.Map("list").WithHandler(() => 3);
+        group = parent.WithGroupPrefix("ops").Map("jobs").WithHandler(() => 4);
+        group.WithGroupPrefix("daily").Map("run").WithHandler(() => 5).Done();
+        NuruApp app = builder.Build();
+        """);
+      SyntaxTree syntaxTree = cSharpCompilation.SyntaxTrees.Single();
+      ExtractionResult extractionResult = Interpret(cSharpCompilation.GetSemanticModel(syntaxTree), syntaxTree.GetCompilationUnitRoot());
+      extractionResult.Diagnostics.ShouldBeEmpty();
+      extractionResult.AppModel.ShouldNotBeNull().RoutesEquatableArray
+        .Select(routeDefinition => routeDefinition.FullPattern).ToArray()
+        .ShouldBe(ExpectedPatterns);
+      await Task.CompletedTask;
+    }
+
     public static async Task Should_report_unknown_builder_extensions_in_statements_and_chains()
     {
       foreach (string source in new[] { "builder.AddShared(); builder.Build();", "builder.Map(\"test\").WithHandler(() => 1).Done().AddShared().Build();" })

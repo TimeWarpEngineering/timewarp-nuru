@@ -8,9 +8,9 @@
 // Exclusive, Implements<T>), so no route table is built at runtime; that keeps routing AOT-safe.
 // Arguments such as the handler delegate and the Implements<T> configure lambda are inspected,
 // never invoked.
-// TBuilder is the app or enclosing group. Done(), the implicit
-// conversion to TBuilder, and the forwarded Map and Build members let a chain continue with the
-// next route or finish without an explicit Done().
+// Done() closes a route and returns its app or enclosing group. Implicit conversion to
+// TBuilder does the same. Only app endpoints have Map and Build extensions, so close
+// grouped routes with Done() before continuing the fluent chain on the group.
 // The constructor is internal so that only a builder's Map call can create an endpoint builder.
 // - AsQuery / AsCommand / AsIdempotentCommand: tell AI agents how to treat the route. Query (list,
 //   get, status) runs without confirmation and retries safely; Command (create, send, delete) is the
@@ -19,7 +19,6 @@
 // - Implements<T>: the generator reads property assignments from the lambda syntax and emits a
 //   command class implementing the interface with those values baked in; chain several calls for
 //   several interfaces.
-// - Build(): equivalent to Done().Build(); the generator registers the route as Done() would.
 // - Builder: alternative to Done() for reaching app-builder extension methods; Done() is preferred.
 #endregion
 

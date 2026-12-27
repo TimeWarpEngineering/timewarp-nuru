@@ -20,6 +20,7 @@ The default-location test explicitly enabled persistence under the developer pro
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:39:44Z
 
 - Fix pass 3, 2026-12-27. Rechecked the goal above. M5 concerns the cross-terminal history test gated by `#if !JARIBU_MULTI` and missing from the standalone CI list.
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:45:23Z
 
 ## Results
 

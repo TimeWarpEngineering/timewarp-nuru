@@ -129,7 +129,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
 
       if (stage == StageGreenKeySkip)
       {
-        await RunGreenKeySkipAsync().ConfigureAwait(false);
+        await RunGreenKeySkipAsync(ciMode).ConfigureAwait(false);
         return Unit.Value;
       }
 
@@ -172,7 +172,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
             }
           }
 
-          await RunPrWorkflowAsync(command.Attestation, stage, ModeName(ciMode));
+          await RunPrWorkflowAsync(command.Attestation, stage, ciMode);
           if (greenKeyObservation is not null)
           {
             greenPipeline = Environment.ExitCode == 0 ? GreenKeyLog.Succeeded : GreenKeyLog.Failed;
@@ -249,8 +249,9 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
       _ => throw new ArgumentOutOfRangeException(nameof(ciMode), ciMode, "Unknown CI mode.")
     };
 
-    private async Task RunPrWorkflowAsync(string? cliAttestationMode, string stage, string mode)
+    private async Task RunPrWorkflowAsync(string? cliAttestationMode, string stage, CiMode ciMode)
     {
+      string mode = ModeName(ciMode);
       WorkflowStageSpan.TagPipeline(Activity.Current);
 
       bool all = stage == StageAll;
@@ -305,7 +306,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
           attestationStepResult = await ReleasePipeline.RunAttestationPolicyStepAsync(
             repoRoot,
             cliAttestationMode,
-            AttestationConfigResolver.DefaultPrAttestationMode).ConfigureAwait(false);
+            AttestationConfigResolver.DefaultPrAttestationMode, ciMode).ConfigureAwait(false);
           WriteStepDuration(stepStopwatch, label);
 
           if (attestationStepResult.ShouldAbort)

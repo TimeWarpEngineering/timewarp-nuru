@@ -124,12 +124,16 @@ failure aborts with an operator-facing reason and a nonzero exit code:
    ```
 
    Refusal: **"release target `<sha12>` is not attested (`<status>`) — refusing
-   before the tag"**, followed by the target commit, its tree, the status
-   (`NoNote`, `RefMissing`, `BadSignature`, `TreeMismatch`, `ParseFailure`,
+   before the tag"**. If the notes fetch fails and no local note is available,
+   the headline instead says **"release target `<sha12>` could not be verified
+   because fetching attestation notes failed (FetchFailed) — refusing before the tag"**.
+   The block includes the target commit, its tree, the status
+   (`FetchFailed`, `NoNote`, `RefMissing`, `BadSignature`, `TreeMismatch`, `ParseFailure`,
    `UnknownKey`, `VerifierUnavailable`) and the remedy:
 
    | Status | Remedy |
    |---|---|
+   | `FetchFailed` | Check the first Git error line and access to `origin`, then rerun `dev release`. |
    | `UnknownKey` | Update `TimeWarp.Nuru.DevCli` so its key registry knows the note's `key_id`. |
    | `VerifierUnavailable` | Install `openssl`. |
    | any other, target is `HEAD` | `git pull --ff-only`, `ganda repo attest` (it pushes the notes ref), rerun `dev release`. |

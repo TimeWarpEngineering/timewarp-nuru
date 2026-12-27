@@ -22,6 +22,7 @@ Confirmed the runtime root, AddLogging factory and behavior caches were static a
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 7b44d8d3-a331-4de2-92f8-3f73286ecf9a, max-turns 120, artifacts verdict.json — 2026-12-27T18:26:07Z
 
 Fix pass 2 addressed M1 and M2. The initialization guard runs once per app, while each telemetry flush disposes the run's target. Cached loggers now resolve their category against the current target on every use. The configuration page and changelog explain caller disposal.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T18:31:50Z
 
 ## Results
 

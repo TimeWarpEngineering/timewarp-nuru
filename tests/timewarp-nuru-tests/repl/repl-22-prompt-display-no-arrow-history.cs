@@ -28,11 +28,11 @@ public class PromptDisplayTests
         .WithHandler(() => "Hello World!")
         .AsQuery()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableArrowHistory = false;
-        options.Prompt = "test> ";
-        options.EnableColors = false;
+        replOptions.EnableArrowHistory = false;
+        replOptions.Prompt = "test> ";
+        replOptions.EnableColors = false;
       })
       .Build();
 
@@ -52,12 +52,12 @@ public class PromptDisplayTests
         .WithHandler(() => "Hello World!")
         .AsQuery()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableArrowHistory = false;
-        options.Prompt = "app> ";
-        options.EnableColors = true;
-        options.PromptColor = AnsiColors.Green;
+        replOptions.EnableArrowHistory = false;
+        replOptions.Prompt = "app> ";
+        replOptions.EnableColors = true;
+        replOptions.PromptColor = AnsiColors.Green;
       })
       .Build();
 
@@ -80,11 +80,11 @@ public class PromptDisplayTests
         .WithHandler(() => "Hello World!")
         .AsQuery()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableArrowHistory = false;
-        options.Prompt = "plain> ";
-        options.EnableColors = false;
+        replOptions.EnableArrowHistory = false;
+        replOptions.Prompt = "plain> ";
+        replOptions.EnableColors = false;
       })
       .Build();
 
@@ -107,11 +107,11 @@ public class PromptDisplayTests
         .WithHandler(() => "Running")
         .AsQuery()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableArrowHistory = false;
-        options.Prompt = "my-app $ ";
-        options.EnableColors = false;
+        replOptions.EnableArrowHistory = false;
+        replOptions.Prompt = "my-app $ ";
+        replOptions.EnableColors = false;
       })
       .Build();
 
@@ -135,11 +135,11 @@ public class PromptDisplayTests
         .WithHandler(() => "World!")
         .AsQuery()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableArrowHistory = false;
-        options.Prompt = "> ";
-        options.EnableColors = false;
+        replOptions.EnableArrowHistory = false;
+        replOptions.Prompt = "> ";
+        replOptions.EnableColors = false;
       })
       .Build();
 

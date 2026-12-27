@@ -113,7 +113,7 @@ public class TextSelectionTests
         .WithHandler(() => "Cut worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -138,7 +138,7 @@ public class TextSelectionTests
         .WithHandler(() => "Forward select worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -161,7 +161,7 @@ public class TextSelectionTests
         .WithHandler(() => "Word select backward worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -185,7 +185,7 @@ public class TextSelectionTests
         .WithHandler(() => "Word select forward worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -209,7 +209,7 @@ public class TextSelectionTests
         .WithHandler(() => "Shift+Home worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -234,7 +234,7 @@ public class TextSelectionTests
         .WithHandler(() => "Shift+End worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -258,7 +258,7 @@ public class TextSelectionTests
         .WithHandler(() => "Select all worked!")
         .AsQuery()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

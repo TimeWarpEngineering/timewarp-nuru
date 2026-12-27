@@ -37,7 +37,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
           .WithHandler(() => "all-good")
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableArrowHistory = true)
+        .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
         .Build();
 
       int exitCode = await nuruApp.RunAsync(["--interactive"]);
@@ -57,7 +57,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableArrowHistory = true)
+        .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
         .Build();
 
       int exitCode = await nuruApp.RunAsync(["--interactive"]);
@@ -77,7 +77,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableArrowHistory = true)
+        .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
         .Build();
 
       int exitCode = await nuruApp.RunAsync(["--interactive"]);
@@ -96,7 +96,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableArrowHistory = false)
+        .AddRepl(replOptions => replOptions.EnableArrowHistory = false)
         .Build();
 
       int exitCode = await nuruApp.RunAsync(["--interactive"]);
@@ -114,7 +114,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableArrowHistory = true)
+        .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
         .Build();
 
       int exitCode = await nuruApp.RunAsync(["--interactive"]);
@@ -135,7 +135,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.RedirectedInput
           .WithHandler((string name) => $"Hello, {name}!")
           .AsCommand()
           .Done()
-        .AddRepl(options => options.EnableArrowHistory = true)
+        .AddRepl(replOptions => replOptions.EnableArrowHistory = true)
         .Build();
 
       int exitCode = await nuruApp.RunReplAsync();

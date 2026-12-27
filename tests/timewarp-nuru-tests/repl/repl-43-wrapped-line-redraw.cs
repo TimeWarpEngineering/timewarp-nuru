@@ -238,11 +238,11 @@ public class WrappedLineRedrawTests
         .WithHandler((string text) => $"ECHO:{text}")
         .AsCommand()
         .Done()
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.EnableColors = false;
-        options.PersistHistory = false;
-        options.Prompt = "> ";
+        replOptions.EnableColors = false;
+        replOptions.PersistHistory = false;
+        replOptions.Prompt = "> ";
       })
       .Build();
 

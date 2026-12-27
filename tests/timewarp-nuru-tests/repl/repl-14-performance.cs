@@ -28,19 +28,19 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Performance
 
   private sealed class TestReplRouteProvider : IReplRouteProvider
   {
-    private readonly string[] _commandPrefixes;
+    private readonly string[] CommandPrefixes;
 
     public TestReplRouteProvider(params string[] commandPrefixes)
     {
-      _commandPrefixes = commandPrefixes;
+      CommandPrefixes = commandPrefixes;
     }
 
-    public IReadOnlyList<string> GetCommandPrefixes() => _commandPrefixes;
+    public IReadOnlyList<string> GetCommandPrefixes() => CommandPrefixes;
 
     public IEnumerable<CompletionCandidate> GetCompletions(string[] args, bool hasTrailingSpace) => [];
 
     public bool IsKnownCommand(string token) =>
-      _commandPrefixes.Any(p => p.Equals(token, StringComparison.OrdinalIgnoreCase) ||
+      CommandPrefixes.Any(p => p.Equals(token, StringComparison.OrdinalIgnoreCase) ||
                                 p.StartsWith(token + " ", StringComparison.OrdinalIgnoreCase));
   }
 
@@ -97,7 +97,7 @@ namespace TimeWarp.Nuru.Tests.ReplTests.Performance
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options => options.MaxHistorySize = 1000)
+      .AddRepl(replOptions => replOptions.MaxHistorySize = 1000)
       .Build();
 
     Stopwatch stopwatch = Stopwatch.StartNew();

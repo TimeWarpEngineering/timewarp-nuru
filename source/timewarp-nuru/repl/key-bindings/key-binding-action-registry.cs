@@ -87,11 +87,7 @@ public static class KeyBindingActionRegistry
         actions,
         names,
         $"DigitArgument:{captured}",
-        replConsoleReader => () =>
-        {
-          replConsoleReader.HandleDigitArgument(captured);
-          return Task.CompletedTask;
-        }
+        replConsoleReader => replConsoleReader.BindDigit(captured)
       );
     }
 
@@ -99,8 +95,8 @@ public static class KeyBindingActionRegistry
     Register(actions, names, "Redo", static replConsoleReader => replConsoleReader.HandleRedoAsync);
     Register(actions, names, "RevertLine", static replConsoleReader => replConsoleReader.HandleRevertLineAsync);
 
-    Register(actions, names, "TabComplete", static replConsoleReader => () => replConsoleReader.HandleTabCompletionAsync(reverse: false));
-    Func<ReplConsoleReader, Func<Task>> tabReverse = static replConsoleReader => () => replConsoleReader.HandleTabCompletionAsync(reverse: true);
+    Register(actions, names, "TabComplete", static replConsoleReader => replConsoleReader.HandleTabAsync);
+    Func<ReplConsoleReader, Func<Task>> tabReverse = static replConsoleReader => replConsoleReader.HandleReverseTabAsync;
     Register(actions, names, "TabCompleteReverse", tabReverse);
     Register(actions, names, "TabComplete:reverse", tabReverse, alias: true);
     Register(actions, names, "PossibleCompletions", static replConsoleReader => replConsoleReader.HandlePossibleCompletionsAsync);

@@ -43,7 +43,7 @@ public class QuotedStringTests
         .WithHandler((string message) => $"ECHO:'{message}'")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -68,7 +68,7 @@ public class QuotedStringTests
         .WithHandler((string first, string second) => $"SEND:first='{first}' second='{second}'")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -93,7 +93,7 @@ public class QuotedStringTests
         .WithHandler((string message) => $"ECHO:'{message}'")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -119,7 +119,7 @@ public class QuotedStringTests
           $"SEND:to='{recipient}' msg='{message}' pri='{priority}'")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -145,7 +145,7 @@ public class QuotedStringTests
         .WithHandler((string action, string arg) => $"SEND:action='{action}' arg='{arg}'")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -170,7 +170,7 @@ public class QuotedStringTests
         .WithHandler((string message) => $"ECHO:'{message}'")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -195,7 +195,7 @@ public class QuotedStringTests
         .WithHandler((string message) => $"ECHO:'{message}'")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -220,7 +220,7 @@ public class QuotedStringTests
         .WithHandler((string message) => $"ECHO:'{message}'")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -245,7 +245,7 @@ public class QuotedStringTests
         .WithHandler((string message) => $"ECHO:'{message}'")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -270,7 +270,7 @@ public class QuotedStringTests
         .WithHandler((string message) => $"SEND:empty={message.Length == 0}")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -295,7 +295,7 @@ public class QuotedStringTests
         .WithHandler((string message) => $"SEND:empty={message.Length == 0}")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -325,7 +325,7 @@ public class QuotedStringTests
         .WithHandler((string message) => $"ECHO:msg='{message}'")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -354,7 +354,7 @@ public class QuotedStringTests
         .WithHandler((string message) => $"ECHO:msg='{message}'")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -379,7 +379,7 @@ public class QuotedStringTests
         .WithHandler((string path) => $"ECHO:'{path}'")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);
@@ -409,7 +409,7 @@ public class QuotedStringTests
         .WithHandler((string message) => $"ECHO:'{message}'")
         .AsCommand()
         .Done()
-      .AddRepl(options => options.EnableColors = false)
+      .AddRepl(replOptions => replOptions.EnableColors = false)
       .Build();
 
     await nuruApp.RunAsync(["--interactive"]);

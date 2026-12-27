@@ -65,10 +65,10 @@ public class KeyBindingProfileTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "Default";
-        options.WelcomeMessage = null;
+        replOptions.KeyBindingProfileName = "Default";
+        replOptions.WelcomeMessage = null;
       })
       .Build();
 
@@ -89,10 +89,10 @@ public class KeyBindingProfileTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "Default";
-        options.WelcomeMessage = null;
+        replOptions.KeyBindingProfileName = "Default";
+        replOptions.WelcomeMessage = null;
       })
       .Map("hello {name}")
         .WithHandler((string name) => $"Hello, {name}!")
@@ -117,10 +117,10 @@ public class KeyBindingProfileTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "Default";
-        options.WelcomeMessage = null;
+        replOptions.KeyBindingProfileName = "Default";
+        replOptions.WelcomeMessage = null;
       })
       .Map("tet")
         .WithHandler(() => "Arrow keys work!")
@@ -144,10 +144,10 @@ public class KeyBindingProfileTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "Emacs";
-        options.WelcomeMessage = null;
+        replOptions.KeyBindingProfileName = "Emacs";
+        replOptions.WelcomeMessage = null;
       })
       .Build();
 
@@ -170,10 +170,10 @@ public class KeyBindingProfileTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "Emacs";
-        options.WelcomeMessage = null;
+        replOptions.KeyBindingProfileName = "Emacs";
+        replOptions.WelcomeMessage = null;
       })
       .Map("helo")
         .WithHandler(() => "Emacs Ctrl+F/B work!")
@@ -197,10 +197,10 @@ public class KeyBindingProfileTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "Emacs";
-        options.WelcomeMessage = null;
+        replOptions.KeyBindingProfileName = "Emacs";
+        replOptions.WelcomeMessage = null;
       })
       .Map("version")
         .WithHandler(() => "1.0.0")
@@ -224,10 +224,10 @@ public class KeyBindingProfileTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "Vi";
-        options.WelcomeMessage = null;
+        replOptions.KeyBindingProfileName = "Vi";
+        replOptions.WelcomeMessage = null;
       })
       .Build();
 
@@ -248,10 +248,10 @@ public class KeyBindingProfileTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "Vi";
-        options.WelcomeMessage = null;
+        replOptions.KeyBindingProfileName = "Vi";
+        replOptions.WelcomeMessage = null;
       })
       .Map("tet")
         .WithHandler(() => "Vi arrow keys work!")
@@ -275,10 +275,10 @@ public class KeyBindingProfileTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "VSCode";
-        options.WelcomeMessage = null;
+        replOptions.KeyBindingProfileName = "VSCode";
+        replOptions.WelcomeMessage = null;
       })
       .Build();
 
@@ -301,10 +301,10 @@ public class KeyBindingProfileTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "VSCode";
-        options.WelcomeMessage = null;
+        replOptions.KeyBindingProfileName = "VSCode";
+        replOptions.WelcomeMessage = null;
       })
       .Map("start-middle-end")
         .WithHandler(() => "VSCode Home/End work!")
@@ -329,10 +329,10 @@ public class KeyBindingProfileTests
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
-      .AddRepl(options =>
+      .AddRepl(replOptions =>
       {
-        options.KeyBindingProfileName = "VSCode";
-        options.WelcomeMessage = null;
+        replOptions.KeyBindingProfileName = "VSCode";
+        replOptions.WelcomeMessage = null;
       })
       .Map("one Xtwo")
         .WithHandler(() => "VSCode word movement works!")

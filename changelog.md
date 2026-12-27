@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **MCP hosting** adds [`NuruMcpHostOptions.RouteFilter`](documentation/user/features/mcp-hosting.md#filtering) so apps can exclude individual routes from their MCP tools (694).
 - **Analyzer** NURU_D001 fails the build when the generator cannot read a builder argument. Use constants for help options and REPL `AutoStartWhenEmpty`. See [builder argument examples](documentation/user/features/analyzer.md#all-error-codes) for endpoint filters, behaviors, converters and service callbacks (686).
 - **Analyzer** NURU_H010 warns when a route returns a JSON result that the generated context does not register. Builds that treat warnings as errors will fail. Check that TimeWarp.Nuru.Build ran and registered the result type (668).
 - **Analyzer** NURU_I002 warns when top-level statements discard the result of `NuruApp.RunAsync`. Builds that treat warnings as errors will fail. Use `return await app.RunAsync(args);` to propagate the exit code (654).

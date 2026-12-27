@@ -22,6 +22,10 @@ Apps can set `NuruMcpHostOptions.RouteFilter` to decide which routes to publish 
 - Expect an empty `tools/list` when the only route in the selected group is excluded. When the first of two deploy routes is excluded, expect the second to be named `deploy`.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Warnings covered one unreadable live task and 103 unmatched paths.
 
+- Fix pass M1 — `./bin/dev build` passed. No test files changed or were named in M1. Follow the changelog link to Filtering and expect the example to keep unmarked routes while excluding local-only routes.
+- Fix pass `ganda repo audit --fix` passed 48 checks with zero failures and the same two warnings.
+
 ## Review
 
 - Round 1: Blocked — open M1
+- Addressed M1 in the MCP hosting guide and Unreleased changelog. The example uses `LocalOnly != true` because the flag is nullable.

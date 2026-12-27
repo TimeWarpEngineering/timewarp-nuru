@@ -1,0 +1,28 @@
+## Session
+
+- Implementation 01a2b5fe-11a5-72b0-ad14-5baaf243696d (2026-12-27)
+
+## Goal (implementer restatement)
+
+- Correct two guards of `dev release`.
+- RR-devcli-08: After an interrupted release, the tag guard gives the wrong advice.
+- Give a tag that exists only on this machine its own reason and its own command (`git tag -d`).
+- RR-devcli-09: Constructed: a failed git status reads as a clean tree.
+- Refuse to release when `git status` fails on a nonzero exit code.
+- Check that each place still looks as described before changing it. The review read snapshot 1bd08a7dd.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+Confirmed that tag cleanup only runs after a failed push, all tag conflicts share recovery advice, and the working tree check receives only stdout.
+
+## Results
+
+`dev release` now stops when `git status` fails, even with empty output, and reports the exit code. If an interrupted release left a tag only on this machine, the refusal shows how to remove it with `git tag -d <tag>` and retry. Tags on origin retain the existing recovery advice.
+
+### How to validate
+
+- Smoke with `./bin/dev test tests/timewarp-nuru-tests/devcli/release-01-guard-matrix.cs` — all 38 tests passed.
+- Expect exit 128 with empty output to fail the clean-tree check. Only the local-only case should suggest `git tag -d v1.0.0`. No release is needed.
+- `./bin/dev build` passed.
+- `ganda repo audit --fix` passed with 48 checks and zero failures. Two warnings remained (`task-live-dead-end` could not read the store for one live task and `written-paths` found 104 unmatched paths).

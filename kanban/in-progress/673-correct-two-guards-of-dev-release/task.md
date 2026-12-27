@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-devcli-08:** After an interrupted release, the tag guard gives the wrong advice.
-- [ ] **RR-devcli-09:** Constructed: a failed git status reads as a clean tree.
+- [x] **RR-devcli-08:** After an interrupted release, the tag guard gives the wrong advice.
+- [x] **RR-devcli-09:** Constructed: a failed git status reads as a clean tree.
 
 ## What to do
 

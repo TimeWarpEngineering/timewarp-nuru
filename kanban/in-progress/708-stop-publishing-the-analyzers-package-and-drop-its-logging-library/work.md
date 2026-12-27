@@ -20,6 +20,7 @@ Verified the current pack items and warning settings. The main project is source
 
 Removed the unused central version for the two deleted references. Test apps disable blanket warning promotion, so they explicitly promote CS8785. Two packaging fixtures failed compilation with TWA0023. Renamed only the lambda parameters in those tests and reran both.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T13:26:40Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T13:47:25Z
 
 ### Resume 2026-12-27
 

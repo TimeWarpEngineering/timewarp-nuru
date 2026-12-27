@@ -90,7 +90,7 @@ public sealed partial class DslInterpreter
         $"Implements<T>() must be called on a route builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    InterfaceImplementationDefinition? interfaceImplementationDefinition = ImplementsExtractor.Extract(invocationExpressionSyntax, SemanticModel);
+    InterfaceImplementationDefinition? interfaceImplementationDefinition = ImplementsExtractor.Extract(invocationExpressionSyntax, SemanticModel, CancellationToken);
     if (interfaceImplementationDefinition is null)
     {
       throw new InvalidOperationException(

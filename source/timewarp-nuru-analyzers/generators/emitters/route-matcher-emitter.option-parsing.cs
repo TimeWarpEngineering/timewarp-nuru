@@ -40,7 +40,7 @@ internal static partial class RouteMatcherEmitter
     RouteDefinition routeDefinition)
   {
     string varName = GetOptionLocalName(optionDefinition);
-    string escapedVarName = CSharpIdentifierUtils.EscapeIfKeyword(varName);
+    string escapedVarName = CSharpIdentifierUtils.BindingLocal(varName);
 
     string? longCheck = optionDefinition.LongForm is not null ? $"routeArgs[__i] == \"--{optionDefinition.LongForm}\"" : null;
     string? shortCheck = optionDefinition.ShortForm is not null ? $"routeArgs[__i] == \"-{optionDefinition.ShortForm}\"" : null;
@@ -78,7 +78,7 @@ internal static partial class RouteMatcherEmitter
     RouteDefinition routeDefinition)
   {
     string varName = GetOptionLocalName(optionDefinition);
-    string escapedVarName = CSharpIdentifierUtils.EscapeIfKeyword(varName);
+    string escapedVarName = CSharpIdentifierUtils.BindingLocal(varName);
     if (optionDefinition.IsJsonValue)
     {
       EmitJsonMemberGuard(stringBuilder, optionDefinition, escapedVarName, routeIndex);
@@ -173,7 +173,7 @@ internal static partial class RouteMatcherEmitter
     RouteDefinition routeDefinition)
   {
     string varName = GetOptionLocalName(optionDefinition);
-    string escapedVarName = CSharpIdentifierUtils.EscapeIfKeyword(varName);
+    string escapedVarName = CSharpIdentifierUtils.BindingLocal(varName);
     string listVarName = $"__{varName}_list_{routeIndex}";
 
     stringBuilder.AppendLine($"      global::System.Collections.Generic.List<string> {listVarName} = [];");

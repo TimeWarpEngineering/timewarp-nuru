@@ -6,10 +6,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-emit-04:** Generated source differs from one build process to the next.
-- [ ] **RR-emit-06:** Constructed: emitted code is patched and named with string replacement, which can produce code that does not compile.
-- [ ] **RR-extract-08:** Constructed: an options validator that generated code cannot construct is emitted anyway.
-- [ ] **RR-extract-09:** Constructed: copied source text is made safe to move in one place only.
+- [x] **RR-emit-04:** Generated source differs from one build process to the next.
+- [x] **RR-emit-06:** Constructed: emitted code is patched and named with string replacement, which can produce code that does not compile.
+- [x] **RR-extract-08:** Constructed: an options validator that generated code cannot construct is emitted anyway.
+- [x] **RR-extract-09:** Constructed: copied source text is made safe to move in one place only.
 
 ## What to do
 

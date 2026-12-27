@@ -149,7 +149,7 @@ internal static class BehaviorEmitter
         string propertyName = CommandClassEmitter.GetParameterPropertyName(parameterDefinition);
         string varName = parameterDefinition.IsCatchAll
           ? $"__{parameterDefinition.CamelCaseName}_{routeIndex}"
-          : CSharpIdentifierUtils.EscapeIfKeyword(parameterDefinition.CamelCaseName);
+          : CSharpIdentifierUtils.BindingLocal(parameterDefinition.CamelCaseName);
 
         stringBuilder.AppendLine($"{indent}  {propertyName} = {varName},");
       }
@@ -158,8 +158,8 @@ internal static class BehaviorEmitter
       {
         string propertyName = CommandClassEmitter.GetOptionPropertyName(optionDefinition);
         string varName = optionDefinition.IsFlag
-          ? CSharpIdentifierUtils.EscapeIfKeyword(ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "flag"))
-          : CSharpIdentifierUtils.EscapeIfKeyword(optionDefinition.ParameterName ?? ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value"));
+          ? CSharpIdentifierUtils.BindingLocal(ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "flag"))
+          : CSharpIdentifierUtils.BindingLocal(optionDefinition.ParameterName ?? ToCamelCase(optionDefinition.LongForm ?? optionDefinition.ShortForm ?? "value"));
 
         stringBuilder.AppendLine($"{indent}  {propertyName} = {varName},");
       }

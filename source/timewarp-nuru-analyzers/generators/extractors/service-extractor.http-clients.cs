@@ -143,7 +143,7 @@ internal static partial class ServiceExtractor
 
       if (lastArgumentExpressionSyntax is LambdaExpressionSyntax lambdaExpressionSyntax)
       {
-        lambdaBody = lambdaExpressionSyntax.Body.ToFullString().Trim();
+        lambdaBody = LambdaBodyQualifier.Qualify(lambdaExpressionSyntax.Body, semanticModel, cancellationToken).Trim();
 
         lambdaParamName = lambdaExpressionSyntax switch
         {

@@ -111,7 +111,7 @@ internal static partial class RouteMatcherEmitter
     if (parameterDefinition.HasTypeConstraint || parameterDefinition.IsCatchAll)
       return $"__{parameterDefinition.CamelCaseName}_{routeIndex}";
 
-    return CSharpIdentifierUtils.EscapeIfKeyword(parameterDefinition.CamelCaseName);
+    return CSharpIdentifierUtils.BindingLocal(parameterDefinition.CamelCaseName);
   }
 
   private static string EmitOptionParsingWithIndexTracking(

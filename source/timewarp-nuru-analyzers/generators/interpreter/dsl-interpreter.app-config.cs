@@ -220,12 +220,12 @@ public sealed partial class DslInterpreter
 
       if (bodyCSharpSyntaxNode is BlockSyntax blockSyntax)
       {
-        return BindServicesParameter(blockSyntax.ToFullString(), parameterName);
+        return BindServicesParameter(LambdaBodyQualifier.Qualify(blockSyntax, SemanticModel, CancellationToken), parameterName);
       }
 
       if (bodyCSharpSyntaxNode is ExpressionSyntax expressionSyntax)
       {
-        return BindServicesParameter($"{{ {expressionSyntax.ToFullString()}; }}", parameterName);
+        return BindServicesParameter($"{{ {LambdaBodyQualifier.Qualify(expressionSyntax, SemanticModel, CancellationToken)}; }}", parameterName);
       }
     }
 
@@ -234,7 +234,7 @@ public sealed partial class DslInterpreter
       if (anonymousMethodExpressionSyntax.Block is not null)
       {
         string? anonymousParameterName = anonymousMethodExpressionSyntax.ParameterList?.Parameters.FirstOrDefault()?.Identifier.Text;
-        return BindServicesParameter(anonymousMethodExpressionSyntax.Block.ToFullString(), anonymousParameterName);
+        return BindServicesParameter(LambdaBodyQualifier.Qualify(anonymousMethodExpressionSyntax.Block, SemanticModel, CancellationToken), anonymousParameterName);
       }
     }
 
@@ -255,12 +255,12 @@ public sealed partial class DslInterpreter
           {
             if (localFunctionStatementSyntax.Body is not null)
             {
-              return BindServicesParameter(localFunctionStatementSyntax.Body.ToFullString(), methodParameterName);
+              return BindServicesParameter(LambdaBodyQualifier.Qualify(localFunctionStatementSyntax.Body, SemanticModel, CancellationToken), methodParameterName);
             }
 
             if (localFunctionStatementSyntax.ExpressionBody is not null)
             {
-              return BindServicesParameter($"{{ {localFunctionStatementSyntax.ExpressionBody.Expression.ToFullString()}; }}", methodParameterName);
+              return BindServicesParameter($"{{ {LambdaBodyQualifier.Qualify(localFunctionStatementSyntax.ExpressionBody.Expression, SemanticModel, CancellationToken)}; }}", methodParameterName);
             }
           }
 
@@ -268,19 +268,19 @@ public sealed partial class DslInterpreter
           {
             if (methodDeclarationSyntax.Body is not null)
             {
-              return BindServicesParameter(methodDeclarationSyntax.Body.ToFullString(), methodParameterName);
+              return BindServicesParameter(LambdaBodyQualifier.Qualify(methodDeclarationSyntax.Body, SemanticModel, CancellationToken), methodParameterName);
             }
 
             if (methodDeclarationSyntax.ExpressionBody is not null)
             {
-              return BindServicesParameter($"{{ {methodDeclarationSyntax.ExpressionBody.Expression.ToFullString()}; }}", methodParameterName);
+              return BindServicesParameter($"{{ {LambdaBodyQualifier.Qualify(methodDeclarationSyntax.ExpressionBody.Expression, SemanticModel, CancellationToken)}; }}", methodParameterName);
             }
           }
         }
 
         if (configureExpressionSyntax is MemberAccessExpressionSyntax memberAccessExpressionSyntax)
         {
-          string qualifiedName = memberAccessExpressionSyntax.ToFullString().Trim();
+          string qualifiedName = LambdaBodyQualifier.Qualify(memberAccessExpressionSyntax, SemanticModel, CancellationToken).Trim();
           return $"{{ {qualifiedName}(services); }}";
         }
       }

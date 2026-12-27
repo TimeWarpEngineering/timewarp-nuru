@@ -1,0 +1,2 @@
+M:System.String.GetHashCode;Generated names must be deterministic across processes.
+M:System.String.GetHashCode(System.StringComparison);Generated names must be deterministic across processes.

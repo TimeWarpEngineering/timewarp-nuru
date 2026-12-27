@@ -5,12 +5,12 @@
 
 #region Purpose
 // Regression test for kanban 460: route params named C# keywords/contextual keywords
-// ({event}, {when:DateTime}, {class}, {ref}, {value}) must be emitted with @-escaped
+// ({event}, {when:DateTime}, {class}, {ref}, {value}) must use safe
 // identifiers so generated interceptor code compiles.
 #endregion
 
 #region Design
-// Keyword parameter names are escaped: an untyped param becomes @event, a typed contextual keyword becomes @when, and local function signatures are escaped too.
+// Keyword parameter names are escaped: binding locals use a prefix and local function signatures retain escaped names.
 #endregion
 
 #if !JARIBU_MULTI
@@ -77,7 +77,7 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen39KeywordParamIdentifiers
 
       string generatedSource = GetGeneratedSource(RunNuruGenerator(Source));
 
-      generatedSource.ShouldContain("string @event =");
+      generatedSource.ShouldContain("string __bound_event =");
       generatedSource.ShouldNotContain("string event =");
 
       generatedSource.ShouldContain("DateTime @when");
@@ -104,9 +104,9 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen39KeywordParamIdentifiers
 
       string generatedSource = GetGeneratedSource(RunNuruGenerator(Source));
 
-      generatedSource.ShouldContain("string @class =");
-      generatedSource.ShouldContain("string @ref =");
-      generatedSource.ShouldContain("string @for =");
+      generatedSource.ShouldContain("string __bound_class =");
+      generatedSource.ShouldContain("string __bound_ref =");
+      generatedSource.ShouldContain("string __bound_for =");
 
       generatedSource.ShouldNotContain("string class =");
       generatedSource.ShouldNotContain("string ref =");

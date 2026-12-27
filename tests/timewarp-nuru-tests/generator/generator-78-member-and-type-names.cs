@@ -2,6 +2,7 @@
 #:project $(SourceDirectory)timewarp-nuru/timewarp-nuru.csproj
 #:project $(SourceDirectory)timewarp-nuru-analyzers/timewarp-nuru-analyzers.csproj
 #:package Microsoft.CodeAnalysis.CSharp
+#:package Microsoft.Extensions.Http
 
 #region Purpose
 // Task 591-006: an endpoint property named Type must not splice @ into a longer local,
@@ -10,7 +11,7 @@
 
 #region Design
 // Each case compiles an app in memory and runs the Nuru generator. The analyzers assembly is left
-// out of the references (CS0433). The keyword case requires the generated source to keep @type as
+// out of the references (CS0433). The keyword case requires the generated source to keep __bound_type as
 // its own identifier and to compile. The collision case imports both namespaces and requires the
 // handler signature, the result local, and the render cast to use global:: names.
 // Roslyn-hosted, so the CI multi-mode assembly excludes it. Standalone runs it.
@@ -101,6 +102,130 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
       compileErrors.ShouldBeEmpty(Describe(compileErrors));
     }
 
+    private const string ConsumerUsings = """
+      using System;
+      using System.Net.Http;
+      using System.Threading;
+      using System.Threading.Tasks;
+      using Microsoft.Extensions.DependencyInjection;
+      using Microsoft.Extensions.Logging;
+      using Microsoft.Extensions.Options;
+      using TimeWarp.Mediator;
+      using TimeWarp.Nuru;
+
+      """;
+
+    public static async Task Should_compile_deterministic_bindings_and_moved_source()
+    {
+      (string Source, string[] Markers)[] cases =
+      [
+        ("""
+          NuruApp app = NuruApp.CreateBuilder()
+            .Map("go {app} {result} {configuration} {routeArgs} {fromRepl} {cancellationToken}")
+            .WithAlias("run").WithAlias("start")
+            .WithHandler((string app, string result, string configuration, string routeArgs, string fromRepl, string cancellationToken) => result)
+            .AsQuery().Done().Build();
+          return await app.RunAsync(args);
+          """, ["alias_skip_0_0:;", "alias_skip_0_1:;", "__bound_result"]),
+        ("""
+          using Defaults = Domain.Values;
+          NuruApp app = NuruApp.CreateBuilder().Map<Pick>().Build();
+          return await app.RunAsync(args);
+          namespace Domain { public static class Values { public static string First => "a"; } }
+          [NuruRoute("pick")]
+          public sealed class Pick : ICommand<int>
+          {
+            [Option("letter")] public char? Letter { get; set; }
+            [Option("name")] public string Name { get; set; } = Defaults.First ?? "!";
+            public sealed class Handler : IRequestHandler<Pick, int>
+            {
+              public ValueTask<int> Handle(Pick command, CancellationToken token) => ValueTask.FromResult(0);
+            }
+          }
+          """, ["char? __bound_letter", "global::Domain.Values.First"]),
+        ("""
+          using Setup = Domain.Settings;
+          NuruApp app = NuruApp.CreateBuilder()
+            .ConfigureServices(s =>
+            {
+              s.AddSingleton<IBox, Box<int>>();
+              s.AddLogging(b => b.SetMinimumLevel(Setup.Level));
+              s.AddHttpClient<Client>(c => { Setup.Apply(c); c.BaseAddress = new Uri("https://c.example/"); });
+            })
+            .Map("run").Implements<ITag>(t => t.Tag = Setup.Tag)
+            .WithHandler((IBox box) => "ok").AsQuery().Done().Build();
+          NuruApp other = NuruApp.CreateBuilder()
+            .ConfigureServices(s => s.AddHttpClient<Client>(c => Setup.Apply(c)))
+            .Map("other").WithHandler(() => "ok").AsQuery().Done().Build();
+          await app.RunAsync(args);
+          return await other.RunAsync(args);
+          public interface IBox { }
+          public sealed class Box<T> : IBox;
+          public sealed class Client(HttpClient client) { public HttpClient ClientValue => client; }
+          public interface ITag { string Tag { get; set; } }
+          namespace Domain
+          {
+            public static class Settings
+            {
+              public const string Tag = "example";
+              public const LogLevel Level = LogLevel.Warning;
+              public static void Apply(HttpClient c) { }
+            }
+          }
+          """, ["__svc_Box", "global::Domain.Settings.Apply(c)", "https://c.example/", "global::Domain.Settings.Tag", "global::Domain.Settings.Level"]),
+        ("""
+          using Item = Domain.Service;
+          NuruApp app = NuruApp.CreateBuilder().UseMicrosoftDependencyInjection()
+            .ConfigureServices(s => s.AddSingleton<Domain.IService, Item>())
+            .Map("run").WithHandler((Domain.IService item) => "ok").AsQuery().Done().Build();
+          return await app.RunAsync(args);
+          namespace Domain { public interface IService { } public sealed class Service : IService; }
+          """, ["AddSingleton<global::Domain.IService, global::Domain.Service>"])
+      ];
+
+      foreach ((string source, string[] markers) in cases)
+      {
+        CompileResult compileResult = Compile(ConsumerUsings + source);
+        ShouldCompile(compileResult);
+        foreach (string marker in markers)
+          compileResult.Generated.ShouldContain(marker, Case.Sensitive, $"generated code lacks {marker}");
+      }
+
+      await Task.CompletedTask;
+    }
+
+    public static async Task Should_construct_only_accessible_parameterless_validators()
+    {
+      const string Source = """
+        NuruApp app = NuruApp.CreateBuilder().AddConfiguration()
+          .Map("read").WithHandler((IOptions<Settings> options) => options.Value.Name).AsQuery().Done().Build();
+        return await app.RunAsync(args);
+        public sealed class Settings { public string Name { get; set; } = ""; }
+        public static class Container
+        {
+          private sealed class Hidden : ValidatorBase;
+        }
+        public sealed class NeedsArgument(string name) : ValidatorBase;
+        public sealed class HiddenConstructor : ValidatorBase { private HiddenConstructor() { } }
+        public abstract class ValidatorBase : IValidateOptions<Settings>
+        {
+          public ValidateOptionsResult Validate(string? name, Settings options) => ValidateOptionsResult.Success;
+        }
+        """;
+
+      foreach (bool includeValid in new[] { false, true })
+      {
+        string source = includeValid ? Source + "\ninternal sealed class Valid : ValidatorBase { internal Valid() { } }" : Source;
+        CompileResult compileResult = Compile(ConsumerUsings + source);
+        ShouldCompile(compileResult);
+        string generated = compileResult.Generated;
+        generated.ShouldContain("global::Settings");
+        generated.Contains("new global::Valid()", StringComparison.Ordinal).ShouldBe(includeValid);
+      }
+
+      await Task.CompletedTask;
+    }
+
     public static async Task Should_compile_endpoint_property_named_type()
     {
       const string Source = """
@@ -162,10 +287,10 @@ namespace TimeWarp.Nuru.Tests.Generator.Gen78MemberAndTypeNames
       CompileResult compileResult = Compile(Source);
       ShouldCompile(compileResult);
 
-      compileResult.Generated.ShouldContain("@type");
-      compileResult.Generated.ShouldContain("__enumConverter_type_");
-      compileResult.Generated.ShouldContain("__type_parsed_");
-      compileResult.Generated.ShouldContain("__i_type_");
+      compileResult.Generated.ShouldContain("__bound_type");
+      compileResult.Generated.ShouldContain("__enumConverter___bound_type_");
+      compileResult.Generated.ShouldContain("____bound_type_parsed_");
+      compileResult.Generated.ShouldContain("__i___bound_type_");
       compileResult.Generated.ShouldNotContain("_@");
       compileResult.Generated.ShouldNotContain("@type_");
 

@@ -87,7 +87,15 @@ internal static partial class HandlerExtractor
             interfaceNamedTypeSymbol.TypeArguments.Length == 1 &&
             SymbolEqualityComparer.Default.Equals(interfaceNamedTypeSymbol.TypeArguments[0], optionsTypeSymbol))
         {
-          validators.Add(namedTypeSymbol);
+          if (!namedTypeSymbol.IsGenericType && !namedTypeSymbol.IsFileLocal &&
+              compilation.IsSymbolAccessibleWithin(namedTypeSymbol, compilation.Assembly) &&
+              namedTypeSymbol.InstanceConstructors.Any(constructorMethodSymbol =>
+                constructorMethodSymbol.Parameters.Length == 0 &&
+                compilation.IsSymbolAccessibleWithin(constructorMethodSymbol, compilation.Assembly)))
+          {
+            validators.Add(namedTypeSymbol);
+          }
+
           break;
         }
       }

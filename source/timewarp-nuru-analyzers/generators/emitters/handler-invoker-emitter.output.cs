@@ -247,13 +247,13 @@ internal static partial class HandlerInvokerEmitter
               TypeConversionMap.IsStringConstraint(routeParameterDefinition.TypeConstraint);
             string varName = routeParameterDefinition.IsCatchAll && (!routeParameterDefinition.HasTypeConstraint || isStringTypedCatchAll)
               ? $"__{routeParameterDefinition.CamelCaseName}_{routeIndex}"
-              : CSharpIdentifierUtils.EscapeIfKeyword(routeParameterDefinition.CamelCaseName);
+              : CSharpIdentifierUtils.BindingLocal(routeParameterDefinition.CamelCaseName);
             args.Add(varName);
             routeParamIndex++;
           }
           else
           {
-            args.Add(CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName));
+            args.Add(CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName));
           }
 
           break;
@@ -271,11 +271,11 @@ internal static partial class HandlerInvokerEmitter
             string optVarName = matchingOptionDefinition.ExpectsValue
               ? ToCamelCase(matchingOptionDefinition.ParameterName ?? matchingOptionDefinition.LongForm ?? matchingOptionDefinition.ShortForm ?? parameterBinding.ParameterName)
               : ToCamelCase(matchingOptionDefinition.LongForm ?? matchingOptionDefinition.ShortForm ?? parameterBinding.ParameterName);
-            args.Add(CSharpIdentifierUtils.EscapeIfKeyword(optVarName));
+            args.Add(CSharpIdentifierUtils.BindingLocal(optVarName));
           }
           else
           {
-            args.Add(CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName));
+            args.Add(CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName));
           }
 
           break;
@@ -305,7 +305,7 @@ internal static partial class HandlerInvokerEmitter
         case BindingSource.Option:
         case BindingSource.Flag:
         case BindingSource.CatchAll:
-          args.Add(CSharpIdentifierUtils.EscapeIfKeyword(parameterBinding.ParameterName));
+          args.Add(CSharpIdentifierUtils.BindingLocal(parameterBinding.ParameterName));
           break;
 
         case BindingSource.Service:

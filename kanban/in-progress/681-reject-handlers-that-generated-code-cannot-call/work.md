@@ -26,7 +26,7 @@ Reject handlers that generated code cannot call
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 A temporary Roslyn compilation against the original generator confirmed both findings. A static local function produced NURU_H004 as a warning and CS0117 in NuruGenerated.g.cs. A public method on a private nested class produced CS0122 without a Nuru diagnostic. A private method produced the warning and CS0122. The accessible nested control compiled. The temporary probe was removed.
@@ -36,6 +36,13 @@ Task 680 already omits an app with an extraction error. Raising H004 to an error
 ## Results
 
 NURU_H004 now stops generation for apps that register a local function or an inaccessible method group. Both bare and qualified references use Roslyn to check method and containing type accessibility, with an explicit check for file-local types. Local functions get their own message. H001, H003 and the AOT example now recommend handlers that generated code can call. Test projects now report H004 at compile time so invalid handlers cannot silently skip generation and fail at runtime.
+
+### Review disposition
+
+- Outcome: accepted-exceptions after 2 rounds, 0 open. Roster: general (effort 2 in round 1, effort 1 in round 2).
+- M1 (suggestion): fixed in 2253d98d8. The test projects no longer suppress NURU_H004.
+- M2 (nit): wontfix. The local function example in `documentation/user/features/configuration.md` did not compile before this change, and the card limits edits to what it names. It needs a follow-up card.
+- Trail: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
 
 ### How to validate
 

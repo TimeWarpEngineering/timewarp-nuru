@@ -27,6 +27,7 @@
 - Confirmed the optional-state reset against positional indexing in the matcher, the separate raw checks and the parallel binding walks before editing.
 - Kept public PatternParser errors and their source spans. Generator extraction requests syntax only. Both consumers use the same ordering, name, alias, separator and catch-all rules.
 - Corrected the second-optional fixture to give --mode its own value. Fixed two TWA0023 lambda names so the existing raw parser tests could run standalone.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T08:09:26Z
 
 ## Results
 

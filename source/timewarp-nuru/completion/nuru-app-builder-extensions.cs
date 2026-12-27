@@ -7,7 +7,7 @@
 // and emits the completion routes and provider. The configure callback is a runtime delegate: it
 // is stored on the builder and replayed by the generated code through ConfigureCompletionRegistry
 // so user-registered completion sources populate the built app's registry.
-// The EndpointBuilder overloads exist so EnableCompletion can follow Map(...) without an explicit
+// The EndpointBuilder overload exists so EnableCompletion can follow Map(...) without an explicit
 // Done().
 // - EnableCompletion registers __complete {index:int} {*words}, --generate-completion {shell},
 //   --install-completion {shell?} and the --dry-run form of it.
@@ -25,30 +25,19 @@ namespace TimeWarp.Nuru;
 
 public static class NuruAppBuilderCompletionExtensions
 {
-  public static TBuilder EnableCompletion<TBuilder>(
-    this EndpointBuilder<TBuilder> endpointBuilder,
+  public static NuruAppBuilder EnableCompletion(
+    this EndpointBuilder<NuruAppBuilder> endpointBuilder,
     string? appName = null,
     Action<CompletionSourceRegistry>? configure = null)
-    where TBuilder : NuruAppBuilder
   {
     ArgumentNullException.ThrowIfNull(endpointBuilder);
     return endpointBuilder.Builder.EnableCompletion(appName, configure);
   }
 
   public static NuruAppBuilder EnableCompletion(
-    this EndpointBuilder endpointBuilder,
+    this NuruAppBuilder builder,
     string? appName = null,
     Action<CompletionSourceRegistry>? configure = null)
-  {
-    ArgumentNullException.ThrowIfNull(endpointBuilder);
-    return endpointBuilder.Builder.EnableCompletion(appName, configure);
-  }
-
-  public static TBuilder EnableCompletion<TBuilder>(
-    this TBuilder builder,
-    string? appName = null,
-    Action<CompletionSourceRegistry>? configure = null)
-    where TBuilder : NuruAppBuilder
   {
     ArgumentNullException.ThrowIfNull(builder);
 

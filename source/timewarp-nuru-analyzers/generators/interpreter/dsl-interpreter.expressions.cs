@@ -74,7 +74,7 @@ public sealed partial class DslInterpreter
   private object? EvaluateMemberAccess(MemberAccessExpressionSyntax memberAccessExpressionSyntax)
   {
     object? receiver = EvaluateExpression(memberAccessExpressionSyntax.Expression);
-    if (receiver is IIrRouteBuilder irRouteBuilder && memberAccessExpressionSyntax.Name.Identifier.ValueText == "Builder"
+    if (receiver is IrRouteBuilder irRouteBuilder && memberAccessExpressionSyntax.Name.Identifier.ValueText == "Builder"
         && SemanticModel.GetSymbolInfo(memberAccessExpressionSyntax, CancellationToken).Symbol is IPropertySymbol
           { ContainingType.Name: "EndpointBuilder" })
     {
@@ -171,7 +171,7 @@ public sealed partial class DslInterpreter
     if (!IsDslBuilderMethod(invocationExpressionSyntax))
       return HandleNonDslMethod(invocationExpressionSyntax, receiver, methodName);
 
-    if (receiver is IIrRouteBuilder irRouteBuilder && methodName is "Map" or "EnableCompletion")
+    if (receiver is IrRouteBuilder irRouteBuilder && methodName is "Map" or "EnableCompletion")
       receiver = TryDoneRoute(invocationExpressionSyntax, irRouteBuilder);
 
     return methodName switch
@@ -261,7 +261,7 @@ public sealed partial class DslInterpreter
     object? receiver,
     string methodName)
   {
-    if (receiver is IIrRouteSource or IIrRouteBuilder or IIrGroupBuilder or IIrAppBuilder)
+    if (receiver is IrRouteSource or IrRouteBuilder)
     {
       throw new InvalidOperationException(
         $"Unrecognized DSL method: {methodName}. " +
@@ -290,7 +290,7 @@ public sealed partial class DslInterpreter
 
     string typeName = containingNamedTypeSymbol.Name;
     return typeName is "NuruAppBuilder"
-        or "EndpointBuilder" or "GroupBuilder" or "GroupEndpointBuilder"
+        or "EndpointBuilder" or "GroupBuilder"
         or "NuruApp" or "NuruAppBuilderExtensions" or "NuruAppBuilderCompletionExtensions"
         or "NuruMcpAppBuilderExtensions" or "NuruDaemonAppBuilderExtensions";
   }

@@ -26,7 +26,7 @@ public sealed partial class DslInterpreter
 {
   private object? DispatchConfigureHelp(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
         $"ConfigureHelp() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
@@ -36,15 +36,17 @@ public sealed partial class DslInterpreter
     if (argumentListSyntax?.Arguments.Count > 0)
     {
       BuilderOptionReader builderOptionReader = new(SemanticModel, ReportUnreadable, CancellationToken);
-      return irAppBuilder.ConfigureHelp(HelpOptionsExtractor.Extract(argumentListSyntax.Arguments[0].Expression, builderOptionReader));
+      irAppBuilder.ConfigureHelp(HelpOptionsExtractor.Extract(argumentListSyntax.Arguments[0].Expression, builderOptionReader));
+      return irAppBuilder;
     }
 
-    return irAppBuilder.ConfigureHelp(HelpModel.DefaultHelpModel);
+    irAppBuilder.ConfigureHelp(HelpModel.DefaultHelpModel);
+    return irAppBuilder;
   }
 
   private object? DispatchAddRepl(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
         $"AddRepl() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
@@ -54,35 +56,39 @@ public sealed partial class DslInterpreter
     if (argumentListSyntax?.Arguments.Count > 0)
     {
       BuilderOptionReader builderOptionReader = new(SemanticModel, ReportUnreadable, CancellationToken);
-      return irAppBuilder.AddRepl(ReplOptionsExtractor.Extract(argumentListSyntax.Arguments[0].Expression, builderOptionReader));
+      irAppBuilder.AddRepl(ReplOptionsExtractor.Extract(argumentListSyntax.Arguments[0].Expression, builderOptionReader));
+      return irAppBuilder;
     }
 
-    return irAppBuilder.AddRepl();
+    irAppBuilder.AddRepl();
+    return irAppBuilder;
   }
 
   private static object? DispatchAddConfiguration(object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException("AddConfiguration() must be called on an app builder.");
     }
 
-    return irAppBuilder.AddConfiguration();
+    irAppBuilder.AddConfiguration();
+    return irAppBuilder;
   }
 
   private static object? DispatchAddCheckUpdatesRoute(object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException("AddCheckUpdatesRoute() must be called on an app builder.");
     }
 
-    return irAppBuilder.AddCheckUpdatesRoute();
+    irAppBuilder.AddCheckUpdatesRoute();
+    return irAppBuilder;
   }
 
   private object? DispatchAddMcpRoute(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
         $"AddMcpRoute() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
@@ -92,12 +98,13 @@ public sealed partial class DslInterpreter
     string? groupFilter = ExtractConstantArgument<string>(invocationExpressionSyntax, 1, "groupFilter", "AddMcpRoute");
     int contentFormat = ExtractConstantArgument<int?>(invocationExpressionSyntax, 2, "nuruMcpContentFormat", "AddMcpRoute") ?? 0;
 
-    return irAppBuilder.AddMcpRoute(new McpRouteModel(instructions, groupFilter, contentFormat));
+    irAppBuilder.AddMcpRoute(new McpRouteModel(instructions, groupFilter, contentFormat));
+    return irAppBuilder;
   }
 
   private object? DispatchAddServeRoute(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
         $"AddServeRoute() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
@@ -108,7 +115,8 @@ public sealed partial class DslInterpreter
     bool autoStart = ExtractConstantArgument<bool?>(invocationExpressionSyntax, 2, "autoStart", "AddServeRoute") ?? false;
     bool exclusiveCalls = ExtractConstantArgument<bool?>(invocationExpressionSyntax, 3, "exclusiveCalls", "AddServeRoute") ?? false;
 
-    return irAppBuilder.AddServeRoute(new ServeRouteModel(socketPath, idleTimeoutSeconds, autoStart, exclusiveCalls));
+    irAppBuilder.AddServeRoute(new ServeRouteModel(socketPath, idleTimeoutSeconds, autoStart, exclusiveCalls));
+    return irAppBuilder;
   }
 
   private T? ExtractConstantArgument<T>(InvocationExpressionSyntax invocationExpressionSyntax, int index, string parameterName, string methodName)
@@ -139,7 +147,7 @@ public sealed partial class DslInterpreter
 
   private object? DispatchConfigureServices(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
         $"ConfigureServices() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");

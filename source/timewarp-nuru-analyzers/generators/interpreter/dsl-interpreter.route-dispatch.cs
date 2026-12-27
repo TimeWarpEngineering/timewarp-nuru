@@ -16,7 +16,7 @@ public sealed partial class DslInterpreter
 {
   private object? DispatchDiscoverEndpoints(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
         "DiscoverEndpoints() must be called on an app builder.");
@@ -42,7 +42,8 @@ public sealed partial class DslInterpreter
         ReportUnreadable(argumentSyntax.Expression, "DiscoverEndpoints requires individual typeof expressions");
       }
 
-      return irAppBuilder.DiscoverEndpoints(typeNamesBuilder.ToImmutable());
+      irAppBuilder.DiscoverEndpoints(typeNamesBuilder.ToImmutable());
+      return irAppBuilder;
     }
 
     LocationInfo? callLocationInfo = invocationExpressionSyntax.Expression is MemberAccessExpressionSyntax memberAccessExpressionSyntax
@@ -51,12 +52,13 @@ public sealed partial class DslInterpreter
           TextSpan.FromBounds(memberAccessExpressionSyntax.Name.SpanStart, invocationExpressionSyntax.Span.End)))
       : LocationInfo.CreateFrom(invocationExpressionSyntax.GetLocation());
 
-    return irAppBuilder.DiscoverEndpoints(callLocationInfo);
+    irAppBuilder.DiscoverEndpoints(callLocationInfo);
+    return irAppBuilder;
   }
 
   private object? DispatchMapEndpoint(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
         $"Map<T>() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
@@ -69,7 +71,8 @@ public sealed partial class DslInterpreter
         $"Map<T>() requires a type argument. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    return irAppBuilder.MapEndpoint(typeName);
+    irAppBuilder.MapEndpoint(typeName);
+    return irAppBuilder;
   }
 
   private string? ExtractGenericTypeArgument(InvocationExpressionSyntax invocationExpressionSyntax)
@@ -92,7 +95,7 @@ public sealed partial class DslInterpreter
 
   private object? DispatchMap(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrRouteSource irRouteSource)
+    if (receiver is not IrRouteSource irRouteSource)
     {
       throw new InvalidOperationException(
         $"Map() must be called on an app or group builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
@@ -123,7 +126,7 @@ public sealed partial class DslInterpreter
       }
     }
 
-    return irRouteSource.Map(pattern);
+    return irRouteSource.Map(pattern, patternParseResult);
   }
 
   private static Location GetPatternLocation(InvocationExpressionSyntax invocationExpressionSyntax)
@@ -174,7 +177,7 @@ public sealed partial class DslInterpreter
 
   private object? DispatchWithGroupPrefix(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrRouteSource irRouteSource)
+    if (receiver is not IrRouteSource irRouteSource)
     {
       throw new InvalidOperationException(
         $"WithGroupPrefix() must be called on an app or group builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
@@ -192,7 +195,7 @@ public sealed partial class DslInterpreter
 
   private object? DispatchWithHandler(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrRouteBuilder irRouteBuilder)
+    if (receiver is not IrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException(
         $"WithHandler() must be called on a route builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
@@ -224,36 +227,42 @@ public sealed partial class DslInterpreter
   {
     string? description = ExtractStringArgument(invocationExpressionSyntax);
 
-    return receiver switch
+    if (receiver is IrAppBuilder irAppBuilder)
     {
-      IIrRouteBuilder irRouteBuilder => irRouteBuilder.WithDescription(description ?? ""),
-      IIrAppBuilder irAppBuilder => irAppBuilder.WithDescription(description ?? ""),
-      _ => throw new InvalidOperationException(
-        $"WithDescription() must be called on an app or route builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}")
-    };
+      irAppBuilder.WithDescription(description ?? "");
+      return irAppBuilder;
+    }
+
+    if (receiver is IrRouteBuilder irRouteBuilder)
+      return irRouteBuilder.WithDescription(description ?? "");
+
+    throw new InvalidOperationException(
+      $"WithDescription() must be called on an app or route builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
   }
 
   private object? DispatchWithName(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
         $"WithName() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
     string? name = ExtractStringArgument(invocationExpressionSyntax);
-    return irAppBuilder.WithName(name ?? "");
+    irAppBuilder.WithName(name ?? "");
+    return irAppBuilder;
   }
 
   private object? DispatchWithAiPrompt(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
         $"WithAiPrompt() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
     string? aiPrompt = ExtractStringArgument(invocationExpressionSyntax);
-    return irAppBuilder.WithAiPrompt(aiPrompt ?? "");
+    irAppBuilder.WithAiPrompt(aiPrompt ?? "");
+    return irAppBuilder;
   }
 }

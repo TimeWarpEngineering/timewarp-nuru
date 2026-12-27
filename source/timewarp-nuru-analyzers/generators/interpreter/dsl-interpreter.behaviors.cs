@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// - Dispatchers turn a builder call into an IIrAppBuilder call. UseTelemetry hands its lambda to
+// - Dispatchers turn a builder call into an IrAppBuilder call. UseTelemetry hands its lambda to
 //   TelemetryOptionsExtractor with CollectedDiagnostics, so an option the generator cannot read reports
 //   NURU_T001 / NURU_T002 instead of being dropped in silence.
 // - AddTypeConverter reads ConstraintAlias and TargetType from the converter source
@@ -28,7 +28,7 @@ public sealed partial class DslInterpreter
 {
   private object? DispatchAddBehavior(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
         $"AddBehavior() must be called on an app builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
@@ -64,7 +64,8 @@ public sealed partial class DslInterpreter
               order: 0,
               constructorDependenciesEquatableArray: constructorDeps);
 
-        return irAppBuilder.AddBehavior(behaviorDefinition);
+        irAppBuilder.AddBehavior(behaviorDefinition);
+        return irAppBuilder;
       }
     }
 
@@ -119,17 +120,17 @@ public sealed partial class DslInterpreter
 
   private static object? DispatchUseTerminal(object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException("UseTerminal() must be called on an app builder.");
     }
 
-    return irAppBuilder.UseTerminal();
+    return irAppBuilder;
   }
 
   private object? DispatchUseTelemetry(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException("UseTelemetry() must be called on an app builder.");
     }
@@ -140,60 +141,67 @@ public sealed partial class DslInterpreter
       TelemetryModel? customOptionsTelemetryModel = TelemetryOptionsExtractor.Extract(invocationExpressionSyntax, SemanticModel, CollectedDiagnostics, CancellationToken);
       if (customOptionsTelemetryModel is not null)
       {
-        return irAppBuilder.UseTelemetry(customOptionsTelemetryModel);
+        irAppBuilder.UseTelemetry(customOptionsTelemetryModel);
+        return irAppBuilder;
       }
     }
 
-    return irAppBuilder.UseTelemetry();
+    irAppBuilder.UseTelemetry();
+    return irAppBuilder;
   }
 
   private static object? DispatchUseMicrosoftDependencyInjection(object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException("UseMicrosoftDependencyInjection() must be called on an app builder.");
     }
 
-    return irAppBuilder.UseMicrosoftDependencyInjection();
+    irAppBuilder.UseMicrosoftDependencyInjection();
+    return irAppBuilder;
   }
 
   private static object? DispatchUseDirectInvoke(object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
       throw new InvalidOperationException("UseDirectInvoke() must be called on an app builder.");
 
-    return irAppBuilder.UseDirectInvoke();
+    irAppBuilder.UseDirectInvoke();
+    return irAppBuilder;
   }
 
   private static object? DispatchUseVerbatimRendererOutput(object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
       throw new InvalidOperationException("UseVerbatimRendererOutput() must be called on an app builder.");
 
-    return irAppBuilder.UseVerbatimRendererOutput();
+    irAppBuilder.UseVerbatimRendererOutput();
+    return irAppBuilder;
   }
 
   private static object? DispatchUseProblemRendererForErrors(object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
       throw new InvalidOperationException("UseProblemRendererForErrors() must be called on an app builder.");
 
-    return irAppBuilder.UseProblemRendererForErrors();
+    irAppBuilder.UseProblemRendererForErrors();
+    return irAppBuilder;
   }
 
   private static object? DispatchEnableCompletion(object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException("EnableCompletion() must be called on an app builder.");
     }
 
-    return irAppBuilder.EnableCompletion();
+    irAppBuilder.EnableCompletion();
+    return irAppBuilder;
   }
 
   private object? DispatchAddTypeConverter(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrAppBuilder irAppBuilder)
+    if (receiver is not IrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException("AddTypeConverter() must be called on an app builder.");
     }
@@ -237,7 +245,8 @@ public sealed partial class DslInterpreter
         TargetTypeName: targetTypeName,
         ConstraintAlias: constraintAlias);
 
-      return irAppBuilder.AddTypeConverter(customConverterDefinition);
+      irAppBuilder.AddTypeConverter(customConverterDefinition);
+      return irAppBuilder;
     }
 
     ReportUnreadable(invocationExpressionSyntax.ArgumentList, "AddTypeConverter requires a converter construction");

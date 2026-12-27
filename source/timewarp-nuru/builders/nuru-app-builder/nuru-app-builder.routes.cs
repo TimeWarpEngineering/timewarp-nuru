@@ -22,15 +22,15 @@
 
 namespace TimeWarp.Nuru;
 
-public partial class NuruAppBuilder
+public sealed partial class NuruAppBuilder
 {
-  public virtual NuruAppBuilder AddRepl()
+  public NuruAppBuilder AddRepl()
   {
     ReplOptions ??= new ReplOptions();
     return this;
   }
 
-  public virtual NuruAppBuilder AddRepl(Action<ReplOptions> configureOptions)
+  public NuruAppBuilder AddRepl(Action<ReplOptions> configureOptions)
   {
     ArgumentNullException.ThrowIfNull(configureOptions);
     ReplOptions replOptions = new();
@@ -39,36 +39,36 @@ public partial class NuruAppBuilder
     return this;
   }
 
-  public virtual EndpointBuilder<NuruAppBuilder> Map(string pattern)
+  public EndpointBuilder<NuruAppBuilder> Map(string pattern)
   {
     _ = pattern;
     return new EndpointBuilder<NuruAppBuilder>(this);
   }
 
-  public virtual NuruAppBuilder AddTypeConverter(IRouteTypeConverter routeTypeConverter)
+  public NuruAppBuilder AddTypeConverter(IRouteTypeConverter routeTypeConverter)
   {
     _ = routeTypeConverter;
     return this;
   }
 
-  public virtual GroupBuilder<NuruAppBuilder> WithGroupPrefix(string prefix)
+  public GroupBuilder<NuruAppBuilder> WithGroupPrefix(string prefix)
   {
     _ = prefix;
     return new GroupBuilder<NuruAppBuilder>(this);
   }
 
-  public virtual NuruAppBuilder DiscoverEndpoints()
+  public NuruAppBuilder DiscoverEndpoints()
   {
     return this;
   }
 
-  public virtual NuruAppBuilder DiscoverEndpoints(params Type[] groupTypes)
+  public NuruAppBuilder DiscoverEndpoints(params Type[] groupTypes)
   {
     _ = groupTypes;
     return this;
   }
 
-  public virtual NuruAppBuilder Map<TEndpoint>() where TEndpoint : class
+  public NuruAppBuilder Map<TEndpoint>() where TEndpoint : class
   {
     return this;
   }

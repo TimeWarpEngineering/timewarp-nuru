@@ -27,7 +27,7 @@ public sealed partial class DslInterpreter
 {
   private object? DispatchWithAlias(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrRouteBuilder irRouteBuilder)
+    if (receiver is not IrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException(
         $"WithAlias() must be called on a route builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
@@ -45,7 +45,7 @@ public sealed partial class DslInterpreter
 
   private object? DispatchWithExample(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrRouteBuilder irRouteBuilder)
+    if (receiver is not IrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException(
         $"WithExample() must be called on a route builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
@@ -80,7 +80,7 @@ public sealed partial class DslInterpreter
 
   private object? DispatchImplements(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is not IIrRouteBuilder irRouteBuilder)
+    if (receiver is not IrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException(
         $"Implements<T>() must be called on a route builder. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
@@ -98,7 +98,7 @@ public sealed partial class DslInterpreter
 
   private static object? DispatchAsQuery(object? receiver)
   {
-    if (receiver is not IIrRouteBuilder irRouteBuilder)
+    if (receiver is not IrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException("AsQuery() must be called on a route builder.");
     }
@@ -108,7 +108,7 @@ public sealed partial class DslInterpreter
 
   private static object? DispatchAsCommand(object? receiver)
   {
-    if (receiver is not IIrRouteBuilder irRouteBuilder)
+    if (receiver is not IrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException("AsCommand() must be called on a route builder.");
     }
@@ -118,7 +118,7 @@ public sealed partial class DslInterpreter
 
   private static object? DispatchAsIdempotentCommand(object? receiver)
   {
-    if (receiver is not IIrRouteBuilder irRouteBuilder)
+    if (receiver is not IrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException("AsIdempotentCommand() must be called on a route builder.");
     }
@@ -128,7 +128,7 @@ public sealed partial class DslInterpreter
 
   private static object? DispatchLocalOnly(object? receiver)
   {
-    if (receiver is not IIrRouteBuilder irRouteBuilder)
+    if (receiver is not IrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException("LocalOnly() must be called on a route builder.");
     }
@@ -138,7 +138,7 @@ public sealed partial class DslInterpreter
 
   private static object? DispatchExclusive(object? receiver)
   {
-    if (receiver is not IIrRouteBuilder irRouteBuilder)
+    if (receiver is not IrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException("Exclusive() must be called on a route builder.");
     }
@@ -150,13 +150,13 @@ public sealed partial class DslInterpreter
   {
     return receiver switch
     {
-      IIrRouteBuilder irRouteBuilder => TryDoneRoute(invocationExpressionSyntax, irRouteBuilder),
-      IIrGroupBuilder irGroupBuilder => irGroupBuilder.Done(),
+      IrRouteBuilder irRouteBuilder => TryDoneRoute(invocationExpressionSyntax, irRouteBuilder),
+      IrGroupBuilder irGroupBuilder => irGroupBuilder.Done(),
       _ => throw new InvalidOperationException("Done() must be called on a route or group builder.")
     };
   }
 
-  private object? TryDoneRoute(Microsoft.CodeAnalysis.SyntaxNode syntaxNode, IIrRouteBuilder irRouteBuilder)
+  private object? TryDoneRoute(Microsoft.CodeAnalysis.SyntaxNode syntaxNode, IrRouteBuilder irRouteBuilder)
   {
     try
     {
@@ -168,13 +168,13 @@ public sealed partial class DslInterpreter
         DiagnosticDescriptors.ParameterNameMismatchDiagnosticDescriptor,
         syntaxNode.GetLocation(),
         handlerParameterMismatchException.ParameterName, handlerParameterMismatchException.AvailableSegments));
-      return irRouteBuilder.DoneParent;
+      return irRouteBuilder.ParentIrRouteSource;
     }
   }
 
   private object? DispatchBuild(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (receiver is IIrRouteBuilder irRouteBuilder)
+    if (receiver is IrRouteBuilder irRouteBuilder)
     {
       receiver = TryDoneRoute(invocationExpressionSyntax, irRouteBuilder);
     }
@@ -194,20 +194,20 @@ public sealed partial class DslInterpreter
 
   private BuildInterceptSite? ExtractBuildInterceptSite(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    if (SemanticModel.GetSymbolInfo(invocationExpressionSyntax, CancellationToken).Symbol is not IMethodSymbol { ContainingType: INamedTypeSymbol containingNamedTypeSymbol })
+    if (SemanticModel.GetSymbolInfo(invocationExpressionSyntax, CancellationToken).Symbol is not IMethodSymbol { ReceiverType: INamedTypeSymbol receiverNamedTypeSymbol })
       return null;
 
     InterceptSiteModel? interceptSiteModel = InterceptSiteExtractor.Extract(SemanticModel, invocationExpressionSyntax);
     return interceptSiteModel is null
       ? null
-      : new BuildInterceptSite(interceptSiteModel, containingNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+      : new BuildInterceptSite(interceptSiteModel, receiverNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
   }
 
   private object? DispatchRunAsyncCall(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
     IrAppBuilder? irAppBuilder = receiver switch
     {
-      BuiltAppMarker builtAppMarker => (IrAppBuilder)builtAppMarker.IrAppBuilder,
+      BuiltAppMarker builtAppMarker => builtAppMarker.IrAppBuilder,
       IrAppBuilder builderIrAppBuilder => builderIrAppBuilder,
       _ => null
     };
@@ -231,7 +231,7 @@ public sealed partial class DslInterpreter
   {
     IrAppBuilder? irAppBuilder = receiver switch
     {
-      BuiltAppMarker builtAppMarker => (IrAppBuilder)builtAppMarker.IrAppBuilder,
+      BuiltAppMarker builtAppMarker => builtAppMarker.IrAppBuilder,
       IrAppBuilder builderIrAppBuilder => builderIrAppBuilder,
       _ => null
     };

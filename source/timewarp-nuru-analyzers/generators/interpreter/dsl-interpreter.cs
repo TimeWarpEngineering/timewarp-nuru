@@ -9,7 +9,7 @@
 // - Uses SemanticModel for accurate type resolution
 // - Evaluates expressions recursively with variable resolution
 // - Dispatches to IR builders based on method name
-// - Uses marker interfaces (IIrRouteSource, IIrAppBuilder, IIrGroupBuilder, IIrRouteBuilder)
+// - Dispatches Map and WithGroupPrefix through the shared IrRouteSource base
 //   for polymorphic dispatch without explicit type enumeration
 // - Fails fast on unrecognized DSL methods
 // - State (VariableState, BuiltApps, BuildCalls, CollectedDiagnostics, BoundEntryPointCalls, AppAssignments)
@@ -155,8 +155,8 @@ public sealed partial class DslInterpreter
 
   private sealed record AppAssignment(SyntaxTree SyntaxTree, int Position, IrAppBuilder? IrAppBuilder);
 
-  private sealed class BuiltAppMarker(IIrAppBuilder irAppBuilder)
+  private sealed class BuiltAppMarker(IrAppBuilder irAppBuilder)
   {
-    public IIrAppBuilder IrAppBuilder { get; } = irAppBuilder;
+    public IrAppBuilder IrAppBuilder { get; } = irAppBuilder;
   }
 }

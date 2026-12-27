@@ -150,7 +150,7 @@ public sealed partial class DslInterpreter
       IrAppBuilder? irAppBuilder = value switch
       {
         IrAppBuilder builderIrAppBuilder => builderIrAppBuilder,
-        BuiltAppMarker builtAppMarker => (IrAppBuilder)builtAppMarker.IrAppBuilder,
+        BuiltAppMarker builtAppMarker => builtAppMarker.IrAppBuilder,
         _ => null
       };
 

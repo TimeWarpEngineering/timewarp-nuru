@@ -13,35 +13,9 @@
 
 namespace TimeWarp.Nuru.Generators;
 
-public sealed class IrGroupBuilder<TParent> : IIrGroupBuilder
+internal sealed class IrGroupBuilder(IrRouteSource parentIrRouteSource, string accumulatedPrefix) : IrRouteSource(accumulatedPrefix)
 {
-  private readonly TParent Parent;
-  private readonly string AccumulatedPrefix;
-  private readonly Action<RouteDefinition> RegisterRoute;
+  internal override Action<RouteDefinition> RegisterRoute { get; } = parentIrRouteSource.RegisterRoute;
 
-  internal IrGroupBuilder(
-    TParent parent,
-    string accumulatedPrefix,
-    Action<RouteDefinition> registerRoute)
-  {
-    Parent = parent;
-    AccumulatedPrefix = accumulatedPrefix;
-    RegisterRoute = registerRoute;
-  }
-
-  public IIrRouteBuilder Map(string pattern)
-  {
-    PatternParseResult patternParseResult = PatternStringExtractor.ExtractSegmentsWithErrors(pattern);
-    return new IrRouteBuilder<IrGroupBuilder<TParent>>(this, pattern, patternParseResult.Segments, RegisterRoute, AccumulatedPrefix, patternParseResult.Success);
-  }
-
-  public IIrGroupBuilder WithGroupPrefix(string prefix)
-  {
-    string newPrefix = $"{AccumulatedPrefix} {prefix}";
-    return new IrGroupBuilder<IrGroupBuilder<TParent>>(this, newPrefix, RegisterRoute);
-  }
-
-  public TParent Done() => Parent;
-
-  object IIrGroupBuilder.Done() => Done()!;
+  public IrRouteSource Done() => parentIrRouteSource;
 }

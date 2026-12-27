@@ -15,12 +15,11 @@ namespace TimeWarp.Nuru;
 
 public static class NuruMcpAppBuilderExtensions
 {
-  public static TBuilder AddMcpRoute<TBuilder>(
-    this TBuilder builder,
+  public static NuruAppBuilder AddMcpRoute(
+    this NuruAppBuilder builder,
     string? instructions = null,
     string? groupFilter = null,
     NuruMcpContentFormat nuruMcpContentFormat = NuruMcpContentFormat.Text)
-    where TBuilder : NuruAppBuilder
   {
     _ = instructions;
     _ = groupFilter;

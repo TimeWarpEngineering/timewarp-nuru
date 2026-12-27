@@ -8,7 +8,7 @@
 // Exclusive, Implements<T>), so no route table is built at runtime; that keeps routing AOT-safe.
 // Arguments such as the handler delegate and the Implements<T> configure lambda are inspected,
 // never invoked.
-// TBuilder lets derived builders keep their own type through the chain. Done(), the implicit
+// TBuilder is the app or enclosing group. Done(), the implicit
 // conversion to TBuilder, and the forwarded Map and Build members let a chain continue with the
 // next route or finish without an explicit Done().
 // The constructor is internal so that only a builder's Map call can create an endpoint builder.
@@ -25,8 +25,8 @@
 
 namespace TimeWarp.Nuru;
 
-public class EndpointBuilder<TBuilder>
-  where TBuilder : NuruAppBuilder
+public sealed class EndpointBuilder<TBuilder>
+  where TBuilder : class
 {
   private readonly TBuilder ParentBuilder;
 
@@ -93,21 +93,9 @@ public class EndpointBuilder<TBuilder>
     return this;
   }
 
-  public EndpointBuilder<NuruAppBuilder> Map(string pattern) =>
-    ParentBuilder.Map(pattern);
-
-  public NuruApp Build() => ParentBuilder.Build();
-
   public TBuilder Builder => ParentBuilder;
 
 #pragma warning disable CA2225, CA1062 // Implicit conversion provides better fluent API ergonomics
   public static implicit operator TBuilder(EndpointBuilder<TBuilder> endpointBuilder) => endpointBuilder.ParentBuilder;
 #pragma warning restore CA2225, CA1062
-}
-
-public sealed class EndpointBuilder : EndpointBuilder<NuruAppBuilder>
-{
-  internal EndpointBuilder(NuruAppBuilder nuruAppBuilder) : base(nuruAppBuilder)
-  {
-  }
 }

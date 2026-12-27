@@ -54,6 +54,40 @@ namespace TimeWarp.Nuru.Tests.Routing
       testTerminal.Output.ShouldContain("stage:Dev");
     }
 
+    public static async Task Should_keep_null_defaults_for_integer_and_enum_options()
+    {
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
+        .Map("inspect --count? {count:int} --stage? {deploymentStage}")
+        .WithHandler((int? count = null, DeploymentStage? deploymentStage = null) =>
+          $"count:{count?.ToString(CultureInfo.InvariantCulture) ?? "null"},stage:{deploymentStage?.ToString() ?? "null"}")
+        .AsCommand().Done()
+        .Build();
+
+      (await nuruApp.RunAsync(["inspect"])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("count:null,stage:null");
+      (await nuruApp.RunAsync(["inspect", "--count", "0", "--stage", "Dev"])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("count:0,stage:Dev");
+    }
+
+    public static async Task Should_keep_null_default_with_registered_converter()
+    {
+      using TestTerminal testTerminal = new();
+      NuruApp nuruApp = NuruApp.CreateBuilder()
+        .UseTerminal(testTerminal)
+        .AddTypeConverter(new EnumTypeConverter<DeploymentStage>())
+        .Map("target --stage? {deploymentStage:DeploymentStage}")
+        .WithHandler((DeploymentStage? deploymentStage = null) => $"stage:{deploymentStage?.ToString() ?? "null"}")
+        .AsCommand().Done()
+        .Build();
+
+      (await nuruApp.RunAsync(["target"])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("stage:null");
+      (await nuruApp.RunAsync(["target", "--stage", "Prod"])).ShouldBe(0);
+      testTerminal.Output.ShouldContain("stage:Prod");
+    }
+
     public static async Task Should_default_an_optional_option_value_in_argv_and_json()
     {
       using TestTerminal testTerminal = new();

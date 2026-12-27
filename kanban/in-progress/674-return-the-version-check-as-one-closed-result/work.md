@@ -88,9 +88,10 @@ Expect the shared suite to compile without ReleasePipeline. A simulated nuget.or
 
 ### Review disposition
 
-Clean after 2 rounds (effort 3, general reviewer). Final counts are 0 open, 4 fixed (3 suggestions, 1 nit) and 0 wontfix. Round 2 read the fixes for M1–M4 and the merge of origin/master, and raised nothing new. The framework and both rounds are under `review/`.
+Clean after 3 rounds (general reviewer). Final counts are 0 open, 4 fixed (3 suggestions, 1 nit) and 0 wontfix. Round 2 read the fixes for M1–M4 and the merge of origin/master, and raised nothing new. Round 3 read the PR 504 CI fix (b46b0050a), which moves the release gate assertions to the standalone suite without dropping any, and raised nothing new. The framework and all rounds are under `review/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Done
+- Round 3: Done

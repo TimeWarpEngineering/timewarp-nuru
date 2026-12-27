@@ -1,0 +1,23 @@
+## Goal (implementer restatement)
+
+- `dev doctor` asks for the GitHub Packages feed only in repositories that declare it.
+- Confirm first that RR-devcli-04 still holds at the source and credential checks and in the doctor Design.
+- Run both checks only when `PackageFeedsResolver` returns GitHub Packages or the checkout's `nuget.config` lists the feed.
+- Correct the Design sentence about missing credentials.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+Confirmed RR-devcli-04 against the claimed tree. Both checks run unconditionally and the Design explicitly describes failing even for nuget.org alone. The card approves changing that behavior.
+
+## Results
+
+`dev doctor` now checks the TimeWarp GitHub Packages source and credential only when the checkout declares the feed in `checkVersionConfig.feeds` or its own NuGet sources. A user-level source alone leaves both checks passing as not applicable, with no token lookup or automatic fix. Declared feeds retain the existing source and credential remedies.
+
+### How to validate
+
+- Smoke — Run the focused test file below against its temporary checkouts.
+- Expect — Default feeds pass both checks as not applicable with or without a checkout clear. A declared publishing feed still warns on a missing source. A checkout source added after a clear uses the stored credential.
+- `./bin/dev build` passed with zero warnings and errors.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/doctor-03-checks.cs` passed all 18 tests after correcting TWA0023 names and removing a redundant inline comment flagged by TWA0053.
+- `ganda repo audit --fix` passed 47 checks with 0 failures and 3 warnings. The report noted a concurrent task 716, a task store read failure and 32 unmatched written paths.

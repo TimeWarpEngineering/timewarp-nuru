@@ -9,7 +9,7 @@
 // - Every configuration method returns this builder so calls chain.
 // - AddExtensionMethodCall records service extension calls the generator cannot analyze, for the NURU052
 //   warning.
-// - SetConfigureServicesBody keeps the raw ConfigureServices lambda body; with
+// - AddConfigureServicesBody keeps the raw ConfigureServices lambda body; with
 //   UseMicrosoftDependencyInjection the user's delegate is invoked at runtime instead of replaying the
 //   extracted registrations.
 // - DiscoverEndpoints(LocationInfo) takes the location of the DiscoverEndpoints() call so NURU_A003 can
@@ -72,7 +72,7 @@ public interface IIrAppBuilder : IIrRouteSource
 
   IIrAppBuilder UseProblemRendererForErrors();
 
-  IIrAppBuilder SetConfigureServicesBody(string lambdaBody);
+  IIrAppBuilder AddConfigureServicesBody(string lambdaBody);
 
   IIrAppBuilder EnableCompletion();
 

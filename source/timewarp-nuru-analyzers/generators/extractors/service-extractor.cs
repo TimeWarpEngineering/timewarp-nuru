@@ -187,6 +187,9 @@ internal static partial class ServiceExtractor
 
     if (ServiceRegistrationMethods.IsSpecialCased(methodName))
     {
+      if (methodName == "AddHttpClient" && ExtractHttpClientConfiguration(invocationExpressionSyntax, semanticModel, cancellationToken) is not null)
+        return;
+
       extensionMethods.Add(new ExtensionMethodCall(methodName, LocationInfo.CreateFrom(invocationExpressionSyntax.GetLocation())));
       return;
     }

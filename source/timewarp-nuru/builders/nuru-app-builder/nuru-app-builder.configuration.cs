@@ -14,8 +14,7 @@
 //   appsettings.{Environment}.json, {ApplicationName}.settings.json,
 //   {ApplicationName}.settings.{Environment}.json, user secrets (Development/DEBUG builds only;
 //   runfiles need #:property UserSecretsId=<guid>), environment variables, command line args.
-//   The resulting IConfiguration is injectable into handlers. In ConfigureServices((s, config) =>)
-//   config may be null when AddConfiguration was not called.
+//   The resulting IConfiguration is injectable into handlers.
 // - UseTelemetry(): when called the generator emits ActivitySource/Meter, TracerProvider and
 //   MeterProvider with OTLP export, command spans and metrics, and a flush when RunAsync completes.
 //   When not called none of it is generated, so OpenTelemetry packages stay fully AOT-trimmable.
@@ -47,11 +46,6 @@ public partial class NuruAppBuilder
   }
 
   public virtual NuruAppBuilder ConfigureServices(Action<IServiceCollection> configure)
-  {
-    return this;
-  }
-
-  public virtual NuruAppBuilder ConfigureServices(Action<IServiceCollection, IConfiguration?> configure)
   {
     return this;
   }

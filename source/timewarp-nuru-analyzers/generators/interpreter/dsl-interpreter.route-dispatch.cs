@@ -5,9 +5,8 @@
 #region Design
 // - DiscoverEndpoints with no arguments discovers all endpoints. NURU_A003 is reported at the method name,
 //   not at the start of the builder chain, so a #pragma on the DiscoverEndpoints() line suppresses it.
-// - DiscoverEndpoints with arguments takes only the typeof() expressions it can resolve to a named type.
-// - WithName is dispatched only after a semantic check that it is a DSL builder method, so unrelated methods
-//   of the same name (CustomKeyBindingProfile.WithName) are not misrouted.
+// - DiscoverEndpoints reports NURU_D001 for arguments it cannot resolve as individual typeof expressions.
+// - DispatchMethodCall checks the declaring type once before routing any DSL call by name.
 // - Map reports syntax errors. ModelValidator checks the completed route pattern.
 #endregion
 
@@ -36,8 +35,11 @@ public sealed partial class DslInterpreter
           {
             string typeName = namedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             typeNamesBuilder.Add(typeName);
+            continue;
           }
         }
+
+        ReportUnreadable(argumentSyntax.Expression, "DiscoverEndpoints requires individual typeof expressions");
       }
 
       return irAppBuilder.DiscoverEndpoints(typeNamesBuilder.ToImmutable());
@@ -175,8 +177,6 @@ public sealed partial class DslInterpreter
 
   private object? DispatchWithGroupPrefix(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (!IsDslBuilderMethod(invocationExpressionSyntax)) return null;
-
     if (receiver is not IIrRouteSource irRouteSource)
     {
       throw new InvalidOperationException(
@@ -225,8 +225,6 @@ public sealed partial class DslInterpreter
 
   private object? DispatchWithDescription(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (!IsDslBuilderMethod(invocationExpressionSyntax)) return null;
-
     string? description = ExtractStringArgument(invocationExpressionSyntax);
 
     return receiver switch
@@ -240,11 +238,6 @@ public sealed partial class DslInterpreter
 
   private object? DispatchWithName(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (!IsDslBuilderMethod(invocationExpressionSyntax))
-    {
-      return null;
-    }
-
     if (receiver is not IIrAppBuilder irAppBuilder)
     {
       throw new InvalidOperationException(
@@ -255,7 +248,7 @@ public sealed partial class DslInterpreter
     return irAppBuilder.WithName(name ?? "");
   }
 
-  private static object? DispatchWithAiPrompt(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
+  private object? DispatchWithAiPrompt(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
     if (receiver is not IIrAppBuilder irAppBuilder)
     {

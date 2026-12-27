@@ -103,7 +103,7 @@ public static class Rdi15ConfigureServicesHelper
 #pragma warning disable CA1848 // Use LoggerMessage delegates
   public static void ConfigureServicesWithLogging(IServiceCollection serviceCollection)
   {
-    serviceCollection.AddLogging(builder => builder.AddConsole());
+    serviceCollection.AddLogging(loggingBuilder => loggingBuilder.AddConsole());
     serviceCollection.AddSingleton<IRdi15ServiceWithLogger, Rdi15ServiceWithLogger>();
   }
 #pragma warning restore CA1848
@@ -127,13 +127,10 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
-        .ConfigureServices(services =>
-        {
-          services.AddSingleton<IRdi15Formatter, Rdi15Formatter>();
-          services.AddSingleton<IRdi15Greeter, Rdi15Greeter>();
-        })
+        .ConfigureServices(serviceCollection => serviceCollection.AddSingleton<IRdi15Formatter, Rdi15Formatter>())
+        .ConfigureServices(secondServiceCollection => secondServiceCollection.AddSingleton<IRdi15Greeter, Rdi15Greeter>())
         .Map("rdi15-greet {name}")
-          .WithHandler((string name, IRdi15Greeter greeter) => greeter.Greet(name))
+          .WithHandler((string name, IRdi15Greeter rdi15Greeter) => rdi15Greeter.Greet(name))
           .AsQuery()
           .Done()
         .Build();
@@ -151,14 +148,14 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddSingleton<IRdi15Formatter, Rdi15Formatter>();
-          services.AddSingleton<IRdi15Greeter, Rdi15Greeter>();
-          services.AddSingleton<IRdi15FancyGreeter, Rdi15FancyGreeter>();
+          serviceCollection.AddSingleton<IRdi15Formatter, Rdi15Formatter>();
+          serviceCollection.AddSingleton<IRdi15Greeter, Rdi15Greeter>();
+          serviceCollection.AddSingleton<IRdi15FancyGreeter, Rdi15FancyGreeter>();
         })
         .Map("rdi15-fancy {name}")
-          .WithHandler((string name, IRdi15FancyGreeter greeter) => greeter.FancyGreet(name))
+          .WithHandler((string name, IRdi15FancyGreeter rdi15FancyGreeter) => rdi15FancyGreeter.FancyGreet(name))
           .AsQuery()
           .Done()
         .Build();
@@ -176,19 +173,19 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddSingleton<IRdi15Formatter, Rdi15Formatter>();
-          services.AddSingleton<IRdi15Greeter, Rdi15Greeter>();
+          serviceCollection.AddSingleton<IRdi15Formatter, Rdi15Formatter>();
+          serviceCollection.AddSingleton<IRdi15Greeter, Rdi15Greeter>();
         })
         .Map("rdi15-both {name}")
           .WithHandler((
             string name,
-            IRdi15Formatter formatter,
-            IRdi15Greeter greeter) =>
+            IRdi15Formatter rdi15Formatter,
+            IRdi15Greeter rdi15Greeter) =>
           {
-            string greeting = greeter.Greet(name);
-            return formatter.Format("Formatted: {0}", greeting);
+            string greeting = rdi15Greeter.Greet(name);
+            return rdi15Formatter.Format("Formatted: {0}", greeting);
           })
           .AsQuery()
           .Done()
@@ -209,7 +206,7 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(Rdi15ConfigureServicesHelper.ConfigureServicesMethodGroup)
         .Map("rdi15-method-group {name}")
-          .WithHandler((string name, IRdi15Greeter greeter) => greeter.Greet(name))
+          .WithHandler((string name, IRdi15Greeter rdi15Greeter) => rdi15Greeter.Greet(name))
           .AsQuery()
           .Done()
         .Build();
@@ -227,15 +224,15 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddLogging(builder => builder.AddConsole());
-          services.AddSingleton<IRdi15ServiceWithLogger, Rdi15ServiceWithLogger>();
+          serviceCollection.AddLogging(loggingBuilder => loggingBuilder.AddConsole());
+          serviceCollection.AddSingleton<IRdi15ServiceWithLogger, Rdi15ServiceWithLogger>();
         })
         .Map("rdi15-transitive-logger")
-          .WithHandler((IRdi15ServiceWithLogger svc) =>
+          .WithHandler((IRdi15ServiceWithLogger rdi15ServiceWithLogger) =>
           {
-            svc.DoSomething();
+            rdi15ServiceWithLogger.DoSomething();
             return "Done";
           })
           .AsQuery()
@@ -257,9 +254,9 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
         .UseMicrosoftDependencyInjection()
         .ConfigureServices(Rdi15ConfigureServicesHelper.ConfigureServicesWithLogging)
         .Map("rdi15-method-logger")
-          .WithHandler((IRdi15ServiceWithLogger svc) =>
+          .WithHandler((IRdi15ServiceWithLogger rdi15ServiceWithLogger) =>
           {
-            svc.DoSomething();
+            rdi15ServiceWithLogger.DoSomething();
             return "Method group with logger works!";
           })
           .AsQuery()
@@ -279,13 +276,13 @@ namespace TimeWarp.Nuru.Tests.Generator.RuntimeDI
       NuruApp nuruApp = NuruApp.CreateBuilder()
         .UseTerminal(testTerminal)
         .UseMicrosoftDependencyInjection()
-        .ConfigureServices(services =>
+        .ConfigureServices(serviceCollection =>
         {
-          services.AddSingleton<IRdi15Formatter, Rdi15Formatter>();
-          services.AddSingleton<IRdi15Greeter, Rdi15Greeter>();
+          serviceCollection.AddSingleton<IRdi15Formatter, Rdi15Formatter>();
+          serviceCollection.AddSingleton<IRdi15Greeter, Rdi15Greeter>();
         })
         .Map("rdi15-anon-method {name}")
-          .WithHandler(delegate(string name, IRdi15Greeter greeter) { return greeter.Greet(name); })
+          .WithHandler(delegate(string name, IRdi15Greeter rdi15Greeter) { return rdi15Greeter.Greet(name); })
           .AsQuery()
           .Done()
         .Build();

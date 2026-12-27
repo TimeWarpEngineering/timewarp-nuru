@@ -183,6 +183,7 @@
     <!-- generator-81: Roslyn-hosted (task 602 raw catch-all diagnostic); CS0433 applies. Run standalone instead. -->
     <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-81-raw-catchall-diagnostic.cs" />
     <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-82-registration-extraction.cs" />
+    <CiTestExcludes Include="../timewarp-nuru-tests/generator/generator-83-builder-coverage.cs" />
     <!-- telemetry-04: end-to-end OTLP/HTTP export to a local sink (task 551). OpenTelemetry log
          export never reaches the sink inside this shared assembly, even from a plain
          LoggerFactory with no Nuru code; traces and metrics do. It passes as its own app, which

@@ -4,9 +4,9 @@
 
 #region Design
 // - WithExample resolves the command argument itself so three cases stay distinct: missing (throws), present
-//   but not a string literal (throws, as WithAlias does), and a literal but empty one (silently skipped,
+//   but not a constant string (throws, as WithAlias does), and a literal but empty one (silently skipped,
 //   mirroring the attribute extraction path in EndpointExtractor.ExtractNuruRouteExampleAttributes).
-// - WithExample's description is lenient: absent or non-literal gives null, as WithDescription does. An empty
+// - WithExample's description is lenient: absent gives null, as WithDescription does. An empty
 //   description is normalized to null so help and capabilities emitters see the same absent signal;
 //   capabilities' `is not null` guard would otherwise emit an empty "description": "".
 // - Build() on a chain that ends on an open route (`.Map("ping").WithHandler(...).Build()`, via
@@ -27,8 +27,6 @@ public sealed partial class DslInterpreter
 {
   private object? DispatchWithAlias(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (!IsDslBuilderMethod(invocationExpressionSyntax)) return null;
-
     if (receiver is not IIrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException(
@@ -47,8 +45,6 @@ public sealed partial class DslInterpreter
 
   private object? DispatchWithExample(InvocationExpressionSyntax invocationExpressionSyntax, object? receiver)
   {
-    if (!IsDslBuilderMethod(invocationExpressionSyntax)) return null;
-
     if (receiver is not IIrRouteBuilder irRouteBuilder)
     {
       throw new InvalidOperationException(
@@ -62,11 +58,11 @@ public sealed partial class DslInterpreter
         $"WithExample() requires a command string. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
-    string? command = ExtractLiteralStringValue(commandArgumentSyntax.Expression);
+    string? command = ExtractConstantString(commandArgumentSyntax.Expression, "WithExample");
     if (command is null)
     {
       throw new InvalidOperationException(
-        $"WithExample() requires a command string literal. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
+        $"WithExample() requires a constant command string. Location: {invocationExpressionSyntax.GetLocation().GetLineSpan()}");
     }
 
     if (command.Length == 0)
@@ -160,7 +156,7 @@ public sealed partial class DslInterpreter
     };
   }
 
-  private object? TryDoneRoute(InvocationExpressionSyntax invocationExpressionSyntax, IIrRouteBuilder irRouteBuilder)
+  private object? TryDoneRoute(Microsoft.CodeAnalysis.SyntaxNode syntaxNode, IIrRouteBuilder irRouteBuilder)
   {
     try
     {
@@ -170,7 +166,7 @@ public sealed partial class DslInterpreter
     {
       CollectedDiagnostics.Add(Diagnostic.Create(
         DiagnosticDescriptors.ParameterNameMismatchDiagnosticDescriptor,
-        invocationExpressionSyntax.GetLocation(),
+        syntaxNode.GetLocation(),
         handlerParameterMismatchException.ParameterName, handlerParameterMismatchException.AvailableSegments));
       return irRouteBuilder.DoneParent;
     }

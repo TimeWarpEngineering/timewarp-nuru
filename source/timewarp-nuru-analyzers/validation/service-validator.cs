@@ -87,7 +87,7 @@ internal static partial class ServiceValidator
   }
 
   private static readonly HashSet<string> WhitelistedExtensionMethods =
-    [with(StringComparer.Ordinal), "AddLogging", "AddHttpClient"];
+    [with(StringComparer.Ordinal), "AddLogging"];
 
   public static ImmutableArray<Diagnostic> ValidateExtensionMethods(
     ImmutableArray<ExtensionMethodCall> extensionMethods,

@@ -177,16 +177,16 @@ internal static partial class InterceptorEmitter
         continue;
 
       string suffix = apps.Length > 1 ? $"_{appIndex}" : "";
-      string? lambdaBody = appModel.ConfigureServicesLambdaBody;
+      EquatableArray<string> bodiesEquatableArray = appModel.ConfigureServicesBodiesEquatableArray;
 
-      if (!string.IsNullOrEmpty(lambdaBody))
+      for (int index = 0; index < bodiesEquatableArray.Length; index++)
       {
         stringBuilder.AppendLine("  /// <summary>");
         stringBuilder.AppendLine($"  /// User's ConfigureServices delegate for app {appIndex}, invoked at runtime.");
         stringBuilder.AppendLine("  /// This preserves extension method calls (AddLogging, AddDbContext, etc.).");
         stringBuilder.AppendLine("  /// </summary>");
-        stringBuilder.AppendLine($"  private static void __ConfigureServices{suffix}(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)");
-        stringBuilder.AppendLine($"  {lambdaBody}");
+        stringBuilder.AppendLine($"  private static void __ConfigureServices{suffix}_{index}(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)");
+        stringBuilder.AppendLine($"  {bodiesEquatableArray[index]}");
         stringBuilder.AppendLine();
       }
 
@@ -222,11 +222,12 @@ internal static partial class InterceptorEmitter
         stringBuilder.AppendLine();
       }
 
-      if (!string.IsNullOrEmpty(lambdaBody))
+      if (bodiesEquatableArray.Length > 0)
       {
         stringBuilder.AppendLine("    // Invoke user's ConfigureServices delegate at runtime");
         stringBuilder.AppendLine("    // This ensures extension methods (AddLogging, AddDbContext, etc.) work correctly");
-        stringBuilder.AppendLine($"    __ConfigureServices{suffix}(services);");
+        for (int index = 0; index < bodiesEquatableArray.Length; index++)
+          stringBuilder.AppendLine($"    __ConfigureServices{suffix}_{index}(services);");
       }
       else if (appModel.ServicesEquatableArray.Length > 0)
       {

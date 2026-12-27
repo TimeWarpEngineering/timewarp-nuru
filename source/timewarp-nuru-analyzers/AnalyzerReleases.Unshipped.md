@@ -43,6 +43,7 @@ NURU_H009 | Handler.Validation | Error | Endpoint type has no callable construct
 NURU_H010 | Handler.Validation | Warning | Route result has no JSON registration
 NURU_I001 | Interception | Warning | RunAsync() call is not intercepted
 NURU_I002 | Interception | Warning | Top-level RunAsync() result is discarded
+NURU_D001 | Nuru.Builder | Error | Unreadable builder argument
 NURU_T001 | Telemetry | Warning | UseTelemetry option value is not a compile-time constant
 NURU_T002 | Telemetry | Warning | UseTelemetry configure argument is not a lambda
 NURU_R001 | RoutePattern.Overlap | Error | Overlapping routes with different type constraints

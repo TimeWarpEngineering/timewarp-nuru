@@ -13,8 +13,7 @@
 //   type.
 // - AddTypeConverter resolves the converter type with GetSymbolInfo, then GetTypeInfo; TypeKind.Error means
 //   unresolved. Failing both is a genuine generator error, never an unqualified or broken name.
-// - If AddTypeConverter's type cannot be extracted, a warning is logged and interpretation continues; the
-//   route then fails to match the custom type constraint.
+// - AddTypeConverter reports NURU_D001 when its argument is not a converter construction.
 // - AddBehavior's nested State class counts only when it inherits from BehaviorContext; otherwise it is
 //   ignored.
 // - Filter type extraction throws when a behavior implements more than one INuruBehavior<T>; a non-generic
@@ -75,6 +74,7 @@ public sealed partial class DslInterpreter
       }
     }
 
+    ReportUnreadable(argumentExpressionSyntax, "AddBehavior requires a typeof expression");
     return irAppBuilder;
   }
 
@@ -268,6 +268,7 @@ public sealed partial class DslInterpreter
       return irAppBuilder.AddTypeConverter(customConverterDefinition);
     }
 
+    ReportUnreadable(invocationExpressionSyntax.ArgumentList, "AddTypeConverter requires a converter construction");
     return irAppBuilder;
   }
 }

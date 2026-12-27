@@ -127,13 +127,17 @@ Route classification informs AI agents and tools how to treat commands:
   services.AddSingleton<IMyService, MyService>();
   services.AddLogging(config => config.AddConsole());
 })
+```
 
-// With access to configuration
-.ConfigureServices((services, config) =>
-{
-  services.AddDbContext<MyDbContext>(options =>
-    options.UseSqlServer(config?.GetConnectionString("Default")));
-})
+Inject `IConfiguration` or `IOptions<T>` into the handler. With `UseMicrosoftDependencyInjection()`,
+Nuru does not register `IConfiguration` for services. Pass the values they need from the handler.
+
+```csharp
+.AddConfiguration()
+.Map("environment")
+  .WithHandler((IConfiguration config) => Console.WriteLine(config["Environment"]))
+  .AsQuery()
+  .Done()
 ```
 
 ### Pipeline Behaviors

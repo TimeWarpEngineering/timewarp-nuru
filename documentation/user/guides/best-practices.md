@@ -366,52 +366,31 @@ public sealed class DeployCommand : ICommand<Unit>
 
 ## Configuration
 
-### Use Options Pattern
+### Use the Options Pattern
+
+Inject `IOptions<AppOptions>` into the handler. Nuru binds `AppOptions` to the `App` section by convention.
 
 ```csharp
+NuruApp app = NuruApp.CreateBuilder()
+  .AddConfiguration()
+  .Map("timeout")
+    .WithHandler((IOptions<AppOptions> options) => Console.WriteLine(options.Value.Timeout))
+    .AsQuery()
+    .Done()
+  .Build();
+
+await app.RunAsync(args);
+
 public class AppOptions
 {
-  public string DatabaseConnection { get; set; } = "";
   public int Timeout { get; set; } = 30;
 }
-
-NuruApp app = NuruApp.CreateBuilder()
-  .WithName("myapp")
-  .ConfigureServices(services =>
-  {
-    services.AddOptions<AppOptions>()
-      .BindConfiguration("App");
-  })
-  .DiscoverEndpoints()
-  .Build();
 ```
 
-### Validate Configuration at Startup
+### Validate Configuration Before the Handler Runs
 
-```csharp
-using System.ComponentModel.DataAnnotations;
-
-public class DatabaseOptions
-{
-  [Required(ErrorMessage = "Connection string is required")]
-  public string ConnectionString { get; set; } = "";
-
-  [Range(1, 300, ErrorMessage = "Timeout must be between 1 and 300 seconds")]
-  public int CommandTimeout { get; set; } = 30;
-}
-
-NuruApp app = NuruApp.CreateBuilder()
-  .WithName("myapp")
-  .ConfigureServices(services =>
-  {
-    services.AddOptions<DatabaseOptions>()
-      .BindConfiguration("Database")
-      .ValidateDataAnnotations()
-      .ValidateOnStart();  // Fails fast during Build()
-  })
-  .DiscoverEndpoints()
-  .Build();
-```
+Implement `IValidateOptions<AppOptions>` to reject invalid settings when Nuru binds the options.
+See [Configuration validation](../features/configuration.md#configuration-validation) for a validator that checks a required value and a timeout range.
 
 ## Logging
 

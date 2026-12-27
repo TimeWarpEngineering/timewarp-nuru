@@ -9,7 +9,7 @@
 // - `DiscoverEndpoints` means every `[NuruRoute]` class in the compilation is included;
 //   `ExplicitEndpointTypesEquatableArray` holds fully qualified names from `Map<T>()` calls.
 // - `DiscoverEndpointsLocationInfo` is the location of an unfiltered `DiscoverEndpoints()` call, reported by NURU_A003.
-// - `UseMicrosoftDependencyInjection` selects runtime DI; `ConfigureServicesLambdaBody` is the raw lambda
+// - `UseMicrosoftDependencyInjection` selects runtime DI; `ConfigureServicesBodiesEquatableArray` stores each raw lambda
 //   body kept so it can be invoked at runtime only in that case.
 // - `ExtensionMethodsEquatableArray` records extension calls found in `ConfigureServices` so NURU052 warnings can be raised.
 // - `UseDirectInvoke` means nested handlers are invoked directly instead of through TimeWarp.Mediator.
@@ -52,7 +52,7 @@ public sealed record AppModel(
   TelemetryModel? OptionsTelemetryModel = null,
   bool HasCompletion = false,
   bool UseMicrosoftDependencyInjection = false,
-  string? ConfigureServicesLambdaBody = null,
+  EquatableArray<string> ConfigureServicesBodiesEquatableArray = default,
   EquatableArray<ExtensionMethodCall> ExtensionMethodsEquatableArray = default,
   EquatableArray<HttpClientConfiguration> HttpClientConfigurationsEquatableArray = default,
   EquatableArray<string> FilterGroupTypeNamesEquatableArray = default,

@@ -58,7 +58,7 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
   private bool DirectInvokeEnabled;
   private bool VerbatimRendererOutputEnabled;
   private bool ProblemRendererForErrorsEnabled;
-  private string? ConfigureServicesBody;
+  private readonly List<string> ConfigureServicesBodies = [];
   private readonly List<string> ExplicitEndpointTypes = [];
   private readonly List<ExtensionMethodCall> ExtensionMethods = [];
   private readonly List<string> FilterGroupTypeNames = [];
@@ -231,7 +231,7 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
       OptionsTelemetryModel: OptionsTelemetryModel,
       HasCompletion: CompletionEnabled,
       UseMicrosoftDependencyInjection: MicrosoftDependencyInjectionEnabled,
-      ConfigureServicesLambdaBody: ConfigureServicesBody,
+      ConfigureServicesBodiesEquatableArray: [.. ConfigureServicesBodies],
       ExtensionMethodsEquatableArray: [.. ExtensionMethods],
       HttpClientConfigurationsEquatableArray: [.. HttpClientConfigurations],
       FilterGroupTypeNamesEquatableArray: [.. FilterGroupTypeNames],
@@ -284,7 +284,7 @@ public partial class IrAppBuilder<TSelf> : IIrAppBuilder where TSelf : IrAppBuil
   IIrAppBuilder IIrAppBuilder.UseDirectInvoke() => UseDirectInvoke();
   IIrAppBuilder IIrAppBuilder.UseVerbatimRendererOutput() => UseVerbatimRendererOutput();
   IIrAppBuilder IIrAppBuilder.UseProblemRendererForErrors() => UseProblemRendererForErrors();
-  IIrAppBuilder IIrAppBuilder.SetConfigureServicesBody(string lambdaBody) => SetConfigureServicesBody(lambdaBody);
+  IIrAppBuilder IIrAppBuilder.AddConfigureServicesBody(string lambdaBody) => AddConfigureServicesBody(lambdaBody);
   IIrAppBuilder IIrAppBuilder.AddTypeConverter(CustomConverterDefinition customConverterDefinition) => AddTypeConverter(customConverterDefinition);
   IIrAppBuilder IIrAppBuilder.AddInterceptSite(string methodName, InterceptSiteModel interceptSiteModel) => AddInterceptSite(methodName, interceptSiteModel);
   IIrAppBuilder IIrAppBuilder.DiscoverEndpoints(LocationInfo? callLocationInfo) => DiscoverEndpoints(callLocationInfo);

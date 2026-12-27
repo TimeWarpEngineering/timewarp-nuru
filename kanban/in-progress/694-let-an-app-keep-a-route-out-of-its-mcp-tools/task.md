@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-hosts-11:** An app cannot keep a route out of its MCP tools.
+- [x] **RR-hosts-11:** An app cannot keep a route out of its MCP tools.
 
 ## What to do
 

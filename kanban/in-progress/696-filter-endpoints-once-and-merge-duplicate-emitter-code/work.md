@@ -21,7 +21,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - Confirmed the corrected RR-emit-11 against the claim. RouteMatcherEmitter already passes both primary and alias RouteForm instances to EmitMatch. EmitAliasMatch and CheckUpdatesEmitter no longer exist, so those two edits were dropped.
@@ -54,3 +54,11 @@ Each app now stores its validated fluent routes followed by its selected endpoin
 - `./bin/dev build` passed.
 - `./bin/dev test tests/timewarp-nuru-tests/generator/generator-19-group-filtering.cs` passed all 8 tests. The unprefixed base above a root group described in M2 remains untested.
 - `ganda repo audit --fix` passed 48 checks with zero failures. One live task could not be read and written-paths reported 101 unmatched paths.
+
+### Review disposition
+
+- Outcome: accepted-exceptions after 2 rounds, roster `general` (effort 3 in round 1, effort 1 in round 2). Zero findings are open.
+- M1 (suggestion) fixed: the four Design comments match the code.
+- M2 (nit) wontfix: a filtered root group that inherits from a base class with no prefix keeps its own prefix. The trigger is constructed. No filtered root group in the org's master worktrees has a base class.
+- M3 (nit) wontfix: inline `global::` strips remain outside the five copies that RR-emit-11 names.
+- Records: `review/review-framework.md`, `review/round-1/` and `review/round-2/`.

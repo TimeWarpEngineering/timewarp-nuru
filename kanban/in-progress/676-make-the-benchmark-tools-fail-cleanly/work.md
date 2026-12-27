@@ -34,6 +34,8 @@ Review round 1 (effort 1, general, claude-opus-5-6, 2026-12-27): 2 open bugs, M1
 
 Review round 2 (effort 1, general, claude-opus-5-6, 2026-12-27): M1 and M2 fixed. 1 open bug, M3: a failed hyperfine run still overwrites the tracked `hyperfine-results.json`. Fix pass 3 addressed M3. Findings are in `review/round-2/`.
 
+Review round 3 (effort 1, general, claude-opus-5-6, 2026-12-27): M3 fixed, no new findings. Final counts: 3 bugs fixed, 0 open, 0 wontfix. Disposition: clean. Findings are in `review/round-3/`.
+
 ### How to validate
 
 - `./bin/dev build` passed.
@@ -48,3 +50,4 @@ Review round 2 (effort 1, general, claude-opus-5-6, 2026-12-27): M1 and M2 fixed
 
 - Round 1: Blocked — open M1, M2
 - Round 2: Blocked — open M3
+- Round 3: Done

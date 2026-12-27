@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-surface-06:** Documentation drift: five examples cannot compile, and the check that should find them does not look there.
-- [ ] **RR-surface-09:** Documentation drift: three wrong statements in the tw-nuru skill.
+- [x] **RR-surface-06:** Documentation drift: five examples cannot compile, and the check that should find them does not look there.
+- [x] **RR-surface-09:** Documentation drift: three wrong statements in the tw-nuru skill.
 
 ## What to do
 

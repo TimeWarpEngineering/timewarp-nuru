@@ -22,9 +22,9 @@
 // - Help and capabilities for an app list the same routes the matcher and JSON binder dispatch
 //   (RoutesInIndexOrder): fluent Map() routes plus endpoints from DiscoverEndpoints() or Map<T>(), because an
 //   app can use both.
-// - Version and CheckUpdates are shared across apps (assembly-level, same GitHub repo); version metadata
-//   comes from the first app. Help, capabilities, REPL and completion helpers are emitted per app with only
-//   that app's routes.
+// - Apps share version metadata from the first app. Each opted-in update route emits one call
+//   to UpdateChecker.CheckForUpdatesAsync. Help, capabilities, REPL and completion helpers are
+//   emitted per app with only that app's routes.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;

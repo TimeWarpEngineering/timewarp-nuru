@@ -231,7 +231,7 @@ public class ArgvFuzzPropertyTests
 
   public static async Task Random_argv_never_throws_and_exits_with_defined_code()
   {
-    int successCount = await WalkAsync(ArgvGen, static argv => argv, static (_, result) => CheckDefinedOutcome(result));
+    int successCount = await WalkAsync(ArgvGen, static argv => argv, static (_, runResult) => CheckDefinedOutcome(runResult));
 
     successCount.ShouldBeGreaterThan(0, "no random argv reached a handler");
   }

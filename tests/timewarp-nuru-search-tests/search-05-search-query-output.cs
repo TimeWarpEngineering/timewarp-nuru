@@ -4,7 +4,7 @@
 
 #region Purpose
 // Pins that `nuru search` writes only the human listing and does not append a serialized JSON array to
-// stdout (task 482-009).
+// stdout (task 482-009). Also checks how --capabilities --search reports tool failures.
 #endregion
 
 #region Design
@@ -80,6 +80,40 @@ public class SearchQueryOutputTests
     CommandOutput commandOutput = await RunToolAsync(["search", .. terms]);
     commandOutput.Success.ShouldBeTrue(commandOutput.Stderr);
     return commandOutput.Stdout;
+  }
+
+  public static async Task Should_distinguish_failed_capability_search_from_missing_tool()
+  {
+    if (OperatingSystem.IsWindows())
+      return;
+
+    string home = Directory.CreateTempSubdirectory("nuru-capability-search-").FullName;
+    try
+    {
+      Task<CommandOutput> RunCapabilitySearchAsync() => DotNet.Builder()
+        .WithArguments([Path.Combine(AppContext.BaseDirectory, "TimeWarp.Nuru.Search.dll"), "--capabilities", "--search", "deploy"])
+        .WithEnvironmentVariable("HOME", home)
+        .WithEnvironmentVariable("USERPROFILE", home)
+        .WithEnvironmentVariable("PATH", home)
+        .WithNoValidation()
+        .CaptureAsync();
+
+      CommandOutput missingCommandOutput = await RunCapabilitySearchAsync();
+      missingCommandOutput.ExitCode.ShouldBe(1);
+      missingCommandOutput.Stderr.ShouldContain("dotnet tool install --global TimeWarp.Nuru.Search");
+
+      string path = Path.Combine(home, "nuru");
+      await File.WriteAllTextAsync(path, "#!/bin/sh\necho 'search index unavailable' >&2\nexit 1\n");
+      File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+      CommandOutput failedCommandOutput = await RunCapabilitySearchAsync();
+      failedCommandOutput.ExitCode.ShouldBe(1);
+      failedCommandOutput.Stderr.TrimEnd().ShouldBe("search index unavailable");
+    }
+    finally
+    {
+      Directory.Delete(home, recursive: true);
+    }
   }
 
   public static async Task Should_report_search_and_rebuild_failures_on_stderr()

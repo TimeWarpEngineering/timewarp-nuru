@@ -73,7 +73,8 @@ failure aborts with an operator-facing reason and a nonzero exit code:
    `checkVersionConfig.packages` when configured, else the derived `IsPackable`
    set (`dev release` has no `--package` override — that flag exists only on
    the standalone `check-version` command), and applies a **stricter**
-   verdict than `check-version` itself: **None** published passes; **All**
+   verdict than `check-version` itself. **Behind** aborts if any selected package
+   has a higher version on a declared feed. Otherwise **None** published passes. **All**
    published aborts ("bump the version"); **Partial** also **aborts** here — at
    this point in `dev release` guard 6 has already confirmed no `v{Version}` tag
    exists yet, so a `Partial` result can only mean an *untagged* prior push (an old
@@ -198,9 +199,11 @@ distinct failure class:
   verify on the same tree before tagging, so this gate should only trip when the
   mode or the notes ref changed after `dev release` ran.
 
-**Step 2/6 — Check Version.** Runs the standalone `check-version` gate directly
-(not the stricter `ReleaseGuard.CheckPublishState` guard 7 uses) — here `None` and
-`Partial` both proceed, only `All` aborts, **"version already released."** `Partial`
+**Step 2/6 — Check Version.** The release job calls `CheckVersionService`.
+`Behind` aborts before any resume or symbol retry. A failed lookup or an empty
+package set also stops the job. `All` aborts with "version already released"
+unless the tag pins this version for a symbol retry. `None` and `Partial`
+both proceed. `Partial`
 is safe to let through at this point because the tag was already created and
 pushed back in `dev release` step 3, so the tag-pin check in Step 1/6 above has
 already pinned this run to the same commit the earlier partial push used.
@@ -295,7 +298,10 @@ mismatch," not a silent mixed-commit publish.
 
 ### Partial-publish resume
 
-If an earlier attempt pushed some but not all packages under one version (`check-
+Once any selected package has a higher version on a declared feed, `Behind`
+blocks both partial-publish resumes and symbol retries, even at the tagged commit.
+
+Otherwise, if an earlier attempt pushed some but not all packages under one version (`check-
 version`'s `Partial` state — some packages already on NuGet.org, some not), the gate
 passes with a warning and the run resumes: `--skip-duplicate` no-ops the
 already-published packages and pushes only the rest. This is safe only when the

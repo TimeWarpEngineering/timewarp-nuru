@@ -10,8 +10,8 @@
 // D1 guard order (fail-fast, precise messages — see release-guard.cs Design
 // region for the rationale behind each individual verdict): props version
 // readable -> gh available/authed -> tree clean -> on master -> synced with
-// origin -> tag v{Version} absent local AND remote -> check-version 3-state
-// (None proceed; All/Partial refuse) -> step 8, the release target: the
+// origin -> tag v{Version} absent local AND remote -> check-version
+// (only a new version proceeds) -> step 8, the release target: the
 // newest first-parent commit (within ReleaseTargetWalkLimit of HEAD) with a
 // successful CI run of workflow.yml, where every commit after it changes only
 // kanban/ (else the release event would fail at locate-run).
@@ -114,218 +114,52 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
       string? repoRoot = Git.FindRoot();
       string? version = PropsVersionReader.Read(repoRoot);
 
-      if (version is null)
-      {
-        Terminal.WriteErrorLine("Error: could not read <Version> from source/Directory.Build.props");
-        Environment.ExitCode = 1;
-        return Unit.Value;
-      }
-
-      string tag = $"v{version}";
-
       RepoConfig repoConfig = await RepoConfigService.GetConfigAsync(cancellationToken).ConfigureAwait(false);
       PackageFeedsResolution packageFeedsResolution = PackageFeedsResolver.Resolve(repoConfig.CheckVersionConfig?.Feeds);
-      if (packageFeedsResolution.Error is not null)
+      string tag = $"v{version}";
+      string headSha = "";
+      string targetSha = "";
+      List<string> notes = [];
+
+      Func<Task<GuardVerdict>>[] guards =
+      [
+        CheckInputsAsync,
+        CheckAuthenticationAsync,
+        CheckTreeAsync,
+        CheckBranchAsync,
+        CheckSyncAsync,
+        ResolveHeadAsync,
+        () => CheckTagAvailableAsync(tag, cancellationToken),
+        () => CheckNotYetPublishedAsync(repoConfig, repoRoot, version!, packageFeedsResolution, cancellationToken),
+        CheckTargetAsync,
+        () => CheckTargetAttestedAsync(repoConfig, repoRoot, targetSha, headSha, notes, cancellationToken)
+      ];
+
+      foreach (Func<Task<GuardVerdict>> guard in guards)
       {
-        Terminal.WriteErrorLine($"Error: {packageFeedsResolution.Error}");
-        Environment.ExitCode = 1;
-        return Unit.Value;
-      }
-
-      CommandOutput ghAuthCommandOutput;
-      try
-      {
-        ghAuthCommandOutput = await Gh.Auth().Status()
-          .WithNoValidation()
-          .CaptureAsync(cancellationToken)
-          .ConfigureAwait(false);
-      }
-      catch (System.ComponentModel.Win32Exception)
-      {
-        Terminal.WriteErrorLine("Error: gh CLI not found — install gh, then run 'gh auth login'.");
-        Environment.ExitCode = 1;
-        return Unit.Value;
-      }
-
-      if (ghAuthCommandOutput.ExitCode != 0)
-      {
-        Terminal.WriteErrorLine($"Error: gh is not authenticated — run 'gh auth login'.\n{ghAuthCommandOutput.Stderr.Trim()}");
-        Environment.ExitCode = 1;
-        return Unit.Value;
-      }
-
-      Terminal.WriteLine("✓ gh authenticated".Green());
-
-      CommandOutput statusCommandOutput = await Shell.Builder("git")
-        .WithArguments("status", "--porcelain")
-        .WithNoValidation()
-        .CaptureAsync(cancellationToken)
-        .ConfigureAwait(false);
-
-      GuardVerdict treeGuardVerdict = ReleaseGuard.CheckWorkingTree(statusCommandOutput.ExitCode, statusCommandOutput.Stdout);
-      if (!treeGuardVerdict.Ok)
-      {
-        Terminal.WriteErrorLine($"Error: {treeGuardVerdict.Reason}");
-        Environment.ExitCode = 1;
-        return Unit.Value;
-      }
-
-      Terminal.WriteLine("✓ working tree clean".Green());
-
-      CommandOutput branchCommandOutput = await Shell.Builder("git")
-        .WithArguments("rev-parse", "--abbrev-ref", "HEAD")
-        .WithNoValidation()
-        .CaptureAsync(cancellationToken)
-        .ConfigureAwait(false);
-
-      string? currentBranch = branchCommandOutput.ExitCode == 0 ? branchCommandOutput.Stdout.Trim() : null;
-
-      GuardVerdict branchGuardVerdict = ReleaseGuard.CheckBranch(currentBranch);
-      if (!branchGuardVerdict.Ok)
-      {
-        Terminal.WriteErrorLine($"Error: {branchGuardVerdict.Reason}");
-        Environment.ExitCode = 1;
-        return Unit.Value;
-      }
-
-      Terminal.WriteLine("✓ on master".Green());
-
-      CommandOutput fetchCommandOutput = await Shell.Builder("git")
-        .WithArguments("fetch", "origin", "master")
-        .WithNoValidation()
-        .CaptureAsync(cancellationToken)
-        .ConfigureAwait(false);
-
-      if (fetchCommandOutput.ExitCode != 0)
-      {
-        Terminal.WriteErrorLine($"Error: git fetch origin master failed.\n{fetchCommandOutput.Stderr.Trim()}");
-        Environment.ExitCode = 1;
-        return Unit.Value;
-      }
-
-      CommandOutput aheadCommandOutput = await Shell.Builder("git")
-        .WithArguments("rev-list", "--count", "origin/master..HEAD")
-        .WithNoValidation()
-        .CaptureAsync(cancellationToken)
-        .ConfigureAwait(false);
-
-      CommandOutput behindCommandOutput = await Shell.Builder("git")
-        .WithArguments("rev-list", "--count", "HEAD..origin/master")
-        .WithNoValidation()
-        .CaptureAsync(cancellationToken)
-        .ConfigureAwait(false);
-
-      if (aheadCommandOutput.ExitCode != 0 || behindCommandOutput.ExitCode != 0 ||
-          !int.TryParse(aheadCommandOutput.Stdout.Trim(), out int aheadCount) ||
-          !int.TryParse(behindCommandOutput.Stdout.Trim(), out int behindCount))
-      {
-        string detail = aheadCommandOutput.ExitCode != 0 ? aheadCommandOutput.Stderr.Trim() : behindCommandOutput.Stderr.Trim();
-        Terminal.WriteErrorLine($"Error: could not determine sync status with origin/master.\n{detail}");
-        Environment.ExitCode = 1;
-        return Unit.Value;
-      }
-
-      GuardVerdict syncGuardVerdict = ReleaseGuard.CheckSync(aheadCount, behindCount);
-      if (!syncGuardVerdict.Ok)
-      {
-        Terminal.WriteErrorLine($"Error: {syncGuardVerdict.Reason}");
-        Environment.ExitCode = 1;
-        return Unit.Value;
-      }
-
-      Terminal.WriteLine("✓ in sync with origin/master".Green());
-
-      CommandOutput headShaCommandOutput = await Shell.Builder("git")
-        .WithArguments("rev-parse", "HEAD")
-        .WithNoValidation()
-        .CaptureAsync(cancellationToken)
-        .ConfigureAwait(false);
-
-      if (headShaCommandOutput.ExitCode != 0)
-      {
-        Terminal.WriteErrorLine($"Error: could not resolve HEAD commit.\n{headShaCommandOutput.Stderr.Trim()}");
-        Environment.ExitCode = 1;
-        return Unit.Value;
-      }
-
-      string headSha = headShaCommandOutput.Stdout.Trim();
-
-      if (!await CheckTagAvailableAsync(tag, cancellationToken).ConfigureAwait(false))
-      {
-        Environment.ExitCode = 1;
-        return Unit.Value;
-      }
-
-      if (!await CheckNotYetPublishedAsync(repoConfig, repoRoot, version, packageFeedsResolution, cancellationToken).ConfigureAwait(false))
-      {
-        Environment.ExitCode = 1;
-        return Unit.Value;
-      }
-
-      ReleaseTargetVerdict? releaseTargetVerdict = await LocateReleaseTargetAsync(headSha, cancellationToken).ConfigureAwait(false);
-      if (releaseTargetVerdict is null)
-      {
-        Environment.ExitCode = 1;
-        return Unit.Value;
-      }
-
-      if (!releaseTargetVerdict.Ok)
-      {
-        Terminal.WriteErrorLine($"Error: {releaseTargetVerdict.Reason}");
-        Environment.ExitCode = 1;
-        return Unit.Value;
-      }
-
-      string targetSha = releaseTargetVerdict.TargetSha!;
-
-      if (releaseTargetVerdict.SkippedCommitCount == 0)
-      {
-        Terminal.WriteLine($"✓ successful CI run found ({releaseTargetVerdict.RunId})".Green());
-      }
-      else
-      {
-        CommandOutput targetPropsCommandOutput = await Shell.Builder("git")
-          .WithArguments("show", $"{targetSha}:source/Directory.Build.props")
-          .WithNoValidation()
-          .CaptureAsync(cancellationToken)
-          .ConfigureAwait(false);
-
-        if (targetPropsCommandOutput.ExitCode != 0)
+        GuardVerdict guardVerdict = await guard().ConfigureAwait(false);
+        foreach (string note in notes)
         {
-          Terminal.WriteErrorLine($"Error: git show {ShortSha(targetSha)}:source/Directory.Build.props failed.\n{targetPropsCommandOutput.Stderr.Trim()}");
+          Terminal.WriteLine(note);
+        }
+
+        notes.Clear();
+        if (!guardVerdict.Ok)
+        {
+          Terminal.WriteErrorLine($"Error: {guardVerdict.Reason}");
           Environment.ExitCode = 1;
           return Unit.Value;
         }
 
-        string? targetVersion = null;
-        try
+        if (guardVerdict.Reason is not null)
         {
-          targetVersion = PropsVersionReader.Parse(targetPropsCommandOutput.Stdout);
+          Terminal.WriteLine(guardVerdict.Reason);
         }
-        catch (System.Xml.XmlException)
-        {
-        }
-
-        GuardVerdict targetVersionGuardVerdict = ReleaseGuard.CheckTargetVersion(version, targetVersion, targetSha);
-        if (!targetVersionGuardVerdict.Ok)
-        {
-          Terminal.WriteErrorLine($"Error: {targetVersionGuardVerdict.Reason}");
-          Environment.ExitCode = 1;
-          return Unit.Value;
-        }
-
-        Terminal.WriteLine($"✓ HEAD is {releaseTargetVerdict.SkippedCommitCount} kanban-only commit(s) past {ShortSha(targetSha)} (CI run {releaseTargetVerdict.RunId})".Green());
-      }
-
-      if (!await CheckTargetAttestedAsync(repoConfig, repoRoot, targetSha, headSha, cancellationToken).ConfigureAwait(false))
-      {
-        Environment.ExitCode = 1;
-        return Unit.Value;
       }
 
       string tagCommand = $"git tag -a {tag} -m \"Release {tag}\" {targetSha}";
       string pushCommand = $"git push origin {tag}";
-      GhReleaseCreateBuilder ghReleaseCreateBuilder = ReleaseGuard.BuildReleaseCreate(tag, version);
+      GhReleaseCreateBuilder ghReleaseCreateBuilder = ReleaseGuard.BuildReleaseCreate(tag, version!);
       string releaseCommand = ReleaseGuard.FormatReleaseCreateCommand(ghReleaseCreateBuilder.ToArguments());
 
       if (command.DryRun)
@@ -345,6 +179,177 @@ internal sealed partial class ReleaseCommand : ICommand<Unit>
 
       await ExecuteReleaseAsync(tag, targetSha, ghReleaseCreateBuilder, releaseCommand, cancellationToken).ConfigureAwait(false);
       return Unit.Value;
+
+      Task<GuardVerdict> CheckInputsAsync()
+      {
+        string? error = version is null ? "could not read <Version> from source/Directory.Build.props" : packageFeedsResolution.Error;
+        return Task.FromResult(error is null ? GuardVerdict.Pass() : GuardVerdict.Fail(error));
+      }
+
+      async Task<GuardVerdict> CheckAuthenticationAsync()
+      {
+        CommandOutput ghAuthCommandOutput;
+        try
+        {
+          ghAuthCommandOutput = await Gh.Auth().Status()
+            .WithNoValidation()
+            .CaptureAsync(cancellationToken)
+            .ConfigureAwait(false);
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+          return GuardVerdict.Fail("gh CLI not found — install gh, then run 'gh auth login'.");
+        }
+
+        if (ghAuthCommandOutput.ExitCode != 0)
+        {
+          return GuardVerdict.Fail($"gh is not authenticated — run 'gh auth login'.\n{ghAuthCommandOutput.Stderr.Trim()}");
+        }
+
+        return new(true, "✓ gh authenticated".Green());
+      }
+
+      async Task<GuardVerdict> CheckTreeAsync()
+      {
+        CommandOutput statusCommandOutput = await Shell.Builder("git")
+          .WithArguments("status", "--porcelain")
+          .WithNoValidation()
+          .CaptureAsync(cancellationToken)
+          .ConfigureAwait(false);
+
+        GuardVerdict treeGuardVerdict = ReleaseGuard.CheckWorkingTree(statusCommandOutput.ExitCode, statusCommandOutput.Stdout);
+        if (!treeGuardVerdict.Ok)
+        {
+          return treeGuardVerdict;
+        }
+
+        return new(true, "✓ working tree clean".Green());
+      }
+
+      async Task<GuardVerdict> CheckBranchAsync()
+      {
+        CommandOutput branchCommandOutput = await Shell.Builder("git")
+          .WithArguments("rev-parse", "--abbrev-ref", "HEAD")
+          .WithNoValidation()
+          .CaptureAsync(cancellationToken)
+          .ConfigureAwait(false);
+
+        string? currentBranch = branchCommandOutput.ExitCode == 0 ? branchCommandOutput.Stdout.Trim() : null;
+
+        GuardVerdict branchGuardVerdict = ReleaseGuard.CheckBranch(currentBranch);
+        if (!branchGuardVerdict.Ok)
+        {
+          return branchGuardVerdict;
+        }
+
+        return new(true, "✓ on master".Green());
+      }
+
+      async Task<GuardVerdict> CheckSyncAsync()
+      {
+        CommandOutput fetchCommandOutput = await Shell.Builder("git")
+          .WithArguments("fetch", "origin", "master")
+          .WithNoValidation()
+          .CaptureAsync(cancellationToken)
+          .ConfigureAwait(false);
+
+        if (fetchCommandOutput.ExitCode != 0)
+        {
+          return GuardVerdict.Fail($"git fetch origin master failed.\n{fetchCommandOutput.Stderr.Trim()}");
+        }
+
+        CommandOutput aheadCommandOutput = await Shell.Builder("git")
+          .WithArguments("rev-list", "--count", "origin/master..HEAD")
+          .WithNoValidation()
+          .CaptureAsync(cancellationToken)
+          .ConfigureAwait(false);
+
+        CommandOutput behindCommandOutput = await Shell.Builder("git")
+          .WithArguments("rev-list", "--count", "HEAD..origin/master")
+          .WithNoValidation()
+          .CaptureAsync(cancellationToken)
+          .ConfigureAwait(false);
+
+        if (aheadCommandOutput.ExitCode != 0 || behindCommandOutput.ExitCode != 0 ||
+            !int.TryParse(aheadCommandOutput.Stdout.Trim(), out int aheadCount) ||
+            !int.TryParse(behindCommandOutput.Stdout.Trim(), out int behindCount))
+        {
+          string detail = aheadCommandOutput.ExitCode != 0 ? aheadCommandOutput.Stderr.Trim() : behindCommandOutput.Stderr.Trim();
+          return GuardVerdict.Fail($"could not determine sync status with origin/master.\n{detail}");
+        }
+
+        GuardVerdict syncGuardVerdict = ReleaseGuard.CheckSync(aheadCount, behindCount);
+        if (!syncGuardVerdict.Ok)
+        {
+          return syncGuardVerdict;
+        }
+
+        return new(true, "✓ in sync with origin/master".Green());
+      }
+
+      async Task<GuardVerdict> ResolveHeadAsync()
+      {
+        CommandOutput headShaCommandOutput = await Shell.Builder("git")
+          .WithArguments("rev-parse", "HEAD")
+          .WithNoValidation()
+          .CaptureAsync(cancellationToken)
+          .ConfigureAwait(false);
+
+        if (headShaCommandOutput.ExitCode != 0)
+        {
+          return GuardVerdict.Fail($"could not resolve HEAD commit.\n{headShaCommandOutput.Stderr.Trim()}");
+        }
+
+        headSha = headShaCommandOutput.Stdout.Trim();
+        return GuardVerdict.Pass();
+      }
+
+      async Task<GuardVerdict> CheckTargetAsync()
+      {
+        ReleaseTargetVerdict releaseTargetVerdict = await LocateReleaseTargetAsync(headSha, notes, cancellationToken).ConfigureAwait(false);
+
+        if (!releaseTargetVerdict.Ok)
+        {
+          return GuardVerdict.Fail(releaseTargetVerdict.Reason!);
+        }
+
+        targetSha = releaseTargetVerdict.TargetSha!;
+
+        if (releaseTargetVerdict.SkippedCommitCount == 0)
+        {
+          return new(true, $"✓ successful CI run found ({releaseTargetVerdict.RunId})".Green());
+        }
+        else
+        {
+          CommandOutput targetPropsCommandOutput = await Shell.Builder("git")
+            .WithArguments("show", $"{targetSha}:source/Directory.Build.props")
+            .WithNoValidation()
+            .CaptureAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+          if (targetPropsCommandOutput.ExitCode != 0)
+          {
+            return GuardVerdict.Fail($"git show {ShortSha(targetSha)}:source/Directory.Build.props failed.\n{targetPropsCommandOutput.Stderr.Trim()}");
+          }
+
+          string? targetVersion = null;
+          try
+          {
+            targetVersion = PropsVersionReader.Parse(targetPropsCommandOutput.Stdout);
+          }
+          catch (System.Xml.XmlException)
+          {
+          }
+
+          GuardVerdict targetVersionGuardVerdict = ReleaseGuard.CheckTargetVersion(version!, targetVersion, targetSha);
+          if (!targetVersionGuardVerdict.Ok)
+          {
+            return targetVersionGuardVerdict;
+          }
+
+          return new(true, $"✓ HEAD is {releaseTargetVerdict.SkippedCommitCount} kanban-only commit(s) past {ShortSha(targetSha)} (CI run {releaseTargetVerdict.RunId})".Green());
+        }
+      }
     }
   }
 }

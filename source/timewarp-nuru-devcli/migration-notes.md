@@ -13,6 +13,11 @@ DevCli now declares dependencies on `TimeWarp.Nuru`, `TimeWarp.Terminal`, `TimeW
 and `TimeWarp.Amuru.Tools`. Older direct pins fail restore with `NU1605`. Match `TimeWarp.Nuru` to DevCli's
 version and raise other outdated pins to at least the versions DevCli requires.
 
+[Custom release pipelines](custom-release-pipelines.md) must replace `CheckVersionAbort` and the removed
+handler properties `LastCheckVersionOutcome` and `GitHubPackageFeedUnreadableException`.
+Call `CheckVersionService.CheckAsync`, switch on `CheckVersionOutcome` and use `result.AbortReason` on refusal.
+`Behind` fails even on a tagged retry when a declared feed has a higher version.
+
 To replace a local release pipeline, add `<Compile Include="$(NuruDevCliContentDirectory)release/*.cs" />`
 after importing the dev CLI package props.
 
@@ -225,16 +230,10 @@ before when the token works.
 - Add `packages: read` to every workflow job that runs `check-version`, `dev release` or a
   `dev workflow` release pipeline. A job with explicit `permissions` gets no packages access
   otherwise, and the gate refuses.
-- A forked `workflow` command that aborts with "version already released" on any non-zero
-  check-version exit should call
-  `CheckVersionAbort.FormatAbortReason(handler.LastCheckVersionOutcome, handler.GitHubPackageFeedUnreadableException)`
-  instead.
+- **Superseded after 4.0.0-beta.31.** Forked workflows that used
+  `CheckVersionAbort.FormatAbortReason` should follow [Custom release pipelines](custom-release-pipelines.md).
 - Test runfiles that compile the DevCli services file by file must add
   `package-feed-lookup.cs`, `github-packages-credential.cs` and `check-version-outcome.cs`.
-
-New types in namespace `DevCli` (internal since 4.0.0-beta.10): `PackageFeedLookup`, `PackagePublishVerdict`,
-`PackageFeedUnreadableException`, `GitHubPackagesCredential`, `CheckVersionOutcome`,
-`CheckVersionAbort`, `NuGetServiceIndex`, `NuGetServiceIndexResource`.
 
 ## 3.0.0-beta.72+: attestation verify step (`attestation-verifier.cs`, `attestation-config.cs`)
 

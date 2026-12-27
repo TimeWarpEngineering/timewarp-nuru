@@ -123,7 +123,7 @@ internal sealed class PackageFeedLookup
 
     return
     [
-      $"Error: GitHub Packages lookup for '{PackageId}' failed ({packageFeedUnreadableException.StatusDisplay}): {packageFeedUnreadableException.Message}",
+      $"GitHub Packages lookup for '{PackageId}' failed ({packageFeedUnreadableException.StatusDisplay}): {packageFeedUnreadableException.Message}",
       feedLine,
       "  Fix (local): gh auth refresh -h github.com -s read:packages, or set GITHUB_TOKEN / GH_TOKEN to a token with read:packages.",
       "  Fix (GitHub Actions): add 'packages: read' to the job's permissions."

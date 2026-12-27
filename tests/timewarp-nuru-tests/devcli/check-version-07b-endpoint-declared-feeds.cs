@@ -66,7 +66,6 @@ public class CheckVersionEndpointDeclaredFeedsTests
         await handler.Handle(new CheckVersionCommand { Package = "TimeWarp.Mediator", SourceVersion = "15.0.0-beta.3" }, CancellationToken.None);
 
         testTerminal.OutputContains("safe to release").ShouldBeTrue();
-        handler.LastCheckVersionOutcome.ShouldBe(CheckVersionOutcome.NewVersion);
         Environment.ExitCode.ShouldBe(0);
         requests.ShouldAllBe(uri => uri.Host == "api.nuget.org");
         requests.Count.ShouldBe(1);
@@ -103,7 +102,6 @@ public class CheckVersionEndpointDeclaredFeedsTests
       testTerminal.ErrorContains("checkVersionConfig.feeds").ShouldBeTrue();
       testTerminal.ErrorContains("'myget'").ShouldBeTrue();
       testTerminal.OutputContains("safe to release").ShouldBeFalse();
-      handler.LastCheckVersionOutcome.ShouldBe(CheckVersionOutcome.InvalidInput);
       Environment.ExitCode.ShouldBe(1);
       stubHandler.RequestCount.ShouldBe(0);
       credentialCalls.ShouldBe(0);

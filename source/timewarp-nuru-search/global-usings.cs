@@ -13,7 +13,6 @@ global using System.IO;
 global using System.Linq;
 global using System.Text;
 global using System.Text.Json;
-global using System.Text.Json.Serialization;
 global using System.Threading;
 global using System.Threading.Tasks;
 global using TimeWarp.Amuru;
@@ -30,4 +29,5 @@ global using TimeWarp.Terminal;
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("search-04-database-path")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("search-05-search-query-output")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("search-06-index-rebuild-path")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("search-07-cli-key")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("run-ci-tests")]

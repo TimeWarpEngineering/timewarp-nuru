@@ -37,7 +37,7 @@ public class SearchQueryOutputTests
 
     await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, indexPath);
 
-    await searchIndex.IndexCliAsync("mycli", "1.2.3", "{}",
+    await searchIndex.IndexCliAsync("mycli", "1.2.3",
     [
       new EndpointCapability
       {

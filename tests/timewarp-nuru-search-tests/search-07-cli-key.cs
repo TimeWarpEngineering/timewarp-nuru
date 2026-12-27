@@ -28,6 +28,7 @@ using System.Runtime.Versioning;
 using Microsoft.Extensions.Logging.Abstractions;
 using TimeWarp.Amuru;
 using TimeWarp.Nuru.Search.Endpoints;
+using TimeWarp.Nuru.Search.Services;
 using TimeWarp.Terminal;
 
 [TestTag("Search")]
@@ -40,11 +41,11 @@ public class CliKeyTests
   private const string ExecutableName = "core-routing-534";
 
   [UnsupportedOSPlatform("windows")]
-  private static string WriteFakeCli(string directory)
+  private static string WriteFakeCli(string directory, string version = "1.0.0")
   {
     string path = Path.Combine(directory, ExecutableName);
     string json = $$"""
-      {"name":"{{AppName}}","version":"1.0.0","endpoints":[{"pattern":"add {x:int} {y:int}","groupPath":[],"description":"Add two integers","kind":"command","parameters":[],"options":[]}]}
+      {"name":"{{AppName}}","version":"{{version}}","endpoints":[{"pattern":"add {x:int} {y:int}","groupPath":[],"description":"Add two integers","kind":"command","parameters":[],"options":[]}]}
       """;
 
     File.WriteAllText(path, $"#!/bin/sh\ncat <<'JSON'\n{json}\nJSON\n");
@@ -65,7 +66,7 @@ public class CliKeyTests
   public static async Task Should_find_cli_by_app_name_and_by_executable_name()
   {
     await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
-    await searchIndex.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()], $"/opt/tools/{ExecutableName}");
+    await searchIndex.IndexCliAsync(AppName, "1.0.0", [AddEndpoint()], $"/opt/tools/{ExecutableName}");
 
     (await searchIndex.SearchAsync("integers", AppName)).Single().CliName.ShouldBe(AppName);
     (await searchIndex.SearchAsync("integers", ExecutableName)).Single().CliName.ShouldBe(AppName);
@@ -75,7 +76,7 @@ public class CliKeyTests
   public static async Task Should_match_executable_name_without_extension()
   {
     await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
-    await searchIndex.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()], $"/opt/tools/{ExecutableName}.exe");
+    await searchIndex.IndexCliAsync(AppName, "1.0.0", [AddEndpoint()], $"/opt/tools/{ExecutableName}.exe");
 
     (await searchIndex.ResolveCliNamesAsync(ExecutableName)).ShouldBe([AppName]);
     (await searchIndex.ResolveCliNamesAsync($"{ExecutableName}.exe")).ShouldBe([AppName]);
@@ -85,8 +86,8 @@ public class CliKeyTests
   {
     await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
 
-    await searchIndex.IndexCliAsync("tool", "1.0.0", "{}", [AddEndpoint()], "/opt/tools/tool-exe");
-    await searchIndex.IndexCliAsync("other", "1.0.0", "{}", [AddEndpoint()], "/opt/tools/tool");
+    await searchIndex.IndexCliAsync("tool", "1.0.0", [AddEndpoint()], "/opt/tools/tool-exe");
+    await searchIndex.IndexCliAsync("other", "1.0.0", [AddEndpoint()], "/opt/tools/tool");
 
     (await searchIndex.ResolveCliNamesAsync("tool")).ShouldBe(["tool"]);
     (await searchIndex.SearchAsync("integers", "tool")).Single().CliName.ShouldBe("tool");
@@ -95,9 +96,9 @@ public class CliKeyTests
   public static async Task Should_match_every_cli_sharing_an_executable_name()
   {
     await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
-    await searchIndex.IndexCliAsync("alpha", "1.0.0", "{}", [AddEndpoint()], "/a/bin/tool");
-    await searchIndex.IndexCliAsync("beta", "1.0.0", "{}", [AddEndpoint()], "/b/bin/tool");
-    await searchIndex.IndexCliAsync("gamma", "1.0.0", "{}", [AddEndpoint()], "/c/bin/other");
+    await searchIndex.IndexCliAsync("alpha", "1.0.0", [AddEndpoint()], "/a/bin/tool");
+    await searchIndex.IndexCliAsync("beta", "1.0.0", [AddEndpoint()], "/b/bin/tool");
+    await searchIndex.IndexCliAsync("gamma", "1.0.0", [AddEndpoint()], "/c/bin/other");
 
     (await searchIndex.ResolveCliNamesAsync("tool")).OrderBy(n => n, StringComparer.Ordinal).ShouldBe(["alpha", "beta"]);
     (await searchIndex.SearchAsync("integers", "tool")).Count.ShouldBe(2);
@@ -106,7 +107,7 @@ public class CliKeyTests
   public static async Task Should_not_match_rows_without_a_stored_path_by_executable_name()
   {
     await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
-    await searchIndex.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()]);
+    await searchIndex.IndexCliAsync(AppName, "1.0.0", [AddEndpoint()]);
 
     (await searchIndex.ResolveCliNamesAsync(ExecutableName)).Count.ShouldBe(0);
     (await searchIndex.ResolveCliNamesAsync(AppName)).ShouldBe([AppName]);
@@ -115,7 +116,7 @@ public class CliKeyTests
   public static async Task Should_clear_cli_by_executable_name()
   {
     await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
-    await searchIndex.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()], $"/opt/tools/{ExecutableName}");
+    await searchIndex.IndexCliAsync(AppName, "1.0.0", [AddEndpoint()], $"/opt/tools/{ExecutableName}");
     using TestTerminal testTerminal = new();
     IndexClearCommand.Handler handler = new(searchIndex, testTerminal);
 
@@ -128,7 +129,7 @@ public class CliKeyTests
   public static async Task Should_report_no_match_when_clearing_unknown_cli()
   {
     await using SearchIndex searchIndex = new(NullLogger<SearchIndex>.Instance, ":memory:");
-    await searchIndex.IndexCliAsync(AppName, "1.0.0", "{}", [AddEndpoint()], $"/opt/tools/{ExecutableName}");
+    await searchIndex.IndexCliAsync(AppName, "1.0.0", [AddEndpoint()], $"/opt/tools/{ExecutableName}");
     using TestTerminal testTerminal = new();
     IndexClearCommand.Handler handler = new(searchIndex, testTerminal);
 
@@ -167,6 +168,12 @@ public class CliKeyTests
       CommandOutput byAppNameCommandOutput = await RunSearchAsync(home, path, "--cli", AppName, "integers");
       byAppNameCommandOutput.Stdout.ShouldNotContain("Auto-indexed");
       byAppNameCommandOutput.Stdout.ShouldContain($"  add {{x:int}} {{y:int}} [{AppName}]");
+
+      string executable = WriteFakeCli(bin, "2.0.0");
+      File.SetLastWriteTimeUtc(executable, DateTime.UtcNow.AddMinutes(1));
+      CommandOutput upgradedCommandOutput = await RunSearchAsync(home, path, "--cli", AppName, "--version", "integers");
+      upgradedCommandOutput.Stdout.ShouldContain($"Auto-indexed {AppName} v2.0.0");
+      upgradedCommandOutput.Stdout.ShouldContain($"[{AppName}@2.0.0]");
     }
     finally
     {

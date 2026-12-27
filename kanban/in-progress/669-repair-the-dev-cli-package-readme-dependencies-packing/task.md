@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-package-03:** The DevCli package shows the readme of a different package.
-- [ ] **RR-package-04:** DevCli is packed on every build, against the repo's own rule.
-- [ ] **RR-package-12:** DevCli ships source that needs packages it does not declare; evidence gap: no source says why each app gets Nuru's dependencies.
+- [x] **RR-package-03:** The DevCli package shows the readme of a different package.
+- [x] **RR-package-04:** DevCli is packed on every build, against the repo's own rule.
+- [x] **RR-package-12:** DevCli ships source that needs packages it does not declare; evidence gap: no source says why each app gets Nuru's dependencies.
 
 ## What to do
 

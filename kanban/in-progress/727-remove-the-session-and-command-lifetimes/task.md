@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-core-04:** Constructed: under runtime DI, session and command services are also tracked by the container, so they are disposed too often or kept too long.
-- [ ] **RR-emit-08:** Constructed: one service that throws on dispose leaves the REPL command scope half closed.
+- [x] **RR-core-04:** Constructed: under runtime DI, session and command services are also tracked by the container, so they are disposed too often or kept too long.
+- [x] **RR-emit-08:** Constructed: one service that throws on dispose leaves the REPL command scope half closed.
 
 ## What to do
 

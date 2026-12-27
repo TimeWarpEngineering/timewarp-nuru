@@ -12,20 +12,6 @@ namespace TimeWarp.Nuru.Generators;
 
 internal static partial class ServiceExtractor
 {
-  internal static ImmutableArray<string> GetConstructorDependencyTypes(INamedTypeSymbol implementationNamedTypeSymbol)
-    => ExtractConstructorDependencies(implementationNamedTypeSymbol);
-
-  private static ImmutableArray<string> ExtractConstructorDependencies(INamedTypeSymbol implementationNamedTypeSymbol)
-  {
-    IMethodSymbol? constructorMethodSymbol = FindBestConstructor(implementationNamedTypeSymbol);
-
-    if (constructorMethodSymbol is null || constructorMethodSymbol.Parameters.Length == 0)
-      return [];
-
-    return [.. constructorMethodSymbol.Parameters
-      .Select(parameterSymbol => parameterSymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))];
-  }
-
   internal static ImmutableArray<ConstructorParameter> GetConstructorParameters(INamedTypeSymbol implementationNamedTypeSymbol)
     => ExtractConstructorParameters(implementationNamedTypeSymbol);
 

@@ -33,10 +33,9 @@ namespace TimeWarp.Nuru.Generators;
 public sealed record RouteDefinition(
   string OriginalPattern,
   EquatableArray<SegmentDefinition> SegmentsEquatableArray,
-  string MessageType,
+  MessageType MessageType,
   string? Description,
   HandlerDefinition HandlerDefinition,
-  PipelineDefinition? PipelineDefinition,
   EquatableArray<string> AliasesEquatableArray,
   string? GroupPrefix,
   int Order,
@@ -57,9 +56,8 @@ public sealed record RouteDefinition(
     string originalPattern,
     EquatableArray<SegmentDefinition> segmentsEquatableArray,
     HandlerDefinition handlerDefinition,
-    string messageType = "Unspecified",
+    MessageType messageType = MessageType.Unspecified,
     string? description = null,
-    PipelineDefinition? pipelineDefinition = null,
     EquatableArray<string>? aliasesEquatableArray = null,
     string? groupPrefix = null,
     int order = 0,
@@ -82,7 +80,6 @@ public sealed record RouteDefinition(
       Description: description,
       Details: details,
       HandlerDefinition: handlerDefinition,
-      PipelineDefinition: pipelineDefinition,
       AliasesEquatableArray: aliasesEquatableArray ?? [],
       GroupPrefix: groupPrefix,
       Order: order,
@@ -245,9 +242,6 @@ public sealed record RouteDefinition(
 
   public IEnumerable<OptionDefinition> Options =>
     SegmentsEquatableArray.OfType<OptionDefinition>();
-
-  public bool HasRequiredParameters =>
-    Parameters.Any(parameterDefinition => !parameterDefinition.IsOptional);
 
   public bool HasOptions => Options.Any();
 

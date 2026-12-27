@@ -219,13 +219,11 @@ internal static partial class ServiceExtractor
     if (isTryAdd && serviceRegistrationKind == ServiceRegistrationKind.Type && IsServiceTypeRegistered(services, serviceTypeName))
       return;
 
-    ImmutableArray<string> constructorDeps = [];
     ImmutableArray<ConstructorParameter> constructorParams = [];
     bool isInternalType = false;
 
     if (implementationTypeSymbol is INamedTypeSymbol implementationNamedTypeSymbol && serviceRegistrationKind == ServiceRegistrationKind.Type)
     {
-      constructorDeps = ExtractConstructorDependencies(implementationNamedTypeSymbol);
       constructorParams = ExtractConstructorParameters(implementationNamedTypeSymbol);
       isInternalType = IsInternalType(implementationNamedTypeSymbol, semanticModel.Compilation);
     }
@@ -234,7 +232,6 @@ internal static partial class ServiceExtractor
       ServiceTypeName: serviceTypeName,
       ImplementationTypeName: implementationTypeName ?? serviceTypeName,
       ServiceLifetime: serviceLifetime,
-      ConstructorDependencyTypesEquatableArray: constructorDeps,
       ConstructorParametersEquatableArray: constructorParams,
       ServiceRegistrationKind: serviceRegistrationKind,
       IsInternalType: isInternalType,

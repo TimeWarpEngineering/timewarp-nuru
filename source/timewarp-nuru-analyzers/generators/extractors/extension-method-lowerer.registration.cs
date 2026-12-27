@@ -42,7 +42,6 @@ internal static partial class ExtensionMethodLowerer
     if (isTryAdd && AlreadyRegistered(accumulator, serviceTypeName))
       return true;
 
-    ImmutableArray<string> constructorDeps = ServiceExtractor.GetConstructorDependencyTypes(implementationNamedTypeSymbol);
     ImmutableArray<ConstructorParameter> constructorParams = ServiceExtractor.GetConstructorParameters(implementationNamedTypeSymbol);
     bool isInternalType = !compilation.IsSymbolAccessibleWithin(implementationNamedTypeSymbol, compilation.Assembly);
 
@@ -50,7 +49,6 @@ internal static partial class ExtensionMethodLowerer
       ServiceTypeName: serviceTypeName,
       ImplementationTypeName: implementationTypeName,
       ServiceLifetime: serviceLifetime,
-      ConstructorDependencyTypesEquatableArray: constructorDeps,
       ConstructorParametersEquatableArray: constructorParams,
       IsInternalType: isInternalType,
       RegistrationLocationInfo: LocationInfo.CreateFrom(userFacingLocation)));

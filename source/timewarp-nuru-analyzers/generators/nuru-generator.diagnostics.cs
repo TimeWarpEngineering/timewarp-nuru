@@ -72,8 +72,7 @@ public sealed partial class NuruGenerator : IIncrementalGenerator
         routeDefinition.HandlerDefinition.ServiceParameters.Concat(routeDefinition.HandlerDefinition.ConstructorDependenciesEquatableArray)))
       .Select(parameterBinding => parameterBinding.ParameterTypeName)
       .Concat(generatorModel.AllServices.SelectMany(serviceDefinition =>
-        serviceDefinition.ConstructorParametersEquatableArray.Select(constructorParameter => constructorParameter.TypeName)
-          .Concat(serviceDefinition.ConstructorDependencyTypesEquatableArray)));
+        serviceDefinition.ConstructorParametersEquatableArray.Select(constructorParameter => constructorParameter.TypeName)));
 
     HashSet<string> reportedCategories = [with(StringComparer.Ordinal)];
     foreach (string typeName in loggerSiteTypes)

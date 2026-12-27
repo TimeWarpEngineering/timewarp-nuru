@@ -12,8 +12,8 @@
 //   `IMediator`, or has a command route that dispatches through the mediator. A nested handler skips the
 //   mediator when the app uses direct invoke or the compilation has no generated mediator; every other
 //   command endpoint still needs `__GetMediator()`.
-// - `AllBehaviors`, `AllServices` and `AllConverters` are deduplicated by type name across apps.
-// - `Name`, `Description`, `AiPrompt`, `OptionsHelpModel` and `OptionsReplModel` come from the first app that defines them.
+// - `AllBehaviors` and `AllServices` are deduplicated by type name across apps.
+// - `Name`, `Description`, `AiPrompt` and `OptionsHelpModel` come from the first app that defines them.
 #endregion
 
 namespace TimeWarp.Nuru.Generators;
@@ -56,7 +56,7 @@ public sealed record GeneratorModel(
 
       IEnumerable<string> serviceTypes = sourceGenApps
         .SelectMany(eachAppModel => eachAppModel.ServicesEquatableArray)
-        .SelectMany(serviceDefinition => serviceDefinition.ConstructorParametersEquatableArray.Select(constructorParameter => constructorParameter.TypeName).Concat(serviceDefinition.ConstructorDependencyTypesEquatableArray));
+        .SelectMany(serviceDefinition => serviceDefinition.ConstructorParametersEquatableArray.Select(constructorParameter => constructorParameter.TypeName));
 
       IEnumerable<string> behaviorTypes = sourceGenApps
         .SelectMany(eachAppModel => eachAppModel.BehaviorsEquatableArray)
@@ -99,9 +99,6 @@ public sealed record GeneratorModel(
   public IEnumerable<ServiceDefinition> AllServices =>
     AppsEquatableArray.SelectMany(appModel => appModel.ServicesEquatableArray).DistinctBy(serviceDefinition => serviceDefinition.ImplementationTypeName);
 
-  public IEnumerable<CustomConverterDefinition> AllConverters =>
-    AppsEquatableArray.SelectMany(appModel => appModel.CustomConvertersEquatableArray).DistinctBy(customConverterDefinition => customConverterDefinition.ConverterTypeName);
-
   public string? Name => AppsEquatableArray.FirstOrDefault(appModel => appModel.Name is not null)?.Name;
 
   public string? Description => AppsEquatableArray.FirstOrDefault(appModel => appModel.Description is not null)?.Description;
@@ -109,8 +106,6 @@ public sealed record GeneratorModel(
   public string? AiPrompt => AppsEquatableArray.FirstOrDefault(appModel => appModel.AiPrompt is not null)?.AiPrompt;
 
   public HelpModel? OptionsHelpModel => AppsEquatableArray.FirstOrDefault(appModel => appModel.OptionsHelpModel is not null)?.OptionsHelpModel;
-
-  public ReplModel? OptionsReplModel => AppsEquatableArray.FirstOrDefault(appModel => appModel.OptionsReplModel is not null)?.OptionsReplModel;
 
   public IEnumerable<RouteDefinition> AllRoutes =>
     AppsEquatableArray.SelectMany(appModel => appModel.RoutesEquatableArray).Concat(EndpointsEquatableArray);

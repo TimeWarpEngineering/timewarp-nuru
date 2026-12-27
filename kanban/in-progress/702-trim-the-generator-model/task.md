@@ -11,8 +11,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-gen-model-08:** The model carries types and fields that nothing sets or reads.
-- [ ] **RR-gen-model-10:** The message type of a route is a string.
+- [x] **RR-gen-model-08:** The model carries types and fields that nothing sets or reads.
+- [x] **RR-gen-model-10:** The message type of a route is a string.
 
 ## What to do
 

@@ -203,7 +203,7 @@ internal static partial class InterceptorEmitter
   {
     if (appModel.HasRepl)
     {
-      bool autoStartWhenEmpty = appModel.OptionsReplModel?.AutoStartWhenEmpty ?? false;
+      bool autoStartWhenEmpty = appModel.AutoStartWhenEmpty;
 
       stringBuilder.AppendLine("    // Built-in: --interactive / -i (REPL mode, opt-in via AddRepl())");
       stringBuilder.AppendLine("    // Emitted BEFORE user routes so catch-all routes don't intercept it");

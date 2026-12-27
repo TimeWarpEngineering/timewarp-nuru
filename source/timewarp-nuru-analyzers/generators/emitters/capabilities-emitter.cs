@@ -87,7 +87,7 @@ internal static class CapabilitiesEmitter
   {
     string pattern = EmitterStringUtils.EscapeForStringLiteral(routeDefinition.FullPattern);
     IReadOnlyList<string> groupPathParts = routeDefinition.CatalogGroupPath;
-    string kindValue = MapMessageTypeToKind(routeDefinition.MessageType);
+    string kindValue = routeDefinition.MessageType.ToString();
 
     stringBuilder.AppendLine("    __endpoints.Add(");
     stringBuilder.AppendLine("      new global::TimeWarp.Nuru.EndpointCapability");
@@ -366,15 +366,6 @@ internal static class CapabilitiesEmitter
 
     return (typeName.Replace("global::", "", StringComparison.Ordinal), kind);
   }
-
-  private static string MapMessageTypeToKind(string messageType) =>
-    messageType switch
-    {
-      "Query" => "Query",
-      "Command" => "Command",
-      "IdempotentCommand" => "IdempotentCommand",
-      _ => "Unspecified"
-    };
 
   private static string[]? ExtractEnumValues(string? resolvedClrTypeName, IReadOnlyDictionary<string, ImmutableArray<string>> enumValues)
   {

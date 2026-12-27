@@ -76,8 +76,8 @@ namespace TimeWarp.Nuru.Tests.Generator.BuilderCoverage
         builder.Map(Text).WithHandler(() => 2).WithAlias("st").WithDescription(Text)
           .WithExample(description: Text, command: Text + " now").Implements<IFilter>(f => f.Name = "test")
           .AsQuery().AsCommand().AsIdempotentCommand().LocalOnly().Exclusive().Done();
-        builder.Map("first").WithHandler(() => 3).Map("second").WithHandler(() => 4).EnableCompletion();
-        builder.Map("third").WithHandler(() => 5).Builder.WithName(Text);
+        builder.Map("first").WithHandler(() => 3).Map("second").WithHandler(() => 4).AsQuery().EnableCompletion();
+        builder.Map("third").WithHandler(() => 5).AsCommand().Builder.WithName(Text);
         NuruAppBuilder parent = builder.Map("fourth").WithHandler(() => 6);
         parent.Build();
 
@@ -102,12 +102,20 @@ namespace TimeWarp.Nuru.Tests.Generator.BuilderCoverage
       appModel.Name.ShouldBe("status");
       appModel.Description.ShouldBe("status app");
       appModel.HasCompletion.ShouldBeTrue();
-      appModel.OptionsReplModel!.AutoStartWhenEmpty.ShouldBeTrue();
+      appModel.HasRepl.ShouldBeTrue();
+      appModel.AutoStartWhenEmpty.ShouldBeTrue();
       appModel.OptionsHelpModel!.ShowCompletionRoutes.ShouldBeTrue();
       appModel.OptionsHelpModel.ExcludePatternsEquatableArray.Single().ShouldBe("status*");
       appModel.RoutesEquatableArray.Length.ShouldBe(6);
-      appModel.RoutesEquatableArray.Single(routeDefinition => routeDefinition.OriginalPattern == "status")
-        .ExamplesEquatableArray.Single().Command.ShouldBe("status now");
+      RouteDefinition statusRouteDefinition = appModel.RoutesEquatableArray.Single(routeDefinition => routeDefinition.OriginalPattern == "status");
+      statusRouteDefinition.MessageType.ToString().ShouldBe("IdempotentCommand");
+      appModel.RoutesEquatableArray.Single(routeDefinition => routeDefinition.OriginalPattern == "first")
+        .MessageType.ToString().ShouldBe("Unspecified");
+      appModel.RoutesEquatableArray.Single(routeDefinition => routeDefinition.OriginalPattern == "second")
+        .MessageType.ToString().ShouldBe("Query");
+      appModel.RoutesEquatableArray.Single(routeDefinition => routeDefinition.OriginalPattern == "third")
+        .MessageType.ToString().ShouldBe("Command");
+      statusRouteDefinition.ExamplesEquatableArray.Single().Command.ShouldBe("status now");
       MethodDeclarationSyntax FindMethod(string name) => compilationUnitSyntax.DescendantNodes().OfType<MethodDeclarationSyntax>()
         .Single(methodDeclarationSyntax => methodDeclarationSyntax.Identifier.ValueText == name);
       ExtractionResult completionExtractionResult = Interpret(semanticModel, FindMethod("AppCompletion"));

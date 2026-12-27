@@ -68,19 +68,19 @@ public sealed class IrRouteBuilder<TParent> : IIrRouteBuilder
 
   public IrRouteBuilder<TParent> AsQuery()
   {
-    RouteDefinitionBuilder.WithMessageType("Query");
+    RouteDefinitionBuilder.WithMessageType(MessageType.Query);
     return this;
   }
 
   public IrRouteBuilder<TParent> AsCommand()
   {
-    RouteDefinitionBuilder.WithMessageType("Command");
+    RouteDefinitionBuilder.WithMessageType(MessageType.Command);
     return this;
   }
 
   public IrRouteBuilder<TParent> AsIdempotentCommand()
   {
-    RouteDefinitionBuilder.WithMessageType("IdempotentCommand");
+    RouteDefinitionBuilder.WithMessageType(MessageType.IdempotentCommand);
     return this;
   }
 

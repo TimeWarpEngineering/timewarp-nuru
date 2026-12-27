@@ -19,7 +19,7 @@ internal sealed class RouteDefinitionBuilder
 {
   private string? Pattern;
   private ImmutableArray<SegmentDefinition> Segments = [];
-  private string MessageType = "Unspecified";
+  private MessageType MessageType = MessageType.Unspecified;
   private string? Description;
   private HandlerDefinition? HandlerDefinition;
   private ImmutableArray<string> Aliases = [];
@@ -41,7 +41,7 @@ internal sealed class RouteDefinitionBuilder
     return this;
   }
 
-  public RouteDefinitionBuilder WithMessageType(string messageType)
+  public RouteDefinitionBuilder WithMessageType(MessageType messageType)
   {
     MessageType = messageType;
     return this;
@@ -116,7 +116,6 @@ internal sealed class RouteDefinitionBuilder
       MessageType: MessageType,
       Description: Description,
       HandlerDefinition: reboundHandlerDefinition,
-      PipelineDefinition: null,
       AliasesEquatableArray: Aliases,
       GroupPrefix: GroupPrefix,
       Order: 0,

@@ -20,8 +20,7 @@
 // - ISender, IPublisher and IMediator resolve to the generated mediator under source-gen DI.
 // - An unregistered service emits `default! /* ERROR ... */`; source-gen DI reports it (NURU050 for handler
 //   services, NURU051 for constructor dependencies).
-// - A constructor argument prefers `ConstructorParametersEquatableArray` (optional defaults) and falls back to
-//   `ConstructorDependencyTypesEquatableArray`; an optional parameter with a default uses it when nothing resolves.
+// - An optional constructor parameter uses its default value when no service resolves.
 // - The default options section key is the class name minus a trailing `Options`.
 // - Options temporaries have separate prefixes so a binding named optionsValue cannot collide
 //   with the value read for a binding named options.
@@ -315,16 +314,11 @@ internal static class ServiceResolverEmitter
     ServiceResolveMode serviceResolveMode = ServiceResolveMode.Command
   )
   {
-    if (!serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty && serviceDefinition.ConstructorParametersEquatableArray.Length > 0)
-    {
-      return string.Join(", ", serviceDefinition.ConstructorParametersEquatableArray
-        .Select(constructorParameter => ResolveParameterExpression(constructorParameter, services, serviceResolveMode)));
-    }
-
-    if (serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
+    if (!serviceDefinition.HasConstructorDependencies)
       return "";
 
-    return string.Join(", ", serviceDefinition.ConstructorDependencyTypesEquatableArray.Select(dep => ResolveDepExpression(dep, services, serviceResolveMode)));
+    return string.Join(", ", serviceDefinition.ConstructorParametersEquatableArray
+      .Select(constructorParameter => ResolveParameterExpression(constructorParameter, services, serviceResolveMode)));
   }
 
   private static string ResolveParameterExpression(ConstructorParameter constructorParameter, ImmutableArray<ServiceDefinition> services, ServiceResolveMode serviceResolveMode)
@@ -352,27 +346,5 @@ internal static class ServiceResolverEmitter
     }
 
     return $"default! /* ERROR: Cannot resolve {constructorParameter.TypeName} */";
-  }
-
-  private static string ResolveDepExpression(string depType, ImmutableArray<ServiceDefinition> services, ServiceResolveMode serviceResolveMode)
-  {
-    if (FrameworkServices.IsFrameworkServiceType(depType))
-    {
-      return FrameworkServices.GetFieldName(depType);
-    }
-
-    if (FrameworkServices.IsMediatorServiceType(depType))
-      return FrameworkServices.MediatorExpression;
-
-    ServiceDefinition? dependencyServiceDefinition = FindService(depType, services);
-    if (dependencyServiceDefinition is not null)
-    {
-      if (dependencyServiceDefinition.ServiceLifetime == ServiceLifetime.Transient)
-        return ServiceScopeExpressions.Construct(dependencyServiceDefinition, services, serviceResolveMode);
-
-      return ServiceScopeExpressions.Read(dependencyServiceDefinition, services, serviceResolveMode);
-    }
-
-    return $"default! /* ERROR: Cannot resolve {depType} */";
   }
 }

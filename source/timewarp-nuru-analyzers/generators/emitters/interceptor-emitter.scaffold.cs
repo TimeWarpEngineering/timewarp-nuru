@@ -144,7 +144,7 @@ internal static partial class InterceptorEmitter
     if (!appModel.HasRepl)
       return "false";
 
-    bool autoStartWhenEmpty = appModel.OptionsReplModel?.AutoStartWhenEmpty ?? false;
+    bool autoStartWhenEmpty = appModel.AutoStartWhenEmpty;
     return autoStartWhenEmpty
       ? "!fromRepl && (routeArgs is [\"--interactive\"] or [\"-i\"] || routeArgs.Length == 0)"
       : "!fromRepl && routeArgs is [\"--interactive\"] or [\"-i\"]";

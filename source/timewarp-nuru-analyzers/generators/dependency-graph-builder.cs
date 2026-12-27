@@ -40,13 +40,13 @@ internal static class DependencyGraphBuilder
       if (!inDegree.ContainsKey(implName))
         inDegree[implName] = 0;
 
-      if (!serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
+      if (!serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty)
       {
-        foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
+        foreach (ConstructorParameter constructorParameter in serviceDefinition.ConstructorParametersEquatableArray)
         {
-          string normalizedDep = NormalizeTypeName(depType);
+          string normalizedDep = NormalizeTypeName(constructorParameter.TypeName);
 
-          if (FrameworkServices.IsFrameworkServiceType(depType))
+          if (FrameworkServices.IsFrameworkServiceType(constructorParameter.TypeName))
             continue;
 
           if (serviceByImpl.TryGetValue(normalizedDep, out ServiceDefinition? dependencyServiceDefinition) ||
@@ -119,13 +119,13 @@ internal static class DependencyGraphBuilder
       if (!graph.ContainsKey(implName))
         graph[implName] = [];
 
-      if (!serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
+      if (!serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty)
       {
-        foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
+        foreach (ConstructorParameter constructorParameter in serviceDefinition.ConstructorParametersEquatableArray)
         {
-          string normalizedDep = NormalizeTypeName(depType);
+          string normalizedDep = NormalizeTypeName(constructorParameter.TypeName);
 
-          if (FrameworkServices.IsFrameworkServiceType(depType))
+          if (FrameworkServices.IsFrameworkServiceType(constructorParameter.TypeName))
             continue;
 
           if (serviceByImpl.TryGetValue(normalizedDep, out ServiceDefinition? dependencyServiceDefinition) ||
@@ -197,17 +197,17 @@ internal static class DependencyGraphBuilder
 
     foreach (ServiceDefinition serviceDefinition in services)
     {
-      if (serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
+      if (serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty)
         continue;
 
       if (serviceDefinition.ServiceLifetime == ServiceLifetime.Transient)
         continue;
 
-      foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
+      foreach (ConstructorParameter constructorParameter in serviceDefinition.ConstructorParametersEquatableArray)
       {
-        string normalizedDep = NormalizeTypeName(depType);
+        string normalizedDep = NormalizeTypeName(constructorParameter.TypeName);
 
-        if (FrameworkServices.IsFrameworkServiceType(depType))
+        if (FrameworkServices.IsFrameworkServiceType(constructorParameter.TypeName))
           continue;
 
         if (serviceByImpl.TryGetValue(normalizedDep, out ServiceDefinition? dependencyServiceDefinition) ||
@@ -280,16 +280,16 @@ internal static class DependencyGraphBuilder
 
     try
     {
-      if (serviceDefinition.ConstructorDependencyTypesEquatableArray.IsDefaultOrEmpty)
+      if (serviceDefinition.ConstructorParametersEquatableArray.IsDefaultOrEmpty)
         return false;
 
-      foreach (string depType in serviceDefinition.ConstructorDependencyTypesEquatableArray)
+      foreach (ConstructorParameter constructorParameter in serviceDefinition.ConstructorParametersEquatableArray)
       {
-        if (FrameworkServices.IsFrameworkServiceType(depType))
+        if (FrameworkServices.IsFrameworkServiceType(constructorParameter.TypeName))
           continue;
 
-        if (!TryFindServiceByServiceType(services, depType, out ServiceDefinition? dependencyServiceDefinition) &&
-            !TryFindByImplementation(services, depType, out dependencyServiceDefinition))
+        if (!TryFindServiceByServiceType(services, constructorParameter.TypeName, out ServiceDefinition? dependencyServiceDefinition) &&
+            !TryFindByImplementation(services, constructorParameter.TypeName, out dependencyServiceDefinition))
         {
           continue;
         }

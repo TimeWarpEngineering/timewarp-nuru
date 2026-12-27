@@ -24,6 +24,8 @@ Confirmed the duplicated dispatch in search, manual handler resets, per-prompt r
 
 - Fix pass 2 covers M1 through M4 with REPL suite evidence, four exact reader outcomes, corrected Design regions and release notes.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:29:04Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:48:01Z
+- Conflict: ci found origin/master (b4b3782a0) conflicting in changelog.md; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T01:41:40Z
 
 ## Results
 
@@ -93,6 +95,15 @@ The REPL now keeps one reader per interactive session. Kill-ring contents and ov
 - Smoke in the REPL by typing `xun abc`, pressing Ctrl+U, Insert, Enter, Ctrl+Y, Home and typing `r`. Expect `run abc`. Recall a shorter history entry after a yank and press Alt+Y. Expect the recalled line to stay unchanged.
 - Expect every generated key to leave the cursor between zero and the text length inclusive, without an exception.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three notices. Task 657 is in a separate live walk, one live task store read failed, and 104 written paths were unmatched.
+
+#### Fix pass 3
+
+- Smoke with `git diff origin/master -- changelog.md`. Expect only the task 655 REPL entry added under Unreleased → Fixed. A byte comparison confirmed the task 654 Search entry and all other upstream text survived unchanged from b4b3782a0.
+- `./bin/dev build` passed on the resolved tree.
+- `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs tests/timewarp-nuru-tests/devcli/pull-request-build-01-classifier.cs` passed both files in sequence.
+- `green-key-01-rules.cs` passed all 16 tests.
+- `pull-request-build-01-classifier.cs` passed all 23 tests.
+- `ganda repo audit --fix` passed 48 checks with zero failures. Two warnings covered one unreadable live task and 104 unmatched paths.
 
 ### Review
 

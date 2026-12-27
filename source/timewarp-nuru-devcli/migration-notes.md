@@ -4,15 +4,15 @@ Part of [TimeWarp.Nuru.DevCli](readme.md). Newest release first.
 
 ## Next release after 4.0.0-beta.31
 
+After upgrading, you can remove `.github/actions` from `pullRequestBuild.buildPaths` in `dev.jsonc`.
+Changes under that directory always trigger a pull request build, even if `nonBuildPaths` includes `.github/**`.
+
 DevCli now declares dependencies on `TimeWarp.Nuru`, `TimeWarp.Terminal`, `TimeWarp.Mediator`, `TimeWarp.Amuru`
 and `TimeWarp.Amuru.Tools`. Older direct pins fail restore with `NU1605`. Match `TimeWarp.Nuru` to DevCli's
 version and raise other outdated pins to at least the versions DevCli requires.
 
-To replace a local release pipeline, include the shared sources after importing the dev CLI package props.
-
-```xml
-<Compile Include="$(NuruDevCliContentDirectory)release/*.cs" />
-```
+To replace a local release pipeline, add `<Compile Include="$(NuruDevCliContentDirectory)release/*.cs" />`
+after importing the dev CLI package props.
 
 In the release workflow handler, pass the existing services and repository settings.
 

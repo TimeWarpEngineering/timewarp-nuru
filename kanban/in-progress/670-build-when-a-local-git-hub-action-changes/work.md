@@ -37,7 +37,7 @@ Pull requests that change only a local GitHub action now require a build and tes
 
 - Round 1 (effort 1, roster: general), commit 720aab49b: no bugs, 2 open suggestions. The restated goal matches the task.
 - M1: the packaged DevCli readme still says local actions skip the build. M2: the changelog and migration notes do not mention the new default.
-- Disposition: pending a fix pass for M1 and M2. See `review/round-1/`.
+- Fix pass 2 addressed M1 in the packaged readme and M2 in the Unreleased changelog and migration notes. See `review/round-1/`.
 
 ### Gates
 
@@ -45,3 +45,10 @@ Pull requests that change only a local GitHub action now require a build and tes
 - `pull-request-build-01-classifier.cs` passed 24/24 in the smoke command.
 - `green-key-01-rules.cs` initially hit TWA0053 and IDE0305. After correcting the test, `./bin/dev test tests/timewarp-nuru-tests/devcli/green-key-01-rules.cs` passed 21/21.
 - `ganda repo audit --fix` passed with 48 checks passed, 0 failures and 2 warnings. The task store could not be read for one live task and written-paths reported 104 unmatched paths.
+
+### Fix pass 2 gates
+
+- `./bin/dev build` passed. The readme in the locally built DevCli package matched the corrected source byte for byte.
+- `pull-request-build-01-classifier.cs` passed in the smoke command, including the local actions case.
+- `green-key-01-rules.cs` passed 21/21 in the same command, including the workflow exclusion comparison.
+- `ganda repo audit --fix` initially rejected the 503-line migration notes. Moving the existing XML example inline restored the 500-line limit. The rerun passed with 47 checks passed, 0 failures and 3 warnings concerning task 672's live walk, a task store read and 104 unmatched paths.

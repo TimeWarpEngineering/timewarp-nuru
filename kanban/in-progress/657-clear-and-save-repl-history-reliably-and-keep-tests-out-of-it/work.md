@@ -14,10 +14,14 @@ Task 657 implementer, 2026-12-27. Confirmed Clear only cleared memory, Dispose s
 
 The default-location test explicitly enabled persistence under the developer profile. The shared test runtime switch now disables the default in standalone and combined tests. Persistence tests opt in with temporary paths. The initial build flagged comment placement and naming. Two runfiles required parameter naming and array assertion fixes.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:14:18Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 24df6a9e-ea48-49b6-bf58-f4100bcf6c7a, max-turns 120, artifacts verdict.json — 2026-12-27T01:16:51Z
+
+- Fix pass 2, 2026-12-27. Rechecked the goal above and confirmed the session-scoped mutex, unconditional delete and undocumented test switch in round 1.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T01:39:44Z
 
 ## Results
 
-The REPL now appends each accepted command before execution and deletes persisted history on clear. Startup keeps the most recent copy of each command up to the configured limit and replaces a trimmed file by renaming a private temporary file. A per-user mutex protects the read and replacement from competing writes. Tests default to in-memory history.
+The REPL now appends each accepted command before execution and deletes persisted history on clear. Startup keeps the most recent copy of each command up to the configured limit and replaces a trimmed file by renaming a private temporary file. A per-user mutex protects the read and replacement from competing writes across terminal sessions. Clearing before the first save is silent. Tests default to in-memory history.
 
 ### How to validate
 
@@ -30,3 +34,28 @@ The REPL now appends each accepted command before execution and deletes persiste
 - `tests/timewarp-nuru-tests/repl/repl-41-lowsev-sweep.cs` passed 5 tests.
 - `./bin/dev test tests/timewarp-nuru-tests/repl/repl-24-custom-key-bindings.cs` passed 26 tests. An earlier metadata snapshot spanning the build showed a timestamp change for this unrelated runfile's empty history file. The isolated run left all names, sizes, modification times and change times under `~/.nuru/history` unchanged.
 - `ganda repo audit --fix` passed 47 checks with zero failures and three warnings (other live work, task store lookup and unmatched written paths).
+
+#### Fix pass 2
+
+- M1 and M2. Run `./bin/dev test tests/timewarp-nuru-tests/repl/repl-{04-history-persistence,24-custom-key-bindings}.cs`. Expect the Linux setsid child to observe the lock and clearing a missing folder to produce no warning or directory.
+- `./bin/dev build` passed with zero warnings and errors.
+- `tests/timewarp-nuru-tests/repl/repl-04-history-persistence.cs` passed 11 tests on targeted retry after switching the child launch to Amuru and moving the thread-affinity note into Design.
+- `tests/timewarp-nuru-tests/repl/repl-24-custom-key-bindings.cs` passed 26 tests.
+- M3. Task 655 was running standalone REPL tests concurrently during the initial measurements. For example, repl-20 changed while this worktree ran only repl-04 and repl-24. Waited for that command to finish and took fresh snapshots before, between and after the following two commands using `find ~/.nuru/history -printf '%P\t%s\t%T@\n' | LC_ALL=C sort`. Both diffs were empty. All three snapshots of the directory and 46 entries had SHA-256 `e48e944a7edac179127c25c8c7c62b804693dce3f93eb946e76bf7282895d34d`.
+- `NURU_CI_PHASE=multi ./bin/dev test tests/ci-tests/run-ci-tests.cs --filter-tag REPL --filter-tag Completion --filter-tag Help --filter-tag Routing` covered the combined assembly including the history default. 1,122 passed and three unrelated completion tests could not launch zsh.
+- `./bin/dev test tests/timewarp-nuru-tests/generator/generator-{49-nuru-r004-repl-default-route,75-consumer-surface-no-ivt}.cs` covered both files in the standalone CI list that use AddRepl or ReplOptions.
+- `generator-49-nuru-r004-repl-default-route.cs` passed 10 tests.
+- `generator-75-consumer-surface-no-ivt.cs` passed 6 tests.
+- `./bin/dev test tests/timewarp-nuru-tests/completion/completion-31-zsh-autoload.cs` passed all four tests including the three failures with a temporary checksum-verified Arch zsh package in bubblewrap and /dev available via --dev-bind.
+- M4. ReplOptions Design documents the switch set by tests/Directory.Build.targets and the unchanged application default. Tests_disable_history_by_default passed in both hosts.
+- `ganda repo audit --fix` passed 48 checks with zero failures. The two warnings concerned a task store lookup and unmatched written paths.
+
+### Review
+
+- Round 1 (effort 2, roster general) reviewed 63a02d47f: 4 open findings (2 bug, 1 suggestion, 1 nit). No disposition yet. A fix pass is needed for M1, M2, M3 and M4.
+- The goal restatement matches the task. No misread recorded.
+- Targeted checks: two small runfiles outside the repo tested the named mutex across `setsid` sessions (M1) and `File.Delete` under a missing folder (M2). No build, test or audit gate was run.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4

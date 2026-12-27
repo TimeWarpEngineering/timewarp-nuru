@@ -21,7 +21,7 @@ Give the right reason and advice when an attestation check fails.
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 Confirmed both findings before editing. The runner discards fetch errors other than a missing ref when local lookup returns no note. The release guard then recommends attesting. Both workflow-command.cs and workflow-command.green-key.cs use the shared policy step in release-pipeline.gates.cs. With the default warn policy in dev.jsonc, Describe suggests pulling master for the PR tree and the banner suggests enforcing the shared policy. The repeated advisory also includes the master advice.
@@ -31,6 +31,8 @@ Confirmed both findings before editing. The runner discards fetch errors other t
 DevCli now reports `FetchFailed` with the first Git error line and retry advice when a notes fetch fails and no local note is available. A missing remote ref and a missing tree note retain their distinct outcomes. Pull request builds and green-key skips still verify the tree, but their warnings omit the suggestions to pull master and enforce attestation. Merge and release guidance stays in place. Callers of `AttestationVerifyRunner.Describe` now supply `isPullRequest` explicitly.
 
 Round 1 disposition — fixed M1 by registering release-03 in standalone CI, M2 by documenting the fetch refusal and PR wording, and M3 by requiring explicit context in both methods and removing the environment fallback.
+
+Review disposition: clean after 2 rounds (effort 1, `general` reviewer). Final counts: 1 bug and 2 suggestions fixed, 0 open, 0 wontfix. Records are in `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
 
 ### How to validate
 

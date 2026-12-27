@@ -71,3 +71,9 @@ Expect — Default and Emacs each pass nine byte sequences. Vi and VSCode each p
 - Round 3 (effort 3, roster general), reviewed commit 511ee630ce4ecfe2c89dddec19d1b8bb6c714697, including the merge of origin/master e4136298f. Fixed: M1, M2, M3, M4, M5 (2 bugs, 1 suggestion, 2 nits). Open: 0. Wontfix: 0. No new findings.
 - Disposition: clean after 3 rounds. The records are in `review/review-framework.md` and `review/round-3/merged.md`.
 - The restatement matches the task, so no misread was recorded.
+
+## Parked
+
+2026-12-27 at ci: PR #490 CI still pending after wait timeout; refusing merge.
+
+No failing command output.

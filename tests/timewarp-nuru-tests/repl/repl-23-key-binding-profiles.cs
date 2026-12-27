@@ -55,16 +55,16 @@ public class KeyBindingProfileTests
     vsCodeKeyBindingProfile.Name.ShouldBe("VSCode", "Profile name should be 'VSCode'");
   }
 
-  [Skip("Help output format not yet finalized - see task 069")]
   public static async Task Default_profile_should_execute_commands()
   {
     using TestTerminal testTerminal = new();
-    testTerminal.QueueKeys("help");
+    testTerminal.QueueKeys("--help");
     testTerminal.QueueKey(ConsoleKey.Enter);
     testTerminal.QueueLine("exit");
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
+      .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .AddRepl(replOptions =>
       {
         replOptions.KeyBindingProfileName = KeyBindingProfileName.Default;
@@ -74,7 +74,7 @@ public class KeyBindingProfileTests
 
     await nuruApp.RunAsync(["--interactive"]);
 
-    testTerminal.OutputContains("Commands:")
+    testTerminal.OutputContains("status")
       .ShouldBeTrue("Default profile should execute commands");
   }
 
@@ -134,16 +134,16 @@ public class KeyBindingProfileTests
       .ShouldBeTrue("Arrow keys should allow navigation");
   }
 
-  [Skip("Help output format not yet finalized - see task 069")]
   public static async Task Emacs_profile_should_execute_commands()
   {
     using TestTerminal testTerminal = new();
-    testTerminal.QueueKeys("help");
+    testTerminal.QueueKeys("--help");
     testTerminal.QueueKey(ConsoleKey.Enter);
     testTerminal.QueueLine("exit");
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
+      .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .AddRepl(replOptions =>
       {
         replOptions.KeyBindingProfileName = KeyBindingProfileName.Emacs;
@@ -153,7 +153,7 @@ public class KeyBindingProfileTests
 
     await nuruApp.RunAsync(["--interactive"]);
 
-    testTerminal.OutputContains("Commands:")
+    testTerminal.OutputContains("status")
       .ShouldBeTrue("Emacs profile should execute commands");
   }
 
@@ -214,16 +214,16 @@ public class KeyBindingProfileTests
       .ShouldBeTrue("Ctrl+P should recall previous command and execute it");
   }
 
-  [Skip("Help output format not yet finalized - see task 069")]
   public static async Task Vi_profile_should_execute_commands()
   {
     using TestTerminal testTerminal = new();
-    testTerminal.QueueKeys("help");
+    testTerminal.QueueKeys("--help");
     testTerminal.QueueKey(ConsoleKey.Enter);
     testTerminal.QueueLine("exit");
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
+      .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .AddRepl(replOptions =>
       {
         replOptions.KeyBindingProfileName = KeyBindingProfileName.Vi;
@@ -233,7 +233,7 @@ public class KeyBindingProfileTests
 
     await nuruApp.RunAsync(["--interactive"]);
 
-    testTerminal.OutputContains("Commands:")
+    testTerminal.OutputContains("status")
       .ShouldBeTrue("Vi profile should execute commands");
   }
 
@@ -265,16 +265,16 @@ public class KeyBindingProfileTests
       .ShouldBeTrue("Vi profile should support arrow keys");
   }
 
-  [Skip("Help output format not yet finalized - see task 069")]
   public static async Task VSCode_profile_should_execute_commands()
   {
     using TestTerminal testTerminal = new();
-    testTerminal.QueueKeys("help");
+    testTerminal.QueueKeys("--help");
     testTerminal.QueueKey(ConsoleKey.Enter);
     testTerminal.QueueLine("exit");
 
     NuruApp nuruApp = NuruApp.CreateBuilder()
       .UseTerminal(testTerminal)
+      .Map("status").WithHandler(() => "OK").AsQuery().Done()
       .AddRepl(replOptions =>
       {
         replOptions.KeyBindingProfileName = KeyBindingProfileName.VSCode;
@@ -284,7 +284,7 @@ public class KeyBindingProfileTests
 
     await nuruApp.RunAsync(["--interactive"]);
 
-    testTerminal.OutputContains("Commands:")
+    testTerminal.OutputContains("status")
       .ShouldBeTrue("VSCode profile should execute commands");
   }
 

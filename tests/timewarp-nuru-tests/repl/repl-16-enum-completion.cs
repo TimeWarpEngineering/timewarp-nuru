@@ -3,17 +3,6 @@
 
 #region Purpose
 // Tests enum parameter completion in REPL - focused tests for enum-specific behavior.
-//
-// TODO: #387 - Generator bug causes build failures for enum option parameters.
-// - Positional enum params work (fixed in #372)
-// - Option enum params (--option {enumParam}) fail - generator doesn't emit conversion code
-//
-// Expected behavior (both should work):
-// - Explicit: .Map("deploy {environment:environment}") with handler (Environment environment)
-// - Implicit: .Map("deploy {environment}") with handler (Environment environment) - infer type from handler
-// - Options: .Map("deploy --env {environment}") with handler (Environment environment)
-//
-// Tests use [Skip] attribute until #387 is fixed. Tests exist to expose the bug, not mask it.
 #endregion
 
 #if !JARIBU_MULTI

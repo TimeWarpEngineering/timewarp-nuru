@@ -22,6 +22,7 @@
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Round 2: Blocked — open M7, M8
+- Round 3: Done
 ## Notes
 
 The sample registers env and tag sources before AddRepl. The reviewed split was still present after 659. ReplEmitter generated a second provider and TabCompletionHandler bypassed DynamicCompletionHandler. The scaffold already emits the shell provider for REPL-only apps. Direct RunReplAsync also needs the app's idempotent registry setup.
@@ -92,3 +93,10 @@ Kept both breaking change entries and the full task history. The shared GetConso
 - `tests/timewarp-nuru-tests/completion/completion-28-parameter-info.cs` passed 7 tests.
 - `tests/timewarp-nuru-tests/repl/repl-47-key-binding-catalog.cs` passed 17 tests.
 - `ganda repo audit --fix` passed 47 checks with zero failures. The three notices covered the live task 707 worktree, one unreadable task store and 101 unmatched written paths.
+
+### Review disposition
+
+- Disposition: clean. Three rounds, `general` reviewer only. Round 3 ran at effort 2 and reviewed 2103fa1d2.
+- Final counts: 4 bugs, 2 suggestions and 2 nits, all fixed. None open, none wontfix.
+- Round 3 confirmed M7 and M8 by reading the fix and its tests. It raised no new findings and ran no build, tests or audit.
+- Files: `review/review-framework.md` and `review/round-3/merged.md`.

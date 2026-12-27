@@ -90,3 +90,9 @@ The REPL now uses the cursor after writing and between keys to follow wrapped in
 - M7 wontfix: constructed trigger (empty `ContinuationPrompt`).
 - M8 wontfix: constructed trigger (window width changed while editing multiline input, which RR-repl-10 classes as constructed).
 - Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md` (written by the host).
+
+## Parked
+
+2026-12-27 at ci: PR #492 CI still pending after wait timeout; refusing merge.
+
+No failing command output.
